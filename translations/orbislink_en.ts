@@ -14,122 +14,122 @@
         <translation>Console provider: its interface, for interoperability; none of its code is in OrbisLink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="79"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="81"/>
         <source>Remote Play, packages, files, saves and homebrew for the PS4 and the PS5, from one window.</source>
         <translation>Remote Play, packages, files, saves and homebrew for the PS4 and the PS5, from one window.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="90"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="92"/>
         <source>Testing channel</source>
         <translation>Testing channel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="90"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="92"/>
         <source>Stable channel</source>
         <translation>Stable channel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="114"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="116"/>
         <source>Check for updates</source>
         <translation>Check for updates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="123"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="125"/>
         <source>Source code</source>
         <translation>Source code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="134"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="136"/>
         <source>Releases</source>
         <translation>Releases</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="178"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="181"/>
         <source>Made by</source>
         <translation>Made by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="210"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="214"/>
         <source>Creator · design and direction</source>
         <translation>Creator · design and direction</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="254"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="261"/>
         <source>Code, written together with AI</source>
         <translation>Code, written together with AI</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="269"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="276"/>
         <source>With thanks to</source>
         <translation>With thanks to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="285"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="292"/>
         <source>Remote Play · AGPL-3.0</source>
         <translation>Remote Play · AGPL-3.0</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="287"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="294"/>
         <source>The interface · LGPL-3.0</source>
         <translation>The interface · LGPL-3.0</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="289"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="296"/>
         <source>The fake package builder, ported to C++ · LGPL-3.0</source>
         <translation>The fake package builder, ported to C++ · LGPL-3.0</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="291"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="298"/>
         <source>Package checks and organising · GPL-3.0</source>
         <translation>Package checks and organising · GPL-3.0</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="293"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="300"/>
         <source>How PS1/PS2 packages are made</source>
         <translation>How PS1/PS2 packages are made</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="295"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="302"/>
         <source>The consoles&apos; homebrew enablers and their cheats</source>
         <translation>The consoles&apos; homebrew enablers and their cheats</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="297"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="304"/>
         <source>param.sfo PARAMS patches and the keyset to firmware table, ported · GPL-3.0</source>
         <translation>param.sfo PARAMS patches and the keyset to firmware table, ported · GPL-3.0</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="300"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="307"/>
         <source>The PS5 save helper: downloaded when asked, not part of OrbisLink · GPL-3.0</source>
         <translation>The PS5 save helper: downloaded when asked, not part of OrbisLink · GPL-3.0</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="303"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="310"/>
         <source>The homebrew stores</source>
         <translation>The homebrew stores</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="305"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="312"/>
         <source>Typefaces · SIL OFL 1.1</source>
         <translation>Typefaces · SIL OFL 1.1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="307"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="314"/>
         <source>Icons · ISC</source>
         <translation>Icons · ISC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="308"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="315"/>
         <source>Video, controllers and the network</source>
         <translation>Video, controllers and the network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="394"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="405"/>
         <source>OrbisLink is free software: you can share and change it under the GNU Affero General Public License, version 3 or later. No Sony firmware, emulator or game is part of it.</source>
         <translation>OrbisLink is free software: you can share and change it under the GNU Affero General Public License, version 3 or later. No Sony firmware, emulator or game is part of it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AboutPage.qml" line="404"/>
+        <location filename="../qml/orbislink/AboutPage.qml" line="416"/>
         <source>PlayStation, PS4, PS5, DualShock, DualSense and Remote Play are trademarks of Sony Interactive Entertainment. OrbisLink is not affiliated with or endorsed by it.</source>
         <translation>PlayStation, PS4, PS5, DualShock, DualSense and Remote Play are trademarks of Sony Interactive Entertainment. OrbisLink is not affiliated with or endorsed by it.</translation>
     </message>
@@ -157,42 +157,42 @@
         <translation>Read as hexadecimal</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="87"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="88"/>
         <source>Hide details</source>
         <translation>Hide details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="87"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="88"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="132"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="134"/>
         <source>Base64 — what the console receives</source>
         <translation>Base64 — what the console receives</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="133"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="135"/>
         <source>Hexadecimal</source>
         <translation>Hexadecimal</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="134"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="136"/>
         <source>Decimal</source>
         <translation>Decimal</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="176"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="179"/>
         <source>The bytes are in the opposite order</source>
         <translation>The bytes are in the opposite order</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="187"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="191"/>
         <source>Reading the ID backwards. Turn this off if the lines above no longer match what the console shows.</source>
         <translation>Reading the ID backwards. Turn this off if the lines above no longer match what the console shows.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountIdField.qml" line="189"/>
+        <location filename="../qml/orbislink/AccountIdField.qml" line="193"/>
         <source>Only turn this on if the lines above do not match what you saw on the console. What you typed is not changed.</source>
         <translation>Only turn this on if the lines above do not match what you saw on the console. What you typed is not changed.</translation>
     </message>
@@ -210,7 +210,7 @@
         <translation>Accounts</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="311"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="313"/>
         <source>An Account ID is the ID of your PSN account (PlayStation Network), the same on every console you sign in to. It is not the console&apos;s PSID, which identifies the console itself and is not used here.</source>
         <translation>An Account ID is the ID of your PSN account (PlayStation Network), the same on every console you sign in to. It is not the console&apos;s PSID, which identifies the console itself and is not used here.</translation>
     </message>
@@ -300,17 +300,17 @@
         <translation>Optional — 4 or 8 digits</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="275"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="276"/>
         <source>4 digits: the account&apos;s passcode, sent when the console asks for it while connecting — unless that console has its own PIN (Consoles → Edit). 8 digits: the pairing PIN, filled in when this account registers (the console shows a new one each time).</source>
         <translation>4 digits: the account&apos;s passcode, sent when the console asks for it while connecting — unless that console has its own PIN (Consoles → Edit). 8 digits: the pairing PIN, filled in when this account registers (the console shows a new one each time).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="289"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="290"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="293"/>
+        <location filename="../qml/orbislink/AccountManager.qml" line="294"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
@@ -333,32 +333,32 @@
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="72"/>
+        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="73"/>
         <source>Remote Play uses this account&apos;s own registration on the console and its own PIN.</source>
         <translation>Remote Play uses this account&apos;s own registration on the console and its own PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="86"/>
+        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="87"/>
         <source>PIN saved</source>
         <translation>PIN saved</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="86"/>
+        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="87"/>
         <source>no PIN saved</source>
         <translation>no PIN saved</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="96"/>
+        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="97"/>
         <source>Registered here</source>
         <translation>Registered here</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="96"/>
+        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="97"/>
         <source>Needs registering</source>
         <translation>Needs registering</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="109"/>
+        <location filename="../qml/orbislink/AccountPickerDialog.qml" line="111"/>
         <source>An account not registered on this console yet is registered first, with the PIN the console shows in Remote Play Connection Settings → Add Device.</source>
         <translation>An account not registered on this console yet is registered first, with the PIN the console shows in Remote Play Connection Settings → Add Device.</translation>
     </message>
@@ -367,13 +367,13 @@
     <name>AddConsoleCard</name>
     <message>
         <location filename="../qml/orbislink/AddConsoleCard.qml" line="19"/>
-        <location filename="../qml/orbislink/AddConsoleCard.qml" line="68"/>
+        <location filename="../qml/orbislink/AddConsoleCard.qml" line="69"/>
         <source>Add console</source>
         <translation>Add console</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AddConsoleCard.qml" line="20"/>
-        <location filename="../qml/orbislink/AddConsoleCard.qml" line="76"/>
+        <location filename="../qml/orbislink/AddConsoleCard.qml" line="78"/>
         <source>A PS4 or a PS5 on this network</source>
         <translation>A PS4 or a PS5 on this network</translation>
     </message>
@@ -386,22 +386,22 @@
         <translation>Add console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="179"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="181"/>
         <source>Start with</source>
         <translation>Start with</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="186"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="188"/>
         <source>Remote Play (with FTP and the installer)</source>
         <translation>Remote Play (with FTP and the installer)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="186"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="188"/>
         <source>FTP only</source>
         <translation>FTP only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="193"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="196"/>
         <source>FTP only works on a console with an FTP server running (a jailbreak: GoldHEN on the PS4, etaHEN on the PS5). Without it, the console starts with Remote Play.</source>
         <translation>FTP only works on a console with an FTP server running (a jailbreak: GoldHEN on the PS4, etaHEN on the PS5). Without it, the console starts with Remote Play.</translation>
     </message>
@@ -426,53 +426,53 @@
         <translation>Search again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="103"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="104"/>
         <source>This build has no Remote Play, so it can&apos;t search the network. Type the address below.</source>
         <translation>This build has no Remote Play, so it can&apos;t search the network. Type the address below.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="105"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="106"/>
         <source>No console answered. Check that it&apos;s on, on the same network, with Remote Play enabled or its FTP server running — or type the address below.</source>
         <translation>No console answered. Check that it&apos;s on, on the same network, with Remote Play enabled or its FTP server running — or type the address below.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="118"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="119"/>
         <source>its FTP server answered (Remote Play did not)</source>
         <translation>its FTP server answered (Remote Play did not)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="119"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="120"/>
         <source>in rest mode</source>
         <translation>in rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="120"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="121"/>
         <source>ready</source>
         <translation>ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="129"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="130"/>
         <source>Already added</source>
         <translation>Already added</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="129"/>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="161"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="130"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="162"/>
         <source>Add</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="142"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="143"/>
         <source>By hand</source>
         <translation>By hand</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="151"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="152"/>
         <source>Name (optional)</source>
         <translation>Name (optional)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="157"/>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="158"/>
         <source>IP address, e.g. 192.0.2.50</source>
         <translation>IP address, e.g. 192.0.2.50</translation>
     </message>
@@ -486,37 +486,37 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="40"/>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="71"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="72"/>
         <source>Password</source>
         <translation>Password</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="64"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="65"/>
         <source>That password did not open %1. Type it again.</source>
         <translation>That password did not open %1. Type it again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="65"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="66"/>
         <source>%1 is protected by a password (often on the page it was downloaded from).</source>
         <translation>%1 is protected by a password (often on the page it was downloaded from).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="78"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="79"/>
         <source>Show it</source>
         <translation>Show it</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="85"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="87"/>
         <source>Used for this extraction only: it is not saved or written to the log.</source>
         <translation>Used for this extraction only: it is not saved or written to the log.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="91"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="93"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="95"/>
+        <location filename="../qml/orbislink/ArchivePasswordDialog.qml" line="97"/>
         <source>Extract</source>
         <translation>Extract</translation>
     </message>
@@ -533,7 +533,7 @@
 <context>
     <name>CapturesView</name>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="281"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="282"/>
         <source>%n picked</source>
         <translation>
             <numerusform>%n picked</numerusform>
@@ -541,7 +541,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="93"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="94"/>
         <source>%n photo(s)</source>
         <translation>
             <numerusform>%n photo</numerusform>
@@ -549,7 +549,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="94"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="95"/>
         <source>%n clip(s)</source>
         <translation>
             <numerusform>%n clip</numerusform>
@@ -557,32 +557,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="94"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="95"/>
         <source>newest first</source>
         <translation>newest first</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="267"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="268"/>
         <source>Leave out</source>
         <translation>Leave out</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="267"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="268"/>
         <source>Pick, to do several at once</source>
         <translation>Pick, to do several at once</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="308"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="309"/>
         <source>Pick none</source>
         <translation>Pick none</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="286"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="287"/>
         <source>Delete from the console…</source>
         <translation>Delete from the console…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="297"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="298"/>
         <source>Copy %n to this PC</source>
         <translation>
             <numerusform>Copy %n to this PC</numerusform>
@@ -590,7 +590,7 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="101"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="102"/>
         <source>Copy all to this PC</source>
         <translation>Copy all to this PC</translation>
     </message>
@@ -605,117 +605,117 @@
         <translation>From a PS5 these are its previews, smaller than the originals.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="113"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="114"/>
         <source>A PS5 keeps its originals encrypted: these are its own previews, smaller pictures. For full-size copies, or to delete, use its Media Gallery (it copies to a USB drive).</source>
         <translation>A PS5 keeps its originals encrypted: these are its own previews, smaller pictures. For full-size copies, or to delete, use its Media Gallery (it copies to a USB drive).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="135"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="136"/>
         <source>The console&apos;s FTP is not answering</source>
         <translation>The console&apos;s FTP is not answering</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="136"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="137"/>
         <source>Could not read the captures</source>
         <translation>Could not read the captures</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="137"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="138"/>
         <source>No captures on the console</source>
         <translation>No captures on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="137"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="138"/>
         <source>The console&apos;s captures</source>
         <translation>The console&apos;s captures</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="138"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="139"/>
         <source>Its captures are read over FTP: once it answers, they show here.</source>
         <translation>Its captures are read over FTP: once it answers, they show here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="140"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="141"/>
         <source>%1 could not be read on the console. Check that its FTP server is running, then try again.</source>
         <translation>%1 could not be read on the console. Check that its FTP server is running, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="143"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="144"/>
         <source>Looked in %1 for the previews a PS5 makes of its captures (it keeps the originals encrypted). Full-size copies come from its Media Gallery: copy them to a USB drive.</source>
         <translation>Looked in %1 for the previews a PS5 makes of its captures (it keeps the originals encrypted). Full-size copies come from its Media Gallery: copy them to a USB drive.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="147"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="148"/>
         <source>Looked in %1, where a PS4 keeps its screenshots and clips (a folder per game). On a PS5 they may be elsewhere: the Files (FTP) tab in Transfers shows the console&apos;s folders.</source>
         <translation>Looked in %1, where a PS4 keeps its screenshots and clips (a folder per game). On a PS5 they may be elsewhere: the Files (FTP) tab in Transfers shows the console&apos;s folders.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="149"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="150"/>
         <source>Its screenshots and video clips, to look at and copy to this PC.</source>
         <translation>Its screenshots and video clips, to look at and copy to this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="155"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="156"/>
         <source>Read the console</source>
         <translation>Read the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="155"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="156"/>
         <source>Try again</source>
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="163"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="164"/>
         <source>Open the Files (FTP) tab</source>
         <translation>Open the Files (FTP) tab</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="239"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="240"/>
         <source>Clip</source>
         <translation>Clip</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="330"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="331"/>
         <source>Capture</source>
         <translation>Capture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="383"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="384"/>
         <source>The whole picture could not be fetched now: this is its small one.</source>
         <translation>The whole picture could not be fetched now: this is its small one.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="384"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="385"/>
         <source>A clip: copy it to this PC to play it.</source>
         <translation>A clip: copy it to this PC to play it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="403"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="404"/>
         <source>Previous</source>
         <translation>Previous</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="412"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="413"/>
         <source>Next</source>
         <translation>Next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="426"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="428"/>
         <source>Picked</source>
         <translation>Picked</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="426"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="428"/>
         <source>Pick</source>
         <translation>Pick</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="431"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="433"/>
         <source>Copy to this PC</source>
         <translation>Copy to this PC</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CapturesView.qml" line="443"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="445"/>
         <source>Delete %n capture(s) from the console?</source>
         <translation>
             <numerusform>Delete %n capture from the console?</numerusform>
@@ -723,12 +723,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="444"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="446"/>
         <source>They are deleted from the console for good. Copy them to this PC first to keep them.</source>
         <translation>They are deleted from the console for good. Copy them to this PC first to keep them.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="445"/>
+        <location filename="../qml/orbislink/CapturesView.qml" line="447"/>
         <source>Delete from the console</source>
         <translation>Delete from the console</translation>
     </message>
@@ -810,124 +810,124 @@
         <translation>GoldHEN&apos;s game_patch plugin is not in plugins.ini: the patches do nothing until it is (Payloads page, GoldHEN plugins).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="174"/>
         <source>The lists could not be fetched</source>
         <translation>The lists could not be fetched</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="174"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="175"/>
         <source>No patches for this game</source>
         <translation>No patches for this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="174"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="175"/>
         <source>No cheats for this game</source>
         <translation>No cheats for this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="175"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="176"/>
         <source>Check this PC&apos;s internet connection, then try again.</source>
         <translation>Check this PC&apos;s internet connection, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="187"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="188"/>
         <source>Try again</source>
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="216"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="218"/>
         <source>Also on the console for this game</source>
         <translation>Also on the console for this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="240"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="297"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="242"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="300"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="275"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="278"/>
         <source>Version %1</source>
         <translation>Version %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="281"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="284"/>
         <source>the version installed</source>
         <translation>the version installed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="282"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="285"/>
         <source>another version</source>
         <translation>another version</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="288"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="291"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="306"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="309"/>
         <source>Send to the console</source>
         <translation>Send to the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="317"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="320"/>
         <source>An MC4 file is encrypted: its cheats show in the console&apos;s menu.</source>
         <translation>An MC4 file is encrypted: its cheats show in the console&apos;s menu.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="318"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="321"/>
         <source>Its cheats could not be read.</source>
         <translation>Its cheats could not be read.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="328"/>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="403"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="331"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="406"/>
         <source>by %1</source>
         <translation>by %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="176"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="177"/>
         <source>The cheat lists have nothing for %1.</source>
         <translation>The cheat lists have nothing for %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="404"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="407"/>
         <source>every version</source>
         <translation>every version</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="177"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="178"/>
         <source>The patch archive has nothing for version %1 of this game.</source>
         <translation>The patch archive has nothing for version %1 of this game.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="178"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="179"/>
         <source>The patch archive has nothing for this game.</source>
         <translation>The patch archive has nothing for this game.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="180"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="181"/>
         <source>It has patches for version %1.</source>
         <translation>It has patches for version %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="457"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="461"/>
         <source>A patch applies when the game starts: turn it on here, then start the game. GoldHEN&apos;s own menu turns the same switches on and off.</source>
         <translation>A patch applies when the game starts: turn it on here, then start the game. GoldHEN&apos;s own menu turns the same switches on and off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="460"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="464"/>
         <source>etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; they only work for the version of the game they say.</source>
         <translation>etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; they only work for the version of the game they say.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="462"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="466"/>
         <source>In the game, hold Share for GoldHEN&apos;s cheat menu. A cheat file only works for the version of the game it says, and GoldHEN loads one format per version.</source>
         <translation>In the game, hold Share for GoldHEN&apos;s cheat menu. A cheat file only works for the version of the game it says, and GoldHEN loads one format per version.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="490"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="495"/>
         <source>%n patch(es) on</source>
         <translation>
             <numerusform>%n patch on</numerusform>
@@ -935,7 +935,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="491"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="496"/>
         <source>%n file(s) for the version installed</source>
         <translation>
             <numerusform>%n file for the version installed</numerusform>
@@ -943,12 +943,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="503"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="508"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="508"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="513"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -956,13 +956,13 @@
 <context>
     <name>ClassicSettings</name>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="125"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="150"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="126"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="151"/>
         <source>Game settings</source>
         <translation>Game settings</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="127"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="128"/>
         <source>%n thing(s) chosen by you</source>
         <translation>
             <numerusform>%n thing chosen by you</numerusform>
@@ -970,36 +970,36 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="128"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="129"/>
         <source>Automatic, with settings known to help this game</source>
         <translation>Automatic, with settings known to help this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="129"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="172"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="181"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="190"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="203"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="130"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="173"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="182"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="191"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="204"/>
         <source>Automatic</source>
         <translation>Automatic</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="137"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="138"/>
         <source>The file beside this disc (.sbi or .sub) holds copy protection data that a package cannot carry: the game may stop partway.</source>
         <translation>The file beside this disc (.sbi or .sub) holds copy protection data that a package cannot carry: the game may stop partway.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="143"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="144"/>
         <source>Change…</source>
         <translation>Change…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="158"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="159"/>
         <source>Settings known to help this game</source>
         <translation>Settings known to help this game</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="164"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="165"/>
         <source>All %n discs in one package</source>
         <translation>
             <numerusform>All %n discs in one package</numerusform>
@@ -1007,118 +1007,118 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="170"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="171"/>
         <source>Controller</source>
         <translation>Controller</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="173"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="174"/>
         <source>Left stick works as the D-pad</source>
         <translation>Left stick works as the D-pad</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="174"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="175"/>
         <source>Always analog</source>
         <translation>Always analog</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="175"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="176"/>
         <source>“Left stick” is for the old games that know only the D-pad. “Always analog” is for games made for the DualShock that do not turn it on by themselves; it can confuse the others.</source>
         <translation>“Left stick” is for the old games that know only the D-pad. “Always analog” is for games made for the DualShock that do not turn it on by themselves; it can confuse the others.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="179"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="180"/>
         <source>Picture quality</source>
         <translation>Picture quality</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="182"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="183"/>
         <source>Sharp pixels</source>
         <translation>Sharp pixels</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="182"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="183"/>
         <source>Highest resolution</source>
         <translation>Highest resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="183"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="184"/>
         <source>Original resolution</source>
         <translation>Original resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="184"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="185"/>
         <source>If the picture has lines or broken pieces, try the original resolution.</source>
         <translation>If the picture has lines or broken pieces, try the original resolution.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="188"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="189"/>
         <source>Picture shape</source>
         <translation>Picture shape</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="190"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="191"/>
         <source>Whole screen</source>
         <translation>Whole screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="191"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="192"/>
         <source>4:3, as the original</source>
         <translation>4:3, as the original</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="195"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="196"/>
         <source>Wider view (16:9 patch made for this game)</source>
         <translation>Wider view (16:9 patch made for this game)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="201"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="202"/>
         <source>Emulator</source>
         <translation>Emulator</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="205"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="206"/>
         <source>If a game stops or misbehaves, the other emulator is worth a try.</source>
         <translation>If a game stops or misbehaves, the other emulator is worth a try.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="214"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="215"/>
         <source>Picture on the console: the game&apos;s cover</source>
         <translation>Picture on the console: the game&apos;s cover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="221"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="222"/>
         <source>Use the cover</source>
         <translation>Use the cover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="226"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="292"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="293"/>
         <source>Choose a picture…</source>
         <translation>Choose a picture…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="234"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="235"/>
         <source>Lines for the emulator&apos;s config, one option each (for those who know them)</source>
         <translation>Lines for the emulator&apos;s config, one option each (for those who know them)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="239"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="240"/>
         <source>Lines for the emulator&apos;s config</source>
         <translation>Lines for the emulator&apos;s config</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="269"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="270"/>
         <source>Used the next time the game is converted. Choose “Convert again” if it was converted before.</source>
         <translation>Used the next time the game is converted. Choose “Convert again” if it was converted before.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="283"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="284"/>
         <source>Done</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="293"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="294"/>
         <source>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</source>
         <translation>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
     </message>
@@ -1163,7 +1163,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="98"/>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="440"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="441"/>
         <source>Account %1</source>
         <translation>Account %1</translation>
     </message>
@@ -1188,30 +1188,30 @@
         <translation>Looking for it on the network…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="426"/>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="427"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="428"/>
         <source>The PSN account Remote Play uses on this console</source>
         <translation>The PSN account Remote Play uses on this console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="399"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="400"/>
         <source>This console has a jailbreak: its FTP server answers, so files and packages can be sent to it.</source>
         <translation>This console has a jailbreak: its FTP server answers, so files and packages can be sent to it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="465"/>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="535"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="466"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="536"/>
         <source>Register this PC again</source>
         <translation>Register this PC again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="536"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="537"/>
         <source>Register this PC on the console</source>
         <translation>Register this PC on the console</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="101"/>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="382"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="383"/>
         <source>Console</source>
         <translation>Console</translation>
     </message>
@@ -1241,95 +1241,95 @@
         <translation>Use %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="441"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="442"/>
         <source>not registered here</source>
         <translation>not registered here</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="452"/>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="548"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="453"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="549"/>
         <source>Manage accounts…</source>
         <translation>Manage accounts…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="480"/>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="483"/>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="485"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="481"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="484"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="486"/>
         <source>Use this console</source>
         <translation>Use this console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="494"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="495"/>
         <source>Forget %1</source>
         <translation>Forget %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="507"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="508"/>
         <source>Forget %1?</source>
         <translation>Forget %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="511"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="512"/>
         <source>Forget?</source>
         <translation>Forget?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="526"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="527"/>
         <source>More for %1</source>
         <translation>More for %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="541"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="542"/>
         <source>Details…</source>
         <translation>Details…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="558"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="559"/>
         <source>Forget this console…</source>
         <translation>Forget this console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="641"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="645"/>
         <source>Remote Play at %1</source>
         <translation>Remote Play at %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="652"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="656"/>
         <source>Change</source>
         <translation>Change</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="657"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="661"/>
         <source>Quality and account, then Play</source>
         <translation>Quality and account, then Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="730"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="735"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="731"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="736"/>
         <source>Register this PC</source>
         <translation>Register this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="732"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="737"/>
         <source>Wake</source>
         <translation>Wake</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="733"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="738"/>
         <source>Play</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="754"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="759"/>
         <source>Files (FTP)</source>
         <translation>Files (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="759"/>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="764"/>
         <source>Browse the console&apos;s files over FTP, without Remote Play</source>
         <translation>Browse the console&apos;s files over FTP, without Remote Play</translation>
     </message>
@@ -1372,33 +1372,33 @@
         <translation>%1 does not say its version over the network.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="94"/>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="189"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="95"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="193"/>
         <source>Add console</source>
         <translation>Add console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="235"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="239"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="256"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="260"/>
         <source>Check the services now</source>
         <translation>Check the services now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="261"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="265"/>
         <source>Show the consoles</source>
         <translation>Show the consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="272"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="276"/>
         <source>Send the registration to a TV…</source>
         <translation>Send the registration to a TV…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleChip.qml" line="272"/>
+        <location filename="../qml/orbislink/ConsoleChip.qml" line="276"/>
         <source>Experimental</source>
         <translation>Experimental</translation>
     </message>
@@ -1411,7 +1411,7 @@
         <translation>No Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="217"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="219"/>
         <source>Add console…</source>
         <translation>Add console…</translation>
     </message>
@@ -1431,175 +1431,175 @@
         <translation>Automatic</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="213"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="215"/>
         <source>Your consoles</source>
         <translation>Your consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="229"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="231"/>
         <source>Remote Play is running on %1. Another console can be used meanwhile (FTP, installing and the pages move to it; the picture stays); %1 cannot be edited, forgotten or removed until the session ends.</source>
         <translation>Remote Play is running on %1. Another console can be used meanwhile (FTP, installing and the pages move to it; the picture stays); %1 cannot be edited, forgotten or removed until the session ends.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="330"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="334"/>
         <source>In use</source>
         <translation>In use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="348"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="353"/>
         <source>Registered for Remote Play</source>
         <translation>Registered for Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="349"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="354"/>
         <source>Not registered</source>
         <translation>Not registered</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="350"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="355"/>
         <source>Registration unknown until it answers</source>
         <translation>Registration unknown until it answers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="352"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="357"/>
         <source>Account ID: %1</source>
         <translation>Account ID: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="353"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="358"/>
         <source>No Account ID chosen</source>
         <translation>No Account ID chosen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="355"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="360"/>
         <source>Starts with FTP</source>
         <translation>Starts with FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="355"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="360"/>
         <source>Starts with Remote Play</source>
         <translation>Starts with Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="374"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="379"/>
         <source>Use</source>
         <translation>Use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="390"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="395"/>
         <source>Edit</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="411"/>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="424"/>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="593"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="416"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="429"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="598"/>
         <source>Confirm?</source>
         <translation>Confirm?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="411"/>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="593"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="416"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="598"/>
         <source>Forget registration</source>
         <translation>Forget registration</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="415"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="420"/>
         <source>Removes this PC&apos;s Remote Play registrations on this console, every account&apos;s. Connecting again will need a new PIN.</source>
         <translation>Removes this PC&apos;s Remote Play registrations on this console, every account&apos;s. Connecting again will need a new PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="424"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="429"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="431"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="436"/>
         <source>Removes it from the list. The Remote Play registration stays until you forget it.</source>
         <translation>Removes it from the list. The Remote Play registration stays until you forget it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="432"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="437"/>
         <source>The only console in the list cannot be removed.</source>
         <translation>The only console in the list cannot be removed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="452"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="457"/>
         <source>Edit console</source>
         <translation>Edit console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="455"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="460"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="458"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="463"/>
         <source>IP address</source>
         <translation>IP address</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="466"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="471"/>
         <source>Account ID</source>
         <translation>Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="474"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="479"/>
         <source>Start with</source>
         <translation>Start with</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="481"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="486"/>
         <source>Remote Play (with FTP and the installer)</source>
         <translation>Remote Play (with FTP and the installer)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="481"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="486"/>
         <source>FTP only</source>
         <translation>FTP only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="488"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="493"/>
         <source>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.</source>
         <translation>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="493"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="498"/>
         <source>Provider</source>
         <translation>Provider</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="504"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="509"/>
         <source>Installs go through the first provider on the console that offers them; without one, send the package over FTP and install it on the console.</source>
         <translation>Installs go through the first provider on the console that offers them; without one, send the package over FTP and install it on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="507"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="512"/>
         <source>Only this provider is used. Versions checked: %1</source>
         <translation>Only this provider is used. Versions checked: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="508"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="513"/>
         <source>Only this provider is used.</source>
         <translation>Only this provider is used.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="518"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="523"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="522"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="527"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="549"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="554"/>
         <source>Registered on this PC, but not in the list</source>
         <translation>Registered on this PC, but not in the list</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="583"/>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="588"/>
         <source>Console</source>
         <translation>Console</translation>
     </message>
@@ -1774,12 +1774,12 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleStatus.qml" line="157"/>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="630"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="636"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="664"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="671"/>
         <source>Open NOVA&apos;s page</source>
         <translation>Open NOVA&apos;s page</translation>
     </message>
@@ -1885,72 +1885,72 @@
         <translation>Address</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="408"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="411"/>
         <source>What its services said, read-only. A console has no common place to ask for more.</source>
         <translation>What its services said, read-only. A console has no common place to ask for more.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="419"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="422"/>
         <source>Health and safety</source>
         <translation>Health and safety</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="449"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="452"/>
         <source>Firmware: not known yet. Remote Play&apos;s search reports it once the console answers.</source>
         <translation>Firmware: not known yet. Remote Play&apos;s search reports it once the console answers.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="451"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="454"/>
         <source>Firmware %1: this app&apos;s table (dated %2) lists %3 for it.</source>
         <translation>Firmware %1: this app&apos;s table (dated %2) lists %3 for it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="452"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="455"/>
         <source>Firmware %1: not in this app&apos;s table (dated %2).</source>
         <translation>Firmware %1: not in this app&apos;s table (dated %2).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="454"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="457"/>
         <source>The table is more than six months old.</source>
         <translation>The table is more than six months old.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="468"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="471"/>
         <source>Updating the firmware will likely remove this console&apos;s jailbreak. As of %1, this app&apos;s table lists no public jailbreak for %2. Check the console&apos;s automatic-update setting.</source>
         <translation>Updating the firmware will likely remove this console&apos;s jailbreak. As of %1, this app&apos;s table lists no public jailbreak for %2. Check the console&apos;s automatic-update setting.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="471"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="474"/>
         <source>Updating the firmware can remove this console&apos;s jailbreak. Check the console&apos;s automatic-update setting.</source>
         <translation>Updating the firmware can remove this console&apos;s jailbreak. Check the console&apos;s automatic-update setting.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="481"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="485"/>
         <source>Reads the activator&apos;s settings over FTP, without changing them, and lists the services it leaves open on your network; on a PS5 it also asks ShadowMountPlus&apos;s API for its version. None of them was found to ask who connects.</source>
         <translation>Reads the activator&apos;s settings over FTP, without changing them, and lists the services it leaves open on your network; on a PS5 it also asks ShadowMountPlus&apos;s API for its version. None of them was found to ask who connects.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="484"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="488"/>
         <source>Reads the activator&apos;s settings over FTP, without changing them, and lists the services it leaves open on your network. None of them was found to ask who connects.</source>
         <translation>Reads the activator&apos;s settings over FTP, without changing them, and lists the services it leaves open on your network. None of them was found to ask who connects.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="504"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="508"/>
         <source>Reading its settings…</source>
         <translation>Reading its settings…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="505"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="509"/>
         <source>Activator: %1</source>
         <translation>Activator: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="507"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="511"/>
         <source>version not known</source>
         <translation>version not known</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="517"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="522"/>
         <source>Warning: %n service(s) below give anyone on your network a shell, a debugger or control of the console, with no password. Use the console only on a network you trust, and turn off the ones you can in their settings when you do not use them.</source>
         <translation>
             <numerusform>Warning: %n service below gives anyone on your network a shell, a debugger or control of the console, with no password. Use the console only on a network you trust, and turn off the ones you can in their settings when you do not use them.</numerusform>
@@ -1958,47 +1958,47 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="542"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="547"/>
         <source>always on</source>
         <translation>always on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="542"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="547"/>
         <source>on</source>
         <translation>on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="542"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="547"/>
         <source>off</source>
         <translation>off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="543"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="548"/>
         <source>its default</source>
         <translation>its default</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="571"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="576"/>
         <source>Open ShadowMountPlus</source>
         <translation>Open ShadowMountPlus</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="586"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="592"/>
         <source>ShadowMountPlus&apos;s API answers any device on your network without a password, and web pages opened on those devices can use it too. It can move, uninstall and delete games. Use it only on a network you trust, and turn LAN access off in its settings when you don&apos;t need it.</source>
         <translation>ShadowMountPlus&apos;s API answers any device on your network without a password, and web pages opened on those devices can use it too. It can move, uninstall and delete games. Use it only on a network you trust, and turn LAN access off in its settings when you don&apos;t need it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="603"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="609"/>
         <source>Check its settings</source>
         <translation>Check its settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="612"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="618"/>
         <source>Save a report to share</source>
         <translation>Save a report to share</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="559"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="564"/>
         <source>Experimental</source>
         <translation>Experimental</translation>
     </message>
@@ -2009,12 +2009,12 @@
         <translation>port %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="327"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="328"/>
         <source>%1 now</source>
         <translation>%1 now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="377"/>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="379"/>
         <source>Technical details: providers, ports and versions checked</source>
         <translation>Technical details: providers, ports and versions checked</translation>
     </message>
@@ -2070,82 +2070,82 @@
         <translation>Saved as &quot;%1&quot;. Changes to the buttons are kept in it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="85"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="86"/>
         <source>Profile</source>
         <translation>Profile</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="97"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="98"/>
         <source>Controller profile</source>
         <translation>Controller profile</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="108"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="109"/>
         <source>Profile name</source>
         <translation>Profile name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="120"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="121"/>
         <source>Keyboard keys too</source>
         <translation>Keyboard keys too</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="127"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="128"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="127"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="128"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="132"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="133"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="140"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="141"/>
         <source>Save as…</source>
         <translation>Save as…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="143"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="144"/>
         <source>Keep the buttons in use as a new profile</source>
         <translation>Keep the buttons in use as a new profile</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="149"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="150"/>
         <source>Rename…</source>
         <translation>Rename…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="155"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="156"/>
         <source>Defaults</source>
         <translation>Defaults</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="159"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="160"/>
         <source>Put the default buttons and keys back in this profile</source>
         <translation>Put the default buttons and keys back in this profile</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="160"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="161"/>
         <source>Put the default controller buttons back</source>
         <translation>Put the default controller buttons back</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="169"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="170"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="172"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="173"/>
         <source>Delete this profile; the buttons in use stay as they are</source>
         <translation>Delete this profile; the buttons in use stay as they are</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ControllerProfiles.qml" line="176"/>
+        <location filename="../qml/orbislink/ControllerProfiles.qml" line="177"/>
         <source>Profile &quot;%1&quot; deleted.</source>
         <translation>Profile &quot;%1&quot; deleted.</translation>
     </message>
@@ -2188,12 +2188,12 @@
         <translation>For an encrypted save of the vault, use “Re-sign with a jailbroken PS5 (optional)” in the Vault tab.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="327"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="328"/>
         <source>Add a decrypted save folder…</source>
         <translation>Add a decrypted save folder…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="294"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="295"/>
         <source>Open the folder</source>
         <translation>Open the folder</translation>
     </message>
@@ -2218,253 +2218,253 @@
         <translation>no icon</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="236"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="237"/>
         <source>Prepare for use…</source>
         <translation>Prepare for use…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="239"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="240"/>
         <source>Encrypted by a jailbroken PS5 for an account, kept in the vault, and sent to a console if you like</source>
         <translation>Encrypted by a jailbroken PS5 for an account, kept in the vault, and sent to a console if you like</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="248"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="249"/>
         <source>Re-sign for…</source>
         <translation>Re-sign for…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="251"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="252"/>
         <source>A copy whose metadata names another account (offline)</source>
         <translation>A copy whose metadata names another account (offline)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="261"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="262"/>
         <source>Duplicate…</source>
         <translation>Duplicate…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="271"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="272"/>
         <source>Rename…</source>
         <translation>Rename…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="282"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="283"/>
         <source>Export a copy to another folder…</source>
         <translation>Export a copy to another folder…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="305"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="306"/>
         <source>Delete…</source>
         <translation>Delete…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="321"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="322"/>
         <source>No decrypted saves yet</source>
         <translation>No decrypted saves yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="322"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="323"/>
         <source>Export a save decrypted with Apollo Save Tool to a folder (it holds sce_sys/param.sfo), then add that folder here.</source>
         <translation>Export a save decrypted with Apollo Save Tool to a folder (it holds sce_sys/param.sfo), then add that folder here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="340"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="341"/>
         <source>A decrypted save folder (with sce_sys/param.sfo)</source>
         <translation>A decrypted save folder (with sce_sys/param.sfo)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="346"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="347"/>
         <source>Folder to export the copy to</source>
         <translation>Folder to export the copy to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="357"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="358"/>
         <source>That is its name already.</source>
         <translation>That is its name already.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="362"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="363"/>
         <source>copy</source>
         <translation>copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="377"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="415"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="378"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="418"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="377"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="415"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="378"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="418"/>
         <source>Duplicate</source>
         <translation>Duplicate</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="386"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="388"/>
         <source>The folder&apos;s new name. Nothing inside it changes.</source>
         <translation>The folder&apos;s new name. Nothing inside it changes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="387"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="389"/>
         <source>A copy of every file, under a new name. The original is not touched.</source>
         <translation>A copy of every file, under a new name. The original is not touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="393"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="395"/>
         <source>Folder name</source>
         <translation>Folder name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="409"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="443"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="654"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="412"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="447"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="663"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="430"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="433"/>
         <source>Delete “%1”?</source>
         <translation>Delete “%1”?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="437"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="441"/>
         <source>The folder and every file in it are deleted from this PC. Saves on a console and the vault&apos;s encrypted saves are not touched.</source>
         <translation>The folder and every file in it are deleted from this PC. Saves on a console and the vault&apos;s encrypted saves are not touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="450"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="454"/>
         <source>Delete from the PC</source>
         <translation>Delete from the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="497"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="501"/>
         <source>re-signed</source>
         <translation>re-signed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="508"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="680"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="512"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="689"/>
         <source>Offline · metadata only</source>
         <translation>Offline · metadata only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="510"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="514"/>
         <source>Re-sign “%1” for…</source>
         <translation>Re-sign “%1” for…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="520"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="525"/>
         <source>A new copy is made and its param.sfo rewritten for the account chosen; the original folder is not touched. Only the metadata changes: the copy still has to be encrypted by a console (with Apollo Save Tool, for example) before a game can load it.</source>
         <translation>A new copy is made and its param.sfo rewritten for the account chosen; the original folder is not touched. Only the metadata changes: the copy still has to be encrypted by a console (with Apollo Save Tool, for example) before a game can load it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="527"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="532"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="547"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="552"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="564"/>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="570"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="569"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="575"/>
         <source>New folder</source>
         <translation>New folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="583"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="589"/>
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="591"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="598"/>
         <source>This save&apos;s param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is changed.</source>
         <translation>This save&apos;s param.sfo has no PARAMS block (as on PS5 saves): only its ACCOUNT_ID is changed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="598"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="605"/>
         <source>Also set the console user id it belongs to</source>
         <translation>Also set the console user id it belongs to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="608"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="615"/>
         <source>8 hexadecimal digits, as 1a2b3c4d</source>
         <translation>8 hexadecimal digits, as 1a2b3c4d</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="609"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="616"/>
         <source>Console user id</source>
         <translation>Console user id</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="616"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="624"/>
         <source>The folder name of the user under /user/home on the console. Filled in when a user of the console shown has this account.</source>
         <translation>The folder name of the user under /user/home on the console. Filled in when a user of the console shown has this account.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="624"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="632"/>
         <source>Advanced: console ID and title fix</source>
         <translation>Advanced: console ID and title fix</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="634"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="642"/>
         <source>Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged</source>
         <translation>Console ID (OpenPSID), 32 hexadecimal digits; empty: unchanged</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="635"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="643"/>
         <source>Console ID (OpenPSID)</source>
         <translation>Console ID (OpenPSID)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="640"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="648"/>
         <source>Copy the title ID inside PARAMS over its second copy</source>
         <translation>Copy the title ID inside PARAMS over its second copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="647"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="656"/>
         <source>What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these alone unless a console refused the save.</source>
         <translation>What Apollo Save Tool also rewrites when it re-signs a PS4 save. Leave these alone unless a console refused the save.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="660"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="669"/>
         <source>Make a re-signed copy</source>
         <translation>Make a re-signed copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="681"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="690"/>
         <source>A re-signed copy was made</source>
         <translation>A re-signed copy was made</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="681"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="690"/>
         <source>No copy was made</source>
         <translation>No copy was made</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="703"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="713"/>
         <source>New copy: “%1”. The original, “%2”, was not touched.</source>
         <translation>New copy: “%1”. The original, “%2”, was not touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="705"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="715"/>
         <source>The original, “%1”, was not touched, and nothing was left behind.</source>
         <translation>The original, “%1”, was not touched, and nothing was left behind.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="717"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="728"/>
         <source>Changed: %1</source>
         <translation>Changed: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="725"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="736"/>
         <source>Open the copy</source>
         <translation>Open the copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="729"/>
+        <location filename="../qml/orbislink/DecryptedSavesPanel.qml" line="740"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -2642,22 +2642,22 @@
         <translation>No disc that can be converted</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="48"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="49"/>
         <source>Each disc becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</source>
         <translation>Each disc becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="97"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="99"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="97"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="99"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="103"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="105"/>
         <source>Convert and install</source>
         <translation>Convert and install</translation>
     </message>
@@ -2665,22 +2665,22 @@
 <context>
     <name>DropOverlay</name>
     <message>
-        <location filename="../qml/orbislink/DropOverlay.qml" line="108"/>
+        <location filename="../qml/orbislink/DropOverlay.qml" line="109"/>
         <source>Drop to…</source>
         <translation>Drop to…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DropOverlay.qml" line="143"/>
+        <location filename="../qml/orbislink/DropOverlay.qml" line="144"/>
         <source>Install directly</source>
         <translation>Install directly</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DropOverlay.qml" line="144"/>
+        <location filename="../qml/orbislink/DropOverlay.qml" line="145"/>
         <source>The console downloads from this PC and installs</source>
         <translation>The console downloads from this PC and installs</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DropOverlay.qml" line="128"/>
+        <location filename="../qml/orbislink/DropOverlay.qml" line="129"/>
         <source>Send over FTP</source>
         <translation>Send over FTP</translation>
     </message>
@@ -2690,12 +2690,12 @@
         <translation>Files to the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DropOverlay.qml" line="129"/>
+        <location filename="../qml/orbislink/DropOverlay.qml" line="130"/>
         <source>Copies to %1</source>
         <translation>Copies to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DropOverlay.qml" line="159"/>
+        <location filename="../qml/orbislink/DropOverlay.qml" line="161"/>
         <source>Takes several files and folders (it looks for .pkg inside)</source>
         <translation>Takes several files and folders (it looks for .pkg inside)</translation>
     </message>
@@ -2758,107 +2758,107 @@
         <translation>Welcome to OrbisLink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="246"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="248"/>
         <source>Skip</source>
         <translation>Skip</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="250"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="252"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="256"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="258"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="256"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="258"/>
         <source>Next</source>
         <translation>Next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="270"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="272"/>
         <source>Step %1 of %2</source>
         <translation>Step %1 of %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="317"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="322"/>
         <source>First of all, where the console is.</source>
         <translation>First of all, where the console is.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="320"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="325"/>
         <source>The IP is on the console under Settings → Network → View Connection Status. It has to be on the same network as this PC.</source>
         <translation>The IP is on the console under Settings → Network → View Connection Status. It has to be on the same network as this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="340"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="345"/>
         <source>IP address</source>
         <translation>IP address</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="348"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="353"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="352"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="357"/>
         <source>Living room PS4</source>
         <translation>Living room PS4</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="355"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="360"/>
         <source>Start with</source>
         <translation>Start with</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="361"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="366"/>
         <source>Remote Play (with FTP and the installer)</source>
         <translation>Remote Play (with FTP and the installer)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="361"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="366"/>
         <source>FTP only</source>
         <translation>FTP only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="405"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="411"/>
         <source>On the console, three things:</source>
         <translation>On the console, three things:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="418"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="424"/>
         <source>GoldHEN loaded — it is what brings the FTP server (port 2121).</source>
         <translation>GoldHEN loaded — it is what brings the FTP server (port 2121).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="419"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="425"/>
         <source>Remote Package Installer open, to install .pkg files from here.</source>
         <translation>Remote Package Installer open, to install .pkg files from here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="420"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="426"/>
         <source>Remote Play enabled under Settings → Remote Play Connection Settings.</source>
         <translation>Remote Play enabled under Settings → Remote Play Connection Settings.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="441"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="448"/>
         <source>None of this is required right now — the indicators in the navigation always say what is missing.</source>
         <translation>None of this is required right now — the indicators in the navigation always say what is missing.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="454"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="461"/>
         <source>For Remote Play, the console has to authorise this PC.</source>
         <translation>For Remote Play, the console has to authorise this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="457"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="464"/>
         <source>You need the PSN Account ID — the 64-bit number of the account that uses the console. Paste it however you have it: hexadecimal, decimal or base64. The conversion is done here. You can leave it blank and fill it in later.</source>
         <translation>You need the PSN Account ID — the 64-bit number of the account that uses the console. Paste it however you have it: hexadecimal, decimal or base64. The conversion is done here. You can leave it blank and fill it in later.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="476"/>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="483"/>
         <source>Account ID (PSN)</source>
         <translation>Account ID (PSN)</translation>
     </message>
@@ -2884,108 +2884,108 @@
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="418"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="425"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1142"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1466"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1145"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1471"/>
         <source>Remove from the top</source>
         <translation>Remove from the top</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="433"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1466"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1471"/>
         <source>Pin this folder</source>
         <translation>Pin this folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="785"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="787"/>
         <source>getting it…</source>
         <translation>getting it…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="906"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="908"/>
         <source>Moving %1</source>
         <translation>Moving %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="907"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="909"/>
         <source>Downloading %1</source>
         <translation>Downloading %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="920"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="923"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1301"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1423"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1573"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1704"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1808"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="922"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="925"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1304"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1428"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1579"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1712"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1816"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1021"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1023"/>
         <source>Create</source>
         <translation>Create</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1122"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1125"/>
         <source>folder</source>
         <translation>folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1133"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1136"/>
         <source>Open</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1142"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1145"/>
         <source>Pin to the top</source>
         <translation>Pin to the top</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1149"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1152"/>
         <source>Use as the upload folder</source>
         <translation>Use as the upload folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1157"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1160"/>
         <source>Install on the console</source>
         <translation>Install on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="960"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1165"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="962"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1168"/>
         <source>Download to the desktop</source>
         <translation>Download to the desktop</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1170"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1513"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1173"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1518"/>
         <source>Download to…</source>
         <translation>Download to…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1178"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1181"/>
         <source>Get it ready to drag</source>
         <translation>Get it ready to drag</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1190"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1193"/>
         <source>Show the local copy</source>
         <translation>Show the local copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1211"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1214"/>
         <source>Copy the path</source>
         <translation>Copy the path</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1216"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1219"/>
         <source>Rename…</source>
         <translation>Rename…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="968"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1221"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="970"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1224"/>
         <source>Move to…</source>
         <translation>Move to…</translation>
     </message>
@@ -2998,17 +2998,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="784"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="786"/>
         <source>deleting…</source>
         <translation>deleting…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="786"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="788"/>
         <source>waiting</source>
         <translation>waiting</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="883"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="885"/>
         <source>%n folder(s)</source>
         <translation>
             <numerusform>%n folder</numerusform>
@@ -3016,7 +3016,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="885"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="887"/>
         <source>%n file(s)</source>
         <translation>
             <numerusform>%n file</numerusform>
@@ -3024,13 +3024,13 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="888"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="890"/>
         <source>%1 free on this disk</source>
         <translation>%1 free on this disk</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="938"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="948"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="940"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="950"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -3038,20 +3038,20 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="955"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="997"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="957"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="999"/>
         <source>Clear the selection</source>
         <translation>Clear the selection</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="955"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="957"/>
         <source>Select all</source>
         <translation>Select all</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="971"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="979"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1644"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="973"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="981"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1650"/>
         <source>%n item(s)</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -3059,10 +3059,10 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="818"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="821"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="985"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1246"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="820"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="823"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="987"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1249"/>
         <source>Delete on the console</source>
         <translation>Delete on the console</translation>
     </message>
@@ -3095,7 +3095,7 @@
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="328"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="331"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1557"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1562"/>
         <source>The console&apos;s FTP server</source>
         <translation>The console&apos;s FTP server</translation>
     </message>
@@ -3148,97 +3148,97 @@
         <translation>By %1, descending</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="796"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="799"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="991"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="798"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="801"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="993"/>
         <source>More</source>
         <translation>More</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="839"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="841"/>
         <source>This folder could not be opened.</source>
         <translation>This folder could not be opened.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="840"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="842"/>
         <source>Nothing here has “%1” in its name.</source>
         <translation>Nothing here has “%1” in its name.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="841"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="843"/>
         <source>This folder is empty.</source>
         <translation>This folder is empty.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="845"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="847"/>
         <source>Try again</source>
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="880"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="882"/>
         <source>%1 of %2 shown</source>
         <translation>%1 of %2 shown</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="905"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="907"/>
         <source>Copying %1</source>
         <translation>Copying %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="915"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="917"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="976"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1226"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="978"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1229"/>
         <source>Copy to…</source>
         <translation>Copy to…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1011"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1012"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1013"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1014"/>
         <source>New folder name</source>
         <translation>New folder name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1200"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1203"/>
         <source>Select</source>
         <translation>Select</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1231"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1234"/>
         <source>Edit as text…</source>
         <translation>Edit as text…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1238"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1521"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1241"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1526"/>
         <source>Permissions…</source>
         <translation>Permissions…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1257"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1260"/>
         <source>Where to save</source>
         <translation>Where to save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1289"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1350"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1637"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1772"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1292"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1353"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1643"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1780"/>
         <source>Console files</source>
         <translation>Console files</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1290"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1295"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1305"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1293"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1298"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1308"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1351"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1354"/>
         <source>Delete %n item(s) on the console?</source>
         <translation>
             <numerusform>Delete %n item on the console?</numerusform>
@@ -3246,17 +3246,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1352"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1355"/>
         <source>Delete the folder on the console?</source>
         <translation>Delete the folder on the console?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1352"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1355"/>
         <source>Delete on the console?</source>
         <translation>Delete on the console?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1398"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1402"/>
         <source>and %n more</source>
         <translation>
             <numerusform>and %n more</numerusform>
@@ -3264,143 +3264,143 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1406"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1411"/>
         <source>The folder and everything inside it are deleted from the console. This cannot be undone.</source>
         <translation>The folder and everything inside it are deleted from the console. This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1408"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1413"/>
         <source>They are deleted from the console, folders with everything inside them. This cannot be undone.</source>
         <translation>They are deleted from the console, folders with everything inside them. This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1410"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1415"/>
         <source>The file is deleted from the console. This cannot be undone.</source>
         <translation>The file is deleted from the console. This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1411"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1416"/>
         <source>The files are deleted from the console. This cannot be undone.</source>
         <translation>The files are deleted from the console. This cannot be undone.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1427"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1432"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1494"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1499"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1494"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1499"/>
         <source>Size</source>
         <translation>Size</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1495"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1500"/>
         <source>Date</source>
         <translation>Date</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1536"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1541"/>
         <source>Make /system writable (ftpsrv)</source>
         <translation>Make /system writable (ftpsrv)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1541"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1546"/>
         <source>Stop the FTP server (ftpsrv)</source>
         <translation>Stop the FTP server (ftpsrv)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1558"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1563"/>
         <source>Stop the FTP server?</source>
         <translation>Stop the FTP server?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1558"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1563"/>
         <source>Make /system writable?</source>
         <translation>Make /system writable?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1566"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1572"/>
         <source>ftpsrv stops itself: FTP is gone until the payload is loaded again on the console.</source>
         <translation>ftpsrv stops itself: FTP is gone until the payload is loaded again on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1567"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1573"/>
         <source>ftpsrv remounts /system and /system_ex with writing allowed until the console restarts. A wrong change there can stop the console from starting: only for those who know what they change.</source>
         <translation>ftpsrv remounts /system and /system_ex with writing allowed until the console restarts. A wrong change there can stop the console from starting: only for those who know what they change.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1577"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1583"/>
         <source>Stop it</source>
         <translation>Stop it</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1577"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1583"/>
         <source>Make it writable</source>
         <translation>Make it writable</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1638"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1678"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1644"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1684"/>
         <source>Permissions</source>
         <translation>Permissions</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1653"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1659"/>
         <source>everyone reads, the owner writes</source>
         <translation>everyone reads, the owner writes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1654"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1660"/>
         <source>everyone reads and writes</source>
         <translation>everyone reads and writes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1655"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1661"/>
         <source>files: everyone reads, the owner writes</source>
         <translation>files: everyone reads, the owner writes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1691"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1698"/>
         <source>Also everything inside the folders</source>
         <translation>Also everything inside the folders</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1698"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1706"/>
         <source>Sent as SITE CHMOD. Not every console&apos;s FTP server takes it; when one does not, nothing changes and the app says so.</source>
         <translation>Sent as SITE CHMOD. Not every console&apos;s FTP server takes it; when one does not, nothing changes and the app says so.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1709"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1717"/>
         <source>Apply</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1750"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1758"/>
         <source>Could not open it: %1</source>
         <translation>Could not open it: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1788"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1796"/>
         <source>Reading it from the console…</source>
         <translation>Reading it from the console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1802"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1810"/>
         <source>Saving on the console…</source>
         <translation>Saving on the console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1803"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1811"/>
         <source>Changed — saving puts it on the console.</source>
         <translation>Changed — saving puts it on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1812"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1820"/>
         <source>Save on the console</source>
         <translation>Save on the console</translation>
     </message>
@@ -3613,7 +3613,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="123"/>
-        <location filename="../qml/orbislink/GameDialog.qml" line="286"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="288"/>
         <source>not found</source>
         <translation>not found</translation>
     </message>
@@ -3646,32 +3646,32 @@
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="160"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="161"/>
         <source>Name on the console</source>
         <translation>Name on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="185"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="186"/>
         <source>Packages are saved in</source>
         <translation>Packages are saved in</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="188"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="189"/>
         <source>no folder chosen yet</source>
         <translation>no folder chosen yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="195"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="196"/>
         <source>Change…</source>
         <translation>Change…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="208"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="209"/>
         <source>This game was converted before: %1 is in the folder.</source>
         <translation>This game was converted before: %1 is in the folder.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/GameDialog.qml" line="210"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="211"/>
         <source>%n of these games were converted before; their packages are in the folder.</source>
         <translation>
             <numerusform>%n of these games was converted before; its package is in the folder.</numerusform>
@@ -3679,92 +3679,92 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="213"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="214"/>
         <source>Convert again</source>
         <translation>Convert again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="213"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="214"/>
         <source>Use the existing package</source>
         <translation>Use the existing package</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="237"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="238"/>
         <source>Sends to %1 (%2)%3.</source>
         <translation>Sends to %1 (%2)%3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="240"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="241"/>
         <source>Not connected to %1: sending and installing need its FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
         <translation>Not connected to %1: sending and installing need its FTP (a jailbreak such as GoldHEN). Converting works without a console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="242"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="243"/>
         <source>No console yet: sending and installing need one with FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
         <translation>No console yet: sending and installing need one with FTP (a jailbreak such as GoldHEN). Converting works without a console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="246"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="247"/>
         <source>Look again</source>
         <translation>Look again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="266"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="268"/>
         <source>On the console:</source>
         <translation>On the console:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="276"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="278"/>
         <source>Its memory</source>
         <translation>Its memory</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="277"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="279"/>
         <source>USB drive</source>
         <translation>USB drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="278"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="280"/>
         <source>Extended storage</source>
         <translation>Extended storage</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="290"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="292"/>
         <source>Nothing shows on it: plug it in (an empty drive works too). Goes to %1</source>
         <translation>Nothing shows on it: plug it in (an empty drive works too). Goes to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="292"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="294"/>
         <source>Goes to %1</source>
         <translation>Goes to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="316"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="319"/>
         <source>The first conversion also downloads the emulator files (about 109 MB, only once). </source>
         <translation>The first conversion also downloads the emulator files (about 109 MB, only once). </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="318"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="321"/>
         <source>The console has no FTP right now (it needs a jailbreak: GoldHEN, etaHEN or nexHEN). Convert only, and install the package later.</source>
         <translation>The console has no FTP right now (it needs a jailbreak: GoldHEN, etaHEN or nexHEN). Convert only, and install the package later.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="323"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="326"/>
         <source>Convert and install: the package is made here, sent to %1 on the console and installed.</source>
         <translation>Convert and install: the package is made here, sent to %1 on the console and installed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="330"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="333"/>
         <source>The console&apos;s installer is not answering: that last step waits in the queue until it does.</source>
         <translation>The console&apos;s installer is not answering: that last step waits in the queue until it does.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="340"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="343"/>
         <source>Send disc file</source>
         <translation>Send disc file</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="345"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="348"/>
         <source>The disc image as it is, over FTP, to the folder the file list is in</source>
         <translation>The disc image as it is, over FTP, to the folder the file list is in</translation>
     </message>
@@ -3784,53 +3784,53 @@
         <translation>PS1 disc</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="227"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="228"/>
         <source>The serial of this disc could not be read, so it cannot be converted.</source>
         <translation>The serial of this disc could not be read, so it cannot be converted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="228"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="229"/>
         <source>The disc file can still be sent as it is.</source>
         <translation>The disc file can still be sent as it is.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="321"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="324"/>
         <source>Send and install: the package already in the folder goes to %1 on the console and is installed, without converting the disc again.</source>
         <translation>Send and install: the package already in the folder goes to %1 on the console and is installed, without converting the disc again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="327"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="330"/>
         <source>The PS5 installs it from there; the copy stays until you delete it.</source>
         <translation>The PS5 installs it from there; the copy stays until you delete it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="328"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="331"/>
         <source>The copy there is deleted once installed.</source>
         <translation>The copy there is deleted once installed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="346"/>
-        <location filename="../qml/orbislink/GameDialog.qml" line="364"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="349"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="367"/>
         <source>The console has no FTP right now</source>
         <translation>The console has no FTP right now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="351"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="354"/>
         <source>Convert only</source>
         <translation>Convert only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="358"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="361"/>
         <source>Convert and install</source>
         <translation>Convert and install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="358"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="361"/>
         <source>Send and install</source>
         <translation>Send and install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="371"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="374"/>
         <source>Where to save the packages</source>
         <translation>Where to save the packages</translation>
     </message>
@@ -4093,7 +4093,7 @@
 <context>
     <name>JobCard</name>
     <message>
-        <location filename="../qml/orbislink/JobCard.qml" line="177"/>
+        <location filename="../qml/orbislink/JobCard.qml" line="179"/>
         <source>about %1 left</source>
         <translation>about %1 left</translation>
     </message>
@@ -4266,7 +4266,7 @@
         <translation>leaves the stream</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KeyboardMap.qml" line="395"/>
+        <location filename="../qml/orbislink/KeyboardMap.qml" line="398"/>
         <source>Not in the drawing: %1</source>
         <translation>Not in the drawing: %1</translation>
     </message>
@@ -4284,104 +4284,104 @@
         <translation>No console is in use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="124"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="136"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="125"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="137"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="139"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="140"/>
         <source>klogsrv and GoldHEN: %1 · etaHEN: %2</source>
         <translation>klogsrv and GoldHEN: %1 · etaHEN: %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="152"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="153"/>
         <source>Use klogsrv&apos;s and GoldHEN&apos;s port</source>
         <translation>Use klogsrv&apos;s and GoldHEN&apos;s port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="153"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="154"/>
         <source>Use etaHEN&apos;s port</source>
         <translation>Use etaHEN&apos;s port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="162"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="163"/>
         <source>Disconnect</source>
         <translation>Disconnect</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="162"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="163"/>
         <source>Connect</source>
         <translation>Connect</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="188"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="189"/>
         <source>search the console&apos;s log</source>
         <translation>search the console&apos;s log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="199"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="202"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="200"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="203"/>
         <source>Previous match</source>
         <translation>Previous match</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="208"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="211"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="209"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="212"/>
         <source>Next match</source>
         <translation>Next match</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="216"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="218"/>
         <source>Matches: %1</source>
         <translation>Matches: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="222"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="223"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="226"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="224"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="225"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="228"/>
         <source>Only matching lines</source>
         <translation>Only matching lines</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="245"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="247"/>
         <source>Resume (%1 waiting)</source>
         <translation>Resume (%1 waiting)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="245"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="247"/>
         <source>Resume</source>
         <translation>Resume</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="246"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="248"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="256"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="257"/>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="260"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="258"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="259"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="262"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="276"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="278"/>
         <source>Auto-scroll</source>
         <translation>Auto-scroll</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="367"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="369"/>
         <source>No line holds &quot;%1&quot;.</source>
         <translation>No line holds &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="369"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="371"/>
         <source>Connected. Waiting for the console to write something.</source>
         <translation>Connected. Waiting for the console to write something.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="370"/>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="372"/>
         <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s or etaHEN&apos;s).</source>
         <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s or etaHEN&apos;s).</translation>
     </message>
@@ -4404,133 +4404,133 @@
         <translation>Back to your consoles (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="63"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="64"/>
         <source>Your consoles</source>
         <translation>Your consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="77"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="79"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="160"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="163"/>
         <source>Console</source>
         <translation>Console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="221"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="227"/>
         <source>Plays as</source>
         <translation>Plays as</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="235"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="241"/>
         <source>The PSN account Remote Play uses on this console</source>
         <translation>The PSN account Remote Play uses on this console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="249"/>
-        <location filename="../qml/orbislink/LaunchView.qml" line="257"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="256"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="264"/>
         <source>Resolution</source>
         <translation>Resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="261"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="268"/>
         <source>1080p (PS4 Pro)</source>
         <translation>1080p (PS4 Pro)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="267"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="275"/>
         <source>Frames</source>
         <translation>Frames</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="277"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="285"/>
         <source>Frames per second</source>
         <translation>Frames per second</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="284"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="293"/>
         <source>per second</source>
         <translation>per second</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="297"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
         <source>Cancel to change the quality.</source>
         <translation>Cancel to change the quality.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="297"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
         <source>Applies from this connection.</source>
         <translation>Applies from this connection.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="317"/>
         <source>More settings</source>
         <translation>More settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="311"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="321"/>
         <source>Bitrate, decoding, full screen, rumble, triggers and the touchpad</source>
         <translation>Bitrate, decoding, full screen, rumble, triggers and the touchpad</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="323"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="334"/>
         <source>Controller: %1</source>
         <translation>Controller: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="324"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="335"/>
         <source>none connected</source>
         <translation>none connected</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="326"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="337"/>
         <source>Full screen on connect: on</source>
         <translation>Full screen on connect: on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="326"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="337"/>
         <source>Full screen on connect: off</source>
         <translation>Full screen on connect: off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="345"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="356"/>
         <source>Waking %1…</source>
         <translation>Waking %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="346"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="357"/>
         <source>Connecting to %1…</source>
         <translation>Connecting to %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="349"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="360"/>
         <source>Register this PC</source>
         <translation>Register this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="350"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="361"/>
         <source>Wake</source>
         <translation>Wake</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="351"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="362"/>
         <source>Play</source>
         <translation>Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="369"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="380"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="384"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="395"/>
         <source>Files (FTP)</source>
         <translation>Files (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="390"/>
+        <location filename="../qml/orbislink/LaunchView.qml" line="401"/>
         <source>Browse the console&apos;s files over FTP, without Remote Play</source>
         <translation>Browse the console&apos;s files over FTP, without Remote Play</translation>
     </message>
@@ -4538,12 +4538,12 @@
 <context>
     <name>ListRow</name>
     <message>
-        <location filename="../qml/orbislink/ListRow.qml" line="182"/>
+        <location filename="../qml/orbislink/ListRow.qml" line="183"/>
         <source>More for %1</source>
         <translation>More for %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ListRow.qml" line="184"/>
+        <location filename="../qml/orbislink/ListRow.qml" line="185"/>
         <source>More</source>
         <translation>More</translation>
     </message>
@@ -4610,68 +4610,68 @@
         <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="692"/>
+        <location filename="../qml/orbislink/Main.qml" line="697"/>
         <source>Open the log (Ctrl+L)</source>
         <translation>Open the log (Ctrl+L)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="735"/>
+        <location filename="../qml/orbislink/Main.qml" line="740"/>
         <source>Transfers</source>
         <translation>Transfers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="750"/>
+        <location filename="../qml/orbislink/Main.qml" line="755"/>
         <source>Resume the queue</source>
         <translation>Resume the queue</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="750"/>
+        <location filename="../qml/orbislink/Main.qml" line="755"/>
         <source>Pause the queue</source>
         <translation>Pause the queue</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="762"/>
+        <location filename="../qml/orbislink/Main.qml" line="767"/>
         <source>Hide the transfers (F9)</source>
         <translation>Hide the transfers (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="781"/>
+        <location filename="../qml/orbislink/Main.qml" line="786"/>
         <source>Queue (%1)</source>
         <translation>Queue (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="782"/>
+        <location filename="../qml/orbislink/Main.qml" line="787"/>
         <source>Queue</source>
         <translation>Queue</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="784"/>
+        <location filename="../qml/orbislink/Main.qml" line="789"/>
         <source>Files (FTP)</source>
         <translation>Files (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="939"/>
+        <location filename="../qml/orbislink/Main.qml" line="944"/>
         <location filename="../src/orbislink/qt/layout_report.cpp" line="2126"/>
         <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
         <translation>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="977"/>
+        <location filename="../qml/orbislink/Main.qml" line="982"/>
         <source>The console already has a task for this, and this app did not start it. It may be another device&apos;s, whose install would stop, or one left by an older OrbisLink.</source>
         <translation>The console already has a task for this, and this app did not start it. It may be another device&apos;s, whose install would stop, or one left by an older OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="979"/>
+        <location filename="../qml/orbislink/Main.qml" line="984"/>
         <source>Remove and install</source>
         <translation>Remove and install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="999"/>
+        <location filename="../qml/orbislink/Main.qml" line="1004"/>
         <source>Remove the console&apos;s task for %1?</source>
         <translation>Remove the console&apos;s task for %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="666"/>
+        <location filename="../qml/orbislink/Main.qml" line="669"/>
         <source>Local HTTP: %1</source>
         <translation>Local HTTP: %1</translation>
     </message>
@@ -7048,32 +7048,37 @@
         <translation>a track of the cue sheet starts where this file has none</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="395"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="379"/>
+        <source>the image is smaller than the disc says it is: it may be cut short, and the game may stop</source>
+        <translation>the image is smaller than the disc says it is: it may be cut short, and the game may stop</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="407"/>
         <source>this disc&apos;s other tracks are beside it, but no cue sheet that names them</source>
         <translation>this disc&apos;s other tracks are beside it, but no cue sheet that names them</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="413"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="425"/>
         <source>a file the cue sheet names is not beside it</source>
         <translation>a file the cue sheet names is not beside it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="460"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="474"/>
         <source>the cue sheet of this disc has a fault: the game may have no music</source>
         <translation>the cue sheet of this disc has a fault: the game may have no music</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="717"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="733"/>
         <source>the file cannot be read</source>
         <translation>the file cannot be read</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="724"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="740"/>
         <source>not a PlayStation disc image</source>
         <translation>not a PlayStation disc image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="770"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="788"/>
         <source>no PlayStation boot file on the disc</source>
         <translation>no PlayStation boot file on the disc</translation>
     </message>
@@ -7159,7 +7164,7 @@
         <translation>the package has no sce_sys/param.sfo</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/pkg_builder.cpp" line="981"/>
+        <location filename="../src/orbislink/fpkg/pkg_builder.cpp" line="982"/>
         <source>the package could not take its name: another program may have the old one open</source>
         <translation>the package could not take its name: another program may have the old one open</translation>
     </message>
@@ -7219,47 +7224,47 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="22"/>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="204"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="207"/>
         <source>Connect NOVA</source>
         <translation>Connect NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="92"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="93"/>
         <source>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</source>
         <translation>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="261"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="264"/>
         <source>NOVA&apos;s settings changed</source>
         <translation>NOVA&apos;s settings changed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="262"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="265"/>
         <source>NOVA&apos;s settings are not the ones last saved. Keep the ones there now, or bring the saved ones back?</source>
         <translation>NOVA&apos;s settings are not the ones last saved. Keep the ones there now, or bring the saved ones back?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="263"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="266"/>
         <source>Bring back the saved ones</source>
         <translation>Bring back the saved ones</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="264"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="267"/>
         <source>Keep these</source>
         <translation>Keep these</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="271"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="274"/>
         <source>The NOVA file to send</source>
         <translation>The NOVA file to send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="273"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="276"/>
         <source>NOVA (*.elf)</source>
         <translation>NOVA (*.elf)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="273"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="276"/>
         <source>All files (*)</source>
         <translation>All files (*)</translation>
     </message>
@@ -7269,93 +7274,93 @@
         <translation>Pair again for the notices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="109"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="111"/>
         <source>The notices need a permission this PC was paired without (NOTIFY_CONSOLE), so it pairs again. The current pairing stays until the new one is complete.</source>
         <translation>The notices need a permission this PC was paired without (NOTIFY_CONSOLE), so it pairs again. The current pairing stays until the new one is complete.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="117"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="119"/>
         <source>There is no checksum this app knows for a file you choose: it is sent as it is. Use only a NOVA ELF you built or trust.</source>
         <translation>There is no checksum this app knows for a file you choose: it is sent as it is. Use only a NOVA ELF you built or trust.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="96"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="97"/>
         <source>The jailbreak must be running on %1. The app sends the file you choose to its ELF loader (port 9021), and pairs this PC.</source>
         <translation>The jailbreak must be running on %1. The app sends the file you choose to its ELF loader (port 9021), and pairs this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="98"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="99"/>
         <source>The jailbreak must be running on %1. The app downloads NOVA&apos;s newest version, checks it, sends it to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC.</source>
         <translation>The jailbreak must be running on %1. The app downloads NOVA&apos;s newest version, checks it, sends it to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="134"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="136"/>
         <source>NOVA&apos;s newest version</source>
         <translation>NOVA&apos;s newest version</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="137"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="139"/>
         <source>Choose a file from this PC…</source>
         <translation>Choose a file from this PC…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="148"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="150"/>
         <source>Download newer versions without asking again</source>
         <translation>Download newer versions without asking again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="165"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="168"/>
         <source>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it.</source>
         <translation>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="176"/>
         <location filename="../src/orbislink/qt/layout_report.cpp" line="2148"/>
         <source>I understand: the traffic is not encrypted, home network only</source>
         <translation>I understand: the traffic is not encrypted, home network only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="198"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="201"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="198"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="201"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="212"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="215"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="228"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="231"/>
         <source>Download NOVA %1?</source>
         <translation>Download NOVA %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="229"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="232"/>
         <source>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</source>
         <translation>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="231"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="234"/>
         <source>Origin: %1</source>
         <translation>Origin: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="231"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="234"/>
         <source>Licence: %1</source>
         <translation>Licence: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="232"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="235"/>
         <source>Click Download to agree. Later versions ask again, unless you turn on &quot;Download newer versions without asking again&quot;.</source>
         <translation>Click Download to agree. Later versions ask again, unless you turn on &quot;Download newer versions without asking again&quot;.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="250"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="253"/>
         <source>Download</source>
         <translation>Download</translation>
     </message>
@@ -7369,7 +7374,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="358"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="360"/>
         <source>Connect NOVA</source>
         <translation>Connect NOVA</translation>
     </message>
@@ -7380,14 +7385,14 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaLink.qml" line="32"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="326"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="357"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="328"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="359"/>
         <source>Reconnect</source>
         <translation>Reconnect</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="344"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="346"/>
         <source>Check again</source>
         <translation>Check again</translation>
     </message>
@@ -7517,32 +7522,32 @@
         <translation>With the jailbreak running on %1, the app sends NOVA and pairs this PC. The first time, it asks you to confirm.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="159"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
         <source>PS4</source>
         <translation>PS4</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="159"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
         <source>PS5</source>
         <translation>PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="167"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="168"/>
         <source>This PC</source>
         <translation>This PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="168"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
         <source>paired</source>
         <translation>paired</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="168"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
         <source>not paired</source>
         <translation>not paired</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="335"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="337"/>
         <source>Another version…</source>
         <translation>Another version…</translation>
     </message>
@@ -7570,52 +7575,52 @@
         <translation>Pair again for the notices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="98"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="99"/>
         <source>This PC was paired without the permission to show notices (NOTIFY_CONSOLE), and a pairing&apos;s permissions cannot be changed: it has to pair again, asking for that one and the ones it has now. The current pairing goes on working until the new one is complete, and stays if you cancel.</source>
         <translation>This PC was paired without the permission to show notices (NOTIFY_CONSOLE), and a pairing&apos;s permissions cannot be changed: it has to pair again, asking for that one and the ones it has now. The current pairing goes on working until the new one is complete, and stays if you cancel.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="114"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="115"/>
         <source>6-digit code</source>
         <translation>6-digit code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="143"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="144"/>
         <source>The console granted: %1</source>
         <translation>The console granted: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="150"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="152"/>
         <source>The pairing is kept on this PC, readable by your user only, and never written to the log. Remove the device on the console to end it there too.</source>
         <translation>The pairing is kept on this PC, readable by your user only, and never written to the log. Remove the device on the console to end it there too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="164"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="166"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="164"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="166"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="160"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="162"/>
         <source>Ask for a new code</source>
         <translation>Ask for a new code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="102"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="103"/>
         <source>Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is cancelled.</source>
         <translation>Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is cancelled.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="170"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="172"/>
         <source>Pair again</source>
         <translation>Pair again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaPairDialog.qml" line="178"/>
+        <location filename="../qml/orbislink/NovaPairDialog.qml" line="180"/>
         <source>Pair</source>
         <translation>Pair</translation>
     </message>
@@ -7679,17 +7684,17 @@
         <translation>no reading</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="157"/>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="160"/>
         <source>free of %1</source>
         <translation>free of %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="170"/>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="173"/>
         <source>%1% full</source>
         <translation>%1% full</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="211"/>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="215"/>
         <source>The PS4&apos;s storage screen does not count the files in /data, so it may show more free space.</source>
         <translation>The PS4&apos;s storage screen does not count the files in /data, so it may show more free space.</translation>
     </message>
@@ -7747,17 +7752,17 @@
         <translation>Step %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="88"/>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="90"/>
         <source>Restart the console.</source>
         <translation>Restart the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="94"/>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="96"/>
         <source>Run the jailbreak again.</source>
         <translation>Run the jailbreak again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="99"/>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="101"/>
         <source>once the console is back</source>
         <translation>once the console is back</translation>
     </message>
@@ -7820,229 +7825,229 @@
         <translation>Not usable: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="210"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="212"/>
         <source>Forget this PC?</source>
         <translation>Forget this PC?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="211"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="213"/>
         <source>This PC can no longer talk to NOVA on %1 until you pair it again. The other devices stay paired, and the console keeps this PC in its list until NOVA is removed from it.</source>
         <translation>This PC can no longer talk to NOVA on %1 until you pair it again. The other devices stay paired, and the console keeps this PC in its list until NOVA is removed from it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="213"/>
-        <location filename="../qml/orbislink/NovaView.qml" line="589"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="215"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="592"/>
         <source>Forget this PC</source>
         <translation>Forget this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="240"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="242"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="242"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="244"/>
         <source>A small program that runs on the console and talks to this PC.</source>
         <translation>A small program that runs on the console and talks to this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="257"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="259"/>
         <source>No console in use</source>
         <translation>No console in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="258"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="260"/>
         <source>NOVA runs on a console: add yours first.</source>
         <translation>NOVA runs on a console: add yours first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="260"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="262"/>
         <source>Show the consoles</source>
         <translation>Show the consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="313"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="315"/>
         <source>The app is still busy with NOVA on %1. The buttons here work again once it ends.</source>
         <translation>The app is still busy with NOVA on %1. The buttons here work again once it ends.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="329"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="331"/>
         <source>Free space</source>
         <translation>Free space</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="334"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="337"/>
         <source>The free space is turned off.</source>
         <translation>The free space is turned off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="335"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="338"/>
         <source>The free space and the notices on the TV are turned off.</source>
         <translation>The free space and the notices on the TV are turned off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="344"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
         <source>Turn on the free space</source>
         <translation>Turn on the free space</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="344"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
         <source>Turn on free space and notices</source>
         <translation>Turn on free space and notices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="356"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="359"/>
         <source>A USB drive shows here while it is plugged into the console.</source>
         <translation>A USB drive shows here while it is plugged into the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="357"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="360"/>
         <source>The numbers show here while NOVA answers.</source>
         <translation>The numbers show here while NOVA answers.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="358"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="361"/>
         <source>The numbers show here after step 3.</source>
         <translation>The numbers show here after step 3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="369"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="372"/>
         <source>Choices</source>
         <translation>Choices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="372"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="375"/>
         <source>Show the free space of the disks</source>
         <translation>Show the free space of the disks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="384"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="387"/>
         <source>Tell me on the console&apos;s screen when a transfer or an install ends</source>
         <translation>Tell me on the console&apos;s screen when a transfer or an install ends</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="397"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="400"/>
         <source>A short fixed sentence, with no name of a game, a file, an account or a console. Anyone who sees the TV, a recording or a broadcast sees it too.</source>
         <translation>A short fixed sentence, with no name of a game, a file, an account or a console. Anyone who sees the TV, a recording or a broadcast sees it too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="405"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="408"/>
         <source>Send a test notice</source>
         <translation>Send a test notice</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="419"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="422"/>
         <source>NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.</source>
         <translation>NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="420"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="423"/>
         <source>What you choose goes with NOVA and works right after connecting.</source>
         <translation>What you choose goes with NOVA and works right after connecting.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="429"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="432"/>
         <source>What OrbisLink can do through NOVA</source>
         <translation>What OrbisLink can do through NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="440"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="443"/>
         <source>See the state of NOVA and of the console, the free space and NOVA&apos;s log.</source>
         <translation>See the state of NOVA and of the console, the free space and NOVA&apos;s log.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="446"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="449"/>
         <source>Show notices on the TV, because you turned them on.</source>
         <translation>Show notices on the TV, because you turned them on.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="447"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="450"/>
         <source>Show notices on the TV, only if you turn them on.</source>
         <translation>Show notices on the TV, only if you turn them on.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="451"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="454"/>
         <source>It cannot see or change the console&apos;s files.</source>
         <translation>It cannot see or change the console&apos;s files.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="456"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="459"/>
         <source>What passes between the two is not encrypted: use it only on your home network.</source>
         <translation>What passes between the two is not encrypted: use it only on your home network.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="461"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="464"/>
         <source>Tried on one PS4. Never on a PS5.</source>
         <translation>Tried on one PS4. Never on a PS5.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="466"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="469"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="472"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="475"/>
         <source>The permissions this PC was given as it was paired:</source>
         <translation>The permissions this PC was given as it was paired:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="473"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="476"/>
         <source>The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):</source>
         <translation>The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="515"/>
-        <location filename="../qml/orbislink/NovaView.qml" line="549"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="518"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="552"/>
         <source>NOVA&apos;s log</source>
         <translation>NOVA&apos;s log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="518"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="521"/>
         <source>The console does not let this PC read it.</source>
         <translation>The console does not let this PC read it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="519"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="522"/>
         <source>The last lines NOVA wrote, for when something fails. Read as you open it.</source>
         <translation>The last lines NOVA wrote, for when something fails. Read as you open it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="517"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="520"/>
         <source>It can be read while NOVA is connected.</source>
         <translation>It can be read while NOVA is connected.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="244"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="246"/>
         <source>Experimental</source>
         <translation>Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="524"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
         <source>Hide the log</source>
         <translation>Hide the log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="524"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
         <source>Show the log</source>
         <translation>Show the log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="534"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="537"/>
         <source>Nothing in it.</source>
         <translation>Nothing in it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="578"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="581"/>
         <source>End the pairing</source>
         <translation>End the pairing</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="580"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="583"/>
         <source>Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV&apos;s too: it goes over FTP, so the console has to be on, and NOVA does not have to answer.</source>
         <translation>Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV&apos;s too: it goes over FTP, so the console has to be on, and NOVA does not have to answer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="597"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="600"/>
         <source>Remove NOVA…</source>
         <translation>Remove NOVA…</translation>
     </message>
@@ -8310,204 +8315,204 @@
         <translation>Copy files from this PC into %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="521"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="522"/>
         <source>Not on this console yet. Adding a file makes the folder.</source>
         <translation>Not on this console yet. Adding a file makes the folder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="586"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="587"/>
         <source>Start %1 by itself</source>
         <translation>Start %1 by itself</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="588"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="589"/>
         <source>Starts by itself: click to stop that</source>
         <translation>Starts by itself: click to stop that</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="589"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="590"/>
         <source>Click to start it by itself</source>
         <translation>Click to start it by itself</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="626"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="627"/>
         <source>the jailbreak</source>
         <translation>the jailbreak</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="680"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1128"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="681"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1132"/>
         <source>Run it now (port %1)</source>
         <translation>Run it now (port %1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="643"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="681"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1134"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="644"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="682"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1138"/>
         <source>Download to this PC</source>
         <translation>Download to this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="654"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1147"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1481"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="655"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1151"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1488"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="665"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1156"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="666"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1160"/>
         <source>Delete from the console…</source>
         <translation>Delete from the console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="716"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="717"/>
         <source>Settings files</source>
         <translation>Settings files</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="733"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="734"/>
         <source>not there yet</source>
         <translation>not there yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="745"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="746"/>
         <source>Edit</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="769"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="770"/>
         <source>What the console answered</source>
         <translation>What the console answered</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="773"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="921"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="774"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="925"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="815"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="817"/>
         <source>All</source>
         <translation>All</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="816"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="818"/>
         <source>Installed</source>
         <comment>filter: the payloads on the console</comment>
         <translation>Installed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="817"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="819"/>
         <source>Updates</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="862"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="865"/>
         <source>Shown: the list from last time.</source>
         <translation>Shown: the list from last time.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="867"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="963"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="870"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="967"/>
         <source>Try again</source>
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="843"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="846"/>
         <source>Reading the payload list…</source>
         <translation>Reading the payload list…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="968"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="972"/>
         <source>Show all</source>
         <translation>Show all</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1039"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1043"/>
         <source>Update: %1 → %2</source>
         <translation>Update: %1 → %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1041"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1045"/>
         <source>Installed</source>
         <comment>a payload on the console</comment>
         <translation>Installed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1043"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1047"/>
         <source>in %1</source>
         <translation>in %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1069"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1142"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1073"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1146"/>
         <source>Its page, at its author&apos;s</source>
         <translation>Its page, at its author&apos;s</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1027"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1031"/>
         <source>From %1 · licence: %2</source>
         <translation>From %1 · licence: %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1029"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1226"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1033"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1230"/>
         <source>none stated in its repository</source>
         <translation>none stated in its repository</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1057"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1061"/>
         <source>Update automatically</source>
         <translation>Update automatically</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1059"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1063"/>
         <source>Newer versions are downloaded without asking again, still checked against the SHA-256 of their release.</source>
         <translation>Newer versions are downloaded without asking again, still checked against the SHA-256 of their release.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1082"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1086"/>
         <source>Run it now, without installing it (port %1)</source>
         <translation>Run it now, without installing it (port %1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="986"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1094"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="990"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1098"/>
         <source>Update…</source>
         <translation>Update…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="986"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1095"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="990"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1099"/>
         <source>Install again…</source>
         <translation>Install again…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="986"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1095"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="990"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1099"/>
         <source>Install…</source>
         <translation>Install…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1099"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1103"/>
         <source>Put it in a folder on the console</source>
         <translation>Put it in a folder on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1190"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1194"/>
         <source>has %1</source>
         <translation>has %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1190"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1194"/>
         <source>has it</source>
         <translation>has it</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="212"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="677"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1216"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="678"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1220"/>
         <source>Download</source>
         <translation>Download</translation>
     </message>
@@ -8569,21 +8574,21 @@
         <translation>Console settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="596"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="597"/>
         <source>Auto</source>
         <comment>a payload that starts by itself</comment>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="597"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="598"/>
         <source>Off</source>
         <comment>a payload that does not start by itself</comment>
         <translation>Off</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="212"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="677"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1079"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="678"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1083"/>
         <source>Run</source>
         <translation>Run</translation>
     </message>
@@ -8593,231 +8598,231 @@
         <translation>Switched on: it is in autoload.txt and starts after the jailbreak, in that order.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="814"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="816"/>
         <source>Which payloads</source>
         <translation>Which payloads</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="845"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="848"/>
         <source>%1&apos;s FTP is not answering: installing needs it. Run starts a payload without it.</source>
         <translation>%1&apos;s FTP is not answering: installing needs it. Run starts a payload without it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="847"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="850"/>
         <source>The payloads PLK&apos;s Payload Manager lists, each one checked against its SHA-256. Run starts one now; installing puts it in a folder on the console, in place of an older copy there.</source>
         <translation>The payloads PLK&apos;s Payload Manager lists, each one checked against its SHA-256. Run starts one now; installing puts it in a folder on the console, in place of an older copy there.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="861"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="864"/>
         <source>The payload list could not be read.</source>
         <translation>The payload list could not be read.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="956"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="960"/>
         <source>The payload list could not be read</source>
         <translation>The payload list could not be read</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="956"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="960"/>
         <source>No payload here</source>
         <translation>No payload here</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1053"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1057"/>
         <source>Auto</source>
         <comment>updates without asking</comment>
         <translation>Auto</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1053"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1057"/>
         <source>Manual</source>
         <comment>asks before each update</comment>
         <translation>Manual</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1220"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1224"/>
         <source>Download %1 %2?</source>
         <translation>Download %1 %2?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1222"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1226"/>
         <source>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</source>
         <translation>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1224"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1228"/>
         <source>Origin: %1</source>
         <translation>Origin: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1225"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1229"/>
         <source>Version: %1</source>
         <translation>Version: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1226"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1230"/>
         <source>Licence: %1</source>
         <translation>Licence: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1227"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1231"/>
         <source>Click Download to agree. Later versions ask again, unless you turn on &quot;Update automatically&quot; on its card.</source>
         <translation>Click Download to agree. Later versions ask again, unless you turn on &quot;Update automatically&quot; on its card.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1278"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1282"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1294"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1298"/>
         <source>Files to copy to the console</source>
         <translation>Files to copy to the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1306"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1310"/>
         <source>Payload to run on the console</source>
         <translation>Payload to run on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1308"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1312"/>
         <source>Payloads (*.elf *.bin *.self *.lua *.js *.jar)</source>
         <translation>Payloads (*.elf *.bin *.self *.lua *.js *.jar)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1308"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1312"/>
         <source>All files (*)</source>
         <translation>All files (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1324"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1328"/>
         <source>Run a payload from this PC</source>
         <translation>Run a payload from this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1353"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1358"/>
         <source>No file chosen yet</source>
         <translation>No file chosen yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1411"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1417"/>
         <source>Payloads go to GoldHEN&apos;s BinLoader, port 9090: turn it on in GoldHEN&apos;s settings.</source>
         <translation>Payloads go to GoldHEN&apos;s BinLoader, port 9090: turn it on in GoldHEN&apos;s settings.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1669"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1678"/>
         <source>Start it earlier</source>
         <translation>Start it earlier</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1676"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1685"/>
         <source>Start it later</source>
         <translation>Start it later</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1380"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1385"/>
         <source>Choose the file…</source>
         <translation>Choose the file…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1386"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1399"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1391"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1404"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1437"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1476"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1556"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1716"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1444"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1483"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1564"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1726"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1442"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1449"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1466"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1471"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1473"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1478"/>
         <source>Rename %1</source>
         <translation>Rename %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1499"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1506"/>
         <source>Delete %1 from the console?</source>
         <translation>Delete %1 from the console?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1505"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1512"/>
         <source>It goes from the console, and from the lists that start it by itself. Download it first if you have no other copy.</source>
         <translation>It goes from the console, and from the lists that start it by itself. Download it first if you have no other copy.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1501"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1508"/>
         <source>This is the jailbreak itself: without it, GoldHEN does not come back after a restart until it is copied there again.</source>
         <translation>This is the jailbreak itself: without it, GoldHEN does not come back after a restart until it is copied there again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1409"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1415"/>
         <source>ELF payloads go to the ELF loader (port 9021, etaHEN&apos;s or elfldr); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
         <translation>ELF payloads go to the ELF loader (port 9021, etaHEN&apos;s or elfldr); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1429"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1436"/>
         <source>This runs code on the console, at your own risk.</source>
         <translation>This runs code on the console, at your own risk.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1507"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1514"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1551"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1559"/>
         <source>Changed — saving puts it on the console.</source>
         <translation>Changed — saving puts it on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1560"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1720"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1568"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1730"/>
         <source>Save on the console</source>
         <translation>Save on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1611"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1619"/>
         <source>%1: order and waits</source>
         <translation>%1: order and waits</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1620"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1629"/>
         <source>They start from the top. The wait holds one back, in milliseconds (1000 is one second): for a payload that needs the one before it running first.</source>
         <translation>They start from the top. The wait holds one back, in milliseconds (1000 is one second): for a payload that needs the one before it running first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1650"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1657"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1659"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1666"/>
         <source>wait</source>
         <translation>wait</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1664"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1673"/>
         <source>ms</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1684"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1693"/>
         <source>Take it out: it no longer starts by itself</source>
         <translation>Take it out: it no longer starts by itself</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1697"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1707"/>
         <source>Nothing starts by itself from here yet.</source>
         <translation>Nothing starts by itself from here yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1703"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1713"/>
         <source>Add a file from the folder</source>
         <translation>Add a file from the folder</translation>
     </message>
@@ -8835,92 +8840,92 @@
         <translation>Prepare “%1” for use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="107"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="108"/>
         <source>A game only loads a save once a console has encrypted it. A copy of this folder is made for the account chosen, the PS5 chosen encrypts it, and the result is kept in the vault as that account&apos;s save. This folder is not changed.</source>
         <translation>A game only loads a save once a console has encrypted it. A copy of this folder is made for the account chosen, the PS5 chosen encrypts it, and the result is kept in the vault as that account&apos;s save. This folder is not changed.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="114"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="115"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="134"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="135"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="151"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="152"/>
         <source>Encrypted by</source>
         <translation>Encrypted by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="158"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="159"/>
         <source>No PS5 in the app&apos;s list of consoles. Only a console can encrypt a save, and here that takes a jailbroken PS5 with an ELF loader (port 9021): add one in Consoles first. A PS4 alone cannot do it here.</source>
         <translation>No PS5 in the app&apos;s list of consoles. Only a console can encrypt a save, and here that takes a jailbroken PS5 with an ELF loader (port 9021): add one in Consoles first. A PS4 alone cannot do it here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="166"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="167"/>
         <source>%1 (in use)</source>
         <translation>%1 (in use)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="182"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="184"/>
         <source>Jailbroken, with an ELF loader on port 9021. It works for a PS4 game&apos;s save as for a PS5 one.</source>
         <translation>Jailbroken, with an ELF loader on port 9021. It works for a PS4 game&apos;s save as for a PS5 one.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="206"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="209"/>
         <source>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</source>
         <translation>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="221"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="224"/>
         <source>Download it (%1)</source>
         <translation>Download it (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="226"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="229"/>
         <source>Afterwards</source>
         <translation>Afterwards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="232"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="235"/>
         <source>Send to %1 afterwards</source>
         <translation>Send to %1 afterwards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="233"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="236"/>
         <source>Send to a console afterwards</source>
         <translation>Send to a console afterwards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="242"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="246"/>
         <source>No PS5 to send it to in the app&apos;s list: it stays in the vault, to send later.</source>
         <translation>No PS5 to send it to in the app&apos;s list: it stays in the vault, to send later.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="243"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="247"/>
         <source>No console to send it to in the app&apos;s list: it stays in the vault, to send later.</source>
         <translation>No console to send it to in the app&apos;s list: it stays in the vault, to send later.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="254"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="258"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="267"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="271"/>
         <source>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</source>
         <translation>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="269"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="273"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="272"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="276"/>
         <source>%n PS5 game save(s): close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</source>
         <translation>
             <numerusform>%n PS5 game save: close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</numerusform>
@@ -8928,95 +8933,95 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="277"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="281"/>
         <source>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</source>
         <translation>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="280"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="284"/>
         <source>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</source>
         <translation>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="309"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="314"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="315"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="320"/>
         <source>Prepare and send</source>
         <translation>Prepare and send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="315"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="320"/>
         <source>Prepare</source>
         <translation>Prepare</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="342"/>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
         <source>Preparing…</source>
         <translation>Preparing…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="342"/>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
         <source>Encrypting…</source>
         <translation>Encrypting…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="342"/>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="348"/>
         <source>Keeping it in the vault…</source>
         <translation>Keeping it in the vault…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="342"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
         <source>Sending…</source>
         <translation>Sending…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="345"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="350"/>
         <source>Preparing “%1” for use</source>
         <translation>Preparing “%1” for use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="346"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="351"/>
         <source>“%1” is ready</source>
         <translation>“%1” is ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="347"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="352"/>
         <source>“%1” was not prepared</source>
         <translation>“%1” was not prepared</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="398"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="404"/>
         <source>It is ready to use: it is in the vault as %1&apos;s save, to send to a console of that account.</source>
         <translation>It is ready to use: it is in the vault as %1&apos;s save, to send to a console of that account.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="400"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="406"/>
         <source>It stopped.</source>
         <translation>It stopped.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="416"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="424"/>
         <source>Encrypted by the PS5 %1</source>
         <translation>Encrypted by the PS5 %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="423"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="432"/>
         <source>The details of each step are in the app&apos;s log (Ctrl+L).</source>
         <translation>The details of each step are in the app&apos;s log (Ctrl+L).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="429"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="438"/>
         <source>Stop</source>
         <translation>Stop</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="434"/>
+        <location filename="../qml/orbislink/PrepareSaveDialog.qml" line="443"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -9056,7 +9061,7 @@
         <translation>Show the transfers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/QueueRail.qml" line="89"/>
+        <location filename="../qml/orbislink/QueueRail.qml" line="90"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
@@ -9105,163 +9110,163 @@
         <translation>Neutral</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="129"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="131"/>
         <source>PS5 game</source>
         <translation>PS5 game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="129"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="131"/>
         <source>PS4 game</source>
         <translation>PS4 game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="130"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="132"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="141"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="144"/>
         <source>Reading the save&apos;s files…</source>
         <translation>Reading the save&apos;s files…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="156"/>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="258"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="159"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="267"/>
         <source>Platform</source>
         <translation>Platform</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="177"/>
         <source>Confidence %1%</source>
         <translation>Confidence %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="191"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="197"/>
         <source>Only its title ID and folder could be looked at: back it up to the PC to read its image and key too.</source>
         <translation>Only its title ID and folder could be looked at: back it up to the PC to read its image and key too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="201"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="208"/>
         <source>No param.sfo was kept with this backup (the console did not let it be read), so its signs are left out.</source>
         <translation>No param.sfo was kept with this backup (the console did not let it be read), so its signs are left out.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="233"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="241"/>
         <source>strong sign</source>
         <translation>strong sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="233"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="241"/>
         <source>weak sign</source>
         <translation>weak sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="252"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="261"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="253"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="262"/>
         <source>Game</source>
         <translation>Game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="254"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="263"/>
         <source>Title ID</source>
         <translation>Title ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="255"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="264"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="256"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="265"/>
         <source>What the game says</source>
         <translation>What the game says</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="259"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="268"/>
         <source>PS5 game (its saves go only to a PS5, over the same save)</source>
         <translation>PS5 game (its saves go only to a PS5, over the same save)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="260"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="269"/>
         <source>PS4 game (its saves go to a PS4 or a PS5)</source>
         <translation>PS4 game (its saves go to a PS4 or a PS5)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="267"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="276"/>
         <source>Owner</source>
         <translation>Owner</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="268"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="277"/>
         <source>Account</source>
         <translation>Account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="270"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="279"/>
         <source>Account ID</source>
         <translation>Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="274"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="283"/>
         <source>ACCOUNT_ID as stored</source>
         <translation>ACCOUNT_ID as stored</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="275"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="284"/>
         <source>PSID (vault folder)</source>
         <translation>PSID (vault folder)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="276"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="285"/>
         <source>Console user</source>
         <translation>Console user</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="282"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="291"/>
         <source>Sizes and dates</source>
         <translation>Sizes and dates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="284"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="293"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="287"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="296"/>
         <source>changed %1</source>
         <translation>changed %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="291"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="300"/>
         <source>In the vault</source>
         <translation>In the vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="294"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="303"/>
         <source>backed up %1</source>
         <translation>backed up %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="297"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="306"/>
         <source>On a USB drive</source>
         <translation>On a USB drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="298"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="307"/>
         <source>Encrypted by</source>
         <translation>Encrypted by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="300"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="309"/>
         <source>Backups kept</source>
         <translation>Backups kept</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="302"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="311"/>
         <source>%n backup(s): %1</source>
         <translation>
             <numerusform>%n backup: %1</numerusform>
@@ -9269,62 +9274,62 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="303"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="312"/>
         <source>None on this PC</source>
         <translation>None on this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="310"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="319"/>
         <source>Sealed key</source>
         <translation>Sealed key</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="311"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="320"/>
         <source>Where</source>
         <translation>Where</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="313"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="322"/>
         <source>Keyset</source>
         <translation>Keyset</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="318"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="327"/>
         <source>Oldest PS4 firmware</source>
         <translation>Oldest PS4 firmware</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="322"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="331"/>
         <source>%1 (a PS4 firmware table: a PS5 game&apos;s save does not open on a PS4)</source>
         <translation>%1 (a PS4 firmware table: a PS5 game&apos;s save does not open on a PS4)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="325"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="334"/>
         <source>Not in the table of known keysets</source>
         <translation>Not in the table of known keysets</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="328"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="337"/>
         <source>Note</source>
         <translation>Note</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="330"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="339"/>
         <source>Bytes after the keyset are not zero: unusual, though the key reads.</source>
         <translation>Bytes after the keyset are not zero: unusual, though the key reads.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="334"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="343"/>
         <source>Not read</source>
         <translation>Not read</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="352"/>
         <source>Where it is</source>
         <translation>Where it is</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="357"/>
+        <location filename="../qml/orbislink/SaveDetailsDialog.qml" line="366"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -9349,13 +9354,13 @@
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="538"/>
         <location filename="../qml/orbislink/SavesView.qml" line="754"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1187"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1189"/>
         <source>Read the console again</source>
         <translation>Read the console again</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="889"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1210"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1212"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selected</numerusform>
@@ -9363,7 +9368,7 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1295"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1297"/>
         <source>Clear the selection</source>
         <translation>Clear the selection</translation>
     </message>
@@ -9373,22 +9378,22 @@
         <translation>%1 is open: its saves wait until it closes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1481"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1484"/>
         <source>«%1» is missing, and a copy of it was left aside (%2, %3). Put it back?</source>
         <translation>«%1» is missing, and a copy of it was left aside (%2, %3). Put it back?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1745"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1752"/>
         <source>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</source>
         <translation>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1862"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1870"/>
         <source>To back up this user&apos;s saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.</source>
         <translation>To back up this user&apos;s saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1863"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1871"/>
         <source>Which Account ID is this user? Its saves take its name, and are kept under its PSID.</source>
         <translation>Which Account ID is this user? Its saves take its name, and are kept under its PSID.</translation>
     </message>
@@ -9422,43 +9427,43 @@
         <translation>The console whose saves are shown</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1364"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1367"/>
         <source>Open the folder on the PC (right click to change it)</source>
         <translation>Open the folder on the PC (right click to change it)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1377"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1380"/>
         <source>Change the folder on the PC</source>
         <translation>Change the folder on the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1215"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1217"/>
         <source>Back up to PC</source>
         <translation>Back up to PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1226"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1827"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1228"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1834"/>
         <source>Send to %1</source>
         <translation>Send to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1227"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1229"/>
         <source>Send to a console</source>
         <translation>Send to a console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1230"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1232"/>
         <source>No console&apos;s FTP is answering.</source>
         <translation>No console&apos;s FTP is answering.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1239"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1241"/>
         <source>Send to another console</source>
         <translation>Send to another console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1286"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1288"/>
         <source>Delete from the PC…</source>
         <translation>Delete from the PC…</translation>
     </message>
@@ -9513,17 +9518,17 @@
         <translation>Decrypted</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1259"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1261"/>
         <source>Not for PS5 games&apos; saves: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</source>
         <translation>Not for PS5 games&apos; saves: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1261"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1263"/>
         <source>Re-sign for another account with a jailbroken PS5 (optional)… PS5 games&apos; saves are left out.</source>
         <translation>Re-sign for another account with a jailbroken PS5 (optional)… PS5 games&apos; saves are left out.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1262"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1264"/>
         <source>Re-sign for another account with a jailbroken PS5 (optional)…</source>
         <translation>Re-sign for another account with a jailbroken PS5 (optional)…</translation>
     </message>
@@ -9538,7 +9543,7 @@
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="815"/>
         <location filename="../qml/orbislink/SavesView.qml" line="833"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1390"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1393"/>
         <source>Everyone</source>
         <translation>Everyone</translation>
     </message>
@@ -9575,13 +9580,13 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="860"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1418"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1421"/>
         <source>PS4 games  %1</source>
         <translation>PS4 games  %1</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="861"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1423"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1426"/>
         <source>PS5 games  %1</source>
         <translation>PS5 games  %1</translation>
     </message>
@@ -9596,7 +9601,7 @@
         <translation>Which console&apos;s games: a PS4 game&apos;s saves go to a PS4 or a PS5, a PS5 game&apos;s only to a PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1413"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1416"/>
         <source>PS4 and PS5 games  %1</source>
         <translation>PS4 and PS5 games  %1</translation>
     </message>
@@ -9631,17 +9636,17 @@
         <translation>Order of the games and their saves</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1432"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1435"/>
         <source>By game name</source>
         <translation>By game name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1437"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1440"/>
         <source>Newest backup first</source>
         <translation>Newest backup first</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1442"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1445"/>
         <source>Largest first</source>
         <translation>Largest first</translation>
     </message>
@@ -9707,12 +9712,12 @@
         <translation>On a USB drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1142"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1144"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1144"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1146"/>
         <source>Details of %1</source>
         <translation>Details of %1</translation>
     </message>
@@ -9797,62 +9802,62 @@
         <translation>Which saves</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1177"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1179"/>
         <source>Nothing here</source>
         <translation>Nothing here</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1178"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1180"/>
         <source>No saves on the console or on the PC</source>
         <translation>No saves on the console or on the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1179"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1181"/>
         <source>No saves on this PC yet</source>
         <translation>No saves on this PC yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1180"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1182"/>
         <source>No save of this kind for the owner shown.</source>
         <translation>No save of this kind for the owner shown.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1181"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1183"/>
         <source>Saves the console&apos;s users make show up here once it is read again.</source>
         <translation>Saves the console&apos;s users make show up here once it is read again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1182"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1184"/>
         <source>The saves backed up from a console are kept here.</source>
         <translation>The saves backed up from a console are kept here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1192"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1194"/>
         <source>Show all</source>
         <translation>Show all</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1347"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1350"/>
         <source>Saves are kept on the PC as the PS4 copies them to a USB drive: PS4/SAVEDATA/&lt;PSID&gt;/&lt;game&gt;. A save only goes to a console user with its PSID, on this console or another — a PS4 game&apos;s save works on a PS5 too.</source>
         <translation>Saves are kept on the PC as the PS4 copies them to a USB drive: PS4/SAVEDATA/&lt;PSID&gt;/&lt;game&gt;. A save only goes to a console user with its PSID, on this console or another — a PS4 game&apos;s save works on a PS5 too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1469"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1472"/>
         <source>Folder for the saves on the PC</source>
         <translation>Folder for the saves on the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1488"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1491"/>
         <source>A save&apos;s file is out of its place</source>
         <translation>A save&apos;s file is out of its place</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1489"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1492"/>
         <source>Put back</source>
         <translation>Put back</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1501"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1504"/>
         <source>Delete %n save(s) from the PC?</source>
         <translation>
             <numerusform>Delete %n save from the PC?</numerusform>
@@ -9860,12 +9865,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1509"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1513"/>
         <source>Their copies on this PC go, every backup kept. The consoles&apos; saves are not touched: those are deleted on the console itself (Settings → Saved Data), so it stays in order.</source>
         <translation>Their copies on this PC go, every backup kept. The consoles&apos; saves are not touched: those are deleted on the console itself (Settings → Saved Data), so it stays in order.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1517"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1521"/>
         <source>%n of them are not on the console: this may be their only copy.</source>
         <translation>
             <numerusform>%n of them is not on the console: this may be its only copy.</numerusform>
@@ -9873,17 +9878,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1527"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1531"/>
         <source>Delete from the PC</source>
         <translation>Delete from the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1645"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1650"/>
         <source>user %1</source>
         <translation>user %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1655"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1660"/>
         <source>Send %n save(s) to %1?</source>
         <translation>
             <numerusform>Send %n save to %1?</numerusform>
@@ -9891,12 +9896,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1682"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1687"/>
         <source>%1&apos;s FTP did not answer: %2</source>
         <translation>%1&apos;s FTP did not answer: %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1709"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1715"/>
         <source>%1 (%n save(s)) → %2</source>
         <translation>
             <numerusform>%1 (%n save) → %2</numerusform>
@@ -9904,32 +9909,32 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1713"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1719"/>
         <source>%1: no user of %2 has this PSID. Which one is it?</source>
         <translation>%1: no user of %2 has this PSID. Which one is it?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1715"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1721"/>
         <source>%1: whose these are is not known; link the console user first.</source>
         <translation>%1: whose these are is not known; link the console user first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1737"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1744"/>
         <source>Sign in with that account on the console once, then try again.</source>
         <translation>Sign in with that account on the console once, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1750"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1757"/>
         <source>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1752"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1759"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1761"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1768"/>
         <source>%n PS5 game save(s): a PS4 cannot take them.</source>
         <translation>
             <numerusform>%n PS5 game save: a PS4 cannot take it.</numerusform>
@@ -9937,7 +9942,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1762"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1769"/>
         <source>%n PS5 game save(s): close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</source>
         <translation>
             <numerusform>%n PS5 game save: close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</numerusform>
@@ -9945,58 +9950,58 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1770"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1777"/>
         <source>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</source>
         <translation>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1777"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1784"/>
         <source>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</source>
         <translation>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1787"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1794"/>
         <source>The game is closed — send to %1</source>
         <translation>The game is closed — send to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1809"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1816"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1849"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1856"/>
         <source>Console user %1</source>
         <translation>Console user %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1864"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1872"/>
         <source>No Account IDs kept in the app yet: add them under Settings → Account IDs.</source>
         <translation>No Account IDs kept in the app yet: add them under Settings → Account IDs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1893"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1901"/>
         <source>Unlink</source>
         <translation>Unlink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1901"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1909"/>
         <source>Open the settings</source>
         <translation>Open the settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1906"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2155"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1914"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2167"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1953"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1961"/>
         <source>Re-sign with a jailbroken PS5 (optional)</source>
         <translation>Re-sign with a jailbroken PS5 (optional)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1954"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1962"/>
         <source>Re-sign %n save(s) for another account</source>
         <translation>
             <numerusform>Re-sign %n save for another account</numerusform>
@@ -10004,12 +10009,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1962"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1971"/>
         <source>Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which does the re-signing. A copy of each save&apos;s latest backup is made for the account chosen and kept in the vault under its PSID; the save itself is not changed. Only saves of PS4 games.</source>
         <translation>Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which does the re-signing. A copy of each save&apos;s latest backup is made for the account chosen and kept in the vault under its PSID; the save itself is not changed. Only saves of PS4 games.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1971"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1980"/>
         <source>%n of the selected saves are not in the vault: back them up first.</source>
         <translation>
             <numerusform>%n of the selected saves are not in the vault: back them up first.</numerusform>
@@ -10017,7 +10022,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1978"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1987"/>
         <source>%n PS5 game save(s) left out: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</source>
         <translation>
             <numerusform>%n PS5 game save left out: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</numerusform>
@@ -10025,62 +10030,62 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1984"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1993"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2004"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2013"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2021"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2030"/>
         <source>Re-signed by</source>
         <translation>Re-signed by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2027"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2036"/>
         <source>No PS5 in the app&apos;s list of consoles. Re-signing needs a jailbroken PS5 with an ELF loader: a PS4 alone cannot do it here.</source>
         <translation>No PS5 in the app&apos;s list of consoles. Re-signing needs a jailbroken PS5 with an ELF loader: a PS4 alone cannot do it here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2034"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2043"/>
         <source>%1 (in use)</source>
         <translation>%1 (in use)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2068"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2078"/>
         <source>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</source>
         <translation>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2078"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2088"/>
         <source>Download it (%1)</source>
         <translation>Download it (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2089"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2099"/>
         <source>Re-sign</source>
         <translation>Re-sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2107"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2117"/>
         <source>Re-signing…</source>
         <translation>Re-signing…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2107"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2117"/>
         <source>Re-signing finished</source>
         <translation>Re-signing finished</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2115"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2126"/>
         <source>The outcome is in the notice; the copies made are in the vault.</source>
         <translation>The outcome is in the notice; the copies made are in the vault.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2150"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2162"/>
         <source>Stop</source>
         <translation>Stop</translation>
     </message>
@@ -10107,13 +10112,13 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="887"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1456"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1459"/>
         <source>Select none</source>
         <translation>Select none</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="888"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1451"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1454"/>
         <source>Select all</source>
         <translation>Select all</translation>
     </message>
@@ -10123,7 +10128,7 @@
         <translation>Changed since the backup</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1132"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1134"/>
         <source>Last backup: %1 (%n kept)</source>
         <translation>
             <numerusform>Last backup: %1 (%n kept)</numerusform>
@@ -10131,9 +10136,9 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1523"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1783"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2085"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1527"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1790"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2095"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -10146,12 +10151,12 @@
         <translation>Over Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SectionOverlay.qml" line="180"/>
+        <location filename="../qml/orbislink/SectionOverlay.qml" line="181"/>
         <source>How opaque this page is over the picture</source>
         <translation>How opaque this page is over the picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SectionOverlay.qml" line="225"/>
+        <location filename="../qml/orbislink/SectionOverlay.qml" line="227"/>
         <source>Close (Esc) — back to the picture</source>
         <translation>Close (Esc) — back to the picture</translation>
     </message>
@@ -10182,27 +10187,27 @@
 <context>
     <name>ServiceIndicator</name>
     <message>
-        <location filename="../qml/orbislink/ServiceIndicator.qml" line="83"/>
+        <location filename="../qml/orbislink/ServiceIndicator.qml" line="84"/>
         <source>available</source>
         <translation>available</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ServiceIndicator.qml" line="84"/>
+        <location filename="../qml/orbislink/ServiceIndicator.qml" line="85"/>
         <source>checking…</source>
         <translation>checking…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ServiceIndicator.qml" line="85"/>
+        <location filename="../qml/orbislink/ServiceIndicator.qml" line="86"/>
         <source>not answering</source>
         <translation>not answering</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ServiceIndicator.qml" line="86"/>
+        <location filename="../qml/orbislink/ServiceIndicator.qml" line="87"/>
         <source>not running</source>
         <translation>not running</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ServiceIndicator.qml" line="87"/>
+        <location filename="../qml/orbislink/ServiceIndicator.qml" line="88"/>
         <source>not checked yet</source>
         <translation>not checked yet</translation>
     </message>
@@ -10240,44 +10245,44 @@
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="953"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="958"/>
         <source>Back up the saves by themselves when the console appears</source>
         <translation>Back up the saves by themselves when the console appears</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1248"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1256"/>
         <source>The navigation, the side panels, dialogs and plates</source>
         <translation>The navigation, the side panels, dialogs and plates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1274"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1282"/>
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1287"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1295"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1288"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1296"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1289"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1297"/>
         <source>Custom</source>
         <translation>Custom</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1449"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1458"/>
         <source>Background</source>
         <translation>Background</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1057"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1197"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1481"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1064"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1204"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1490"/>
         <source>Choose…</source>
         <translation>Choose…</translation>
     </message>
@@ -10292,75 +10297,75 @@
         <translation>FTP answers, the remote installer does not.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="712"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="804"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="714"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="807"/>
         <source>Account IDs (PSN)</source>
         <translation>Account IDs (PSN)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="717"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1908"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="719"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1921"/>
         <source>Storage</source>
         <translation>Storage</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="795"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="798"/>
         <source>Network</source>
         <translation>Network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="797"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="800"/>
         <source>The consoles this PC knows, and how the one in use answers. Its address and ports are under Console in use.</source>
         <translation>The consoles this PC knows, and how the one in use answers. Its address and ports are under Console in use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="803"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="806"/>
         <source>Accounts</source>
         <translation>Accounts</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="805"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="808"/>
         <source>The PSN Account IDs saved on this PC. Each one registers on a console by itself and has its own Remote Play PIN; with two or more, connecting asks which one to use.</source>
         <translation>The PSN Account IDs saved on this PC. Each one registers on a console by itself and has its own Remote Play PIN; with two or more, connecting asks which one to use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="976"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="992"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="981"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="997"/>
         <source>Phone page</source>
         <translation>Phone page</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="981"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="986"/>
         <source>Open the queue on a phone on this network</source>
         <translation>Open the queue on a phone on this network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1005"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1010"/>
         <source>Open it in the phone&apos;s browser.</source>
         <translation>Open it in the phone&apos;s browser.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1013"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1019"/>
         <source>Copy</source>
         <translation>Copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1020"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1026"/>
         <source>Pairing code</source>
         <translation>Pairing code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1021"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1027"/>
         <source>A new one each time the page starts. A new code does not sign out phones already paired.</source>
         <translation>A new one each time the page starts. A new code does not sign out phones already paired.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1032"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1039"/>
         <source>New code</source>
         <translation>New code</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1038"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1045"/>
         <source>%n device(s) paired</source>
         <translation>
             <numerusform>%n device paired</numerusform>
@@ -10368,268 +10373,268 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1041"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1048"/>
         <source>Disconnect devices</source>
         <translation>Disconnect devices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1048"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1055"/>
         <source>Files from the phone go to</source>
         <translation>Files from the phone go to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1052"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1059"/>
         <source>Open</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1063"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1070"/>
         <source>Largest file a phone may send (GB)</source>
         <translation>Largest file a phone may send (GB)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1078"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1085"/>
         <source>Folder for files from the phone</source>
         <translation>Folder for files from the phone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1091"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1098"/>
         <source>Resolution</source>
         <translation>Resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1111"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1118"/>
         <source>Frame rate</source>
         <translation>Frame rate</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1144"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1151"/>
         <source>DualSense adaptive triggers</source>
         <translation>DualSense adaptive triggers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1145"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1152"/>
         <source>On a PS5, the triggers resist as the game asks.</source>
         <translation>On a PS5, the triggers resist as the game asks.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1149"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1156"/>
         <source>PS5 haptics as rumble</source>
         <translation>PS5 haptics as rumble</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1150"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1157"/>
         <source>Games that use the DualSense&apos;s haptics are felt through the controller&apos;s rumble.</source>
         <translation>Games that use the DualSense&apos;s haptics are felt through the controller&apos;s rumble.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1162"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1169"/>
         <source>Sending to a TV</source>
         <translation>Sending to a TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1167"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1174"/>
         <source>This PC&apos;s name</source>
         <translation>This PC&apos;s name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1169"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1176"/>
         <source>Shown on the TV when you send it a registration. No digits.</source>
         <translation>Shown on the TV when you send it a registration. No digits.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1170"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1177"/>
         <source>Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.</source>
         <translation>Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1183"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1190"/>
         <source>Screenshots and recordings</source>
         <translation>Screenshots and recordings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1186"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1193"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1187"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1194"/>
         <source>Screenshots are PNG at the stream&apos;s full size. Recordings keep the stream exactly as it arrives (MKV, no re-encoding), so their quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.</source>
         <translation>Screenshots are PNG at the stream&apos;s full size. Recordings keep the stream exactly as it arrives (MKV, no re-encoding), so their quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1194"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1201"/>
         <source>Pictures/OrbisLink</source>
         <translation>Pictures/OrbisLink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1230"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1238"/>
         <source>The theme, what is behind the panes, and the colours on top. Everything changes at once; a look can be saved to come back to.</source>
         <translation>The theme, what is behind the panes, and the colours on top. Everything changes at once; a look can be saved to come back to.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1282"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1290"/>
         <source>Quiet grey, still</source>
         <translation>Quiet grey, still</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1284"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1292"/>
         <source>The moving scene, in the logo&apos;s colours</source>
         <translation>The moving scene, in the logo&apos;s colours</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1285"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1293"/>
         <source>Orbit · Graphite</source>
         <translation>Orbit · Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1283"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1291"/>
         <source>Orbit · Indigo</source>
         <translation>Orbit · Indigo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1282"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1290"/>
         <source>Graphite</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1806"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1819"/>
         <source>Off</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1497"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1506"/>
         <source>Colours from the picture</source>
         <translation>Colours from the picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1498"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1507"/>
         <source>On: the background, the panes, the accent and the champagne take the picture&apos;s colours, in the light or dark of the theme in use. Off: the picture stays, with the theme&apos;s own colours.</source>
         <translation>On: the background, the panes, the accent and the champagne take the picture&apos;s colours, in the light or dark of the theme in use. Off: the picture stays, with the theme&apos;s own colours.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1507"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1516"/>
         <source>Blur</source>
         <translation>Blur</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1508"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1517"/>
         <source>How out of focus the picture is. The glass reads best over a picture that is well blurred.</source>
         <translation>How out of focus the picture is. The glass reads best over a picture that is well blurred.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1557"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1567"/>
         <source>Water light</source>
         <translation>Water light</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1568"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1578"/>
         <source>Picture for the background</source>
         <translation>Picture for the background</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1570"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1580"/>
         <source>Pictures (*.jpg *.jpeg *.png *.webp *.bmp)</source>
         <translation>Pictures (*.jpg *.jpeg *.png *.webp *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1570"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1580"/>
         <source>All files (*)</source>
         <translation>All files (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1583"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1593"/>
         <source>Every colour back to the theme&apos;s own</source>
         <translation>Every colour back to the theme&apos;s own</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1782"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1795"/>
         <source>Application</source>
         <translation>Application</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1784"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1797"/>
         <source>The language, how new versions are found, and the options for those who know what they do.</source>
         <translation>The language, how new versions are found, and the options for those who know what they do.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1830"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1843"/>
         <source>owner/name</source>
         <translation>owner/name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1844"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1857"/>
         <source>STABLE %1</source>
         <translation>STABLE %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1844"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1857"/>
         <source>STABLE</source>
         <translation>STABLE</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1847"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1860"/>
         <source>A new stable version is out. Click to leave the test builds and update to it.</source>
         <translation>A new stable version is out. Click to leave the test builds and update to it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1849"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1862"/>
         <source>No stable version newer than this test build. &quot;Check now&quot; looks again.</source>
         <translation>No stable version newer than this test build. &quot;Check now&quot; looks again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1860"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1873"/>
         <source>Look for a new version now</source>
         <translation>Look for a new version now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1875"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1888"/>
         <source>Tips</source>
         <translation>Tips</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1881"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1894"/>
         <source>Show tips about OrbisLink TV</source>
         <translation>Show tips about OrbisLink TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1882"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1895"/>
         <source>A card under the consoles about the same author&apos;s app for Android TV. It makes no network requests.</source>
         <translation>A card under the consoles about the same author&apos;s app for Android TV. It makes no network requests.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="637"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="639"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="617"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="619"/>
         <source>Setup wizard…</source>
         <translation>Setup wizard…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="621"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="623"/>
         <source>See the three first-run steps again</source>
         <translation>See the three first-run steps again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="626"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2003"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="628"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2017"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="631"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="633"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1909"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1922"/>
         <source>What OrbisLink left on the console: transfers that stopped and earlier copies of apps, from this PC or from another device. Nothing here is deleted by itself.</source>
         <translation>What OrbisLink left on the console: transfers that stopped and earlier copies of apps, from this PC or from another device. Nothing here is deleted by itself.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1923"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1936"/>
         <source>%n item(s), %1 in all</source>
         <translation>
             <numerusform>%n item, %1 in all</numerusform>
@@ -10637,602 +10642,602 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1924"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1937"/>
         <source>Looking on the console…</source>
         <translation>Looking on the console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1925"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1938"/>
         <source>Nothing was left on the console.</source>
         <translation>Nothing was left on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1926"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1939"/>
         <source>No console is in use.</source>
         <translation>No console is in use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1935"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1948"/>
         <source>Look again</source>
         <translation>Look again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1963"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1976"/>
         <source>Delete…</source>
         <translation>Delete…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1967"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1980"/>
         <source>Delete %1</source>
         <translation>Delete %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1993"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2006"/>
         <source>Switch to the stable version %1?</source>
         <translation>Switch to the stable version %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1998"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2012"/>
         <source>The channel becomes Stable and version %1 is offered now. Test builds are not offered any more until you choose Testing again.</source>
         <translation>The channel becomes Stable and version %1 is offered now. Test builds are not offered any more until you choose Testing again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1854"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2007"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1867"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2021"/>
         <source>Switch and update</source>
         <translation>Switch and update</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2023"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2037"/>
         <source>Delete it from the console?</source>
         <translation>Delete it from the console?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2024"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2038"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2031"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2045"/>
         <source>Where to save screenshots and recordings</source>
         <translation>Where to save screenshots and recordings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="711"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="796"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="713"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="799"/>
         <source>Consoles</source>
         <translation>Consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="713"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="813"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1907"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="715"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="816"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1920"/>
         <source>Console in use</source>
         <translation>Console in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="716"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1783"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="718"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1796"/>
         <source>General</source>
         <translation>General</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="753"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="755"/>
         <source>Update check</source>
         <translation>Update check</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="812"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="815"/>
         <source>Connection</source>
         <translation>Connection</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="814"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="817"/>
         <source>Where it is on the network, how packages reach it and the PC&apos;s own HTTP server.</source>
         <translation>Where it is on the network, how packages reach it and the PC&apos;s own HTTP server.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="817"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1004"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="820"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1009"/>
         <source>Address</source>
         <translation>Address</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="820"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="823"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="824"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="827"/>
         <source>IP address</source>
         <translation>IP address</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="831"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="834"/>
         <source>End the Remote Play session first: it is running on the console in use.</source>
         <translation>End the Remote Play session first: it is running on the console in use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="840"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="843"/>
         <source>FTP port (PS5)</source>
         <translation>FTP port (PS5)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="840"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="843"/>
         <source>FTP port</source>
         <translation>FTP port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="849"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="852"/>
         <source>Installer port</source>
         <translation>Installer port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="918"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="923"/>
         <source>Installation</source>
         <translation>Installation</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="922"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="927"/>
         <source>Default mode</source>
         <translation>Default mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="923"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="928"/>
         <source>Direct install</source>
         <translation>Direct install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="923"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="928"/>
         <source>FTP upload</source>
         <translation>FTP upload</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="926"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="931"/>
         <source>FTP folder</source>
         <translation>FTP folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="931"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="936"/>
         <source>Check whether the title is already on the console before installing</source>
         <translation>Check whether the title is already on the console before installing</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="935"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="940"/>
         <source>Also install after sending over FTP</source>
         <translation>Also install after sending over FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="936"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="941"/>
         <source>The file stays on the console and is installed right away from the PC — the remote installer only knows how to download over HTTP.</source>
         <translation>The file stays on the console and is installed right away from the PC — the remote installer only knows how to download over HTTP.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="942"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="947"/>
         <source>And delete the console copy once installed</source>
         <translation>And delete the console copy once installed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="954"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="959"/>
         <source>The Save vault copies to this PC what is new or changed on the console in use once its FTP answers, at most every six hours, and not during Remote Play or the install queue. Each save keeps its last backups; nothing is ever sent to a console by itself.</source>
         <translation>The Save vault copies to this PC what is new or changed on the console in use once its FTP answers, at most every six hours, and not during Remote Play or the install queue. Each save keeps its last backups; nothing is ever sent to a console by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="961"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="966"/>
         <source>Local HTTP server</source>
         <translation>Local HTTP server</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="964"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="969"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="970"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="975"/>
         <source>Only accept requests from the console&apos;s IP</source>
         <translation>Only accept requests from the console&apos;s IP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="714"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1085"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="716"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1092"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="763"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="765"/>
         <source>About OrbisLink</source>
         <translation>About OrbisLink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="902"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="907"/>
         <source>FTP answers on port %1, not on %2.</source>
         <translation>FTP answers on port %1, not on %2.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="910"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="915"/>
         <source>Use port %1</source>
         <translation>Use port %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="946"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="951"/>
         <source>Keep the packages the converter makes once they are on the console</source>
         <translation>Keep the packages the converter makes once they are on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="947"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="952"/>
         <source>Off, a package made from a PS1/PS2 disc or an app folder is deleted from the output folder once the console has it — installed, or sent when it is not installed. Packages of your own are never touched.</source>
         <translation>Off, a package made from a PS1/PS2 disc or an app folder is deleted from the output folder once the console has it — installed, or sent when it is not installed. Packages of your own are never touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1105"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1112"/>
         <source>1080p — PS4 Pro and PS5 only</source>
         <translation>1080p — PS4 Pro and PS5 only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1105"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1112"/>
         <source>720p — balanced</source>
         <translation>720p — balanced</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1106"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1113"/>
         <source>540p</source>
         <translation>540p</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1106"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1113"/>
         <source>360p — weak network</source>
         <translation>360p — weak network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1094"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1101"/>
         <source>These three only take effect from the next connection: the video profile is agreed with the console when the session starts. During the stream, the bar at the bottom shows what is actually arriving.</source>
         <translation>These three only take effect from the next connection: the video profile is agreed with the console when the session starts. During the stream, the bar at the bottom shows what is actually arriving.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1115"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1122"/>
         <source>Bitrate</source>
         <translation>Bitrate</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1120"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1127"/>
         <source>automatic (kbps)</source>
         <translation>automatic (kbps)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1217"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1225"/>
         <source>The Account ID each console registers with is chosen in Consoles (Edit), from the ones saved in Account IDs.</source>
         <translation>The Account ID each console registers with is chosen in Consoles (Edit), from the ones saved in Account IDs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1127"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1134"/>
         <source>Decode video on the graphics card (falls back to the processor if it cannot)</source>
         <translation>Decode video on the graphics card (falls back to the processor if it cannot)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="982"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="987"/>
         <source>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console.</source>
         <translation>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1084"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1091"/>
         <source>Streaming</source>
         <translation>Streaming</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1086"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1093"/>
         <source>The picture, the controller and the window while a console streams.</source>
         <translation>The picture, the controller and the window while a console streams.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1088"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1454"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1095"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1463"/>
         <source>Picture</source>
         <translation>Picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1132"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1139"/>
         <source>Session</source>
         <translation>Session</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1136"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1143"/>
         <source>Full screen on connect</source>
         <translation>Full screen on connect</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1140"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1147"/>
         <source>Controller rumble</source>
         <translation>Controller rumble</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1155"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1162"/>
         <source>Mouse acts as the touchpad while streaming</source>
         <translation>Mouse acts as the touchpad while streaming</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1236"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1244"/>
         <source>Accent</source>
         <translation>Accent</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1237"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1245"/>
         <source>Buttons, selection, links and the console in use</source>
         <translation>Buttons, selection, links and the console in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1238"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1246"/>
         <source>Jailbreak</source>
         <translation>Jailbreak</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1239"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1247"/>
         <source>GoldHEN, etaHEN, HEN: the console chip, badges and cards</source>
         <translation>GoldHEN, etaHEN, HEN: the console chip, badges and cards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1240"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1248"/>
         <source>Available</source>
         <translation>Available</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1241"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1249"/>
         <source>Services that answer, finished tasks</source>
         <translation>Services that answer, finished tasks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1242"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1250"/>
         <source>Checking</source>
         <translation>Checking</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1243"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1251"/>
         <source>Services being checked, warnings</source>
         <translation>Services being checked, warnings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1244"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1252"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1245"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1253"/>
         <source>Errors, services that do not answer</source>
         <translation>Errors, services that do not answer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1246"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1254"/>
         <source>Window background</source>
         <translation>Window background</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1247"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1255"/>
         <source>Panels</source>
         <translation>Panels</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1249"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1257"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1488"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1491"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1497"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1500"/>
         <source>Back to the theme&apos;s picture</source>
         <translation>Back to the theme&apos;s picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1575"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1585"/>
         <source>Colours</source>
         <translation>Colours</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1603"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1606"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1613"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1616"/>
         <source>Back to the theme&apos;s colour</source>
         <translation>Back to the theme&apos;s colour</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1577"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1587"/>
         <source>Theme&apos;s colours</source>
         <translation>Theme&apos;s colours</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1286"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1294"/>
         <source>The same scene in grey</source>
         <translation>The same scene in grey</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1287"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1295"/>
         <source>The room behind frosted panes</source>
         <translation>The room behind frosted panes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1288"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1296"/>
         <source>Lavender paper, ink text</source>
         <translation>Lavender paper, ink text</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1289"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1297"/>
         <source>Your colours over any of these</source>
         <translation>Your colours over any of these</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1456"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1465"/>
         <source>Yours, out of focus behind the panes.</source>
         <translation>Yours, out of focus behind the panes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1458"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1467"/>
         <source>The theme&apos;s own room. Choose a picture of your own to put behind the panes.</source>
         <translation>The theme&apos;s own room. Choose a picture of your own to put behind the panes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1459"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1468"/>
         <source>The theme&apos;s own, and still. Choose a picture of your own to put behind the panes.</source>
         <translation>The theme&apos;s own, and still. Choose a picture of your own to put behind the panes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1558"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1568"/>
         <source>Light moves slowly over the background, as through water — only under Motion Full. It rests while Remote Play streams and while the window is in the background.</source>
         <translation>Light moves slowly over the background, as through water — only under Motion Full. It rests while Remote Play streams and while the window is in the background.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1672"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1683"/>
         <source>Saved looks</source>
         <translation>Saved looks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1682"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1694"/>
         <source>None yet. Give the look in use a name below to keep it.</source>
         <translation>None yet. Give the look in use a name below to keep it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1722"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1735"/>
         <source>Light theme</source>
         <translation>Light theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1723"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1736"/>
         <source>Glass theme</source>
         <translation>Glass theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1724"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1737"/>
         <source>Dark theme</source>
         <translation>Dark theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1732"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1745"/>
         <source>Apply</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1732"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1745"/>
         <source>In use</source>
         <translation>In use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1741"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1744"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1754"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1757"/>
         <source>Delete this look</source>
         <translation>Delete this look</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1763"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1776"/>
         <source>Name of the look in use</source>
         <translation>Name of the look in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1768"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1781"/>
         <source>Save look</source>
         <translation>Save look</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="715"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1228"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1229"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="717"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1236"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1237"/>
         <source>Appearance</source>
         <translation>Appearance</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1787"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1791"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1800"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1804"/>
         <source>Language</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1792"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1805"/>
         <source>Changes the next time the app opens.</source>
         <translation>Changes the next time the app opens.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1799"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1812"/>
         <source>Accessibility</source>
         <translation>Accessibility</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1803"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1816"/>
         <source>Motion</source>
         <translation>Motion</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1804"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1817"/>
         <source>Every animation in the app, the Orbit scene and the water light. Reduced keeps short fades and a slower Orbit; Off stops what moves.</source>
         <translation>Every animation in the app, the Orbit scene and the water light. Reduced keeps short fades and a slower Orbit; Off stops what moves.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1806"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1819"/>
         <source>Full</source>
         <translation>Full</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1806"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1819"/>
         <source>Reduced</source>
         <translation>Reduced</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1812"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1992"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1825"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2005"/>
         <source>Updates</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1816"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1829"/>
         <source>Updates over the internet</source>
         <translation>Updates over the internet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1818"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1831"/>
         <source>On start, looks for a new version in the repository below and asks before installing. Nothing is installed without your click.</source>
         <translation>On start, looks for a new version in the repository below and asks before installing. Nothing is installed without your click.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1820"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1833"/>
         <source>Off: the app does not go online looking for versions. &quot;Check now&quot; still works.</source>
         <translation>Off: the app does not go online looking for versions. &quot;Check now&quot; still works.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1824"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1837"/>
         <source>Repository</source>
         <translation>Repository</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1835"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1848"/>
         <source>Channel</source>
         <translation>Channel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1836"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1849"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1836"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1849"/>
         <source>Testing (branch builds)</source>
         <translation>Testing (branch builds)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1866"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1879"/>
         <source>Check now</source>
         <translation>Check now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1825"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1838"/>
         <source>Releases are read from the GitHub API and the repository has to be public. &quot;Check now&quot; saves the settings first.</source>
         <translation>Releases are read from the GitHub API and the repository has to be public. &quot;Check now&quot; saves the settings first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1889"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1902"/>
         <source>Advanced</source>
         <translation>Advanced</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1894"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1907"/>
         <source>Advanced mode: allows writing to the FTP system areas</source>
         <translation>Advanced mode: allows writing to the FTP system areas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1898"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1911"/>
         <source>Verbose log (debug)</source>
         <translation>Verbose log (debug)</translation>
     </message>
@@ -11330,7 +11335,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="128"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="675"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="678"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
@@ -11410,48 +11415,48 @@
         <translation>Move and Uninstall wait for it to end.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="319"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="320"/>
         <source>The console stopped answering during the move. This app keeps asking; it never cancels or starts the move again on its own.</source>
         <translation>The console stopped answering during the move. This app keeps asking; it never cancels or starts the move again on its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="330"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="331"/>
         <source>Cancel the move</source>
         <translation>Cancel the move</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="340"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="342"/>
         <source>It cannot be cancelled now.</source>
         <translation>It cannot be cancelled now.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="354"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="356"/>
         <source>Dismiss</source>
         <translation>Dismiss</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="386"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="388"/>
         <source>Games (%1)</source>
         <translation>Games (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="387"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="389"/>
         <source>Upload</source>
         <translation>Upload</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="388"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="390"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="483"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="485"/>
         <source>Unmount</source>
         <translation>Unmount</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="119"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="483"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="485"/>
         <source>Mount</source>
         <translation>Mount</translation>
     </message>
@@ -11509,112 +11514,112 @@
         <translation>%1 · version %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="321"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="322"/>
         <source>ShadowMountPlus has reported no progress for a minute or more. This app keeps asking; it never cancels or starts the move again on its own.</source>
         <translation>ShadowMountPlus has reported no progress for a minute or more. This app keeps asking; it never cancels or starts the move again on its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="406"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="408"/>
         <source>ShadowMountPlus lists no games yet. Send a game on the Upload tab, or put one where it looks (Settings tab) and press Scan now.</source>
         <translation>ShadowMountPlus lists no games yet. Send a game on the Upload tab, or put one where it looks (Settings tab) and press Scan now.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="440"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="442"/>
         <source>Can&apos;t unmount: %1</source>
         <translation>Can&apos;t unmount: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="440"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="442"/>
         <source>Can&apos;t mount: %1</source>
         <translation>Can&apos;t mount: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="443"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="445"/>
         <source>Can&apos;t move: %1</source>
         <translation>Can&apos;t move: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="445"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="447"/>
         <source>Can&apos;t uninstall: %1</source>
         <translation>Can&apos;t uninstall: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="463"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="465"/>
         <source>mounted</source>
         <translation>mounted</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="464"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="466"/>
         <source>not mounted</source>
         <translation>not mounted</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="492"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="494"/>
         <source>Mount %1?</source>
         <translation>Mount %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="493"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="495"/>
         <source>ShadowMountPlus mounts %1 from %2. This is asked once each time the app runs.</source>
         <translation>ShadowMountPlus mounts %1 from %2. This is asked once each time the app runs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="504"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="506"/>
         <source>Move…</source>
         <translation>Move…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="519"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="521"/>
         <source>Uninstall…</source>
         <translation>Uninstall…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="524"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="526"/>
         <source>Uninstall %1?</source>
         <translation>Uninstall %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="526"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="528"/>
         <source>%1 (%2) is an installed package. The console deletes the installed game; to play it again, install its package again.</source>
         <translation>%1 (%2) is an installed package. The console deletes the installed game; to play it again, install its package again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="529"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="531"/>
         <source>%1 (%2) leaves the home screen. Its folder or image stays at %3, so ShadowMountPlus may add it back at its next scan unless you remove it from there. Its saved data stays on the console.</source>
         <translation>%1 (%2) leaves the home screen. Its folder or image stays at %3, so ShadowMountPlus may add it back at its next scan unless you remove it from there. Its saved data stays on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="704"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="709"/>
         <source>Files go over FTP in the transfers panel. An image is renamed into place only once it is whole, then ShadowMountPlus is asked to scan for it.</source>
         <translation>Files go over FTP in the transfers panel. An image is renamed into place only once it is whole, then ShadowMountPlus is asked to scan for it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="600"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="602"/>
         <source>What to send</source>
         <translation>What to send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="750"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="756"/>
         <source>API</source>
         <translation>API</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="751"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="757"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="752"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="758"/>
         <source>LAN access</source>
         <translation>LAN access</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="753"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="759"/>
         <source>Remove missing games</source>
         <translation>Remove missing games</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="755"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="761"/>
         <source>on, after %n minute(s)</source>
         <translation>
             <numerusform>on, after %n minute</numerusform>
@@ -11622,38 +11627,38 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="757"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="763"/>
         <source>Where it looks</source>
         <translation>Where it looks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="606"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="608"/>
         <source>Choose files…</source>
         <translation>Choose files…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="612"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="614"/>
         <source>Choose a folder…</source>
         <translation>Choose a folder…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="619"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="621"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="630"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="632"/>
         <source>Nothing chosen yet.</source>
         <translation>Nothing chosen yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="634"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="661"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="636"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="664"/>
         <source>Send to</source>
         <translation>Send to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="641"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="644"/>
         <source>ShadowMountPlus lists no drive to send to.</source>
         <translation>ShadowMountPlus lists no drive to send to.</translation>
     </message>
@@ -11668,35 +11673,35 @@
         <translation>read-only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="660"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="663"/>
         <source>Choose a drive</source>
         <translation>Choose a drive</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="687"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="691"/>
         <source>Choose what to send and a drive first.</source>
         <translation>Choose what to send and a drive first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="727"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="733"/>
         <source>Its settings could not be read.</source>
         <translation>Its settings could not be read.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="750"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="752"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="756"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="758"/>
         <source>on</source>
         <translation>on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="750"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="752"/>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="753"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="756"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="758"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="759"/>
         <source>off</source>
         <translation>off</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="756"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="762"/>
         <source>on, after %n second(s)</source>
         <translation>
             <numerusform>on, after %n second</numerusform>
@@ -11704,12 +11709,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="758"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="764"/>
         <source>its built-in folders</source>
         <translation>its built-in folders</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShadowMountView.qml" line="806"/>
+        <location filename="../qml/orbislink/ShadowMountView.qml" line="813"/>
         <source>Read only: change them on the console. Its network share settings are not read by this app.</source>
         <translation>Read only: change them on the console. Its network share settings are not read by this app.</translation>
     </message>
@@ -12826,37 +12831,37 @@
         <translation>From the same author</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="147"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="148"/>
         <source>OrbisLink TV brings Remote Play to Android TV: play your PS4 or PS5 on the TV with the remote or a gamepad. It is free and open source.</source>
         <translation>OrbisLink TV brings Remote Play to Android TV: play your PS4 or PS5 on the TV with the remote or a gamepad. It is free and open source.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="157"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="159"/>
         <source>To install it, download the APK from the releases page and install it on the TV.</source>
         <translation>To install it, download the APK from the releases page and install it on the TV.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="169"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="171"/>
         <source>Open releases page</source>
         <translation>Open releases page</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="201"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="204"/>
         <source>Scan to open the releases page</source>
         <translation>Scan to open the releases page</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="221"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="224"/>
         <source>OrbisLink TV&apos;s console screen</source>
         <translation>OrbisLink TV&apos;s console screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="229"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="232"/>
         <source>Don&apos;t show again</source>
         <translation>Don&apos;t show again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SiblingTipCard.qml" line="236"/>
+        <location filename="../qml/orbislink/SiblingTipCard.qml" line="239"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
@@ -12869,153 +12874,153 @@
         <translation>The console&apos;s FTP is not answering: this page shows only what is on this PC until it does.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="439"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="444"/>
         <source>Connect NOVA, the free space and the notices on the TV · Experimental</source>
         <translation>Connect NOVA, the free space and the notices on the TV · Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="451"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="456"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="370"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="375"/>
         <source>Consoles</source>
         <translation>Consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="452"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="457"/>
         <source>The session is still running</source>
         <translation>The session is still running</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="371"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="376"/>
         <source>Every console, and Remote Play</source>
         <translation>Every console, and Remote Play</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SideNav.qml" line="97"/>
-        <location filename="../qml/orbislink/SideNav.qml" line="202"/>
-        <location filename="../qml/orbislink/SideNav.qml" line="257"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="205"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="261"/>
         <source>live</source>
         <translation>live</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="380"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="385"/>
         <source>Games</source>
         <translation>Games</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="381"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="386"/>
         <source>Every game and app in the console&apos;s library, and the PS1/PS2 converter</source>
         <translation>Every game and app in the console&apos;s library, and the PS1/PS2 converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="382"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="387"/>
         <source>Every game and app in the console&apos;s library</source>
         <translation>Every game and app in the console&apos;s library</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="390"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="395"/>
         <source>Homebrew store</source>
         <translation>Homebrew store</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="391"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="396"/>
         <source>Find PS5 homebrew apps and install them on the console</source>
         <translation>Find PS5 homebrew apps and install them on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="398"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="403"/>
         <source>Save vault</source>
         <translation>Save vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="399"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="404"/>
         <source>Back up the console&apos;s saves on this PC</source>
         <translation>Back up the console&apos;s saves on this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="400"/>
-        <location filename="../qml/orbislink/SideNav.qml" line="409"/>
-        <location filename="../qml/orbislink/SideNav.qml" line="418"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="405"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="414"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="423"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="407"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="412"/>
         <source>Trophy vault</source>
         <translation>Trophy vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="408"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="413"/>
         <source>The console&apos;s trophies, read from it and kept on this PC</source>
         <translation>The console&apos;s trophies, read from it and kept on this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="416"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="421"/>
         <source>Payloads</source>
         <translation>Payloads</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="417"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="422"/>
         <source>See and manage the console&apos;s payloads and plugins, and run one now</source>
         <translation>See and manage the console&apos;s payloads and plugins, and run one now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="427"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="432"/>
         <source>ShadowMountPlus</source>
         <translation>ShadowMountPlus</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="428"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="433"/>
         <source>Its games, moves between drives, uploads and settings · Experimental</source>
         <translation>Its games, moves between drives, uploads and settings · Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="438"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="443"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="469"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="474"/>
         <source>Transfers</source>
         <translation>Transfers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="470"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="475"/>
         <source>The queue and the console&apos;s files (F9)</source>
         <translation>The queue and the console&apos;s files (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="480"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="485"/>
         <source>Log and diagnostics</source>
         <translation>Log and diagnostics</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="481"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="486"/>
         <source>Ctrl+L</source>
         <translation>Ctrl+L</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="506"/>
-        <location filename="../qml/orbislink/SideNav.qml" line="527"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="511"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="532"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="507"/>
-        <location filename="../qml/orbislink/SideNav.qml" line="527"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="512"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="532"/>
         <source>Ctrl+,</source>
         <translation>Ctrl+,</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="514"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="519"/>
         <source>Fold the navigation</source>
         <translation>Fold the navigation</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="535"/>
+        <location filename="../qml/orbislink/SideNav.qml" line="540"/>
         <source>Open the navigation</source>
         <translation>Open the navigation</translation>
     </message>
@@ -13201,12 +13206,12 @@
         <translation>%1&apos;s FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1601"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1613"/>
         <source>Did not answer: the apps kept from last time are shown.</source>
         <translation>Did not answer: the apps kept from last time are shown.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1726"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1740"/>
         <source>The catalog&apos;s address</source>
         <translation>The catalog&apos;s address</translation>
     </message>
@@ -13281,13 +13286,13 @@
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="609"/>
         <location filename="../qml/orbislink/StoreView.qml" line="749"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1011"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1013"/>
         <source>Update</source>
         <translation>Update</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="620"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1011"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1013"/>
         <source>Installed</source>
         <comment>one app</comment>
         <translation>Installed</translation>
@@ -13372,137 +13377,137 @@
         <translation>Show all</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="856"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="857"/>
         <source>An archive of this PC installs the same way, as its folder in /data/homebrew; being your own file, nothing checks it against the catalog. Only install what you trust.</source>
         <translation>An archive of this PC installs the same way, as its folder in /data/homebrew; being your own file, nothing checks it against the catalog. Only install what you trust.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="858"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="859"/>
         <source>prosperostore.net&apos;s apps install as their folder in /data/homebrew on a PS5, checked against the catalog first; ShadowMountPlus (with kstuff) puts them on the home screen. A store&apos;s packages are downloaded to this PC (checked against their MD5 when the store has one) and installed through the queue on the console in use. The apps are their authors&apos; work, under their own licences.</source>
         <translation>prosperostore.net&apos;s apps install as their folder in /data/homebrew on a PS5, checked against the catalog first; ShadowMountPlus (with kstuff) puts them on the home screen. A store&apos;s packages are downloaded to this PC (checked against their MD5 when the store has one) and installed through the queue on the console in use. The apps are their authors&apos; work, under their own licences.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="880"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="881"/>
         <source>ShadowMountPlus registered it: it is on the home screen (at the end, or in the game library). If not, restart the console once.</source>
         <translation>ShadowMountPlus registered it: it is on the home screen (at the end, or in the game library). If not, restart the console once.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="883"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="884"/>
         <source>ShadowMountPlus saw it while its files were still changing; it looks again every 15 seconds.</source>
         <translation>ShadowMountPlus saw it while its files were still changing; it looks again every 15 seconds.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="886"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="887"/>
         <source>ShadowMountPlus cannot read its sce_sys/param.json. Install it again.</source>
         <translation>ShadowMountPlus cannot read its sce_sys/param.json. Install it again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="888"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="889"/>
         <source>The console refused to register it%1. The app may need a newer ShadowMountPlus (see its notes above); update it and install again.</source>
         <translation>The console refused to register it%1. The app may need a newer ShadowMountPlus (see its notes above); update it and install again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="893"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="894"/>
         <source>ShadowMountPlus had given up on it after failed tries; it was asked to try again now.</source>
         <translation>ShadowMountPlus had given up on it after failed tries; it was asked to try again now.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="894"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="895"/>
         <source>ShadowMountPlus gave up on it after failed tries. Restart the console, or let OrbisLink ask it to try again: api_bind_address=0.0.0.0 in /data/shadowmount/config.ini.</source>
         <translation>ShadowMountPlus gave up on it after failed tries. Restart the console, or let OrbisLink ask it to try again: api_bind_address=0.0.0.0 in /data/shadowmount/config.ini.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="898"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="899"/>
         <source>Another copy with the same title ID is in a folder ShadowMountPlus checks (another drive, or etaHEN/games): ShadowMountPlus keeps that one. Remove one of them.</source>
         <translation>Another copy with the same title ID is in a folder ShadowMountPlus checks (another drive, or etaHEN/games): ShadowMountPlus keeps that one. Remove one of them.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="901"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="902"/>
         <source>ShadowMountPlus has not mentioned it. Is it running? (&quot;ShadowMount+&quot; shows on the console when it starts.) It checks /data/homebrew every 15 seconds.</source>
         <translation>ShadowMountPlus has not mentioned it. Is it running? (&quot;ShadowMount+&quot; shows on the console when it starts.) It checks /data/homebrew every 15 seconds.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="904"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="905"/>
         <source>This PS5 has no ShadowMountPlus log: it is not installed, or its log is off. It is what puts these apps on the home screen.</source>
         <translation>This PS5 has no ShadowMountPlus log: it is not installed, or its log is off. It is what puts these apps on the home screen.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="907"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="908"/>
         <source>This PS5&apos;s FTP is not answering.</source>
         <translation>This PS5&apos;s FTP is not answering.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="927"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="928"/>
         <source>Stays inside the app sandbox.</source>
         <translation>Stays inside the app sandbox.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="928"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="929"/>
         <source>Leaves the app sandbox (it uses the jailbreak&apos;s kernel access).</source>
         <translation>Leaves the app sandbox (it uses the jailbreak&apos;s kernel access).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="929"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="930"/>
         <source>Whether it leaves the app sandbox is not clear.</source>
         <translation>Whether it leaves the app sandbox is not clear.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1029"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1032"/>
         <source>Downloaded %1 times</source>
         <translation>Downloaded %1 times</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1031"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1034"/>
         <source>Updated %1</source>
         <translation>Updated %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1033"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1036"/>
         <source>Licence: %1</source>
         <translation>Licence: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1035"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1038"/>
         <source>Installed: %1 · an update is out</source>
         <translation>Installed: %1 · an update is out</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1036"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1039"/>
         <source>Installed on %1</source>
         <translation>Installed on %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1095"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1099"/>
         <source>Not on the home screen?</source>
         <translation>Not on the home screen?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1047"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1051"/>
         <source>A pre-release: it may not be finished.</source>
         <translation>A pre-release: it may not be finished.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1207"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1213"/>
         <source>In the stores</source>
         <translation>In the stores</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1228"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1235"/>
         <source>PS4 firmware %1</source>
         <translation>PS4 firmware %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1173"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1178"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="940"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="941"/>
         <source>Uses the network.</source>
         <translation>Uses the network.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="942"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="943"/>
         <source>Starts %n helper payload(s)</source>
         <translation>
             <numerusform>Starts %n helper payload</numerusform>
@@ -13510,7 +13515,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="944"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="945"/>
         <source>(%n not reviewed by the catalog)</source>
         <translation>
             <numerusform>(%n not reviewed by the catalog)</numerusform>
@@ -13518,96 +13523,96 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="946"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="947"/>
         <source>Reaches: %1</source>
         <translation>Reaches: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="948"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="949"/>
         <source>The catalog has not looked into what it does yet.</source>
         <translation>The catalog has not looked into what it does yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1243"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1250"/>
         <source>What&apos;s new</source>
         <translation>What&apos;s new</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1265"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1272"/>
         <source>Source code</source>
         <translation>Source code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1273"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1280"/>
         <source>Catalog page</source>
         <translation>Catalog page</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1281"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1288"/>
         <source>Release</source>
         <translation>Release</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1103"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1355"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1107"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1362"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1346"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1353"/>
         <location filename="../src/orbislink/qt/layout_report.cpp" line="2147"/>
         <source>Remove %1?</source>
         <translation>Remove %1?</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="600"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1081"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1426"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1497"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1765"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1085"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1434"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1506"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1781"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1301"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1710"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1308"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1724"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1059"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1063"/>
         <source>Update on %1</source>
         <translation>Update on %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1403"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1410"/>
         <source>Replace %1?</source>
         <translation>Replace %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1413"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1421"/>
         <source>%1 is installed on %2, and the console does not install a package over itself. Once the new version is downloaded and checked, OrbisLink removes the installed one (with its update, if it has one), then installs the new one. If the app keeps saved data, back it up first.</source>
         <translation>%1 is installed on %2, and the console does not install a package over itself. Once the new version is downloaded and checked, OrbisLink removes the installed one (with its update, if it has one), then installs the new one. If the app keeps saved data, back it up first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1431"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1439"/>
         <source>Replace</source>
         <translation>Replace</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1456"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1464"/>
         <source>Install %1 from which store?</source>
         <translation>Install %1 from which store?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1463"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1472"/>
         <source>It is in more than one store. Each has its own copy, and it goes on %1 from the one you pick.</source>
         <translation>It is in more than one store. Each has its own copy, and it goes on %1 from the one you pick.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="332"/>
         <location filename="../qml/orbislink/StoreView.qml" line="811"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1509"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1518"/>
         <source>Stores</source>
         <translation>Stores</translation>
     </message>
@@ -13674,57 +13679,57 @@
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1016"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1018"/>
         <source>Pre-release</source>
         <translation>Pre-release</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1145"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1150"/>
         <source>Its details could not be read.</source>
         <translation>Its details could not be read.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1320"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1327"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1335"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1342"/>
         <source>Remove…</source>
         <translation>Remove…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1352"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1359"/>
         <source>It is moved aside, with your files, and can be deleted in Settings › Storage. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, the icon stays until it next runs.</source>
         <translation>It is moved aside, with your files, and can be deleted in Settings › Storage. ShadowMountPlus then takes it off the home screen; if ShadowMountPlus is not running, the icon stays until it next runs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1360"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1367"/>
         <source>Close it on the console first: open, it may still be writing its files. What you have in its folder goes on into the new version, and the earlier version stays aside in Settings › Storage.</source>
         <translation>Close it on the console first: open, it may still be writing its files. What you have in its folder goes on into the new version, and the earlier version stays aside in Settings › Storage.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1409"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1417"/>
         <source>Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other app, this one takes its place and uses the same saved data.</source>
         <translation>Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other app, this one takes its place and uses the same saved data.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1531"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1541"/>
         <source>The apps of every store turned on are shown together; an app in more than one shows each store&apos;s tag, and installing it asks which to take it from.</source>
         <translation>The apps of every store turned on are shown together; an app in more than one shows each store&apos;s tag, and installing it asks which to take it from.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1588"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1599"/>
         <source>signed catalog · PS5 app folders</source>
         <translation>signed catalog · PS5 app folders</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1588"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1599"/>
         <source>packages · PS4 and PS5</source>
         <translation>packages · PS4 and PS5</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StoreView.qml" line="1590"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1601"/>
         <source>%n app(s)</source>
         <translation>
             <numerusform>%n app</numerusform>
@@ -13732,119 +13737,119 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1617"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1629"/>
         <source>Mirror ✓</source>
         <translation>Mirror ✓</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1617"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1629"/>
         <source>Mirror…</source>
         <translation>Mirror…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1619"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1631"/>
         <source>A mirror of the catalog, tried first</source>
         <translation>A mirror of the catalog, tried first</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1628"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1640"/>
         <source>Shown: click to leave its apps out</source>
         <translation>Shown: click to leave its apps out</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1629"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1641"/>
         <source>Left out: click to show its apps</source>
         <translation>Left out: click to show its apps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1639"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1651"/>
         <source>Take this store away</source>
         <translation>Take this store away</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1652"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1664"/>
         <source>Add a store</source>
         <translation>Add a store</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1657"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1670"/>
         <source>The address of a Homebrew Store (the one whose store.db the PS4&apos;s Homebrew Store reads, as PKG-Zone&apos;s). Its apps are its own: nothing signs them, so only add stores you trust.</source>
         <translation>The address of a Homebrew Store (the one whose store.db the PS4&apos;s Homebrew Store reads, as PKG-Zone&apos;s). Its apps are its own: nothing signs them, so only add stores you trust.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1681"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1694"/>
         <source>Name (optional)</source>
         <translation>Name (optional)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1689"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1702"/>
         <source>Looking…</source>
         <translation>Looking…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1689"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1702"/>
         <source>Add</source>
         <translation>Add</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1694"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1749"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1707"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1765"/>
         <source>That is not an http(s) address.</source>
         <translation>That is not an http(s) address.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1735"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1750"/>
         <source>A mirror of the catalog, tried before the built-in addresses. Whatever it serves is checked against the catalog&apos;s signature, as always: a mirror cannot change the apps. Empty, the built-in addresses alone.</source>
         <translation>A mirror of the catalog, tried before the built-in addresses. Whatever it serves is checked against the catalog&apos;s signature, as always: a mirror cannot change the apps. Empty, the built-in addresses alone.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1757"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1773"/>
         <source>Built-in addresses</source>
         <translation>Built-in addresses</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1769"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1785"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1783"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1799"/>
         <source>The folder with your app archives</source>
         <translation>The folder with your app archives</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1789"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1805"/>
         <source>An app archive to install</source>
         <translation>An app archive to install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1791"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1807"/>
         <source>App archives (*.zip)</source>
         <translation>App archives (*.zip)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="750"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1060"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1327"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1064"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1334"/>
         <source>Install again</source>
         <translation>Install again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1061"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1065"/>
         <source>Install on %1</source>
         <translation>Install on %1</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="609"/>
         <location filename="../qml/orbislink/StoreView.qml" line="750"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1061"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1367"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="1489"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1065"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1374"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1498"/>
         <source>Install</source>
         <translation>Install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1383"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="1390"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
@@ -13852,168 +13857,168 @@
 <context>
     <name>StreamArea</name>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="608"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="613"/>
         <source>Check the IP in the settings, and that the console is on the same network.</source>
         <translation>Check the IP in the settings, and that the console is on the same network.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="612"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="617"/>
         <source>On the PS5: Settings → System → Remote Play → Link Device. An 8-digit PIN appears.</source>
         <translation>On the PS5: Settings → System → Remote Play → Link Device. An 8-digit PIN appears.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="614"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="619"/>
         <source>On the console: Settings → Remote Play Connection Settings → Add Device. An 8-digit PIN appears.</source>
         <translation>On the console: Settings → Remote Play Connection Settings → Add Device. An 8-digit PIN appears.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="617"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="622"/>
         <source>Running: %1</source>
         <translation>Running: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1001"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1006"/>
         <source>%1×%2</source>
         <translation>%1×%2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1002"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1007"/>
         <source> · %1 fps</source>
         <translation> · %1 fps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1052"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1057"/>
         <source>(PS4 Pro)</source>
         <translation>(PS4 Pro)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1122"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1127"/>
         <source>Stats</source>
         <translation>Stats</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1149"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1154"/>
         <source>More</source>
         <translation>More</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1189"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1194"/>
         <source>Screenshot (F12)</source>
         <translation>Screenshot (F12)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1196"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1201"/>
         <source>Record (F10)</source>
         <translation>Record (F10)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1156"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1161"/>
         <source>Picture shape: %1</source>
         <translation>Picture shape: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1168"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1173"/>
         <source>Remote Play on a second console…</source>
         <translation>Remote Play on a second console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1175"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1180"/>
         <source>The two pictures…</source>
         <translation>The two pictures…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1219"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1224"/>
         <source>Controller: %1. Click for the keyboard map.</source>
         <translation>Controller: %1. Click for the keyboard map.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1220"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1225"/>
         <source>No controller connected. Click for the keyboard map.</source>
         <translation>No controller connected. Click for the keyboard map.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1236"/>
         <source>Mic: on</source>
         <translation>Mic: on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1236"/>
         <source>Mic: muted</source>
         <translation>Mic: muted</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1236"/>
         <source>Mic: off</source>
         <translation>Mic: off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1253"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1258"/>
         <source>Sound</source>
         <translation>Sound</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1254"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1259"/>
         <source>No sound</source>
         <translation>No sound</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1255"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1260"/>
         <source>Sound: off</source>
         <translation>Sound: off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1256"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1261"/>
         <source>Sound: on</source>
         <translation>Sound: on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1258"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1263"/>
         <source>This PC has no active sound output.</source>
         <translation>This PC has no active sound output.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1260"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1265"/>
         <source>The sound card refused the stream — see Ctrl+L.</source>
         <translation>The sound card refused the stream — see Ctrl+L.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1262"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1267"/>
         <source>Coming out of %1</source>
         <translation>Coming out of %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1263"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1268"/>
         <source>No sound has arrived from the console yet.</source>
         <translation>No sound has arrived from the console yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1295"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1300"/>
         <source>Recording %1</source>
         <translation>Recording %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1182"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1357"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1187"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1362"/>
         <source>Keyboard map</source>
         <translation>Keyboard map</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1385"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1390"/>
         <source>Go back to the default keys and controller buttons</source>
         <translation>Go back to the default keys and controller buttons</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1515"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1522"/>
         <source>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</source>
         <translation>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1526"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1534"/>
         <source>Controller buttons changed: %1</source>
         <translation>Controller buttons changed: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1003"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1008"/>
         <source>graphics card</source>
         <translation>graphics card</translation>
     </message>
@@ -14038,52 +14043,52 @@
         <translation>%1 MB/s</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="316"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="317"/>
         <source>Waking %1…</source>
         <translation>Waking %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="317"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="318"/>
         <source>Connecting to %1…</source>
         <translation>Connecting to %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="369"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="372"/>
         <source>The console is not streaming this screen</source>
         <translation>The console is not streaming this screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="379"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="383"/>
         <source>Video apps such as YouTube or Netflix are not sent over Remote Play. Close the app or press the PS button for the home screen; the picture comes back by itself.</source>
         <translation>Video apps such as YouTube or Netflix are not sent over Remote Play. Close the app or press the PS button for the home screen; the picture comes back by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="402"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="407"/>
         <source>played</source>
         <translation>played</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="491"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="496"/>
         <source>Side by side</source>
         <translation>Side by side</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="491"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="496"/>
         <source>One over the other</source>
         <translation>One over the other</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="492"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="497"/>
         <source>One small over the other</source>
         <translation>One small over the other</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="506"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="511"/>
         <source>Play the other one</source>
         <translation>Play the other one</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StreamArea.qml" line="651"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="656"/>
         <source>%n console(s)</source>
         <translation>
             <numerusform>%n console</numerusform>
@@ -14091,22 +14096,22 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="653"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="658"/>
         <source>%1 in use</source>
         <translation>%1 in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="657"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="662"/>
         <source>firmware %1</source>
         <translation>firmware %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="661"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="666"/>
         <source>Your consoles</source>
         <translation>Your consoles</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StreamArea.qml" line="677"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="682"/>
         <source>%n in the queue</source>
         <translation>
             <numerusform>%n in the queue</numerusform>
@@ -14114,288 +14119,288 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="605"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="610"/>
         <source>This console does not answer the network search, but takes a direct connection: Remote Play connects all the same.</source>
         <translation>This console does not answer the network search, but takes a direct connection: Remote Play connects all the same.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="650"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="655"/>
         <source>No consoles yet</source>
         <translation>No consoles yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="684"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="707"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="689"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="712"/>
         <source>Add console</source>
         <translation>Add console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="701"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="706"/>
         <source>Add your first console</source>
         <translation>Add your first console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="702"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="707"/>
         <source>A PS4 or a PS5 on this network. It is found by itself, or you type its address.</source>
         <translation>A PS4 or a PS5 on this network. It is found by itself, or you type its address.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="714"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="719"/>
         <source>Setup wizard</source>
         <translation>Setup wizard</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="801"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="806"/>
         <source>%1p · %2 fps</source>
         <translation>%1p · %2 fps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="803"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="808"/>
         <source>Open the settings</source>
         <translation>Open the settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1003"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1008"/>
         <source>processor</source>
         <translation>processor</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1081"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1086"/>
         <source>Remote Play on a second console at the same time</source>
         <translation>Remote Play on a second console at the same time</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1090"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1095"/>
         <source>The two pictures: side by side, one over the other, or one small over the other</source>
         <translation>The two pictures: side by side, one over the other, or one small over the other</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1027"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1032"/>
         <source>%1p · %2</source>
         <translation>%1p · %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1030"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1035"/>
         <source>The picture asked of the console. Click for another: the session starts again with it.</source>
         <translation>The picture asked of the console. Click for another: the session starts again with it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1043"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1048"/>
         <source>Resolution</source>
         <translation>Resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1062"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1067"/>
         <source>Frames per second</source>
         <translation>Frames per second</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1068"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1073"/>
         <source>%1 fps</source>
         <translation>%1 fps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1126"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1131"/>
         <source>Download: %1</source>
         <translation>Download: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1127"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1132"/>
         <source>(picture: %1)</source>
         <translation>(picture: %1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1128"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1133"/>
         <source>Upload: %1</source>
         <translation>Upload: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1129"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1134"/>
         <source>Ping: %1</source>
         <translation>Ping: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1129"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1134"/>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1131"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1136"/>
         <source>This PC&apos;s connection (%1), everything it carries.</source>
         <translation>This PC&apos;s connection (%1), everything it carries.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1132"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1137"/>
         <source>This PC&apos;s connection.</source>
         <translation>This PC&apos;s connection.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1233"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1238"/>
         <source>Send your microphone to the console</source>
         <translation>Send your microphone to the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1234"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1239"/>
         <source>Capturing from %1. Click to mute, or right-click to turn it off.</source>
         <translation>Capturing from %1. Click to mute, or right-click to turn it off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1344"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1349"/>
         <source>Fill</source>
         <translation>Fill</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1108"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1113"/>
         <source>Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.</source>
         <translation>Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1276"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1281"/>
         <source>Screenshot (F12): saved as PNG in %1</source>
         <translation>Screenshot (F12): saved as PNG in %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1294"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1299"/>
         <source>Record</source>
         <translation>Record</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1297"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1302"/>
         <source>Waiting for the console&apos;s next full picture to start the file…</source>
         <translation>Waiting for the console&apos;s next full picture to start the file…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1298"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1303"/>
         <source>Recording to %1. Click or press F10 to stop.</source>
         <translation>Recording to %1. Click or press F10 to stop.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1299"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1304"/>
         <source>Record the stream (F10) into %1. The file keeps the stream&apos;s own quality, with no re-encoding: set it with the resolution and bitrate. Right-click opens the folder.</source>
         <translation>Record the stream (F10) into %1. The file keeps the stream&apos;s own quality, with no re-encoding: set it with the resolution and bitrate. Right-click opens the folder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1319"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1324"/>
         <source>Transfers over the picture (F9)</source>
         <translation>Transfers over the picture (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1203"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1319"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1208"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1324"/>
         <source>Transfers (F9)</source>
         <translation>Transfers (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1141"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1161"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1146"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1166"/>
         <source>Leave full screen</source>
         <translation>Leave full screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1141"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1161"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1146"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1166"/>
         <source>Full screen</source>
         <translation>Full screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1337"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1342"/>
         <source>End the session</source>
         <translation>End the session</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1356"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1692"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1361"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1700"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1394"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1399"/>
         <source>Done</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1394"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1399"/>
         <source>Change keys</source>
         <translation>Change keys</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1381"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1386"/>
         <source>Reset</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1435"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1441"/>
         <source>Controller connected: %1. The keyboard works too:</source>
         <translation>Controller connected: %1. The keyboard works too:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1437"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1443"/>
         <source>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</source>
         <translation>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1510"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1517"/>
         <source>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</source>
         <translation>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1513"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1520"/>
         <source>Click the key you want to change, then press the new key. If it already does something, the two swap.</source>
         <translation>Click the key you want to change, then press the new key. If it already does something, the two swap.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1590"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1598"/>
         <source>Put %1 in rest mode?</source>
         <translation>Put %1 in rest mode?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1693"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1701"/>
         <source>Console PIN</source>
         <translation>Console PIN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1755"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1764"/>
         <source>Register this PC on that console first, from its card, then connect a second session.</source>
         <translation>Register this PC on that console first, from its card, then connect a second session.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="324"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1723"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="325"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1732"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1727"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1736"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1702"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1711"/>
         <source>The console refused that PIN. Type the right one: it replaces the one saved for this console.</source>
         <translation>The console refused that PIN. Type the right one: it replaces the one saved for this console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1705"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1714"/>
         <source>The console is asking for the login PIN of %1.</source>
         <translation>The console is asking for the login PIN of %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1706"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1715"/>
         <source>The console is asking for the account&apos;s login PIN.</source>
         <translation>The console is asking for the account&apos;s login PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1329"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1334"/>
         <source>Put the console in rest mode</source>
         <translation>Put the console in rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1593"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1601"/>
         <source>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</source>
         <translation>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1595"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1603"/>
         <source>Rest mode</source>
         <translation>Rest mode</translation>
     </message>
@@ -14421,67 +14426,67 @@
         <translation>Register this PC on the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="60"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="61"/>
         <source>Talking to the console…</source>
         <translation>Talking to the console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="66"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="67"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="70"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="71"/>
         <source>Register</source>
         <translation>Register</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="91"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="92"/>
         <source>On the PS5: Settings → System → Remote Play → Link Device, signed in with the account you will use.</source>
         <translation>On the PS5: Settings → System → Remote Play → Link Device, signed in with the account you will use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="93"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="94"/>
         <source>On the console: Settings → Remote Play Connection Settings → Add Device.</source>
         <translation>On the console: Settings → Remote Play Connection Settings → Add Device.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="95"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="96"/>
         <source>The 8-digit PIN it shows lasts only a few minutes. If it fails, ask the console for another.</source>
         <translation>The 8-digit PIN it shows lasts only a few minutes. If it fails, ask the console for another.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="98"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="99"/>
         <source>This registration belongs to the account below only; each account registers by itself.</source>
         <translation>This registration belongs to the account below only; each account registers by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="104"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="105"/>
         <source>PIN</source>
         <translation>PIN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="119"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="120"/>
         <source>Saved Account ID</source>
         <translation>Saved Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="125"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="126"/>
         <source>Choose…</source>
         <translation>Choose…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="141"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="142"/>
         <source>Account ID (PSN)</source>
         <translation>Account ID (PSN)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="147"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="148"/>
         <source>Where do I find this?</source>
         <translation>Where do I find this?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/StreamRegisterDialog.qml" line="175"/>
         <source>The Account ID is a 64-bit number belonging to the PSN account that uses the console — it is not the username. Paste it however you have it: hexadecimal, decimal or already in base64. The console only accepts the base64 form, and that conversion now happens here.</source>
         <translation>The Account ID is a 64-bit number belonging to the PSN account that uses the console — it is not the username. Paste it however you have it: hexadecimal, decimal or already in base64. The console only accepts the base64 form, and that conversion now happens here.</translation>
     </message>
@@ -14721,7 +14726,7 @@
         <translation>Send the registration to a TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="71"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="72"/>
         <source>Experimental: not yet tried with every TV and console.
 
 What is sent: the Remote Play registration of the console and account you choose (its passcode only if you tick it), encrypted for the TV that shows you a code.
@@ -14734,83 +14739,83 @@ What is sent: the Remote Play registration of the console and account you choose
 It goes only over your local network, and only after you type the code the TV shows and it matches. You can cancel until then, and decline on the TV after. No code is remembered.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="86"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="88"/>
         <source>No registration can be sent: it takes a Remote Play registration made with an Account ID.</source>
         <translation>No registration can be sent: it takes a Remote Play registration made with an Account ID.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="95"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="98"/>
         <source>The TV will share this PC&apos;s registration: the console sees both as the same device. Removing that device on the console cuts off this PC and the TV alike. Send it only to your own TV.</source>
         <translation>The TV will share this PC&apos;s registration: the console sees both as the same device. Removing that device on the console cuts off this PC and the TV alike. Send it only to your own TV.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="114"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="117"/>
         <source>Include the passcode</source>
         <translation>Include the passcode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="117"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="120"/>
         <source>No 4-digit passcode is saved for this console or account.</source>
         <translation>No 4-digit passcode is saved for this console or account.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="121"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="124"/>
         <source>TVs on this network</source>
         <translation>TVs on this network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="129"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="133"/>
         <source>Looking for TVs… Open the receiving screen on the TV, or type the address it shows below.</source>
         <translation>Looking for TVs… Open the receiving screen on the TV, or type the address it shows below.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="143"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="147"/>
         <source>announced as &quot;%1&quot;</source>
         <translation>announced as &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="158"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="162"/>
         <source>Or type the address the TV shows</source>
         <translation>Or type the address the TV shows</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="178"/>
         <source>Connecting…</source>
         <translation>Connecting…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="182"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="187"/>
         <source>6-digit code</source>
         <translation>6-digit code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="217"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="225"/>
         <source>Cancelling…</source>
         <translation>Cancelling…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="217"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="225"/>
         <source>Waiting for the TV&apos;s answer…</source>
         <translation>Waiting for the TV&apos;s answer…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="236"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="245"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="236"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="245"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="242"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="251"/>
         <source>Continue</source>
         <translation>Continue</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="148"/>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="248"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="152"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="257"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
@@ -14820,7 +14825,7 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>OrbisLink TV · Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferDialog.qml" line="256"/>
+        <location filename="../qml/orbislink/TransferDialog.qml" line="265"/>
         <source>Check</source>
         <translation>Check</translation>
     </message>
@@ -14846,42 +14851,42 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="556"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="692"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="755"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="839"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="694"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="757"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="841"/>
         <source>Try again</source>
         <translation>Try again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="703"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="771"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="855"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="705"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="773"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="857"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="658"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="660"/>
         <source>FW %1</source>
         <translation>FW %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="800"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="802"/>
         <source>Removed</source>
         <translation>Removed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="801"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="803"/>
         <source>Downloaded</source>
         <translation>Downloaded</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="805"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="807"/>
         <source>Removing</source>
         <translation>Removing</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="340"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="806"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="808"/>
         <source>Installing</source>
         <translation>Installing</translation>
     </message>
@@ -14896,59 +14901,59 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>How to turn it on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="808"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="810"/>
         <source>Stopped</source>
         <translation>Stopped</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="810"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="812"/>
         <source>Sent</source>
         <translation>Sent</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="810"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="812"/>
         <source>Sending</source>
         <translation>Sending</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="811"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="813"/>
         <source>On this PC</source>
         <translation>On this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="812"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="814"/>
         <source>Copying</source>
         <translation>Copying</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="813"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="815"/>
         <source>Uninstalled</source>
         <translation>Uninstalled</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="813"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="815"/>
         <source>Uninstalling</source>
         <translation>Uninstalling</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="814"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="816"/>
         <source>On the home screen</source>
         <translation>On the home screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="814"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="816"/>
         <source>Moving</source>
         <translation>Moving</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="631"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="633"/>
         <source>Under way</source>
         <translation>Under way</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="337"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="632"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="812"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="634"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="814"/>
         <source>Waiting</source>
         <translation>Waiting</translation>
     </message>
@@ -14983,42 +14988,42 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Remove from nexHEN&apos;s list</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="632"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="634"/>
         <source>Finished</source>
         <translation>Finished</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="654"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="656"/>
         <source>Waiting for the installer</source>
         <translation>Waiting for the installer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="678"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="680"/>
         <source>Move up</source>
         <translation>Move up</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="685"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="687"/>
         <source>Move down</source>
         <translation>Move down</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="745"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="747"/>
         <source>Type the password again</source>
         <translation>Type the password again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="745"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="747"/>
         <source>Type the password</source>
         <translation>Type the password</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="806"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="808"/>
         <source>Downloading</source>
         <translation>Downloading</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/TransferPanel.qml" line="903"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="905"/>
         <source>%n job(s) to go</source>
         <translation>
             <numerusform>%n job to go</numerusform>
@@ -15026,223 +15031,223 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="925"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="929"/>
         <source>about %1 left</source>
         <translation>about %1 left</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="926"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="930"/>
         <source>working out the time…</source>
         <translation>working out the time…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="927"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="931"/>
         <source>%1 of %2 to go</source>
         <translation>%1 of %2 to go</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="944"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="949"/>
         <source>All done</source>
         <translation>All done</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="975"/>
         <source>Waiting to convert</source>
         <translation>Waiting to convert</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="969"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="975"/>
         <source>Waiting to extract</source>
         <translation>Waiting to extract</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="971"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="977"/>
         <source>Bringing it from the console… %1%</source>
         <translation>Bringing it from the console… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="972"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="978"/>
         <source>Downloading the emulator files… %1%</source>
         <translation>Downloading the emulator files… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="973"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="979"/>
         <source>Unpacking the emulator files… %1%</source>
         <translation>Unpacking the emulator files… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="974"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="980"/>
         <source>Getting the cover…</source>
         <translation>Getting the cover…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="976"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="982"/>
         <source>Signing… %1%</source>
         <translation>Signing… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="977"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="983"/>
         <source>Joining the parts… %1%</source>
         <translation>Joining the parts… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="978"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="984"/>
         <source>Extracting… %1%</source>
         <translation>Extracting… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="979"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="985"/>
         <source>Making the image… %1%</source>
         <translation>Making the image… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="980"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="986"/>
         <source>Packing… %1%</source>
         <translation>Packing… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="981"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="987"/>
         <source>Converting… %1%</source>
         <translation>Converting… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="982"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="988"/>
         <source>Package ready</source>
         <translation>Package ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="982"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="988"/>
         <source>Image ready</source>
         <translation>Image ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="983"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="989"/>
         <source>Image made — sending next</source>
         <translation>Image made — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="984"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="990"/>
         <source>Parts joined — sending next</source>
         <translation>Parts joined — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="985"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="991"/>
         <source>Extracted — sending next</source>
         <translation>Extracted — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="986"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="992"/>
         <source>Converted — sending next</source>
         <translation>Converted — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="986"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="992"/>
         <source>Packed — sending next</source>
         <translation>Packed — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="988"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="994"/>
         <source>Waiting to send</source>
         <translation>Waiting to send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="988"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="994"/>
         <source>Sending to the console… %1%</source>
         <translation>Sending to the console… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="989"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="995"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="991"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="997"/>
         <source>Waiting to install</source>
         <translation>Waiting to install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="991"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="997"/>
         <source>Installing… %1%</source>
         <translation>Installing… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="993"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="999"/>
         <source>Stopped when the app closed</source>
         <translation>Stopped when the app closed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1004"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1010"/>
         <source>Pack</source>
         <translation>Pack</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="341"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="801"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="992"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="803"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="998"/>
         <source>Installed</source>
         <translation>Installed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="803"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="808"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="993"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="805"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="810"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="999"/>
         <source>Cancelled</source>
         <translation>Cancelled</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="342"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="802"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="807"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="994"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="804"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="809"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1000"/>
         <source>Failed</source>
         <translation>Failed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1004"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1010"/>
         <source>Convert</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1004"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1010"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1004"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1010"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1004"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1010"/>
         <source>Join</source>
         <translation>Join</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1004"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1010"/>
         <source>Extract</source>
         <translation>Extract</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1005"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1011"/>
         <source>Install</source>
         <translation>Install</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="409"/>
         <location filename="../qml/orbislink/TransferPanel.qml" line="562"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="703"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="771"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="705"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="773"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="761"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="845"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="763"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="847"/>
         <source>Open the folder</source>
         <translation>Open the folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="873"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="875"/>
         <source>The queue is empty</source>
         <translation>The queue is empty</translation>
     </message>
@@ -15252,8 +15257,8 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Try now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="874"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="951"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="876"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="957"/>
         <source>Drag .pkg files onto the window.</source>
         <translation>Drag .pkg files onto the window.</translation>
     </message>
@@ -15266,107 +15271,107 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>TrophiesView</name>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="444"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="447"/>
         <source>User</source>
         <translation>User</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="449"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="452"/>
         <source>The user whose trophies are shown: click for another</source>
         <translation>The user whose trophies are shown: click for another</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="450"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="453"/>
         <source>The user whose trophies are shown</source>
         <translation>The user whose trophies are shown</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="686"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="693"/>
         <source>No trophy earned in this game yet.</source>
         <translation>No trophy earned in this game yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="687"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="694"/>
         <source>Every trophy of this game is earned.</source>
         <translation>Every trophy of this game is earned.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="743"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="752"/>
         <source>Not known</source>
         <translation>Not known</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="744"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="753"/>
         <source>Earned</source>
         <translation>Earned</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="744"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="753"/>
         <source>Not yet</source>
         <translation>Not yet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="746"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="755"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="747"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="756"/>
         <source>Trophy %1 of %2 (%3)</source>
         <translation>Trophy %1 of %2 (%3)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="470"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="473"/>
         <source>Options</source>
         <translation>Options</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="832"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="844"/>
         <source>Only the ones on this PC</source>
         <translation>Only the ones on this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="839"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="851"/>
         <source>Show every trophy</source>
         <translation>Show every trophy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="845"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="857"/>
         <source>Only the ones earned</source>
         <translation>Only the ones earned</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="851"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="863"/>
         <source>Only the ones not earned</source>
         <translation>Only the ones not earned</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="857"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="869"/>
         <source>Order: %1</source>
         <translation>Order: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="862"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="874"/>
         <source>Copy all to this PC</source>
         <translation>Copy all to this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="862"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="874"/>
         <source>Copy this game to this PC</source>
         <translation>Copy this game to this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="867"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="879"/>
         <source>Open the folder on this PC</source>
         <translation>Open the folder on this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="871"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="883"/>
         <source>Read the console again</source>
         <translation>Read the console again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="812"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="824"/>
         <source>no trophies</source>
         <translation>no trophies</translation>
     </message>
@@ -15391,34 +15396,34 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Bronze</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="399"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="401"/>
         <source>Trophy vault</source>
         <translation>Trophy vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="435"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="826"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="438"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="838"/>
         <source>All games</source>
         <translation>All games</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="533"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="537"/>
         <source>A PS5 keeps its trophies another way, which this does not read yet.</source>
         <translation>A PS5 keeps its trophies another way, which this does not read yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="534"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="538"/>
         <source>The trophies are read over the console&apos;s FTP (GoldHEN).</source>
         <translation>The trophies are read over the console&apos;s FTP (GoldHEN).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="536"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="540"/>
         <source>Read the console to see its users&apos; trophies.</source>
         <translation>Read the console to see its users&apos; trophies.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TrophiesView.qml" line="59"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="741"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="750"/>
         <source>Rarity</source>
         <translation>Rarity</translation>
     </message>
@@ -15463,54 +15468,54 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>On the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="455"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="909"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="458"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="922"/>
         <source>Compare Trophies</source>
         <translation>Compare Trophies</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="535"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="539"/>
         <source>No game&apos;s trophies are copied to this PC yet.</source>
         <translation>No game&apos;s trophies are copied to this PC yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="543"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="547"/>
         <source>Read the console</source>
         <translation>Read the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="627"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="722"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="880"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="1045"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="631"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="730"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="892"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="1063"/>
         <source>Hidden trophy</source>
         <translation>Hidden trophy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="632"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="732"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="895"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="636"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="741"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="908"/>
         <source>Shown once it is earned.</source>
         <translation>Shown once it is earned.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="657"/>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="897"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="663"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="910"/>
         <source>Not earned</source>
         <translation>Not earned</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="897"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="910"/>
         <source>Earned %1</source>
         <translation>Earned %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="919"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="933"/>
         <source>No other user of this console has played it: the comparison is between the console&apos;s users.</source>
         <translation>No other user of this console has played it: the comparison is between the console&apos;s users.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TrophiesView.qml" line="1003"/>
+        <location filename="../qml/orbislink/TrophiesView.qml" line="1021"/>
         <source>Trophy</source>
         <translation>Trophy</translation>
     </message>
@@ -15548,27 +15553,27 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Open the page</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UpdateDialog.qml" line="96"/>
+        <location filename="../qml/orbislink/UpdateDialog.qml" line="97"/>
         <source>In use</source>
         <translation>In use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UpdateDialog.qml" line="102"/>
+        <location filename="../qml/orbislink/UpdateDialog.qml" line="103"/>
         <source>New</source>
         <translation>New</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UpdateDialog.qml" line="152"/>
+        <location filename="../qml/orbislink/UpdateDialog.qml" line="155"/>
         <source>What changed</source>
         <translation>What changed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UpdateDialog.qml" line="166"/>
+        <location filename="../qml/orbislink/UpdateDialog.qml" line="169"/>
         <source>This release came with no notes.</source>
         <translation>This release came with no notes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UpdateDialog.qml" line="142"/>
+        <location filename="../qml/orbislink/UpdateDialog.qml" line="145"/>
         <source>The installer opens and the app closes. Windows will ask for permission — the installer writes to Program Files.</source>
         <translation>The installer opens and the app closes. Windows will ask for permission — the installer writes to Program Files.</translation>
     </message>
@@ -15586,32 +15591,32 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Upload over FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="125"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="126"/>
         <source>File %1 of %2</source>
         <translation>File %1 of %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="141"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="142"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="157"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="159"/>
         <source>This PC</source>
         <translation>This PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="173"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="176"/>
         <source>New name, to keep both</source>
         <translation>New name, to keep both</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="189"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="193"/>
         <source>A game image where ShadowMountPlus looks is never written over: it may be mounted. Keep both, or delete the one on the console first.</source>
         <translation>A game image where ShadowMountPlus looks is never written over: it may be mounted. Keep both, or delete the one on the console first.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="197"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="201"/>
         <source>Do the same for the other %n file(s)</source>
         <translation>
             <numerusform>Do the same for the other file</numerusform>
@@ -15619,17 +15624,17 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="203"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="207"/>
         <source>Skip</source>
         <translation>Skip</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="208"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="212"/>
         <source>Keep both</source>
         <translation>Keep both</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="215"/>
+        <location filename="../qml/orbislink/UploadConflictDialog.qml" line="219"/>
         <source>Replace</source>
         <translation>Replace</translation>
     </message>

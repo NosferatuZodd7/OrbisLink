@@ -51,6 +51,7 @@ struct DiscInfo
 	// data at `dataOffset`.
 	uint32_t sectorSize = 2048;
 	uint32_t dataOffset = 0;
+	uint32_t sectors = 0;  // how many the disc itself says it has; 0 for not said
 	int discNumber = 0;    // from "(Disc 2)" in the name, 0 if none
 	// What SYSTEM.CNF starts when it is not a game's serial ("RUNTIME.ELF"):
 	// a disc of software or a tool (PS2 Linux, a demo disc), not a game.

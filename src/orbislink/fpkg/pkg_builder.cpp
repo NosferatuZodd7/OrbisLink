@@ -954,8 +954,9 @@ bool buildFakePkg(const PkgRequest &request, const std::string &outputPath,
 	const PkgProgress &progress, std::string *error)
 {
 	// Under its name only once it is whole: a package that was there stays
-	// until then, and a crash leaves none that looks ready.
-	const std::string part = outputPath + ".part";
+	// until then, and a crash leaves none that looks ready. Not ".part", which
+	// is a copy from the console half way, to be resumed.
+	const std::string part = outputPath + ".building";
 	try
 	{
 		{
