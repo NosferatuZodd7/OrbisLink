@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
 #include <QVariantList>
 
@@ -46,6 +47,8 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(int deviceCount READ deviceCount NOTIFY devicesChanged)
 	Q_PROPERTY(QString incomingDirectory READ incomingDirectory NOTIFY changed)
 	Q_PROPERTY(int maxUploadGiB READ maxUploadGiB NOTIFY changed)
+	// The folders of this PC the phones see, chosen one by one.
+	Q_PROPERTY(QStringList sharedFolders READ sharedFolders NOTIFY changed)
 	Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
@@ -59,6 +62,7 @@ public:
 	int deviceCount() const { return deviceCount_; }
 	QString incomingDirectory() const;
 	int maxUploadGiB() const;
+	QStringList sharedFolders() const;
 	QString error() const { return error_; }
 
 	Q_INVOKABLE void setEnabled(bool on);
@@ -68,6 +72,9 @@ public:
 	Q_INVOKABLE void setIncomingDirectory(const QString &path);
 	Q_INVOKABLE void setMaxUploadGiB(int gib);
 	Q_INVOKABLE void openIncomingFolder() const;
+	Q_INVOKABLE void addSharedFolder(const QString &path);
+	// Out of the list only: nothing in it is touched.
+	Q_INVOKABLE void removeSharedFolder(const QString &path);
 
 signals:
 	void changed();

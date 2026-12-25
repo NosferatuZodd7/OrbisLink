@@ -9683,6 +9683,30 @@
         <source>Verbose log (debug)</source>
         <translation>Verbose log (debug)</translation>
     </message>
+    <message>
+        <source>Folders the phone sees</source>
+        <translation>Folders the phone sees</translation>
+    </message>
+    <message>
+        <source>The packages and the PS1 and PS2 discs in them, ready to install from the phone.</source>
+        <translation>The packages and the PS1 and PS2 discs in them, ready to install from the phone.</translation>
+    </message>
+    <message>
+        <source>Choose the folders where your games are: the phone shows them as a library.</source>
+        <translation>Choose the folders where your games are: the phone shows them as a library.</translation>
+    </message>
+    <message>
+        <source>Add folder…</source>
+        <translation>Add folder…</translation>
+    </message>
+    <message>
+        <source>Folder the phone sees</source>
+        <translation>Folder the phone sees</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Remove</translation>
+    </message>
 </context>
 <context>
     <name>ShadowMountStartRow</name>

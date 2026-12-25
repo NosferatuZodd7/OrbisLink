@@ -941,6 +941,30 @@ Dialog {
                                 }
                             }
                             SettingRow {
+                                label: qsTr("Folders the phone sees")
+                                description: phoneGroup.ready && webRemote.sharedFolders.length > 0
+                                    ? qsTr("The packages and the PS1 and PS2 discs in them, ready to install from the phone.")
+                                    : qsTr("Choose the folders where your games are: the phone shows them as a library.")
+                                controlWidth: 0
+                                StyledButton {
+                                    text: qsTr("Add folder…")
+                                    enabled: phoneGroup.ready
+                                    onClicked: sharedFolderDialog.open()
+                                }
+                            }
+                            Repeater {
+                                model: phoneGroup.ready ? webRemote.sharedFolders : []
+                                SettingRow {
+                                    required property string modelData
+                                    label: modelData
+                                    controlWidth: 0
+                                    StyledButton {
+                                        text: qsTr("Remove")
+                                        onClicked: webRemote.removeSharedFolder(modelData)
+                                    }
+                                }
+                            }
+                            SettingRow {
                                 label: qsTr("Files from the phone go to")
                                 description: phoneGroup.ready ? webRemote.incomingDirectory : ""
                                 controlWidth: 0
@@ -969,6 +993,11 @@ Dialog {
                             }
                         }
 
+                        FolderDialog {
+                            id: sharedFolderDialog
+                            title: qsTr("Folder the phone sees")
+                            onAccepted: webRemote.addSharedFolder(selectedFolder.toString())
+                        }
                         FolderDialog {
                             id: phoneFolderDialog
                             title: qsTr("Folder for files from the phone")

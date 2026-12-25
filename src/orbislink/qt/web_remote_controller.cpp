@@ -15,6 +15,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QMetaObject>
 #include <QPointer>
 #include <QStandardPaths>
@@ -478,6 +479,33 @@ void WebRemoteController::openIncomingFolder() const
 {
 	QDir().mkpath(incomingDirectory());
 	app_->openLocalFolder(incomingDirectory());
+}
+
+QStringList WebRemoteController::sharedFolders() const
+{
+	QStringList folders;
+	for(const std::string &folder : app_->settings().webSharedFolders)
+		folders << QString::fromStdString(folder);
+	return folders;
+}
+
+void WebRemoteController::addSharedFolder(const QString &path)
+{
+	const QUrl url(path);
+	const QString local = QDir::cleanPath(url.isLocalFile() ? url.toLocalFile() : path);
+	if(!QFileInfo(local).isDir() || sharedFolders().contains(local))
+		return;
+	app_->updateSettings([local](Settings &settings) { settings.webSharedFolders.push_back(local.toStdString()); });
+	emit changed();
+}
+
+void WebRemoteController::removeSharedFolder(const QString &path)
+{
+	app_->updateSettings([path](Settings &settings) {
+		std::vector<std::string> &folders = settings.webSharedFolders;
+		folders.erase(std::remove(folders.begin(), folders.end(), path.toStdString()), folders.end());
+	});
+	emit changed();
 }
 
 Json WebRemoteController::snapshot() const
