@@ -309,7 +309,13 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	};
 
 	// Nobody takes it (the window was closed): said, and no code is asked for.
-	connectNova(false);
+	QStringList ended;
+	QObject::connect(&nova, &NovaController::setupEnded, [&](const QString &how, bool error) { ended << (error ? "error: " : "") + how; });
+	nova.connectNova("", "127.0.0.2", noFtp, true, "", false);
+	CHECK(nova.setupAddress() == "127.0.0.2");
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.setupAddress().isEmpty());
+	CHECK(ended == QStringList("error: " + nova.message()));
 	CHECK(nova.messageIsError() && nova.message().contains("Pair with NOVA"));
 	CHECK(nova.message().contains("\"Connect NOVA…\" again")); // the button there until the next status check
 	CHECK(codes().empty());
@@ -332,8 +338,10 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	nova.completePairing(QString::fromStdString(codes().back()));
 	CHECK(waitFor([&]() { return nova.sessionAddress() == "127.0.0.2" && !nova.busy(); }));
 	CHECK(nova.noticesGranted("", "127.0.0.2") && nova.noticesOn("", "127.0.0.2"));
+	ended.clear();
 	connectNova(false);
 	CHECK(!nova.messageIsError() && !nova.waitingForCode());
+	CHECK(ended.size() == 1 && ended[0].contains("connected")); // that it went well is said too
 	CHECK_EQ(codes().size(), size_t(2));
 	CHECK_EQ(downloads, 0);
 	settings.consoles.clear();

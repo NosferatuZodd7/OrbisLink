@@ -644,6 +644,22 @@ Plate {
                 onClicked: connectDialog.start("remove", panel.consoleId, panel.address, panel.ps5, panel.ftpPort)
             }
         }
+        // How far Connect, Reconnect or Remove NOVA is; how it ended, a notice says.
+        Row {
+            objectName: "novaProgress"
+            visible: panel.hasNova && nova.setupAddress.length > 0 && nova.setupAddress === panel.address
+            width: body.width
+            spacing: 8
+            Spinner { size: 16 }
+            Text {
+                width: parent.width - 24
+                wrapMode: Text.Wrap
+                textFormat: Text.PlainText
+                color: Theme.text
+                font.pixelSize: Theme.fontSmall
+                text: panel.hasNova ? nova.message : ""
+            }
+        }
     }
 
     NovaPairDialog { id: pairDialog }

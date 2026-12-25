@@ -44,6 +44,8 @@ class NovaController : public QObject
 	Q_PROPERTY(bool busy READ busy NOTIFY changed)
 	// Connect NOVA runs and has not touched the console yet: cancelSetup() stops it.
 	Q_PROPERTY(bool cancellable READ cancellable NOTIFY changed)
+	// The console Connect, Reconnect or Remove NOVA runs on, "" for none: `message` says how far it is.
+	Q_PROPERTY(QString setupAddress READ setupAddress NOTIFY changed)
 	// The NOVA Runtime printed a code and waits for it.
 	Q_PROPERTY(bool waitingForCode READ waitingForCode NOTIFY changed)
 	Q_PROPERTY(QString message READ message NOTIFY changed)
@@ -99,6 +101,7 @@ public:
 	static bool built();
 	bool busy() const { return busy_; }
 	bool cancellable() const { return cancellable_; }
+	QString setupAddress() const { return setupAddress_; }
 	bool waitingForCode() const { return pairLink_ != nullptr && !busy_; }
 	QString message() const { return message_; }
 	bool messageIsError() const { return messageIsError_; }
@@ -189,6 +192,8 @@ signals:
 	void loggedIn();
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
 	void settingsAsked();
+	// Connect, Reconnect or Remove NOVA ended: how, in words. Not when it was stopped, nor for a question.
+	void setupEnded(const QString &message, bool error);
 	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that
 	// port asks for the code; called from here, it takes the place of the message.
 	void runsAlready(int port, bool notices);
@@ -220,6 +225,7 @@ private:
 	LifelinePtr lifeline_ = std::make_shared<Lifeline>(this);
 	bool busy_ = false;
 	bool cancellable_ = false;
+	QString setupAddress_;
 	std::shared_ptr<std::atomic<bool>> setupCancel_; // set while Connect NOVA (or Reconnect, Remove) runs
 	int generation_ = 0;
 	std::shared_ptr<NovaLink> pairLink_;
