@@ -2210,17 +2210,11 @@ void ShelfController::goTo(int crumb)
 	openPlace(place_.sourceId, item && item->where == QLatin1String("pc") ? QDir::toNativeSeparators(path) : path);
 }
 
-void ShelfController::act(int index, const QString &action)
+void ShelfController::act(const QString &key, const QString &action)
 {
-	const QVariantMap card = rows_.card(index);
-	if(card.isEmpty())
-		return;
-	if(action == QLatin1String("open"))
-	{
-		openCard(index);
-		return;
-	}
-	actOn(card, action);
+	const QVariantMap card = cardByKey(key);
+	if(!card.isEmpty())
+		actOn(card, action);
 }
 
 namespace {
@@ -2235,9 +2229,9 @@ QString archiveTitle(const QVariantMap &card)
 
 } // namespace
 
-void ShelfController::extractWithPassword(int index, bool install, const QString &password)
+void ShelfController::extractWithPassword(const QString &key, bool install, const QString &password)
 {
-	const QVariantMap card = rows_.card(index);
+	const QVariantMap card = cardByKey(key);
 	if(card.value(QStringLiteral("kind")).toString() != QLatin1String("archive"))
 		return;
 	games_->extractArchive(card.value(QStringLiteral("path")).toString(), archiveTitle(card), install, password);

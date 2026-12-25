@@ -389,6 +389,9 @@ public:
 	// console in use once it is made: a console switch waits for it too.
 	void setSendsPending(std::function<bool()> check) { sendsPending_ = std::move(check); }
 	bool sendsPending() const { return sendsPending_ && sendsPending_(); }
+	// A dialog or a menu is open (a tooltip does not count): the app does not
+	// change the console in use by itself under a question about it.
+	static bool windowOpen();
 	// QML reports here every time a drag enters, leaves or is dropped.
 	//
 	// Without counters there is no telling Windows not delivering the event

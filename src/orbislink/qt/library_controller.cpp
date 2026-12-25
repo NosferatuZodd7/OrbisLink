@@ -797,20 +797,21 @@ void LibraryController::goOnTo(const QString &id, const QString &title, const QS
 	// switching the console would cut them, or send what they make to the
 	// other one. It goes on once they are over. A Remote Play session is no
 	// reason to wait: it keeps its console while another is in use.
+	// Nor under an open window: what it asks is about the console in use.
 	const bool transfers = app_->queueBusy() || app_->sendsPending();
-	if(transfers)
+	if(transfers || AppController::windowOpen())
 	{
 		if(waited == 0)
 		{
-			const QString what = tr("the transfers here are over");
-			logInfo("Library: \"" + title.toStdString() + "\" waits for the transfers here to end before it goes on to "
-				+ name.toStdString() + ".");
+			const QString what = transfers ? tr("the transfers here are over") : tr("the open window is closed");
+			logInfo("Library: \"" + title.toStdString() + "\" waits for the transfers here to end, or for the open window "
+				"to be closed, before it goes on to " + name.toStdString() + ".");
 			updateJob(id, { { QStringLiteral("message"), tr("Goes on to %1 once %2").arg(name, what) } });
 			emit app_->notify(tr("Copy to another console"),
 				tr("%1 is on this PC; it goes on to %2 once %3 (closing OrbisLink before then leaves it in %4, "
 				   "to install from there).").arg(title, name, what, folder), false);
 		}
-		QTimer::singleShot(15000, this, [this, id, title, target, paths, waited]() {
+		QTimer::singleShot(transfers ? 15000 : 1000, this, [this, id, title, target, paths, waited]() {
 			goOnTo(id, title, target, paths, waited + 1);
 		});
 		return;

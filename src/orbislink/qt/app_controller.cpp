@@ -57,6 +57,7 @@ extern "C" {
 #include <QStringDecoder>
 #include <QTimer>
 #include <QUrl>
+#include <QWindow>
 #include <thread>
 
 #include <algorithm>
@@ -567,6 +568,16 @@ void AppController::selectConsole(const QString &address)
 			QString::fromStdString(console.address)));
 		return;
 	}
+}
+
+bool AppController::windowOpen()
+{
+	for(const QWindow *window : QGuiApplication::topLevelWindows())
+		for(const QObject *object : window->findChildren<QObject *>())
+			if(object->inherits("QQuickPopup") && !object->inherits("QQuickToolTip")
+				&& object->property("visible").toBool())
+				return true;
+	return false;
 }
 
 QString AppController::consoleSwitchBlock() const

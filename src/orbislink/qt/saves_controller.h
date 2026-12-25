@@ -240,6 +240,7 @@ private:
 	std::atomic<bool> autoStop_ { false };
 	void saveLastAutoBackup() const;
 	// `quiet`: a console that cannot be read says nothing (the automatic backup).
+	void followSource();
 	void run(const QString &what, Job job, bool quiet = false);
 	void publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote);
 	std::vector<SaveInfo> pick(const QStringList &keys) const;
@@ -287,6 +288,8 @@ private:
 	double progress_ = 0.0;
 	// The console picked to be shown; empty: the one in use.
 	QString source_;
+	QString listedFor_; // the console saves_ is of
+	bool reread_ = false; // to be read again, once it answers
 	// When the last read of a console ended, and which console it was.
 	QElapsedTimer lastScan_;
 	QString lastScanned_;

@@ -197,6 +197,8 @@ SavesController::SavesController(AppController *app, QObject *parent) : QObject(
 	connect(app_, &AppController::settingsChanged, this, &SavesController::consolesChanged);
 	connect(app_, &AppController::statusChanged, this, &SavesController::consolesChanged);
 	connect(app_, &AppController::ftpReachableChanged, this, &SavesController::consolesChanged);
+	connect(this, &SavesController::consolesChanged, this, &SavesController::followSource);
+	listedFor_ = source();
 	// The automatic backup: a moment after the console's FTP answers (the
 	// start's checks settle first), and every half hour after that.
 	connect(app_, &AppController::ftpReachableChanged, this, [this]() {
@@ -400,16 +402,32 @@ void SavesController::setSource(const QString &address)
 	if(next == source_)
 		return;
 	source_ = next;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		current_.clear();
-	}
-	saves_.clear();
-	asides_.clear(); // of the other console
-	users_.clear();
-	scanned_ = false;
+	reread_ = true;
 	emit consolesChanged();
-	emit savesChanged();
+}
+
+// The list is never another console's: emptied as soon as the console it is
+// of changes, here or in the app, and read again once this one answers.
+void SavesController::followSource()
+{
+	const bool changed = source() != listedFor_;
+	if(changed)
+	{
+		reread_ = reread_ || scanned_ || busy_;
+		listedFor_ = source();
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			current_.clear();
+		}
+		saves_.clear();
+		asides_.clear();
+		users_.clear();
+		scanned_ = false;
+		emit savesChanged();
+	}
+	if(busy_ || !reread_ || !(changed || online()))
+		return;
+	reread_ = !online(); // what this PC keeps is listed meanwhile
 	refresh();
 }
 
@@ -699,6 +717,12 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		const std::vector<SaveAside> asides = vault.asides();
 		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, asides]() {
 			busy_ = false;
+			if(address != consoleAt(source()).address) // it read the console that was in use before
+			{
+				listedFor_ = address;
+				reread_ = true;
+				QMetaObject::invokeMethod(this, &SavesController::followSource, Qt::QueuedConnection);
+			}
 			asides_ = asides;
 			resigning_ = false;
 			preparing_ = false;

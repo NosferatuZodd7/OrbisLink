@@ -15770,6 +15770,11 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         <translation>%1 está neste PC, em %2; a fila aqui está em pausa com trabalhos por fazer, por isso não foi instalado em %3: escolhe %3 quando eles terminarem e instala a cópia a partir daí.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="806"/>
+        <source>the open window is closed</source>
+        <translation>a janela aberta for fechada</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/library_controller.cpp" line="805"/>
         <source>the transfers here are over</source>
         <translation>terminarem as transferências aqui</translation>

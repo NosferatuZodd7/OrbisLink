@@ -370,13 +370,13 @@ if(TARGET orbislink-gui)
 	# Enter on Cancel confirm nothing, Confirm confirms once, and the C++
 	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
-		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
+		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog noted by the app: yes while open, no once closed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
 		foreach(confirm_case en pt)
 			set(confirm_home "${gui_home}-confirm-${confirm_case}")
 			if(confirm_case STREQUAL "pt")
-				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"language\": \"pt_PT\"}\n")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true, \"language\": \"pt_PT\"}\n")
 			else()
-				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false}\n")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true}\n")
 			endif()
 			add_test(NAME gui_confirm_${confirm_case} COMMAND orbislink-gui --software --selftest-confirm)
 			set_tests_properties(gui_confirm_${confirm_case} PROPERTIES

@@ -15770,6 +15770,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>%1 is on this PC, in %2; the queue here is paused with jobs in it, so it was not installed on %3: choose %3 once they are done and install the copy from there.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="806"/>
+        <source>the open window is closed</source>
+        <translation>the open window is closed</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/library_controller.cpp" line="805"/>
         <source>the transfers here are over</source>
         <translation>the transfers here are over</translation>
