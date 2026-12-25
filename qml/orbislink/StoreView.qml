@@ -266,7 +266,8 @@ Item {
                 width: Math.min(implicitWidth, 220)
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
-                ToolTip.text: store.consoles.length > 1
+                ToolTip.text: !enabled && hovered && app.consoleSwitchBlock().length > 0 ? app.consoleSwitchBlock()
+                              : store.consoles.length > 1
                               ? qsTr("Apps are installed on this console, the one in use. Click for another (it becomes the one in use).")
                               : qsTr("Apps are installed on this console")
                 onClicked: if (store.consoles.length > 1) targetMenu.popup(targetChip, 0, targetChip.height + 4)

@@ -299,6 +299,8 @@ private:
 	QVariantMap nextDetail_;
 	QString working_;
 	bool willSend_ = false;
+	// Another console was chosen since the work under way began (the worker reads it).
+	std::atomic<bool> elsewhere_ { false };
 	QString stage_;
 	double progress_ = 0.0;
 	QString speedText_;

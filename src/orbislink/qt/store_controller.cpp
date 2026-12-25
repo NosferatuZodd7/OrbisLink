@@ -129,6 +129,7 @@ StoreController::StoreController(AppController *app, QObject *parent) : QObject(
 		if(target().toStdString() == listedFor_)
 			return;
 		listedFor_ = target().toStdString();
+		elsewhere_ = elsewhere_ || listedFor_ != workingOn_;
 		installedOn_.clear();
 		installed_.clear();
 		installedPackages_.clear();
@@ -796,10 +797,10 @@ void StoreController::refresh()
 				fs::remove(fs::u8path(local), ignored);
 			}
 		}
-		QMetaObject::invokeMethod(this, [this, address, packages, hbStores]() {
+		QMetaObject::invokeMethod(this, [this, address, listed, packages, hbStores]() {
 			loading_ = false;
 			hbStores_ = hbStores;
-			if(address == listedFor_)
+			if(address == listedFor_ && listed)
 				installedPackages_ = packages;
 			publish();
 			emit stateChanged();
@@ -1064,6 +1065,7 @@ void StoreController::startWork(const QString &titleId, const QString &what, con
 	if(!working_.isEmpty())
 		return;
 	workingOn_ = listedFor_;
+	elsewhere_ = false;
 	working_ = titleId;
 	stage_ = what;
 	resetProgress();
@@ -1423,13 +1425,20 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
 	willSend_ = willSend_ || working_.isEmpty();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, on = target(), storeName, file, replace, installer]() {
-			auto finish = [this, on, name](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, on, name, message, error, queued]() {
+		[this, app, name, console, storeName, file, replace, installer]() {
+			auto removed = std::make_shared<bool>(false);
+			auto finish = [this, name, console, removed](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, name, console, removed, message, error, queued]() {
 					// Remote Play can put another console in use all the same (willSend).
-					if(!queued.isEmpty() && on != target())
-						return endWork(tr("%1 was not installed: another console was chosen meanwhile. It is on this PC, "
-							"in %2.").arg(name, QDir::toNativeSeparators(QFileInfo(queued).path())), true);
+					if(!queued.isEmpty() && elsewhere_)
+					{
+						QString why = tr("%1 was not installed: another console was chosen meanwhile. It is on this PC, "
+							"in %2.").arg(name, QDir::toNativeSeparators(QFileInfo(queued).path()));
+						if(*removed)
+							why += QStringLiteral(" ") + tr("Its earlier version was already removed from %1: choose that "
+								"console and install it again.").arg(console);
+						return endWork(why, true);
+					}
 					// The console installs it from the queue, beside the rest.
 					if(!queued.isEmpty())
 						app_->addPaths({ queued }, 0);
@@ -1499,13 +1508,17 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				if(ignored)
 					return finish(tr("%1 could not be put in %2.").arg(name, QString::fromStdString(file)), true, QString());
 			}
-			if(replace && !cancel_)
+			if(cancel_)
+				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
+			const QString path = QString::fromStdString(file);
+			// Nothing leaves a console that the new version will not go to.
+			if(replace && !elsewhere_)
 			{
 				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());
+				*removed = true;
 			}
-			const QString path = QString::fromStdString(file);
 			finish(tr("%1 was downloaded to %2 and is in the queue, to install on %3.")
 					   .arg(name, QFileInfo(path).dir().dirName(), console),
 				false, path);

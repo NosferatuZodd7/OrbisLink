@@ -18170,6 +18170,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <source>%1 was not installed: another console was chosen meanwhile. It is on this PC, in %2.</source>
         <translation>%1 was not installed: another console was chosen meanwhile. It is on this PC, in %2.</translation>
     </message>
+    <message>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1438"/>
+        <source>Its earlier version was already removed from %1: choose that console and install it again.</source>
+        <translation>Its earlier version was already removed from %1: choose that console and install it again.</translation>
+    </message>
 </context>
 <context>
     <name>orbislink::StreamCapture</name>
