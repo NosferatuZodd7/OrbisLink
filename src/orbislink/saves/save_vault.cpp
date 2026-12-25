@@ -873,6 +873,8 @@ bool nearInTime(const std::string &a, const std::string &b)
 // How long before `today` (the date of a mark just put there, so by the console's own clock) a date of the same listing is, in
 // minutes; -1 for not known. One with no year is of the last months on some servers and of this year on others: of the last
 // twelve months on both, and later than one with a year, but where today has one too (a console's clock ahead of this PC's).
+// shortcut: a console's clock set back after the copy was written makes that one look almost a year old; and of two of one day,
+// where only one has its hour, that one counts as the later. The person who is asked sees the date of what goes back.
 int ageOf(const std::string &date, const std::string &today)
 {
 	const auto [dated, at] = readDate(date);
@@ -1857,6 +1859,8 @@ bool SaveVault::listSaves(SaveRemote &remote, const std::string &dir, std::vecto
 		*files = now;
 		gather(listedFile(*files, ownPrefix() + "busy"));
 	}
+	else if(!why.empty())
+		logInfo("Saves: " + dir + ": two devices left a copy of one file aside, and neither is offered now: " + why);
 	for(const auto &[name, file] : left)
 	{
 		const Aside one = asideFrom(file->name);
