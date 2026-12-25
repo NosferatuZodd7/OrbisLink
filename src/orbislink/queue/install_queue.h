@@ -131,6 +131,8 @@ public:
 		LocalHttpServer *httpServer = nullptr;
 		IInstallerBackend *installer = nullptr;
 		FtpClient *ftp = nullptr;
+		// Asked before each task starts (net/who_answers.h); false, with why: it waits, and is asked about again.
+		std::function<bool(std::string *why)> mayChange;
 	};
 
 	struct Tuning
@@ -206,7 +208,9 @@ public:
 
 private:
 	void workerLoop();
+	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
 	bool takeNextTask(QueueTask *task);
+	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
@@ -227,6 +231,7 @@ private:
 	static bool installerAway(const InstallerResult &result);
 	// What the card says while the queue waits for it.
 	std::string waitingReason(const InstallerResult &result) const;
+	void requeue(QueueTask *again, const std::string &reason);
 	void requeueForServiceLoss(QueueTask task, const std::string &reason);
 	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);

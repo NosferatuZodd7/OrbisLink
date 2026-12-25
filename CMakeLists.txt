@@ -121,6 +121,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/net/lan_scan.cpp
 	src/orbislink/net/link_rate.cpp
 	src/orbislink/net/net_utils.cpp
+	src/orbislink/net/who_answers.cpp
 	src/orbislink/net/payload_sender.cpp
 	src/orbislink/nova/nova_credentials.cpp
 	src/orbislink/payloads/payload_catalog.cpp

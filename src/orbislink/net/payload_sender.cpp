@@ -42,6 +42,8 @@ PayloadSender::Result PayloadSender::send(const std::string &host, uint16_t port
 		result.error = QT_TRANSLATE_NOOP("Messages", "The payload file is empty.");
 		return result;
 	}
+	if(options.mayChange && !options.mayChange(&result.error))
+		return result;
 
 	const socket_t sock = connectTcp(host, port, options.connectTimeoutMs);
 	if(sock == ORBISLINK_INVALID_SOCKET)

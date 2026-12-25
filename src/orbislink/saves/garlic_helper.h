@@ -92,7 +92,9 @@ bool probeHelper(const std::string &host, uint16_t port, int timeoutMs, Hello *h
 // goes to the PS5's ELF loader on kLoaderPort, and its greeting is awaited
 // for up to `waitMs`. `onLine` gets what the loader prints back.
 // `started` says whether it was sent now (false: it was already running).
-bool startHelper(const std::string &host, const std::string &elfPath, int waitMs, const std::function<bool()> &cancel,
+// `mayChange`: PayloadSender::Options.
+bool startHelper(const std::string &host, const std::string &elfPath, int waitMs,
+	const std::function<bool(std::string *why)> &mayChange, const std::function<bool()> &cancel,
 	const std::function<void(const std::string &line)> &onLine, bool *started, std::string *error);
 
 // One job, from greeting to final status: sends `inputs` as a stored ZIP

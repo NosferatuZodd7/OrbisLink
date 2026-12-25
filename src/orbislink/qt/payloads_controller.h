@@ -148,7 +148,7 @@ private:
 	void appendOutput(const QStringList &lines);
 	// On the worker: the payload to the loader, its words into the output.
 	QString deliver(const std::vector<uint8_t> &payload, const QString &name, int port,
-		const std::string &host, const std::atomic<bool> *cancel, bool *error);
+		const FtpClient &console, const std::atomic<bool> *cancel, bool *error);
 	payloads::Kind consoleKind() const;
 	FtpClient::Config ftpConfig() const;
 	// The folder a console path belongs to, if it is one of the known ones.

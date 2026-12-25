@@ -673,9 +673,10 @@ void PayloadsController::clearOutput()
 }
 
 QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, int port,
-	const std::string &host, const std::atomic<bool> *cancel, bool *error)
+	const FtpClient &console, const std::atomic<bool> *cancel, bool *error)
 {
 	PayloadSender::Options options;
+	options.mayChange = console.config().mayChange;
 	// Long enough for a payload to say it started; the loader goes on
 	// running it after the connection closes.
 	options.listenMs = 5000;
@@ -685,7 +686,7 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 		QMetaObject::invokeMethod(this, [this, text]() { appendOutput({ text }); }, Qt::QueuedConnection);
 		return true;
 	};
-	const PayloadSender::Result sent = PayloadSender::send(host, static_cast<uint16_t>(port), payload, options);
+	const PayloadSender::Result sent = PayloadSender::send(console.config().host, static_cast<uint16_t>(port), payload, options);
 	if(!sent.sent)
 	{
 		*error = true;
@@ -703,7 +704,7 @@ void PayloadsController::sendFromConsole(const QString &path, int port)
 	const std::string remote = path.toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, name, chosen, host, remote, cancel](FtpClient &ftp, bool *error) {
+	run(tr("Sending %1…").arg(name), [this, name, chosen, remote, cancel](FtpClient &ftp, bool *error) {
 		const QString local = scratchFile(name);
 		const FtpResult got = ftp.download(remote, local.toStdString());
 		const std::vector<uint8_t> payload = got.ok ? bytesOf(readLocal(local)) : std::vector<uint8_t>();
@@ -713,7 +714,7 @@ void PayloadsController::sendFromConsole(const QString &path, int port)
 			*error = true;
 			return tr("Could not read %1 from the console: %2").arg(name, translateMessage(got.message));
 		}
-		return deliver(payload, name, chosen, host, cancel.get(), error);
+		return deliver(payload, name, chosen, ftp, cancel.get(), error);
 	}, false);
 }
 
@@ -725,14 +726,14 @@ void PayloadsController::sendFromPc(const QString &file, int port)
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, local, name, chosen, host, cancel](FtpClient &, bool *error) {
+	run(tr("Sending %1…").arg(name), [this, local, name, chosen, cancel](FtpClient &ftp, bool *error) {
 		const std::vector<uint8_t> payload = bytesOf(readLocal(local));
 		if(payload.empty())
 		{
 			*error = true;
 			return tr("Could not read %1 on this PC.").arg(name);
 		}
-		return deliver(payload, name, chosen, host, cancel.get(), error);
+		return deliver(payload, name, chosen, ftp, cancel.get(), error);
 	}, false);
 }
 
@@ -1158,7 +1159,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(file, QString::fromStdString(host)).arg(port) });
-	run(tr("Sending %1…").arg(file), [this, payload, name, file, port, host, cancel](FtpClient &, bool *error) {
+	run(tr("Sending %1…").arg(file), [this, payload, name, file, port, cancel](FtpClient &ftp, bool *error) {
 		std::vector<uint8_t> bytes;
 		QString why;
 		if(!fetchPayload(payload, cancel.get(), &bytes, &why))
@@ -1167,7 +1168,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 			return tr("%1 could not be downloaded: %2").arg(name, why);
 		}
 		keepPin(payload);
-		return deliver(bytes, file, port, host, cancel.get(), error);
+		return deliver(bytes, file, port, ftp, cancel.get(), error);
 	}, false);
 }
 

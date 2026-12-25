@@ -490,8 +490,10 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 	const FtpClient::Config config = app_->ftpClientConfigFor(app_->settings().consoleAddress);
 	worker_ = std::thread([this, config, job, rescan, jobId]() {
 		FtpClient ftp(config);
-		bool error = false;
-		const QString message = job(ftp, &error);
+		// Not all of these jobs go by FTP, which asks by itself.
+		std::string another;
+		bool error = config.mayChange && !config.mayChange(&another);
+		const QString message = error ? translateMessage(another) : job(ftp, &error);
 		if(cancel_)
 			return;
 		QMetaObject::invokeMethod(this, [this, message, error, rescan, jobId]() {
@@ -639,6 +641,7 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 				return tr("Could not read %1 on the console: %2").arg(name, translateMessage(got.message));
 			}
 			PayloadSender::Options options;
+			options.mayChange = ftp.config().mayChange;
 			options.listenMs = 2000;
 			options.cancel = &cancel_;
 			const PayloadSender::Result sent = PayloadSender::send(address, static_cast<uint16_t>(port), bytes, options);

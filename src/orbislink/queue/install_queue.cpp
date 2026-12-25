@@ -773,6 +773,13 @@ void InstallQueue::updateTask(const QueueTask &task)
 
 void InstallQueue::finishTask(QueueTask task)
 {
+	// It failed as another console answers there by now: it waits for its own (mayGoOn), and goes on from what that one has.
+	if(std::string why; task.state == TaskState::Error && deps_.mayChange && !deps_.mayChange(&why))
+	{
+		requeue(&task, why);
+		notify(task);
+		return;
+	}
 	task.finishedAtUnix = nowUnixSeconds();
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -829,6 +836,15 @@ void InstallQueue::withdrawAddress(QueueTask &task)
 
 void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reason)
 {
+	requeue(&task, reason);
+	pause(reason);
+	waitingForService_.store(true);
+	notify(task);
+}
+
+void InstallQueue::requeue(QueueTask *again, const std::string &reason)
+{
+	QueueTask &task = *again;
 	task.state = TaskState::Pending;
 	task.message = reason;
 	task.doneBytes = 0;
@@ -846,9 +862,40 @@ void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reas
 		}
 		currentId_.clear();
 	}
-	pause(reason);
-	waitingForService_.store(true);
-	notify(task);
+}
+
+bool InstallQueue::mayGoOn()
+{
+	const auto next = [this]() {
+		return std::find_if(tasks_.begin(), tasks_.end(), [](const QueueTask &task) { return task.state == TaskState::Pending; });
+	};
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(!deps_.mayChange || next() == tasks_.end())
+			return true;
+	}
+	std::string why;
+	if(deps_.mayChange(&why))
+		return true;
+	QueueTask told;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto waiting = next();
+		if(waiting == tasks_.end() || waiting->message == why)
+			return false;
+		waiting->message = why;
+		told = *waiting;
+	}
+	notify(told);
+	return false;
+}
+
+void InstallQueue::dropConsoleTask(int id)
+{
+	if(deps_.mayChange && !deps_.mayChange(nullptr))
+		return; // the number is another one's there
+	deps_.installer->stopTask(id);
+	deps_.installer->unregisterTask(id);
 }
 
 bool InstallQueue::takeNextTask(QueueTask *task)
@@ -860,6 +907,7 @@ bool InstallQueue::takeNextTask(QueueTask *task)
 			continue;
 		currentId_ = queued.id;
 		queued.startedAtUnix = nowUnixSeconds();
+		queued.message.clear(); // why it waited
 		queued.attempts += 1;
 		*task = queued;
 		return true;
@@ -872,7 +920,7 @@ void InstallQueue::workerLoop()
 	while(running_.load())
 	{
 		QueueTask task;
-		if(paused_.load() || !takeNextTask(&task))
+		if(paused_.load() || !mayGoOn() || !takeNextTask(&task))
 		{
 			std::unique_lock<std::mutex> lock(wakeupMutex_);
 			wakeup_.wait_for(lock, std::chrono::milliseconds(500),
@@ -1020,8 +1068,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		{
 			if(task.consoleTaskId >= 0)
 			{
-				deps_.installer->stopTask(task.consoleTaskId);
-				deps_.installer->unregisterTask(task.consoleTaskId);
+				dropConsoleTask(task.consoleTaskId);
 			}
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
@@ -1102,8 +1149,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		const bool nothingServed = !haveStats || stats.bytesSent == 0;
 		if(nothingServed && task.doneBytes == 0 && nowMs - startedMs > tuning_.stallTimeoutMs)
 		{
-			deps_.installer->stopTask(task.consoleTaskId);
-			deps_.installer->unregisterTask(task.consoleTaskId);
+			dropConsoleTask(task.consoleTaskId);
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
 			task.state = TaskState::Error;
@@ -1135,7 +1181,13 @@ std::string InstallQueue::consoleTaskName(int number) const
 
 InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
 {
-	InstallerResult install = deps_.installer->installDirect({ uri }, handle);
+	const auto ask = [&]() {
+		InstallerResult result;
+		if(!deps_.mayChange || deps_.mayChange(&result.message))
+			result = deps_.installer->installDirect({ uri }, handle);
+		return result;
+	};
+	InstallerResult install = ask();
 	// The console has a task for it in its downloads already (BGFT "task
 	// duplicated"). One that an earlier try of this app left goes, and the
 	// install is asked for once more; another may be another device's install,
@@ -1164,9 +1216,8 @@ InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &u
 			}
 			logInfo("The console still had a task for " + task.contentId + " (" + std::to_string(stale)
 				+ "); removing it and asking again.");
-			deps_.installer->stopTask(stale);
-			deps_.installer->unregisterTask(stale);
-			install = deps_.installer->installDirect({ uri }, handle);
+			dropConsoleTask(stale);
+			install = ask();
 		}
 		else
 		{
@@ -1246,8 +1297,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		{
 			if(byTask)
 			{
-				deps_.installer->stopTask(task.consoleTaskId);
-				deps_.installer->unregisterTask(task.consoleTaskId);
+				dropConsoleTask(task.consoleTaskId);
 			}
 			task.state = TaskState::Cancelled;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");

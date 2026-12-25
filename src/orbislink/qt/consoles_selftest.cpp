@@ -2,8 +2,10 @@
 #include "orbislink/qt/consoles_selftest.h"
 
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/settings/settings_store.h"
 
 #include <QCoreApplication>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -15,6 +17,26 @@
 #include <thread>
 
 namespace orbislink::consolesselftest {
+
+std::vector<Sighting> everyoneWhoAnswers()
+{
+	std::vector<Sighting> all;
+	QFile in(QString::fromStdString(SettingsStore::defaultDirectory() + "/who-answers.json"));
+	if(!in.open(QIODevice::ReadOnly))
+		return all;
+	const QJsonObject said = QJsonDocument::fromJson(in.readAll()).object();
+	for(auto it = said.constBegin(); it != said.constEnd(); ++it)
+		all.push_back({ it.key().toStdString(), it.value().toString().toStdString() });
+	return all;
+}
+
+std::string whoAnswers(const std::string &address)
+{
+	for(const Sighting &one : everyoneWhoAnswers())
+		if(one.address == address)
+			return one.id;
+	return std::string();
+}
 
 void run(AppController &controller)
 {
@@ -35,7 +57,10 @@ void run(AppController &controller)
 		for(int row = 0; row < model->rowCount(); ++row)
 			jobs.append(QJsonObject { { QStringLiteral("title"), model->data(model->index(row, 0), QueueModel::TitleRole).toString() },
 				{ QStringLiteral("state"), model->data(model->index(row, 0), QueueModel::StateRole).toString() } });
-		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("handled"), *handled },
+		QJsonObject saved;
+		for(const ConsoleEntry &console : controller.settings().consoles)
+			saved.insert(QString::fromStdString(console.name), QString::fromStdString(console.address));
+		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("saved"), saved }, { QStringLiteral("handled"), *handled },
 			{ QStringLiteral("inUse"), controller.consoleAddress() }, { QStringLiteral("ftp"), controller.canUseFtp() },
 			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.queueBusy() },
 			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
@@ -61,7 +86,15 @@ void run(AppController &controller)
 				else if(command == QLatin1String("retry"))
 					controller.retryTask(taskOf(what));
 				else if(command == QLatin1String("move"))
-					controller.updateConsole(what.section(QLatin1Char(' '), 0, 0), QString(), what.section(QLatin1Char(' '), 1));
+				{
+					const QString from = what.section(QLatin1Char(' '), 0, 0), to = what.section(QLatin1Char(' '), 1);
+					QString name;
+					for(const ConsoleEntry &console : controller.settings().consoles)
+						if(console.address == from.toStdString())
+							name = QString::fromStdString(console.name);
+					controller.updateConsole(from, name, to);
+					controller.rememberConsoleType(to, false, QString::fromStdString(whoAnswers(to.toStdString()))); // as the main page does
+				}
 				else if(command == QLatin1String("forget"))
 					controller.removeConsole(what);
 				else if(command == QLatin1String("quit"))

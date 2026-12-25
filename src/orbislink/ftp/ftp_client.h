@@ -74,6 +74,8 @@ public:
 		int maxRetries = 3;          // automatic reconnection
 		int maxConnections = 1;      // up to 2
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
+		// Asked before each command and each file sent (net/who_answers.h); false, with why: nothing goes. Reading is not asked about.
+		std::function<bool(std::string *why)> mayChange;
 	};
 
 	explicit FtpClient(Config config);

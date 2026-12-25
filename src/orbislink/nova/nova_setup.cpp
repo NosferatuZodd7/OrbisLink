@@ -258,6 +258,7 @@ public:
 		thread_ = std::thread([this, target, elf = std::move(elf)]() {
 			PayloadSender::Options options;
 			options.connectTimeoutMs = target.connectTimeoutMs;
+			options.mayChange = target.mayChange;
 			options.listenMs = 10 * 60 * 1000; // until close(): the pairing needs the connection
 			options.cancelled = [this]() { return stop_.load(); };
 			options.onLine = [this, client = target.clientName](const std::string &line) {
@@ -474,9 +475,10 @@ int compareNovaVersions(const std::string &a, const std::string &b)
 	return x < y ? -1 : (y < x ? 1 : 0);
 }
 
-NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
+NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort, std::function<bool(std::string *why)> mayChange)
 {
 	FtpClient::Config config;
+	config.mayChange = std::move(mayChange);
 	config.host = host;
 	config.port = ftpPort;
 	config.maxRetries = 1;

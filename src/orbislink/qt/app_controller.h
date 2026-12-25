@@ -5,6 +5,7 @@
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/net/console_locator.h"
+#include "orbislink/net/who_answers.h"
 #include "orbislink/providers/provider_router.h"
 #include "orbislink/qt/ftp_model.h"
 #include "orbislink/qt/lifeline.h"
@@ -606,6 +607,12 @@ public:
 	// Remote Play's search of the network (when Remote Play is built in): the
 	// consoles that answered it, with their host-ids.
 	void setNetworkSearch(std::function<std::vector<Sighting>()> search) { networkSearch_ = std::move(search); }
+	// The host-id of the console that answers at an address (when Remote Play is built in). Set before the first AppController,
+	// whose queues start with it: they change nothing on a console that is not theirs.
+	static inline WhoAnswers::Ask askWho;
+	// WhoAnswers::mayChange of the console saved at `address` now, to be asked later and from any thread: for work that goes
+	// neither over the queue nor by FTP.
+	std::function<bool(std::string *why)> mayChangeAt(const std::string &address) const;
 	// No looking around the network while a session streams.
 	void setStreamBusy(bool busy) { streamBusy_ = busy; }
 	// The line in the status bar.
@@ -774,6 +781,8 @@ private:
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
 	};
 	std::map<std::string, ConsolePost> posts_; // by the console's identifier
+	const std::shared_ptr<WhoAnswers> who_ = std::make_shared<WhoAnswers>(askWho);
+	void knowConsoles(); // who_, as the settings have them now
 	uint64_t lastPost_ = 0;
 	ConsolePost *postNumber(uint64_t number);
 	void stopPosts();
@@ -850,7 +859,7 @@ private:
 	bool probingFtp_ = false;
 	// Following consoles that change address (findMovedConsoles).
 	void checkConsoleAddresses(const QStringList &only, bool urgent, LocateDone done);
-	void relocateConsole(const std::string &from, const std::string &to);
+	void relocateConsoles(std::map<std::string, std::string> moved);
 	void learnConsoleMac(const std::string &address, const std::string &mac);
 	struct LocateWait
 	{

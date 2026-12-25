@@ -523,6 +523,62 @@ ORBISLINK_TEST(direct_install_end_to_end)
 	server.stop();
 }
 
+// Dependencies::mayChange: while another console answers at the address, its jobs wait, and one under way goes back to waiting.
+ORBISLINK_TEST(jobs_wait_while_another_console_answers)
+{
+	PkgFile game("own-console.pkg", gameOptions("CUSA00010", "Own Console"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(game.path));
+	installer.stepBytes.store(0);
+	std::atomic<bool> another { true };
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.mayChange = [&another](std::string *why) {
+		if(another && why)
+			*why = "another one";
+		return !another;
+	};
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	InstallQueue queue(deps, settings, fastTuning());
+	std::atomic<int> told { 0 };
+	queue.setListener([&](const QueueTask &task) { told += task.message == "another one"; });
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+
+	QueueTask task;
+	const auto waits = [&]() { return queue.task(id, &task) && task.state == TaskState::Pending && task.message == "another one"; };
+	CHECK(waitFor(waits));
+	std::this_thread::sleep_for(std::chrono::milliseconds(1200)); // asked again, and told once
+	CHECK(waits());
+	CHECK_EQ(told.load(), 1);
+	CHECK_EQ(installer.installCalls.load(), 0);
+
+	// Its own again: it goes, and does not say any more why it waited. Then another one, half way through.
+	another = false;
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 1 && queue.task(id, &task) && task.state == TaskState::Installing; }));
+	CHECK(task.message.empty());
+	another = true;
+	CHECK(waitFor(waits)); // the console it had said nothing more to: failed for any other reason
+	CHECK_EQ(installer.stopCalls.load(), 0); // the number is not that one's
+	CHECK(queue.history().empty() && !queue.paused());
+
+	another = false;
+	installer.stepBytes.store(4096);
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Completed; }));
+	CHECK_EQ(installer.installCalls.load(), 2);
+	queue.stop();
+	server.stop();
+}
+
 ORBISLINK_TEST(detects_that_the_console_cannot_reach_the_pc)
 {
 	PkgFile game("stalled-game.pkg", gameOptions("CUSA00011", "Stalled Game"));

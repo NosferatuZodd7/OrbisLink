@@ -346,6 +346,11 @@ int main(int argc, char **argv)
 	// An exception here would kill the process without a trace, and the
 	// application would look installed but would not open.
 	std::unique_ptr<AppController> controller;
+#ifdef ORBISLINK_HAS_STREAM
+	AppController::askWho = [](const std::string &address) { return StreamDiscovery::peek(address, 1000).id; };
+#endif
+	if(selfTestConsoles)
+		AppController::askWho = consolesselftest::whoAnswers;
 	try
 	{
 		controller = std::make_unique<AppController>();
@@ -421,7 +426,7 @@ int main(int argc, char **argv)
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
-		nullptr });
+		nullptr, nullptr, [app = controller.get()](const std::string &address) { return app->mayChangeAt(address); } });
 #ifdef ORBISLINK_HAS_NOVA
 	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
 		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
@@ -826,7 +831,10 @@ int main(int argc, char **argv)
 	// What the pages read about the consoles' jailbreaks, a JSON line each
 	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
 	if(selfTestConsoles)
+	{
+		controller->setNetworkSearch(consolesselftest::everyoneWhoAnswers);
 		consolesselftest::run(*controller);
+	}
 	if(selfTestJailbreak)
 	{
 		const auto print = [&controller, &engine, last = QByteArray()]() mutable {

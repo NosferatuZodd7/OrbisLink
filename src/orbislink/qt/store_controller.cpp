@@ -1818,7 +1818,7 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 	startWork(titleId, tr("Removing %1…").arg(name), QStringLiteral("remove"), [this, id, address, name, console, config]() {
 		// ShadowMountPlus first, when it lets this ask: it takes the app off
 		// the home screen.
-		const bool unregistered = shadowmount::ask(address, "/api/v1/games/uninstall", "{\"title_id\":\"" + id + "\"}");
+		const bool unregistered = (!config.mayChange || config.mayChange(nullptr)) && shadowmount::ask(address, "/api/v1/games/uninstall", "{\"title_id\":\"" + id + "\"}");
 		FtpClient ftp(config);
 		store::FtpStoreRemote remote(ftp);
 		store::StoreInstaller installer;

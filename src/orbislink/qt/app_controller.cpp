@@ -132,6 +132,13 @@ AppController::AppController(QObject *parent)
 	});
 
 	qInfo("Startup: preparing the services");
+	who_->setOnAnother([this, life = lifeline_](const std::string &address) {
+		life->post([this, address]() {
+			emit notify(tr("Consoles"), QCoreApplication::translate("Messages", "Another console answers at this address now. Nothing was written."), true);
+			checkConsoleAddresses({ QString::fromStdString(address) }, true, {}); // where is the one that was there?
+		});
+	});
+	connect(this, &AppController::settingsChanged, this, &AppController::knowConsoles);
 	rebuildBackends();
 	qInfo("Startup: services ready");
 	if(!settings_.ftpUploadDirectory.empty())
@@ -217,6 +224,14 @@ void AppController::rebuildBackends()
 		workIfAny(id);
 }
 
+void AppController::knowConsoles()
+{
+	std::map<std::string, WhoAnswers::Saved> consoles;
+	for(const ConsoleEntry &console : settings_.consoles)
+		consoles[console.id] = { console.address, console.hostId, console.mac };
+	who_->know(std::move(consoles));
+}
+
 void AppController::workIfAny(const std::string &console)
 {
 	const auto its = posts_.find(console);
@@ -269,6 +284,7 @@ void AppController::movePost(const ConsoleEntry &console)
 void AppController::makePost(const SavedQueue &saved)
 {
 	const Settings its = settingsFor(settings_, saved.console.address);
+	knowConsoles(); // before its queue starts
 	ConsolePost post;
 	post.number = ++lastPost_;
 	post.entry = saved.console;
@@ -289,6 +305,9 @@ void AppController::makePost(const SavedQueue &saved)
 	ftpConfig.port = its.ftpPort;
 	ftpConfig.maxConnections = its.ftpMaxConnections;
 	ftpConfig.advancedMode = its.ftpAdvancedMode;
+	ftpConfig.mayChange = [who = who_, id = saved.console.id, address = its.consoleAddress](std::string *why) {
+		return who->mayChange(id, address, why);
+	};
 	post.ftp = std::make_shared<FtpClient>(ftpConfig);
 	// A transfer of this app keeping the console's FTP busy is not taken
 	// for an FTP that stopped answering.
@@ -298,6 +317,7 @@ void AppController::makePost(const SavedQueue &saved)
 	deps.httpServer = httpServer_.get();
 	deps.installer = post.installer.get();
 	deps.ftp = post.ftp.get();
+	deps.mayChange = ftpConfig.mayChange;
 	post.queue = std::make_shared<InstallQueue>(deps, its);
 	if(!saved.jobs.empty())
 		post.queue->fromJson(saved.jobs);
@@ -1469,7 +1489,16 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 		return config;
 	config.host = address;
 	config.port = settingsFor(settings_, address).ftpPort;
+	config.mayChange = mayChangeAt(address);
 	return config;
+}
+
+std::function<bool(std::string *)> AppController::mayChangeAt(const std::string &address) const
+{
+	for(const ConsoleEntry &console : settings_.consoles)
+		if(console.address == address)
+			return [who = who_, id = console.id, address](std::string *why) { return who->mayChange(id, address, why); };
+	return [](std::string *) { return true; }; // not one of the list
 }
 
 std::vector<QueueTask> AppController::queueTasks() const
@@ -3180,6 +3209,7 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 				if(sighting.address == console.address
 					&& !console.ids.empty() && normaliseHardwareId(sighting.id) == normaliseHardwareId(console.ids.front()))
 				{
+					present.push_back(console.address); // it said so itself: no wait for the next search
 					const auto mac = neighbours.find(console.address);
 					if(mac != neighbours.end())
 						learned[console.address] = mac->second;
@@ -3189,8 +3219,6 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 			locating_ = false;
 			for(const auto &entry : learned)
 				learnConsoleMac(entry.first, entry.second);
-			for(const std::string &address : present)
-				locateWaits_.erase(address);
 			const int64_t now = monotonicMillis();
 			for(const SoughtConsole &console : missing)
 			{
@@ -3205,8 +3233,25 @@ void AppController::checkConsoleAddresses(const QStringList &only, bool urgent, 
 					wait.delayMs == 0 ? 2 * 60 * 1000 : wait.delayMs * 5 / 2);
 				wait.nextMs = now + wait.delayMs;
 			}
-			for(const auto &entry : moved)
-				relocateConsole(entry.first, entry.second);
+			for(const std::string &address : present)
+				locateWaits_.erase(address);
+			// One that is now where another saved console was: that one may have moved too, and is looked for with it.
+			if(std::any_of(moved.begin(), moved.end(), [&](const auto &entry) {
+				   const QString there = QString::fromStdString(entry.second);
+				   return !only.isEmpty() && !only.contains(there) && std::any_of(settings_.consoles.begin(), settings_.consoles.end(),
+					   [&](const ConsoleEntry &console) { return console.address == entry.second; });
+			   }))
+			{
+				QStringList all;
+				for(const ConsoleEntry &console : settings_.consoles)
+					all << QString::fromStdString(console.address);
+				checkConsoleAddresses(all, true, [only, done](const QString &from, const QString &to) {
+					if(done && only.contains(from))
+						done(from, to);
+				});
+				return;
+			}
+			relocateConsoles(moved);
 			if(done)
 				for(const QString &address : only)
 				{
@@ -3240,52 +3285,75 @@ void AppController::learnConsoleMac(const std::string &address, const std::strin
 	}
 }
 
-void AppController::relocateConsole(const std::string &from, const std::string &to)
+void AppController::relocateConsoles(std::map<std::string, std::string> moved)
 {
-	ConsoleEntry *entry = nullptr;
+	// Two that swapped addresses move together; one that is now where a console that stays was does not, nor does one that
+	// is where that one was.
+	for(bool again = true; again;)
+	{
+		again = false;
+		for(const ConsoleEntry &console : settings_.consoles)
+			if(!moved.count(console.address))
+				for(auto entry = moved.begin(); entry != moved.end();)
+				{
+					if(entry->second != console.address)
+					{
+						++entry;
+						continue;
+					}
+					// Two saved consoles cannot share an address: say so, and leave
+					// the choice to the person.
+					logWarning("A saved console now answers at " + entry->second + ", where another saved console is.");
+					emit notify(tr("Consoles"),
+						tr("A saved console now answers at %1, which another saved console also uses. Check the "
+							"addresses in Settings → Consoles.").arg(QString::fromStdString(entry->second)),
+						true);
+					entry = moved.erase(entry);
+					again = true;
+				}
+	}
+	std::vector<ConsoleEntry> here;
+	QVariantMap reachable;
+	QHash<QString, provider::Jailbreak> jailbreaks;
+	QStringList said;
 	for(ConsoleEntry &console : settings_.consoles)
 	{
-		if(console.address == from)
-			entry = &console;
-		else if(console.address == to)
-		{
-			// Two saved consoles cannot share an address: say so, and leave
-			// the choice to the person.
-			logWarning("A saved console now answers at " + to + ", where another saved console is.");
-			emit notify(tr("Consoles"),
-				tr("A saved console now answers at %1, which another saved console also uses. Check the "
-					"addresses in Settings → Consoles.").arg(QString::fromStdString(to)),
-				true);
-			return;
-		}
+		const auto to = moved.find(console.address);
+		if(to == moved.end())
+			continue;
+		// What was learned about the console goes with it.
+		const QString oldKey = QString::fromStdString(to->first), newKey = QString::fromStdString(to->second);
+		if(ftpReachable_.contains(oldKey))
+			reachable.insert(newKey, ftpReachable_.take(oldKey));
+		if(jailbreaks_.contains(oldKey))
+			jailbreaks.insert(newKey, jailbreaks_.take(oldKey));
+		logInfo(console.name + " moved on the network: " + to->first + " → " + to->second + ". Address updated.");
+		said << tr("%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.")
+					.arg(QString::fromStdString(console.name), oldKey, newKey);
+		console.address = to->second;
+		here.push_back(console);
 	}
-	if(!entry)
+	if(here.empty())
 		return;
-	const QString name = QString::fromStdString(entry->name);
-	entry->address = to;
-	const bool active = settings_.consoleAddress == from;
-	if(active)
-		settings_.consoleAddress = to;
-	// What was learned about the console goes with it.
-	const QString oldKey = QString::fromStdString(from);
-	const QString newKey = QString::fromStdString(to);
-	if(ftpReachable_.contains(oldKey))
-		ftpReachable_.insert(newKey, ftpReachable_.take(oldKey));
-	if(jailbreaks_.contains(oldKey))
-		jailbreaks_.insert(newKey, jailbreaks_.take(oldKey));
+	for(auto it = reachable.constBegin(); it != reachable.constEnd(); ++it)
+		ftpReachable_.insert(it.key(), it.value());
+	for(auto it = jailbreaks.constBegin(); it != jailbreaks.constEnd(); ++it)
+		jailbreaks_.insert(it.key(), it.value());
+	const auto active = moved.find(settings_.consoleAddress);
+	const bool all = active != moved.end();
+	if(all)
+		settings_.consoleAddress = active->second;
 	store_.save(settings_);
-	logInfo(entry->name + " moved on the network: " + from + " → " + to + ". Address updated.");
-	if(active)
+	if(all)
 		rebuildBackends();
 	else
-		movePost(*entry);
+		for(const ConsoleEntry &console : here)
+			movePost(console);
 	emit settingsChanged();
 	emit statusChanged();
 	emit ftpReachableChanged();
-	emit notify(tr("Consoles"),
-		tr("%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.")
-			.arg(name, oldKey, newKey),
-		false);
+	for(const QString &one : said)
+		emit notify(tr("Consoles"), one, false);
 }
 
 void AppController::cancelTask(const QString &id)

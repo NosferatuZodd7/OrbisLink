@@ -9,6 +9,7 @@ set(ORBISLINK_TESTS
 	test_web_remote_server
 	test_install_queue
 	test_saved_queues
+	test_who_answers
 	test_upload_staging
 	test_ftp_listing
 	test_ftp_stream

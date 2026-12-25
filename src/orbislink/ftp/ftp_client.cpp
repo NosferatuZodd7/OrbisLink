@@ -816,6 +816,8 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 {
 	Slot slot(this);
 	const Config cfg = config();
+	if(std::string why; cfg.mayChange && !cfg.mayChange(&why))
+		return FtpResult::failure(why);
 	// u8path: the path is UTF-8, and on Windows a narrow string would be
 	// read in the ANSI code page.
 	std::ifstream input(std::filesystem::u8path(localPath), std::ios::binary);
@@ -1242,6 +1244,8 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 	}
 
 	const Config cfg = config();
+	if(std::string why; cfg.mayChange && !cfg.mayChange(&why))
+		return FtpResult::failure(why);
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
 		return FtpResult::failure("could not initialise libcurl");
