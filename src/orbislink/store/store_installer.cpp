@@ -545,7 +545,7 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	}
 	// Whole still, right before the change: the user of another device may have deleted it in Storage since it was sent.
 	std::set<std::string> sent;
-	if(!contents(remote, staging, &sent, error, -20)) // as deep as the queue looks
+	if(!contents(remote, staging, &sent, error, -20) && there(remote, staging) != false) // as deep as the queue looks
 		return drop();
 	std::map<std::string, uint64_t> sizes; // of a name the archive has twice, the last one is there
 	for(const ZipEntry *entry : files)

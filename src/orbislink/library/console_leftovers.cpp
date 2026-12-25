@@ -46,25 +46,27 @@ bool isJobFolder(const std::string &name) // the queue's, up to 1.4.5: 16 hex ch
 	return name.size() == 16 && isInstallationId(name.substr(0, 8)) && isInstallationId(name.substr(8));
 }
 
-// "<name>.orbislink-<installation>-<job>-new": a file on its way to that name, beside it.
+// "<name>.orbislink-<installation>-<job>-new": a file on its way to that name, beside it. "….orbislink-<installation>-old", or
+// "-<number>-old": the one that had the name.
 struct Beside
 {
-	std::string name;
+	std::string name; // none: neither
 	std::string whose;
-	std::string job;
+	std::string job; // none: the old one
 };
 
 Beside besideFrom(const std::string &entry)
 {
-	const std::string mark = ".orbislink-", end = "-new";
-	const size_t at = entry.rfind(mark), id = at + mark.size();
-	if(at == std::string::npos || !endsWith(entry, end) || entry.size() < id + installationId().size() + 1 + end.size() + 1)
+	const std::string mark = ".orbislink-";
+	const size_t at = entry.rfind(mark);
+	if(at == std::string::npos || at == 0)
 		return {};
-	Beside one { entry.substr(0, at), entry.substr(id, installationId().size()), std::string() };
-	const size_t job = id + one.whose.size() + 1;
-	if(isInstallationId(one.whose) && entry[job - 1] == '-')
-		one.job = entry.substr(job, entry.size() - end.size() - job);
-	return one;
+	const std::string whose = entry.substr(at + mark.size(), installationId().size()), rest = entry.substr(at + mark.size() + whose.size());
+	const std::string job = rest.size() > 5 && rest[0] == '-' && endsWith(rest, "-new") ? rest.substr(1, rest.size() - 5) : std::string();
+	const bool old = endsWith(rest, "-old") && rest.find_first_not_of("-0123456789") == rest.size() - 3;
+	if(!isInstallationId(whose) || !(old || isJobFolder(job)))
+		return {};
+	return { entry.substr(0, at), whose, job };
 }
 
 Job stateOf(const LeftoverWork &work, const std::string &folder)
@@ -114,8 +116,16 @@ public:
 			std::vector<FtpEntry> entries;
 			if(!stopped_ && ftp_.list(folder, &entries).ok) // the user's own folder: gone by now is no failure
 				for(const FtpEntry &entry : entries)
-					if(const Beside one = besideFrom(entry.name); !one.job.empty() && !entry.isDirectory)
-						job(one.whose == installationId(), one.job, entry, one.name);
+				{
+					const Beside one = besideFrom(entry.name);
+					const bool mine = one.whose == installationId();
+					if(entry.isDirectory || one.name.empty())
+						continue;
+					if(!one.job.empty())
+						job(mine, one.job, entry, one.name);
+					else if(entryOf(entries, one.name)) // without the new one it is the only copy
+						add(mine ? Kind::Forgotten : Kind::Other, entry, one.name);
+				}
 		}
 		return failure_;
 	}
@@ -263,7 +273,8 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 	if(now && now->isDirectory)
 		if(const FtpResult measured = measure(ftp, work, one.path, &size, &first); !measured.ok)
 			return measured;
-	if(!now || now->isDirectory != one.folder || size != one.size || (!one.folder && now->modified != one.modified))
+	if(!now || now->isDirectory != one.folder || size != one.size || (!one.folder && now->modified != one.modified)
+		|| (!beside.name.empty() && beside.job.empty() && !entryOf(entries, beside.name)))
 		return refuse(LeftoverBusy::Changed);
 	// Without its app by now it is the only copy, and that is asked in other words.
 	if(std::vector<FtpEntry> apps; one.kind == Kind::Previous)
@@ -274,7 +285,7 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 			return refuse(LeftoverBusy::Changed);
 	}
 	// Each has something in it, so that asking deletes nothing. A folder of the user's is not asked: it is mounted, or a link by choice.
-	for(std::string at = folder; beside.job.empty() && !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))
+	for(std::string at = folder; beside.name.empty() && !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))
 		if(FtpResult why; ftp.askFolder(at, &why) != FtpClient::FolderIs::Full)
 			return why;
 	const FtpResult removed = removeOnConsole(ftp, one.path, one.folder);

@@ -200,10 +200,9 @@ NovaSetupResult setLan(const NovaSetupDeps &deps, bool enabled, bool look = fals
 		{
 			// But what another app turned on since that copy stays on: the copy is from before each change.
 			nlohmann::json saved = nlohmann::json::parse(backup);
-			const nlohmann::json now = nlohmann::json::parse(there);
+			const nlohmann::json now = nlohmann::json::parse(there).value("features", nlohmann::json());
 			for(const char *function : { "disk_space", "notify" })
-				if((!saved.contains("features") || saved["features"].is_object())
-					&& now.value(nlohmann::json::json_pointer("/features/" + std::string(function)), nlohmann::json()) == true)
+				if((!saved.contains("features") || saved["features"].is_object()) && now.is_object() && now.value(function, nlohmann::json()) == true)
 					saved["features"][function] = true;
 			before = saved.dump(2);
 		}
@@ -724,9 +723,8 @@ NovaSetupResult removeNova(const NovaSetupTarget &target, bool confirmed, const 
 	if(!confirmed)
 		return fail(NovaSetupError::NotConfirmed, "removing NOVA was not confirmed");
 	stage(deps, NovaSetupStage::Removing);
-	// Its question comes before anything is removed.
-	if(NovaSetupResult lan = setLan(deps, false, true); lan.error == NovaSetupError::SettingsDiffer
-		|| lan.error == NovaSetupError::Files || lan.error == NovaSetupError::JailbreakInactive)
+	// Its question, and whether it can go on at all, come before anything is removed.
+	if(NovaSetupResult lan = setLan(deps, false, true); !lan.ok())
 		return lan;
 	std::string why;
 	if(!deps.files.remove || !deps.files.remove(kNovaDevicesPath, &why))

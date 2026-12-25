@@ -620,8 +620,13 @@ void CheatsController::removeCheat(const QString &name)
 				return tr("%1 could not be deleted: %2").arg(toQ(file), translateMessage(removed.message));
 			}
 			if(ps5)
-				ftp.editText(cheats::etaHenList(format),
-					[&](const std::string &text) { return cheats::etaHenListRemove(text, file); });
+				if(const FtpResult listed = ftp.editText(cheats::etaHenList(format),
+					[&](const std::string &text) { return cheats::etaHenListRemove(text, file); }); !listed.ok)
+				{
+					*error = true;
+					return tr("%1 is off the console, but it is still in etaHEN's list of cheats, which could not be changed: %2")
+						.arg(toQ(file), translateMessage(listed.message));
+				}
 			return tr("%1 is off the console.").arg(toQ(file));
 		},
 		false);

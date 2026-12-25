@@ -1188,6 +1188,22 @@ ORBISLINK_TEST(settings_that_are_not_the_ones_last_saved_are_asked_about_first)
 	deps.settings = NovaSettingsChoice::BringBack;
 	CHECK(removeNova(since.target, true, deps).ok());
 	CHECK(configOf(since.console) == nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false,"port":7711},"features":{"notify":true}})"));
+	// Of another kind there: only the copy counts.
+	for(const char *features : { "[1]", "\"x\"", "null" })
+	{
+		Setup odd;
+		odd.console.files = { { kNovaConfigPath, "{\"schema_version\": 2, \"features\": " + std::string(features) + "}" },
+			{ kNovaConfigBackupPath, "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true, \"port\": 7711}}" } };
+		deps = odd.deps();
+		deps.settings = NovaSettingsChoice::BringBack;
+		CHECK(removeNova(odd.target, true, deps).ok());
+		CHECK(configOf(odd.console) == nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":false,"port":7711}})"));
+	}
+	// Settings no app can change: nothing is removed before that is said.
+	Setup unread;
+	unread.console.files = { { kNovaConfigPath, "not settings" }, { kNovaDevicesPath, "[]" } };
+	CHECK(removeNova(unread.target, true, unread.deps()).error == NovaSetupError::ConfigRefused);
+	CHECK_EQ(unread.console.files.size(), size_t(2));
 	// What the apps themselves set, and what a newer NOVA adds, is no difference.
 	Setup same;
 	same.console.files = { { kNovaConfigPath, mine }, { kNovaConfigBackupPath,

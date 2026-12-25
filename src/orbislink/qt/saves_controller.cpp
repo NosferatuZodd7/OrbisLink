@@ -84,8 +84,7 @@ public:
 	}
 	bool isThere(const std::string &path) override
 	{
-		int64_t size = -1;
-		return ftp_.remoteSize(path, &size).ok && size >= 0;
+		return ftp_.isThere(path);
 	}
 
 private:
@@ -406,6 +405,7 @@ void SavesController::setSource(const QString &address)
 		current_.clear();
 	}
 	saves_.clear();
+	asides_.clear(); // of the other console
 	users_.clear();
 	scanned_ = false;
 	emit consolesChanged();
@@ -720,6 +720,7 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 
 void SavesController::refresh()
 {
+	asidesAsked_.clear(); // looked at again: asked again
 	run(tr("Reading the console's saves…"), nullptr);
 }
 

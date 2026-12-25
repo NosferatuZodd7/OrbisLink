@@ -603,17 +603,20 @@ ORBISLINK_TEST(an_app_that_changed_meanwhile_is_not_replaced)
 // Another device deletes what was sent, in its Storage, while permissions are being set: the app is not replaced by what is left.
 ORBISLINK_TEST(what_another_device_deleted_meanwhile_does_not_go_in)
 {
-	for(const bool cut : { false, true })
+	enum class What { File, Cut, All };
+	for(const What what : { What::File, What::Cut, What::All })
 	{
 		UpdatedApp on;
 		const std::string own = "/data/orbislink/staging/" + installationId();
 		bool done = false;
-		on.console.answer = [&](const std::string &what, const std::string &path) {
-			if(what == "list" && path == own && !done)
+		on.console.answer = [&](const std::string &asked, const std::string &path) {
+			if(asked == "list" && path == own && !done)
 				for(const auto &job : fs::directory_iterator(on.console.at(own)))
 				{
 					done = true;
-					if(cut)
+					if(what == What::All)
+						fs::remove_all(job.path());
+					else if(what == What::Cut)
 						fs::resize_file(job.path() / "eboot.bin", 3);
 					else
 						fs::remove(job.path() / "eboot.bin");

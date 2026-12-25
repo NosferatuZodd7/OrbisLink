@@ -28,7 +28,7 @@ public:
 	// first.
 	virtual bool rename(const std::string &from, const std::string &to, std::string *error) = 0;
 	virtual bool removeFile(const std::string &path, std::string *error) = 0;
-	// Asked of the file itself, not of its folder's listing.
+	// Asked of the file itself, not of its folder's listing. Without a clear answer, true: what is there could be lost.
 	virtual bool isThere(const std::string &path) = 0;
 };
 
