@@ -1,11 +1,10 @@
 // node coherent.mjs <the page in one file> [situations]: what the page offers agrees with what the PC says. In every situation
 // each game is opened: nothing installed, in the queue or older than what is there has a circle or a button; no sheet says that
 // it is all there and also offers it; what is installed goes once, and the PC refuses it when asked again.
-import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-const { chromium } = createRequire('/opt/')('playwright');
+import { open as openBrowser } from './browser.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const file = path.resolve(process.argv[2]), held = path.join(path.dirname(file), '.coherent-' + process.pid + '.html');
 fs.writeFileSync(held, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0;background:#fff;color:#000;font:14px/1.5 system-ui}</style></head><body>' + fs.readFileSync(file, 'utf8') + '</body></html>');
-const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
+const browser = await openBrowser(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
 let faults = 0, seen = 0; const fault = (...what) => { ++faults; console.log(...what); };
 async function walk(scene, place, unit) {
 	const p = await context.newPage(), where = [scene, unit, place].filter(Boolean).join(' '); p.setDefaultTimeout(4000); p.on('pageerror', (e) => fault('error', where, e.message));

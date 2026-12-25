@@ -1,13 +1,12 @@
 // node alive.mjs <the page in one file> [situations]: taps every control of the page, one at a time in a fresh page, with
 // the pretend PC's clock stopped, and says which ones changed nothing and asked for nothing. Also: an error of the page, a request
 // the PC does not know, a page wider than the screen. The page needs `demoSim` (the pretend PC) and #<situation>.
-import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
-const { chromium } = createRequire('/opt/')('playwright');
+import { open as openBrowser } from './browser.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const file = path.resolve(process.argv[2]), scenes = (process.argv[3] || 'busy,convert,several,other,cap,cap-ps5,tv,offline,empty,login').split(',');
 // As the strictest host does it: its own colours and letters on the body.
 const page = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0;background:#fff;color:#000;font:14px/1.5 system-ui}img{max-width:100%}</style></head><body>' + fs.readFileSync(file, 'utf8') + '</body></html>';
 const held = path.join(path.dirname(file), '.alive-' + process.pid + '.html'); fs.writeFileSync(held, page);
-const browser = await chromium.launch(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
+const browser = await openBrowser(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
 const faults = new Map(), fault = (what, where) => faults.set(what, [...(faults.get(what) || []), where]); let taps = 0;
 const seen = () => { // in the page: what can be tapped now, one of each kind
 	const box = [...document.querySelectorAll('dialog[open]')].pop() || document, kinds = new Set(), out = [];

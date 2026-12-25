@@ -61,6 +61,14 @@ jobs:
       # The runner has Chrome. What the phone page draws has no other test.
       - name: Check the picture of the phone page
         run: python3 scripts/check-phone-page.py
+      # What it offers and says, against a pretend PC that keeps the rules of
+      # tools/phone-drawing/RULES.md: every game opened, the queue used as a person does.
+      - name: Check what the phone page offers and says
+        run: |
+          npm install --no-save --prefix tools/phone-drawing playwright-core@1.56.1
+          python3 tools/phone-drawing/demo.py "$RUNNER_TEMP/page.html"
+          node tools/phone-drawing/queue.mjs "$RUNNER_TEMP/page.html"
+          node tools/phone-drawing/coherent.mjs "$RUNNER_TEMP/page.html"
       - name: Confirm that Remote Play was really built
         run: |
           # ChiakiLib.cmake turns itself off if something is missing; here
