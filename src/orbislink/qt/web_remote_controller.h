@@ -147,6 +147,7 @@ private:
 	mutable std::mutex snapshotMutex_;
 	Json snapshot_;
 	std::set<std::string> installs_; // the jobs of the queue that install something
+	std::set<std::string> ofOthers_; // those of a console other than the one in use
 };
 
 } // namespace orbislink

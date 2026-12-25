@@ -399,7 +399,7 @@ jobs:
           # without error, and only blows up on the machine of whoever installs it.
           $required = @('orbislink-gui.exe','Qt6Core.dll','Qt6Quick.dll','Qt6Qml.dll',
                         'libcurl.dll','MSVCP140.dll','VCRUNTIME140.dll','VCRUNTIME140_1.dll',
-                        'Qt6Multimedia.dll','Qt6Sql.dll')
+                        'Qt6Multimedia.dll','Qt6Sql.dll','Qt6Network.dll')
           $missing = $required | Where-Object { -not (Test-Path "dist/gui/$_") }
           Get-ChildItem dist/gui | Select-Object Name, Length | Format-Table -AutoSize
           if ($missing) { throw "Files missing from the package: $($missing -join ', ')" }

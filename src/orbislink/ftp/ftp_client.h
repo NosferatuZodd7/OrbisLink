@@ -77,6 +77,8 @@ public:
 		int maxRetries = 3;          // automatic reconnection
 		int maxConnections = 1;      // up to 2
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
+		// Asked before each command and each file sent (net/who_answers.h); false, with why: nothing goes. Reading is not asked about.
+		std::function<bool(std::string *why)> mayChange;
 	};
 
 	explicit FtpClient(Config config);
@@ -179,6 +181,9 @@ public:
 	// Ends whatever this client is doing, listings too, and all that is asked
 	// of it after: for one made for a single errand.
 	void stop();
+	// Whatever the calling thread asks of any client ends once `*over` is true:
+	// for a worker that shares its client with others, whose work goes on.
+	static void endThisThreadsWorkWhen(const std::atomic<bool> *over);
 
 	// Protected areas (§5.5): read-only unless "Advanced mode" is on.
 	static bool isProtectedPath(const std::string &remotePath);
@@ -216,6 +221,10 @@ private:
 	FtpResult runCommands(const std::vector<std::string> &commands, std::string *replies = nullptr);
 	// DELE or RMD of `path`, and the server's own words to it.
 	FtpResult tryRemoval(const std::string &verb, const std::string &path, std::string *said);
+	// Whether this client, or the thread that asks, was stopped for good.
+	bool over() const;
+	// What an operation without a connection answers.
+	FtpResult notStarted() const;
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle();
 	void giveBack(void *handle, bool reusable);

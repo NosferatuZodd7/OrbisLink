@@ -21,6 +21,7 @@ struct ServedFileStats
 	std::string token;
 	std::string name;    // sanitised name that appears in the URL
 	std::string path;    // real local path (never exposed)
+	std::string client;  // the only address it is for; empty = any
 	int64_t size = 0;
 	int64_t bytesSent = 0;
 	// The bytes of the file sent at least once: the console asks for some
@@ -33,8 +34,8 @@ struct ServedFileStats
 //
 // Rules implemented: mandatory Range/206 support, GET and HEAD, files > 4 GB
 // (int64 everywhere), reading in blocks, several simultaneous connections,
-// binding to a specific interface, URLs with a random token and an optional
-// restriction to the console's IP.
+// binding to a specific interface, URLs with a random token, and each file for
+// the address of its own console.
 class LocalHttpServer
 {
 public:
@@ -43,8 +44,7 @@ public:
 		std::string bindAddress;       // empty = 127.0.0.1 (never 0.0.0.0 by default)
 		uint16_t port = 8765;
 		bool autoSelectPort = true;    // se a porta estiver ocupada, procura outra
-		std::string allowedClient;     // console IP; empty = any origin
-		bool allowLoopback = true;     // accepts 127.0.0.1 even with allowedClient set
+		bool allowLoopback = false;    // this same PC too, for a file of a console's
 		size_t chunkSize = 1024 * 1024; // 1 MB
 		int backlog = 16;
 	};
@@ -62,16 +62,16 @@ public:
 	std::string bindAddress() const;
 
 	// Registers a file and returns the token; an empty string if the file does
-	// not exist. The token stops being valid at unregisterFile().
-	std::string registerFile(const std::string &path, const std::string &displayName = std::string());
+	// not exist. The token stops being valid at unregisterFile(). Another
+	// address than `client`, when there is one, does not get it.
+	std::string registerFile(const std::string &path, const std::string &displayName = std::string(),
+		const std::string &client = std::string());
 	bool unregisterFile(const std::string &token);
 
 	// http://<ip>:<porta>/f/<token>/<nome>.pkg
 	std::string urlForToken(const std::string &token) const;
 	bool statsForToken(const std::string &token, ServedFileStats *out) const;
 	std::vector<ServedFileStats> allStats() const;
-
-	std::string allowedClient() const;
 
 private:
 	void acceptLoop(socket_t listener);

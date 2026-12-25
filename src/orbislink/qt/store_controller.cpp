@@ -129,7 +129,6 @@ StoreController::StoreController(AppController *app, QObject *parent) : QObject(
 		if(target().toStdString() == listedFor_)
 			return;
 		listedFor_ = target().toStdString();
-		elsewhere_ = elsewhere_ || listedFor_ != workingOn_;
 		installedOn_.clear();
 		installed_.clear();
 		installedPackages_.clear();
@@ -1065,7 +1064,6 @@ void StoreController::startWork(const QString &titleId, const QString &what, con
 	if(!working_.isEmpty())
 		return;
 	workingOn_ = listedFor_;
-	elsewhere_ = false;
 	working_ = titleId;
 	stage_ = what;
 	resetProgress();
@@ -1430,23 +1428,13 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
 	willSend_ = willSend_ || working_.isEmpty();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, storeName, file, replace, installer]() {
-			auto removed = std::make_shared<bool>(false);
-			auto finish = [this, name, console, removed](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, name, console, removed, message, error, queued]() {
-					// Remote Play can put another console in use all the same (willSend).
-					if(!queued.isEmpty() && elsewhere_)
-					{
-						QString why = tr("%1 was not installed: another console was chosen meanwhile. It is on this PC, "
-							"in %2.").arg(name, QDir::toNativeSeparators(QFileInfo(queued).path()));
-						if(*removed)
-							why += QStringLiteral(" ") + tr("Its earlier version was already removed from %1: choose that "
-								"console and install it again.").arg(console);
-						return endWork(why, true);
-					}
-					// The console installs it from the queue, beside the rest.
+		[this, app, name, console, storeName, file, replace, installer, forConsole = app_->consoleInUse()]() {
+			auto finish = [this, forConsole](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole]() {
+					// The console installs it from the queue, beside the rest: the one it was asked for, whose
+					// older version may be gone already.
 					if(!queued.isEmpty())
-						app_->addPaths({ queued }, 0);
+						app_->installOn(forConsole, queued);
 					endWork(message, error);
 				}, Qt::QueuedConnection);
 			};
@@ -1520,10 +1508,9 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
 			}
 			const QString path = QString::fromStdString(file);
-			// Nothing leaves a console that the new version will not go to.
-			if(replace && !elsewhere_)
+			if(replace)
 			{
-				const QString why = removeInstalledPackage(*installer, app.titleId, name, removed.get());
+				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());
 			}
@@ -1534,11 +1521,12 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 }
 
 QString StoreController::removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId,
-	const QString &name, bool *gone)
+	const QString &name)
 {
 	setProgress(QStringLiteral("remove"), 0, 0);
+	bool gone = false;
 	// Called only for what the console's param.sfo says is installed.
-	const InstallerResult removed = removeInstalledTitle(installer, titleId, gone, true);
+	const InstallerResult removed = removeInstalledTitle(installer, titleId, &gone, true);
 	if(!removed.ok)
 	{
 		logWarning("Store: the installed " + titleId + " could not be removed before the update — " + removed.message);
@@ -1546,7 +1534,7 @@ QString StoreController::removeInstalledPackage(IInstallerBackend &installer, co
 			"does not install a package over itself): %2. Delete it on the console, then try again.")
 			.arg(name, translateMessage(removed.message));
 	}
-	if(*gone)
+	if(gone)
 		logInfo("Store: removed the installed " + titleId + " to put the new version on.");
 	return QString();
 }
@@ -1884,7 +1872,7 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 	startWork(titleId, tr("Removing %1…").arg(name), QStringLiteral("remove"), [this, id, address, name, console, config]() {
 		// ShadowMountPlus first, when it lets this ask: it takes the app off
 		// the home screen.
-		const bool unregistered = shadowmount::ask(address, "/api/v1/games/uninstall", "{\"title_id\":\"" + id + "\"}");
+		const bool unregistered = (!config.mayChange || config.mayChange(nullptr)) && shadowmount::ask(address, "/api/v1/games/uninstall", "{\"title_id\":\"" + id + "\"}");
 		FtpClient ftp(config);
 		store::FtpStoreRemote remote(ftp);
 		store::StoreInstaller installer;

@@ -148,7 +148,8 @@ QSet<QString> LibraryController::finishedTasks() const
 
 LibraryController::~LibraryController()
 {
-	saveUnfinishedCopies();
+	if(!savedForGood_)
+		saveUnfinishedCopies();
 	cancel_ = true;
 	{
 		std::lock_guard<std::mutex> lock(copyMutex_);
@@ -497,7 +498,8 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 		card[QStringLiteral("state")] = QStringLiteral("working");
 		card[QStringLiteral("stageText")] = what;
 		jobs_.prepend(card);
-		actionRecipes_[jobId] = { what, job, rescan, item, kind, app_->settings().consoleAddress };
+		actionRecipes_[jobId] = { what, job, rescan, item, kind, app_->settings().consoleAddress,
+			app_->consoleInUse() };
 		emit jobsChanged();
 		emit app_->showPanel(QStringLiteral("queue"));
 	}
@@ -505,8 +507,10 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 	const FtpClient::Config config = app_->ftpClientConfigFor(app_->settings().consoleAddress);
 	worker_ = std::thread([this, config, job, rescan, jobId]() {
 		FtpClient ftp(config);
-		bool error = false;
-		const QString message = job(ftp, &error);
+		// Not all of these jobs go by FTP, which asks by itself.
+		std::string another;
+		bool error = config.mayChange && !config.mayChange(&another);
+		const QString message = error ? translateMessage(another) : job(ftp, &error);
 		if(cancel_)
 			return;
 		QMetaObject::invokeMethod(this, [this, message, error, rescan, jobId]() {
@@ -654,6 +658,7 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 				return tr("Could not read %1 on the console: %2").arg(name, translateMessage(got.message));
 			}
 			PayloadSender::Options options;
+			options.mayChange = ftp.config().mayChange;
 			options.listenMs = 2000;
 			options.cancel = &cancel_;
 			const PayloadSender::Result sent = PayloadSender::send(address, static_cast<uint16_t>(port), bytes, options);
@@ -771,9 +776,10 @@ QVariantMap LibraryController::copyCard(const CopyJob &job, const QString &itemK
 	return card;
 }
 
-void LibraryController::goOnTo(const QString &id, const QString &title, const QString &target, const QStringList &paths,
-	int waited)
+void LibraryController::goOnTo(const QString &id, const QString &title, const QString &asked, const std::string &console,
+	const QStringList &paths, int waited)
 {
+	const QString target = console.empty() ? asked : QString::fromStdString(app_->addressOf(console));
 	QString name;
 	bool listed = false;
 	for(const QVariant &entry : app_->consoles())
@@ -783,11 +789,11 @@ void LibraryController::goOnTo(const QString &id, const QString &title, const QS
 			name = entry.toMap().value(QStringLiteral("name")).toString();
 		}
 	if(name.isEmpty())
-		name = target;
+		name = asked;
 	const QString folder = paths.isEmpty() ? QString() : QDir::toNativeSeparators(QFileInfo(paths.first()).absolutePath());
 	if(!listed)
 	{
-		logWarning("Library: \"" + title.toStdString() + "\" was copied for " + target.toStdString()
+		logWarning("Library: \"" + title.toStdString() + "\" was copied for " + asked.toStdString()
 			+ ", which is no longer in the list of consoles.");
 		updateJob(id, { { QStringLiteral("message"), tr("Not installed: %1 is no longer in the list").arg(name) } });
 		emit app_->jobFinished(tr("Copy to another console"),
@@ -826,8 +832,8 @@ void LibraryController::goOnTo(const QString &id, const QString &title, const QS
 				tr("%1 is on this PC; it goes on to %2 once %3 (closing OrbisLink before then leaves it in %4, "
 				   "to install from there).").arg(title, name, what, folder), false);
 		}
-		QTimer::singleShot(transfers ? 15000 : 1000, this, [this, id, title, target, paths, waited]() {
-			goOnTo(id, title, target, paths, waited + 1);
+		QTimer::singleShot(transfers ? 15000 : 1000, this, [this, id, title, asked, console, paths, waited]() {
+			goOnTo(id, title, asked, console, paths, waited + 1);
 		});
 		return;
 	}
@@ -980,6 +986,9 @@ void LibraryController::enqueueCopy(CopyJob job)
 	// on after a restart, reads that one again.
 	if(job.source.isEmpty())
 		job.source = QString::fromStdString(app_->settings().consoleAddress);
+	job.sourceGone = !locate(&job.source, &job.sourceConsole);
+	if(!job.thenInstallOn.isEmpty())
+		locate(&job.thenInstallOn, &job.thenConsole);
 	copyRecipes_[job.id] = job;
 	job.config = app_->ftpClientConfigFor(job.source.toStdString());
 	job.cancel = std::make_shared<std::atomic<bool>>(false);
@@ -993,6 +1002,20 @@ void LibraryController::enqueueCopy(CopyJob job)
 	copyWake_.notify_all();
 }
 
+bool LibraryController::locate(QString *address, std::string *console) const
+{
+	if(console->empty())
+	{
+		*console = app_->consoleAt(address->toStdString());
+		return true;
+	}
+	const std::string now = app_->addressOf(*console);
+	if(now.empty())
+		return false;
+	*address = QString::fromStdString(now);
+	return true;
+}
+
 void LibraryController::retryJob(const QString &id)
 {
 	const auto action = actionRecipes_.constFind(id);
@@ -1002,7 +1025,7 @@ void LibraryController::retryJob(const QString &id)
 		if(busy_)
 			return;
 		const ActionRecipe again = action.value();
-		if(again.address != app_->settings().consoleAddress)
+		if(again.address != app_->settings().consoleAddress || again.console != app_->consoleInUse())
 		{
 			emit finished(tr("This was asked for another console. Choose that one first and try again or, if its address changed, ask for it anew."), true);
 			return;
@@ -1037,8 +1060,9 @@ QString copiesPath()
 
 } // namespace
 
-void LibraryController::saveUnfinishedCopies() const
+void LibraryController::saveUnfinishedCopies()
 {
+	savedForGood_ = true; // what ends after this is not seen to: it is offered again the next time
 	QJsonArray kept;
 	for(const QVariant &entry : jobs_)
 	{
@@ -1057,6 +1081,8 @@ void LibraryController::saveUnfinishedCopies() const
 			{ QStringLiteral("folder"), job.folder }, { QStringLiteral("files"), files },
 			{ QStringLiteral("remoteFolder"), job.remoteFolder },
 			{ QStringLiteral("source"), job.source }, { QStringLiteral("thenInstallOn"), job.thenInstallOn },
+			{ QStringLiteral("sourceConsole"), QString::fromStdString(job.sourceConsole) },
+			{ QStringLiteral("thenConsole"), QString::fromStdString(job.thenConsole) },
 			{ QStringLiteral("itemKind"), card.value(QStringLiteral("itemKind")).toString() } });
 	}
 	if(kept.isEmpty())
@@ -1087,6 +1113,8 @@ void LibraryController::loadUnfinishedCopies()
 		job.remoteFolder = saved.value(QStringLiteral("remoteFolder")).toString();
 		job.source = saved.value(QStringLiteral("source")).toString();
 		job.thenInstallOn = saved.value(QStringLiteral("thenInstallOn")).toString();
+		job.sourceConsole = saved.value(QStringLiteral("sourceConsole")).toString().toStdString();
+		job.thenConsole = saved.value(QStringLiteral("thenConsole")).toString().toStdString();
 		qint64 total = 0;
 		for(const QJsonValue &part : saved.value(QStringLiteral("files")).toArray())
 		{
@@ -1193,6 +1221,16 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		return;
 	}
 	post({ { QStringLiteral("queued"), false } });
+	// What is here of it goes on only from the console it came from: another one's file would be the rest of it.
+	std::string other;
+	if(job.sourceGone || (job.config.mayChange && !job.config.mayChange(&other)))
+	{
+		logWarning("Library: \"" + job.title.toStdString() + "\" was not copied: its console is not at " + job.config.host + " now.");
+		finish(QStringLiteral("error"), job.sourceGone
+			? tr("The console it was being copied from is no longer in the list, and another may have its address.")
+			: translateMessage(other));
+		return;
+	}
 
 	FtpClient ftp(job.config);
 	// A folder of the console: what is in it, each file to its place here.
@@ -1344,8 +1382,9 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		QStringList paths;
 		for(const CopyItem &file : job.files)
 			paths << file.local;
-		QMetaObject::invokeMethod(this, [this, id = job.id, title = job.title, target = job.thenInstallOn, paths]() {
-			goOnTo(id, title, target, paths, 0);
+		QMetaObject::invokeMethod(this, [this, id = job.id, title = job.title, asked = job.thenInstallOn,
+											console = job.thenConsole, paths]() {
+			goOnTo(id, title, asked, console, paths, 0);
 		}, Qt::QueuedConnection);
 		return;
 	}

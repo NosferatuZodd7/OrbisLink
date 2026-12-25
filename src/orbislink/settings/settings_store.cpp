@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <set>
 #include <sys/stat.h>
 #include <utility>
 #ifdef _WIN32
@@ -104,6 +105,7 @@ std::string Settings::toJson() const
 	for(const ConsoleEntry &console : consoles)
 	{
 		Json input = Json::makeObject();
+		input.set("id", Json::fromString(console.id));
 		input.set("name", Json::fromString(console.name));
 		input.set("address", Json::fromString(console.address));
 		input.set("type", Json::fromString(console.type));
@@ -125,6 +127,10 @@ std::string Settings::toJson() const
 			input.set("provider", Json::fromString(console.provider));
 		if(console.novaNotices)
 			input.set("nova_notices", Json::fromBool(true));
+		if(console.ftpPort != 0)
+			input.set("ftp_port", Json::fromInt(console.ftpPort));
+		if(console.installerPort != 0)
+			input.set("installer_port", Json::fromInt(console.installerPort));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -357,6 +363,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			if(kind != "ps4" && kind != "ps5")
 				kind.clear();
 			ConsoleEntry entry;
+			entry.id = input["id"].toString();
 			entry.name = input["name"].toString();
 			entry.address = input["address"].toString();
 			entry.type = kind;
@@ -374,6 +381,12 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 				&& std::all_of(chosen.begin(), chosen.end(), [](char c) { return c >= 'a' && c <= 'z'; }))
 				entry.provider = chosen;
 			entry.novaNotices = input["nova_notices"].toBool(false);
+			const auto port = [&input](const char *key) {
+				const int64_t value = input[key].toInt(0);
+				return static_cast<uint16_t>(value > 0 && value <= 0xFFFF ? value : 0);
+			};
+			entry.ftpPort = port("ftp_port");
+			entry.installerPort = port("installer_port");
 			settings.consoles.push_back(entry);
 		}
 	}
@@ -721,6 +734,7 @@ void normaliseConsoles(Settings &settings)
 		clean.push_back(copy);
 	}
 	const std::string current = trim(settings.consoleAddress);
+	settings.consoleAddress = current;
 	if(!current.empty())
 	{
 		bool found = false;
@@ -742,7 +756,40 @@ void normaliseConsoles(Settings &settings)
 			clean.insert(clean.begin(), entry);
 		}
 	}
+	std::set<std::string> ids;
+	for(ConsoleEntry &console : clean)
+		while(console.id.size() != 8 || console.id.find_first_not_of("0123456789abcdef") != std::string::npos
+			|| !ids.insert(console.id).second)
+			console.id = randomToken(4);
 	settings.consoles = clean;
+}
+
+Settings settingsFor(Settings settings, const std::string &address)
+{
+	settings.consoleAddress = address;
+	for(const ConsoleEntry &console : settings.consoles)
+		if(console.address == address)
+		{
+			settings.consoleName = console.name;
+			settings.ftpPort = console.ftpPort != 0 ? console.ftpPort : console.type == "ps5" ? settings.ftpPortPs5 : settings.ftpPort;
+			settings.installerPort = console.installerPort != 0 ? console.installerPort : settings.installerPort;
+			break;
+		}
+	return settings;
+}
+
+void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPort, uint16_t installerPort)
+{
+	for(ConsoleEntry &console : settings.consoles)
+		if(console.address == address)
+		{
+			console.ftpPort = ftpPort == (console.type == "ps5" ? settings.ftpPortPs5 : settings.ftpPort) ? 0 : ftpPort;
+			console.installerPort = installerPort == settings.installerPort ? 0 : installerPort;
+			return;
+		}
+	// Typed before there is any console.
+	settings.ftpPort = ftpPort;
+	settings.installerPort = installerPort;
 }
 
 void normaliseAccounts(Settings &settings)
@@ -926,6 +973,8 @@ std::string SettingsStore::defaultSettingsPath()
 {
 	return joinPath(defaultDirectory(), "settings.json");
 }
+
+std::string SettingsStore::defaultQueuesPath() { return joinPath(defaultDirectory(), "queues.json"); }
 
 std::string SettingsStore::defaultQueuePath() { return joinPath(defaultDirectory(), "queue.json"); }
 

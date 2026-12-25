@@ -70,6 +70,9 @@ class GamesController : public QObject
 	Q_PROPERTY(QVariantMap progress READ progress NOTIFY progressChanged)
 
 public:
+	// The conversions not finished when the app closes, kept for the next
+	// time (conversions.json beside the settings) and shown then, stopped.
+	void saveUnfinished();
 	// A PS2 game's front cover by serial (%1), from the xlenore/ps2-covers
 	// collection, as easy-ps2-fpkg gets it.
 	static constexpr char kPs2CoverUrl[] =
@@ -252,9 +255,6 @@ private:
 	// settings keep them. Whether any was.
 	bool dropDeliveredPackages();
 	void updateProgress();
-	// The conversions not finished when the app closes, kept for the next
-	// time (conversions.json beside the settings) and shown then, stopped.
-	void saveUnfinished() const;
 	void loadUnfinished();
 
 	AppController *app_;
@@ -286,6 +286,7 @@ private:
 	std::atomic<bool> assetsBusy_ { false };
 	QVariantMap drives_;
 	int nextId_ = 1;
+	bool savedForGood_ = false;
 	LifelinePtr lifeline_ = std::make_shared<Lifeline>(this);
 };
 

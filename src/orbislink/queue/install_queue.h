@@ -70,6 +70,9 @@ struct QueueTask
 	// The PC's file as it was when it began to go up (size and date): another
 	// try goes on from what is there only while it is the same.
 	std::string sending;
+	// All of it is on the console, in this place, and about to be renamed into its
+	// own: when the answer never came, what is there and no longer here is ours.
+	std::string placing;
 	// File to delete from the console when this task succeeds. Only set
 	// by "upload and install" with "delete afterwards" enabled.
 	std::string cleanupRemotePath;
@@ -131,6 +134,8 @@ public:
 		LocalHttpServer *httpServer = nullptr;
 		IInstallerBackend *installer = nullptr;
 		FtpClient *ftp = nullptr;
+		// Asked before each task starts (net/who_answers.h); false, with why: it waits, and is asked about again.
+		std::function<bool(std::string *why)> mayChange;
 	};
 
 	struct Tuning
@@ -200,16 +205,15 @@ public:
 	// Decision when the title already exists on the console; reinstall by default.
 	void setExistingPolicyResolver(std::function<ExistingPolicy(const QueueTask &)> resolver);
 
-	bool save(const std::string &path) const;
-	bool load(const std::string &path);
-
-	// Serialisation exposed for tests.
+	// As kept while the app is closed (saved_queues.h).
 	std::string toJson() const;
 	bool fromJson(const std::string &text);
 
 private:
 	void workerLoop();
+	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
 	bool takeNextTask(QueueTask *task);
+	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
@@ -230,6 +234,7 @@ private:
 	static bool installerAway(const InstallerResult &result);
 	// What the card says while the queue waits for it.
 	std::string waitingReason(const InstallerResult &result) const;
+	void requeue(QueueTask *again, const std::string &reason);
 	void requeueForServiceLoss(QueueTask task, const std::string &reason);
 	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);
@@ -247,6 +252,7 @@ private:
 	std::function<ExistingPolicy(const QueueTask &)> existingPolicy_;
 
 	std::atomic<bool> running_ { false };
+	std::atomic<bool> stopping_ { false };
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> cancelCurrent_ { false };

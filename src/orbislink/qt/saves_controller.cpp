@@ -1263,7 +1263,7 @@ QString SavesController::startHelperOn(const Console &ps5, const QString &helper
 	// Running on the PS5: sent to its ELF loader when it does not answer.
 	setProgress(tr("Starting the save helper on %1…").arg(ps5.name), 0.02);
 	bool started = false;
-	if(!garlic::startHelper(ps5.address.toStdString(), helper.toStdString(), 30000, stop,
+	if(!garlic::startHelper(ps5.address.toStdString(), helper.toStdString(), 30000, ps5.config.mayChange, stop,
 		   [&say](const std::string &line) { say(QString::fromStdString(line)); }, &started, &why))
 		return translateMessage(why);
 	say(started ? tr("The save helper started on %1.").arg(ps5.name)

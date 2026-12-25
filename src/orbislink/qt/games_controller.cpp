@@ -176,6 +176,8 @@ struct GamesController::Job
 	bool install = false;
 	// Sent to the console even when not installed (a disc from there).
 	bool sendBack = false;
+	// The console it is for (AppController::consoleInUse); empty when it stays on this PC.
+	std::string console;
 	// A PS4 app folder made into a package, instead of a disc converted.
 	QString packFolder;
 	// That folder (or image) is a PS5 game, made by Packwright into a
@@ -307,7 +309,8 @@ GamesController::GamesController(AppController *app, QObject *parent) : QObject(
 GamesController::~GamesController()
 {
 	lifeline_->cut();
-	saveUnfinished();
+	if(!savedForGood_)
+		saveUnfinished();
 	stopping_ = true;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -385,6 +388,8 @@ void GamesController::takeSettings(Job &job) const
 	job.packwright = job.ps5Pack || !job.joinFirst.isEmpty() || !job.archiveFirst.isEmpty() ? packwright() : QString();
 	job.sevenZip = job.archiveFirst.isEmpty() ? QString() : sevenZip();
 	job.packwrightChosen = settings.packwrightPath;
+	if(job.install || job.sendBack)
+		job.console = app_->consoleInUse();
 	job.ftp = app_->ftpClientConfigFor(settings.consoleAddress);
 }
 
@@ -1026,6 +1031,19 @@ void GamesController::cancelConversion(const QString &id)
 
 void GamesController::retryConversion(const QString &id)
 {
+	std::string console;
+	QString title;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(const auto &job : jobs_)
+			if(job->id == id)
+			{
+				console = job->console;
+				title = job->title;
+			}
+	}
+	if(!app_->mayGoOnHere(console, title))
+		return;
 	bool again = false;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -1072,8 +1090,9 @@ QString unfinishedPath()
 
 } // namespace
 
-void GamesController::saveUnfinished() const
+void GamesController::saveUnfinished()
 {
+	savedForGood_ = true; // nothing that ends after this is seen to: it is offered again the next time
 	QJsonArray kept;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -1091,7 +1110,8 @@ void GamesController::saveUnfinished() const
 				{ QStringLiteral("remotePath"), job->remotePath },
 				{ QStringLiteral("storageFolder"), job->storageFolder }, { QStringLiteral("ps5Pack"), job->ps5Pack },
 				{ QStringLiteral("ps5Target"), job->ps5Target }, { QStringLiteral("joinFirst"), job->joinFirst },
-				{ QStringLiteral("archiveFirst"), job->archiveFirst } });
+				{ QStringLiteral("archiveFirst"), job->archiveFirst },
+				{ QStringLiteral("console"), QString::fromStdString(job->console) } });
 		}
 	}
 	if(kept.isEmpty())
@@ -1133,6 +1153,7 @@ void GamesController::loadUnfinished()
 		job->ps5Target = saved.value(QStringLiteral("ps5Target")).toString(QStringLiteral("pkg"));
 		job->joinFirst = saved.value(QStringLiteral("joinFirst")).toString();
 		job->archiveFirst = saved.value(QStringLiteral("archiveFirst")).toString();
+		job->console = saved.value(QStringLiteral("console")).toString().toStdString();
 		if(!job->remotePath.isEmpty())
 		{
 			job->path = job->remotePath;
@@ -1683,10 +1704,10 @@ void GamesController::finishJob(const std::shared_ptr<Job> &job, bool ok, const 
 		}
 		if(ok && send)
 		{
-			app_->sendTo(pkg, sendTo, install);
+			app_->sendTo(pkg, sendTo, install, job->console);
 			// The rest of what an archive held (its updates, its extras), after it.
 			for(const QString &extra : extras)
-				app_->sendTo(extra, sendTo, install);
+				app_->sendTo(extra, sendTo, install, job->console);
 		}
 		publish();
 		if(ok && !send)

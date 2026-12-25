@@ -1,0 +1,515 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Two consoles, and one of them in use: nothing meant for one ever goes to the other.
+
+Uploads and installs are asked for one console, and the other one is chosen at every moment of each: before it starts, while it
+goes, as it ends. Then the two swap addresses with work under way, as a router may do. The window does not let a person do that yet (AppController::consoleSwitchBlock); the code underneath has to
+hold by itself. Then the app is closed half way, a job fails and is tried again, a console is taken off the list, and jobs saved by the version before
+this one are taken over. What counts is what each console has on its disk and what its installer was asked for
+(orbislink-gui --selftest-consoles).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import queue
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+from run_integration import child_env, free_port, make_test_pkg
+
+CONSOLES = {"A": "127.0.0.1", "B": "127.0.0.2"}
+HOST_IDS = {"A": "02005E10000A", "B": "02005E10000B"}
+NAMES = {"A": "Sala PS4", "B": "Quarto PS4"}
+
+
+class App:
+    def __init__(self, gui: str, home: str) -> None:
+        environment = child_env() | {"QT_QPA_PLATFORM": "offscreen", "HOME": home,
+                                     "XDG_CONFIG_HOME": os.path.join(home, "config")}
+        self.process = subprocess.Popen([gui, "--software", "--selftest-consoles"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=open(os.path.join(home, "app.log"), "ab"), text=True, encoding="utf-8",
+                                        env=environment)
+        self.lines: queue.Queue[dict | None] = queue.Queue()
+        self.seen: dict = {}
+        self.sent = 0
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        for line in self.process.stdout:
+            if line.startswith("{"):
+                self.lines.put(json.loads(line))
+        self.lines.put(None)
+
+    def ask(self, command: str) -> None:
+        self.process.stdin.write(command + "\n")
+        self.process.stdin.flush()
+        self.sent += 1
+
+    def wait(self, what: str, wanted, seconds: float = 40) -> None:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            while not self.lines.empty():
+                seen = self.lines.get()
+                assert seen is not None, f"{what}: the app closed"
+                self.seen = seen
+            if self.seen.get("handled") == self.sent and wanted(self.seen):
+                return
+            time.sleep(0.02)
+        raise AssertionError(f"{what}: not in {seconds:.0f} s, last {self.seen}")
+
+    def use(self, letter: str) -> None:
+        self.ask("use " + CONSOLES[letter])
+        self.wait(f"{letter} in use", lambda seen: seen["inUse"] == CONSOLES[letter])
+
+    def quit(self) -> None:
+        self.ask("quit")
+        self.process.stdin.close()  # the thread that reads it holds it, and exit() waits for that
+        self.process.wait(timeout=30)
+
+    def kill(self) -> None:
+        self.process.kill()
+        self.process.wait()
+
+
+def states(seen: dict) -> dict[str, str]:
+    return {job["title"]: job["state"] for job in seen["jobs"]}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--gui", required=True)
+    parser.add_argument("--mock", required=True)
+    parser.add_argument("--moments", type=int, default=8, help="how many moments of each job the other console is chosen at")
+    arguments = parser.parse_args()
+
+    try:
+        with socket.create_server((CONSOLES["B"], 0)):
+            pass
+    except OSError:
+        print("not run: this system has no 127.0.0.2")
+        return 0
+
+    with tempfile.TemporaryDirectory(prefix="orbislink-consoles-") as home:
+        ports = {letter: (free_port(), free_port()) for letter in CONSOLES}
+        mocks: dict[str, subprocess.Popen] = {}
+
+        def turn_on(letter: str, address: str) -> None:
+            root = os.path.join(home, letter)
+            os.makedirs(os.path.join(root, "data", "pkg"), exist_ok=True)
+            process = subprocess.Popen(
+                [sys.executable, arguments.mock, "--print-ports", "--host", address, "--ftp-port", str(ports[letter][0]),
+                 "--api-port", str(ports[letter][1]), "--root", root, "--ftp-slow", "0.02", "--ftp-slow-download", "0.005", "--slow", "0.02"],
+                stdout=subprocess.PIPE, stderr=open(os.path.join(home, letter + ".log"), "ab"), text=True, env=child_env())
+            process.stdout.readline()
+            threading.Thread(target=lambda out=process.stdout, path=os.path.join(home, letter + ".out"):
+                             open(path, "a", encoding="utf-8", buffering=1).writelines(out), daemon=True).start()
+            mocks[letter] = process
+
+        def who_answers() -> None:  # Remote Play's discovery, for the app
+            with open(os.path.join(home, "config", "orbislink", "who-answers.json"), "w", encoding="utf-8") as out:
+                json.dump({address: HOST_IDS[letter] for letter, address in CONSOLES.items()}, out)
+
+        for letter, address in CONSOLES.items():
+            turn_on(letter, address)
+        config = os.path.join(home, "config", "orbislink")
+        os.makedirs(config)
+
+        def settings(in_use: str, *letters: str) -> None:
+            with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+                json.dump({"check_for_updates": False, "first_run_done": True, "console_name": NAMES[in_use],
+                           "console_address": CONSOLES[in_use], "stable_channel_defaulted": True,
+                           "consoles": [{"name": NAMES[letter], "address": CONSOLES[letter], "type": "ps4",
+                                         "host_id": HOST_IDS[letter],
+                                         "ftp_port": ports[letter][0], "installer_port": ports[letter][1]}
+                                        for letter in letters]}, out)
+
+        asked: dict[str, list[str]] = {"A": [], "B": []}  # every package meant for each
+
+        def package(letter: str, name: str, megabytes: float = 1.5) -> str:
+            path = os.path.join(home, f"{letter}-{name}.pkg")
+            title = f"CUSA{len(asked['A']) + len(asked['B']) + 10000}"
+            with open(path, "wb") as out:
+                out.write(make_test_pkg.build_pkg(f"UP0001-{title}_00-ORBISLINKTEST001", f"{letter}-{name}", "gd", "01.00",
+                                                  int(megabytes * 1024 * 1024)))
+            asked[letter].append(title)
+            return path
+
+        def on_disk(letter: str) -> set[str]:
+            return {name for _, _, names in os.walk(os.path.join(home, letter)) for name in names}
+
+        def nothing_strayed(when: str) -> None:
+            for letter, other in (("A", "B"), ("B", "A")):
+                there = [name for name in on_disk(letter) if name.startswith(other + "-")]
+                assert not there, f"{when}: {there} of {other} on {letter}"
+                with open(os.path.join(home, letter + ".out"), encoding="utf-8") as said:
+                    fetched = said.read()
+                assert not [title for title in asked[other] if title in fetched], f"{when}: {letter} was asked for {other}'s"
+            with open(os.path.join(home, "app.log"), encoding="utf-8", errors="replace") as log:
+                assert not [line for line in log if "another console" in line and "refused" in line], when
+
+        settings("A", "A", "B")
+        who_answers()
+        app = App(arguments.gui, home)
+        try:
+            ready = lambda seen: seen["ftp"] and seen["installer"]
+            app.wait("the first console answers", ready)
+            app.use("B")
+            app.wait("the second one answers", ready)
+            app.use("A")
+
+            # Each job of one, and the other one chosen `moment` after it was asked for, with a job of its own.
+            for command in ("send", "install"):
+                for moment in range(arguments.moments):
+                    first, second = ("A", "B") if moment % 2 == 0 else ("B", "A")
+                    app.use(first)
+                    app.wait("it answers", ready)
+                    names = [f"{command}{moment}x", f"{command}{moment}y"]
+                    for name in names:
+                        app.ask(f"{command} {package(first, name)}")
+                    time.sleep(moment * 0.08)
+                    app.use(second)
+                    app.wait("the other one answers", ready)
+                    app.ask(f"{command} {package(second, names[0])}")
+                    wanted = {f"{first}-{names[0]}", f"{first}-{names[1]}", f"{second}-{names[0]}"}
+                    app.wait(f"{command}, changed after {moment * 80} ms: all done",
+                             lambda seen: not seen["busy"] and all(states(seen).get(title) == "completed" for title in wanted), 60)
+                    nothing_strayed(f"{command} {moment}")
+                    if command == "send":
+                        assert f"{first}-{names[1]}.pkg" in on_disk(first) and f"{second}-{names[0]}.pkg" in on_disk(second)
+                    else:
+                        with open(os.path.join(home, first + ".out"), encoding="utf-8") as said:
+                            assert f"asked for {first}-{names[1]} " in said.read()
+                print(f"[ok]   {command}: the other console chosen at {arguments.moments} moments, and each got only its own",
+                      flush=True)
+
+            # Closed with jobs of both, and opened with the other one in use.
+            app.use("A")
+            app.wait("it answers", ready)
+            for name in ("late1", "late2", "late3"):
+                app.ask(f"send {package('A', name, 6)}")
+            app.wait("one is under way", lambda seen: "sending" in states(seen).values())
+            app.use("B")
+            app.wait("the other one answers", ready)
+            app.quit()
+            saved = json.load(open(os.path.join(config, "queues.json"), encoding="utf-8"))
+            assert {entry["name"] for entry in saved["consoles"].values() if entry["tasks"]} <= {NAMES["A"]}, saved
+            app = App(arguments.gui, home)
+            app.wait("opened again with the other one in use: the first one's jobs go on, there",
+                     lambda seen: seen["inUse"] == CONSOLES["B"] and not seen["busy"]
+                     and all(states(seen).get(f"A-late{i}") == "completed" for i in (1, 2, 3)), 90)
+            nothing_strayed("opened again")
+            assert {f"A-late{i}.pkg" for i in (1, 2, 3)} <= on_disk("A")
+            print("[ok]   closed half way and opened with another console in use: each job went on where it was", flush=True)
+
+            # A failed one is tried again on its own console, not on the one in use.
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"send {package('A', 'before', 6)}")
+            lost = package("A", "lost")
+            app.ask("send " + lost)
+            app.wait("it waits for the first", lambda seen: states(seen).get("A-lost") == "pending")
+            os.rename(lost, lost + ".away")
+            app.wait("its file is gone: it failed", lambda seen: states(seen).get("A-lost") == "error" and not seen["busy"])
+            os.rename(lost + ".away", lost)
+            app.use("B")
+            app.wait("the other one answers", ready)
+            app.ask("retry A-lost")
+            app.wait("not on the console in use, and it says so",
+                     lambda seen: NAMES["A"] in seen["said"] and states(seen)["A-lost"] == "error")
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask("retry A-lost")
+            app.wait("on its own, it goes", lambda seen: states(seen).get("A-lost") == "completed")
+            nothing_strayed("tried again")
+            print("[ok]   a failed job goes to its own console, or says which one to choose", flush=True)
+
+            # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
+            app.use("A")
+            app.wait("its files are listed", lambda seen: ready(seen) and any(name.startswith("A-") for name in seen["files"]))
+            mocks["A"].send_signal(signal.SIGSTOP)
+            app.ask("list")
+            app.use("B")
+            app.wait("the other one answers", ready)
+            mocks["B"].send_signal(signal.SIGSTOP)
+            mocks["A"].send_signal(signal.SIGCONT)
+            shown = []
+            for _ in range(20):
+                time.sleep(0.1)
+                while not app.lines.empty():
+                    app.seen = app.lines.get()
+                    shown += [name for name in app.seen["files"] if name.startswith("A-")]
+            mocks["B"].send_signal(signal.SIGCONT)
+            assert not shown, f"{shown[0]} of A listed with B in use"
+            app.wait("its own are listed", lambda seen: any(name.startswith("B-") for name in seen["files"]))
+            print("[ok]   a late list of files of another console is not shown", flush=True)
+
+            # What took its time to get ready (a Store's package, a conversion) goes to the console it was got ready for.
+            app.use("B")
+            app.wait("the other one answers", ready)
+            for command, name in (("send-to", "made"), ("install-on", "fetched")):
+                app.ask(f"{command} {CONSOLES['A']} {package('A', name)}")
+                app.wait(f"{command}: done", lambda seen: states(seen).get("A-" + name) == "completed" and not seen["busy"])
+            nothing_strayed("ready later")
+            assert "A-made.pkg" in on_disk("A")
+            print("[ok]   what gets ready while another console is in use goes to its own", flush=True)
+
+            # The other one gets a new address with work to do: it goes on there.
+            app.use("B")
+            app.wait("it answers", ready)
+            for name in ("moved1", "moved2"):
+                app.ask(f"install {package('B', name, 6)}")
+            app.wait("one is under way", lambda seen: "installing" in states(seen).values() or "sending" in states(seen).values())
+            app.use("A")
+            mocks["B"].kill()
+            mocks["B"].wait()
+            turn_on("B", "127.0.0.3")
+            before, CONSOLES["B"] = CONSOLES["B"], "127.0.0.3"
+            who_answers()
+            app.ask(f"move {before} 127.0.0.3")
+            app.wait("its jobs end there", lambda seen: not seen["busy"]
+                     and all(states(seen).get(title) == "completed" for title in ("B-moved1", "B-moved2")), 90)
+            nothing_strayed("another address")
+            print("[ok]   the console not in use gets another address: its jobs follow it", flush=True)
+
+            # The two swap addresses, with work under way on one and waiting on both.
+            app.use("B")
+            app.wait("it answers", ready)
+            app.use("A")
+            app.wait("it answers", ready)
+            for swap in range(4):
+                names = {letter: [f"{letter}-swap{swap}{i}" for i in "xyz"] for letter in CONSOLES}
+                for letter in ("B", "A") if swap % 2 else ("A", "B"):
+                    app.use(letter)
+                    app.wait("it answers", ready)
+                    for name in names[letter]:
+                        app.ask(f"{'install' if swap > 1 else 'send'} {package(letter, name[2:], 4)}")
+                app.wait("both at work", lambda seen: {"installing", "sending"} & set(states(seen).values()))
+                time.sleep(0.2 * swap)
+                for process in mocks.values():
+                    process.kill()
+                    process.wait()
+                CONSOLES["A"], CONSOLES["B"] = CONSOLES["B"], CONSOLES["A"]
+                who_answers()
+                for letter, address in CONSOLES.items():
+                    turn_on(letter, address)
+                # What was under way when the console went may have failed, as on any cut; it is tried again on its own.
+                over = lambda seen: not seen["busy"]
+                app.wait("the app finds each where it is now", lambda seen: all(
+                    seen["saved"][NAMES[letter]] == address for letter, address in CONSOLES.items()), 90)
+                for letter in CONSOLES:
+                    app.use(letter)
+                    app.wait("it answers there", lambda seen: over(seen) and ready(seen), 90)
+                    for name in names[letter]:
+                        if states(app.seen).get(name) == "error":
+                            app.ask("retry " + name)
+                    app.wait("all of its own is done there", lambda seen: over(seen) and all(
+                        states(seen).get(name) == "completed" for name in names[letter]), 90)
+                nothing_strayed(f"swap {swap}")
+                if swap < 2:
+                    assert all(f"{name}.pkg" in on_disk(letter) for letter in CONSOLES for name in names[letter])
+            print("[ok]   the two swap addresses: each job ends on its own console, wherever that is", flush=True)
+
+            # The other one's address, typed in the settings: that one is chosen, and what this one has to do stays with it.
+            app.use("A")
+            app.wait("it answers", ready)
+            for name in ("typed1", "typed2"):
+                app.ask(f"send {package('A', name, 6)}")
+            app.wait("one is under way", lambda seen: "sending" in states(seen).values())
+            app.ask("type " + CONSOLES["B"])
+            app.wait("the other one is in use, both where they were, and the jobs done", lambda seen: seen["inUse"] == CONSOLES["B"]
+                     and seen["saved"] == {NAMES[letter]: address for letter, address in CONSOLES.items()}
+                     and all(states(seen).get(title) == "completed" for title in ("A-typed1", "A-typed2")), 60)
+            nothing_strayed("typed")
+            # And where the other one is now, before the app finds that out: it goes to nobody, until each has its own.
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"send {package('A', 'taken', 12)}")
+            app.wait("under way", lambda seen: states(seen).get("A-taken") == "sending")
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            was, CONSOLES["B"] = dict(CONSOLES), "127.0.0.5"
+            with open(os.path.join(config, "who-answers.json"), "w", encoding="utf-8") as out:
+                json.dump({CONSOLES["B"]: HOST_IDS["B"]}, out)
+            turn_on("B", CONSOLES["B"])
+            app.ask(f"move {was['A']} {CONSOLES['B']}")
+            app.wait("it waits, and says so", lambda seen: "another saved console also uses" in seen["said"], 40)
+            time.sleep(3)
+            nothing_strayed("an address of the other")
+            CONSOLES["A"] = "127.0.0.6"
+            who_answers()
+            turn_on("A", CONSOLES["A"])
+            app.ask(f"move {CONSOLES['B']} {CONSOLES['A']}")
+            app.ask(f"move {was['B']} {CONSOLES['B']}")
+            app.wait("each has its own", ready, 40)
+            app.ask("retry A-taken")
+            app.wait("it goes where it was meant to", lambda seen: states(seen).get("A-taken") == "completed", 60)
+            nothing_strayed("each its own address")
+            print("[ok]   the address of the other one, typed or in the list, takes nothing to it", flush=True)
+
+            # Taken off the list with work to do: it ends there, and goes to nobody.
+            app.use("A")
+            app.wait("it answers", ready)
+            for path in [package("A", name, 30) for name in ("off1", "off2")]:  # both made first: the sending takes less
+                app.ask("send " + path)
+            app.wait("one is under way", lambda seen: "sending" in states(seen).values())
+            app.use("B")
+            app.ask("forget " + CONSOLES["A"])
+            app.wait("its jobs end", lambda seen: states(seen).get("A-off1") == states(seen).get("A-off2") == "cancelled")
+            app.ask("retry A-off2")
+            app.wait("and cannot start again elsewhere",
+                     lambda seen: NAMES["A"] in seen["said"] and "list" in seen["said"] and not seen["busy"])
+            app.quit()
+            app = App(arguments.gui, home)
+            app.wait("opened again: they are still in the history, and nothing runs",
+                     lambda seen: seen["ftp"] and not seen["busy"] and states(seen).get("A-off2") == "cancelled")
+            app.quit()
+            nothing_strayed("off the list")
+            assert "A-off2.pkg" not in on_disk("A") | on_disk("B")
+            print("[ok]   a console off the list: its jobs end, and nobody gets them", flush=True)
+
+            # The queue of the version before, which said nothing of consoles: it was for the one in use.
+            os.remove(os.path.join(config, "queues.json"))
+            settings("B", "A", "B")
+            old = package("B", "old")
+            with open(os.path.join(config, "queue.json"), "w", encoding="utf-8") as out:
+                json.dump({"tasks": [{"id": "q1", "local_path": old, "mode": "ftp", "state": "pending", "title": "B-old",
+                                      "title_id": asked["B"][-1], "category": "gd",
+                                      "total_bytes": os.path.getsize(old)}]}, out)
+            app = App(arguments.gui, home)
+            app.use("A")
+            app.wait("the old queue goes on where it was going",
+                     lambda seen: seen["inUse"] == CONSOLES["A"] and states(seen).get("B-old") == "completed")
+            nothing_strayed("the old queue")
+            assert "B-old.pkg" in on_disk("B")
+            print("[ok]   the queue saved by the version before is of the console that was in use", flush=True)
+            app.quit()
+
+            # A copy from one to install on the other, cut short by the app closing. Until it opens again they swap addresses, and
+            # both have a file of that name in that place.
+            meant = package("B", "copied", 24)
+            with open(meant, "rb") as whole:
+                bytes_of_it = whole.read()
+            for letter, content in (("A", bytes_of_it), ("B", bytes(len(bytes_of_it)))):
+                os.makedirs(os.path.join(home, letter, "data", "games"), exist_ok=True)
+                with open(os.path.join(home, letter, "data", "games", "copied.pkg"), "wb") as out:
+                    out.write(content)
+            here = os.path.join(home, "copies")
+            app = App(arguments.gui, home)
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it)} /data/games/copied.pkg {here}")
+            app.wait("the copy started", lambda seen: os.path.exists(os.path.join(here, "copied.pkg.part")))
+            app.quit()
+            assert not os.path.exists(os.path.join(here, "copied.pkg")), "it was over too soon to be cut short"
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            CONSOLES["A"], CONSOLES["B"] = CONSOLES["B"], CONSOLES["A"]
+            who_answers()
+            for letter, address in CONSOLES.items():
+                turn_on(letter, address)
+            app = App(arguments.gui, home)
+            app.wait("the app finds each where it is now", lambda seen: all(
+                seen["saved"][NAMES[letter]] == address for letter, address in CONSOLES.items()), 90)
+            app.ask("go-on copied")
+            app.wait("it goes on from the first, and installs on the second",
+                     lambda seen: seen["inUse"] == CONSOLES["B"] and states(seen).get("B-copied") == "completed", 60)
+            with open(os.path.join(here, "copied.pkg"), "rb") as copied:
+                assert copied.read() == bytes_of_it, "part of it is of the other console"
+            app.quit()
+            nothing_strayed("the copy")
+            print("[ok]   a copy cut short goes on between the two consoles it was asked for, wherever they are", flush=True)
+
+            # The first one is off the list by then, and the second has its address: the rest of the file is not that one's.
+            os.remove(os.path.join(here, "copied.pkg"))
+            app = App(arguments.gui, home)
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it)} /data/games/copied.pkg {here}")
+            app.wait("the copy started", lambda seen: os.path.exists(os.path.join(here, "copied.pkg.part")))
+            app.quit()
+            half = os.path.getsize(os.path.join(here, "copied.pkg.part"))
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+            CONSOLES["B"] = CONSOLES["A"]
+            settings("B", "B")
+            who_answers()
+            turn_on("B", CONSOLES["B"])
+            app = App(arguments.gui, home)
+            app.wait("it answers", ready)
+            app.ask("go-on copied")
+            for _ in range(100):
+                with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
+                    if '"copied" was not copied' in log.read():
+                        break
+                time.sleep(0.1)
+            else:
+                raise AssertionError("it was not refused")
+            assert os.path.getsize(os.path.join(here, "copied.pkg.part")) == half
+            app.quit()
+            print("[ok]   a copy whose console is off the list does not go on from who has its address", flush=True)
+
+            # The only console is replaced by a new one, at the same address: nothing goes there until its owner says it is theirs.
+            def who(address: str, host_id: str) -> None:
+                with open(os.path.join(config, "who-answers.json"), "w", encoding="utf-8") as out:
+                    json.dump({address: host_id}, out)
+
+            settings("B", "B")
+            who(CONSOLES["B"], "02005E1000CC")
+            app = App(arguments.gui, home)
+            app.wait("it answers", ready)
+            app.ask(f"send {package('B', 'new')}")
+            app.wait("it waits, and says what to do", lambda seen: "new console" in seen["said"] and states(seen).get("B-new") == "pending")
+            app.ask(f"move {CONSOLES['B']} {CONSOLES['B']}")
+            app.wait("saved in the list: it goes", lambda seen: states(seen).get("B-new") == "completed")
+            # And another one, whose address is typed in the settings, while the queues cannot be saved: they stay as they are.
+            mocks["B"].kill()
+            mocks["B"].wait()
+            CONSOLES["B"] = "127.0.0.4"
+            turn_on("B", CONSOLES["B"])
+            who(CONSOLES["B"], "02005E1000DD")
+            os.mkdir(os.path.join(config, "queues.json.tmp"))
+            app.ask("type " + CONSOLES["B"])
+            app.wait("it answers", ready)
+            os.rmdir(os.path.join(config, "queues.json.tmp"))
+            assert states(app.seen).get("B-new") == "completed", "the queue went back to what the file had"
+            app.ask(f"send {package('B', 'newer')}")
+            app.wait("it goes there", lambda seen: states(seen).get("B-newer") == "completed")
+            print("[ok]   a console in the place of the only one gets its jobs once its owner says so", flush=True)
+
+            # It stops answering in the middle of a job: the app still closes, and the job goes on the next time.
+            app.ask(f"send {package('B', 'mute', 30)}")
+            app.wait("under way", lambda seen: states(seen).get("B-mute") == "sending")
+            mocks["B"].send_signal(signal.SIGSTOP)
+            since = time.monotonic()
+            app.quit()
+            took = time.monotonic() - since
+            mocks["B"].send_signal(signal.SIGCONT)
+            assert took < 14, f"closing took {took:.0f} s"
+            app = App(arguments.gui, home)
+            app.wait("it goes on", lambda seen: states(seen).get("B-mute") == "completed", 60)
+            print("[ok]   a console that stops answering does not keep the app from closing", flush=True)
+        except Exception:
+            with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
+                print("".join(log.readlines()[-60:]), file=sys.stderr)
+            raise
+        finally:
+            app.kill()
+            for process in mocks.values():
+                process.kill()
+                process.wait()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

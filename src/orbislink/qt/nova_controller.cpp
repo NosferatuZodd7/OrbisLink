@@ -519,6 +519,8 @@ NovaSetupTarget NovaController::setupTarget(const QString &consoleId, const QStr
 	NovaSetupTarget target;
 	target.consoleId = consoleId.toStdString();
 	target.host = address.toStdString();
+	if(host_.mayChangeAt)
+		target.mayChange = host_.mayChangeAt(target.host);
 	if(const ConsoleEntry *found = consoleEntry(consoleId, address))
 		target.console = found->type;
 	return target;
@@ -630,7 +632,7 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	target.notices = notices;
 	runSetup(consoleId, address, [target, picked, ftpPort, lanConfirmed, choice = settingsChoice(settings)](NovaSetupDeps &deps) {
 		deps.settings = choice;
-		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 		return orbislink::connectNova(target, picked, lanConfirmed, deps);
 	}, tr("NOVA is connected. After the console restarts, use \"Reconnect NOVA\"."), true, notices);
 #else
@@ -651,7 +653,7 @@ void NovaController::reconnectNova(const QString &consoleId, const QString &addr
 	if(ftpPort <= 0 || ftpPort > 65535)
 		return;
 	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort](NovaSetupDeps &deps) {
-		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 		return orbislink::reconnectNova(target, deps);
 	}, tr("NOVA is connected again."), true);
 #else
@@ -671,7 +673,7 @@ void NovaController::removeNova(const QString &consoleId, const QString &address
 	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort, confirmed,
 									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
 		deps.settings = choice;
-		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 		return orbislink::removeNova(target, confirmed, deps);
 	}, tr("NOVA's devices were removed from the console and its LAN access is off. Restart the console to finish."),
 		false);

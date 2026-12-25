@@ -505,7 +505,7 @@ jobs:
           # without error, and only blows up on the machine of whoever installs it.
           $required = @('orbislink-gui.exe','Qt6Core.dll','Qt6Quick.dll','Qt6Qml.dll',
                         'libcurl.dll','MSVCP140.dll','VCRUNTIME140.dll','VCRUNTIME140_1.dll',
-                        'Qt6Multimedia.dll','Qt6Sql.dll')
+                        'Qt6Multimedia.dll','Qt6Sql.dll','Qt6Network.dll')
           $missing = $required | Where-Object { -not (Test-Path "dist/gui/$_") }
           Get-ChildItem dist/gui | Select-Object Name, Length | Format-Table -AutoSize
           if ($missing) { throw "Files missing from the package: $($missing -join ', ')" }
@@ -556,6 +556,10 @@ jobs:
             throw "MSVC runtime too old ($current). The application is built with Visual Studio 2022 and needs 14.30 or later."
           }
           Write-Host "Package complete (runtime $current)."
+      # The packaged app itself, opened twice.
+      - name: One window at a time
+        timeout-minutes: 5
+        run: python tests/integration/run_one_window.py --gui "$PWD/dist/gui/orbislink-gui.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: orbislink-gui-windows-x64

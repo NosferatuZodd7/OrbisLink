@@ -27,7 +27,9 @@ from __future__ import annotations
 
 import argparse
 import base64
+import functools
 import hashlib
+import http.client
 import http.server
 import json
 import os
@@ -536,6 +538,7 @@ class InstallerState:
                 "ranges": 0,
             }
             self.tasks[task_id] = task
+        print(f"Installer: asked for {title} ({title_id}) at {urls[0]}", flush=True)
         threading.Thread(target=self._download, args=(task,), daemon=True).start()
         return task_id, task["title"]
 
@@ -1375,6 +1378,13 @@ def main() -> int:
         with open(os.path.join(root, "data", "nexHEN", "config.ini"), "w", encoding="utf-8") as config:
             config.write("[services]\nelfldr=true\nftpsrv=true\nklogsrv=true\nwebsrv=false\nshsrv=true\n"
                          "gdbsrv=false\nrpcsrv=false\n\n[overlay]\nenable=false\n")
+
+    # What it fetches comes from its own address, as from a console's: the PC only gives a file to the one it is for.
+    class FromHere(urllib.request.HTTPHandler):
+        def http_open(self, request):
+            return self.do_open(functools.partial(http.client.HTTPConnection, source_address=(arguments.host, 0)), request)
+
+    urllib.request.install_opener(urllib.request.build_opener(FromHere))
 
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2

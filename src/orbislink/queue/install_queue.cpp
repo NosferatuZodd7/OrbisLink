@@ -150,6 +150,7 @@ Json taskToJson(const QueueTask &task)
 	json.set("remote_name", Json::fromString(task.remoteName));
 	json.set("replaces", Json::fromBool(task.replaces));
 	json.set("sending", Json::fromString(task.sending));
+	json.set("placing", Json::fromString(task.placing));
 	json.set("cleanup_remote_path", Json::fromString(task.cleanupRemotePath));
 	json.set("remote_directory", Json::fromString(task.remoteDirectory));
 	json.set("staged_folder", Json::fromString(task.stagedFolder));
@@ -188,6 +189,7 @@ QueueTask taskFromJson(const Json &json)
 	task.remoteName = json["remote_name"].toString();
 	task.replaces = json["replaces"].toLooseBool(false);
 	task.sending = json["sending"].toString();
+	task.placing = json["placing"].toString();
 	task.cleanupRemotePath = json["cleanup_remote_path"].toString();
 	task.remoteDirectory = json["remote_directory"].toString();
 	task.stagedFolder = json["staged_folder"].toString();
@@ -508,6 +510,7 @@ void InstallQueue::start()
 {
 	if(running_.exchange(true))
 		return;
+	stopping_.store(false);
 	worker_ = std::thread(&InstallQueue::workerLoop, this);
 }
 
@@ -516,6 +519,7 @@ void InstallQueue::stop()
 	if(!running_.exchange(false))
 		return;
 	cancelCurrent_.store(true);
+	stopping_.store(true);
 	if(deps_.ftp)
 		deps_.ftp->cancel();
 	wakeup_.notify_all();
@@ -773,6 +777,25 @@ void InstallQueue::updateTask(const QueueTask &task)
 
 void InstallQueue::finishTask(QueueTask task)
 {
+	// Cut by the queue stopping (the app closes, its console moved): not over, and saved as it was.
+	if(!running_.load() && task.state != TaskState::Completed)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		currentId_.clear();
+		return;
+	}
+	// It failed as another console answers there by now: it waits for its own (mayGoOn), and goes on from what that one has.
+	if(std::string why; task.state == TaskState::Error && deps_.mayChange && !deps_.mayChange(&why))
+	{
+		if(!cancelCurrent_.load())
+		{
+			requeue(&task, why);
+			notify(task);
+			return;
+		}
+		task.state = TaskState::Cancelled;
+		task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
+	}
 	task.finishedAtUnix = nowUnixSeconds();
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -829,6 +852,15 @@ void InstallQueue::withdrawAddress(QueueTask &task)
 
 void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reason)
 {
+	requeue(&task, reason);
+	pause(reason);
+	waitingForService_.store(true);
+	notify(task);
+}
+
+void InstallQueue::requeue(QueueTask *again, const std::string &reason)
+{
+	QueueTask &task = *again;
 	task.state = TaskState::Pending;
 	task.message = reason;
 	task.doneBytes = 0;
@@ -846,9 +878,40 @@ void InstallQueue::requeueForServiceLoss(QueueTask task, const std::string &reas
 		}
 		currentId_.clear();
 	}
-	pause(reason);
-	waitingForService_.store(true);
-	notify(task);
+}
+
+bool InstallQueue::mayGoOn()
+{
+	const auto next = [this]() {
+		return std::find_if(tasks_.begin(), tasks_.end(), [](const QueueTask &task) { return task.state == TaskState::Pending; });
+	};
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(!deps_.mayChange || next() == tasks_.end())
+			return true;
+	}
+	std::string why;
+	if(deps_.mayChange(&why))
+		return true;
+	QueueTask told;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto waiting = next();
+		if(waiting == tasks_.end() || waiting->message == why)
+			return false;
+		waiting->message = why;
+		told = *waiting;
+	}
+	notify(told);
+	return false;
+}
+
+void InstallQueue::dropConsoleTask(int id)
+{
+	if(deps_.mayChange && !deps_.mayChange(nullptr))
+		return; // the number is another one's there
+	deps_.installer->stopTask(id);
+	deps_.installer->unregisterTask(id);
 }
 
 bool InstallQueue::takeNextTask(QueueTask *task)
@@ -860,6 +923,7 @@ bool InstallQueue::takeNextTask(QueueTask *task)
 			continue;
 		currentId_ = queued.id;
 		queued.startedAtUnix = nowUnixSeconds();
+		queued.message.clear(); // why it waited
 		queued.attempts += 1;
 		*task = queued;
 		return true;
@@ -869,10 +933,12 @@ bool InstallQueue::takeNextTask(QueueTask *task)
 
 void InstallQueue::workerLoop()
 {
+	FtpClient::endThisThreadsWorkWhen(&stopping_); // a console that no longer answers is not waited for
 	while(running_.load())
 	{
 		QueueTask task;
-		if(paused_.load() || !takeNextTask(&task))
+		// Asking takes its time: paused or stopped meanwhile counts.
+		if(paused_.load() || !mayGoOn() || paused_.load() || !running_.load() || !takeNextTask(&task))
 		{
 			std::unique_lock<std::mutex> lock(wakeupMutex_);
 			wakeup_.wait_for(lock, std::chrono::milliseconds(500),
@@ -959,7 +1025,9 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		return;
 	}
 
-	task.httpToken = deps_.httpServer->registerFile(task.localPath, baseName(task.localPath));
+	const Settings now = settings();
+	task.httpToken = deps_.httpServer->registerFile(task.localPath, baseName(task.localPath),
+		now.restrictToConsoleIp ? now.consoleAddress : std::string());
 	if(task.httpToken.empty())
 	{
 		task.state = TaskState::Error;
@@ -1018,8 +1086,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		{
 			if(task.consoleTaskId >= 0)
 			{
-				deps_.installer->stopTask(task.consoleTaskId);
-				deps_.installer->unregisterTask(task.consoleTaskId);
+				dropConsoleTask(task.consoleTaskId);
 			}
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
@@ -1100,8 +1167,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		const bool nothingServed = !haveStats || stats.bytesSent == 0;
 		if(nothingServed && task.doneBytes == 0 && nowMs - startedMs > tuning_.stallTimeoutMs)
 		{
-			deps_.installer->stopTask(task.consoleTaskId);
-			deps_.installer->unregisterTask(task.consoleTaskId);
+			dropConsoleTask(task.consoleTaskId);
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
 			task.state = TaskState::Error;
@@ -1133,7 +1199,13 @@ std::string InstallQueue::consoleTaskName(int number) const
 
 InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
 {
-	InstallerResult install = deps_.installer->installDirect({ uri }, handle);
+	const auto ask = [&]() {
+		InstallerResult result;
+		if(!deps_.mayChange || deps_.mayChange(&result.message))
+			result = deps_.installer->installDirect({ uri }, handle);
+		return result;
+	};
+	InstallerResult install = ask();
 	// The console has a task for it in its downloads already (BGFT "task
 	// duplicated"). One that an earlier try of this app left goes, and the
 	// install is asked for once more; another may be another device's install,
@@ -1162,9 +1234,8 @@ InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &u
 			}
 			logInfo("The console still had a task for " + task.contentId + " (" + std::to_string(stale)
 				+ "); removing it and asking again.");
-			deps_.installer->stopTask(stale);
-			deps_.installer->unregisterTask(stale);
-			install = deps_.installer->installDirect({ uri }, handle);
+			dropConsoleTask(stale);
+			install = ask();
 		}
 		else
 		{
@@ -1244,8 +1315,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		{
 			if(byTask)
 			{
-				deps_.installer->stopTask(task.consoleTaskId);
-				deps_.installer->unregisterTask(task.consoleTaskId);
+				dropConsoleTask(task.consoleTaskId);
 			}
 			task.state = TaskState::Cancelled;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
@@ -1401,12 +1471,28 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	if(info.valid)
 		task.totalBytes = info.fileSize;
 
+	const auto makeFolders = [this](const std::string &path) {
+		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
+			deps_.ftp->makeDirectory(path.substr(0, slash));
+	};
+	const bool inFolder = !task.stagedFolder.empty() && !task.finalFolder.empty();
+	// The folder's last file to arrive puts it in place, and the app may have closed, or the answer been lost, right after:
+	// it was whole on the console, it is no longer where it was staged, and one of its name is there.
+	bool placed = false;
+	if(inFolder && task.placing == task.stagedFolder)
+	{
+		makeFolders(task.stagedFolder); // the one it was in, to be able to tell
+		placed = nameTaken(*deps_.ftp, task.stagedFolder) == false && nameTaken(*deps_.ftp, task.finalFolder) == true;
+		if(placed)
+			dropJobFolder(*deps_.ftp, task.stagedFolder);
+	}
 	std::string directory = cfg.ftpUploadDirectory.empty() ? "/data/pkg/" : cfg.ftpUploadDirectory;
 	if(!task.remoteDirectory.empty())
 	{
 		directory = task.remoteDirectory;
 		// Already there is fine; anything else shows up in the upload.
-		deps_.ftp->makeDirectory(directory);
+		if(!placed)
+			deps_.ftp->makeDirectory(directory);
 	}
 	task.remotePath = normalizeRemotePath(directory + "/"
 		+ sanitizeFileName(task.remoteName.empty() ? task.localPath : task.remoteName));
@@ -1416,17 +1502,12 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		task.message = why;
 		finishTask(task);
 	};
-	const auto makeFolders = [this](const std::string &path) {
-		for(size_t slash = path.find('/', 1); slash != std::string::npos; slash = path.find('/', slash + 1))
-			deps_.ftp->makeDirectory(path.substr(0, slash));
-	};
 	// Every file goes up under a name of this job alone, outside the folders
 	// ShadowMountPlus scans, and is renamed into place once whole and its size
 	// checked: nobody sees half of one, and two devices that send the same name
 	// never write one file. The file is not read back (a console's FTP server can
 	// change what it sends back), so the size is the check. A game folder
 	// goes the same way as a whole (stagedFolder).
-	const bool inFolder = !task.stagedFolder.empty() && !task.finalFolder.empty();
 	const bool image = library::imageOnADrive(task.remotePath);
 	// A PS5 package sent to a PS4 is only a copy: a PS4 cannot install it.
 	const bool ps5OnPs4 = info.valid && info.ps5 && deps_.installer && !deps_.installer->installsFromConsole();
@@ -1445,6 +1526,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	const bool replaces = task.replaces && !image && !passing;
 	std::string staging;
 	bool beside = false;
+	bool sent = placed; // by an earlier try of this job
+	const std::string stamp = stampOf(task.localPath);
 	const auto stageBeside = [&]() {
 		beside = true;
 		const std::string suffix = ".orbislink-" + installationId() + "-" + task.id + "-new", name = baseName(task.remotePath);
@@ -1457,16 +1540,28 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		// Both folders (one already there is fine): the rename needs the one
 		// it lands in, and this check its listing.
 		makeFolders(task.remotePath);
-		if(!replaces && !passing)
-			if(const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath); taken != false)
-				return fail(!taken ? unseen : QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
-					"was overwritten. Delete or rename the one on the console first."));
 		staging = library::stagingPath(task.remotePath, task.id);
 		if(staging.empty() || onOtherDisks_.count(folder)) // on none of the drives, or no rename gets there
 			stageBeside();
+		const std::optional<bool> taken = replaces ? false : nameTaken(*deps_.ftp, task.remotePath);
+		if(!taken && !passing)
+			return fail(unseen);
 		makeFolders(staging);
+		if(taken && *taken)
+		{
+			// The same for a file: what is there has its size too, when the server tells it.
+			int64_t size = -1;
+			sent = !stamp.empty() && task.sending == stamp && !task.placing.empty()
+				&& deps_.ftp->remoteSize(task.remotePath, &size).ok && (size < 0 || size == fileSize(task.localPath))
+				&& nameTaken(*deps_.ftp, task.placing) == false;
+			if(!passing && !beside)
+				dropJobFolder(*deps_.ftp, staging);
+			if(!sent && !passing)
+				return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
+					"was overwritten. Delete or rename the one on the console first."));
+		}
 	}
-	if(inFolder)
+	if(inFolder && !placed)
 	{
 		// Once one file of the folder did not arrive, the rest (its eboot and
 		// param among them) are not sent: Retry sends them all again.
@@ -1495,9 +1590,11 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	}
 	// Best effort: a staging file left by a cancel is of no use. An error
 	// keeps it, for Retry to go on from.
-	const auto dropStaging = [this, &staging]() {
+	const auto dropStaging = [this, &staging, &task]() {
 		if(!staging.empty())
 			removeCopy(*deps_.ftp, staging);
+		task.sending.clear();
+		task.placing.clear();
 	};
 
 	task.state = TaskState::Sending;
@@ -1509,10 +1606,11 @@ void InstallQueue::runFtpUpload(QueueTask task)
 
 	// A retry goes on from what this task left in its own staging place, while
 	// the PC's file is still the one it is of; anything else starts over.
-	const std::string stamp = stampOf(task.localPath);
 	const auto send = [&]() {
 		const bool resume = !stamp.empty() && task.sending == stamp;
 		task.sending = stamp;
+		task.placing.clear();
+		updateTask(task); // what is saved says so from the first byte
 		return deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging, [&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
@@ -1536,12 +1634,15 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		}, resume);
 	};
 
-	for(;;)
+	while(!sent)
 	{
 		const FtpResult result = send();
 		if(result.cancelled)
 		{
-			dropStaging();
+			// The queue is stopping (the app closes, its console moved): the job goes on from there the next time, and
+			// a console that no longer answers is not waited for.
+			if(running_.load())
+				dropStaging();
 			task.state = TaskState::Cancelled;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 			finishTask(task);
@@ -1562,6 +1663,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 				return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
 			}
 		}
+		task.placing = staging;
+		updateTask(task);
 		const FtpResult renamed = replaces ? deps_.ftp->renameOver(staging, task.remotePath)
 										   : deps_.ftp->moveThere(staging, task.remotePath);
 		if(renamed.ok)
@@ -1579,12 +1682,9 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		logWarning("FTP: the console did not move the file into its folder; sent again, beside its place.");
 		dropStaging();
 		stageBeside();
-		task.sending.clear();
 	}
-	// The folder's last file to arrive puts it in place, once what is there
-	// adds up to what was sent: as many files, as many bytes.
-	bool placed = false;
-	if(inFolder)
+	// Once what is there adds up to what was sent: as many files, as many bytes.
+	if(inFolder && !placed)
 	{
 		bool waiting = false;
 		{
@@ -1604,6 +1704,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			if(nameTaken(*deps_.ftp, task.finalFolder) != false)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name appeared there meanwhile: "
 					"nothing was written over. What was sent is in")) + ": " + task.stagedFolder);
+			task.placing = task.stagedFolder;
+			updateTask(task);
 			const FtpResult moved = deps_.ftp->moveThere(task.stagedFolder, task.finalFolder);
 			if(!moved.ok)
 				return fail(moved.message);
@@ -1612,6 +1714,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		}
 	}
 
+	task.placing.clear();
 	task.doneBytes = task.totalBytes;
 	task.state = TaskState::Completed;
 	task.message = foreignPackage
@@ -1735,30 +1838,6 @@ bool InstallQueue::fromJson(const std::string &text)
 	}
 	wakeup_.notify_all();
 	return true;
-}
-
-bool InstallQueue::save(const std::string &path) const
-{
-	const size_t slash = path.find_last_of("/\\");
-	if(slash != std::string::npos)
-		SettingsStore::ensureDirectory(path.substr(0, slash));
-	std::ofstream file(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc);
-	if(!file)
-	{
-		logError("Could not save the queue to " + path);
-		return false;
-	}
-	file << toJson();
-	return file.good();
-}
-
-bool InstallQueue::load(const std::string &path)
-{
-	std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
-	if(!file)
-		return false;
-	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-	return fromJson(text);
 }
 
 } // namespace orbislink

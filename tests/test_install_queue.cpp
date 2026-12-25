@@ -523,6 +523,141 @@ ORBISLINK_TEST(direct_install_end_to_end)
 	server.stop();
 }
 
+// Dependencies::mayChange: while another console answers at the address, its jobs wait, and one under way goes back to waiting.
+ORBISLINK_TEST(jobs_wait_while_another_console_answers)
+{
+	PkgFile game("own-console.pkg", gameOptions("CUSA00010", "Own Console"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(game.path));
+	installer.stepBytes.store(0);
+	std::atomic<bool> another { true };
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.mayChange = [&another](std::string *why) {
+		if(another && why)
+			*why = "another one";
+		return !another;
+	};
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	InstallQueue queue(deps, settings, fastTuning());
+	std::atomic<int> told { 0 };
+	queue.setListener([&](const QueueTask &task) { told += task.message == "another one"; });
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+
+	QueueTask task;
+	const auto waits = [&]() { return queue.task(id, &task) && task.state == TaskState::Pending && task.message == "another one"; };
+	CHECK(waitFor(waits));
+	std::this_thread::sleep_for(std::chrono::milliseconds(1200)); // asked again, and told once
+	CHECK(waits());
+	CHECK_EQ(told.load(), 1);
+	CHECK_EQ(installer.installCalls.load(), 0);
+
+	// Its own again: it goes, and does not say any more why it waited. Then another one, half way through.
+	another = false;
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 1 && queue.task(id, &task) && task.state == TaskState::Installing; }));
+	CHECK(task.message.empty());
+	another = true;
+	CHECK(waitFor(waits)); // the console it had said nothing more to: failed for any other reason
+	CHECK_EQ(installer.stopCalls.load(), 0); // the number is not that one's
+	CHECK(queue.history().empty() && !queue.paused());
+
+	another = false;
+	installer.stepBytes.store(4096);
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Completed; }));
+	CHECK_EQ(installer.installCalls.load(), 2);
+	queue.stop();
+	server.stop();
+
+	// An upload too: once it goes, its card no longer says why it waited. One that fails on its own console has failed.
+	another = true;
+	std::atomic<int> late { 0 };
+	InstallQueue uploads(deps, settings, fastTuning());
+	uploads.setListener([&](const QueueTask &sent) { late += sent.state != TaskState::Pending && sent.message == "another one"; });
+	const std::string upload = uploads.enqueueOne(game.path, TransferMode::FtpUpload);
+	uploads.start();
+	CHECK(waitFor([&]() { return uploads.task(upload, &task) && task.message == "another one"; }));
+	another = false;
+	CHECK(waitFor([&]() { return uploads.task(upload, &task) && task.state == TaskState::Error; })); // there is no FTP here
+	uploads.stop();
+	CHECK_EQ(late.load(), 0);
+}
+
+// Asking which console it is takes a second when nobody answers. What the person does in the meantime counts.
+ORBISLINK_TEST(paused_stopped_or_cancelled_while_the_console_is_asked)
+{
+	PkgFile game("asked-console.pkg", gameOptions("CUSA00011", "Asked Console"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(game.path));
+	installer.stepBytes.store(0);
+	std::atomic<bool> slow { true }, another { false };
+	std::atomic<int> asking { 0 };
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.mayChange = [&](std::string *why) {
+		++asking;
+		if(slow)
+			std::this_thread::sleep_for(std::chrono::milliseconds(400));
+		if(another && why)
+			*why = "another one";
+		return !another;
+	};
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	QueueTask task;
+	for(const bool pauses : { true, false })
+	{
+		asking = 0;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		queue.start();
+		CHECK(waitFor([&]() { return asking.load() > 0; }));
+		if(pauses)
+			queue.pause("");
+		else
+			queue.stop();
+		std::this_thread::sleep_for(std::chrono::milliseconds(700));
+		CHECK_EQ(installer.installCalls.load(), 0);
+		CHECK(queue.task(id, &task) && task.state == TaskState::Pending);
+		queue.stop();
+	}
+
+	// It fails as another console answers there, and is cancelled before that is known: it does not come back.
+	slow = false;
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Installing; }));
+	asking = 0;
+	slow = another = true;
+	CHECK(waitFor([&]() { return asking.load() > 0; }));
+	CHECK(queue.cancel(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Cancelled);
+	slow = another = false;
+	std::this_thread::sleep_for(std::chrono::milliseconds(700));
+	CHECK_EQ(installer.installCalls.load(), 1);
+	queue.stop();
+	server.stop();
+}
+
 ORBISLINK_TEST(detects_that_the_console_cannot_reach_the_pc)
 {
 	PkgFile game("stalled-game.pkg", gameOptions("CUSA00011", "Stalled Game"));
@@ -1084,18 +1219,15 @@ ORBISLINK_TEST(persistence_restores_interrupted_tasks_as_pending)
 
 	InstallQueue original(InstallQueue::Dependencies {}, Settings {});
 	original.enqueue({ game.path, patch.path }, TransferMode::DirectInstall);
-	const std::string path = ".orbislink-test-queue.json";
-	CHECK(original.save(path));
 
 	InstallQueue restored(InstallQueue::Dependencies {}, Settings {});
-	CHECK(restored.load(path));
+	CHECK(restored.fromJson(original.toJson()));
 	const auto tasks = restored.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(2));
 	CHECK(tasks[0].state == TaskState::Pending);
 	CHECK_EQ(tasks[0].title, std::string("Persisted Game"));
 	CHECK(tasks[0].category == PkgCategory::Game);
 	CHECK_EQ(tasks[0].totalBytes, fileSize(game.path));
-	std::remove(path.c_str());
 }
 
 ORBISLINK_TEST(upload_keeps_the_name_chosen_for_the_console)
@@ -1108,11 +1240,9 @@ ORBISLINK_TEST(upload_keeps_the_name_chosen_for_the_console)
 	InstallQueue original(InstallQueue::Dependencies {}, Settings {});
 	const std::vector<std::string> names { "rename-game-1.pkg", "" };
 	original.enqueue({ game.path, other.path }, TransferMode::FtpUpload, nullptr, &names);
-	const std::string path = ".orbislink-test-queue-names.json";
-	CHECK(original.save(path));
 
 	InstallQueue restored(InstallQueue::Dependencies {}, Settings {});
-	CHECK(restored.load(path));
+	CHECK(restored.fromJson(original.toJson()));
 	const auto tasks = restored.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(2));
 	for(const QueueTask &task : tasks)
@@ -1122,7 +1252,6 @@ ORBISLINK_TEST(upload_keeps_the_name_chosen_for_the_console)
 		else
 			CHECK(task.remoteName.empty());
 	}
-	std::remove(path.c_str());
 }
 
 ORBISLINK_TEST(a_package_put_back_in_the_library_is_only_copied)
@@ -1138,11 +1267,9 @@ ORBISLINK_TEST(a_package_put_back_in_the_library_is_only_copied)
 	const std::string folder = "/mnt/usb0/OrbisLinkFPKG/";
 	CHECK(!original.enqueueUploadTo(kept.path, folder, false).empty());
 	CHECK(!original.enqueueUploadTo(installed.path, folder, true).empty());
-	const std::string path = ".orbislink-test-queue-library.json";
-	CHECK(original.save(path));
 
 	InstallQueue restored(InstallQueue::Dependencies {}, settings);
-	CHECK(restored.load(path));
+	CHECK(restored.fromJson(original.toJson()));
 	const auto tasks = restored.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(2));
 	for(const QueueTask &task : tasks)
@@ -1154,7 +1281,6 @@ ORBISLINK_TEST(a_package_put_back_in_the_library_is_only_copied)
 		CHECK(task.installAfter == install);
 		CHECK(task.deleteAfterInstall == install);
 	}
-	std::remove(path.c_str());
 }
 
 ORBISLINK_TEST(reorder_cancel_and_retry)

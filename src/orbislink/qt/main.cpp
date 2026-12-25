@@ -32,8 +32,10 @@
 #include "orbislink/qt/queue_model.h"
 #include "orbislink/qt/diagnostics.h"
 #include "orbislink/qt/dragselftest.h"
+#include "orbislink/qt/one_window.h"
 #include "orbislink/qt/sibling_tip_selftest.h"
 #include "orbislink/qt/confirm_selftest.h"
+#include "orbislink/qt/consoles_selftest.h"
 #include "orbislink/qt/notifier.h"
 #ifdef ORBISLINK_HAS_STREAM
 #include "orbislink/qt/stream_controller.h"
@@ -58,7 +60,11 @@
 #include <QQuickStyle>
 #include <QAtomicInt>
 #include <QQuickWindow>
+#include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <memory>
+#include <thread>
 #include <QSGRendererInterface>
 #include <QTimer>
 #ifndef _WIN32
@@ -219,6 +225,7 @@ int main(int argc, char **argv)
 	bool selfTestConfirm = false;
 	bool selfTestShadowMount = false;
 	bool selfTestJailbreak = false;
+	bool selfTestConsoles = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -279,6 +286,8 @@ int main(int argc, char **argv)
 			selfTestShadowMount = true;
 		else if(argument == QStringLiteral("--selftest-jailbreak"))
 			selfTestJailbreak = true;
+		else if(argument == QStringLiteral("--selftest-consoles"))
+			selfTestConsoles = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -320,9 +329,31 @@ int main(int argc, char **argv)
 	qmlRegisterUncreatableType<KlogModel>("OrbisLink", 1, 0, "KlogModel",
 		QStringLiteral("Provided by the controller."));
 
+	// Before anything reads the saved queues. The checks and the pictures
+	// (any option but --software) open as many as they need.
+	OneWindow oneWindow;
+	if(std::all_of(arguments.begin() + 1, arguments.end(), [](const QString &option) { return option == QLatin1String("--software"); }))
+		switch(oneWindow.start(QString::fromStdString(SettingsStore::defaultDirectory())))
+		{
+			case OneWindow::Start::First: break;
+			case OneWindow::Start::Shown:
+				qInfo("OrbisLink is already open: that window was brought to the front.");
+				return 0;
+			case OneWindow::Start::Silent:
+				startup::reportFatal(QCoreApplication::translate("main", "OrbisLink could not start"),
+					QCoreApplication::translate("main", "OrbisLink is already open, but it does not answer. Close it, and open it again."));
+				return 1;
+		}
+	QObject::connect(&app, &QCoreApplication::aboutToQuit, &oneWindow, &OneWindow::close);
+
 	// An exception here would kill the process without a trace, and the
 	// application would look installed but would not open.
 	std::unique_ptr<AppController> controller;
+#ifdef ORBISLINK_HAS_STREAM
+	AppController::askWho = [](const std::string &address) { return StreamDiscovery::peek(address, 1000).id; };
+#endif
+	if(selfTestConsoles)
+		AppController::askWho = consolesselftest::whoAnswers;
 	try
 	{
 		controller = std::make_unique<AppController>();
@@ -399,7 +430,7 @@ int main(int argc, char **argv)
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
-		nullptr });
+		nullptr, nullptr, [app = controller.get()](const std::string &address) { return app->mayChangeAt(address); } });
 #ifdef ORBISLINK_HAS_NOVA
 	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
 		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
@@ -646,6 +677,14 @@ int main(int argc, char **argv)
 			startup::markLaunchSucceeded();
 		});
 
+		QObject::connect(&oneWindow, &OneWindow::asked, window, [window]() {
+			qInfo("Opened again: this window comes to the front.");
+			window->setWindowStates(window->windowStates() & ~Qt::WindowMinimized);
+			window->show();
+			window->raise();
+			window->requestActivate();
+		});
+
 		// Running elevated kills drag and drop, and Windows tells nobody.
 		// Better for the application to say so than for the person to think
 		// the feature disappeared.
@@ -797,6 +836,11 @@ int main(int argc, char **argv)
 
 	// What the pages read about the consoles' jailbreaks, a JSON line each
 	// time it changes, until it is ended (tests/integration/run_jailbreak.py).
+	if(selfTestConsoles)
+	{
+		controller->setNetworkSearch(consolesselftest::everyoneWhoAnswers);
+		consolesselftest::run(*controller, *consoleLibrary);
+	}
 	if(selfTestJailbreak)
 	{
 		const auto print = [&controller, &engine, last = QByteArray()]() mutable {
@@ -887,14 +931,24 @@ int main(int argc, char **argv)
 		});
 	}
 
+	int code = 1;
 	try
 	{
-		return app.exec();
+		code = app.exec();
 	}
 	catch(const std::exception &error)
 	{
 		startup::reportFatal(QCoreApplication::translate("main", "OrbisLink ended with an error"),
 			QString::fromUtf8(error.what()));
-		return 1;
 	}
+	// What is under way is put in order on each console before this process ends, and one that no longer answers would keep it,
+	// without a window, and with it the next start (OneWindow), for minutes: all is saved first, and it has ten seconds.
+	games->saveUnfinished();
+	consoleLibrary->saveUnfinishedCopies();
+	controller->saveForNextTime();
+	std::thread([code]() {
+		std::this_thread::sleep_for(std::chrono::seconds(10)); // less than the next start waits
+		std::_Exit(code);
+	}).detach();
+	return code;
 }

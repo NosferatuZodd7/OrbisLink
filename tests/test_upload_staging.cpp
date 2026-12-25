@@ -79,11 +79,12 @@ struct Rig
 		return queue->tasks().empty();
 	}
 
-	// The app closed and opened again: another queue, from what was saved.
-	void reopen()
+	// The app closed and opened again: another queue, from what was saved (now, or then).
+	void reopen(std::string saved = {})
 	{
-		const std::string saved = queue->toJson();
 		queue->stop();
+		if(saved.empty())
+			saved = queue->toJson();
 		InstallQueue::Dependencies deps;
 		deps.ftp = ftp.get();
 		queue = std::make_unique<InstallQueue>(deps, Settings());
@@ -227,6 +228,29 @@ ORBISLINK_TEST(a_cancel_in_the_middle_of_a_file_leaves_nothing_behind)
 	CHECK(rig.server.under("/data/orbislink/staging").empty());
 }
 
+// The app closes in the middle of a file, and the console may no longer answer: nothing is asked of it, and it goes on later.
+ORBISLINK_TEST(an_app_that_closes_goes_on_from_what_was_sent)
+{
+	Rig rig;
+	test::FakeFtpServer::Faults slow;
+	slow.blockDelayMs = 5;
+	rig.server.setFaults(slow);
+	const std::string image = bytesOf(8u << 20, 'e');
+	const std::string id = rig.send(writeLocal(rig.local / "Jogo.ffpkg", image));
+	QueueTask task;
+	for(int i = 0; i < 1000 && !(rig.queue->task(id, &task) && task.doneBytes > 0); ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	CHECK(task.doneBytes > 0);
+	rig.server.setFaults({});
+	rig.reopen();
+	CHECK(rig.ended(id).state == TaskState::Completed);
+	CHECK_EQ(rig.server.count("DELE"), 0);
+	CHECK_EQ(rig.server.count("STOR"), 1);
+	CHECK_EQ(rig.server.count("APPE"), 1);
+	CHECK(rig.server.file("/data/homebrew/Jogo.ffpkg") == image);
+	CHECK(rig.server.under("/data/orbislink/staging").empty());
+}
+
 // Two devices send files of one name to one place, in the same second.
 ORBISLINK_TEST(a_file_that_got_there_first_is_not_written_over)
 {
@@ -328,6 +352,129 @@ ORBISLINK_TEST(a_rename_whose_answer_is_lost_is_seen_to_be_done)
 			CHECK(rig.server.under("/data/orbislink/staging").empty());
 			CHECK_EQ(renames, there && refuses ? 2 : 1);
 		}
+}
+
+// The app closes as the console puts the file in place: what it saved has it still going up.
+ORBISLINK_TEST(a_file_already_put_in_place_is_known_when_the_app_opens_again)
+{
+	const std::string there = "/data/pkg/Jogo.pkg";
+	enum { Mine, AnotherSize, ChangedHere, StillStaged };
+	for(const int now : { Mine, AnotherSize, ChangedHere, StillStaged })
+	{
+		Rig rig;
+		rig.server.makeFolder("/data/pkg");
+		const std::string path = writeLocal(rig.local / "Jogo.pkg", "mine");
+		std::string saved;
+		test::FakeFtpServer::Faults faults;
+		faults.unanswered = [&](const std::string &) {
+			saved = rig.queue->toJson();
+			return false;
+		};
+		rig.server.setFaults(faults);
+		const std::string id = rig.send(path, "/data/pkg");
+		CHECK(rig.ended(id).state == TaskState::Completed);
+		if(now == AnotherSize)
+			rig.server.putFile(there, "the other device's");
+		if(now == ChangedHere)
+			writeLocal(path, "mine, since changed");
+		if(now == StillStaged) // so the one there is of someone else
+			rig.server.putFile("/data/orbislink/staging/" + installationId() + "/" + id + "/Jogo.pkg.orbislink-part", "mine");
+		const std::string before = rig.server.file(there);
+		rig.reopen(saved);
+		CHECK(rig.ended(id).state == (now == Mine ? TaskState::Completed : TaskState::Error));
+		CHECK_EQ(rig.server.file(there), before);
+		CHECK_EQ(rig.server.count("STOR"), 1);
+		CHECK_EQ(rig.server.under("/data/orbislink/staging").empty(), now != StillStaged);
+	}
+}
+
+// Another device's file of the same name and size is never taken for this job's: only one this job had whole there is.
+ORBISLINK_TEST(a_file_of_someone_else_is_not_taken_for_this_jobs)
+{
+	const std::string mine = bytesOf(300000, 'm'), theirs = bytesOf(300000, 'o');
+	for(const bool beside : { false, true })
+	{
+		Rig rig;
+		const std::string folder = beside ? "/data/outro" : "/data/pkg";
+		rig.server.makeFolder(folder);
+		test::FakeFtpServer::Faults faults;
+		faults.instead = [beside](const std::string &line) { // no byte of ours gets in: at once, or beside its place
+			const bool refused = beside
+				? line.rfind("RNFR", 0) == 0 || (line.rfind("STOR", 0) == 0 && line.find("-new") != std::string::npos)
+				: line.rfind("STOR", 0) == 0;
+			return std::string(refused ? "550 no" : "");
+		};
+		rig.server.setFaults(faults);
+		const std::string id = rig.send(writeLocal(rig.local / "Jogo.pkg", mine), folder);
+		CHECK(rig.ended(id).state == TaskState::Error);
+		rig.server.setFaults({});
+		rig.server.putFile(folder + "/Jogo.pkg", theirs);
+		CHECK(rig.queue->retry(id));
+		CHECK(rig.drained());
+		const QueueTask task = rig.ended(id);
+		CHECK(task.state == TaskState::Error);
+		CHECK(task.message.find("already there") != std::string::npos);
+		CHECK(rig.server.file(folder + "/Jogo.pkg") == theirs);
+	}
+}
+
+// The same as above for a game folder, and on a server that tells no sizes.
+ORBISLINK_TEST(what_was_put_in_place_as_the_app_closed_is_known_for_a_folder_and_without_sizes)
+{
+	for(const bool folder : { true, false })
+	{
+		Rig rig;
+		rig.server.makeFolder("/data/pkg");
+		std::string saved;
+		test::FakeFtpServer::Faults faults;
+		faults.noSize = !folder;
+		faults.unanswered = [&](const std::string &line) {
+			if(line.find("RNTO") != std::string::npos)
+				saved = rig.queue->toJson();
+			return false;
+		};
+		rig.server.setFaults(faults);
+		const std::vector<std::string> ids = folder
+			? rig.sendFolder({ { "data.bin", bytesOf(2000, 'f') }, { "eboot.bin", bytesOf(3000, 'g') } })
+			: std::vector<std::string> { rig.send(writeLocal(rig.local / "Jogo.pkg", "mine"), "/data/pkg") };
+		CHECK(rig.drained());
+		const size_t sent = rig.server.count("STOR");
+		faults.unanswered = {};
+		rig.server.setFaults(faults);
+		rig.reopen(saved);
+		CHECK(rig.drained());
+		CHECK(rig.ended(ids.back()).state == TaskState::Completed);
+		CHECK_EQ(static_cast<size_t>(rig.server.count("STOR")), sent);
+		CHECK(rig.server.under("/data/orbislink/staging").empty());
+	}
+}
+
+// Closing does not wait for a console that no longer answers, and what is shared with the queue goes on.
+ORBISLINK_TEST(a_queue_that_stops_waits_for_no_answer_and_ends_nobody_elses_work)
+{
+	std::atomic<bool> mute { true }, asked { false };
+	Rig rig;
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&](const std::string &) {
+		asked = true;
+		while(mute)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	const std::string id = rig.send(writeLocal(rig.local / "notas.txt", "mine"));
+	for(int i = 0; i < 1000 && !asked; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	const auto began = std::chrono::steady_clock::now();
+	rig.queue->stop();
+	const auto took = std::chrono::steady_clock::now() - began;
+	mute = false; // before any check: the server would never end
+	CHECK(took < std::chrono::seconds(5));
+	std::vector<FtpEntry> entries;
+	CHECK(rig.ftp->list("/data", &entries).ok); // the file list uses the same client
+	rig.reopen();
+	CHECK(rig.ended(id).state == TaskState::Completed); // and the job was not over
+	CHECK_EQ(rig.server.file("/data/homebrew/notas.txt"), std::string("mine"));
 }
 
 // A package that only goes there to be installed has its own name once it is whole.
