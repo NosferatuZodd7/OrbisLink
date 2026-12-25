@@ -4366,125 +4366,127 @@
         <translation>Não responde à pesquisa na rede, mas aceita ligação direta: o Remote Play liga na mesma.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="702"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1286"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1302"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1313"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1323"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1488"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1575"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="698"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1282"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1298"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1309"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1319"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1484"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1571"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="208"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Zona protegida do sistema: ativa o Modo avançado nas definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="706"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="702"/>
         <source>Local file not accessible</source>
         <translation>Ficheiro local inacessível</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="766"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="762"/>
         <source>The copy on the console came out a different size from the file sent.</source>
         <translation>A cópia na consola ficou com um tamanho diferente do ficheiro enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="827"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="823"/>
         <source>Could not open the file</source>
         <translation>Não foi possível abrir o ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1206"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1202"/>
         <source>The file is too big to be changed here.</source>
         <translation>O ficheiro é demasiado grande para ser alterado aqui.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1241"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1237"/>
         <source>The path contains a line break or a null character, which an FTP command cannot carry.</source>
         <translation>O caminho tem uma quebra de linha ou um carácter nulo, que um comando FTP não consegue levar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1426"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1422"/>
         <source>Part of it was already deleted</source>
         <translation>Uma parte já tinha sido apagada</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1427"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1423"/>
         <source>Nothing was deleted</source>
         <translation>Não se apagou nada</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1449"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1445"/>
         <source>What was in it was deleted, but the console did not delete the folder itself</source>
         <translation>O que lá estava foi apagado, mas a consola não apagou a própria pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1463"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1459"/>
         <source>Stopped for safety: the console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>Parou por segurança: a consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1538"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1534"/>
         <source>There is a folder with that name on the console: nothing was put in its place.</source>
         <translation>Há uma pasta com esse nome na consola: não se pôs nada no lugar dela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1542"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1538"/>
         <source>The connection was lost while a file was being replaced. If it is not in its place, it is in</source>
         <translation>A ligação perdeu-se quando um ficheiro estava a ser substituído. Se não estiver no sítio, está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1546"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1542"/>
         <source>The new file did not take the old one&apos;s place, and the old one could not go back to it. It is in</source>
         <translation>O ficheiro novo não ficou no lugar do antigo, e o antigo não conseguiu voltar para lá. Está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1552"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1548"/>
         <source>The console says that the new file took the old one&apos;s place, but it is not there. The old one is in</source>
         <translation>A consola diz que o ficheiro novo ficou no lugar do antigo, mas ele não está lá. O antigo está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1460"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1456"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>O nome dela, ou o de uma pasta onde está, tem as palavras com que a consola responde (&quot;not empty&quot;, &quot;not a directory&quot;), por isso a resposta não é de confiança: não se mexeu em nada lá dentro. Muda primeiro o nome dessa pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1200"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1196"/>
         <source>The file is missing, and a copy of it was left aside, perhaps by a change that was cut. In Files, give that copy the file&apos;s name, or delete it to begin without one. It is in</source>
         <translation>O ficheiro não está lá, e ficou uma cópia dele posta de parte, talvez por uma alteração que foi cortada. Em Ficheiros, dá a essa cópia o nome do ficheiro, ou apaga-a para começar sem ele. Está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1446"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1442"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Ainda lá está algo que a listagem não mostra, talvez um atalho para um disco que não está ligado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1451"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1447"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>É um atalho que a consola não apagou; não se tocou naquilo para onde aponta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1453"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1449"/>
         <source>Stopped for safety: this app is not sure what the console&apos;s answer means. It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was touched. If so, open the folder by its real path and delete, move or change it there</source>
         <translation>Parou por segurança: esta app não tem a certeza do que a resposta da consola quer dizer. Pode ser sobre outro caminho, talvez o caminho real de uma pasta a que se chega por um atalho: não se tocou em nada do que lá está. Se for o caso, abre a pasta pelo caminho real e apaga-a, move-a ou muda-a por lá</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1457"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1453"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>Está em uso, ou é uma pasta montada (ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="743"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="870"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="941"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1022"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="739"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="866"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="937"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1018"/>
+        <location filename="../src/orbislink/ftp/ftp_stream.cpp" line="127"/>
+        <location filename="../src/orbislink/ftp/ftp_stream.cpp" line="173"/>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="315"/>
         <location filename="../src/orbislink/saves/save_decrypted.cpp" line="161"/>
         <source>Operation cancelled.</source>
         <translation>Operação cancelada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="986"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1030"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="982"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1026"/>
         <source>Could not write to the file</source>
         <translation>Não foi possível escrever no ficheiro</translation>
     </message>
@@ -5403,7 +5405,7 @@
         <translation>Copiado, mas não foi possível apagar o original</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1227"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1223"/>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="186"/>
         <source>Could not write a file on this PC.</source>
         <translation>Não foi possível escrever um ficheiro neste PC.</translation>
@@ -15076,37 +15078,37 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
 <context>
     <name>orbislink::CapturesController</name>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="307"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="168"/>
         <source>Reading the console&apos;s captures…</source>
         <translation>A ler as capturas da consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="327"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="188"/>
         <source>Copying the captures to this PC…</source>
         <translation>A copiar as capturas para este PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="333"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="194"/>
         <source>Copying %1 (%2 of %3)…</source>
         <translation>A copiar %1 (%2 de %3)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="363"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="224"/>
         <source>could not be written</source>
         <translation>não foi possível escrever</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="371"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="232"/>
         <source>%1 of %2 captures copied. Not done: %3</source>
         <translation>%1 de %2 capturas copiadas. Não feitas: %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="374"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="235"/>
         <source>They were already on this PC, in %1.</source>
         <translation>Já estavam neste PC, em %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="375"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="236"/>
         <source>%n capture(s) copied to %1.</source>
         <translation>
             <numerusform>%n captura copiada para %1.</numerusform>
@@ -15114,32 +15116,32 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="416"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="277"/>
         <source>Opening %1…</source>
         <translation>A abrir %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="432"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="293"/>
         <source>%1 could not be opened: %2</source>
         <translation>Não foi possível abrir %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="444"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="305"/>
         <source>Deleting from the console…</source>
         <translation>A apagar da consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="449"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="310"/>
         <source>Deleting %1 of %2…</source>
         <translation>A apagar %1 de %2…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="460"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="321"/>
         <source>%1 of %2 deleted. Not done: %3</source>
         <translation>%1 de %2 apagadas. Não feitas: %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="462"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="323"/>
         <source>%n capture(s) deleted from the console.</source>
         <translation>
             <numerusform>%n captura apagada da consola.</numerusform>
@@ -15147,17 +15149,17 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="488"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="349"/>
         <source>The console&apos;s FTP is not answering: its captures are read over it.</source>
         <translation>O FTP da consola não responde: as capturas são lidas por ele.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="511"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="372"/>
         <source>%1 could not be read on this console: %2</source>
         <translation>Não foi possível ler %1 nesta consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/captures_controller.cpp" line="568"/>
+        <location filename="../src/orbislink/qt/captures_controller.cpp" line="429"/>
         <source>Making the small pictures… %1</source>
         <translation>A fazer as miniaturas… %1</translation>
     </message>
