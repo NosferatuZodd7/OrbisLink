@@ -213,6 +213,8 @@ public:
 	Q_INVOKABLE void setOverlayOpacity(double opacity);
 	QString consoleFirmware() const;
 	bool canUseFtp() const;
+	// Neither its FTP nor its installer answers (ftpState() says it of a PS4 only).
+	bool consoleAway() const;
 	// The console in use is a PS5 (by the type that was stored).
 	bool activeIsPs5() const { return activeConsoleType() == "ps5"; }
 	// "ps4", "ps5", or empty while it is not known.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -246,8 +247,14 @@ public:
 	const std::vector<ConsoleUser> &users() const { return users_; }
 	// The last scan's: the copies left aside of a save's missing files, which only a person puts back.
 	const std::vector<SaveAside> &asides() const { return asides_; }
+	// Runs `change` on a folder of saves while no other device changes it. FTP has no lock: so each app first puts its mark there,
+	// and only then looks for another's. Of two at once, at least one sees the other, and leaves all as it is. What an app that was
+	// stopped left counts for ten minutes after it was written, by the console's own dates, or since it was first seen here.
+	// shortcut: a device that stops answering for longer than that, and then goes on, is not seen; only a lock the console holds is.
+	bool alone(SaveRemote &remote, const std::string &folder, std::string *error, const std::function<bool()> &change) const;
 	// Such a file back to its name, while that is still free.
 	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
+	std::function<std::chrono::steady_clock::time_point()> now = [] { return std::chrono::steady_clock::now(); }; // the tests have their own
 	// The console's users, read now: their names, and the PSIDs linked.
 	std::vector<ConsoleUser> readUsers(SaveRemote &remote, std::string *error);
 
@@ -333,6 +340,10 @@ public:
 	static bool validTitleId(const std::string &titleId);
 
 private:
+	// Puts this device's mark in the folder, anew, and looks for another's.
+	bool takeTurn(SaveRemote &remote, const std::string &folder, std::string *error) const;
+	void leaveNote(SaveRemote &remote, const std::string &folder) const; // that what was aside goes back (putAsideBack)
+	bool leave(SaveRemote &remote, const std::string &path, std::string *why) const; // a mark or a note
 	bool listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error);
 	bool listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error);
 	std::string psidFor(const SaveInfo &save) const;
@@ -344,6 +355,9 @@ private:
 	void readVault(std::map<std::string, SaveInfo> &out);
 	// The PS5 games' saves of the vault (PS5/SAVEDATA).
 	void readVaultPs5(std::map<std::string, SaveInfo> &out);
+	// restore(), from the first file sent on: only while no other device changes that folder.
+	bool putOnConsole(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+		const Progress &progress);
 	// A PS5 game's save goes back only over that same save on the console.
 	bool restorePs5(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
 		const Progress &progress);

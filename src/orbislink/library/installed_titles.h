@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -38,6 +39,9 @@ struct InstalledTitle
 	std::string platform; // "ps4", "ps5"
 	std::string iconPath; // on the console, empty when there is none
 	std::vector<InstalledPart> parts;
+	// What is there and could not be listed, so that `parts` does not say that there
+	// is none: a kind of part, or "addon/" and the label of one add-on.
+	std::set<std::string> unread;
 
 	int64_t size() const;
 	// Whether there is a package of it to copy.

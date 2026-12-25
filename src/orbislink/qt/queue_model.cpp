@@ -3,10 +3,13 @@
 
 #include "orbislink/common/util.h"
 #include "orbislink/library/console_library.h"
+#include "orbislink/library/installed_titles.h"
 #include "orbislink/qt/translate_message.h"
 
 #include <QDir>
 #include <QSet>
+
+#include <algorithm>
 
 namespace orbislink {
 
@@ -123,6 +126,10 @@ QVariantList QueueModel::rows() const
 		map[QStringLiteral("title")] = row.title;
 		map[QStringLiteral("titleId")] = row.titleId;
 		map[QStringLiteral("category")] = row.category;
+		map[QStringLiteral("kind")] = row.kind;
+		map[QStringLiteral("version")] = row.version;
+		map[QStringLiteral("label")] = row.label;
+		map[QStringLiteral("etaSeconds")] = row.etaSeconds;
 		map[QStringLiteral("state")] = row.state;
 		map[QStringLiteral("stateLabel")] = row.stateLabel;
 		map[QStringLiteral("percent")] = row.percent;
@@ -132,6 +139,7 @@ QVariantList QueueModel::rows() const
 		map[QStringLiteral("message")] = row.message;
 		map[QStringLiteral("mode")] = row.mode;
 		map[QStringLiteral("install")] = row.install;
+		map[QStringLiteral("after")] = row.after;
 		map[QStringLiteral("active")] = row.active;
 		map[QStringLiteral("localKey")] = row.localKey;
 		map[QStringLiteral("superseded")] = row.superseded;
@@ -168,6 +176,21 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 		row.title = QString::fromStdString(task.title);
 		row.titleId = QString::fromStdString(task.titleId);
 		row.category = translateMessage(pkgCategoryLabel(task.category));
+		switch(task.category)
+		{
+			case PkgCategory::Game: row.kind = QStringLiteral("game"); break;
+			case PkgCategory::Patch:
+			case PkgCategory::DeltaPatch: row.kind = QStringLiteral("update"); break;
+			case PkgCategory::Dlc: row.kind = QStringLiteral("addon"); break;
+			case PkgCategory::Theme: row.kind = QStringLiteral("theme"); break;
+			case PkgCategory::Unknown:
+				if((task.localPath.empty() ? task.remotePath : task.localPath).rfind(".pkg") != std::string::npos)
+					row.kind = QStringLiteral("package");
+				break;
+		}
+		row.version = QString::fromStdString(task.appVersion);
+		if(task.category == PkgCategory::Dlc)
+			row.label = QString::fromStdString(library::contentLabel(task.contentId));
 		// A file that is no package says what it is instead of "Unknown".
 		if(task.category == PkgCategory::Unknown)
 		{
@@ -193,6 +216,7 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 		row.etaText = task.etaSeconds > 0
 			? QString::fromStdString(humanDuration(task.etaSeconds))
 			: QStringLiteral("—");
+		row.etaSeconds = std::max<int64_t>(0, task.etaSeconds);
 		row.message = translateMessage(task.message);
 		row.mode = task.mode == TransferMode::DirectInstall
 			? QCoreApplication::translate("QueueModel", "Direct install")
@@ -203,6 +227,7 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks)
 			|| task.state == TaskState::Validating;
 		// An install (from the PC, or of what is on the console), not a copy.
 		row.install = task.mode != TransferMode::FtpUpload;
+		row.after = task.copyOnly ? QStringLiteral("nothing") : task.installAfter ? QStringLiteral("install") : QString();
 		row.bytesPerSecond = row.active ? task.bytesPerSecond : 0.0;
 		row.remainingBytes = task.totalBytes > task.doneBytes ? task.totalBytes - task.doneBytes : 0;
 		row.totalBytes = task.totalBytes;

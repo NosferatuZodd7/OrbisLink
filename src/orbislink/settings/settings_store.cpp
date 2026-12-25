@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sys/stat.h>
+#include <utility>
 #ifdef _WIN32
 #	include <direct.h>
 #endif
@@ -55,6 +56,10 @@ ControllerProfile *activeProfile(Settings &settings)
 {
 	return findControllerProfile(settings, settings.activeControllerProfile);
 }
+
+// What a phone may do and the folders it sees, as they are called in the file.
+constexpr std::pair<const char *, std::vector<std::string> Settings::*> kWebLists[] = {
+	{ "web_permissions", &Settings::webPermissions }, { "web_shared_folders", &Settings::webSharedFolders } };
 
 } // namespace
 
@@ -147,6 +152,13 @@ std::string Settings::toJson() const
 	root.set("web_remote_port", Json::fromInt(webRemotePort));
 	root.set("web_incoming_directory", Json::fromString(webIncomingDirectory));
 	root.set("web_max_upload_mib", Json::fromInt(webMaxUploadMiB));
+	for(const auto &[key, member] : kWebLists)
+	{
+		Json values = Json::makeArray();
+		for(const std::string &value : this->*member)
+			values.push(Json::fromString(value));
+		root.set(key, values);
+	}
 	root.set("ftp_max_connections", Json::fromInt(ftpMaxConnections));
 	root.set("ftp_advanced_mode", Json::fromBool(ftpAdvancedMode));
 	root.set("stream_resolution", Json::fromInt(streamResolution));
@@ -405,6 +417,14 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	// once made into bytes.
 	settings.webMaxUploadMiB =
 		std::clamp<int64_t>(root["web_max_upload_mib"].toInt(settings.webMaxUploadMiB), 1, int64_t(1024) * 1024);
+	for(const auto &[key, member] : kWebLists)
+		if(root[key].isArray()) // an empty one is an answer too: nothing allowed
+		{
+			(settings.*member).clear();
+			for(const Json &value : root[key].items())
+				if(value.isString() && !value.toString().empty())
+					(settings.*member).push_back(value.toString());
+		}
 	settings.ftpMaxConnections = static_cast<int>(root["ftp_max_connections"].toInt(settings.ftpMaxConnections));
 	settings.ftpAdvancedMode = root["ftp_advanced_mode"].toLooseBool(settings.ftpAdvancedMode);
 	settings.streamResolution =

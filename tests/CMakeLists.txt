@@ -15,6 +15,9 @@ set(ORBISLINK_TESTS
 	test_remote_move
 	test_console_leftovers
 	test_title_groups
+	test_install_rules
+	test_phone_library
+	test_console_reading
 	test_providers
 	test_settings
 	test_console_probe
@@ -217,6 +220,21 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_folder_picker PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_folder_picker COMMAND test_folder_picker)
+endif()
+
+# The phone page as the app runs it, with the window's controllers stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_phone_page_controller
+		test_phone_page_controller.cpp
+		phone_page/orbislink/qt/app_controller.h
+		phone_page/orbislink/qt/games_controller.h
+		phone_page/orbislink/qt/library_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/web_remote_controller.cpp)
+	set_target_properties(test_phone_page_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_phone_page_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/phone_page ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
 endif()
 
 # The pairing as the window drives it; against the SDK's mock Bridge when
@@ -440,6 +458,7 @@ foreach(test_name ${ORBISLINK_TESTS})
 endforeach()
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")

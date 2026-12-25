@@ -273,6 +273,15 @@ ORBISLINK_TEST(a_folder_that_cannot_be_read_is_said_and_the_rest_is_listed)
 	const auto found = rig.find(&ok);
 	CHECK(!ok);
 	CHECK_EQ(found.size(), size_t(2));
+	// So is one of the user's folders that the app sent files to. One that is gone is no failure.
+	rig.put("/data/pkg/notes.txt", "1");
+	rig.work.besides = { "/data/gone" };
+	rig.server.setFaults({});
+	CHECK(rig.find(&ok).size() == 3 && ok);
+	faults.brokenList = "/data/pkg";
+	rig.server.setFaults(faults);
+	rig.work.besides = { "/data/pkg" };
+	CHECK(rig.find(&ok).size() == 3 && !ok);
 	rig.server.stop();
 	CHECK(rig.find(&ok).empty() && !ok);
 }
