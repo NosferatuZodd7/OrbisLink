@@ -23,6 +23,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <set>
 #include <memory>
 
 namespace orbislink {
@@ -745,7 +746,8 @@ private:
 	// under `baseDir` (the folder open in the file list, or the upload folder).
 	void enqueueFolderUploads(const QStringList &folders, const QString &baseDir);
 	void enqueueFiles(const QStringList &files, TransferMode mode,
-		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString());
+		const std::vector<std::string> &remoteNames = {}, const QString &directory = QString(),
+		const std::set<std::string> &replaced = {});
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
 	// What the pages show for that console's jailbreak; nullptr: nothing.

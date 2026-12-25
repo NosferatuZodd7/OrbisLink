@@ -545,14 +545,17 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort)
 	};
 	files.leftAside = [ftp](const std::string &path) {
 		const std::string folder = path.substr(0, path.rfind('/') + 1), name = path.substr(folder.size()) + ".orbislink-";
-		const std::string own = name + installationId() + "-old";
 		std::vector<FtpEntry> entries;
 		ftp->list(folder, &entries); // not listed: the backup stands in
-		std::vector<std::string> found;
+		std::vector<std::pair<int, std::string>> found; // this app's own first, the newest of them before the others
 		for(const FtpEntry &entry : entries)
 			if(!entry.isDirectory && startsWith(entry.name, name) && endsWith(entry.name, "-old"))
-				found.insert(entry.name == own ? found.begin() : found.end(), folder + entry.name);
-		return found;
+				found.emplace_back(-lastAside({ entry }, path), entry.path);
+		std::sort(found.begin(), found.end());
+		std::vector<std::string> paths;
+		for(const auto &one : found)
+			paths.push_back(one.second);
+		return paths;
 	};
 	return files;
 }

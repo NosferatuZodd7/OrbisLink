@@ -1136,6 +1136,20 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 	});
 }
 
+namespace {
+
+std::string parentFolder(const std::string &path)
+{
+	return path.substr(0, std::max<size_t>(path.find_last_of('/'), 1));
+}
+
+bool listed(const std::vector<FtpEntry> &entries, const std::string &path)
+{
+	return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.path == path; });
+}
+
+} // namespace
+
 bool FtpClient::isMissing(const std::string &path)
 {
 	for(std::string at = path; at.size() > 1;)
@@ -1162,7 +1176,15 @@ FtpResult FtpClient::readText(const std::string &remotePath, std::string *text)
 	FtpResult result = read(path, 0, kMost, &bytes);
 	// A refusal alone does not say that the file is not there.
 	if(result.final && isMissing(path))
+	{
+		std::vector<FtpEntry> beside;
+		list(parentFolder(path), &beside);
+		for(const FtpEntry &entry : beside)
+			if(startsWith(entry.path, path + ".orbislink-") && endsWith(entry.path, "-old"))
+				return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The file is missing: a change that was cut, "
+					"perhaps by another device, left it aside. Give it its name back in Files first. It is in")) + ": " + entry.path);
 		return FtpResult::success();
+	}
 	if(result.ok && bytes.size() >= kMost)
 		result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "The file is too big to be changed here."));
 	if(result.ok)
@@ -1454,39 +1476,66 @@ FtpResult FtpClient::rename(const std::string &fromPath, const std::string &toPa
 	});
 }
 
+FtpResult FtpClient::moveThere(const std::string &fromPath, const std::string &toPath)
+{
+	const FtpResult moved = rename(fromPath, toPath);
+	if(moved.ok)
+		return moved;
+	const std::string from = normalizeRemotePath(fromPath), to = normalizeRemotePath(toPath);
+	std::vector<FtpEntry> entries;
+	if(const FtpResult looked = list(parentFolder(from), &entries); !looked.ok)
+		return looked;
+	if(listed(entries, from))
+		return moved;
+	entries.clear();
+	const FtpResult looked = list(parentFolder(to), &entries);
+	return !looked.ok ? looked : listed(entries, to) ? FtpResult::success() : moved;
+}
+
 namespace {
 
-std::string asideOf(const std::string &path)
+std::string asideOf(const std::string &path, int number)
 {
-	return path + ".orbislink-" + installationId() + "-old";
+	return path + ".orbislink-" + installationId() + (number > 1 ? "-" + std::to_string(number) : "") + "-old";
 }
 
 } // namespace
 
+int lastAside(const std::vector<FtpEntry> &entries, const std::string &path)
+{
+	int last = 0;
+	for(const FtpEntry &entry : entries)
+	{
+		const std::string start = path + ".orbislink-" + installationId() + "-";
+		if(!startsWith(entry.path, start) || !endsWith(entry.path, "old"))
+			continue;
+		const int number = std::max(std::atoi(entry.path.c_str() + start.size()), 1);
+		if(entry.path == asideOf(path, number))
+			last = std::max(last, number);
+	}
+	return last;
+}
+
 FtpResult FtpClient::renameOver(const std::string &fromPath, const std::string &toPath)
 {
-	const std::string to = normalizeRemotePath(toPath), aside = asideOf(to);
-	FtpResult put = rename(fromPath, to);
+	const std::string to = normalizeRemotePath(toPath), folder = parentFolder(to);
+	FtpResult put = moveThere(fromPath, to);
 	if(put.ok || !put.final)
 		return put;
 	// Refused: perhaps over the file that is there.
 	std::vector<FtpEntry> entries;
-	const auto listed = [&](const std::string &path) {
-		return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.path == path; });
-	};
-	const std::string folder = to.substr(0, std::max<size_t>(to.find_last_of('/'), 1));
-	if(!list(folder, &entries).ok || !listed(to))
+	if(!list(folder, &entries).ok || !listed(entries, to))
 		return put;
-	if(listed(aside))
-		removeFile(aside); // the file itself is there: this one was no longer needed
-	if(!rename(to, aside).ok)
-		return put;
-	put = rename(fromPath, to);
-	if(!put.ok && !rename(aside, to).ok)
+	const std::string aside = asideOf(to, lastAside(entries, to) + 1);
+	if(const FtpResult away = moveThere(to, aside); !away.ok)
+		return away.final ? put : FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The connection was lost "
+			"while a file was being replaced. If it is not in its place, it is in")) + ": " + aside);
+	put = moveThere(fromPath, to);
+	if(!put.ok && !moveThere(aside, to).ok)
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The new file did not take the old one's "
 			"place, and the old one could not go back to it. It is in")) + ": " + aside);
 	entries.clear();
-	if(put.ok && list(folder, &entries).ok && listed(to))
+	if(put.ok && list(folder, &entries).ok && listed(entries, to))
 		removeFile(aside);
 	return put;
 }
@@ -1506,8 +1555,12 @@ FtpResult FtpClient::replaceFile(const std::string &localPath, const std::string
 bool FtpClient::putBackAside(const std::string &path)
 {
 	const std::string to = normalizeRemotePath(path);
+	std::vector<FtpEntry> entries;
 	// Asked first whether it is there: a rename may go over it.
-	return isMissing(to) && rename(asideOf(to), to).ok;
+	if(!isMissing(to) || !list(parentFolder(to), &entries).ok)
+		return false;
+	const int last = lastAside(entries, to);
+	return last && rename(asideOf(to, last), to).ok;
 }
 
 FtpResult FtpClient::setPermissions(const std::string &remotePath, const std::string &mode)

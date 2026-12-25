@@ -91,10 +91,11 @@ struct Rig
 		queue->start();
 	}
 
-	std::string send(const std::string &path, const std::string &into = "/data/homebrew")
+	// `replaces`: the person was asked about the file there, and said yes.
+	std::string send(const std::string &path, const std::string &into = "/data/homebrew", bool replaces = false)
 	{
 		const auto ids = queue->enqueue({ path }, TransferMode::FtpUpload, nullptr, nullptr,
-			[&into](QueueTask &task) { task.remoteDirectory = into; });
+			[&](QueueTask &task) { task.remoteDirectory = into; task.replaces = replaces; });
 		return ids.empty() ? std::string() : ids.front();
 	}
 
@@ -263,9 +264,10 @@ ORBISLINK_TEST(a_file_is_replaced_only_once_the_new_one_is_whole)
 			faults.noRenameOver = refuses;
 			faults.fullAfter = 100000;
 			rig.server.setFaults(faults);
-			const std::string id = rig.send(writeLocal(rig.local / "notas.txt", content), folder);
+			const std::string id = rig.send(writeLocal(rig.local / "notas.txt", content), folder, true);
 			CHECK(rig.ended(id).state == TaskState::Error);
 			CHECK_EQ(rig.server.file(folder + "/notas.txt"), std::string("old"));
+			rig.reopen(); // the answer is kept with the task
 			faults.fullAfter = -1;
 			rig.server.setFaults(faults);
 			CHECK(rig.queue->retry(id));
@@ -274,6 +276,177 @@ ORBISLINK_TEST(a_file_is_replaced_only_once_the_new_one_is_whole)
 			CHECK_EQ(rig.server.under(folder).size(), static_cast<size_t>(1));
 			CHECK(rig.server.under("/data/orbislink/staging").empty());
 		}
+}
+
+// Nobody was asked about a file that was not there when it was queued, nor about
+// one that cannot be seen.
+ORBISLINK_TEST(a_name_taken_since_it_was_queued_is_not_written_over)
+{
+	Rig rig;
+	rig.server.makeFolder("/data/pkg");
+	rig.queue->pause("test");
+	const std::string mine = writeLocal(rig.local / "Jogo.pkg", "mine"), there = "/data/pkg/Jogo.pkg";
+	const std::string id = rig.send(mine, "/data/pkg");
+	rig.server.putFile(there, "the other device's");
+	rig.queue->resume();
+	QueueTask task = rig.ended(id);
+	CHECK(task.state == TaskState::Error);
+	CHECK(task.message.find("already there") != std::string::npos);
+	CHECK_EQ(rig.server.file(there), std::string("the other device's"));
+
+	test::FakeFtpServer::Faults faults;
+	faults.noSize = true;
+	faults.brokenList = "/data/pkg";
+	rig.server.setFaults(faults);
+	task = rig.ended(rig.send(mine, "/data/pkg"));
+	CHECK(task.state == TaskState::Error);
+	CHECK(task.message.find("Could not see") != std::string::npos);
+	CHECK_EQ(rig.server.file(there), std::string("the other device's"));
+	CHECK(rig.server.under("/data/orbislink/staging").empty());
+}
+
+// A rename that was done and whose answer never came, each of them in turn.
+ORBISLINK_TEST(a_rename_whose_answer_is_lost_is_seen_to_be_done)
+{
+	for(const auto &[there, refuses] : { std::pair(false, true), std::pair(true, true), std::pair(true, false) })
+		for(int lost = 0, renames = 1; lost < renames; ++lost)
+		{
+			Rig rig;
+			rig.server.makeFolder("/data/pkg");
+			if(there)
+				rig.server.putFile("/data/pkg/notas.txt", "old");
+			int seen = 0;
+			test::FakeFtpServer::Faults faults;
+			faults.noRenameOver = refuses;
+			faults.unanswered = [&](const std::string &) { return seen++ == lost; };
+			rig.server.setFaults(faults);
+			const QueueTask task = rig.ended(rig.send(writeLocal(rig.local / "notas.txt", "new"), "/data/pkg", there));
+			renames = std::max(renames, seen);
+			CHECK(task.state == TaskState::Completed);
+			CHECK_EQ(rig.server.file("/data/pkg/notas.txt"), std::string("new"));
+			CHECK_EQ(rig.server.under("/data/pkg").size(), static_cast<size_t>(1));
+			CHECK(rig.server.under("/data/orbislink/staging").empty());
+			CHECK_EQ(renames, there && refuses ? 2 : 1);
+		}
+}
+
+// A package that only goes there to be installed has its own name once it is whole.
+ORBISLINK_TEST(half_a_package_to_install_does_not_have_its_name)
+{
+	Rig rig;
+	PkgOptions options;
+	options.contentId = "UP0001-CUSA00001_00-ORBISLINKTEST001";
+	options.sfoEntries = { { "CATEGORY", "gd" }, { "TITLE", "Example Game" }, { "TITLE_ID", "CUSA00001" }, { "APP_VER", "01.00" } };
+	const std::vector<unsigned char> package = buildPkg(options);
+	const std::string path = writeLocal(rig.local / "Jogo.pkg", std::string(package.begin(), package.end()));
+	test::FakeFtpServer::Faults faults;
+	faults.fullAfter = 100;
+	rig.server.setFaults(faults);
+	const auto ids = rig.queue->enqueue({ path }, TransferMode::FtpUpload, nullptr, nullptr, [](QueueTask &task) {
+		task.remoteDirectory = "/data/pkg";
+		task.installAfter = task.deleteAfterInstall = true;
+	});
+	CHECK_EQ(ids.size(), static_cast<size_t>(1));
+	const QueueTask task = rig.ended(ids.front());
+	CHECK(task.state == TaskState::Error);
+	CHECK_EQ(task.remotePath, "/data/orbislink/staging/" + installationId() + "/" + ids.front() + "/Jogo.pkg");
+	CHECK(!rig.server.hasFile(task.remotePath));
+	CHECK(rig.server.hasFile(task.remotePath + ".orbislink-part"));
+}
+
+// Another try goes on only from the same file's bytes.
+ORBISLINK_TEST(two_files_are_never_joined_in_one)
+{
+	for(const std::string folder : { "/data/pkg", "/user/extra" })
+		for(const bool changes : { false, true })
+		{
+			Rig rig;
+			rig.server.makeFolder(folder);
+			std::string one = bytesOf(300000, 'a');
+			const std::string path = writeLocal(rig.local / "Jogo.pkg", one), there = folder + "/Jogo.pkg";
+			test::FakeFtpServer::Faults faults;
+			faults.fullAfter = 100000;
+			rig.server.setFaults(faults);
+			const std::string id = rig.send(path, folder);
+			CHECK(rig.ended(id).state == TaskState::Error);
+			CHECK(!rig.server.under(folder).empty() || !rig.server.under("/data/orbislink/staging").empty()); // the part sent
+
+			if(changes) // on the PC, and is as big
+			{
+				writeLocal(rig.local / "Jogo.pkg", one = bytesOf(300000, 'q'));
+				std::filesystem::last_write_time(path, std::filesystem::last_write_time(path) + std::chrono::seconds(5));
+			}
+			// Another job for a file of the same name.
+			rig.server.setFaults(faults);
+			const std::string second = rig.send(writeLocal(rig.local / "2" / "Jogo.pkg", bytesOf(300000, 'h')), folder);
+			CHECK(rig.ended(second).state == TaskState::Error);
+			faults.fullAfter = -1;
+			rig.server.setFaults(faults);
+			CHECK(rig.queue->retry(id));
+			CHECK(rig.ended(id).state == TaskState::Completed);
+			CHECK(rig.server.file(there) == one);
+			CHECK(rig.queue->retry(second));
+			CHECK(rig.ended(second).message.find("already there") != std::string::npos);
+			CHECK(rig.server.file(there) == one);
+		}
+}
+
+// No rename goes from one disk to another: the file is sent beside its place,
+// and so is the next one, at once.
+ORBISLINK_TEST(a_folder_with_another_disk_mounted_gets_its_files)
+{
+	Rig rig;
+	rig.server.makeFolder("/data/pkg");
+	rig.server.mountOn("/data/pkg");
+	rig.server.putFile("/data/pkg/2.pkg", "old");
+	test::FakeFtpServer::Faults faults;
+	faults.disks = true;
+	rig.server.setFaults(faults);
+	const std::string content = bytesOf(300000, 'd');
+	CHECK(rig.ended(rig.send(writeLocal(rig.local / "1.pkg", content), "/data/pkg")).state == TaskState::Completed);
+	CHECK(rig.server.file("/data/pkg/1.pkg") == content);
+	CHECK_EQ(rig.server.count("STOR"), 2);
+	CHECK(rig.ended(rig.send(writeLocal(rig.local / "2.pkg", content), "/data/pkg", true)).state == TaskState::Completed);
+	CHECK(rig.server.file("/data/pkg/2.pkg") == content);
+	CHECK_EQ(rig.server.count("STOR"), 3);
+	CHECK_EQ(rig.server.under("/data/pkg").size(), static_cast<size_t>(2));
+	CHECK(rig.server.under("/data/orbislink/staging").empty());
+}
+
+// A list whose name nobody has, as another device stopped between its two
+// renames, is not an empty list; and one left aside before is never deleted.
+ORBISLINK_TEST(a_list_left_aside_is_never_taken_for_empty_nor_deleted)
+{
+	Rig rig;
+	const std::string path = "/data/etaHEN/autoload.txt", theirs = path + ".orbislink-0a1b2c3d-old",
+					  mine = path + ".orbislink-" + installationId() + "-old";
+	rig.server.makeFolder("/data/etaHEN");
+	rig.server.putFile(theirs, "a.elf\nb.elf\n");
+	const auto add = [](const std::string &text) { return text + "c.elf\n"; };
+	std::string text;
+	const FtpResult read = rig.ftp->readText(path, &text);
+	CHECK(!read.ok && read.message.find(theirs) != std::string::npos);
+	CHECK(!rig.ftp->editText(path, add).ok);
+	CHECK(!rig.server.hasFile(path));
+	CHECK_EQ(rig.server.file(theirs), std::string("a.elf\nb.elf\n"));
+
+	// This app's own, with a list there that something else wrote since.
+	test::FakeFtpServer::Faults faults;
+	faults.noRenameOver = true;
+	rig.server.setFaults(faults);
+	rig.server.putFile(path, "x.elf\n");
+	rig.server.putFile(mine, "a.elf\n");
+	CHECK(rig.ftp->editText(path, add).ok);
+	CHECK_EQ(rig.server.file(path), std::string("x.elf\nc.elf\n"));
+	CHECK_EQ(rig.server.file(mine), std::string("a.elf\n"));
+	CHECK_EQ(rig.server.under("/data/etaHEN").size(), static_cast<size_t>(3));
+
+	// Stopped between the two renames with that one still there: the newest goes back, never the one of an earlier time.
+	const std::string newest = path + ".orbislink-" + installationId() + "-2-old";
+	CHECK(rig.ftp->rename(path, newest).ok);
+	CHECK(rig.ftp->editText(path, add).ok);
+	CHECK_EQ(rig.server.file(path), std::string("x.elf\nc.elf\nc.elf\n"));
+	CHECK_EQ(rig.server.file(mine), std::string("a.elf\n"));
 }
 
 // The connection goes at each command of a replacement, and the app stops
@@ -306,7 +479,9 @@ ORBISLINK_TEST(a_replacement_cut_anywhere_loses_nothing)
 			CHECK(rig.ftp->replaceFile(local, path).ok);
 			commands = std::max(commands, seen);
 			CHECK_EQ(rig.server.file(path), std::string("new"));
-			CHECK_EQ(rig.server.under("/data/pkg").size(), static_cast<size_t>(1));
+			// One left beside a file that is there stays: the file may be of another device.
+			CHECK_EQ(rig.server.under("/data/pkg").size(), static_cast<size_t>(rig.server.hasFile(aside) ? 2 : 1));
+			CHECK(!rig.server.hasFile(aside) || rig.server.file(aside) == "old");
 		}
 }
 

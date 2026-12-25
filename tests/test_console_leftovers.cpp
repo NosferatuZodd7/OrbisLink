@@ -100,7 +100,7 @@ ORBISLINK_TEST(each_leftover_says_whose_it_is_and_how_much)
 	};
 	is(mine + "aaaaaaaaaaaaaaa1", Kind::Mine, "Jogo.pkg", 5);
 	is(mine + "aaaaaaaaaaaaaaa2", Kind::Handed, "Jogo 2.pkg", 3);
-	is(mine + "aaaaaaaaaaaaaaa4", Kind::Other, "PPSA00004", 7); // a job this app knows nothing of
+	is(mine + "aaaaaaaaaaaaaaa4", Kind::Forgotten, "PPSA00004", 7); // a job no longer in the list
 	is(kStaging + "0a1b2c3d/bbbbbbbbbbbbbbb1", Kind::Other, "PPSA00001", 5);
 	is(kStaging + "cccccccccccccccc", Kind::OldNames, "Filme.exfat", 1);
 	is(kStaging + "PPSA00002", Kind::OldNames, "PPSA00002", 1);
@@ -151,18 +151,67 @@ ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at("/data/orbislink/previous/PPSA00001-1"), &busy).ok && busy == LeftoverBusy::Changed);
 }
 
+// The consoles' servers list a link as the folder it leads to.
+ORBISLINK_TEST(nothing_is_deleted_through_a_link)
+{
+	for(const std::string link : { "/data/orbislink/staging/0a1b2c3d", "/data/orbislink/staging", "/data/orbislink/removed" })
+	{
+		Rig rig;
+		rig.put("/data/homebrew/PPSA99999/eboot.bin", "a game");
+		rig.server.makeFolder(link.substr(0, link.rfind('/')));
+		rig.server.putLink(link, "/data/homebrew");
+		const auto found = rig.find();
+		CHECK_EQ(found.size(), size_t(1));
+		LeftoverBusy busy = LeftoverBusy::No;
+		for(const auto &[path, one] : found)
+			CHECK(!removeLeftover(*rig.ftp, rig.work, one, &busy).ok);
+		CHECK_EQ(rig.server.file("/data/homebrew/PPSA99999/eboot.bin"), std::string("a game"));
+	}
+	// One a server marks as such is no leftover.
+	Rig rig;
+	rig.put("/data/homebrew/PPSA99999/eboot.bin", "a game");
+	rig.server.makeFolder("/data/orbislink/removed");
+	rig.server.putLink("/data/orbislink/removed/PPSA99999", "/data/homebrew/PPSA99999");
+	test::FakeFtpServer::Faults faults;
+	faults.marksLinks = true;
+	rig.server.setFaults(faults);
+	CHECK(rig.find().empty());
+}
+
+ORBISLINK_TEST(a_name_with_a_folder_in_it_is_of_no_listing)
+{
+	Rig rig;
+	rig.put("/data/homebrew/PPSA99999/eboot.bin", "a game");
+	rig.put("/data/orbislink/removed/one/eboot.bin", "a game");
+	rig.put("/data/orbislink/removed/two/eboot.bin", "a game");
+	test::FakeFtpServer::Faults faults;
+	faults.listedAs = { { "one", "../../homebrew/PPSA99999" }, { "two", ".." } };
+	rig.server.setFaults(faults);
+	CHECK(rig.find().empty());
+}
+
 ORBISLINK_TEST(a_folder_that_cannot_be_read_is_said_and_the_rest_is_listed)
 {
 	Rig rig;
 	rig.put(kStaging + "0a1b2c3d/bbbbbbbbbbbbbbb1/no.pkg", "1");
 	rig.put("/data/orbislink/removed/PPSA00005/save.dat", "1");
+	rig.put("/data/orbislink/removed/PPSA00006/data/save.dat", "1"); // nobody knows how much it is
+	test::FakeFtpServer::Faults inside;
+	inside.brokenList = "/data/orbislink/removed/PPSA00006/data";
+	rig.server.setFaults(inside);
+	bool whole = true;
+	CHECK_EQ(rig.find(&whole).size(), size_t(2));
+	CHECK(!whole);
+	rig.work.stopped = []() { return true; };
+	CHECK(rig.find(&whole).empty() && !whole);
+	rig.work.stopped = nullptr;
 	test::FakeFtpServer::Faults faults;
 	faults.brokenList = "/data/orbislink/staging";
 	rig.server.setFaults(faults);
 	bool ok = true;
 	const auto found = rig.find(&ok);
 	CHECK(!ok);
-	CHECK_EQ(found.size(), size_t(1));
+	CHECK_EQ(found.size(), size_t(2));
 	rig.server.stop();
 	CHECK(rig.find(&ok).empty() && !ok);
 }

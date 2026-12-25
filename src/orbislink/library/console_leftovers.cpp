@@ -22,11 +22,11 @@ const FtpEntry *entryOf(const std::vector<FtpEntry> &entries, const std::string 
 }
 
 // How much is in it, and the first name inside.
-FtpResult measure(FtpClient &ftp, const std::string &path, int64_t *size, std::string *first)
+FtpResult measure(FtpClient &ftp, const LeftoverWork &work, const std::string &path, int64_t *size, std::string *first)
 {
 	std::vector<RemoteTreeFile> files;
 	std::vector<std::string> folders;
-	const FtpResult listed = listTreeOnConsole(ftp, path, &files, &folders);
+	const FtpResult listed = listTreeOnConsole(ftp, path, &files, &folders, work.stopped);
 	*size = 0;
 	std::set<std::string> names;
 	for(const RemoteTreeFile &file : files)
@@ -95,6 +95,10 @@ private:
 		const FtpResult listed = ftp_.list(folder, entries);
 		if(!listed.ok && failure_.ok)
 			failure_ = listed;
+		// A name with a folder in it is of no listing: what it is of is elsewhere.
+		entries->erase(std::remove_if(entries->begin(), entries->end(), [](const FtpEntry &entry) {
+			return entry.name.find('/') != std::string::npos || entry.name == "..";
+		}), entries->end());
 		return listed.ok;
 	}
 
@@ -116,9 +120,10 @@ private:
 				continue;
 			for(const FtpEntry &job : jobs)
 			{
-				const Job state = entry.name == installationId() ? stateOf(work_, job.name) : Job::Unknown;
+				const bool mine = entry.name == installationId();
+				const Job state = mine ? stateOf(work_, job.name) : Job::Unknown;
 				if(state != Job::Active)
-					add(state == Job::Handed ? Kind::Handed : state == Job::Ended ? Kind::Mine : Kind::Other, job, "");
+					add(state == Job::Handed ? Kind::Handed : state == Job::Ended ? Kind::Mine : mine ? Kind::Forgotten : Kind::Other, job, "");
 			}
 		}
 	}
@@ -145,7 +150,7 @@ private:
 		if(entry.isDirectory)
 		{
 			std::string first;
-			const FtpResult measured = measure(ftp_, entry.path, &one.size, &first);
+			const FtpResult measured = measure(ftp_, work_, entry.path, &one.size, &first);
 			if(!measured.ok)
 			{
 				if(failure_.ok)
@@ -215,10 +220,14 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 	int64_t size = now ? now->size : 0;
 	std::string first;
 	if(now && now->isDirectory)
-		if(const FtpResult measured = measure(ftp, one.path, &size, &first); !measured.ok)
+		if(const FtpResult measured = measure(ftp, work, one.path, &size, &first); !measured.ok)
 			return measured;
 	if(!now || now->isDirectory != one.folder || size != one.size)
 		return refuse(LeftoverBusy::Changed);
+	// Each has something in it, so that asking deletes nothing.
+	for(std::string at = folder; !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))
+		if(FtpResult why; ftp.askFolder(at, &why) != FtpClient::FolderIs::Full)
+			return why;
 	const FtpResult removed = removeOnConsole(ftp, one.path, one.folder);
 	if(removed.ok && mine)
 		ftp.removeDirectory(folder); // refused while another job is in it

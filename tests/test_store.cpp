@@ -466,6 +466,38 @@ ORBISLINK_TEST(an_update_cut_between_its_two_renames_says_where_the_files_are_an
 	CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
 }
 
+// The console may be going away: nothing is asked of it before the app is back.
+ORBISLINK_TEST(an_app_whose_new_version_does_not_go_in_is_put_back_first)
+{
+	UpdatedApp on;
+	bool refused = false;
+	std::string next;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		if(what == "rename" && has(path, "/staging/"))
+			return refused = true, Answer::Refused;
+		if(refused && next.empty() && what != "list")
+			next = what + " " + path;
+		return Answer::Done;
+	};
+	CHECK(!on.update());
+	CHECK_EQ(next, std::string("rename /data/orbislink/previous/PPSA99999-moving-1"));
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+}
+
+// Two windows of this PC, or two apps, at once.
+ORBISLINK_TEST(each_install_unpacks_in_a_folder_of_its_own)
+{
+	UpdatedApp on;
+	std::set<std::string> folders;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		if(what == "rename" && has(path, "/staging/"))
+			folders.insert(path);
+		return Answer::Done;
+	};
+	CHECK(on.update() && on.update());
+	CHECK_EQ(folders.size(), size_t(2));
+}
+
 ORBISLINK_TEST(a_rename_done_without_an_answer_is_not_a_refusal)
 {
 	UpdatedApp on;

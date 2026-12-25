@@ -43,6 +43,9 @@ public:
 		std::string refusedName;   // STOR/APPE of a file of that name: 550
 		// What to answer to that command line instead of doing it: "" goes on, "close" hangs up. Runs on the server's threads.
 		std::function<std::string(const std::string &line)> instead;
+		std::map<std::string, std::string> listedAs; // a name the listings give in another way
+		// A RNTO it is said of is done, and the connection goes before the answer.
+		std::function<bool(const std::string &line)> unanswered;
 		bool saysDone = false;     // when full, 226 all the same
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
@@ -580,7 +583,9 @@ private:
 						if(other.size() <= prefix.size() || other.rfind(prefix, 0) != 0
 							|| other.find('/', prefix.size()) != std::string::npos)
 							return;
-						const std::string name = other.substr(prefix.size());
+						std::string name = other.substr(prefix.size());
+						if(const auto as = faults.listedAs.find(name); as != faults.listedAs.end())
+							name = as->second;
 						if(!faults.hidden.empty() && name == faults.hidden)
 							return;
 						if(verb == "MLSD")
@@ -654,7 +659,9 @@ private:
 					for(auto &[where, bytes] : files)
 						files_[where] = bytes;
 					folders_.insert(folders.begin(), folders.end());
-					reply(client, "250 renamed");
+					open = !faults.unanswered || !faults.unanswered(line);
+					if(open)
+						reply(client, "250 renamed");
 				}
 				renameFrom.clear();
 			}

@@ -561,10 +561,10 @@ bool StoreInstaller::install(StoreRemote &remote, const std::string &zipPath, co
 	}
 	if(!moved(remote, staging, app, error))
 	{
+		// The app back first: the console may be going away.
+		const bool back = *replacing && moved(remote, movingName(*moving.rbegin()), app, &why);
 		drop();
-		if(*replacing && moved(remote, movingName(*moving.rbegin()), app, &why))
-			return false;
-		return moving.empty() ? false : cut(*moving.rbegin());
+		return back || moving.empty() ? false : cut(*moving.rbegin());
 	}
 	report->replaced = *replacing;
 	bool full = false;

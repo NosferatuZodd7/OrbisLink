@@ -14,6 +14,7 @@
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -63,6 +64,12 @@ struct QueueTask
 	// The file name to give it on the console; empty keeps the local name.
 	// Set when the name was already taken there and the person chose another.
 	std::string remoteName;
+	// The person was asked about the file of that name there, and said to
+	// replace it. Without it none is written over, whoever put it there since.
+	bool replaces = false;
+	// The PC's file as it was when it began to go up (size and date): another
+	// try goes on from what is there only while it is the same.
+	std::string sending;
 	// File to delete from the console when this task succeeds. Only set
 	// by "upload and install" with "delete afterwards" enabled.
 	std::string cleanupRemotePath;
@@ -246,6 +253,9 @@ private:
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;
 	std::thread worker_;
+	// Folders of the console no rename reaches from the staging one (another
+	// disk mounted there): what goes to them waits beside its place instead.
+	std::set<std::string> onOtherDisks_; // the worker's alone
 };
 
 } // namespace orbislink

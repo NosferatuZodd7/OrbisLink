@@ -1332,7 +1332,7 @@ ORBISLINK_TEST(config_changed_by_another_app_before_ours_takes_its_place_is_merg
 ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 {
 	const std::string old = "{\"schema_version\": 2, \"bridge\": {\"lan_enabled\": true}}";
-	for(const std::string mark : { installationId() + "-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("tv-old"), std::string("tv-backup") })
+	for(const std::string mark : { installationId() + "-old", installationId() + "-2-old", std::string("0a1b2c3d-old"), std::string("old"), std::string("tv-old"), std::string("tv-backup") })
 	{
 		FtpConsole console;
 		std::string why;
@@ -1340,7 +1340,9 @@ ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 		console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + mark, kMine);
 		if(mark != "tv-backup")
 			console.ftp.putFile(kNovaConfigBackupPath, old);
-		if(mark != installationId() + "-old" && mark != "tv-backup") // cut short: passed over
+		if(mark == installationId() + "-2-old") // of an earlier time
+			console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", old);
+		else if(mark != installationId() + "-old" && mark != "tv-backup") // cut short: passed over
 			console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", kMine.substr(0, 20));
 		CHECK(console.turnLanOff() == NovaSetupError::None);
 		CHECK(console.json(kNovaConfigPath) == kMineLanOff);
@@ -1392,8 +1394,9 @@ ORBISLINK_TEST(a_file_on_the_console_is_replaced_whole_and_never_taken_for_missi
 		CHECK(files.write(kNovaConfigPath, before + "\n", nullptr, &why));
 		CHECK_EQ(ftp.file(kNovaConfigPath), before + "\n");
 		CHECK(files.write(kNovaConfigPath, before, nullptr, &why));
-		CHECK_EQ(ftp.under("/data/nova").size(), size_t(1));
+		CHECK_EQ(ftp.under("/data/nova").size(), size_t(noRenameOver ? 2 : 1)); // that one stays, nothing of these two does
 	}
+	CHECK(files.remove(std::string(kNovaConfigPath) + ".orbislink-" + installationId() + "-old", &why));
 	CHECK_EQ(ftp.count("STOR config.json.orbislink-" + installationId() + "-new"), 5);
 	CHECK_EQ(ftp.count("STOR"), 5);
 	// No room: the file there is untouched and nothing is left beside it.

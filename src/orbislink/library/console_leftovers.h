@@ -23,7 +23,8 @@ struct ConsoleLeftover
 	{
 		Mine,     // of a job of this app that ended
 		Handed,   // given to the console to install, which does not say when it is done
-		Other,    // of another installation, or of a job this app does not know
+		Forgotten, // of this installation, by a job that is no longer in its list: any of the two above, or the store's
+		Other,    // of another installation
 		OldNames, // of a published version, whose names do not say whose it is
 		Previous, // the copy of an app an update replaced
 		Removed,  // an app taken out of its place
@@ -42,6 +43,7 @@ struct LeftoverWork
 	enum class Job { Unknown, Active, Handed, Ended };
 	std::function<Job(const std::string &folder)> job; // by the name of its staging folder
 	std::function<bool()> store; // the store is putting an app in, or taking one out
+	std::function<bool()> stopped; // the page is gone: a big folder is not measured to its end
 };
 
 // What the queue's tasks, waiting and past, say of a staging folder.
@@ -52,7 +54,8 @@ LeftoverWork::Job leftoverJob(const std::vector<QueueTask> &tasks, const std::st
 // there could not be read; what was found before stands.
 FtpResult findLeftovers(FtpClient &ftp, const LeftoverWork &work, const std::function<bool(const ConsoleLeftover &)> &found);
 
-// Deletes one that findLeftovers() gave. `busy`: nothing was deleted, as this
+// Deletes one that findLeftovers() gave, never through a link in the place of
+// one of the folders it is in: the servers list one as a folder. `busy`: nothing was deleted, as this
 // app is at work on it, or it is not what was listed any more (another device's).
 enum class LeftoverBusy { No, ThisApp, Changed };
 FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const ConsoleLeftover &one, LeftoverBusy *busy);

@@ -13,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 
 namespace orbislink {
 
@@ -147,6 +148,8 @@ Json taskToJson(const QueueTask &task)
 	json.set("done_bytes", Json::fromInt(task.doneBytes));
 	json.set("remote_path", Json::fromString(task.remotePath));
 	json.set("remote_name", Json::fromString(task.remoteName));
+	json.set("replaces", Json::fromBool(task.replaces));
+	json.set("sending", Json::fromString(task.sending));
 	json.set("cleanup_remote_path", Json::fromString(task.cleanupRemotePath));
 	json.set("remote_directory", Json::fromString(task.remoteDirectory));
 	json.set("staged_folder", Json::fromString(task.stagedFolder));
@@ -183,6 +186,8 @@ QueueTask taskFromJson(const Json &json)
 	task.doneBytes = json["done_bytes"].toInt();
 	task.remotePath = json["remote_path"].toString();
 	task.remoteName = json["remote_name"].toString();
+	task.replaces = json["replaces"].toLooseBool(false);
+	task.sending = json["sending"].toString();
 	task.cleanupRemotePath = json["cleanup_remote_path"].toString();
 	task.remoteDirectory = json["remote_directory"].toString();
 	task.stagedFolder = json["staged_folder"].toString();
@@ -215,11 +220,16 @@ TaskSubType taskSubTypeOf(PkgCategory category)
 	return TaskSubType::Game;
 }
 
+std::string parentFolder(const std::string &path)
+{
+	return path.substr(0, std::max<size_t>(path.find_last_of('/'), 1));
+}
+
 // Whether `path` is taken on the console. SIZE answers for a file; its
 // folder's listing settles the rest (a server without SIZE, a folder of
 // that name, a SIZE that says "no such file" for a file it cannot size).
-// Not knowing counts as taken: nothing is ever written over.
-bool nameTaken(FtpClient &ftp, const std::string &path)
+// Nothing when it cannot be known: nothing is ever written over then.
+std::optional<bool> nameTaken(FtpClient &ftp, const std::string &path)
 {
 	int64_t size = -1;
 	if(ftp.remoteSize(path, &size).ok && size >= 0)
@@ -227,9 +237,18 @@ bool nameTaken(FtpClient &ftp, const std::string &path)
 	const size_t slash = path.find_last_of('/');
 	std::vector<FtpEntry> entries;
 	if(slash == std::string::npos || !ftp.list(slash == 0 ? "/" : path.substr(0, slash), &entries).ok)
-		return true;
+		return std::nullopt;
 	const std::string name = path.substr(slash + 1);
 	return std::any_of(entries.begin(), entries.end(), [&](const FtpEntry &entry) { return entry.name == name; });
+}
+
+// The PC's file as it is now: another try goes on from what is on the console
+// only while this stays the same.
+std::string stampOf(const std::string &path)
+{
+	std::error_code error;
+	const auto when = std::filesystem::last_write_time(std::filesystem::u8path(path), error);
+	return error ? std::string() : std::to_string(fileSize(path)) + "@" + std::to_string(when.time_since_epoch().count());
 }
 
 // The files under `folder`, every level down, and their bytes; false when
@@ -1420,23 +1439,34 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	const bool passing = !inFolder && installAfter && deleteAfter && !own.empty();
 	if(passing)
 		task.remotePath = own + "/" + baseName(task.remotePath);
+	const char *const unseen = QT_TRANSLATE_NOOP("Messages", "Could not see what is in that folder of the console, so "
+		"nothing was put there. Try again.");
+	const std::string folder = parentFolder(task.remotePath);
+	const bool replaces = task.replaces && !image && !passing;
 	std::string staging;
-	bool replaces = false; // the person was asked already (UploadConflictDialog)
+	bool beside = false;
+	const auto stageBeside = [&]() {
+		beside = true;
+		const std::string suffix = ".orbislink-" + installationId() + "-" + task.id + "-new", name = baseName(task.remotePath);
+		staging = folder + "/" + (name.size() + suffix.size() > 255 ? std::string("file") : name) + suffix;
+	};
 	if(!inFolder)
 	{
-		staging = library::stagingPath(task.remotePath, task.id);
-		if(staging.empty()) // on none of the drives: beside it
-			staging = task.remotePath + ".orbislink-" + installationId() + "-new";
 		if(baseName(task.remotePath).size() > 255)
 			return fail(QT_TRANSLATE_NOOP("Messages", "The name is too long for the console's drive."));
 		// Both folders (one already there is fine): the rename needs the one
-		// it lands in, and the check below its listing.
-		makeFolders(staging);
+		// it lands in, and this check its listing.
 		makeFolders(task.remotePath);
-		replaces = !passing && nameTaken(*deps_.ftp, task.remotePath);
-		if(image && replaces)
-			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing was overwritten. "
-				"Delete or rename the one on the console first."));
+		if(replaces)
+			deps_.ftp->putBackAside(task.remotePath);
+		else if(!passing)
+			if(const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath); taken != false)
+				return fail(!taken ? unseen : QT_TRANSLATE_NOOP("Messages", "A file of that name is already there: nothing "
+					"was overwritten. Delete or rename the one on the console first."));
+		staging = library::stagingPath(task.remotePath, task.id);
+		if(staging.empty() || onOtherDisks_.count(folder)) // on none of the drives, or no rename gets there
+			stageBeside();
+		makeFolders(staging);
 	}
 	if(inFolder)
 	{
@@ -1460,7 +1490,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		if(!started)
 		{
 			makeFolders(task.finalFolder);
-			if(nameTaken(*deps_.ftp, task.finalFolder))
+			if(nameTaken(*deps_.ftp, task.finalFolder) != false)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name is already there: "
 					"nothing was sent over it. Delete or rename the one on the console first")) + ": " + task.finalFolder);
 		}
@@ -1479,11 +1509,13 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startMs;
 
-	// A retry goes on from what this task left in its own staging place
-	// (the bytes there can only be this file's); anything else starts over.
-	const bool resume = task.attempts > 1;
-	const FtpResult result = deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging,
-		[&](int64_t done, int64_t total) {
+	// A retry goes on from what this task left in its own staging place, while
+	// the PC's file is still the one it is of; anything else starts over.
+	const std::string stamp = stampOf(task.localPath);
+	const auto send = [&]() {
+		const bool resume = !stamp.empty() && task.sending == stamp;
+		task.sending = stamp;
+		return deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging, [&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
 			task.doneBytes = done;
@@ -1503,32 +1535,53 @@ void InstallQueue::runFtpUpload(QueueTask task)
 				updateTask(task);
 			}
 			return true;
-		},
-		resume);
+		}, resume);
+	};
 
-	if(result.cancelled)
+	for(;;)
 	{
-		dropStaging();
-		task.state = TaskState::Cancelled;
-		task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
-		finishTask(task);
-		return;
-	}
-	if(!result.ok)
-		return fail(result.message);
-	if(!staging.empty())
-	{
-		if(!replaces && !passing && nameTaken(*deps_.ftp, task.remotePath))
+		const FtpResult result = send();
+		if(result.cancelled)
 		{
 			dropStaging();
-			return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
+			task.state = TaskState::Cancelled;
+			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
+			finishTask(task);
+			return;
+		}
+		if(!result.ok)
+			return fail(result.message);
+		if(staging.empty())
+			break;
+		if(!replaces && !passing)
+		{
+			const std::optional<bool> taken = nameTaken(*deps_.ftp, task.remotePath);
+			if(!taken)
+				return fail(unseen);
+			if(*taken)
+			{
+				dropStaging();
+				return fail(QT_TRANSLATE_NOOP("Messages", "A file of that name appeared there meanwhile: nothing was overwritten."));
+			}
 		}
 		const FtpResult renamed = replaces ? deps_.ftp->renameOver(staging, task.remotePath)
-										   : deps_.ftp->rename(staging, task.remotePath);
-		if(!renamed.ok)
+										   : deps_.ftp->moveThere(staging, task.remotePath);
+		if(renamed.ok)
+		{
+			if(beside && !library::stagingPath(task.remotePath, task.id).empty())
+				onOtherDisks_.insert(folder);
+			if(!passing && !beside)
+				dropJobFolder(*deps_.ftp, staging);
+			break;
+		}
+		if(!renamed.final || beside || passing)
 			return fail(renamed.message);
-		if(!passing)
-			dropJobFolder(*deps_.ftp, staging);
+		// Perhaps another disk is mounted on that folder, and no rename goes
+		// from one to the other: once more, beside its place.
+		logWarning("FTP: the console did not move the file into its folder; sent again, beside its place.");
+		dropStaging();
+		stageBeside();
+		task.sending.clear();
 	}
 	// The folder's last file to arrive puts it in place, once what is there
 	// adds up to what was sent: as many files, as many bytes.
@@ -1550,10 +1603,10 @@ void InstallQueue::runFtpUpload(QueueTask task)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The folder was not put in place: what is on the "
 					"console does not add up to what was sent. Try again sends what is missing; what arrived is in")) + ": "
 					+ task.stagedFolder);
-			if(nameTaken(*deps_.ftp, task.finalFolder))
+			if(nameTaken(*deps_.ftp, task.finalFolder) != false)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name appeared there meanwhile: "
 					"nothing was written over. What was sent is in")) + ": " + task.stagedFolder);
-			const FtpResult moved = deps_.ftp->rename(task.stagedFolder, task.finalFolder);
+			const FtpResult moved = deps_.ftp->moveThere(task.stagedFolder, task.finalFolder);
 			if(!moved.ok)
 				return fail(moved.message);
 			dropJobFolder(*deps_.ftp, task.stagedFolder);

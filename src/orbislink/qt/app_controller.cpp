@@ -2563,6 +2563,9 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 			const auto found = into.find(task.localPath);
 			if(found != into.end())
 				task.remoteDirectory = found->second;
+			// shortcut: a folder sent into one of that name goes over its files without a question, as it always
+			// did, until the question about names taken (UploadConflictDialog) is asked of folders too.
+			task.replaces = true;
 			const auto folder = stagedOf.find(task.localPath);
 			if(folder == stagedOf.end())
 				return;
@@ -2582,7 +2585,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 }
 
 void AppController::enqueueFiles(const QStringList &files, TransferMode transferMode,
-	const std::vector<std::string> &remoteNames, const QString &directory)
+	const std::vector<std::string> &remoteNames, const QString &directory, const std::set<std::string> &replaced)
 {
 	if(!queue_ || files.isEmpty())
 		return;
@@ -2597,8 +2600,11 @@ void AppController::enqueueFiles(const QStringList &files, TransferMode transfer
 	std::vector<std::string> rejected;
 	const std::vector<std::string> ids = queue_->enqueue(nativePaths, transferMode, &rejected,
 		remoteNames.empty() ? nullptr : &remoteNames,
-		elsewhere ? std::function<void(QueueTask &)>([&into](QueueTask &task) { task.remoteDirectory = into; })
-				  : std::function<void(QueueTask &)>());
+		[&](QueueTask &task) {
+			if(elsewhere)
+				task.remoteDirectory = into;
+			task.replaces = replaced.count(task.localPath) > 0;
+		});
 
 	// Each task with its own file: the queue sorts a batch (game, update,
 	// add-ons) and leaves out the files it refused, so the ids do not follow
@@ -2801,6 +2807,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 	}
 	QStringList chosen;
 	std::vector<std::string> remoteNames;
+	std::set<std::string> replaced;
 	for(int i = 0; i < files.size(); ++i)
 	{
 		const auto found = byIndex.find(i);
@@ -2810,6 +2817,8 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 			const QString action = found->second.value(QStringLiteral("action")).toString();
 			if(action == QLatin1String("skip"))
 				continue;
+			if(action == QLatin1String("overwrite"))
+				replaced.insert(files[i].toStdString());
 			if(action == QLatin1String("rename"))
 				remoteName = sanitizeFileName(
 					found->second.value(QStringLiteral("name")).toString().trimmed().toStdString());
@@ -2822,7 +2831,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 		setStatusMessage(tr("Nothing was sent: every file was skipped."));
 		return;
 	}
-	enqueueFiles(chosen, TransferMode::FtpUpload, remoteNames, directory);
+	enqueueFiles(chosen, TransferMode::FtpUpload, remoteNames, directory, replaced);
 }
 
 void AppController::resumeWhenInstallerIsBack()

@@ -32,6 +32,7 @@ QVariantMap toMap(const ConsoleLeftover &one)
 	QString row, question;
 	switch(one.kind)
 	{
+	case Kind::Forgotten:
 	case Kind::Mine: row = with(LeftoversController::tr("Left by this PC · %1 · %2")); break;
 	case Kind::Handed: row = with(LeftoversController::tr("Given to the console to install · %1 · %2")); break;
 	case Kind::Other: row = with(LeftoversController::tr("Left by another installation of OrbisLink · %1 · %2")); break;
@@ -44,6 +45,10 @@ QVariantMap toMap(const ConsoleLeftover &one)
 	case Kind::Handed:
 		question = with(LeftoversController::tr("Delete this copy (%1, %2)? The console was given it to install and does "
 												"not say when it ends. Delete it only if the game already opens."));
+		break;
+	case Kind::Forgotten:
+		question = with(LeftoversController::tr("Delete what was left there (%1, %2)? What it was is no longer in the queue's "
+												"list. If the console was given it to install, delete it only if the game already opens."));
 		break;
 	case Kind::Previous:
 		question = LeftoversController::tr("Delete the earlier version of «%1» (%2, %3)? It may have files of yours.")
@@ -124,6 +129,7 @@ void LeftoversController::run(Job job)
 		library::LeftoverWork work;
 		work.job = [this](const std::string &folder) { return library::leftoverJob(app_->queueTasks(), folder); };
 		work.store = [this]() { return storeBusy_.load(); };
+		work.stopped = [stop]() { return stop->load(); };
 		bool error = false;
 		const QString message = job(ftp, work, &error);
 		life->post([this, stop, message, error]() {
@@ -173,7 +179,7 @@ void LeftoversController::remove(const QString &path, bool confirmed)
 		LeftoverBusy busy = LeftoverBusy::No;
 		const FtpResult removed = library::removeLeftover(ftp, work, one, &busy);
 		*error = !removed.ok;
-		logInfo("Storage: a leftover of " + humanBytes(one.size) + (removed.ok ? " was deleted." : " was not deleted: " + removed.message));
+		logInfo("Storage: a leftover of " + humanBytes(one.size) + (removed.ok ? " was deleted." : " was not deleted."));
 		if(busy == LeftoverBusy::ThisApp)
 			return tr("This PC is using this now: nothing was deleted.");
 		if(busy == LeftoverBusy::Changed)

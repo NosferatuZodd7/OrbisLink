@@ -36,14 +36,23 @@ void keepInstallationId(const std::string &directory)
 {
 	const std::filesystem::path path = std::filesystem::u8path(joinPath(directory, "installation-id"));
 	std::string kept;
+	std::error_code ignored;
+	bool unread = std::filesystem::exists(path, ignored);
 	{
 		std::ifstream in(path, std::ios::binary);
+		unread = unread && !in;
 		kept.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
 	}
 	std::lock_guard<std::mutex> lock(mutex);
 	if(isInstallationId(kept))
 	{
 		current() = kept;
+		return;
+	}
+	// Not one that could not be opened now: next time it can.
+	if(unread)
+	{
+		logWarning("The identifier of this installation could not be read: another one until the app is opened again.");
 		return;
 	}
 	SettingsStore::ensureDirectory(directory);
