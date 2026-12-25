@@ -101,6 +101,7 @@ Dialog {
                 color: tile.fresh ? Theme.brass : Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 text: "v" + tile.version
                 color: tile.fresh ? (Theme.light ? Qt.darker(Theme.accent, 1.2) : Theme.accent) : Theme.text
                 font.family: Theme.fontMono
@@ -181,6 +182,7 @@ Dialog {
             visible: dialog.downloading || dialog.isReady || app.updateState === "error"
 
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: app.updateMessage
                 color: app.updateState === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
@@ -219,6 +221,7 @@ Dialog {
                 color: Theme.light ? Qt.darker(Theme.ok, 1.3) : Theme.ok
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary

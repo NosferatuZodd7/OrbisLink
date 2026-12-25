@@ -13,6 +13,7 @@ TabButton {
     HoverHandler { cursorShape: Qt.PointingHandCursor }
 
     contentItem: Text {
+        textFormat: Text.PlainText
         text: control.text
         color: control.checked ? Theme.ink : control.hovered ? Theme.text : Theme.textSecondary
         font.pixelSize: 13

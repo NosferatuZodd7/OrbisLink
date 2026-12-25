@@ -52,10 +52,74 @@ def no_nesting(body):
     return body
 
 
+def masked(text):
+    """(no_comments, code): comments blanked; and strings blanked as well.
+
+    Positions and newlines are kept, so a match in either maps to the same
+    line and both can be brace-matched or searched.
+    """
+    nc, code = list(text), list(text)
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("//", i) or text.startswith("/*", i):
+            end = text.find("\n", i) if c + text[i + 1] == "//" else text.find("*/", i) + 2
+            end = n if end <= 1 or end == -1 else end
+            for k in range(i, end):
+                if text[k] != "\n":
+                    nc[k] = code[k] = " "
+            i = end
+        elif c in "\"'`":
+            k = i + 1
+            while k < n and text[k] != c and (c == "`" or text[k] != "\n"):
+                k += 2 if text[k] == "\\" else 1
+            for j in range(i + 1, min(k, n)):
+                if text[j] != "\n":
+                    code[j] = " "
+            i = k + 1
+        else:
+            i += 1
+    return "".join(nc), "".join(code)
+
+
+def brace_pairs(code):
+    pairs, stack = [], []
+    for i, c in enumerate(code):
+        if c == "{":
+            stack.append(i)
+        elif c == "}" and stack:
+            pairs.append((stack.pop(), i))
+    return pairs
+
+
+def own_text(text, pairs, pos):
+    """The innermost {…} around pos, without the blocks nested in it."""
+    inner = [(s, e) for s, e in pairs if s < pos < e]
+    if not inner:
+        return text
+    s, e = max(inner)
+    out = list(text[s:e + 1])
+    for a, b in pairs:
+        if s < a and b < e and not any(s < x < a and b < y < e for x, y in pairs):
+            for k in range(a - s, b - s + 1):
+                if out[k] != "\n":
+                    out[k] = " "
+    return "".join(out)
+
+
 def main():
     problems = []
     for file in sorted((ROOT / "qml").rglob("*.qml")):
         text = file.read_text(encoding="utf-8")
+        code = masked(text)[1]
+        pairs = brace_pairs(code)
+        for match in re.finditer(r"(?<![\w.])Text\s*\{", code):
+            if not re.search(r"(?<![\w.])textFormat\s*:\s*Text\.PlainText\b", own_text(code, pairs, match.end())):
+                line = code.count("\n", 0, match.start()) + 1
+                problems.append(
+                    f"{file.relative_to(ROOT)}:{line} (Text) does not say textFormat: Text.PlainText — "
+                    f"without it a name from outside is drawn as HTML, and may load a picture from the network"
+                )
         for kind in KINDS:
             for line, body in blocks(text, kind):
                 own = no_nesting(body)

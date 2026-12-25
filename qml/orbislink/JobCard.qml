@@ -128,6 +128,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 3
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: card.job.name || ""
                     color: Theme.ink
@@ -136,6 +137,7 @@ Rectangle {
                     elide: Text.ElideRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: [card.job.console, card.job.version].filter(function (part) {
@@ -147,6 +149,7 @@ Rectangle {
                     elide: Text.ElideRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: card.working && text.length > 0
                     text: card.job.stageText || ""
@@ -218,6 +221,7 @@ Rectangle {
                 tone: card.tagTone
             }
             Text {
+                textFormat: Text.PlainText
                 visible: card.showBar && card.measured
                 text: (card.job.percent || 0).toFixed(1) + "%"
                 color: Theme.text
@@ -225,6 +229,7 @@ Rectangle {
                 font.pixelSize: Theme.fontCaption
             }
             Text {
+                textFormat: Text.PlainText
                 text: card.job.speedText || ""
                 color: Theme.textSecondary
                 font.family: Theme.fontMono
@@ -232,6 +237,7 @@ Rectangle {
                 visible: card.working && (card.job.speedText || "").length > 0
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: [card.job.amountText || "",
                        (card.job.etaText || "").length > 0 ? qsTr("%1 left").arg(card.job.etaText) : ""]
@@ -285,6 +291,7 @@ Rectangle {
         // What came of it, on its own line under the state: the pane is
         // narrow, and beside the tag and the buttons it had a sliver.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: !card.working && (card.job.message || "").length > 0
             text: card.job.message || ""

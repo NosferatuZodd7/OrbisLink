@@ -84,6 +84,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 3
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: klog.status
                     color: Theme.text
@@ -92,6 +93,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: klog.hint
@@ -100,6 +102,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: klog.hint.length === 0 && !klog.active
                     text: klog.address.length > 0
@@ -111,6 +114,7 @@ ColumnLayout {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("Port")
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSmall
@@ -210,6 +214,7 @@ ColumnLayout {
                 onClicked: panel.goToMatch(true)
             }
             Text {
+                textFormat: Text.PlainText
                 visible: klog.search.length > 0
                 text: qsTr("Matches: %1").arg(klog.matchCount)
                 color: klog.matchCount > 0 ? Theme.textSecondary : Theme.warn
@@ -344,6 +349,7 @@ ColumnLayout {
                 color: Theme.alpha(Theme.textSecondary, 0.6)
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -369,6 +375,7 @@ ColumnLayout {
             color: Theme.alpha(Theme.warn, Theme.light ? 0.85 : 0.9)
             Text {
                 id: pausedText
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: klog.waitingLines > 0 ? qsTr("Paused, lines waiting: %1").arg(klog.waitingLines)
                                             : qsTr("Paused")

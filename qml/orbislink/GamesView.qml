@@ -216,6 +216,7 @@ Item {
                         color: Theme.light ? Qt.darker(assetsStrip.tone, 1.3) : assetsStrip.tone
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.text
@@ -313,6 +314,7 @@ Item {
                             border.width: 1
                             border.color: Theme.alpha(stageChip.modelData.tone, 0.6)
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: stageChip.index + 1
                                 color: Theme.light ? Qt.darker(stageChip.modelData.tone, 1.3) : stageChip.modelData.tone
@@ -329,6 +331,7 @@ Item {
                             color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: stageChip.modelData.label
                             color: stageChip.n > 0 ? Theme.ink : Theme.textSecondary
@@ -336,6 +339,7 @@ Item {
                             font.weight: Font.Medium
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: stageChip.n
                             color: Theme.textSecondary
@@ -495,6 +499,7 @@ Item {
                     anchors.rightMargin: 12
                     spacing: 10
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("%n selected", "", root.selected.length)
                         color: Theme.ink
                         font.family: Theme.fontDisplay

@@ -85,6 +85,7 @@ Column {
         height: Math.max(name.height, said.height)
         Text {
             id: name
+            textFormat: Text.PlainText
             x: 17
             width: 110
             color: Theme.textSecondary
@@ -181,6 +182,7 @@ Column {
                         failed: place.said === "failed"
                     }
                     Text {
+                        textFormat: Text.PlainText
                         objectName: "novaPs4Note"
                         visible: root.ps4 && place.index === 0 && (place.reading || place.said === "space")
                         x: 137
@@ -235,6 +237,7 @@ Column {
         }
     }
     Text {
+        textFormat: Text.PlainText
         objectName: "novaNoticeNote"
         width: root.width
         wrapMode: Text.WordWrap
@@ -258,6 +261,7 @@ Column {
             onClicked: nova.sendTestNotice(root.consoleId, root.address, root.port)
         }
         Text {
+            textFormat: Text.PlainText
             objectName: "novaNoticeResult"
             anchors.verticalCenter: parent.verticalCenter
             width: root.width - testButton.width - parent.spacing

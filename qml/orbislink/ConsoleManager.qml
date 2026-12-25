@@ -212,6 +212,7 @@ ColumnLayout {
                 color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 text: qsTr("Remote Play is running on %1. Another console can be used meanwhile (FTP, "
@@ -268,6 +269,7 @@ ColumnLayout {
                         border.width: 1
                         border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: row.kindText
                             color: Theme.ink
@@ -283,6 +285,7 @@ ColumnLayout {
                         RowLayout {
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 text: row.modelData.name
                                 color: Theme.ink
                                 font.family: Theme.fontDisplay
@@ -309,6 +312,7 @@ ColumnLayout {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: (row.modelData.accountLabel.length > 0
                                    ? qsTr("Account ID: %1").arg(row.modelData.accountLabel)
                                    : qsTr("No Account ID chosen"))
@@ -324,12 +328,14 @@ ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 text: row.modelData.address
                                 color: Theme.text
                                 font.family: Theme.fontMono
                                 font.pixelSize: Theme.fontSmall
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: "·  " + (row.registration
                                     ? qsTr("registered for Remote Play")
@@ -417,10 +423,10 @@ ColumnLayout {
                         text: qsTr("Edit console")
                     }
 
-                    Text { text: qsTr("Name"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall; Layout.preferredWidth: 110 }
+                    Text { textFormat: Text.PlainText; text: qsTr("Name"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall; Layout.preferredWidth: 110 }
                     StyledField { id: nameEdit; Layout.fillWidth: true }
 
-                    Text { text: qsTr("IP address"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+                    Text { textFormat: Text.PlainText; text: qsTr("IP address"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
                     StyledField {
                         id: addressEdit
                         Layout.fillWidth: true
@@ -428,7 +434,7 @@ ColumnLayout {
                         placeholderText: "192.0.2.42"
                     }
 
-                    Text { text: qsTr("Account ID"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+                    Text { textFormat: Text.PlainText; text: qsTr("Account ID"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
                     StyledCombo {
                         id: accountBox
                         Layout.fillWidth: true
@@ -436,7 +442,7 @@ ColumnLayout {
                     }
 
                     // What a click on the console's card starts.
-                    Text { text: qsTr("Start with"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+                    Text { textFormat: Text.PlainText; text: qsTr("Start with"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
                     StyledCombo {
                         id: startBox
                         Layout.fillWidth: true
@@ -449,6 +455,7 @@ ColumnLayout {
 
                     Item { implicitWidth: 1; visible: !startBox.ftpHere }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !startBox.ftpHere
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
@@ -459,7 +466,7 @@ ColumnLayout {
                     }
 
                     // Which console provider installs go through.
-                    Text { text: qsTr("Provider"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
+                    Text { textFormat: Text.PlainText; text: qsTr("Provider"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall }
                     StyledCombo {
                         id: providerBox
                         Layout.fillWidth: true
@@ -468,6 +475,7 @@ ColumnLayout {
 
                     Item { implicitWidth: 1 }
                     Text {
+                        textFormat: Text.PlainText
                         readonly property var chosen: manager.providerChoices[providerBox.currentIndex] || {}
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
@@ -537,6 +545,7 @@ ColumnLayout {
                 anchors.rightMargin: 12
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: (orphan.modelData.name.length > 0 ? orphan.modelData.name : qsTr("Console"))
                           + "  ·  " + (orphan.modelData.ps5 ? "PS5" : "PS4")

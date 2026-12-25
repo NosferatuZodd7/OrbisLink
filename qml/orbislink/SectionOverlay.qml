@@ -138,6 +138,7 @@ FocusScope {
                     text: qsTr("Over Remote Play")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: overlay.title
                     color: Theme.ink
@@ -202,6 +203,7 @@ FocusScope {
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
             }
             Text {
+                textFormat: Text.PlainText
                 text: Math.round(overlay.shownOpacity * 100) + "%"
                 color: Theme.textSecondary
                 font.pixelSize: 12
