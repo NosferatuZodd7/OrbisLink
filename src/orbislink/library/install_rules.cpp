@@ -27,13 +27,6 @@ const InstalledTitle *find(const InstallTarget &target, const std::string &title
 	return found == target.installed->end() ? nullptr : &*found;
 }
 
-bool hasGame(const InstalledTitle &title)
-{
-	// One the console starts by itself has no package to list, and is there all the same.
-	return title.parts.empty()
-		|| std::any_of(title.parts.begin(), title.parts.end(), [](const InstalledPart &part) { return part.kind == "app"; });
-}
-
 // The same thing, maybe in another file. Where one of the two versions is not
 // known, an update of the same size is the same one, as in pendingExtras().
 bool same(const InstallPackage &a, const InstallPackage &b)
@@ -52,8 +45,9 @@ bool same(const InstallPackage &a, const InstallPackage &b)
 
 bool installedThere(const InstallPackage &package, const InstalledTitle &title)
 {
+	// What the console lists is there, also when none of its files can be read.
 	if(whole(package))
-		return hasGame(title);
+		return true;
 	return extra(package) && std::any_of(title.parts.begin(), title.parts.end(), [&](const InstalledPart &part) {
 		if(package.kind == "addon")
 			return part.kind == "addon" && !package.label.empty() && toLower(part.label) == toLower(package.label);
@@ -82,8 +76,7 @@ const char *refusalCode(Refusal refusal)
 
 GameThere gameThere(const std::string &titleId, const InstallTarget &target)
 {
-	const InstalledTitle *title = find(target, titleId);
-	if(title && hasGame(*title))
+	if(find(target, titleId))
 		return GameThere::Installed;
 	if(std::any_of(target.queued.begin(), target.queued.end(),
 		   [&](const InstallPackage &other) { return whole(other) && sameId(other.titleId, titleId); }))
@@ -104,7 +97,7 @@ Refusal refusalOf(const InstallPackage &package, const InstallTarget &target, co
 	if(package.kind == "update" && !package.version.empty())
 	{
 		// A game whose own version is as new needs no such update either.
-		if(title && hasGame(*title) && !title->version.empty() && compareVersions(title->version, package.version) >= 0)
+		if(title && !title->version.empty() && compareVersions(title->version, package.version) >= 0)
 			return Refusal::Older;
 		if(std::any_of(target.queued.begin(), target.queued.end(), [&](const InstallPackage &other) {
 			   return other.kind == "update" && sameId(other.titleId, package.titleId) && !other.version.empty()

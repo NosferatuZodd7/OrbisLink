@@ -1,178 +1,148 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// What goes to a console and what does not: tools/phone-drawing/RULES.md.
+// What goes to a console and what does not: every case of the table that the
+// TV app is held to as well.
 #include "orbislink/library/install_rules.h"
 #include "test_support.h"
+
+#include <cstdlib>
+#include <fstream>
 
 using namespace orbislink;
 using namespace orbislink::library;
 
 namespace {
 
-const char *const kGame = "CUSA00001";
-
-InstallPackage thing(const char *kind, const char *version = "", int64_t size = 10, const char *label = "",
-	const char *titleId = kGame, const char *platform = "ps4")
+std::vector<std::string> split(const std::string &text, const std::string &by)
 {
-	InstallPackage package;
-	package.kind = kind;
-	package.titleId = titleId;
-	package.title = std::string("Example ") + kind + label;
-	package.version = version;
-	package.label = label;
-	package.platform = platform;
-	package.size = size;
-	return package;
+	std::vector<std::string> parts;
+	size_t start = 0;
+	for(size_t at; (at = text.find(by, start)) != std::string::npos; start = at + by.size())
+		parts.push_back(text.substr(start, at - start));
+	parts.push_back(text.substr(start));
+	return parts;
 }
 
-InstalledTitle there(const char *version, std::vector<InstalledPart> parts)
+// The packages of a cell, and their names in the table.
+std::vector<InstallPackage> packagesOf(const std::string &cell, std::vector<std::string> *ids)
 {
+	std::vector<InstallPackage> packages;
+	if(cell == "-")
+		return packages;
+	for(const std::string &one : split(cell, " ; "))
+	{
+		const std::vector<std::string> field = split(one, "|");
+		InstallPackage package;
+		ids->push_back(field.at(0));
+		package.kind = field.at(1) == "dlc" ? "addon" : field.at(1);
+		package.titleId = field.at(2);
+		package.version = field.at(3);
+		package.label = field.at(4);
+		package.size = std::atoll(field.at(5).c_str());
+		package.title = field.at(6);
+		package.platform = package.titleId.rfind("PPSA", 0) == 0 ? "ps5" : "ps4";
+		packages.push_back(package);
+	}
+	return packages;
+}
+
+std::vector<InstalledTitle> installedOf(const std::string &cell)
+{
+	std::vector<InstalledTitle> titles;
+	if(cell == "-" || cell == "?")
+		return titles;
+	const std::vector<std::string> field = split(cell, "|");
 	InstalledTitle title;
-	title.titleId = kGame;
-	title.version = version;
-	title.parts = std::move(parts);
-	return title;
+	title.titleId = field.at(0);
+	title.version = field.at(1);
+	title.title = field.at(2);
+	for(const std::string &one : split(field.at(3), ","))
+	{
+		const std::vector<std::string> part = split(one, ":");
+		InstalledPart have;
+		have.kind = part.at(0);
+		(have.kind == "addon" ? have.label : have.name) = part.at(1);
+		have.size = std::atoll(part.at(1).c_str());
+		title.parts.push_back(have);
+	}
+	titles.push_back(title);
+	return titles;
 }
 
-InstalledPart part(const char *kind, int64_t size, const char *label = "")
-{
-	InstalledPart part;
-	part.kind = kind;
-	part.size = size;
-	part.label = label;
-	return part;
-}
-
-std::string codes(const InstallPlan &plan)
+std::string said(const InstallPlan &plan, const std::vector<std::string> &ids)
 {
 	std::string text;
-	for(const Refusal refusal : plan.each)
-		text += (text.empty() ? "" : ",") + std::string(refusal == Refusal::None ? "goes" : refusalCode(refusal));
-	return text + ">" + refusalCode(plan.nothing);
+	for(const size_t place : plan.goes)
+		text += (text.empty() ? "" : " ") + ids.at(place);
+	if(text.empty())
+		text = "-";
+	for(size_t i = 0; i < plan.each.size(); ++i)
+		if(plan.each[i] != Refusal::None)
+			text += " / " + ids.at(i) + " " + refusalCode(plan.each[i]);
+	if(plan.nothing != Refusal::None)
+		text += std::string(" = ") + refusalCode(plan.nothing);
+	if(plan.nothing == Refusal::NoRoom)
+		text += " " + std::to_string(plan.missingBytes);
+	return text;
 }
 
 } // namespace
 
-ORBISLINK_TEST(what_is_there_is_not_sent_again)
+ORBISLINK_TEST(every_case_of_the_table)
 {
-	const std::vector<InstalledTitle> have = { there("01.05", { part("app", 100), part("patch", 20), part("addon", 5, "EXTRAPACK0000001") }) };
+	std::ifstream table(RULES_FIXTURES "/install_rules.tsv");
+	std::string line;
+	int cases = 0;
+	while(std::getline(table, line))
+	{
+		if(line.empty() || line[0] == '#' || line.rfind("case\t", 0) == 0)
+			continue;
+		const std::vector<std::string> row = split(line, "\t");
+		CHECK_EQ(row.size(), size_t(6));
+		std::vector<std::string> ids, waiting;
+		const std::vector<InstallPackage> asked = packagesOf(row.at(1), &ids);
+		const std::vector<InstalledTitle> installed = installedOf(row.at(2));
+		const std::vector<std::string> console = split(row.at(4), ":");
+		InstallTarget target;
+		target.installed = row.at(2) == "?" ? nullptr : &installed;
+		target.queued = packagesOf(row.at(3), &waiting);
+		target.platform = console.at(0);
+		if(console.size() > 1)
+			target.freeBytes = std::atoll(console.at(1).c_str());
+		const std::string got = said(whatGoes(asked, target), ids);
+		if(got != row.at(5))
+			orbislink_test::failCheck(row.at(0).c_str(), __FILE__, __LINE__, "got: " + got + "\n        expected: " + row.at(5));
+		++cases;
+	}
+	CHECK(cases >= 36);
+}
+
+ORBISLINK_TEST(how_the_game_of_a_thing_stands)
+{
 	InstallTarget console;
-	console.platform = "ps4";
+	CHECK(gameThere("CUSA00001", console) == GameThere::Unknown);
+	std::vector<std::string> ids;
+	console.queued = packagesOf("q1|game|CUSA00001|1.00||40|Jogo", &ids);
+	CHECK(gameThere("cusa00001", console) == GameThere::Queued);
+	const std::vector<InstalledTitle> have = installedOf("CUSA00001|1.00|Jogo|app:40"), nothing;
 	console.installed = &have;
-	CHECK(refusalOf(thing("game"), console) == Refusal::Installed);
-	CHECK(refusalOf(thing("disc"), console) == Refusal::Installed);
-	CHECK(refusalOf(thing("update", "01.05"), console) == Refusal::Installed);
-	CHECK(refusalOf(thing("update", "1.5"), console) == Refusal::Installed);
-	CHECK(refusalOf(thing("update", "01.04", 20), console) == Refusal::Older);
-	CHECK(refusalOf(thing("update", "01.10"), console) == Refusal::None);
-	CHECK(refusalOf(thing("update", "", 20), console) == Refusal::Installed);
-	CHECK(refusalOf(thing("update", "", 21), console) == Refusal::None);
-	CHECK(refusalOf(thing("addon", "", 9, "extrapack0000001"), console) == Refusal::Installed);
-	CHECK(refusalOf(thing("addon", "", 5, "EXTRAPACK0000002"), console) == Refusal::None);
-	// A theme has the title ID of its game, and is not the game.
-	CHECK(refusalOf(thing("theme"), console) == Refusal::None);
 	CHECK(gameThere("cusa00001", console) == GameThere::Installed);
+	console.installed = &nothing;
+	console.queued.clear();
+	CHECK(gameThere("CUSA00001", console) == GameThere::No);
 	CHECK(gameThere("", console) == GameThere::No);
 }
 
-ORBISLINK_TEST(an_update_older_than_the_game_itself)
+ORBISLINK_TEST(tried_again_with_its_game)
 {
-	const std::vector<InstalledTitle> have = { there("01.10", { part("app", 100) }) };
-	InstallTarget console;
-	console.installed = &have;
-	CHECK(refusalOf(thing("update", "01.08"), console) == Refusal::Older);
-	CHECK(refusalOf(thing("update", "01.11"), console) == Refusal::None);
-}
-
-ORBISLINK_TEST(what_is_on_its_way_is_not_sent_again)
-{
+	std::vector<std::string> ids;
+	const std::vector<InstallPackage> both = packagesOf("g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo", &ids);
 	const std::vector<InstalledTitle> nothing;
 	InstallTarget console;
 	console.installed = &nothing;
-	console.queued = { thing("game"), thing("update", "01.08") };
-	CHECK(refusalOf(thing("game"), console) == Refusal::Queued);
-	CHECK(refusalOf(thing("disc"), console) == Refusal::Queued);
-	CHECK(refusalOf(thing("update", "01.08"), console) == Refusal::Queued);
-	CHECK(refusalOf(thing("update", "01.05"), console) == Refusal::Older);
-	CHECK(refusalOf(thing("update", "01.09"), console) == Refusal::None);
-	CHECK(refusalOf(thing("addon", "", 1, "EXTRAPACK0000001"), console) == Refusal::None); // its game goes ahead of it
-	CHECK(gameThere(kGame, console) == GameThere::Queued);
-	// Two themes are two things, though they have the title ID of one game.
-	console.queued = { thing("theme", "", 1) };
-	CHECK(refusalOf(thing("theme", "", 2), console) == Refusal::None);
-	CHECK(refusalOf(thing("theme", "", 1), console) == Refusal::Queued);
-	CHECK(refusalOf(thing("update", "01.08"), console) == Refusal::NoGame); // a theme is not its game
-}
-
-ORBISLINK_TEST(nothing_goes_without_its_game)
-{
-	const std::vector<InstalledTitle> nothing;
-	InstallTarget console;
-	console.installed = &nothing;
-	CHECK(refusalOf(thing("update", "01.08"), console) == Refusal::NoGame);
-	CHECK(refusalOf(thing("addon"), console) == Refusal::NoGame);
-	CHECK(refusalOf(thing("addon"), console, { thing("game") }) == Refusal::None);
-	CHECK(refusalOf(thing("addon"), console, { thing("game", "", 1, "", "CUSA00002") }) == Refusal::NoGame);
-	// The add-on's folder is left on the console, and the game is not.
-	const std::vector<InstalledTitle> left = { there("", { part("addon", 5, "EXTRAPACK0000001") }) };
-	console.installed = &left;
-	CHECK(refusalOf(thing("update", "01.08"), console) == Refusal::NoGame);
-	CHECK(refusalOf(thing("game"), console) == Refusal::None);
-	// Not read: nobody says that the game is missing.
-	console.installed = nullptr;
-	CHECK(refusalOf(thing("update", "01.08"), console) == Refusal::None);
-	CHECK(gameThere(kGame, console) == GameThere::Unknown);
-}
-
-ORBISLINK_TEST(the_kind_of_console)
-{
-	InstallTarget console;
-	console.platform = "ps4";
-	CHECK(refusalOf(thing("game", "", 1, "", "PPSA00001", "ps5"), console) == Refusal::OnlyPs5);
-	console.platform = "ps5";
-	CHECK(refusalOf(thing("game", "", 1, "", "PPSA00001", "ps5"), console) == Refusal::None);
-	CHECK(refusalOf(thing("game"), console) == Refusal::None); // a PS5 plays a PS4 game
-	console.platform.clear();
-	CHECK(refusalOf(thing("game", "", 1, "", "PPSA00001", "ps5"), console) == Refusal::None);
-}
-
-ORBISLINK_TEST(a_plan_goes_in_the_order_that_installs)
-{
-	const std::vector<InstalledTitle> nothing;
-	InstallTarget console;
-	console.installed = &nothing;
-	// In the order that installs, whatever the order asked; of two updates only the newest.
-	InstallPlan plan = whatGoes({ thing("addon", "", 1, "A"), thing("update", "01.05"), thing("game"), thing("update", "01.08") }, console);
-	CHECK_EQ(codes(plan), std::string("goes,old,goes,goes>"));
-	CHECK(plan.goes == (std::vector<size_t> { 2, 3, 0 }));
-	// The same thing asked twice goes once.
-	CHECK_EQ(codes(whatGoes({ thing("game"), thing("game") }, console)), std::string("goes,queued>"));
-	CHECK_EQ(codes(whatGoes({ thing("update", "01.05") }, console)), std::string("nogame>nogame"));
-	CHECK_EQ(codes(whatGoes({}, console)), std::string(">"));
-	const std::vector<InstalledTitle> have = { there("01.05", { part("app", 100), part("patch", 20) }) };
-	console.installed = &have;
-	CHECK_EQ(codes(whatGoes({ thing("game"), thing("update", "01.08") }, console)), std::string("installed,goes>"));
-	CHECK_EQ(codes(whatGoes({ thing("game"), thing("update", "01.05") }, console)), std::string("installed,installed>installed"));
-	CHECK_EQ(codes(whatGoes({ thing("game"), thing("update", "01.04") }, console)), std::string("installed,old>old"));
-}
-
-ORBISLINK_TEST(room_is_less_what_is_queued)
-{
-	const std::vector<InstalledTitle> nothing;
-	InstallTarget console;
-	console.installed = &nothing;
-	console.queued = { thing("game", "", 60, "", "CUSA00002") };
-	console.freeBytes = 100;
-	CHECK(whatGoes({ thing("game", "", 40) }, console).nothing == Refusal::None);
-	const InstallPlan plan = whatGoes({ thing("game", "", 40), thing("addon", "", 1, "A") }, console);
-	CHECK(plan.nothing == Refusal::NoRoom && plan.goes.empty());
-	CHECK_EQ(plan.missingBytes, int64_t(1));
-	console.freeBytes = 10; // less than what is queued already
-	CHECK_EQ(whatGoes({ thing("game", "", 40) }, console).missingBytes, int64_t(90));
-	console.freeBytes = 0;
-	CHECK(whatGoes({ thing("game", "", 40) }, console).nothing == Refusal::NoRoom);
-	console.freeBytes = -1;
-	CHECK(whatGoes({ thing("game", "", 40) }, console).nothing == Refusal::None);
+	CHECK(refusalOf(both[1], console) == Refusal::NoGame);
+	CHECK(refusalOf(both[1], console, both) == Refusal::None);
+	CHECK(whatGoes({}, console).goes.empty() && whatGoes({}, console).nothing == Refusal::None);
 }
 
 TEST_MAIN()
