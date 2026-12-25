@@ -94,6 +94,14 @@ Bytes disc(const std::string &cnf, uint32_t sectorSize = 2352, uint32_t dataOffs
 	return out;
 }
 
+// The same disc, saying it has `sectors`.
+Bytes saying(uint32_t sectors, uint32_t sectorSize = 2352, uint32_t dataOffset = 24)
+{
+	Bytes out = disc("BOOT = cdrom:\\SCES_014.20;1\r\n", sectorSize, dataOffset);
+	std::memcpy(out.data() + 16 * sectorSize + dataOffset + 80, &sectors, 4);
+	return out;
+}
+
 void append(Bytes &to, const Bytes &more)
 {
 	to.insert(to.end(), more.begin(), more.end());
@@ -474,6 +482,51 @@ ORBISLINK_TEST(refuses_tracks_it_cannot_join)
 
 // A sheet that came with a game names files of the game: never one of the PC's
 // own, which would go into the package.
+// How big the disc says it is, against what the file holds.
+ORBISLINK_TEST(an_image_cut_short_is_said_and_packed_all_the_same)
+{
+	Folder folder("cut");
+	const EmulatorInfo emus = emulators(folder);
+	const auto cut = [&](const std::string &path) {
+		const DiscInfo disc = inspectDisc(path);
+		CHECK_EQ(disc.problem, std::string());
+		CHECK(prepare(disc, emus).ok);
+		CHECK(disc.notice.empty() || disc.notice.find("smaller than the disc says") != std::string::npos);
+		return !disc.notice.empty();
+	};
+	// It holds 20: two seconds less than what the disc says is nothing to speak of.
+	for(const auto &[sectors, said] : { std::pair<uint32_t, bool> { 0, false }, { 20, false }, { 170, false }, { 171, true }, { 330000, true } })
+	{
+		folder.file("one.bin", saying(sectors));
+		CHECK_EQ(cut((folder.path / "one.bin").u8string()), said);
+		folder.file("one.iso", saying(sectors, 2048, 0));
+		CHECK_EQ(cut((folder.path / "one.iso").u8string()), said);
+	}
+
+	// With a cue sheet: the file is to blame, not the sheet that names more than it holds.
+	folder.file("1.bin", saying(330000));
+	CHECK(cut(folder.text("Game.cue", "FILE \"1.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"  TRACK 02 AUDIO\n    INDEX 01 50:00:00\n")));
+	// A track in each file: all of them together are the disc.
+	folder.file("1.bin", saying(200));
+	const std::string tracks = "FILE \"1.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"2.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	for(const size_t sound : { 29, 30 })
+	{
+		folder.file("2.bin", noise(sound * 2352, 2));
+		CHECK_EQ(cut(folder.text("Game.cue", tracks)), sound == 29);
+	}
+
+	// Of a game on two discs, what is said of either is said of the game.
+	Folder two("cut2");
+	two.file("Game (Disc 1).bin", saying(20));
+	two.file("Game (Disc 2).bin", saying(330000));
+	const std::vector<DiscInfo> found = scanFolder(two.path.u8string());
+	CHECK_EQ(found.size(), size_t(1));
+	CHECK_EQ(found[0].moreDiscs.size(), size_t(1));
+	CHECK(!found[0].notice.empty());
+}
+
 ORBISLINK_TEST(a_cue_sheet_never_names_a_file_outside_its_folder)
 {
 	const Folder folder("outside");

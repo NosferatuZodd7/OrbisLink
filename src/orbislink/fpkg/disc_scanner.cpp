@@ -372,6 +372,18 @@ DiscInfo inspectImage(const std::string &image, const std::string &listed)
 	return info;
 }
 
+// Said, not refused: copies that only miss the end of what the disc counts are good ones, and the last two seconds (150 sectors)
+// are left out of many. shortcut: a data track cut short is not seen when the disc's other tracks are longer than what it lacks.
+void noteIfCut(DiscInfo &info)
+{
+	static const char *const cut = QT_TRANSLATE_NOOP("Messages", "the image is smaller than the disc says it is: it may be cut short, and the game may stop");
+	const bool small = info.sectors > info.size / info.sectorSize + 150;
+	if(small)
+		info.notice = cut;
+	else if(info.notice == cut)
+		info.notice.clear();
+}
+
 // A PS1 disc without a serial of its own gets the one in the file's name.
 void takeSerialFromName(DiscInfo &info)
 {
@@ -448,6 +460,7 @@ DiscInfo inspectCue(const std::string &path, std::vector<std::string> *files)
 			info.size = 0;
 			for(const DiscPart &part : info.parts)
 				info.size += part.size;
+			noteIfCut(info);
 		}
 	}
 	// With everything in one file, a sheet that cannot be followed costs the
@@ -457,7 +470,8 @@ DiscInfo inspectCue(const std::string &path, std::vector<std::string> *files)
 		info.problem.clear();
 		info.parts.clear();
 		info.tracks.clear();
-		info.notice = QT_TRANSLATE_NOOP("Messages", "the cue sheet of this disc has a fault: the game may have no music");
+		if(info.notice.empty()) // a file cut short has a sheet that names more than it holds
+			info.notice = QT_TRANSLATE_NOOP("Messages", "the cue sheet of this disc has a fault: the game may have no music");
 	}
 	return info;
 }
@@ -524,6 +538,8 @@ void makeSet(std::vector<DiscInfo> &found, const std::vector<size_t> &order, con
 	{
 		DiscInfo &next = found[order[i]];
 		next.discNumber = static_cast<int>(i) + 1;
+		if(first.notice.empty())
+			first.notice = next.notice;
 		first.moreDiscs.push_back(std::move(next));
 		next = DiscInfo();
 	}
@@ -726,6 +742,8 @@ DiscInfo inspectDisc(const std::string &fileName, uint64_t size, const ByteReade
 	}
 	info.sectorSize = reader.sectorSize();
 	info.dataOffset = reader.dataOffset();
+	info.sectors = le32(reader.pvd() + 80);
+	noteIfCut(info);
 	const std::string cnf = readSystemCnf(reader);
 	size_t pos = 0;
 	while(pos < cnf.size())

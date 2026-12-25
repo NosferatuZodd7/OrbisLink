@@ -257,12 +257,13 @@ ORBISLINK_TEST(cancelling_leaves_no_file)
 {
 	const fs::path dir = makeProject();
 	const fs::path out = dir / "out.pkg";
+	writeFile(dir / "out.pkg.part", pattern(500, 4)); // a copy from the console, half way
 	const auto cancelled = [&]() {
 		std::string error;
 		CHECK(!buildFakePkg(makeRequest(dir), out.u8string(),
 			[](const std::string &stage, uint64_t, uint64_t) { return stage != "image"; }, &error));
 		CHECK_EQ(error, std::string("cancelled"));
-		CHECK(!fs::exists(dir / "out.pkg.part"));
+		CHECK(!fs::exists(dir / "out.pkg.building"));
 	};
 	cancelled();
 	CHECK(!fs::exists(out));
@@ -270,6 +271,9 @@ ORBISLINK_TEST(cancelling_leaves_no_file)
 	writeFile(out, pattern(1000, 3));
 	cancelled();
 	CHECK_EQ(fs::file_size(out), uintmax_t(1000));
+	std::string error;
+	CHECK(buildFakePkg(makeRequest(dir), out.u8string(), {}, &error));
+	CHECK_EQ(fs::file_size(dir / "out.pkg.part"), uintmax_t(500));
 	cleanUp(dir);
 }
 
@@ -300,7 +304,7 @@ ORBISLINK_TEST(a_package_that_cannot_take_its_name_leaves_no_part)
 	CHECK(!buildFakePkg(makeRequest(dir), out.u8string(), {}, &error));
 	CHECK(error.find("could not take its name") != std::string::npos);
 	CHECK(fs::exists(out / "keep.txt"));
-	CHECK(!fs::exists(dir / "out.pkg.part"));
+	CHECK(!fs::exists(dir / "out.pkg.building"));
 	cleanUp(dir);
 }
 
