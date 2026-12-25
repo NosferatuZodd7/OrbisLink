@@ -1353,8 +1353,8 @@ void ShelfController::openPlace(const QString &sourceId, const QString &path)
 	all_.clear();
 	if(!query_.isEmpty())
 		query_.clear();
+	emit placeOpened(); // before the page is laid out for it, which looks for the card left
 	emit placeChanged();
-	emit placeOpened();
 	watchPlace();
 	loadPlace();
 }
@@ -1946,8 +1946,8 @@ void ShelfController::setQuery(const QString &query)
 	query_ = query;
 	if(level() != before)
 	{
-		emit placeChanged();
 		emit placeOpened();
+		emit placeChanged();
 	}
 	showCards();
 }
@@ -2226,8 +2226,8 @@ void ShelfController::home()
 	message_.clear();
 	loading_ = false;
 	emit stateChanged();
+	emit placeOpened(); // before the page is laid out for it, which looks for the card left
 	emit placeChanged();
-	emit placeOpened();
 	watchPlace();
 	showCards();
 	for(const Source &item : sources_)

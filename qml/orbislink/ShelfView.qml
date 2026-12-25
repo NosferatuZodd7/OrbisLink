@@ -56,9 +56,14 @@ FocusScope {
     property bool awaited: false
     function keepChosen() {
         var at = chosenKey.length > 0 ? shelf.indexOf(chosenKey) : -1
-        awaited = at < 0 && chosenKey.length > 0 && shelf.loading
+        awaited = at < 0 && chosenKey.length > 0 && shelf.loading && shelf.query.length === 0
         if (at >= 0)
             current = at
+        else if (!awaited && shelf.count > 0) {
+            current = Math.min(current, shelf.count - 1)
+            if (chosenKey.length > 0 && !shelf.loading) // it is gone: the one in its place
+                chosenKey = shelf.card(current).key || ""
+        }
     }
     // The inspector shows the card picked.
     function follow() {
@@ -139,7 +144,13 @@ FocusScope {
     }
     // The same key is another thing on another console.
     readonly property string consoleAddress: app.consoleAddress
-    onConsoleAddressChanged: stopPicking()
+    onConsoleAddressChanged: {
+        stopPicking()
+        if (details.card.where !== "pc") {
+            chosenKey = ""
+            awaited = false
+        }
+    }
     // The cards for some keys, as they are shown.
     function cardsFor(keys) {
         var out = []
@@ -415,8 +426,6 @@ FocusScope {
                 view.restoreKey = ""
             else
                 view.keepChosen()
-            if (view.current >= shelf.count)
-                view.current = Math.max(0, shelf.count - 1)
             view.readConsoleDown()
             view.follow()
         }
@@ -1065,6 +1074,7 @@ FocusScope {
 
     ColumnLayout {
         id: detailsBody
+        enabled: !view.awaited // nothing can be done with what is not in the list yet
         parent: view.inspecting ? inspectorSlot.contentItem : dialogSlot
         width: parent ? parent.width : 0
         spacing: Theme.space3
@@ -1352,6 +1362,7 @@ FocusScope {
             model: details.moreActions
             delegate: StyledMenuItem {
                 required property string modelData
+                enabled: !view.awaited
                 text: view.actionLabel(modelData, details.card)
                 iconName: view.actionIcon(modelData)
                 danger: modelData === "delete" || modelData === "uninstall" || modelData === "uninstallUpdate"

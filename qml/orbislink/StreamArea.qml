@@ -90,15 +90,11 @@ Item {
         toast.actionText = qsTr("Undo")
         toast.show(forgetText, "info")
     }
-    // Forgetting the console in use puts another in its place, and what is on its way to this one would go there: it stays, and says why.
     function keepsForget(address) {
-        var block = address === addressInUse ? app.consoleSwitchBlock() : ""
-        if (block.length === 0)
-            return false
-        for (const one of app.consoles)
-            if (one.active)
-                toast.show(qsTr("%1 stays in the list.").arg(one.name) + " " + block, "warn")
-        return true
+        var why = app.staysInList(address)
+        if (why.length > 0)
+            toast.show(why, "warn")
+        return why.length > 0
     }
     // Not under an open window, whose question may be about that console: once it closes.
     function commitForget(atOnce) {
@@ -116,7 +112,7 @@ Item {
         function onOpenDialogsChanged() { Qt.callLater(root.forgetIfGone) }
     }
     function forgetIfGone() {
-        if (!toast.shown || toast.text !== forgetText)
+        if (!toast.shown)
             commitForget()
     }
     // Chosen before the notice goes, from the console chip say: it stays.
@@ -136,13 +132,8 @@ Item {
             }
         }
         function onShownChanged() { if (!toast.shown) root.commitForget() }
-        // Another notice took its place: the Undo goes with it.
-        function onTextChanged() {
-            if (root.forgetting.length === 0 || toast.text === root.forgetText)
-                return
-            toast.actionText = ""
-            root.commitForget()
-        }
+        // Another notice took its place: the Undo goes with it, and the console once that one goes (it may have to say why not).
+        function onTextChanged() { if (root.forgetting.length > 0 && toast.text !== root.forgetText) toast.actionText = "" }
     }
 
     // FTP only: the console becomes the one in use (if it was not) and the
@@ -1634,7 +1625,11 @@ Item {
         onConfirmed: (ctrl) => { if (ctrl) ctrl.restConsole() }
     }
 
-    AddConsoleDialog { id: addConsoleDialog }
+    AddConsoleDialog {
+        id: addConsoleDialog
+        objectName: "addConsoleDialog"
+        onAboutToShow: root.commitForget(true) // the one just forgotten can be added again
+    }
 
     // Each console that answers gets its type stored (PS4 or PS5), so
     // the card shows it even when the console is off.

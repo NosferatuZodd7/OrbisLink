@@ -641,6 +641,8 @@ public:
 	// Removes a console from the list. If it is the one in use, the next
 	// one takes its place; the last console cannot be removed.
 	Q_INVOKABLE void removeConsole(const QString &address);
+	// Why a console cannot leave the list now, or nothing: it is in use, and what is on its way to it would go to the next one.
+	Q_INVOKABLE QString staysInList(const QString &address) const;
 	// Saves only the theme. applySettings rebuilds all the services (queue,
 	// HTTP server, console manager) — changing theme in the middle of an
 	// install would stop the transfer.

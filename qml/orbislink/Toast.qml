@@ -37,8 +37,8 @@ Plate {
             timer.stop()
     }
     function hide() {
+        timer.stop() // first: what follows a notice as it goes may be another one
         shown = false
-        timer.stop()
     }
 
     level: "overlay"

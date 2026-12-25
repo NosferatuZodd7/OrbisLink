@@ -107,9 +107,23 @@ void choose(QQmlApplicationEngine &engine, QQuickWindow *window)
 	settle(1000);
 	say(QStringLiteral("Its places told again: %1").arg(shown()));
 	// Not in the list yet, as it is read again: the panel waits for it, and only then goes to another.
-	const QString meanwhile = evaluate(QStringLiteral("view.chosenKey = 'gone'; shelf.refresh(); view.current = 0; details.card.name")).toString();
+	const QString meanwhile = evaluate(QStringLiteral("shelf.refresh(); view.chosenKey = 'gone'; view.keepChosen(); view.current = 0; "
+		"details.card.name + (detailsBody.enabled ? ', to use' : ', waiting')")).toString();
 	settle(1000);
-	say(QStringLiteral("Read again without it: %1, then %2").arg(meanwhile, shown()));
+	say(QStringLiteral("Read again without it: %1, then %2, %3").arg(meanwhile, shown(),
+		evaluate(QStringLiteral("view.chosenKey === details.card.key && detailsBody.enabled ? 'the one chosen now' : 'not chosen'")).toString()));
+	// What was chosen on a console is not looked for on the next one; what is on this PC is.
+	const QString away = evaluate(QStringLiteral("(function () { var here = app.consoleAddress, kept = view.chosenKey, "
+		"other = app.consoles.filter(function (c) { return !c.active })[0].address; app.selectConsole(other); "
+		"var pc = view.chosenKey === kept; details.card = { where: 'console' }; app.selectConsole(here); "
+		"return (pc ? 'kept' : 'lost') + ' on this PC, ' + (view.chosenKey === '' ? 'left' : 'kept') + ' on a console' })()")).toString();
+	settle(1000);
+	say(QStringLiteral("Another console, and the choice is %1").arg(away));
+	// Back to the places: on the one left.
+	evaluate(QStringLiteral("view.goBack()"));
+	settle(1000);
+	say(QStringLiteral("Back to the places: %1").arg(QLatin1String(evaluate(QStringLiteral("shelf.card(view.current).id === shelf.locations[shelf.locations.length - 1].id")).toBool()
+		? "on the one left" : "on another")));
 	evaluate(QStringLiteral("window.view = 'home'"));
 	settle();
 }
@@ -193,9 +207,26 @@ void run(QQmlApplicationEngine &engine)
 	forget();
 	evaluate("settingsDialog.loadValues()");
 	say(QStringLiteral("Forget, and open Settings: %1 saved").arg(saved()));
-	QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Example PS4")), Q_ARG(QString, QStringLiteral("192.0.2.26")),
-		Q_ARG(QString, QStringLiteral("ps4")), Q_ARG(bool, false), Q_ARG(QString, QString()));
+	const auto add = [app](const char *address, bool select) {
+		QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Example PS4")), Q_ARG(QString, QLatin1String(address)),
+			Q_ARG(QString, QStringLiteral("ps4")), Q_ARG(bool, select), Q_ARG(QString, QString()));
+		settle();
+	};
+	add("192.0.2.26", false);
+	// And before one is added, which may be the same.
+	card = otherCard(window->contentItem());
+	QObject *adding = find(engine, "addConsoleDialog");
+	if(!card || !adding)
+		return;
+	const QString again = card->property("address").toString();
+	forget();
+	QMetaObject::invokeMethod(adding, "open");
+	const auto left3 = saved();
+	add(again.toLatin1().constData(), false);
+	QMetaObject::invokeMethod(adding, "close");
+	evaluate("toast.hide()");
 	settle();
+	say(QStringLiteral("Forget, and add it again: %1 saved, then %2").arg(left3).arg(saved()));
 	// With a question open the notice goes and the console stays, until it closes. Another notice does not take its Undo.
 	card = otherCard(window->contentItem());
 	if(!card)
@@ -229,9 +260,7 @@ void run(QQmlApplicationEngine &engine)
 	say(QStringLiteral("Forget after the notice: %1 saved").arg(saved()));
 	// What was sent to it from a question answered meanwhile is still to go: it stays in use. The last one: a window on its installer opens later.
 	const QString first = QStringLiteral("192.0.2.27"); // a PS4: what it is to install waits for its installer
-	QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Example PS4")), Q_ARG(QString, first),
-		Q_ARG(QString, QStringLiteral("ps4")), Q_ARG(bool, true), Q_ARG(QString, QString()));
-	settle();
+	add("192.0.2.27", true);
 	card = otherCard(window->contentItem(), true);
 	const QTemporaryDir folder;
 	QFile package(folder.filePath(QStringLiteral("x.pkg")));
@@ -245,13 +274,19 @@ void run(QQmlApplicationEngine &engine)
 	forget();
 	evaluate("diagnosticsDialog.open()");
 	settle();
-	evaluate("toast.hide()");
-	settle();
 	QMetaObject::invokeMethod(app, "addPaths", Q_ARG(QStringList, QStringList(package.fileName())), Q_ARG(int, 0), Q_ARG(QString, QString()));
+	evaluate("toast.show('Example error', true)"); // read first: why the console stays comes after it
 	evaluate("diagnosticsDialog.close()");
 	settle();
-	say(QStringLiteral("Forget with a file on its way: %1, %2 saved, %3").arg(QLatin1String(app->property("consoleAddress").toString() == first
-		? "in use" : "not in use")).arg(saved()).arg(toast->property("text").toString()));
+	const QString error = toast->property("text").toString();
+	toast->setProperty("timeout", 300);
+	evaluate("toast.hide()");
+	const QString why = toast->property("text").toString();
+	settle(1500);
+	QMetaObject::invokeMethod(app, "removeConsole", Q_ARG(QString, first)); // as Settings does
+	settle();
+	say(QStringLiteral("Forget with a file on its way: %1, %2 saved, %3, then %4 And removed in Settings: %5").arg(QLatin1String(app->property("consoleAddress").toString() == first
+		? "in use" : "not in use")).arg(saved()).arg(error, why, toast->property("text").toString()));
 }
 
 } // namespace orbislink::forgetselftest

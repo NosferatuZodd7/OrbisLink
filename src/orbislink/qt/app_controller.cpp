@@ -974,8 +974,20 @@ void AppController::openFiles()
 	ftpNavigate(uploadDirectory());
 }
 
+QString AppController::staysInList(const QString &address) const
+{
+	const QString block = address.trimmed().toStdString() == settings_.consoleAddress ? consoleSwitchBlock() : QString();
+	return block.isEmpty() ? QString() : tr("%1 stays in the list.").arg(QString::fromStdString(settings_.consoleName))
+		+ QLatin1Char(' ') + block;
+}
+
 void AppController::removeConsole(const QString &address)
 {
+	if(const QString why = staysInList(address); !why.isEmpty())
+	{
+		emit notify(tr("Consoles"), why, true);
+		return;
+	}
 	const std::string trimmedAddress = address.trimmed().toStdString();
 	if(trimmedAddress == settings_.consoleAddress)
 	{
