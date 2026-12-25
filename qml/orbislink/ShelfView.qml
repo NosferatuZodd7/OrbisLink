@@ -80,6 +80,9 @@ FocusScope {
         picked = ({})
         pickAnchor = -1
     }
+    // The same key is another thing on another console.
+    readonly property string consoleAddress: app.consoleAddress
+    onConsoleAddressChanged: stopPicking()
     // The cards for some keys, as they are shown.
     function cardsFor(keys) {
         var out = []
@@ -90,29 +93,29 @@ FocusScope {
         }
         return out
     }
-    // A button's action: the copy asks first; the rest go at once.
-    function run(action, index) {
+    // A button's action on the card it was shown for, never on a place in the
+    // list, which may be read again meanwhile: the copy asks first; the rest go at once.
+    function run(action, card) {
         if (action === "copyToPc") {
-            copyDialog.ask([shelf.card(index).key])
+            copyDialog.ask([card.key])
             return
         }
         if (action === "uninstall" || action === "uninstallUpdate") {
-            uninstallDialog.ask(index, shelf.card(index), action)
+            uninstallDialog.ask(card, action)
             return
         }
         if (action === "cheats") {
-            cheatsDialog.begin(shelf.card(index), function () { details.show(index) })
+            cheatsDialog.begin(card, function () { details.show(card) })
             return
         }
         // An archive with a password: asked for here first.
-        if ((action === "extract" || action === "extractOnly") && shelf.card(index).archiveLocked) {
-            var card = shelf.card(index)
+        if ((action === "extract" || action === "extractOnly") && card.archiveLocked) {
             archivePassword.ask(card.name, false, function (password) {
-                shelf.extractWithPassword(index, action === "extract", password)
+                shelf.extractWithPassword(card.key, action === "extract", password)
             })
             return
         }
-        shelf.act(index, action)
+        shelf.act(card.key, action)
     }
 
     // A folder that holds things, none of them games, with "Only games" on.
@@ -315,7 +318,7 @@ FocusScope {
             trail = keys
             shelf.openCard(index)
         } else {
-            details.show(index)
+            details.show(card)
         }
     }
     function goBack() {
@@ -1037,11 +1040,9 @@ FocusScope {
     // right, the rest under "…"
     Dialog {
         id: details
-        property int index: -1
         property var card: ({})
-        function show(i) {
-            index = i
-            card = shelf.card(i)
+        function show(c) {
+            card = c
             open()
         }
         // What can be done now: what needs the console waits for it.
@@ -1281,7 +1282,7 @@ FocusScope {
                         ToolTip.visible: hovered && view.actionHint(modelData, details.card).length > 0
                         ToolTip.text: view.actionHint(modelData, details.card)
                         onClicked: {
-                            view.run(modelData, details.index)
+                            view.run(modelData, details.card)
                             details.close()
                         }
                     }
@@ -1304,10 +1305,10 @@ FocusScope {
                     danger: modelData === "delete" || modelData === "uninstall" || modelData === "uninstallUpdate"
                     onTriggered: {
                         if (modelData === "delete") {
-                            removal.ask(details.index, details.card)
+                            removal.ask(details.card)
                             return
                         }
-                        view.run(modelData, details.index)
+                        view.run(modelData, details.card)
                         details.close()
                     }
                 }
@@ -1319,10 +1320,8 @@ FocusScope {
 
     Dialog {
         id: removal
-        property int index: -1
         property var card: ({ name: "" })
-        function ask(i, c) {
-            index = i
+        function ask(c) {
             card = c
             open()
         }
@@ -1377,7 +1376,7 @@ FocusScope {
                     danger: true
                     solid: true
                     onClicked: {
-                        shelf.act(removal.index, "delete")
+                        shelf.act(removal.card.key, "delete")
                         removal.close()
                         details.close()
                     }
@@ -1483,12 +1482,10 @@ FocusScope {
     // ── a game taken off the console (or only its update), asked first
     Dialog {
         id: uninstallDialog
-        property int index: -1
         property var card: ({ title: "" })
         property string action: "uninstall"
         readonly property bool updateOnly: action === "uninstallUpdate"
-        function ask(i, c, a) {
-            index = i
+        function ask(c, a) {
             card = c
             action = a
             open()
@@ -1549,7 +1546,7 @@ FocusScope {
                     solid: true
                     enabled: app.canUseFtp
                     onClicked: {
-                        shelf.act(uninstallDialog.index, uninstallDialog.action)
+                        shelf.act(uninstallDialog.card.key, uninstallDialog.action)
                         uninstallDialog.close()
                         details.close()
                     }

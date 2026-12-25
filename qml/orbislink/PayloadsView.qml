@@ -171,10 +171,22 @@ Item {
     onLibraryChanged: if (library && payloads.catalog.length === 0 && !payloads.catalogLoading) payloads.refreshCatalog()
     // FTP came back (or went): read again.
     onOnlineChanged: if (visible && online && !payloads.busy) payloads.refresh()
+    // Another console, that answers already or was chosen during a job.
+    function readUnread() {
+        if (visible && payloads.online && !payloads.scanned && !payloads.busy)
+            payloads.refresh()
+    }
 
     Connections {
         target: payloads
         function onFinished(message, error) { toast.show(message, error) }
+        function onFoldersChanged() { root.readUnread() }
+        function onBusyChanged() {
+            if (payloads.busy)
+                return
+            orderDialog.pending = ""
+            root.readUnread()
+        }
         function onTextLoaded(path, text, error) {
             if (path === orderDialog.pending) {
                 orderDialog.pending = ""

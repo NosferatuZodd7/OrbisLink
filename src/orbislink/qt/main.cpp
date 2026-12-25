@@ -436,6 +436,7 @@ int main(int argc, char **argv)
 	auto store = std::make_unique<StoreController>(controller.get());
 	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
+	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
@@ -447,6 +448,8 @@ int main(int argc, char **argv)
 #ifdef ORBISLINK_HAS_NOVA
 	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
 		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
+	QObject::connect(nova.get(), &NovaController::setupEnded, controller.get(),
+		[app = controller.get()](const QString &message, bool error) { emit app->notify(message, QString(), error); });
 #endif
 #ifdef ORBISLINK_HAS_TRANSFER
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).

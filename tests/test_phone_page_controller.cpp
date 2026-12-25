@@ -260,20 +260,26 @@ ORBISLINK_TEST(a_phone_that_comes_back_during_an_install_sees_the_new_files)
 	CHECK(!rig.idOf("new.pkg").empty());
 }
 
-ORBISLINK_TEST(a_phone_that_comes_back_during_a_session_sees_the_new_files_after_it)
+ORBISLINK_TEST(a_session_keeps_no_file_from_the_phone)
 {
 	Rig rig;
 	Rig::turn(16000); // nobody looks
 	rig.app.playing = true;
 	rig.write("games/new.pkg", package("CUSA00004", "gd"));
-	for(int i = 0; i < 4; ++i, Rig::turn(300))
-		rig.ask("GET", "/api/state");
-	CHECK(rig.idOf("new.pkg").empty());
-	rig.app.playing = false;
 	QElapsedTimer waited;
 	for(waited.start(); rig.idOf("new.pkg").empty() && waited.elapsed() < 3000; Rig::turn(100))
 		rig.ask("GET", "/api/state");
 	CHECK(!rig.idOf("new.pkg").empty());
+
+	// Nor one of a folder chosen during it, which is not empty before it was looked in.
+	fs::create_directories(rig.dir / "games/more");
+	rig.write("games/more/first.pkg", package("CUSA00005", "gd"));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { (rig.dir / "games/more").generic_u8string() }; });
+	CHECK(rig.ask("GET", "/api/state", std::string(), false).json()["library"]["reading"].toBool());
+	for(waited.start(); rig.idOf("first.pkg").empty() && waited.elapsed() < 3000; Rig::turn(100))
+		rig.ask("GET", "/api/state");
+	CHECK(!rig.idOf("first.pkg").empty());
+	CHECK(!rig.ask("GET", "/api/state").json()["library"]["reading"].toBool());
 }
 
 int main(int argc, char **argv)

@@ -707,7 +707,9 @@ ORBISLINK_TEST(the_revision_changes_with_the_list_and_only_then)
 	CHECK(changed());
 	shared.setFolders({ temp.dir("games") });
 	CHECK(!changed()); // not looked in yet
+	CHECK(shared.summary()["reading"].toBool());
 	CHECK(shared.scan());
+	CHECK(!shared.summary()["reading"].toBool());
 	CHECK(changed());
 	CHECK_EQ(shared.summary()["folders"].toInt(), int64_t(1));
 	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(), int64_t(1));

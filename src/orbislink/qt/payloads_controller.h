@@ -142,6 +142,7 @@ signals:
 	void finished(const QString &message, bool error);
 
 private:
+	void followTarget();
 	using Job = std::function<QString(FtpClient &ftp, bool *error)>;
 	// Runs a job on the worker, then (when asked) reads the folders again.
 	void run(const QString &what, Job job, bool rescan);
@@ -156,6 +157,7 @@ private:
 
 	AppController *app_;
 	QString target_;
+	QString listedFor_; // the console folders_ is of
 	QVariantList folders_;
 	QVariantList configs_;
 	bool scanned_ = false;

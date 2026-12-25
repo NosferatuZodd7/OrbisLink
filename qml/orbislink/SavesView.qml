@@ -397,6 +397,7 @@ Item {
             root.askAside()
         }
         function onFinished(message, error) { toast.show(message, error) }
+        function onReadWanted() { if (root.visible && !saves.busy) saves.refresh() }
         // Another vault: its decrypted saves.
         function onVaultFolderChanged() { saves.refreshDecrypted() }
         function onBusyChanged() {
@@ -425,6 +426,9 @@ Item {
     // Another console shown: everyone's saves again, none selected.
     readonly property string shownSource: saves.source
     onShownSourceChanged: {
+        if (waitingForLink.length > 0)
+            toast.show(qsTr("Another console was chosen: the saves that waited were not backed up."), true)
+        waitingForLink = []
         group = ""
         selected = ({})
     }
@@ -2198,6 +2202,8 @@ Item {
             user = u
             open()
         }
+        // Closed with none chosen (a choice reads again): nothing waits.
+        onClosed: if (!saves.busy) root.waitingForLink = []
 
         Overlay.modal: Rectangle { color: Theme.scrim }
         background: ShelfTile.DialogGlass {}

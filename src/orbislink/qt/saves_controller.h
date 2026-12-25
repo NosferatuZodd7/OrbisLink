@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
@@ -205,6 +206,8 @@ signals:
 	void busyChanged();
 	void vaultFolderChanged();
 	void consolesChanged();
+	// saves is empty, its console changed: the page showing it reads it.
+	void readWanted();
 	void targetChanged();
 	void resignHelperChanged();
 	void resignLogChanged();
@@ -240,8 +243,10 @@ private:
 	std::atomic<bool> autoStop_ { false };
 	void saveLastAutoBackup() const;
 	// `quiet`: a console that cannot be read says nothing (the automatic backup).
+	void followSource();
 	void run(const QString &what, Job job, bool quiet = false);
-	void publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote);
+	void publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote, const QString &of);
+	QString listOf() const { return source() + QLatin1Char('\n') + vaultFolder(); }
 	std::vector<SaveInfo> pick(const QStringList &keys) const;
 	Console consoleAt(const QString &address) const;
 	// Console user folder → PSID folder, from the links to Account IDs.
@@ -287,6 +292,9 @@ private:
 	double progress_ = 0.0;
 	// The console picked to be shown; empty: the one in use.
 	QString source_;
+	QString listedFor_; // the console and the folder saves_ is of (listOf)
+	bool backupWaits_ = false; // the automatic one, for what runs to end
+	QTimer windowWait_;        // the same, for the open window to close
 	// When the last read of a console ended, and which console it was.
 	QElapsedTimer lastScan_;
 	QString lastScanned_;

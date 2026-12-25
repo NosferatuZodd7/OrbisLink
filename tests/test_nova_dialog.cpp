@@ -31,6 +31,7 @@ QtObject {
 	property bool built: true
 	property bool busy: false
 	property bool cancellable: false
+	property string setupAddress: ""
 	property string message: ""
 	property bool messageIsError: false
 	property bool agreed: false
@@ -510,6 +511,11 @@ ORBISLINK_TEST(the_bridges_words_are_plain_text)
 	check(2); // the panel behind and the dialog
 	made.call("pair");
 	check(2);
+	// How far it is, under the buttons: for the console it runs on, and no other's.
+	made.nova->setProperty("setupAddress", "192.0.2.99");
+	check(2);
+	made.nova->setProperty("setupAddress", "192.0.2.10");
+	check(3);
 }
 
 ORBISLINK_TEST(a_reading_changes_the_numbers_in_place)

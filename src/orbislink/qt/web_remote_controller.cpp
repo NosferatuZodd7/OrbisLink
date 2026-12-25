@@ -418,6 +418,12 @@ void WebRemoteController::work()
 				cancelRead_.store(false);
 			}
 		}
+		// First: a moment, where reading a console may take minutes.
+		if(scan)
+		{
+			shared_->folders.scan(&cancelScan_);
+			shared_->library.refresh();
+		}
 		if(read)
 		{
 			int64_t freeBytes = -1;
@@ -438,8 +444,6 @@ void WebRemoteController::work()
 					readAge_.invalidate(); // once more, when it is not in the way
 			}, Qt::QueuedConnection);
 		}
-		if(scan)
-			shared_->folders.scan(&cancelScan_);
 		shared_->library.refresh();
 	}
 }
@@ -472,6 +476,7 @@ void WebRemoteController::followSettings()
 		sharedFolders_ = settings.webSharedFolders;
 		shared_->folders.setFolders(sharedFolders_);
 		cancelScan_.store(true); // of the others
+		stopReading();
 		scanSoon_ = true;
 	}
 	library::PhoneLibrary::Console console;
@@ -554,10 +559,9 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	const bool opened = looking && !looking_;
 	looking_ = looking;
 	shared_->library.setJobs(jobs, looking && !inTheWay);
-	// By itself only with the disk and the network free. A phone that comes back sees
-	// what is there, also during a long queue; during a session, once it ends.
-	scanSoon_ = scanSoon_ || opened;
-	const bool soon = scanSoon_ && !app_->streaming();
+	// By itself only with the disk and the network free. A phone that comes back, or a
+	// folder just chosen: at once, also during a long queue or a session.
+	const bool soon = scanSoon_ || opened;
 	if(!looking && !soon)
 		return;
 	if(soon)

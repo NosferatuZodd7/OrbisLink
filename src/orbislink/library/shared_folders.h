@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -75,7 +76,8 @@ public:
 	// `rev` is another text whenever the rest of it is.
 	Json listing() const;
 	// What GET /api/state says of it, every second, with the disk left alone:
-	// { "folders": how many are chosen, "rev", "counts": { "pc" } }.
+	// { "folders": how many are chosen, "reading": one of them was not looked in yet,
+	// "rev", "counts": { "pc" } }.
 	Json summary() const;
 	// The picture of the thing with that identifier, as its file is now: an image
 	// beside it, or its package's own. Read from the disk; false when there is
@@ -112,6 +114,7 @@ private:
 	std::vector<std::string> folders_;
 	std::vector<Entry> entries_;
 	std::map<std::string, Seen> notWhole_;
+	std::set<std::string> looked_; // the folders some scan has ended with
 	// Made once for each change, not for each device that asks, and copied with no lock held.
 	std::shared_ptr<const Json> listing_;
 	std::string rev_;

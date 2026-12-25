@@ -14,6 +14,7 @@
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <system_error>
@@ -307,6 +308,8 @@ void SharedFolders::setFolders(const std::vector<std::string> &folders)
 			folders_.push_back(folder);
 	entries_.erase(std::remove_if(entries_.begin(), entries_.end(),
 		[this](const Entry &entry) { return !chosen(entry.item.folder); }), entries_.end());
+	for(auto it = looked_.begin(); it != looked_.end();)
+		it = chosen(*it) ? std::next(it) : looked_.erase(it);
 	relist();
 }
 
@@ -433,6 +436,7 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 	}
 	entries_ = std::move(found);
 	notWhole_ = std::move(notWhole);
+	looked_ = std::set<std::string>(folders.begin(), folders.end());
 	relist();
 	return true;
 }
@@ -480,6 +484,8 @@ Json SharedFolders::summary() const
 	counts.set("pc", Json::fromInt(count_));
 	Json value = Json::makeObject();
 	value.set("folders", Json::fromInt(static_cast<int64_t>(folders_.size())));
+	value.set("reading", Json::fromBool(std::any_of(folders_.begin(), folders_.end(),
+		[this](const std::string &folder) { return !looked_.count(folder); })));
 	value.set("rev", Json::fromString(rev_));
 	value.set("counts", counts);
 	return value;

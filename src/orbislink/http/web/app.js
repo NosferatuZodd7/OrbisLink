@@ -67,6 +67,7 @@
 		noFolders: ['Escolhe no PC as pastas dos jogos', 'Choose your game folders on the PC'],
 		noFoldersMore: ['Em Definições, Telemóvel e TV, carrega em Adicionar pasta. Os jogos aparecem aqui logo a seguir.', 'In Settings, Phone and TV, press Add folder. The games appear here right away.'],
 		noGames: ['Não há jogos nessas pastas', 'No games in those folders'], noGamesMore: ['Aparecem aqui os pacotes .pkg e os discos de PS1 e PS2 que lá puseres.', 'The .pkg packages and PS1 and PS2 discs you put there appear here.'],
+		unreadable: ['O PC não conseguiu ler uma das pastas', 'The PC could not read one of the folders'], unreadableMore: ['Vê no PC se o disco dela está ligado e se a pasta ainda lá está.', 'On the PC, see that its drive is connected and the folder is still there.'],
 		noneOnConsole: ['Não há pacotes na consola', 'No packages on the console'], noneOnConsoleMore: ['Aparecem aqui os ficheiros .pkg da memória e dos discos USB da consola.', 'The .pkg files in the memory and on the USB drives of the console appear here.'],
 		reading: ['A ler os jogos', 'Reading the games'], nothingFound: ['Nada com «{n}»', 'Nothing with “{n}”'], nothingFoundMore: ['Procura por outra parte do nome.', 'Try another part of the name.'],
 		ps4Here: ['Numa PS4, instalam-se na própria consola: Definições de depuração, Package Installer.', 'On a PS4 these are installed on the console itself: Debug Settings, Package Installer.'],
@@ -1209,7 +1210,7 @@
 	const unitName = (one = unit()) => { if (!one || !one.name && !one.address) return ''; const twin = units().filter((u) => u.name === one.name).length > 1; return (one.name || say('noName')) + (twin ? ' ' + one.address.slice(one.address.lastIndexOf('.')) : ''); }; // two of the same name: the end of the address too
 
 	async function readShelf(again) {
-		const { rev = {}, folders = 0 } = (lastState || {}).library || {}, place = shelf.place, key = unit().id + '/' + place + '/' + rev[place] + '/' + folders;
+		const { rev = {}, folders = 0, reading } = (lastState || {}).library || {}, place = shelf.place, key = unit().id + '/' + place + '/' + rev[place] + '/' + folders + '/' + !!reading;
 		if (tab !== 0 || !mayInstall() || shelf.reading || !again && shelf.read === key) return;
 		shelf.reading = true;
 		const { status, data } = await api('/api/library?place=' + place).catch(() => ({ status: 0, data: {} }));
@@ -1218,7 +1219,7 @@
 		shelf.failed = status !== 200;
 		if (status !== 200) { showLibrary(); return; } // the next state asks again
 		shelf.read = key;
-		shelf.items = data.items.map(fromPc); shelf.games = gather(shelf.items);
+		shelf.items = data.items.map(fromPc); shelf.unread = (data.notWhole || []).some((one) => one.why === 'unreadable'); shelf.games = gather(shelf.items);
 		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
 		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); }
 		showLibrary();
@@ -1381,7 +1382,7 @@
 	let library = ''; // what the lists are of: when it changes, the rows are made again
 	function showLibrary() {
 		if (tab !== 0) return;
-		const folders = ((lastState || {}).library || {}).folders, pc = shelf.place === 'pc';
+		const { folders, reading } = (lastState || {}).library || {}, pc = shelf.place === 'pc';
 		drawHead();
 		$('search').placeholder = say(pc ? 'searchPc' : 'searchConsole'); $('search').setAttribute('aria-label', $('search').placeholder);
 		$('app').classList.toggle('searching', searching);
@@ -1390,7 +1391,7 @@
 		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
 		// Why there is nothing, and the one thing to do.
-		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? folders ? 'noGames' : 'noFolders' : 'noneOnConsole';
+		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? !folders ? 'noFolders' : reading ? 'reading' : shelf.unread ? 'unreadable' : 'noGames' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;
 		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
 		updateInstallBox();

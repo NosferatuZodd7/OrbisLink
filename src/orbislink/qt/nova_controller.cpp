@@ -537,6 +537,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 	setupCancel_ = cancel;
 	cancellable_ = login; // Remove is never stopped halfway
 	const int generation = ++generation_;
+	setupAddress_ = address;
 	say(stageText(NovaSetupStage::Checking), false);
 	NovaReleaseDeps release;
 	release.download = [get = host_.download ? host_.download : novaDownload, cancel](const std::string &url,
@@ -574,6 +575,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 				return;
 			busy_ = false;
 			cancellable_ = false;
+			setupAddress_.clear();
 			setupCancel_.reset();
 			loadPaired();
 			noticed_.clear();
@@ -605,6 +607,8 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
 								  : success,
 				!result.ok() && result.error != NovaSetupError::Cancelled);
+			if(result.error != NovaSetupError::Cancelled)
+				emit setupEnded(message_, messageIsError_);
 			if(result.ok() && !login)
 				storeNotices(consoleId, address, false);
 			if(result.ok() && notices)
