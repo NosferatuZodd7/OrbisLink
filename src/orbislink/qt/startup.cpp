@@ -13,6 +13,8 @@
 #include <QTextStream>
 #include <QtGlobal>
 
+#include <thread>
+
 #ifdef Q_OS_WIN
 #	ifndef WIN32_LEAN_AND_MEAN
 #		define WIN32_LEAN_AND_MEAN
@@ -344,14 +346,21 @@ void markLaunchSucceeded() { QFile::remove(markerPath()); }
 
 bool windowCreationFailed() { return g_windowCreationFailed.loadRelaxed() != 0; }
 
-void reportFatal(const QString &title, const QString &message)
+void reportFatal(const QString &title, const QString &message, bool wait)
 {
 	writeLine(QStringLiteral("FATAL: ") + title + QStringLiteral(" — ") + message);
 #ifdef Q_OS_WIN
 	const QString full = message + QStringLiteral("\n\nDetails in:\n") + logPath();
-	MessageBoxW(nullptr, reinterpret_cast<const wchar_t *>(full.utf16()),
-		reinterpret_cast<const wchar_t *>(title.utf16()), MB_OK | MB_ICONERROR);
+	const auto box = [full, title]() {
+		MessageBoxW(nullptr, reinterpret_cast<const wchar_t *>(full.utf16()),
+			reinterpret_cast<const wchar_t *>(title.utf16()), MB_OK | MB_ICONERROR);
+	};
+	if(wait)
+		box();
+	else
+		std::thread(box).detach();
 #else
+	Q_UNUSED(wait);
 	fprintf(stderr, "%s: %s\n", qPrintable(title), qPrintable(message));
 #endif
 }

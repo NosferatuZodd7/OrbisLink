@@ -4,6 +4,8 @@
 #include <QLocalServer>
 #include <QObject>
 
+#include <functional>
+
 namespace orbislink {
 
 // One window at a time for the same settings: two would each run the saved
@@ -27,13 +29,14 @@ public:
 	Start start(const QString &folder, int patienceMs = 15000);
 	// Answers nobody any more: whoever opens now waits for this one to end.
 	void close() { server_.close(); }
-
-signals:
-	void asked(); // another one was opened: this one comes to the front
+	// Another one was opened: this one comes to the front, and says whether it did. One that has no window to show says no,
+	// and the other goes on asking, or opens if this one ends.
+	void setOnAsked(std::function<bool()> toFront) { toFront_ = std::move(toFront); }
 
 private:
 	bool lock(const QString &path, bool *taken);
 	QLocalServer server_;
+	std::function<bool()> toFront_;
 #ifdef _WIN32
 	void *file_ = nullptr;
 #else

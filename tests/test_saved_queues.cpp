@@ -160,6 +160,24 @@ ORBISLINK_TEST(jobs_of_a_console_that_is_gone_go_to_no_other)
 }
 
 // The version before drops the identifiers: a console known only by its address does not take the jobs' place of one that says who it is.
+// A console added where one of the list was, and that did not say yet which it is, gets none of the other's jobs.
+ORBISLINK_TEST(jobs_do_not_go_to_a_new_console_at_the_same_address)
+{
+	const Folder folder;
+	Settings settings = consoles();
+	const std::vector<SavedQueue> open = { { settings.consoles[0], false, jobs({ "a1" }, { "a0" }) } };
+	CHECK(saveQueues(folder.path, open));
+	settings.consoles[0] = {};
+	settings.consoles[0].name = "Outra";
+	settings.consoles[0].address = "192.0.2.10";
+	normaliseConsoles(settings);
+	const std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
+	CHECK_EQ(queues.size(), size_t(3));
+	CHECK_EQ(shown(queues[0]), std::string("p:h:"));
+	CHECK(queues[2].gone);
+	CHECK_EQ(shown(queues[2]), std::string("p:a1 h:a0 "));
+}
+
 ORBISLINK_TEST(jobs_known_only_by_an_address_do_not_take_anothers_place)
 {
 	Folder folder;

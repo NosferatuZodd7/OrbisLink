@@ -58,6 +58,7 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 	int known = 0;
 	bool listed = true;
 	std::set<std::string> othersIds; // the host-ids of the other consoles in the list
+	std::map<std::string, std::string> othersMacs; // and their adapters, each with its address
 	{
 		const std::lock_guard<std::mutex> lock(mutex_);
 		auto saved = saved_.find(console);
@@ -73,14 +74,19 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 		wanted = normaliseHardwareId(saved->second.hostId);
 		mac = normaliseHardwareId(saved->second.mac);
 		for(const auto &[id, other] : saved_)
-			if(id != console && !other.hostId.empty())
-				othersIds.insert(normaliseHardwareId(other.hostId));
+			if(id != console)
+			{
+				if(!other.hostId.empty())
+					othersIds.insert(normaliseHardwareId(other.hostId));
+				if(!other.mac.empty())
+					othersMacs[normaliseHardwareId(other.mac)] = other.address;
+			}
 		answer = answers_[address];
 		known = known_;
 	}
-	if((wanted.empty() && othersIds.empty()) || !ask_)
+	if(wanted.empty() && othersIds.empty() && (mac.empty() || othersMacs.empty()))
 		return true;
-	const bool asks = now_() >= answer.untilMs;
+	const bool asks = ask_ && now_() >= answer.untilMs;
 	if(asks)
 	{
 		// A silence takes nothing back: the reply was lost, or the network is coming back, maybe with the addresses swapped.
@@ -97,13 +103,26 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 	if(another && !mac.empty() && !other)
 		if(const auto neighbours = neighbours_(); neighbours.count(address))
 			another = normaliseHardwareId(neighbours.at(address)) != mac;
+	// With Remote Play off neither says who it is, and only the adapter tells: another's of the list, and no longer at that
+	// one's own address (behind an extender both have the same).
+	if(answer.id.empty() && !mac.empty() && !othersMacs.empty())
+	{
+		const auto neighbours = neighbours_();
+		const auto here = neighbours.find(address);
+		const auto its = here == neighbours.end() ? othersMacs.end() : othersMacs.find(normaliseHardwareId(here->second));
+		if(its != othersMacs.end() && its->first != mac)
+		{
+			const auto there = neighbours.find(its->second);
+			another = other = there == neighbours.end() || normaliseHardwareId(there->second) != its->first;
+		}
+	}
 	const bool news = listed && another && !answer.another;
 	if(listed)
 		answer.another = another;
 	bool moved = false;
 	{
 		const std::lock_guard<std::mutex> lock(mutex_);
-		moved = known != known_;
+		moved = known != known_ || (answer.id.empty() && !answers_[address].id.empty()); // or another thread heard it
 		if(!moved)
 			answers_[address] = answer;
 	}
@@ -118,6 +137,19 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 			told_(address, words());
 	}
 	return another ? refuse() : true;
+}
+
+void WhoAnswers::askAgain(const std::string &address)
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	if(const auto its = answers_.find(address); its != answers_.end() && !its->second.id.empty())
+		its->second.untilMs = 0; // one that never says who it is would be waited for each time
+}
+
+bool WhoAnswers::listed(const std::string &console) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return saved_.count(console) != 0;
 }
 
 std::string WhoAnswers::lastAnswer(const std::string &address) const

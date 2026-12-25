@@ -5,6 +5,8 @@
 #include "orbislink/net/who_answers.h"
 #include "test_support.h"
 
+#include <utility>
+
 using namespace orbislink;
 
 namespace {
@@ -214,6 +216,58 @@ ORBISLINK_TEST(the_same_adapter_is_the_same_console)
 	CHECK(net.goes());
 	net.who.know({ { "a", { kHere, "02005e10000a", "02:00:5e:20:00:0a" } }, { "b", { kThere, "02005E10000B", "02:00:5e:20:00:0a" } } });
 	CHECK(!net.goes());
+}
+
+// A connection that is lost may be the two changing places: the next thing meant for one asks first, however soon.
+ORBISLINK_TEST(a_lost_connection_makes_it_ask_again)
+{
+	Network net;
+	net.ids[kHere] = "02005e10000a";
+	CHECK(net.goes());
+	net.ids[kHere] = "02005e10000b";
+	CHECK(net.goes());
+	net.who.askAgain(kHere);
+	CHECK(!net.goes());
+}
+
+// With Remote Play off nobody says who it is: two that changed places are known by their adapters, once both are seen there.
+ORBISLINK_TEST(silent_consoles_that_changed_places_are_told_by_their_adapters)
+{
+	Network net;
+	const std::string a = "02:00:5e:20:00:0a", b = "02:00:5e:20:00:0b";
+	net.who.know({ { "a", { kHere, "02005e10000a", a } }, { "b", { kThere, "", b } } });
+	CHECK(net.goes()); // not seen yet
+	net.macs = { { kHere, a }, { kThere, b } };
+	CHECK(net.goes() && net.goes("b", kThere));
+	net.macs = { { kHere, b }, { kThere, b } }; // an extender answers for both
+	CHECK(net.goes() && net.goes("b", kThere));
+	net.macs = { { kHere, b }, { kThere, a } };
+	CHECK(!net.goes() && !net.goes("b", kThere));
+	net.macs = { { kHere, "02:00:5e:20:00:0c" } }; // of none of the list: a new adapter
+	CHECK(net.goes());
+	CHECK(net.who.listed("b"));
+	net.who.know({ { "a", { kHere, "", a } } });
+	CHECK(!net.who.listed("b"));
+}
+
+// Two ask at once: the one that hears nothing does not undo what the other heard.
+ORBISLINK_TEST(a_silence_does_not_undo_what_another_heard_meanwhile)
+{
+	std::function<void()> meanwhile;
+	std::string says = "02005e10000b";
+	WhoAnswers who([&](const std::string &) {
+		if(meanwhile)
+			std::exchange(meanwhile, nullptr)();
+		return says;
+	}, []() { return int64_t(1); }, []() { return std::map<std::string, std::string>(); });
+	who.know({ { "a", { kHere, "02005e10000a", "" } } });
+	bool other = true;
+	meanwhile = [&]() {
+		other = who.mayChange("a", kHere);
+		says.clear();
+	};
+	CHECK(!who.mayChange("a", kHere));
+	CHECK(!other);
 }
 
 // The FTP client asks before anything that changes something, and nothing is sent when it may not: here no server is needed.

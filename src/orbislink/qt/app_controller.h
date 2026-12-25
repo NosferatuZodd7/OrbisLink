@@ -20,11 +20,13 @@
 #include <QObject>
 #include <QSet>
 #include <QStringList>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantMap>
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <future>
 #include <set>
 #include <memory>
 
@@ -388,8 +390,10 @@ public:
 	{
 		return streaming_ && !address.isEmpty() && streamingAddresses_.contains(address);
 	}
-	// Something in the install queue under way or waiting.
+	// A job of the console in use is under way; those that wait, or are paused, stay with their console.
 	bool queueBusy() const;
+	// Any console of the list still has something to do.
+	bool workLeft() const;
 	// Work elsewhere (a conversion or a packing) whose result is sent to the
 	// console in use once it is made: a console switch waits for it too.
 	void setSendsPending(std::function<bool()> check) { sendsPending_ = std::move(check); }
@@ -438,7 +442,8 @@ public:
 	// use by now; to the one in use when empty.
 	void sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string());
 	// What was got ready for `console`, put in its queue to install, whichever is in use by now.
-	void installOn(const std::string &console, const QString &pkg);
+	// False: it is no longer in the list, and it was said.
+	bool installOn(const std::string &console, const QString &pkg);
 	// The identifier of the console in use; empty before there is any.
 	std::string consoleInUse() const { return consoleAt(settings_.consoleAddress); }
 	// The identifier of the console of the list at `address`, and where one of the list is now; empty for none.
@@ -450,6 +455,7 @@ public:
 	bool mayGoOnHere(const std::string &console, const QString &what);
 	Q_INVOKABLE void moveTaskUp(const QString &id);
 	Q_INVOKABLE void moveTaskDown(const QString &id);
+	// Of every console: there is one button for all.
 	Q_INVOKABLE void pauseQueue();
 	Q_INVOKABLE void resumeQueue();
 
@@ -632,6 +638,8 @@ public:
 	// WhoAnswers::mayChange of the console saved at `address` now, to be asked later and from any thread: for work that goes
 	// neither over the queue nor by FTP.
 	std::function<bool(std::string *why)> mayChangeAt(const std::string &address) const;
+	// The same for what was got ready for a console of the list, which may have left it meanwhile.
+	std::function<bool(std::string *why)> mayInstallOn(const std::string &console) const;
 	// No looking around the network while a session streams.
 	void setStreamBusy(bool busy) { streamBusy_ = busy; }
 	// The line in the status bar.
@@ -800,11 +808,19 @@ private:
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
 	};
 	std::map<std::string, ConsolePost> posts_; // by the console's identifier
+	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
+	void endChecks(const std::shared_ptr<ConsoleManager> &console);
+	std::vector<std::future<void>> ending_;
 	const std::shared_ptr<WhoAnswers> who_ = std::make_shared<WhoAnswers>(askWho);
 	void knowConsoles(); // who_, as the settings have them now
 	uint64_t lastPost_ = 0;
 	ConsolePost *postNumber(uint64_t number);
+	bool pausedByPerson_ = false;
+	void pauseByPerson(InstallQueue &queue);
+	void installerIsBack(InstallQueue &queue); // what waited for it goes on
 	std::vector<SavedQueue> stopPosts(); // what each still had, as it was before
+	std::vector<SavedQueue> keepQueues(); // writes them all; what was written
+	QTimer keepSoon_;
 	bool oldQueueLeft_ = false; // what the version before left is loaded, and its file does not say so yet
 	void makePost(const SavedQueue &saved);
 	void movePost(const ConsoleEntry &console);

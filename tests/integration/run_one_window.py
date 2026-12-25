@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """One window at a time for the same settings: a second one asks the first to come to the front and closes; one that crashed, was
-killed or is closing never stops the next; one that does not answer is said so; and other settings are another app."""
+killed, is closing or never had a window to show never stops the next; one that does not answer is said so; and other settings are
+another app."""
 
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="orbislink-window-") as home:
         opened: list[subprocess.Popen] = []
 
-        def launch(who: str = "one") -> subprocess.Popen:
+        def launch(who: str = "one", draws: bool = True) -> subprocess.Popen:
             folder = os.path.join(home, who, "config", "orbislink")
             if not os.path.isdir(folder):
                 os.makedirs(folder)
@@ -38,8 +39,10 @@ def main() -> int:
             environment = child_env() | ({"APPDATA": config, "QT_FORCE_STDERR_LOGGING": "1"} if os.name == "nt" else
                                          {"QT_QPA_PLATFORM": "offscreen", "HOME": os.path.join(home, who),
                                           "XDG_CONFIG_HOME": config, "TMPDIR": temporary})
+            if not draws:  # the graphics card's way, and there is none
+                environment |= {"QT_QUICK_BACKEND": "rhi"}
             with open(os.path.join(home, f"{len(opened)}.log"), "wb") as log:
-                process = subprocess.Popen([arguments.gui, "--software"], stdout=subprocess.DEVNULL, stderr=log,
+                process = subprocess.Popen([arguments.gui] + (["--software"] if draws else []), stdout=subprocess.DEVNULL, stderr=log,
                                            env=environment)
             opened.append(process)
             return process
@@ -71,6 +74,17 @@ def main() -> int:
             assert other.poll() is None and first.poll() is None
             other.terminate()
             print("[ok]   other settings are another app", flush=True)
+
+            # A PC where nothing can be drawn: the app says to open the compatibility mode, and is still running when it is.
+            if os.name != "nt":
+                blind = launch("blind", draws=False)
+                said(blind, "--software option", 30)
+                compatible = launch("blind")
+                said(compatible, ready)
+                assert blind.wait(20) == 0 and compatible.poll() is None
+                said(blind, "never had a window")
+                compatible.terminate()
+                print("[ok]   one that never had a window gives its place to the compatibility mode", flush=True)
 
             # Two at the same moment, while the first is still opening.
             first.kill()

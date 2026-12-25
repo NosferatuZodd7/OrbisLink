@@ -97,7 +97,8 @@ OneWindow::Start OneWindow::start(const QString &folder, int patienceMs)
 					QTimer::singleShot(100, other, [this, other]() {
 						if(!server_.isListening())
 							return;
-						emit asked();
+						if(!toFront_ || !toFront_())
+							return other->disconnectFromServer(); // it asks again at once
 						other->write("shown\n");
 						other->flush();
 					});

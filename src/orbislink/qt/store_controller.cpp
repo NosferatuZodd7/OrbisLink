@@ -94,6 +94,28 @@ bool readWhole(const std::string &path, std::string *out)
 	return true;
 }
 
+// What the console says is installed, from the system's copy of the title's param.sfo; empty when it does not say.
+std::string installedPackageVersion(FtpClient &ftp, const std::string &scratch, const std::string &id)
+{
+	std::error_code ignored;
+	fs::create_directories(fs::u8path(scratch), ignored);
+	const std::string local = joinPath(scratch, id + "-param.sfo");
+	std::string version, bytes;
+	Sfo sfo;
+	if(ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local).ok && readWhole(local, &bytes)
+		&& sfo.parse(std::vector<uint8_t>(bytes.begin(), bytes.end())))
+	{
+		// Homebrew does not always raise APP_VER: the higher of the two is what is installed.
+		const std::string app = trim(sfo.stringValue("APP_VER"));
+		const std::string master = trim(sfo.stringValue("VERSION"));
+		version = app.empty() || store::compareLooseVersions(master, app) > 0 ? master : app;
+		if(app != master)
+			logInfo("Store: " + id + " on the console: APP_VER " + app + ", VERSION " + master + ".");
+	}
+	fs::remove(fs::u8path(local), ignored);
+	return version;
+}
+
 bool writeWhole(const std::string &path, const std::string &bytes)
 {
 	std::error_code ignored;
@@ -778,22 +800,9 @@ void StoreController::refresh()
 			{
 				if(stopIcons_ || !offered.count(id))
 					continue;
-				const std::string local = joinPath(scratch, id + "-param.sfo");
-				if(ftp->download("/system_data/priv/appmeta/" + id + "/param.sfo", local).ok)
-				{
-					std::string bytes;
-					Sfo sfo;
-					if(readWhole(local, &bytes) && sfo.parse(std::vector<uint8_t>(bytes.begin(), bytes.end())))
-					{
-						// Homebrew does not always raise APP_VER: the higher of the two is what is installed.
-						const std::string app = trim(sfo.stringValue("APP_VER"));
-						const std::string master = trim(sfo.stringValue("VERSION"));
-						packages[id] = app.empty() || store::compareLooseVersions(master, app) > 0 ? master : app;
-						if(app != master)
-							logInfo("Store: " + id + " on the console: APP_VER " + app + ", VERSION " + master + ".");
-					}
-				}
-				fs::remove(fs::u8path(local), ignored);
+				const std::string there = installedPackageVersion(*ftp, scratch, id);
+				if(!there.empty())
+					packages[id] = there;
 			}
 		}
 		QMetaObject::invokeMethod(this, [this, address, listed, packages, hbStores]() {
@@ -1423,18 +1432,27 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	// Installed already: the console will not install a package over itself
 	// (BGFT TASK_DUPLICATED), so the old version goes first, once the new one
 	// is here and checked.
-	const bool replace = installedPackages_.count(app.titleId) > 0;
+	const auto had = installedPackages_.find(app.titleId);
+	const bool replace = had != installedPackages_.end();
+	// What was there when this was asked for, and who is asked again right before it goes.
+	const std::string before = replace ? had->second : std::string();
+	const std::string address = app_->settings().consoleAddress, scratch = joinPath(cacheDir(), "installed-now");
+	const auto mayInstall = app_->mayInstallOn(app_->consoleInUse());
 	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
 	willSend_ = willSend_ || working_.isEmpty();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, storeName, file, replace, installer, forConsole = app_->consoleInUse()]() {
-			auto finish = [this, forConsole](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole]() {
+		[this, app, name, console, storeName, file, replace, before, address, scratch, mayInstall, installer,
+			ftpConfig = app_->ftpClientConfigFor(address), forConsole = app_->consoleInUse()]() {
+			const auto notInstalled = [name, console, folder = QFileInfo(QString::fromStdString(file)).dir().dirName()](const QString &why) {
+				return tr("%1 was downloaded to %2, and nothing was changed on %3: %4").arg(name, folder, console, why);
+			};
+			auto finish = [this, forConsole, notInstalled](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole, notInstalled]() {
 					// The console installs it from the queue, beside the rest: the one it was asked for, whose
 					// older version may be gone already.
-					if(!queued.isEmpty())
-						app_->installOn(forConsole, queued);
+					if(!queued.isEmpty() && !app_->installOn(forConsole, queued))
+						return endWork(notInstalled(tr("it is no longer in the list")), true);
 					endWork(message, error);
 				}, Qt::QueuedConnection);
 			};
@@ -1508,8 +1526,18 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
 			}
 			const QString path = QString::fromStdString(file);
+			// The download took its time: whoever answers there now, and what it has by now, before anything goes.
+			std::string refused;
+			if(!mayInstall(&refused))
+				return finish(notInstalled(translateMessage(refused)), true, QString());
 			if(replace)
 			{
+				FtpClient::Config once = ftpConfig;
+				once.maxRetries = 1;
+				FtpClient ftp(once);
+				const std::string now = installedPackageVersion(ftp, scratch, app.titleId);
+				if(!now.empty() && now != before && store::compareLooseVersions(app.version, now) <= 0)
+					return finish(notInstalled(tr("it has version %1 by now").arg(QString::fromStdString(now))), true, QString());
 				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());

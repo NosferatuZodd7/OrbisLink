@@ -34,8 +34,8 @@ void markLaunchSucceeded();
 bool windowCreationFailed();
 
 // Shows the error to the user. On Windows it is a dialog box, because the
-// application has no console and the message would be lost.
-void reportFatal(const QString &title, const QString &message);
+// application has no console and the message would be lost. With `wait` false the application goes on behind it.
+void reportFatal(const QString &title, const QString &message, bool wait = true);
 
 } // namespace startup
 } // namespace orbislink
