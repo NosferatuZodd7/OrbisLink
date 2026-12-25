@@ -809,10 +809,14 @@ ORBISLINK_TEST(the_folder_of_a_person_is_not_named)
 #ifndef _WIN32
 	const char *was = std::getenv("HOME");
 	const std::string before = was ? was : "";
-	setenv("HOME", "/nowhere/people/someone", 1);
-	shared.setFolders({ "/nowhere/people/someone/" });
-	shared.scan();
-	CHECK(shared.listing().dump().find("someone") == std::string::npos);
+	for(const char *home : { "/nowhere/people/someone", "/nowhere/people/someone/" })
+	{
+		setenv("HOME", home, 1);
+		shared.setFolders({}); // the names are looked at when the folders change
+		shared.setFolders({ "/nowhere/people/someone/" });
+		shared.scan();
+		CHECK(shared.listing().dump().find("someone") == std::string::npos);
+	}
 	was ? setenv("HOME", before.c_str(), 1) : unsetenv("HOME");
 #endif
 }

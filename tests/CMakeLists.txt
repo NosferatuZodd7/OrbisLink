@@ -10,7 +10,10 @@ set(ORBISLINK_TESTS
 	test_install_queue
 	test_upload_staging
 	test_ftp_listing
+	test_ftp_stream
+	test_console_captures
 	test_remote_move
+	test_console_leftovers
 	test_title_groups
 	test_install_rules
 	test_phone_library

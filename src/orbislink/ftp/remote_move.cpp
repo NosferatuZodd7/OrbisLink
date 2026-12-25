@@ -62,8 +62,13 @@ enum class Links
 // Everything under a folder, folders before what is in them; `items` ends with
 // the folder itself.
 bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, std::vector<Item> *items,
-	std::string *error, Links links = Links::AsFolders)
+	std::string *error, Links links = Links::AsFolders, const std::function<bool()> &stopped = nullptr)
 {
+	if(stopped && stopped())
+	{
+		*error = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
+		return false;
+	}
 	const std::string folder = relative.empty() ? root : root + "/" + relative;
 	std::vector<FtpEntry> entries;
 	const FtpResult listed = ftp.list(folder, &entries);
@@ -94,7 +99,7 @@ bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, 
 			continue;
 		const std::string child = relative.empty() ? entry.name : relative + "/" + entry.name;
 		items->push_back({ child, entry.isDirectory, entry.isDirectory ? 0 : entry.size });
-		if(entry.isDirectory && !walk(ftp, root, child, items, error, links))
+		if(entry.isDirectory && !walk(ftp, root, child, items, error, links, stopped))
 			return false;
 	}
 	return true;
@@ -373,12 +378,12 @@ FtpResult removeOnConsole(FtpClient &ftp, const std::string &path, bool isDirect
 }
 
 FtpResult listTreeOnConsole(FtpClient &ftp, const std::string &rootIn, std::vector<RemoteTreeFile> *files,
-	std::vector<std::string> *folders)
+	std::vector<std::string> *folders, const std::function<bool()> &stopped)
 {
 	const std::string root = normalizeRemotePath(rootIn);
 	std::vector<Item> items;
 	std::string why;
-	if(!walk(ftp, root, std::string(), &items, &why))
+	if(!walk(ftp, root, std::string(), &items, &why, Links::AsFolders, stopped))
 		return FtpResult::failure(why);
 	if(folders)
 		folders->push_back(std::string());

@@ -130,11 +130,11 @@ void Gamepad::start(bool ps5)
 	// in its extended report mode, which SDL leaves off by default
 	// (SDL_hints.h). chiaki-ng turns it on the same way. Once on, it
 	// stays on until the controller is turned off, and other programs may no
-	// longer read it: only for a PS5. SDL follows the hint for a controller
-	// already open too, hence before the return below. An environment
-	// variable of the same name still has the last word.
-	if(ps5 && extendedReports_)
-		SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
+	// longer read it: only for a PS5, and asked for no more once a PS4 is
+	// played. SDL follows the hint for a controller already open too, hence
+	// before the return below. An environment variable of the same name
+	// still has the last word.
+	SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, ps5 && extendedReports_ ? "1" : "0");
 #endif
 	if(timer_.isActive())
 		return;

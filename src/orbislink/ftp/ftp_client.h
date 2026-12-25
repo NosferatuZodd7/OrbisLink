@@ -50,6 +50,10 @@ std::string answerShape(const std::string &answer, const std::string &path);
 // What a deletion that stopped inside a folder says before the reason.
 std::string deletedSoFar(bool some);
 
+// Which of the files this installation set aside for `path` is the newest, of
+// a listing of its folder: 1 for "-old", 2 for "-2-old"; 0 when there is none.
+int lastAside(const std::vector<FtpEntry> &entries, const std::string &path);
+
 // Return false to cancel the operation.
 using FtpProgressCallback = std::function<bool(int64_t done, int64_t total)>;
 
@@ -107,6 +111,8 @@ public:
 	FtpResult download(const std::string &remotePath, const std::string &localPath,
 		FtpProgressCallback progress = nullptr, bool resume = false);
 	FtpResult remoteSize(const std::string &remotePath, int64_t *size);
+	// Whether a file is there, asked of itself: false only when the server refuses to read it too, as some do not do SIZE.
+	bool isThere(const std::string &remotePath);
 	// The room left on the disk `remoteDir` is on (AVBL), from a server that
 	// says; false when it does not (the consoles' servers mostly do not):
 	// it is not asked again then.
@@ -119,9 +125,11 @@ public:
 	FtpResult read(const std::string &remotePath, int64_t offset, size_t length, std::vector<uint8_t> *bytes);
 	// A small text file, whole. One the console says is not there reads as
 	// empty; any other failure to read it is a failure, never an empty file.
+	// So is one that is missing while a copy of it is left aside: perhaps a change
+	// was cut halfway, perhaps a person deleted it, and only a person knows.
 	FtpResult readText(const std::string &remotePath, std::string *text);
-	// Writes what `change` makes of that text, when it is something else.
-	// Nothing is written when the text could not be read.
+	// Writes what `change` makes of that text, when it is something else, as
+	// replaceFile() does. Nothing is written when the text could not be read.
 	FtpResult editText(const std::string &remotePath, const std::function<std::string(const std::string &)> &change);
 	FtpResult makeDirectory(const std::string &remotePath);
 	FtpResult removeFile(const std::string &remotePath);
@@ -145,6 +153,19 @@ public:
 	// what is in it, and ask again, with `emptied`.
 	FtpResult removeFolderOrLink(const std::string &remotePath, bool *full, bool emptied = false);
 	FtpResult rename(const std::string &fromPath, const std::string &toPath);
+	// Of something known to be there. When the answer is lost, or asking again
+	// finds nothing to rename, what is there by now says whether it was done.
+	FtpResult moveThere(const std::string &fromPath, const std::string &toPath);
+	// Gives `fromPath` the name `toPath`, over the file that has it. A server that
+	// does not rename over a file gets that one moved aside first
+	// (<name>.orbislink-<installation>-old): deleted once the new one is seen in
+	// its place, and put back when it cannot go there. One left aside before is
+	// never touched, not even with the file missing: a person may have deleted it.
+	// Never over a folder.
+	FtpResult renameOver(const std::string &fromPath, const std::string &toPath);
+	// Puts a small file on the console without ever writing into the one that is
+	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
+	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
 	// SITE CHMOD, once: a server without it says so at the first try. `mode`
 	// is octal, "777".
 	FtpResult setPermissions(const std::string &remotePath, const std::string &mode);

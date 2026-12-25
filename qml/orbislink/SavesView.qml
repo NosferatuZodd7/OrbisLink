@@ -379,6 +379,7 @@ Item {
         probeConsoles()
         saves.refreshIfStale()
         saves.refreshDecrypted()
+        askAside()
     }
     // Shown from the start (a page opened by --demo-view).
     Component.onCompleted: if (visible) visibleChanged()
@@ -393,6 +394,7 @@ Item {
                 if (root.selected[saves.saves[i].key])
                     next[saves.saves[i].key] = true
             root.selected = next
+            root.askAside()
         }
         function onFinished(message, error) { toast.show(message, error) }
         // Another vault: its decrypted saves.
@@ -1714,6 +1716,25 @@ Item {
         title: qsTr("Folder for the saves on the PC")
         currentFolder: saves.vaultUrl
         onAccepted: saves.setVaultFolder(selectedFolder)
+    }
+
+    // Only while the page is seen, and once for each file.
+    function askAside() {
+        const file = saves.aside
+        if (!visible || saves.busy || asideConfirm.visible || !file.path)
+            return
+        saves.asideAsked(file.path)
+        asideConfirm.payload = file.path
+        asideConfirm.body = qsTr("«%1» is missing, and a copy of it was left aside (%2, %3). Put it back?")
+            .arg(file.name).arg(file.size).arg(file.date)
+        asideConfirm.open()
+    }
+    ConfirmDialog {
+        id: asideConfirm
+        objectName: "asideConfirm"
+        heading: qsTr("A save's file is out of its place")
+        confirmText: qsTr("Put back")
+        onConfirmed: (path) => saves.putBack(path)
     }
 
     // Deleting is from the vault only. The PS4 keeps a database of its saves:

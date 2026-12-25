@@ -163,10 +163,12 @@ public:
 	// NOVA builds; the ELF is NOVA-HEN's newest release for that console's
 	// type (as the console list knows it), or a file the user picks (elfFile:
 	// a path or a file: URL). A release not agreed to yet is asked about
-	// first (releaseAsked), and connectNova called again once it is.
+	// first (releaseAsked), and connectNova called again once it is; so too
+	// when NOVA's settings are not the ones last saved (settingsAsked), with
+	// `settings` "keep" or "saved" then.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
-		const QString &elfFile = QString(), bool notices = false);
+		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString());
 	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
 	Q_INVOKABLE void cancelSetup();
 	// The user agrees to the release just asked about (its exact tag).
@@ -175,9 +177,10 @@ public:
 	// Whether the last good file for that console is on this PC, and, after
 	// the console restarted, that file again and a login with the pairing.
 	Q_INVOKABLE bool canReconnect(const QString &consoleId, const QString &address) const;
-	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address);
+	Q_INVOKABLE void reconnectNova(const QString &consoleId, const QString &address, int ftpPort);
 	// Deletes the console's devices.json, turns LAN access off, forgets here.
-	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed);
+	Q_INVOKABLE void removeNova(const QString &consoleId, const QString &address, int ftpPort, bool confirmed,
+		const QString &settings = QString());
 
 signals:
 	void changed();
@@ -185,6 +188,7 @@ signals:
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
+	void settingsAsked();
 	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that
 	// port asks for the code; called from here, it takes the place of the message.
 	void runsAlready(int port, bool notices);

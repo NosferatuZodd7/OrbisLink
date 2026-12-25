@@ -5,6 +5,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/captures_controller.h"
+#include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
 #include "orbislink/qt/trophies_controller.h"
 #include "orbislink/qt/nova_controller.h"
@@ -380,6 +381,7 @@ int main(int argc, char **argv)
 	auto cheats = std::make_unique<CheatsController>(controller.get());
 	// The console's screenshots and video clips, the same way.
 	auto captures = std::make_unique<CapturesController>(controller.get());
+	auto leftovers = std::make_unique<LeftoversController>(controller.get());
 	// The console's trophies, the same way.
 	auto trophies = std::make_unique<TrophiesController>(controller.get());
 	// The console's kernel log, live, for the log window.
@@ -387,6 +389,8 @@ int main(int argc, char **argv)
 #ifdef ORBISLINK_HAS_STORE
 	// The PS5 homebrew store, the same way.
 	auto store = std::make_unique<StoreController>(controller.get());
+	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
+		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
@@ -429,6 +433,7 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("shelf"), shelf.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("cheats"), cheats.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("captures"), captures.get());
+	engine.rootContext()->setContextProperty(QStringLiteral("leftovers"), leftovers.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("trophies"), trophies.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("klog"), klog.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("webRemote"), webRemote.get());

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/saves/save_vault.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
@@ -10,6 +11,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -739,18 +741,67 @@ std::string nameOf(const std::string &remote)
 
 // The temporary names in the same folder: the new file while it uploads,
 // and the console's own file while the new one takes its place. Starting
-// with a dot, they are never taken for a save ("sdimg_…").
+// with a dot, they are never taken for a save ("sdimg_…"). They say which
+// installation they are of: one app never touches another's.
 std::string partPath(const std::string &remote)
 {
-	return folderOf(remote) + "/.orbislink-part-" + nameOf(remote);
+	return folderOf(remote) + "/.orbislink-" + installationId() + "-part-" + nameOf(remote);
 }
 
 // The number, from 2 on, is before the save's own name: after it, it could be
 // the name of another save.
 std::string asidePath(const std::string &remote, int number)
 {
-	return folderOf(remote) + "/.orbislink-old" + (number > 1 ? std::to_string(number) : std::string()) + "-"
-		+ nameOf(remote);
+	return folderOf(remote) + "/.orbislink-" + installationId() + "-old"
+		+ (number > 1 ? std::to_string(number) : std::string()) + "-" + nameOf(remote);
+}
+
+// What a name like those says: whose it is ("" for the versions before this one,
+// which said none: ".orbislink-old-<name>"), and the save's file it is of. No name for any other.
+struct Aside
+{
+	std::string whose;
+	int number = 1;
+	std::string name;
+};
+
+Aside asideFrom(const std::string &entry)
+{
+	const std::string prefix = ".orbislink-";
+	Aside one;
+	if(!startsWith(entry, prefix))
+		return one;
+	std::string rest = entry.substr(prefix.size());
+	if(const size_t id = rest.find_first_not_of("0123456789abcdef"); id == installationId().size() && rest[id] == '-')
+	{
+		one.whose = rest.substr(0, id);
+		rest.erase(0, id + 1);
+	}
+	if(!startsWith(rest, "old"))
+		return one;
+	const size_t dash = rest.find_first_not_of("0123456789", 3);
+	if(dash != std::string::npos && dash > 9) // no number of ours
+		return one;
+	const std::string name = dash != std::string::npos && rest[dash] == '-' ? rest.substr(dash + 1) : std::string();
+	if(startsWith(name, "sdimg_") || endsWith(name, ".bin"))
+		one.name = name;
+	one.number = std::max(std::atoi(rest.c_str() + 3), 1);
+	return one;
+}
+
+// The newest of the copies `whose` left aside of the save's file `name`, or the one of that number; null for none.
+const FtpEntry *asideThere(const std::vector<FtpEntry> &there, const std::string &whose, const std::string &name, int number = 0)
+{
+	const FtpEntry *newest = nullptr;
+	int last = 0;
+	for(const FtpEntry &entry : there)
+		if(const Aside one = asideFrom(entry.name); !entry.isDirectory && one.name == name && one.whose == whose
+			&& (number ? one.number == number : one.number > last))
+		{
+			newest = &entry;
+			last = one.number;
+		}
+	return newest;
 }
 
 const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::string &name)
@@ -761,44 +812,83 @@ const FtpEntry *listedFile(const std::vector<FtpEntry> &entries, const std::stri
 	return nullptr;
 }
 
-// The console's own file, which an earlier try moved aside and may be the only
-// copy of the save, back to its name when that is free: the newest, when there
-// are more; none is deleted. `there`: its folder's listing. `next`: the name for
-// the file's own when it has to move now. False: it could not go back.
-bool putAsideBack(SaveRemote &remote, const std::string &path, const std::vector<FtpEntry> &there, std::string *next,
-	bool *back, std::string *error)
+// Whether a save's file has no file of its name: a listing may leave one out, and a rename may go over it.
+bool isGone(SaveRemote &remote, const std::string &folder, const std::string &name, const std::vector<FtpEntry> &there)
 {
-	// shortcut: 999 of them; more when a save is really cut that often.
-	int newest = 0;
-	for(int n = 1; n < 1000; ++n)
-		if(listedFile(there, nameOf(asidePath(path, n))))
-			newest = n;
-	*next = asidePath(path, newest + 1);
-	*back = false;
-	if(newest == 0 || listedFile(there, nameOf(path)))
-		return true;
-	*next = asidePath(path, newest);
-	std::string why;
-	if(!remote.rename(*next, path, &why))
-	{
-		if(error)
-			*error = std::string(QT_TRANSLATE_NOOP("Messages", "The console's own file, which an earlier try "
-				"had moved aside, could not be put back")) + ": " + *next + (why.empty() ? "" : " (" + why + ")");
-		return false;
-	}
-	logInfo("Saves: " + path + " put back from " + nameOf(*next));
-	*back = true;
-	return true;
+	return !listedFile(there, name) && !remote.isThere(folder + "/" + name);
 }
 
-// Puts files on the console without ever leaving one there in part. Each
-// goes up under a temporary name in its own folder; only once all of them
-// are there whole (their sizes as listed) does each take its real name,
-// over the console's own file. A server that refuses to rename over a file
-// gets the old one moved aside first, and deleted only once the new one is
-// in its place (put back when it cannot be). A failed or cut upload leaves
-// the console's files as they were, and the temporary ones are deleted.
-// A file found aside is one an earlier try stopped at (putAsideBack).
+// A save is its image and its key, and one opens only with the other.
+std::string twinOf(const std::string &name)
+{
+	return startsWith(name, "sdimg_") ? name.substr(6) + ".bin" : "sdimg_" + name.substr(0, name.size() - 4);
+}
+
+// The copy `whose` left aside that a save's file can go back from. Not an image's whose key is in its place without a copy of
+// its own: a key goes aside before its image, and its copy is deleted first, so that image is of a key that is no more.
+const FtpEntry *asideToPutBack(const std::vector<FtpEntry> &there, const std::string &whose, const std::string &name)
+{
+	const FtpEntry *const left = asideThere(there, whose, name);
+	if(left && !whose.empty() && startsWith(name, "sdimg_") && listedFile(there, twinOf(name))
+		&& !asideThere(there, whose, twinOf(name), asideFrom(left->name).number))
+		return nullptr;
+	return left;
+}
+
+// Done, also when only the answer was lost. Both are names in `folder`.
+bool moveIn(SaveRemote &remote, const std::string &folder, const std::string &from, const std::string &to, std::string *why)
+{
+	std::vector<FtpEntry> after;
+	std::string ignored;
+	return remote.rename(folder + "/" + from, folder + "/" + to, why)
+		|| (remote.list(folder, &after, &ignored) && listedFile(after, to) && isGone(remote, folder, from, after));
+}
+
+// A save's file back from the copy left aside, with the other of its pair when the same change left that one aside too (they
+// have one number). What is in their places is the new one then, and takes the temporary name it was sent with first; then the
+// old image goes back, and its key last. Stopped at any of these, what is on the console can still be put back the same way:
+// so nothing is undone.
+bool putAsideBack(SaveRemote &remote, const std::string &folder, const std::string &aside, const std::vector<FtpEntry> &there,
+	std::string *error)
+{
+	const Aside one = asideFrom(aside);
+	const std::string other = twinOf(one.name), too = aside.substr(0, aside.size() - one.name.size()) + other;
+	std::vector<std::pair<std::string, std::string>> back { { aside, one.name } };
+	bool sure = true;
+	if(listedFile(there, too))
+		back.insert(startsWith(other, "sdimg_") ? back.begin() : back.end(), { too, other });
+	else
+		sure = !remote.isThere(folder + "/" + too); // the listing left it out: this one alone would be beside another one's
+	std::string why;
+	const auto done = [&]() {
+		for(const auto &[from, name] : back)
+		{
+			const std::string part = nameOf(partPath(folder + "/" + name));
+			if(isGone(remote, folder, name, there))
+				continue;
+			if(listedFile(there, part)) // what an earlier try had sent
+				remote.removeFile(folder + "/" + part, &why);
+			if(!moveIn(remote, folder, name, part, &why))
+				return false;
+		}
+		return std::all_of(back.begin(), back.end(), [&](const auto &one) { return moveIn(remote, folder, one.first, one.second, &why); });
+	};
+	if(sure && done())
+	{
+		logInfo("Saves: " + folder + "/" + one.name + " put back from " + aside + (back.size() > 1 ? ", with " + other : ""));
+		return true;
+	}
+	if(error)
+		*error = std::string(QT_TRANSLATE_NOOP("Messages", "The console's own file, which an earlier try "
+			"had moved aside, could not be put back")) + ": " + folder + "/" + aside + (why.empty() ? "" : " (" + why + ")");
+	return false;
+}
+
+// Puts a save's files on the console, its image and then its key, without ever leaving one there in part, nor an image beside
+// another one's key unless what is aside shows it. Each goes up under a temporary name in its own folder. Only once all are
+// there whole (their sizes as listed) do the console's own go aside, the key first, and the new ones take their places, the
+// image first when the console had one. The old ones are deleted only then, the key first too. So a key aside by itself is
+// always of the image that is there (asideToPutBack). A failed or cut upload leaves the console's files as they were.
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
 	const SaveVault::Progress &progress, std::string *error)
 {
@@ -807,46 +897,50 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 			*error = why;
 		return false;
 	};
-	// The temporary files from `from` up to (not including) `to`.
-	auto dropParts = [&](size_t from, size_t to) {
-		for(size_t i = from; i < to && i < files.size(); ++i)
+	auto dropParts = [&]() {
+		for(const Placement &file : files)
 		{
 			std::string ignored;
-			remote.removeFile(partPath(files[i].remote), &ignored);
+			remote.removeFile(partPath(file.remote), &ignored);
 		}
 	};
-	// What an earlier try that stopped half way left: the part it was sending
-	// goes, and the console's own file goes back.
-	std::map<std::string, std::vector<FtpEntry>> listings;
-	std::map<std::string, std::string> asides; // the name for each file's own, when it has to move
+	const std::string folder = folderOf(files.front().remote); // of all of them
+	std::vector<FtpEntry> there;
+	std::string why;
+	if(!remote.list(folder, &there, &why))
+		return fail(why);
+	std::vector<bool> own; // whether the console has its own
+	for(const Placement &file : files)
+		own.push_back(!isGone(remote, folder, nameOf(file.remote), there));
+	// Half a save is what a try that was stopped left: the console's own is made whole first. One that is all gone may have been
+	// deleted by a person: the new one just goes in, and what is aside stays there.
+	for(size_t i = 0; i < files.size() && std::count(own.begin(), own.end(), true); ++i)
+		if(const FtpEntry *const left = own[i] ? nullptr : asideToPutBack(there, installationId(), nameOf(files[i].remote)))
+		{
+			if(!putAsideBack(remote, folder, left->name, there, error))
+				return false;
+			if(!remote.list(folder, &there, &why))
+				return fail(why);
+			own[i] = true;
+		}
+	int number = 1; // one for all of them, free for each
 	for(const Placement &file : files)
 	{
-		const std::string folder = folderOf(file.remote);
-		if(!listings.count(folder))
-		{
-			std::string listError;
-			if(!remote.list(folder, &listings[folder], &listError))
-				return fail(listError);
-		}
-		const std::vector<FtpEntry> &there = listings[folder];
-		std::string why;
 		if(listedFile(there, nameOf(partPath(file.remote))))
 			remote.removeFile(partPath(file.remote), &why);
-		bool back = false;
-		if(!putAsideBack(remote, file.remote, there, &asides[file.remote], &back, error))
-			return false;
+		if(const FtpEntry *const last = asideThere(there, installationId(), nameOf(file.remote)))
+			number = std::max(number, asideFrom(last->name).number + 1);
 	}
 
 	for(size_t i = 0; i < files.size(); ++i)
 	{
 		if(progress)
 			progress(files[i].remote, static_cast<double>(i) / static_cast<double>(files.size()));
-		std::string why;
+		why.clear();
 		if(!remote.upload(files[i].local, partPath(files[i].remote), &why))
 		{
 			logWarning("Saves: putting back " + what + " failed at " + files[i].remote + ": " + why);
-			// This one too: a cut upload may have left part of it.
-			dropParts(0, i + 1);
+			dropParts(); // this one too: a cut upload may have left part of it
 			return fail(why.empty()
 					? std::string(QT_TRANSLATE_NOOP("Messages", "The console did not take the file")) + ": "
 						+ nameOf(files[i].remote)
@@ -855,60 +949,87 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 	}
 
 	// All there, and whole, before any of the console's own files is touched.
+	std::vector<FtpEntry> now;
+	remote.list(folder, &now, &why);
 	for(const Placement &file : files)
 	{
-		std::vector<FtpEntry> now;
-		std::string listError;
-		remote.list(folderOf(file.remote), &now, &listError);
 		const FtpEntry *entry = listedFile(now, nameOf(partPath(file.remote)));
 		if(!entry || entry->size != file.size)
 		{
 			const std::string got = entry ? std::to_string(entry->size) + " of " + std::to_string(file.size) + " bytes"
 										  : std::string("missing");
 			logWarning("Saves: putting back " + what + ": " + nameOf(file.remote) + " " + got);
-			dropParts(0, files.size());
+			dropParts();
 			return fail(std::string(QT_TRANSLATE_NOOP("Messages",
 				"The console did not take the file whole; its own file was left as it was")) + ": " + nameOf(file.remote)
 				+ " (" + got + ")");
 		}
 	}
 
-	for(size_t i = 0; i < files.size(); ++i)
+	const auto place = [&](const Placement &file) {
+		return moveIn(remote, folder, nameOf(partPath(file.remote)), nameOf(file.remote), &why);
+	};
+	// One file has no other to go with: right over the old one, where the server does that.
+	why.clear();
+	if(files.size() == 1 && place(files[0]))
+		return true;
+	bool going = true;
+	for(size_t i = files.size(); going && i-- > 0;)
+		going = !own[i] || moveIn(remote, folder, nameOf(files[i].remote), nameOf(asidePath(files[i].remote, number)), &why);
+	for(size_t i = 0; going && i < files.size(); ++i)
+		going = place(files[own[0] ? i : files.size() - 1 - i]);
+	if(!going)
 	{
-		const std::string &target = files[i].remote;
-		const std::string part = partPath(target);
-		std::string why;
-		if(remote.rename(part, target, &why))
-			continue;
-		// Refused: perhaps over a file that is there. That file aside, the
-		// new one in its place, and the old one deleted only then.
-		const std::string aside = asides[target];
+		logWarning("Saves: putting back " + what + ": the new files did not take the old ones' place: " + why);
+		const auto aside = std::find(own.begin(), own.end(), true);
+		const std::string copy = aside == own.end() ? std::string() : asidePath(files[aside - own.begin()].remote, number);
 		std::string ignored;
-		if(remote.rename(target, aside, &ignored) && remote.rename(part, target, &why))
+		const std::string sendAgain = std::string(QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old "
+			"one's place, and part of the save was already put back: send it again")) + (why.empty() ? std::string() : " (" + why + ")");
+		const auto lookAgain = [&](const std::string &where) {
+			return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The save was not put back, and the "
+				"console's own file may still be aside. Look at the saves again, and the app asks to put it back in its place"))
+				+ ": " + where);
+		};
+		// What the console has now says how far it went: an answer may have been lost.
+		if(!remote.list(folder, &now, &ignored))
+			return copy.empty() ? fail(sendAgain) : lookAgain(copy);
+		const auto placed = [&](const Placement &file) {
+			return isGone(remote, folder, nameOf(partPath(file.remote)), now) && !isGone(remote, folder, nameOf(file.remote), now);
+		};
+		going = std::all_of(files.begin(), files.end(), placed);
+		bool asBefore = going;
+		std::string unsure; // a copy that is not listed, and that may be there: nothing leaves its place for it
+		for(size_t i = 0; i < files.size() && !asBefore; ++i)
+			if(const std::string left = nameOf(asidePath(files[i].remote, number)); own[i] && listedFile(now, left))
+			{
+				if(!putAsideBack(remote, folder, left, now, error))
+					return false;
+				asBefore = true; // the other one too
+			}
+			else if(own[i] && !isGone(remote, folder, left, now))
+				unsure = folder + "/" + left;
+			else if(!own[i] && placed(files[i])
+				&& !moveIn(remote, folder, nameOf(files[i].remote), nameOf(partPath(files[i].remote)), &ignored))
+				return fail(sendAgain);
+		if(!asBefore && !unsure.empty())
 		{
-			if(!remote.removeFile(aside, &ignored))
-				logWarning("Saves: " + aside + " could not be deleted: " + ignored);
-			continue;
+			dropParts();
+			return lookAgain(unsure);
 		}
-		// The console's own file back, also when only an answer was lost.
-		std::vector<FtpEntry> now;
-		if(!remote.list(folderOf(target), &now, &ignored)
-			|| (!listedFile(now, nameOf(target)) && listedFile(now, nameOf(aside)) && !remote.rename(aside, target, &ignored)))
-		{
-			logWarning("Saves: the console's own " + target + " may be in " + aside + ": " + ignored);
-			return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The save was not put back, and the console's own "
-				"file may still be aside. Try again, and it goes back to its place")) + ": " + aside);
-		}
-		logWarning("Saves: putting back " + what + ": " + part + " could not become " + target + ": " + why);
-		dropParts(i, files.size());
-		// A save of two files with the first already in place is not whole:
-		// it has to be sent again.
-		const std::string message = i == 0
-			? QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old one's place")
-			: QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old one's place, and "
-				"part of the save was already put back: send it again");
-		return fail(message + std::string(": ") + nameOf(target) + (why.empty() ? std::string() : " (" + why + ")"));
 	}
+	if(!going)
+	{
+		dropParts();
+		return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The console did not let the new file take the old one's place")) + ": "
+			+ nameOf(files.front().remote) + (why.empty() ? std::string() : " (" + why + ")"));
+	}
+	for(size_t i = files.size(); i-- > 0;)
+		if(const std::string aside = asidePath(files[i].remote, number); own[i] && !remote.removeFile(aside, &why))
+		{
+			logWarning("Saves: " + aside + " could not be deleted: " + why);
+			break;
+		}
 	return true;
 }
 
@@ -1570,8 +1691,54 @@ std::vector<ConsoleUser> SaveVault::readUsers(SaveRemote &remote, std::string *e
 	return users;
 }
 
+// A game's folder of saves. A copy left aside of a file that is gone is only noted: a change that was cut leaves it so, and so
+// does a person who deletes the save. This installation's comes before another's, the newest before the others, and a pair once.
+bool SaveVault::listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error)
+{
+	if(!remote.list(dir, files, error))
+		return false;
+	std::map<std::string, const FtpEntry *> left;
+	for(const FtpEntry &file : *files)
+	{
+		const Aside one = asideFrom(file.name);
+		if(file.isDirectory || one.name.empty() || !isGone(remote, dir, one.name, *files))
+			continue;
+		const FtpEntry *const back = asideToPutBack(*files, one.whose, one.name);
+		if(!back)
+			continue;
+		const FtpEntry *&best = left[one.name];
+		if(!best || one.whose == installationId() || asideFrom(best->name).whose != installationId())
+			best = back;
+	}
+	for(const auto &[name, file] : left)
+	{
+		const Aside one = asideFrom(file->name);
+		const auto image = endsWith(name, ".bin") ? left.find(twinOf(name)) : left.end();
+		if(image == left.end() || image->second != asideThere(*files, one.whose, image->first, one.number))
+			asides_.push_back({ dir + "/" + file->name, name, file->size, file->modified });
+	}
+	return true;
+}
+
+bool SaveVault::putBack(SaveRemote &remote, const std::string &aside, std::string *error)
+{
+	const std::string name = asideFrom(nameOf(aside)).name;
+	std::vector<FtpEntry> now;
+	// Looked at again: a rename may go over a file that is there.
+	if(name.empty() || !remote.list(folderOf(aside), &now, error))
+		return false;
+	if(!isGone(remote, folderOf(aside), name, now) || !listedFile(now, nameOf(aside)))
+	{
+		if(error)
+			*error = QT_TRANSLATE_NOOP("Messages", "It is no longer missing: nothing was changed");
+		return false;
+	}
+	return putAsideBack(remote, folderOf(aside), nameOf(aside), now, error);
+}
+
 std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, const Progress &progress)
 {
+	asides_.clear();
 	std::map<std::string, SaveInfo> merged;
 	readVault(merged);
 
@@ -1639,7 +1806,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			progress(titleId, static_cast<double>(t) / allTitles);
 		std::vector<FtpEntry> files;
 		std::string listError;
-		if(!remote.list(consoleSaveDir(account, titleId), &files, &listError))
+		if(!listSaves(remote, consoleSaveDir(account, titleId), &files, &listError))
 			continue;
 		// sdimg_<name> and <name>.bin make one save (with the PS4's own
 		// backup copy of them, sce_bu_<name>).
@@ -1745,7 +1912,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			progress(titleId, static_cast<double>(titles.size() + t) / allTitles);
 		std::vector<FtpEntry> files;
 		std::string listError;
-		if(!remote.list(consoleProsperoDir(account, titleId), &files, &listError))
+		if(!listSaves(remote, consoleProsperoDir(account, titleId), &files, &listError))
 		{
 			logWarning("Saves: " + consoleProsperoDir(account, titleId) + " could not be read"
 				+ (listError.empty() ? "" : ": " + listError));
@@ -2237,17 +2404,16 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 	};
 	std::vector<FtpEntry> before;
 	listError.clear();
-	bool there = remote.list(target, &before, &listError);
-	if(there && !imageIn(before))
+	if(!remote.list(target, &before, &listError) || !imageIn(before))
 	{
-		std::string aside;
-		if(!putAsideBack(remote, target + "/" + name, before, &aside, &there, error))
-			return false;
-	}
-	if(!there)
+		// A person may have deleted it: only a person says that it goes back.
+		if(asideThere(before, installationId(), name))
+			return fail(QT_TRANSLATE_NOOP("Messages", "The console's own save is not in its place, and a copy of it was left aside. "
+				"Look at the saves again, let the app put that copy back, and then put back the backup."));
 		return fail("This PS5 game's save (" + save.titleId + "/" + save.dir + ") is not on the console for user "
 			+ user + ": a PS5 game's save only goes back over the same save. Start the game once to make it, "
 			"close it, and put the backup back then.");
+	}
 
 	if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(), progress, error))
 		return false;

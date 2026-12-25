@@ -5,7 +5,9 @@
 // mounted folder, as a plain folder; DELE is remove(), RMD is rmdir(). A link
 // goes as a link, and what it leads to, or what is mounted, is never touched.
 #include "fake_ftp_server.h"
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
 #include "orbislink/ftp/remote_move.h"
 #include "test_support.h"
 
@@ -754,6 +756,86 @@ ORBISLINK_TEST(a_list_that_could_not_be_read_is_not_written)
 	const size_t written = rig.server.count("STOR");
 	CHECK(rig.ftp->editText(list, [](const std::string &same) { return same; }).ok);
 	CHECK_EQ(rig.server.count("STOR"), written);
+}
+
+// A listing leaves out a file that is there: it is asked for itself, on a server without SIZE too.
+ORBISLINK_TEST(what_a_listing_leaves_out_is_not_missing)
+{
+	Rig rig(false);
+	const std::string list = "/data/ps5_autoloader/autoload.txt", sent = "autoload.txt.orbislink-" + installationId() + "-new";
+	rig.server.makeFolder("/data/ps5_autoloader");
+	rig.server.putFile(list, "first.elf\n");
+	CHECK(rig.ftp->isThere(list));
+	CHECK(!rig.ftp->isThere(list + ".none"));
+	const auto add = [&rig, &list]() {
+		return rig.ftp->editText(list, [](const std::string &text) { return text + "new.elf\n"; }).ok;
+	};
+	test::FakeFtpServer::Faults faults;
+	faults.noSize = true;
+	rig.server.setFaults(faults);
+	CHECK(rig.ftp->isThere(list) && !rig.ftp->isThere(list + ".none"));
+	faults.noSize = false;
+	faults.instead = [](const std::string &line) { return std::string(line.rfind("SIZE", 0) == 0 || line.rfind("RETR", 0) == 0 ? "451 busy" : ""); };
+	rig.server.setFaults(faults);
+	CHECK(rig.ftp->isThere(list + ".none")); // no clear answer
+	// A server that says 0 bytes of what is not there: a list can still be begun, and what moved without an answer did.
+	faults.instead = [](const std::string &line) {
+		return std::string(line.rfind("SIZE", 0) == 0 && line.rfind(".none") == line.size() - 5 ? "213 0" : "");
+	};
+	faults.unanswered = [](const std::string &line) { return line.find("/moved") != std::string::npos; };
+	rig.server.setFaults(faults);
+	CHECK(!rig.ftp->isThere(list + ".none"));
+	CHECK(rig.ftp->editText(list + ".none", [](const std::string &text) { return text + "new.elf\n"; }).ok);
+	rig.server.makeFolder("/data/x.none");
+	CHECK(rig.ftp->moveThere("/data/x.none", "/data/moved").ok);
+	faults.instead = nullptr;
+	faults.unanswered = nullptr;
+	// Refused for a moment, and left out: not an empty list to begin again.
+	faults.hidden = "autoload.txt";
+	faults.brokenRead = true;
+	faults.readRefusal = "550 busy";
+	rig.server.setFaults(faults);
+	CHECK(!add());
+	CHECK_EQ(rig.server.file(list), std::string("first.elf\n"));
+	// The new one could not take its place, and is left out: not said to be done.
+	faults = {};
+	faults.hidden = sent;
+	faults.noRenameOver = true;
+	rig.server.setFaults(faults);
+	CHECK(add());
+	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\n"));
+}
+
+ORBISLINK_TEST(a_list_is_never_written_in_place_and_one_left_aside_stops_it)
+{
+	Rig rig(false);
+	const std::string list = "/data/ps5_autoloader/autoload.txt";
+	const auto add = [&rig, &list]() {
+		return rig.ftp->editText(list, [](const std::string &text) { return text + "new.elf\n"; }).ok;
+	};
+	rig.server.makeFolder("/data/ps5_autoloader");
+	rig.server.putFile(list, "first.elf\n");
+	std::string into;
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&into](const std::string &line) {
+		if(line.rfind("STOR", 0) == 0)
+			into = line;
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	CHECK(add());
+	CHECK(endsWith(into, "autoload.txt.orbislink-" + installationId() + "-new"));
+	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\n"));
+
+	// The app stopped with the list moved aside, or the person deleted it: only the person knows, and its lines are not lost.
+	const std::string aside = list + ".orbislink-" + installationId() + "-old";
+	CHECK(rig.ftp->rename(list, aside).ok);
+	CHECK(!add());
+	CHECK_EQ(rig.server.file(aside), std::string("first.elf\nnew.elf\n"));
+	CHECK_EQ(rig.server.under("/data/ps5_autoloader").size(), static_cast<size_t>(1));
+	CHECK(rig.ftp->rename(aside, list).ok);
+	CHECK(add());
+	CHECK_EQ(rig.server.file(list), std::string("first.elf\nnew.elf\nnew.elf\n"));
 }
 
 TEST_MAIN()

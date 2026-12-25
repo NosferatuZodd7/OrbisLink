@@ -286,15 +286,21 @@ def main() -> int:
         if os.path.exists(sent):
             os.remove(sent)
 
-        # 6. The same, but deleting the copy on the console at the end
+        # 6. The same, but deleting the copy on the console at the end; one
+        # of that name that somebody else put there stays.
         before = len(os.listdir(downloads))
+        with open(sent, "wb") as handle:
+            handle.write(b"somebody else's")
         cleaned = runner.run("install", *common, "--ftp", "--install-after-upload",
                            "--delete-after-install", "--http-port", str(http_port),
                            "--bind", "127.0.0.1", "--timeout", "120", pkg_path)
         runner.check(cleaned.returncode == 0, "install with --delete-after-install finishes successfully")
         runner.check(len(os.listdir(downloads)) == before + 1, "installed from the PC")
-        runner.check(not os.path.exists(sent),
-                     "and the uploaded copy is no longer on the console")
+        staging = os.path.join(console_root, "data", "orbislink", "staging")
+        runner.check(os.listdir(staging) == [], "and the uploaded copy is no longer on the console")
+        with open(sent, "rb") as handle:
+            runner.check(handle.read() == b"somebody else's", "the file of that name that was there still is")
+        os.remove(sent)
 
         # 6b. A game image bound for where ShadowMountPlus looks goes up under
         # a staging name outside that folder (the upload is cut once on the

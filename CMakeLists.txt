@@ -90,7 +90,9 @@ if(ORBISLINK_ENABLE_STREAM)
 endif()
 
 add_library(orbislink_core STATIC
+	src/orbislink/captures/console_captures.cpp
 	src/orbislink/cheats/cheats.cpp
+	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp
 	src/orbislink/common/pcm_convert.cpp
@@ -99,11 +101,13 @@ add_library(orbislink_core STATIC
 	src/orbislink/console/compat_table.cpp
 	src/orbislink/console/console_manager.cpp
 	src/orbislink/ftp/ftp_client.cpp
+	src/orbislink/ftp/ftp_stream.cpp
 	src/orbislink/ftp/remote_move.cpp
 	src/orbislink/http/local_http_server.cpp
 	src/orbislink/http/web_remote_server.cpp
 	src/orbislink/installer/error_codes.cpp
 	src/orbislink/library/archive_set.cpp
+	src/orbislink/library/console_leftovers.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
 	src/orbislink/library/install_rules.cpp
@@ -359,6 +363,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/app_controller.cpp
 			src/orbislink/qt/backdrop.cpp
 			src/orbislink/qt/captures_controller.cpp
+			src/orbislink/qt/leftovers_controller.cpp
 			src/orbislink/qt/klog_controller.cpp
 			src/orbislink/qt/trophies_controller.cpp
 			src/orbislink/qt/cheats_controller.cpp

@@ -4,6 +4,7 @@
 // ShadowMountPlus mounts from on the same drive, and a package's header read
 // in a few pieces, as it is over FTP.
 
+#include "orbislink/common/installation.h"
 #include "orbislink/library/console_library.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "test_fixtures.h"
@@ -67,32 +68,36 @@ ORBISLINK_TEST(knows_the_drives_and_where_shadowmount_looks)
 	CHECK_EQ(folders.size(), static_cast<size_t>(11));
 }
 
-ORBISLINK_TEST(an_image_is_staged_outside_where_shadowmount_looks)
+ORBISLINK_TEST(what_is_sent_goes_up_outside_where_shadowmount_looks)
 {
-	CHECK_EQ(imageStagingPath("/data/homebrew/Jogo.ffpkg", "a1b2c3d4"),
-		std::string("/data/orbislink/staging/a1b2c3d4/Jogo.ffpkg.orbislink-part"));
-	CHECK_EQ(imageStagingPath("/user/data/homebrew/Jogo.ffpkg", "a1b2c3d4"),
-		std::string("/user/data/orbislink/staging/a1b2c3d4/Jogo.ffpkg.orbislink-part"));
-	CHECK_EQ(imageStagingPath("/mnt/usb1/homebrew/a.exfat", "a1"), std::string("/mnt/usb1/orbislink/staging/a1/a.exfat.orbislink-part"));
-	CHECK_EQ(imageStagingPath("/mnt/ext0/etaHEN/games/b.FFPFSC", "a1"),
-		std::string("/mnt/ext0/orbislink/staging/a1/b.FFPFSC.orbislink-part"));
-	// An owner is only letters and digits: never a way out of its folder.
-	CHECK_EQ(imageStagingPath("/data/homebrew/Jogo.ffpkg", "../x"), std::string("/data/orbislink/staging/x/Jogo.ffpkg.orbislink-part"));
-	// Not an image, or not on a console drive: sent as it is.
-	CHECK(imageStagingPath("/data/homebrew/game.pkg", "a1").empty());
-	CHECK(imageStagingPath("/data/homebrew/PPSA00000/eboot.bin", "a1").empty());
-	CHECK(imageStagingPath("/user/app/a.ffpkg", "a1").empty());
+	const std::string own = "/orbislink/staging/" + orbislink::installationId() + "/";
+	CHECK_EQ(stagingPath("/data/homebrew/Jogo.ffpkg", "a1b2c3d4"), "/data" + own + "a1b2c3d4/Jogo.ffpkg.orbislink-part");
+	CHECK_EQ(stagingPath("/user/data/homebrew/Jogo.ffpkg", "a1b2c3d4"),
+		"/user/data" + own + "a1b2c3d4/Jogo.ffpkg.orbislink-part");
+	CHECK_EQ(stagingPath("/mnt/usb1/homebrew/a.exfat", "a1"), "/mnt/usb1" + own + "a1/a.exfat.orbislink-part");
+	CHECK_EQ(stagingPath("/mnt/ext0/etaHEN/games/b.FFPFSC", "a1"), "/mnt/ext0" + own + "a1/b.FFPFSC.orbislink-part");
+	CHECK_EQ(stagingPath("/data/pkg/game.pkg", "a1"), "/data" + own + "a1/game.pkg.orbislink-part");
+	// A job is only letters and digits: never a way out of its folder.
+	CHECK_EQ(stagingPath("/data/homebrew/Jogo.ffpkg", "../x"), "/data" + own + "x/Jogo.ffpkg.orbislink-part");
+	// A name with room for itself, and not for more.
+	CHECK_EQ(stagingPath("/data/pkg/" + std::string(250, 'a'), "a1"), "/data" + own + "a1/file.orbislink-part");
+	// Not on a console drive.
+	CHECK(stagingPath("/user/app/a.ffpkg", "a1").empty());
+	CHECK(imageOnADrive("/data/homebrew/Jogo.ffpkg"));
+	CHECK(!imageOnADrive("/data/homebrew/game.pkg"));
+	CHECK(!imageOnADrive("/user/app/a.ffpkg"));
 	// The staging name is never one it mounts.
 	CHECK(kindOf("Jogo.ffpkg.orbislink-part", false, 0) != Kind::Image);
 }
 
 ORBISLINK_TEST(only_a_known_ps4_takes_a_game_folder_without_staging)
 {
-	CHECK(gameFolderStaging("/data/homebrew/Jogo", "ps4").empty());
-	CHECK_EQ(gameFolderStaging("/data/homebrew/Jogo", "ps5"), std::string("/data/orbislink/staging"));
+	CHECK(gameFolderStaging("/data/homebrew/Jogo", "ps4", "j1").empty());
+	CHECK_EQ(gameFolderStaging("/data/homebrew/Jogo", "ps5", "j1"), jobStagingFolder("/data/homebrew/Jogo", "j1"));
 	// Not known yet: the careful way.
-	CHECK_EQ(gameFolderStaging("/mnt/usb0/homebrew/Jogo", ""), std::string("/mnt/usb0/orbislink/staging"));
-	CHECK(gameFolderStaging("/user/app/Jogo", "ps5").empty());
+	CHECK_EQ(gameFolderStaging("/mnt/usb0/homebrew/Jogo", "", "j1"), jobStagingFolder("/mnt/usb0/homebrew/Jogo", "j1"));
+	CHECK(!gameFolderStaging("/mnt/usb0/homebrew/Jogo", "", "j1").empty());
+	CHECK(gameFolderStaging("/user/app/Jogo", "ps5", "j1").empty());
 }
 
 ORBISLINK_TEST(a_game_folder_is_sent_with_its_executable_and_param_last)

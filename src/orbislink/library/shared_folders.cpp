@@ -41,7 +41,8 @@ fs::path homeFolder()
 #else
 	const char *home = std::getenv("HOME");
 #endif
-	return home ? fs::path(home).lexically_normal() : fs::path();
+	const fs::path path = home ? fs::path(home).lexically_normal() : fs::path();
+	return path.has_filename() ? path : path.parent_path(); // it may end in a slash
 }
 
 const char *const kNotShared = "This is no longer shared.";

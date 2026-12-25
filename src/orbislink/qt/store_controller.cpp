@@ -1351,9 +1351,8 @@ void StoreController::putOnConsole(const std::string &id, const QString &name, c
 		QStringList copies;
 		for(const std::string &name : report.earlierCopies)
 			copies << QString::fromStdString(name);
-		message += QStringLiteral(" ") + tr("Its earlier copies are kept on the console, in %1 (%2): delete them "
-			"in Files (FTP) when you are sure that nothing is missing in the app.")
-			.arg(QString::fromStdString(store::StoreInstaller::previousRoot()), copies.join(QStringLiteral(", ")));
+		message += QStringLiteral(" ") + tr("Its earlier copies are kept on the console (%1): delete them in "
+			"Settings › Storage when you are sure that nothing is missing in the app.").arg(copies.join(QStringLiteral(", ")));
 	}
 	if(!report.permissionsSet)
 		message += QStringLiteral(" ") + tr("The console's FTP cannot set permissions: if the app does not "
@@ -1834,8 +1833,7 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 			message = tr("%1's folder was removed from %2. Its icon goes when ShadowMountPlus removes missing "
 				"games; or delete it on the console.").arg(name, console);
 		if(ok && !kept.empty())
-			message += QStringLiteral(" ") + tr("Nothing in the folder was deleted, as it may have files of yours: it "
-				"is now in %1. Delete it in Files (FTP) when you no longer need it.").arg(QString::fromStdString(kept));
+			message += QStringLiteral(" ") + tr("It is moved aside, with your files, and can be deleted in Settings › Storage.");
 		QMetaObject::invokeMethod(this, [this, id, ok, message]() {
 			if(ok)
 				installed_.erase(id);

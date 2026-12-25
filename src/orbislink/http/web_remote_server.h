@@ -59,7 +59,13 @@ namespace orbislink {
 //   the Library permission: things are named by identifiers, never by a path,
 //   and a request that does not name its console is refused;
 // - GET /api/library/cover?id=&v= needs it too: a PNG or a JPEG by its first
-//   bytes, whatever the file is called, or nothing.
+//   bytes, whatever the file is called, or nothing;
+// - GET /api/captures?console=, /api/captures/thumb?console=&id= and
+//   /api/captures/file?console=&id=[&save=1] need the Captures permission, off
+//   unless turned on. A file is read from the console piece by piece as the
+//   phone takes it, with one Range at most, never kept here, and is cut off when
+//   the permission is turned off or the device removed. Captures never take every place an
+//   address has, so the page's other requests go on.
 //
 // The app's side (what the queue holds, what a button does) comes through the
 // callbacks in Backend, called from the server's threads.
@@ -155,6 +161,16 @@ public:
 		std::function<void()> then; // what sends them, called once and only while it is still allowed
 	};
 
+	// A capture opened to be read. `read` is called by one thread at a time.
+	struct CaptureFile
+	{
+		int64_t size = 0;
+		std::string contentType; // one not known here is sent as application/octet-stream
+		std::string name;        // the one to save it with
+		// From 1 to `length` bytes from `offset`; false when they cannot be read.
+		std::function<bool(int64_t offset, size_t length, std::vector<uint8_t> *bytes)> read;
+	};
+
 	// What these say goes to the browser as it is: no path of this PC in it.
 	struct Backend
 	{
@@ -190,6 +206,14 @@ public:
 		// hex digits). It may wait for a disk and still be running after stop(), so
 		// it must own whatever it uses; the answer's `then` is never called after stop().
 		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
+		// A console's captures, all three or none. They may take a while (FTP),
+		// but stop() waits for one under way: cancel what they wait for first.
+		// Of a Question only `code` is sent on ("off"), never `error`.
+		std::function<LibraryAnswer(const std::string &console, Json *list)> captures;
+		// Its small picture, a JPEG or a PNG. Unknown when it has none.
+		std::function<LibraryAnswer(const std::string &console, const std::string &id, Asset *picture)> captureThumb;
+		// Asked for every request, so also at each jump inside a video.
+		std::function<LibraryAnswer(const std::string &console, const std::string &id, CaptureFile *file)> captureOpen;
 	};
 
 	WebRemoteServer();
@@ -275,8 +299,9 @@ private:
 	void handleUpload(socket_t client, Request &request, Response *response);
 	void handleSend(const Request &request, const Json &body, Response *response);
 	void handleLibrary(const Request &request, const Json &body, Response *response);
+	void handleCaptures(socket_t client, const Request &request, Response *response);
 	bool sessionFor(const Request &request, Session *out);
-	bool libraryAllowed() const;
+	bool allowed(Permission permission) const;
 	// After any wait: closing, the device removed, or the permission it needs
 	// (`library`) turned off. The answer is then written.
 	bool noLongerAllowed(const Request &request, bool library, Response *response) const;
@@ -322,6 +347,8 @@ private:
 		int places = 0;                // of config_.maxConnectionsPerClient
 		int refused = 0;               // told "too many connections", not closed yet
 		std::deque<socket_t> answered; // of those: answered, the other side has not closed yet (oldest first)
+		int captures = 0;              // of its places, those asking for captures
+		int captureFiles = 0;          // of those, the ones sending a file
 	};
 	std::map<std::string, Client> connectionsByClient_; // by address
 

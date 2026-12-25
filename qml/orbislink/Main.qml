@@ -756,12 +756,25 @@ ApplicationWindow {
     FirstRunWizard { id: firstRunWizard }
     UpdateDialog { id: updateDialog }
     DiscDropDialog { id: discDropDialog }
+    ConfirmDialog {
+        id: foreignTaskConfirm
+        objectName: "foreignTaskConfirm"
+        body: qsTr("The console already has a task for this, and this app did not start it. It may be another device's, "
+                   + "whose install would stop, or one left by an older OrbisLink.")
+        confirmText: qsTr("Remove and install")
+        onConfirmed: (id) => app.retryTask(id, true)
+    }
 
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
         function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
         function onServiceHelp(kind, title, text) { serviceHelpDialog.begin(kind, title, text) }
+        function onForeignTaskAsked(id, title) {
+            foreignTaskConfirm.payload = id
+            foreignTaskConfirm.heading = qsTr("Remove the console's task for %1?").arg(title)
+            foreignTaskConfirm.open()
+        }
         // PS1/PS2 disc images dropped to install: converted once confirmed.
         function onDiscsDropped(paths, nothingElse) { games.findDiscs(paths, nothingElse) }
         // Files were queued: show where they can be followed.

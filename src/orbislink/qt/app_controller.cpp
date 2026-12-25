@@ -16,6 +16,7 @@ extern "C" {
 }
 #endif
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/remote_move.h"
@@ -36,7 +37,6 @@ extern "C" {
 #	include "orbislink/transfer/transfer_names.h"
 #endif
 
-#include <QRandomGenerator>
 #include <QClipboard>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -106,6 +106,7 @@ AppController::AppController(QObject *parent)
 	// which step it stopped at.
 	qInfo("Startup: data folder");
 	SettingsStore::ensureDirectory(SettingsStore::defaultDirectory());
+	keepInstallationId(installationDirectory());
 	qInfo("Startup: reading settings");
 	store_.load(&settings_);
 	prepareBackdrop();
@@ -1308,6 +1309,14 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 		if(console.address == address && console.type == "ps5")
 			config.port = settings_.ftpPortPs5;
 	return config;
+}
+
+std::vector<QueueTask> AppController::queueTasks() const
+{
+	std::vector<QueueTask> tasks = queue_->tasks();
+	for(QueueTask &past : queue_->history())
+		tasks.push_back(std::move(past));
+	return tasks;
 }
 
 bool AppController::ftpAnswers(const std::string &address) const
@@ -2524,11 +2533,9 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 		// stagedFolder): never half a game there, never one written over. A
 		// PS4 has no ShadowMountPlus: its files go into the folder itself.
 		const std::string finalFolder = normalizeRemotePath(base + "/" + top.toStdString());
-		const std::string stagingRoot = game ? library::gameFolderStaging(finalFolder, activeConsoleType())
-			: std::string();
-		const std::string staged = stagingRoot.empty() ? std::string()
-			: stagingRoot + "/" + QString::number(QRandomGenerator::global()->generate64(), 16).toStdString() + "/"
-				+ top.toStdString();
+		const std::string stagingFolder = game
+			? library::gameFolderStaging(finalFolder, activeConsoleType(), randomToken(8)) : std::string();
+		const std::string staged = stagingFolder.empty() ? std::string() : stagingFolder + "/" + top.toStdString();
 		for(const auto &[local, inside] : insideOf)
 		{
 			into[local] = (staged.empty() ? finalFolder : staged) + inside;
@@ -2560,6 +2567,9 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 			const auto found = into.find(task.localPath);
 			if(found != into.end())
 				task.remoteDirectory = found->second;
+			// shortcut: a folder sent into one of that name goes over its files without a question, as it always
+			// did, until the question about names taken (UploadConflictDialog) is asked of folders too.
+			task.replaces = true;
 			const auto folder = stagedOf.find(task.localPath);
 			if(folder == stagedOf.end())
 				return;
@@ -2579,7 +2589,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 }
 
 void AppController::enqueueFiles(const QStringList &files, TransferMode transferMode,
-	const std::vector<std::string> &remoteNames, const QString &directory)
+	const std::vector<std::string> &remoteNames, const QString &directory, const std::set<std::string> &replaced)
 {
 	if(!queue_ || files.isEmpty())
 		return;
@@ -2594,8 +2604,11 @@ void AppController::enqueueFiles(const QStringList &files, TransferMode transfer
 	std::vector<std::string> rejected;
 	const std::vector<std::string> ids = queue_->enqueue(nativePaths, transferMode, &rejected,
 		remoteNames.empty() ? nullptr : &remoteNames,
-		elsewhere ? std::function<void(QueueTask &)>([&into](QueueTask &task) { task.remoteDirectory = into; })
-				  : std::function<void(QueueTask &)>());
+		[&](QueueTask &task) {
+			if(elsewhere)
+				task.remoteDirectory = into;
+			task.replaces = replaced.count(task.localPath) > 0;
+		});
 
 	// Each task with its own file: the queue sorts a batch (game, update,
 	// add-ons) and leaves out the files it refused, so the ids do not follow
@@ -2767,7 +2780,7 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 					item[QStringLiteral("suggestion")] = QString::fromStdString(suggestion);
 					// An image where ShadowMountPlus looks is never written over (it may be mounted).
 					item[QStringLiteral("canReplace")] =
-						library::imageStagingPath(into.toStdString() + "/" + name, "check").empty();
+						!library::imageOnADrive(into.toStdString() + "/" + name);
 					conflicts << item;
 				}
 				if(conflicts.isEmpty())
@@ -2798,6 +2811,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 	}
 	QStringList chosen;
 	std::vector<std::string> remoteNames;
+	std::set<std::string> replaced;
 	for(int i = 0; i < files.size(); ++i)
 	{
 		const auto found = byIndex.find(i);
@@ -2807,6 +2821,8 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 			const QString action = found->second.value(QStringLiteral("action")).toString();
 			if(action == QLatin1String("skip"))
 				continue;
+			if(action == QLatin1String("overwrite"))
+				replaced.insert(files[i].toStdString());
 			if(action == QLatin1String("rename"))
 				remoteName = sanitizeFileName(
 					found->second.value(QStringLiteral("name")).toString().trimmed().toStdString());
@@ -2819,7 +2835,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 		setStatusMessage(tr("Nothing was sent: every file was skipped."));
 		return;
 	}
-	enqueueFiles(chosen, TransferMode::FtpUpload, remoteNames, directory);
+	enqueueFiles(chosen, TransferMode::FtpUpload, remoteNames, directory, replaced);
 }
 
 void AppController::resumeWhenInstallerIsBack()
@@ -3085,9 +3101,16 @@ void AppController::cancelTask(const QString &id)
 		refreshQueueModel();
 }
 
-void AppController::retryTask(const QString &id)
+void AppController::retryTask(const QString &id, bool clearForeignTask)
 {
-	if(queue_ && queue_->retry(id.toStdString()))
+	QueueTask task;
+	if(queue_ && !clearForeignTask && queue_->task(id.toStdString(), &task) && task.state == TaskState::Error
+		&& task.foreignTaskId >= 0)
+	{
+		emit foreignTaskAsked(id, QString::fromStdString(task.title));
+		return;
+	}
+	if(queue_ && queue_->retry(id.toStdString(), clearForeignTask))
 		refreshQueueModel();
 }
 

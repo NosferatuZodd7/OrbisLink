@@ -100,14 +100,19 @@ std::vector<uint8_t> bytesOf(const QByteArray &data)
 		reinterpret_cast<const uint8_t *>(data.constData()) + data.size());
 }
 
+// The payload itself changed, and what starts by itself did not follow.
+QString listUnchanged(const FtpResult &listed)
+{
+	return PayloadsController::tr("Done, but the list of what starts by itself could not be changed: %1")
+		.arg(translateMessage(listed.message));
+}
+
 // A small text file on the console; a missing one reads as empty.
-bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text, bool *exists)
+bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 {
 	text->clear();
 	const QString local = scratchFile(QStringLiteral("read.txt"));
 	const FtpResult got = ftp.download(path, local.toStdString());
-	if(exists)
-		*exists = got.ok;
 	if(got.ok)
 	{
 		const QByteArray bytes = readLocal(local);
@@ -126,7 +131,7 @@ FtpResult writeRemoteText(FtpClient &ftp, const std::string &path, const std::st
 			file.write(text.data(), static_cast<qint64>(text.size()));
 	}
 	ftp.makeDirectory(parentOf(path));
-	const FtpResult sent = ftp.upload(local.toStdString(), path);
+	const FtpResult sent = ftp.replaceFile(local.toStdString(), path);
 	QFile::remove(local);
 	return sent;
 }
@@ -364,7 +369,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 							std::string json;
 							std::string name;
 							std::string version;
-							if(readRemoteText(ftp, file.path + ".json", &json, nullptr))
+							if(readRemoteText(ftp, file.path + ".json", &json))
 								readDetails(json, &name, &version);
 							details.insert(QString::fromStdString(file.path),
 								{ QString::fromStdString(name), QString::fromStdString(version) });
@@ -374,7 +379,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 				}
 				std::string list;
 				if(exists && !folder.configPath.empty())
-					readRemoteText(ftp, folder.configPath, &list, nullptr);
+					readRemoteText(ftp, folder.configPath, &list);
 				QSet<QString> markers;
 				for(const FtpEntry &entry : entries)
 					if(!entry.isDirectory && endsWith(entry.name, ".auto_start"))
@@ -486,7 +491,7 @@ void PayloadsController::upload(const QString &folderId, const QStringList &file
 				ftp.makeDirectory(into);
 			}
 			const std::string remote = into + "/" + QFileInfo(local).fileName().toStdString();
-			const FtpResult result = ftp.upload(local.toStdString(), remote);
+			const FtpResult result = ftp.replaceFile(local.toStdString(), remote);
 			if(result.ok)
 				++sent;
 			else
@@ -523,16 +528,14 @@ void PayloadsController::remove(const QString &path)
 			ftp.removeDirectory(parentOf(remote));
 		}
 		if(copy.autoStart == AutoStart::List || copy.autoStart == AutoStart::Ini)
-		{
-			std::string text;
-			bool exists = false;
-			readRemoteText(ftp, copy.configPath, &text, &exists);
-			const std::string changed = copy.autoStart == AutoStart::List
-				? autoloadSet(text, nameOf(remote), false)
-				: pluginRemove(text, remote);
-			if(exists && changed != text)
-				writeRemoteText(ftp, copy.configPath, changed);
-		}
+			if(const FtpResult listed = ftp.editText(copy.configPath, [&](const std::string &text) {
+				return copy.autoStart == AutoStart::List ? autoloadSet(text, nameOf(remote), false)
+														 : pluginRemove(text, remote);
+			}); !listed.ok)
+			{
+				*error = true;
+				return listUnchanged(listed);
+			}
 		return tr("%1 deleted.").arg(QString::fromStdString(nameOf(remote)));
 	}, true);
 }
@@ -560,16 +563,14 @@ void PayloadsController::rename(const QString &path, const QString &newName)
 		if(copy.nested)
 			ftp.rename(from + ".json", to + ".json");
 		if(copy.autoStart == AutoStart::List || copy.autoStart == AutoStart::Ini)
-		{
-			std::string text;
-			bool exists = false;
-			readRemoteText(ftp, copy.configPath, &text, &exists);
-			const std::string changed = copy.autoStart == AutoStart::List
-				? autoloadRename(text, nameOf(from), nameOf(to))
-				: pluginRename(text, from, to);
-			if(exists && changed != text)
-				writeRemoteText(ftp, copy.configPath, changed);
-		}
+			if(const FtpResult listed = ftp.editText(copy.configPath, [&](const std::string &text) {
+				return copy.autoStart == AutoStart::List ? autoloadRename(text, nameOf(from), nameOf(to))
+														 : pluginRename(text, from, to);
+			}); !listed.ok)
+			{
+				*error = true;
+				return listUnchanged(listed);
+			}
 		return QString();
 	}, true);
 }
@@ -1220,7 +1221,7 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 			if(file.open(QIODevice::WriteOnly | QIODevice::Truncate))
 				file.write(reinterpret_cast<const char *>(bytes.data()), static_cast<qint64>(bytes.size()));
 		}
-		const FtpResult sent = ftp.upload(local.toStdString(), remote);
+		const FtpResult sent = ftp.replaceFile(local.toStdString(), remote);
 		QFile::remove(local);
 		if(!sent.ok)
 		{
@@ -1255,15 +1256,16 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 		if(into.autoStart == AutoStart::List && !replaced.empty())
 		{
 			// The new file takes the old one's place in the order.
-			std::string text;
-			bool exists = false;
-			readRemoteText(ftp, into.configPath, &text, &exists);
-			std::string changed = text;
-			for(const std::string &old : replaced)
-				changed = autoloadListed(changed, payload.filename) ? autoloadSet(changed, old, false)
-																   : autoloadRename(changed, old, payload.filename);
-			if(exists && changed != text)
-				writeRemoteText(ftp, into.configPath, changed);
+			if(const FtpResult listed = ftp.editText(into.configPath, [&](std::string text) {
+				for(const std::string &old : replaced)
+					text = autoloadListed(text, payload.filename) ? autoloadSet(text, old, false)
+																  : autoloadRename(text, old, payload.filename);
+				return text;
+			}); !listed.ok)
+			{
+				*error = true;
+				return listUnchanged(listed);
+			}
 		}
 		logInfo("Payloads: " + payload.name + " " + payload.version + " installed in " + dir + ".");
 		return autoStart ? tr("%1 %2 is in %3, and still starts by itself.")

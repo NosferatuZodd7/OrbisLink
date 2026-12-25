@@ -3,6 +3,7 @@
 
 #include "orbislink/ftp/ftp_client.h"
 
+#include <functional>
 #include <string>
 
 namespace orbislink {
@@ -46,7 +47,7 @@ FtpResult removeOnConsole(FtpClient &ftp, const std::string &path, bool isDirect
 
 // Everything under a folder of the console: its files (path and size, and
 // where each goes under `localRoot` on this PC) and its folders, the top
-// one included.
+// one included. `stopped` saying so ends it, as a failure.
 struct RemoteTreeFile
 {
 	std::string remote;
@@ -54,6 +55,6 @@ struct RemoteTreeFile
 	int64_t size = 0;
 };
 FtpResult listTreeOnConsole(FtpClient &ftp, const std::string &root, std::vector<RemoteTreeFile> *files,
-	std::vector<std::string> *folders = nullptr);
+	std::vector<std::string> *folders = nullptr, const std::function<bool()> &stopped = nullptr);
 
 } // namespace orbislink

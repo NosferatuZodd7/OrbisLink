@@ -2151,4 +2151,503 @@ ORBISLINK_TEST(a_client_from_outside_gives_its_place_back)
 	closeSocketHandle(outside);
 }
 
+namespace {
+
+using Permission = WebRemoteServer::Permission;
+
+constexpr int64_t kMiB = 1024 * 1024;
+const std::string kOnConsole = "console=3f9a1c07";
+const std::string kFile = "/api/captures/file?" + kOnConsole + "&id=";
+
+// A console with captures that counts what it is asked. Each byte of a file
+// says where it is from, so that a wrong part of it shows.
+struct CapturesFixture : Fixture
+{
+	using Answer = WebRemoteServer::LibraryAnswer;
+	std::atomic<int> asked { 0 }; // listings, pictures and files opened
+	std::atomic<int> reads { 0 };
+	std::atomic<size_t> largestRead { 0 };
+	std::atomic<int64_t> size { 1000 };
+	std::string type = "video/mp4";
+	std::string name = "Game.mp4";
+	Answer answer { Answer::Result::Accepted, "", "" };
+	std::function<void()> whileAsked = []() {};
+	std::function<bool(int64_t, size_t, std::vector<uint8_t> *)> read;
+	// Held by each file the server has open.
+	std::shared_ptr<int> open = std::make_shared<int>(0);
+
+	static uint8_t byteAt(int64_t offset) { return static_cast<uint8_t>((offset * 31) ^ (offset >> 8) ^ (offset >> 20)); }
+	static bool fill(int64_t offset, size_t length, std::vector<uint8_t> *bytes)
+	{
+		for(size_t i = 0; i < length; ++i)
+			bytes->push_back(byteAt(offset + static_cast<int64_t>(i)));
+		return true;
+	}
+
+	explicit CapturesFixture(const std::string &name, WebRemoteServer::Config config = WebRemoteServer::Config())
+		: Fixture(name, config), read(fill)
+	{
+		const auto ask = [this](const std::string &console) {
+			++asked;
+			server.sessionCount(); // would wait for ever if the server's mutex were held
+			whileAsked();
+			return console == "3f9a1c07" ? answer : Answer();
+		};
+		WebRemoteServer::Backend backend;
+		backend.captures = [ask](const std::string &console, Json *list) {
+			*list = Json::parse(R"({"captures":[{"id":"c1","name":"Game.mkv","kind":"video"}]})");
+			return ask(console);
+		};
+		backend.captureThumb = [ask](const std::string &console, const std::string &id, WebRemoteServer::Asset *picture) {
+			*picture = { id == "odd" ? "image/svg+xml" : "image/jpeg", "small" };
+			return ask(console);
+		};
+		backend.captureOpen = [this, ask](const std::string &console, const std::string &, WebRemoteServer::CaptureFile *file) {
+			file->size = size.load();
+			file->contentType = type;
+			file->name = this->name;
+			file->read = [this, held = open](int64_t offset, size_t length, std::vector<uint8_t> *bytes) {
+				++reads;
+				largestRead.store(std::max(largestRead.load(), length));
+				server.sessionCount();
+				return read(offset, length, bytes);
+			};
+			return ask(console);
+		};
+		server.setBackend(backend);
+		server.setPermissions({ Permission::Captures });
+		pair();
+	}
+	~CapturesFixture() { server.stop(); }
+
+	RawResponse get(const std::string &target, const std::string &headers = std::string()) const
+	{
+		return rawRequest(server.port(), request("GET", target, "Cookie: " + cookie + "\r\n" + headers));
+	}
+	// Asks for the file and reads its start, no more.
+	socket_t play(socket_t sock) const
+	{
+		sendRaw(sock, request("GET", kFile + "c1", "Cookie: " + cookie + "\r\n"));
+		char start[12] = { 0 };
+		CHECK_EQ(recv(sock, start, sizeof(start), 0), int(sizeof(start)));
+		CHECK_EQ(std::string(start, sizeof(start)), std::string("HTTP/1.1 200"));
+		return sock;
+	}
+	socket_t play() const { return play(connectTo(server.port())); }
+	// How long until the server has no file open, or -1 after 8 s.
+	int64_t untilClosed() const
+	{
+		const auto started = std::chrono::steady_clock::now();
+		while(open.use_count() > 1)
+		{
+			if(millisSince(started) > 8000)
+				return -1;
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		}
+		return millisSince(started);
+	}
+};
+
+std::string bytesOf(int64_t first, int64_t last)
+{
+	std::string text;
+	for(int64_t i = first; i <= last; ++i)
+		text.push_back(static_cast<char>(CapturesFixture::byteAt(i)));
+	return text;
+}
+
+} // namespace
+
+ORBISLINK_TEST(captures_are_listed_shown_and_read)
+{
+	CapturesFixture fixture("captures");
+	CHECK_EQ(fixture.getState().json()["can"].dump(), std::string(R"(["captures"])"));
+	const RawResponse list = fixture.get("/api/captures?console=3F9A1C07");
+	CHECK_EQ(list.status, 200);
+	CHECK_EQ(list.json()["captures"].at(0)["id"].toString(), std::string("c1"));
+	const RawResponse picture = fixture.get("/api/captures/thumb?" + kOnConsole + "&id=c1");
+	CHECK_EQ(picture.status, 200);
+	CHECK_EQ(picture.header("Content-Type"), std::string("image/jpeg"));
+	CHECK_EQ(picture.body, std::string("small"));
+	const RawResponse file = fixture.get(kFile + "c1");
+	CHECK_EQ(file.status, 200);
+	CHECK_EQ(file.header("Content-Type"), std::string("video/mp4"));
+	CHECK_EQ(file.header("Content-Length"), std::string("1000"));
+	CHECK_EQ(file.header("Accept-Ranges"), std::string("bytes"));
+	CHECK(file.header("Content-Disposition").empty());
+	CHECK(file.body == bytesOf(0, 999));
+	for(const RawResponse &response : { list, picture, file })
+	{
+		CHECK_EQ(response.header("Cache-Control"), std::string("no-store"));
+		CHECK_EQ(response.header("X-Content-Type-Options"), std::string("nosniff"));
+		CHECK_EQ(response.header("Cross-Origin-Resource-Policy"), std::string("same-origin"));
+		CHECK(startsWith(response.header("Content-Security-Policy"), "default-src 'none'"));
+		CHECK(response.header("Content-Security-Policy").find("media-src 'self';") != std::string::npos);
+	}
+
+	// Nothing from a console is ever a page.
+	CHECK_EQ(fixture.get("/api/captures/thumb?" + kOnConsole + "&id=odd").header("Content-Type"),
+		std::string("application/octet-stream"));
+	const std::pair<const char *, const char *> types[] = { { "image/png", "image/png" }, { "video/webm", "video/webm" },
+		{ "Image/JPEG; x=y", "image/jpeg" }, { "text/html", "application/octet-stream" },
+		{ "video/mp4\r\nX-Bad: 1", "application/octet-stream" }, { "", "application/octet-stream" } };
+	for(const auto &type : types)
+	{
+		fixture.type = type.first;
+		const RawResponse response = fixture.get(kFile + "c1");
+		CHECK_EQ(response.header("Content-Type"), std::string(type.second));
+		CHECK(response.header("X-Bad").empty());
+	}
+
+	// Whole over many pieces, none of them larger than 1 MiB, and with a
+	// reader that gives less than asked for.
+	fixture.size = 3 * kMiB + 5;
+	const std::string whole = bytesOf(0, 3 * kMiB + 4);
+	CHECK(fixture.get(kFile + "c1").body == whole);
+	CHECK_EQ(fixture.largestRead.load(), size_t(kMiB));
+	fixture.read = [](int64_t offset, size_t length, std::vector<uint8_t> *bytes) {
+		return CapturesFixture::fill(offset, std::min<size_t>(length, 100 * 1000), bytes);
+	};
+	CHECK(fixture.get(kFile + "c1").body == whole);
+	fixture.size = 0;
+	const RawResponse empty = fixture.get(kFile + "c1");
+	CHECK_EQ(empty.status, 200);
+	CHECK_EQ(empty.header("Content-Length"), std::string("0"));
+}
+
+ORBISLINK_TEST(a_refused_captures_request_never_reaches_the_app)
+{
+	CapturesFixture fixture("capturesrefused");
+	const uint16_t port = fixture.server.port();
+	const std::string cookie = "Cookie: " + fixture.cookie + "\r\n";
+	for(const std::string path : { "/api/captures", "/api/captures/thumb", "/api/captures/file" })
+	{
+		const std::string target = path + "?" + kOnConsole + "&id=c1";
+		CHECK_EQ(rawRequest(port, fixture.request("GET", target, "")).status, 401);
+		CHECK_EQ(rawRequest(port, fixture.request("HEAD", target, cookie)).status, 405);
+		CHECK_EQ(rawRequest(port, fixture.request("POST", target, fixture.authHeaders())).status, 405);
+		// What another site makes a browser ask for, even with the cookie.
+		for(const std::string site : { "cross-site", "same-site" })
+			CHECK_EQ(fixture.get(target, "Sec-Fetch-Site: " + site + "\r\nSec-Fetch-Dest: video\r\n").status, 403);
+		CHECK_EQ(fixture.get(target, "Origin: http://other.example\r\n").status, 403);
+		CHECK_EQ(fixture.get(target, "Origin: http://127.0.0.1:1\r\n").status, 403);
+		CHECK_EQ(rawRequest(port, "GET " + target + " HTTP/1.1\r\nHost: rebind.example:" + std::to_string(port) + "\r\n"
+				+ cookie + "\r\n").status, 421);
+		for(const std::string console : { "", "?console=", "?console=3f9a1c0", "?console=3f9a1c077", "?console=3f9a1c0g",
+				"?console=192.0.2.10" })
+			CHECK_EQ(fixture.get(path + console + (console.empty() ? "?" : "&") + "id=c1").status, 400);
+		if(path != "/api/captures")
+			for(const std::string id : { "", "&id=", "&id=../c1", "&id=%2Fuser%2Fc1.mp4", "&id=c1%0d%0a", "&id=c1%00" })
+				CHECK_EQ(fixture.get(path + "?" + kOnConsole + id).status, 400);
+		CHECK_EQ(fixture.get(path + "?" + kOnConsole + "&id=" + std::string(129, 'a')).status,
+			path == "/api/captures" ? 200 : 400);
+
+		// Off, whatever else is on; said before anything about the request.
+		fixture.asked = 0;
+		fixture.server.setPermissions(
+			{ Permission::Library, Permission::StoreCheats, Permission::Payloads, Permission::Delete });
+		CHECK_EQ(fixture.get(target).status, 403);
+		CHECK_EQ(fixture.get(path).status, 403);
+		fixture.server.setPermissions({ Permission::Captures });
+		CHECK_EQ(fixture.asked.load(), 0);
+	}
+	CHECK_EQ(fixture.reads.load(), 0);
+	// The page's own requests are not taken for another site's.
+	const std::string origin = "Origin: http://" + fixture.host() + "\r\n";
+	CHECK_EQ(fixture.get(kFile + "c1", "Sec-Fetch-Site: same-origin\r\nSec-Fetch-Dest: video\r\n" + origin).status, 200);
+
+	// Off until it is turned on, and not offered by an app that has only part of it.
+	Fixture without("capturesnone");
+	without.pair();
+	const std::string own = "Cookie: " + without.cookie + "\r\n";
+	const std::string ask = without.request("GET", "/api/captures?" + kOnConsole, own);
+	CHECK_EQ(rawRequest(without.server.port(), ask).status, 403);
+	without.server.setPermissions({ Permission::Captures });
+	CHECK_EQ(rawRequest(without.server.port(), ask).status, 409);
+	WebRemoteServer::Backend part;
+	part.captures = [](const std::string &, Json *) { return CapturesFixture::Answer(); };
+	without.server.setBackend(part);
+	CHECK_EQ(rawRequest(without.server.port(), ask).status, 409);
+	CHECK_EQ(without.getState().json()["can"].size(), size_t(0));
+}
+
+ORBISLINK_TEST(what_a_console_says_of_its_captures_stays_here)
+{
+	using Answer = CapturesFixture::Answer;
+	CapturesFixture fixture("captureswords");
+	const std::string secret = "ftp://192.0.2.10:2121/user/av_contents/video/CUSA00000/Game.mp4";
+	for(const std::string target : { "/api/captures?console=3f9a1c07", "/api/captures/thumb?console=3f9a1c07&id=c1",
+			"/api/captures/file?console=3f9a1c07&id=c1" })
+	{
+		std::string other = target;
+		other.replace(other.find("3f9a1c07"), 8, "00000000");
+		CHECK_EQ(fixture.get(other).status, 404);
+		fixture.answer = { Answer::Result::Unknown, "", secret };
+		RawResponse response = fixture.get(target);
+		CHECK_EQ(response.status, 404);
+		CHECK(response.body.find("192.0.2.10") == std::string::npos);
+		fixture.answer = { Answer::Result::Question, "off", secret };
+		response = fixture.get(target);
+		CHECK_EQ(response.status, 409);
+		CHECK_EQ(response.json()["code"].toString(), std::string("off"));
+		CHECK(response.body.find("192.0.2.10") == std::string::npos);
+		fixture.answer = { Answer::Result::Accepted, "", "" };
+		fixture.whileAsked = [&]() { throw std::runtime_error(secret); };
+		response = fixture.get(target);
+		CHECK_EQ(response.status, 500);
+		CHECK(response.body.find("192.0.2.10") == std::string::npos);
+		// Turned off, or the device removed, while the console was answering.
+		fixture.whileAsked = [&]() { fixture.server.setPermissions({}); };
+		CHECK_EQ(fixture.get(target).status, 403);
+		fixture.server.setPermissions({ Permission::Captures });
+		fixture.whileAsked = [&]() { fixture.server.revokeAllSessions(); };
+		CHECK_EQ(fixture.get(target).status, 401);
+		fixture.whileAsked = []() {};
+		fixture.pair();
+	}
+	CHECK_EQ(fixture.reads.load(), 0);
+	CHECK_EQ(fixture.get(kFile + "c1").status, 200); // each gave its place back
+}
+
+ORBISLINK_TEST(a_capture_is_read_from_where_it_is_asked)
+{
+	CapturesFixture fixture("capturesrange");
+	struct Case
+	{
+		const char *range;
+		int status;
+		int64_t first, last;
+	};
+	const Case cases[] = {
+		{ "bytes=0-", 206, 0, 999 },
+		{ "bytes=0-0", 206, 0, 0 },
+		{ "bytes=0-1", 206, 0, 1 },
+		{ "bytes=10-19", 206, 10, 19 },
+		{ "Bytes=990-", 206, 990, 999 },
+		{ "bytes=999-", 206, 999, 999 },
+		{ "bytes=990-5000", 206, 990, 999 },
+		{ "bytes=990-99999999999999999999", 206, 990, 999 },
+		{ "bytes=-1", 206, 999, 999 },
+		{ "bytes=-300", 206, 700, 999 },
+		{ "bytes=-1000", 206, 0, 999 },
+		{ "bytes=-99999999999999999999", 206, 0, 999 },
+		{ "bytes=1000-", 416, 0, 0 },
+		{ "bytes=1000-1001", 416, 0, 0 },
+		{ "bytes=99999999999999999999-", 416, 0, 0 },
+		{ "bytes=-0", 416, 0, 0 },
+		{ "bytes=0-1,5-9", 200, 0, 999 },
+		{ "bytes=20-10", 200, 0, 999 },
+		{ "bytes=-", 200, 0, 999 },
+		{ "bytes=", 200, 0, 999 },
+		{ "bytes=5", 200, 0, 999 },
+		{ "bytes=a-9", 200, 0, 999 },
+		{ "bytes=1-9x", 200, 0, 999 },
+		{ "bytes=--5", 200, 0, 999 },
+		{ "-5", 200, 0, 999 },
+		{ "items=0-1", 200, 0, 999 },
+		{ "", 200, 0, 999 },
+	};
+	for(const Case &one : cases)
+	{
+		const RawResponse response = fixture.get(kFile + "c1", std::string("Range: ") + one.range + "\r\n");
+		std::string part;
+		if(one.status == 206)
+			part = "bytes " + std::to_string(one.first) + "-" + std::to_string(one.last) + "/1000";
+		else if(one.status == 416)
+			part = "bytes */1000";
+		const bool right = response.status == one.status && response.header("Content-Range") == part
+			&& response.header("Content-Length") == std::to_string(response.body.size())
+			&& (one.status == 416 || response.body == bytesOf(one.first, one.last));
+		if(!right)
+			orbislink_test::failCheck(one.range, __FILE__, __LINE__, std::to_string(response.status) + " "
+				+ response.header("Content-Range"));
+	}
+	// Two of them, or one tied to a version that no answer here ever named.
+	CHECK_EQ(fixture.get(kFile + "c1", "Range: bytes=0-1\r\nRange: bytes=5-6\r\n").status, 200);
+	CHECK_EQ(fixture.get(kFile + "c1", "Range: bytes=0-1\r\nIf-Range: \"x\"\r\n").status, 200);
+	fixture.size = 0;
+	for(const std::string range : { "0-", "-5" })
+		CHECK_EQ(fixture.get(kFile + "c1", "Range: bytes=" + range + "\r\n").status, 416);
+
+	// Past 4 GiB, and only what was asked for is read.
+	fixture.size = int64_t(6) * 1024 * kMiB;
+	fixture.reads = 0;
+	const RawResponse deep = fixture.get(kFile + "c1", "Range: bytes=5000000000-5000000099\r\n");
+	CHECK_EQ(deep.status, 206);
+	CHECK_EQ(deep.header("Content-Range"), std::string("bytes 5000000000-5000000099/6442450944"));
+	CHECK(deep.body == bytesOf(5000000000, 5000000099));
+	CHECK_EQ(fixture.reads.load(), 1);
+}
+
+ORBISLINK_TEST(a_capture_saved_has_a_safe_name)
+{
+	CapturesFixture fixture("capturesname");
+	const std::pair<const char *, const char *> names[] = {
+		{ "Game_1.mp4", "filename=\"Game_1.mp4\"; filename*=UTF-8''Game_1.mp4" },
+		{ "A;b='c' 100%.mp4", "filename=\"A;b='c' 100_.mp4\"; filename*=UTF-8''A%3Bb%3D%27c%27%20100%25.mp4" },
+		{ "Jo\xC3\xA3o.jpg", "filename=\"Jo__o.jpg\"; filename*=UTF-8''Jo%C3%A3o.jpg" },
+		{ "a\"b.jpg", "filename=\"a_b.jpg\"; filename*=UTF-8''a_b.jpg" },
+		{ "a\r\nSet-Cookie: x=1.jpg", "filename=\"a__Set-Cookie_ x=1.jpg\"; filename*=UTF-8''a__Set-Cookie_%20x%3D1.jpg" },
+		{ "/user/av_contents/video/CUSA00000/x.mp4", "filename=\"x.mp4\"; filename*=UTF-8''x.mp4" },
+		{ "C:\\Users\\someone\\x.mp4", "filename=\"x.mp4\"; filename*=UTF-8''x.mp4" },
+		{ "a\xE2\x80\xAE" "gpj.exe", "filename=\"capture\"; filename*=UTF-8''capture" }, // shows as "aexe.jpg"
+		{ "a\xFF.jpg", "filename=\"capture\"; filename*=UTF-8''capture" },
+		{ "..", "filename=\"capture\"; filename*=UTF-8''capture" },
+		{ "", "filename=\"capture\"; filename*=UTF-8''capture" },
+	};
+	for(const auto &name : names)
+	{
+		fixture.name = name.first;
+		const RawResponse response = fixture.get(kFile + "c1&save=1");
+		CHECK_EQ(response.status, 200);
+		CHECK_EQ(response.header("Content-Disposition"), std::string("attachment; ") + name.second);
+		CHECK(response.header("Set-Cookie").empty());
+		CHECK_EQ(response.body.size(), size_t(1000));
+	}
+}
+
+ORBISLINK_TEST(a_capture_on_its_way_ends_when_it_is_no_longer_allowed)
+{
+	// Read as it comes, and not read at all.
+	for(const bool reading : { true, false })
+		for(const std::string how : { "permission", "session", "logout", "stop", "gone" })
+		{
+			CapturesFixture fixture("capturesended");
+			fixture.size = int64_t(6) * 1024 * kMiB;
+			socket_t sock = fixture.play();
+			std::atomic<bool> gone { false };
+			std::atomic<int64_t> arrived { 0 };
+			std::thread reader([&]() {
+				std::vector<char> piece(64 * 1024);
+				int got = 1;
+				while(reading && got > 0 && !gone.load())
+				{
+					got = static_cast<int>(recv(sock, piece.data(), static_cast<int>(piece.size()), 0));
+					arrived += std::max(0, got);
+				}
+			});
+			std::this_thread::sleep_for(std::chrono::milliseconds(300));
+			const long open = fixture.open.use_count();
+			if(how == "permission")
+				fixture.server.setPermissions({ Permission::Library });
+			else if(how == "session")
+				fixture.server.revokeAllSessions();
+			else if(how == "logout")
+				fixture.post("/api/logout", "{}");
+			else if(how == "stop")
+				fixture.server.stop();
+			else
+			{
+				gone = true;
+				reader.join();
+				closeSocketHandle(sock);
+			}
+			const int64_t took = fixture.untilClosed();
+			const int reads = fixture.reads.load();
+			std::this_thread::sleep_for(std::chrono::milliseconds(500));
+			int last = -1;
+			if(how != "gone")
+			{
+				gone = took < 0;
+				reader.join(); // the connection was closed too
+				// What had not reached the phone yet never does.
+				std::vector<char> piece(64 * 1024);
+				while(!reading && (last = static_cast<int>(recv(sock, piece.data(), static_cast<int>(piece.size()), 0))) > 0)
+					;
+				closeSocketHandle(sock);
+			}
+			CHECK_EQ(open, 2L);
+			if(took < 0 || took > 1500) // about half a second, on a busy machine
+				orbislink_test::failCheck(how, __FILE__, __LINE__, std::to_string(took) + " ms");
+			if(last != -1 && how != "stop") // macOS takes no option on a socket that stop() shut down
+				orbislink_test::failCheck(how + (reading ? ", reading" : ", not reading"), __FILE__, __LINE__, "closed as if whole: " + std::to_string(last));
+			CHECK(arrived.load() < fixture.size.load());
+			CHECK_EQ(fixture.reads.load(), reads);
+		}
+}
+
+ORBISLINK_TEST(a_capture_that_fails_halfway_is_never_taken_for_whole)
+{
+	CapturesFixture fixture("captureshalf");
+	fixture.size = 5 * kMiB;
+	const std::function<bool(std::vector<uint8_t> *)> failures[] = {
+		[](std::vector<uint8_t> *) { return false; },
+		[](std::vector<uint8_t> *) { return true; }, // nothing, where there was to be more
+		[](std::vector<uint8_t> *bytes) { bytes->assign(3 * kMiB, 'x'); return true; }, // more than asked for
+		[](std::vector<uint8_t> *) -> bool { throw std::runtime_error("/user/av_contents/x.mp4"); },
+	};
+	for(const auto &fail : failures)
+	{
+		fixture.read = [fail](int64_t offset, size_t length, std::vector<uint8_t> *bytes) {
+			return offset < 2 * kMiB ? CapturesFixture::fill(offset, length, bytes) : fail(bytes);
+		};
+		const RawResponse half = fixture.get(kFile + "c1");
+		CHECK_EQ(half.status, 200);
+		CHECK_EQ(half.header("Content-Length"), std::to_string(5 * kMiB));
+		CHECK(half.body.size() <= size_t(2 * kMiB));
+		CHECK(half.body == bytesOf(0, static_cast<int64_t>(half.body.size()) - 1));
+		// Before any of it was sent it can still be said.
+		const RawResponse none = fixture.get(kFile + "c1&save=1", "Range: bytes=3000000-\r\n");
+		CHECK_EQ(none.status, 503);
+		CHECK(!none.json()["error"].toString().empty());
+		CHECK(none.body.find("av_contents") == std::string::npos);
+		CHECK(none.header("Content-Range").empty());
+		CHECK(none.header("Content-Disposition").empty());
+	}
+	CHECK_EQ(fixture.open.use_count(), 1L);
+}
+
+ORBISLINK_TEST(captures_leave_room_for_the_page)
+{
+	CapturesFixture fixture("capturesroom");
+	const uint16_t port = fixture.server.port();
+	fixture.size = int64_t(6) * 1024 * kMiB;
+	const socket_t one = fixture.play();
+	const socket_t two = fixture.play();
+	const int asked = fixture.asked.load();
+	const RawResponse third = fixture.get(kFile + "c1", "Range: bytes=0-9\r\n");
+	CHECK_EQ(third.status, 503);
+	CHECK_EQ(third.header("Retry-After"), std::string("1"));
+	CHECK_EQ(fixture.asked.load(), asked);
+	CHECK_EQ(fixture.getState().status, 200);
+	CHECK_EQ(fixture.get("/api/captures?" + kOnConsole).status, 200);
+	// Another device has two of its own.
+	const socket_t other = connectFrom(port, "127.0.0.2");
+	if(other != ORBISLINK_INVALID_SOCKET)
+		closeSocketHandle(fixture.play(other));
+
+	// With the console slow over a picture too, there is still a place.
+	std::promise<void> release;
+	const std::shared_future<void> released = release.get_future().share();
+	fixture.whileAsked = [released]() { released.wait(); };
+	const int before = fixture.asked.load();
+	std::future<int> picture = std::async(std::launch::async,
+		[&]() { return fixture.get("/api/captures/thumb?" + kOnConsole + "&id=c1").status; });
+	for(int i = 0; i < 500 && fixture.asked.load() == before; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	const int second = fixture.get("/api/captures/thumb?" + kOnConsole + "&id=c2").status;
+	const int state = fixture.getState().status;
+	release.set_value();
+	CHECK_EQ(picture.get(), 200);
+	CHECK_EQ(second, 503);
+	CHECK_EQ(state, 200);
+	CHECK_EQ(fixture.asked.load(), before + 1);
+
+	closeSocketHandle(one);
+	closeSocketHandle(two);
+	CHECK(fixture.untilClosed() >= 0);
+	closeSocketHandle(fixture.play());
+}
+
+ORBISLINK_TEST(a_phone_that_stops_reading_a_capture_gives_its_place_back)
+{
+	WebRemoteServer::Config config;
+	config.bodyIdleTimeoutMs = 1000;
+	CapturesFixture fixture("capturesidle", config);
+	fixture.size = int64_t(6) * 1024 * kMiB;
+	const socket_t stuck = fixture.play();
+	CHECK(fixture.untilClosed() >= 900);
+	closeSocketHandle(stuck);
+}
+
 TEST_MAIN()

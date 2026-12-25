@@ -79,19 +79,26 @@ std::string mountFolderFor(const std::string &path);
 // ShadowMountPlus looks in; empty when the drive has none.
 std::string stagingFolderFor(const std::string &path);
 
+// What a job of this app sends goes up here first, on the drive of `path`:
+// <drive>/orbislink/staging/<installation>/<job>. Two apps at work on one
+// console, or two jobs of one app, never write the same file. Empty when `path`
+// is on none of the console's drives.
+std::string jobStagingFolder(const std::string &path, const std::string &job);
+
 // Where a game folder bound for `finalFolder` waits until it is whole (see
-// stagingFolderFor). It is for a PS5's ShadowMountPlus: on a console known to
+// jobStagingFolder). It is for a PS5's ShadowMountPlus: on a console known to
 // be a PS4 (`consoleType`: "ps4", "ps5" or empty, not known) it is empty, and
 // the files go straight into the folder, one already there included.
-std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType);
+std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType, const std::string &job);
 
-// Where an image bound for `remotePath` is sent first: outside the folders
-// ShadowMountPlus looks in and under a name it never takes for an image
-// (<drive>/orbislink/staging/<owner>/<name>.orbislink-part), to be renamed
-// into place once whole, so it never sees half of one. `owner` (the
-// queue's task id) keeps a retry going on from its own bytes only. Empty
-// when `remotePath` is not an image on one of the console's drives.
-std::string imageStagingPath(const std::string &remotePath, const std::string &owner);
+// Where a file bound for `remotePath` is sent first: in that folder, under a
+// name ShadowMountPlus never takes for an image (<name>.orbislink-part), to be
+// renamed into place once whole. `job` (the queue's task id) keeps a retry going
+// on from its own bytes only.
+std::string stagingPath(const std::string &remotePath, const std::string &job);
+
+// A game image on one of the console's drives: nothing is written over one.
+bool imageOnADrive(const std::string &remotePath);
 
 // The order a game folder's files are sent in (lower first): everything
 // else, then eboot*.bin, then sce_sys/param.*, so the folder only looks like

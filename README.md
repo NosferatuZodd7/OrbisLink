@@ -93,6 +93,7 @@ In the testing builds (`v1.4.5-dev.N`, from the `beta` branch), not yet in a sta
 | Feature | PS4 | PS5 |
 |---|---|---|
 | A banner for OrbisLink TV under the console cards: its details, a QR code and the releases link; closed for good with its ✕ or in Settings › General › Tips | 🧪 | 🧪 |
+| Settings › Storage: what stopped transfers and earlier copies of apps left on the console, whose it is and how much; deleted one by one, after asking | 🧪 | 🧪 |
 | Orbit theme: an animated background drawn by code, Graphite and Indigo palettes, animation On, Reduced or Off; the new app mark in empty states and About | 🧪 | 🧪 |
 | Console health and safety: nexHEN's services read from its `config.ini` (read only) with warnings, and a redacted report to share | 🧪 | 🧪 |
 | nexHEN installs followed by item: pause, resume, cancel, retry, remove, its version and its refusals in words | 🧪 | — |

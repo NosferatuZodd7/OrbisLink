@@ -28,6 +28,18 @@ public:
 	// first.
 	virtual bool rename(const std::string &from, const std::string &to, std::string *error) = 0;
 	virtual bool removeFile(const std::string &path, std::string *error) = 0;
+	// Asked of the file itself, not of its folder's listing. Without a clear answer, true: what is there could be lost.
+	virtual bool isThere(const std::string &path) = 0;
+};
+
+// The console's own file of a save, left aside during a restore, whose name
+// nothing has now: the app stopped half way, or a person deleted the save.
+struct SaveAside
+{
+	std::string path;
+	std::string name; // the save's: "sdimg_…", "….bin"
+	int64_t size = 0;
+	std::string modified;
 };
 
 // The row the PS4 keeps for a save in its list of saves
@@ -232,6 +244,10 @@ public:
 	// The console's users, with their names and PSIDs (linked, else known
 	// from their saves): as the last scan found them.
 	const std::vector<ConsoleUser> &users() const { return users_; }
+	// The last scan's: the copies left aside of a save's missing files, which only a person puts back.
+	const std::vector<SaveAside> &asides() const { return asides_; }
+	// Such a file back to its name, while that is still free.
+	bool putBack(SaveRemote &remote, const std::string &aside, std::string *error);
 	// The console's users, read now: their names, and the PSIDs linked.
 	std::vector<ConsoleUser> readUsers(SaveRemote &remote, std::string *error);
 
@@ -318,6 +334,7 @@ public:
 
 private:
 	bool listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error);
+	bool listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error);
 	std::string psidFor(const SaveInfo &save) const;
 	std::string userOf(const std::string &psid) const;
 	std::string imageDir(const std::string &psid, const std::string &titleId,
@@ -343,6 +360,7 @@ private:
 	std::map<std::string, std::string> links_;
 	std::vector<std::string> usbDrives_;
 	std::vector<ConsoleUser> users_;
+	std::vector<SaveAside> asides_;
 	// Game metadata the console was asked for and does not have (a game
 	// whose saves stayed after it was deleted): asked once, not per save.
 	std::set<std::string> missingMeta_;

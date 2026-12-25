@@ -44,8 +44,11 @@ QtObject {
 	signal changed()
 	signal releaseAsked(string tag, string origin, string licence)
 	signal runsAlready(int port, bool notices)
+	signal settingsAsked()
+	property string sentWith: "none"
 	function setupAvailable(ps5) { return true }
-	function connectNova(id, address, port, lan, file, notices) { busy = true; cancellable = true; loadedForNotices = notices }
+	function connectNova(id, address, port, lan, file, notices, settings) { busy = true; cancellable = true; loadedForNotices = notices; sentWith = "connect " + settings }
+	function removeNova(id, address, port, confirmed, settings) { busy = true; sentWith = "remove " + settings }
 	function cancelSetup() { ++cancels }
 
 	property bool loadedForNotices: false
@@ -253,6 +256,40 @@ ORBISLINK_TEST(cancel_is_said_while_it_works_and_closing_asks_for_it)
 	nova->setProperty("cancellable", true);
 	call(dialog, "close"); // as Esc and the header's button do
 	CHECK_EQ(nova->property("cancels").toInt(), 2);
+}
+
+// Settings that are not the ones last saved: what the person was doing goes on with the ones they choose, and not at all
+// when they choose none.
+ORBISLINK_TEST(which_of_novas_settings_stay_is_asked_and_what_was_being_done_goes_on)
+{
+	for(const bool removing : { false, true })
+	{
+		Window made;
+		QObject *const nova = made.nova.data(), *const window = made.window.data(), *const dialog = window->property("dialog").value<QObject *>();
+		QObject *const question = dialog->findChild<QObject *>(QStringLiteral("novaSettingsQuestion"));
+		CHECK(question);
+		const QString what = removing ? QStringLiteral("remove ") : QStringLiteral("connect ");
+		call(window, "start");
+		dialog->setProperty("mode", removing ? "remove" : "connect");
+		call(window, "send");
+		CHECK_EQ(nova->property("sentWith").toString().toStdString(), what.toStdString());
+		for(const auto &[button, choice] : { std::pair("confirmCancel", ""), std::pair("confirmAccept", "keep"), std::pair("confirmOther", "saved") })
+		{
+			nova->setProperty("busy", false);
+			nova->setProperty("sentWith", "nothing");
+			call(nova, "settingsAsked");
+			settle();
+			CHECK(question->property("visible").toBool());
+			CHECK_EQ(made.cutText().toStdString(), std::string());
+			const QList<QQuickItem *> found = named(made.window->property("contentItem").value<QQuickItem *>()->window()->contentItem(), button);
+			CHECK_EQ(found.size(), 1);
+			call(found[0], "clicked");
+			settle();
+			CHECK(!question->property("visible").toBool());
+			CHECK_EQ(nova->property("sentWith").toString().toStdString(), *choice ? (what + choice).toStdString() : std::string("nothing"));
+		}
+		CHECK(dialog->property("visible").toBool());
+	}
 }
 
 // One NOVA for every app: Connect NOVA that finds it running goes on to the code, asked for once.

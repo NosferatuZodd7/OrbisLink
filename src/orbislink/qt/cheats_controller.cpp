@@ -184,7 +184,7 @@ FtpResult writeRemote(FtpClient &ftp, const std::string &path, const std::string
 									  .arg(QDateTime::currentMSecsSinceEpoch()));
 	if(!writeLocal(local, text))
 		return FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Could not write a file on this PC."));
-	const FtpResult sent = ftp.upload(local.toStdString(), path);
+	const FtpResult sent = ftp.replaceFile(local.toStdString(), path);
 	QFile::remove(local);
 	return sent;
 }
@@ -620,16 +620,13 @@ void CheatsController::removeCheat(const QString &name)
 				return tr("%1 could not be deleted: %2").arg(toQ(file), translateMessage(removed.message));
 			}
 			if(ps5)
-			{
-				const std::string list = cheats::etaHenList(format);
-				std::string text;
-				if(readRemote(ftp, list, &text))
+				if(const FtpResult listed = ftp.editText(cheats::etaHenList(format),
+					[&](const std::string &text) { return cheats::etaHenListRemove(text, file); }); !listed.ok)
 				{
-					const std::string changed = cheats::etaHenListRemove(text, file);
-					if(changed != text)
-						writeRemote(ftp, list, changed);
+					*error = true;
+					return tr("%1 is off the console, but it is still in etaHEN's list of cheats, which could not be changed: %2")
+						.arg(toQ(file), translateMessage(listed.message));
 				}
-			}
 			return tr("%1 is off the console.").arg(toQ(file));
 		},
 		false);

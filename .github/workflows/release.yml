@@ -689,6 +689,32 @@ jobs:
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
 
+            **Fixed in this build, two devices on one console:** what this
+            PC sends goes first to a folder of its own on the console, so a
+            PC and a TV, or two PCs, never write or delete each other's
+            files. Lists of payloads and cheats are never written in place.
+            A save's file that another device left out of its place is asked
+            about. NOVA's settings are asked about when they are not the
+            ones last saved, and "done" is said only once they stay. Settings
+            → *Storage* is new: what was left on the console, whose it is and
+            how much, deleted one by one. Not solved yet: do not put back
+            the same save from two devices at the same moment. OrbisLink TV
+            does its part from its next test version on. Tried with
+            simulated consoles, not yet on a real one.
+            *(pt) Dois aparelhos numa consola: o que este PC envia vai
+            primeiro para uma pasta só dele na consola, por isso um PC e uma
+            TV, ou dois PCs, nunca escrevem nem apagam os ficheiros um do
+            outro. As listas de payloads e de cheats nunca são escritas por
+            cima. O ficheiro de um save que outro aparelho deixou fora do
+            sítio leva uma pergunta. As definições da NOVA levam uma pergunta
+            quando não são as últimas guardadas, e a app só diz que acabou
+            quando elas ficam. Definições → «Armazenamento» é novo: o que
+            ficou na consola, de quem é e quanto ocupa, para apagar um a um.
+            Ainda por resolver: não reponhas o mesmo save a partir de dois
+            aparelhos no mesmo momento. O OrbisLink TV faz a sua parte a partir
+            da próxima versão de teste dele. Experimentado com consolas
+            simuladas, ainda não numa real.*
+
             **Fixed in this build, files that could be lost:**
             - Homebrew store, PS5: updating an app keeps every earlier copy
               of its folder, and removing one moves its folder aside, as it
@@ -781,7 +807,8 @@ jobs:
             - On the test channel, a newer stable version is told once.
             - A DualSense over Bluetooth is put in its extended mode only for a
               PS5, as other programs may not read it until it is turned off. With
-              a PS4 it does not vibrate over Bluetooth, as in 1.4.4.
+              a PS4 it does not vibrate over Bluetooth, as in 1.4.4, and now
+              also when a PS5 was played first without closing the app.
             Tried with simulated consoles, not yet with a real console or
             controller.
             *(pt) O que a 1.4.4 fazia e as versões de teste não: uma pasta de
@@ -793,16 +820,19 @@ jobs:
             testes, uma versão estável mais nova é avisada uma vez. E um
             DualSense por Bluetooth só passa ao modo estendido com uma PS5,
             porque outros programas podem não o ler até o desligares. Com uma PS4
-            não vibra por Bluetooth, como na 1.4.4. Experimentado com consolas
+            não vibra por Bluetooth, como na 1.4.4, e agora também quando antes
+            jogaste numa PS5 sem fechar a app. Experimentado com consolas
             simuladas, ainda não com uma consola ou um comando reais.*
 
-            **Fixed in this build, the phone page:** a refused upload says why,
-            and nothing is sent once the session is over. **Windows:** the
+            **Fixed in this build, the phone page:** a refused upload says why.
+            One on its way when the session's time ends goes on to its end, and
+            stops at once when you remove that phone. **Windows:** the
             FFmpeg that Remote Play and the recordings use is now one fixed
             version, checked when the app is built; About says which. Not yet
             tried on a real Windows.
-            *(pt) Página do telemóvel: um envio recusado diz porquê, e nada é
-            enviado depois de a sessão acabar. Windows: o FFmpeg que o Remote
+            *(pt) Página do telemóvel: um envio recusado diz porquê. Um envio a
+            meio quando acaba o tempo da sessão segue até ao fim, e pára logo se
+            removeres esse telemóvel. Windows: o FFmpeg que o Remote
             Play e as gravações usam passa a ser uma versão fixa, verificada
             quando a app é feita; em Acerca vês qual é. Ainda não experimentado
             num Windows real.*

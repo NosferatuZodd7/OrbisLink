@@ -4,6 +4,8 @@
 // signature and hashes check out, its ZIP is unpacked whole or not at all,
 // and the folder lands where ShadowMountPlus looks, open to everyone.
 
+#include "orbislink/common/installation.h"
+#include "orbislink/common/util.h"
 #include "orbislink/fpkg/targz.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/store/ftp_store_remote.h"
@@ -464,6 +466,38 @@ ORBISLINK_TEST(an_update_cut_between_its_two_renames_says_where_the_files_are_an
 	CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
 }
 
+// The console may be going away: nothing is asked of it before the app is back.
+ORBISLINK_TEST(an_app_whose_new_version_does_not_go_in_is_put_back_first)
+{
+	UpdatedApp on;
+	bool refused = false;
+	std::string next;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		if(what == "rename" && has(path, "/staging/"))
+			return refused = true, Answer::Refused;
+		if(refused && next.empty() && what != "list")
+			next = what + " " + path;
+		return Answer::Done;
+	};
+	CHECK(!on.update());
+	CHECK_EQ(next, std::string("rename /data/orbislink/previous/PPSA99999-moving-1"));
+	CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+}
+
+// Two windows of this PC, or two apps, at once.
+ORBISLINK_TEST(each_install_unpacks_in_a_folder_of_its_own)
+{
+	UpdatedApp on;
+	std::set<std::string> folders;
+	on.console.answer = [&](const std::string &what, const std::string &path) {
+		if(what == "rename" && has(path, "/staging/"))
+			folders.insert(path);
+		return Answer::Done;
+	};
+	CHECK(on.update() && on.update());
+	CHECK_EQ(folders.size(), size_t(2));
+}
+
 ORBISLINK_TEST(a_rename_done_without_an_answer_is_not_a_refusal)
 {
 	UpdatedApp on;
@@ -560,10 +594,99 @@ ORBISLINK_TEST(an_app_that_changed_meanwhile_is_not_replaced)
 		CHECK(has(on.error, "changed on the console meanwhile"));
 		CHECK(has(readAll(on.app / changed), "written meanwhile"));
 		CHECK_EQ(on.copiesKept(), size_t(0));
-		CHECK(!fs::exists(on.root / "data/orbislink/staging/PPSA99999"));
+		CHECK(fs::is_empty(on.root / "data/orbislink/staging"));
 		on.console.answer = nullptr;
 		CHECK(on.update());
 	}
+}
+
+// Another device deletes what was sent, in its Storage, while permissions are being set: the app is not replaced by what is left.
+ORBISLINK_TEST(what_another_device_deleted_meanwhile_does_not_go_in)
+{
+	enum class What { File, Cut, All };
+	for(const What what : { What::File, What::Cut, What::All })
+	{
+		UpdatedApp on;
+		const std::string own = "/data/orbislink/staging/" + installationId();
+		bool done = false;
+		on.console.answer = [&](const std::string &asked, const std::string &path) {
+			if(asked == "list" && path == own && !done)
+				for(const auto &job : fs::directory_iterator(on.console.at(own)))
+				{
+					done = true;
+					if(what == What::All)
+						fs::remove_all(job.path());
+					else if(what == What::Cut)
+						fs::resize_file(job.path() / "eboot.bin", 3);
+					else
+						fs::remove(job.path() / "eboot.bin");
+				}
+			return Answer::Done;
+		};
+		CHECK(!on.update());
+		CHECK(done);
+		CHECK(has(on.error, "not whole on the console"));
+		CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
+		CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+		CHECK_EQ(on.copiesKept(), size_t(0));
+		CHECK(fs::is_empty(on.root / "data/orbislink/staging"));
+		CHECK(on.update());
+	}
+}
+
+// Another OrbisLink puts the same app in place at each step of this one: the
+// two never touch each other's files, and what is there at the end is whole.
+ORBISLINK_TEST(two_installations_at_work_on_one_app_leave_it_whole)
+{
+	const std::string mine = installationId();
+	for(int step = 0, steps = 1; step < steps; ++step)
+	{
+		UpdatedApp on;
+		std::ofstream(on.root / "data/orbislink/staging.txt") << "not ours";
+		fs::create_directories(on.root / "data/orbislink/staging/PPSA99999"); // an earlier version's, at work now
+		std::ofstream(on.root / "data/orbislink/staging/PPSA99999/eboot.bin") << "half";
+		int seen = 0;
+		bool other = false;
+		on.console.answer = [&](const std::string &, const std::string &) {
+			if(!other && seen++ == step)
+			{
+				other = true;
+				std::ofstream(on.dir / "installation-id", std::ios::binary) << "0123abcd";
+				keepInstallationId(on.dir.string());
+				std::string why;
+				StoreInstaller().install(on.console, on.zip, "PPSA99999", (on.dir / "other").string(), nullptr, &why, nullptr);
+				CHECK_EQ(installationId(), std::string("0123abcd"));
+				std::ofstream(on.dir / "installation-id", std::ios::binary) << mine;
+				keepInstallationId(on.dir.string());
+			}
+			return Answer::Done;
+		};
+		on.update();
+		steps = std::max(steps, seen);
+		CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
+		CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+		CHECK_EQ(readAll(on.root / "data/orbislink/staging/PPSA99999/eboot.bin"), std::string("half"));
+		fs::remove_all(on.root / "data/orbislink/staging/PPSA99999");
+		CHECK(fs::is_empty(on.root / "data/orbislink/staging"));
+	}
+	CHECK_EQ(installationId(), mine);
+}
+
+ORBISLINK_TEST(an_installation_keeps_its_identifier)
+{
+	const std::string mine = installationId();
+	const fs::path dir = scratch();
+	CHECK(isInstallationId(mine));
+	keepInstallationId((dir / "new").string()); // none there: this one is kept
+	CHECK_EQ(readAll(dir / "new/installation-id"), mine);
+	for(const std::string bad : { "", "0123abcd\n", "0123ABCD", "../../ab", "0123abcde" })
+	{
+		std::ofstream(dir / "new/installation-id", std::ios::binary | std::ios::trunc) << bad;
+		keepInstallationId((dir / "new").string());
+		CHECK_EQ(installationId(), mine);
+		CHECK_EQ(readAll(dir / "new/installation-id"), mine);
+	}
+	fs::remove_all(dir);
 }
 
 // The new version is open already and wrote a save of its own: the earlier one
@@ -625,8 +748,10 @@ ORBISLINK_TEST(an_older_file_never_takes_the_place_of_a_newer_one)
 ORBISLINK_TEST(permissions_that_could_not_be_looked_at_are_not_said_to_be_set)
 {
 	UpdatedApp on;
-	on.console.answer = [](const std::string &what, const std::string &path) {
-		return what == "list" && path == "/data/orbislink/staging/PPSA99999" ? Answer::Refused : Answer::Done;
+	int looks = 0;
+	on.console.answer = [&looks](const std::string &what, const std::string &path) {
+		return what == "list" && path.rfind("/data/orbislink/staging/" + installationId() + "/", 0) == 0 && ++looks == 1
+			? Answer::Refused : Answer::Done;
 	};
 	CHECK(on.update());
 	CHECK(!on.report.permissionsSet);
@@ -809,7 +934,7 @@ ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
 	CHECK(readAll(app / "eboot.bin") == expectedEboot());
 	CHECK(fs::exists(app / "sce_sys/param.json"));
 	CHECK(fs::exists(app / "data/readme.txt"));
-	CHECK(!fs::exists(consoleRoot / "data/orbislink/staging/PPSA99999"));
+	CHECK(fs::is_empty(consoleRoot / "data/orbislink/staging"));
 	// Every folder and file opened: the app folder, its 2 subfolders and 4 files.
 	CHECK_EQ(console.chmods, 7);
 	CHECK_EQ(stages.front(), std::string("unpack"));
@@ -826,7 +951,7 @@ ORBISLINK_TEST(an_app_goes_into_place_whole_and_open_to_everyone)
 		&error, &report));
 	CHECK_EQ(error, std::string("cancelled"));
 	CHECK(readAll(app / "eboot.bin") == expectedEboot());
-	CHECK(!fs::exists(consoleRoot / "data/orbislink/staging/PPSA99999"));
+	CHECK(fs::is_empty(consoleRoot / "data/orbislink/staging"));
 
 	// An update keeps the copy it replaces, and what the user put in the
 	// app's folder (what the archive does not have) goes on into the new

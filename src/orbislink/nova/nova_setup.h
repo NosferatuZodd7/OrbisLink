@@ -30,7 +30,7 @@ namespace orbislink {
 //   accepted that the traffic is not encrypted (home network only).
 // Every call blocks: run it off the GUI thread.
 
-enum class NovaSetupStage { Checking, Downloading, EnablingLan, Sending, Starting, Pairing, LoggingIn, Removing };
+enum class NovaSetupStage { Checking, Downloading, EnablingLan, Confirming, Sending, Starting, Pairing, LoggingIn, Removing };
 
 // Files on the console, over the jailbreak's FTP server. A missing file is
 // not an error: read() says *exists = false, remove() succeeds. A read() that
@@ -42,7 +42,12 @@ struct NovaConsoleFiles
 	std::function<bool(const std::string &path, std::string *text, bool *exists, std::string *why)> read;
 	std::function<bool(const std::string &path, const std::string &text, const std::string *was, std::string *why)> write;
 	std::function<bool(const std::string &path, std::string *why)> remove;
+	// Optional: the paths of what an app that stopped between two renames left aside of `path`; this installation's first.
+	std::function<bool(const std::string &path, std::vector<std::string> *found, std::string *why)> leftAside;
 };
+
+// The settings on the console are not the ones the apps last saved a copy of (SettingsDiffer): which ones stay.
+enum class NovaSettingsChoice { Ask, KeepThere, BringBack };
 
 struct NovaSetupTarget
 {
@@ -66,6 +71,9 @@ struct NovaSetupDeps
 	NovaReleaseDeps release;
 	std::string credentialsPath; // nova-devices.json
 	std::function<void(NovaSetupStage)> stage; // optional
+	NovaSettingsChoice settings = NovaSettingsChoice::Ask;
+	// How long after a change of the settings they are read again: another app, or NOVA, may have written its own over it.
+	int settleMs = 5000;
 	// Optional: true stops Connect and Reconnect (Cancelled) while they check and
 	// download. Once the console is about to be touched they go on to their end:
 	// stopping there would leave LAN access on, or a NOVA no one is paired with.
@@ -77,7 +85,8 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort);
 
 // The paths NOVA-HEN keeps on the console.
 constexpr const char *kNovaConfigPath = "/data/nova/config.json";
-constexpr const char *kNovaConfigBackupPath = "/data/nova/config.json.orbislink-backup";
+constexpr const char *kNovaConfigBackupPath = "/data/nova/config.json.orbislink-backup"; // one, whichever app
+constexpr const char *kNovaConfigTvBackupPath = "/data/nova/config.json.orbislink-tv-backup"; // OrbisLink TV's, until 0.1.2
 constexpr const char *kNovaDevicesPath = "/data/nova/devices.json";
 
 // Merges bridge.lan_enabled into a NOVA-HEN config (schema 2) and keeps
@@ -106,7 +115,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 
 // Reconnect NOVA after the console restarted: sends the last good ELF kept on
 // this PC (when no Bridge answers) and logs in with the saved pairing; no new
-// pairing, no internet.
+// pairing, no internet. Changes nothing on the console: with its LAN access
+// off, LanOff and nothing is sent.
 NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps);
 
 // Remove NOVA and forget devices: deletes the console's devices.json, turns

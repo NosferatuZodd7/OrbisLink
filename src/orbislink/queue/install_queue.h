@@ -14,6 +14,7 @@
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -49,11 +50,26 @@ struct QueueTask
 	int64_t etaSeconds = -1;
 
 	int consoleTaskId = -1;
+	// The last number a console gave this job, with that console's address
+	// ("<address> <number>"): kept through a retry and a restart, it says
+	// which of the console's tasks is this app's own.
+	std::string consoleTask;
+	// The install was refused for a task this app did not start: its number.
+	// It is only cleared by a retry() that says so. Not kept in the file.
+	int foreignTaskId = -1;
+	// The number that retry() was told to clear.
+	int clearTaskId = -1;
 	std::string httpToken;
 	std::string remotePath; // where it goes on the console (FTP upload)
 	// The file name to give it on the console; empty keeps the local name.
 	// Set when the name was already taken there and the person chose another.
 	std::string remoteName;
+	// The person was asked about the file of that name there, and said to
+	// replace it. Without it none is written over, whoever put it there since.
+	bool replaces = false;
+	// The PC's file as it was when it began to go up (size and date): another
+	// try goes on from what is there only while it is the same.
+	std::string sending;
 	// File to delete from the console when this task succeeds. Only set
 	// by "upload and install" with "delete afterwards" enabled.
 	std::string cleanupRemotePath;
@@ -165,7 +181,9 @@ public:
 	std::string pauseReason() const;
 
 	bool cancel(const std::string &id);
-	bool retry(const std::string &id);
+	// `clearForeignTask`: the person said the console's task that refused it
+	// (foreignTaskId) may go.
+	bool retry(const std::string &id, bool clearForeignTask = false);
 	// A file of a staged folder that did not arrive takes the others with it:
 	// without all of them the folder cannot be put in place.
 	bool remove(const std::string &id);
@@ -194,8 +212,10 @@ private:
 	bool takeNextTask(QueueTask *task);
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
-	// path there); a task left by an earlier try is cleared first.
-	InstallerResult startInstall(const QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
+	// path there); a task left by an earlier try of this app is cleared first.
+	InstallerResult startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
+	// How consoleTask names one of the console's tasks.
+	std::string consoleTaskName(int number) const;
 	// An install the installer cannot report on (etaHEN's DPI v2): followed
 	// by what the console takes from the PC.
 	void followServedInstall(QueueTask task);
@@ -233,6 +253,9 @@ private:
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;
 	std::thread worker_;
+	// Folders of the console no rename reaches from the staging one (another
+	// disk mounted there): what goes to them waits beside its place instead.
+	std::set<std::string> onOtherDisks_; // the worker's alone
 };
 
 } // namespace orbislink
