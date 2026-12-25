@@ -828,14 +828,52 @@
 	// Drawn in lights, like the glass: # is a light.
 	// Drawn in dots, as the glass is: nine across.
 	const dotted = (rows) => { const lines = rows.split(' '), top = (9 - lines.length) / 2 + 0.5; return lines.flatMap((line, y) => [...line].map((dot, x) => dot === '#' ? `M${x + 0.5} ${y + top}h.001` : '')).join(''); };
+	// A round button's sign is a small glass of its own: fine dots, the edge fading into them, light around it, and one sign gives
+	// way to the next dot by dot, from the top. Gold waits, green goes on, red ends, blue tries again. It stands still in between.
 	const DEEDS = {
-		pause: '.##...##. .##...##. .##...##. .##...##. .##...##. .##...##. .##...##.',
-		resume: '..##..... ..####... ..######. ..####### ..######. ..####... ..##.....',
-		cancel: '##.....## .##...##. ..##.##.. ...###... ..##.##.. .##...##. ##.....##',
-		retry: '..####..# .##..#### ##....### ##....### ##....... .##...##. ..#####..',
+		pause: [[245, 184, 61], (g) => { g.lineWidth = 0.24; g.moveTo(0.27, 0.16); g.lineTo(0.27, 0.84); g.moveTo(0.73, 0.16); g.lineTo(0.73, 0.84); }],
+		resume: [[74, 219, 160], (g) => { g.lineWidth = 0.14; g.moveTo(0.24, 0.13); g.lineTo(0.88, 0.5); g.lineTo(0.24, 0.87); g.closePath(); g.fill(); }],
+		cancel: [[255, 96, 114], (g) => { g.lineWidth = 0.21; g.moveTo(0.16, 0.16); g.lineTo(0.84, 0.84); g.moveTo(0.84, 0.16); g.lineTo(0.16, 0.84); }],
+		retry: [[90, 215, 255], (g) => { g.lineWidth = 0.09; for (const x of [-0.04, 0.5]) { g.moveTo(x + 0.5, 0.14); g.lineTo(x, 0.5); g.lineTo(x + 0.5, 0.86); g.closePath(); } g.fill(); }], // a tape goes back to the start; a round arrow this small looks like a snake
 	};
-	// A round button with its sign in dots and its colour: gold waits, green goes on, red ends, blue tries again.
-	const sign = (deed) => `<svg viewBox="0 0 9 9" aria-hidden="true"><path d="${dotted(DEEDS[deed])}"/></svg>`;
+	const PITCH = 2.75, shapes = new Map(), chance = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+	// How much of each dot the sign covers, 0 to 1.
+	function shapeOf(deed, cells, size) {
+		const key = deed + cells; if (shapes.has(key)) return shapes.get(key);
+		const fine = 8, big = document.createElement('canvas'), small = document.createElement('canvas'), g = big.getContext('2d'), s = small.getContext('2d', { willReadFrequently: true });
+		big.width = big.height = cells * fine; small.width = small.height = cells; const wide = size * (size < 40 ? 0.5 : 0.46) / PITCH * fine, off = (cells * fine - wide) / 2;
+		g.translate(off, off); g.scale(wide, wide); g.lineCap = g.lineJoin = 'round'; g.beginPath(); DEEDS[deed][1](g); g.stroke();
+		s.imageSmoothingQuality = 'high'; s.drawImage(big, 0, 0, cells, cells); const data = s.getImageData(0, 0, cells, cells).data, out = new Float32Array(cells * cells); for (let i = 0; i < out.length; ++i) out[i] = data[i * 4 + 3] / 255;
+		shapes.set(key, out); return out;
+	}
+	function makeSign(size) {
+		const canvas = el('canvas'), g = canvas.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1), cells = Math.floor(size / PITCH) | 1, off = (size - cells * PITCH) / 2, glow = document.createElement('canvas'), h = glow.getContext('2d');
+		canvas.setAttribute('aria-hidden', 'true'); canvas.width = canvas.height = Math.round(size * dpr); canvas.style.width = canvas.style.height = size + 'px'; glow.width = glow.height = cells;
+		let was = new Float32Array(cells * cells), old = [138, 134, 192], frame = 0;
+		canvas.show = (deed, again, still = calm.matches) => {
+			if (canvas.deed === deed && !again) return; const to = shapeOf(deed, cells, size), hue = DEEDS[deed][0], from = again ? to.map((v) => v * 0.12) : was, begun = performance.now(), tint = again ? hue : old; canvas.deed = deed;
+			cancelAnimationFrame(frame);
+			const draw = () => {
+				const t = still ? 2 : (performance.now() - begun) / 460, light = h.createImageData(cells, cells), now = new Float32Array(cells * cells);
+				g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size); g.fillStyle = 'rgba(150, 146, 214, .15)'; g.beginPath();
+				for (let y = 0; y < cells; ++y) for (let x = 0; x < cells; ++x) if (Math.hypot(x + 0.5 - cells / 2, y + 0.5 - cells / 2) < cells / 2 - 1.6) { const X = off + (x + 0.5) * PITCH, Y = off + (y + 0.5) * PITCH; g.moveTo(X + 0.62, Y); g.arc(X, Y, 0.62, 0, 7); }
+				g.fill();
+				const dots = [];
+				for (let y = 0, i = 0; y < cells; ++y) for (let x = 0; x < cells; ++x, ++i) {
+					const k = Math.max(0, Math.min(1, (t - y / cells * 0.55 - chance(x, y) * 0.32) / 0.13)), v = from[i] + (to[i] - from[i]) * k, hot = k > 0 && k < 1 ? 0.6 * Math.max(from[i], to[i]) : 0; now[i] = v;
+					if (v + hot < 0.04) continue; const c = k < 0.5 ? tint : hue, white = 0.5 * v * v + hot * 0.5, rgb = c.map((one) => Math.round(one + (255 - one) * Math.min(0.85, white)));
+					dots.push([x, y, v, rgb, hot]); light.data.set([...c, Math.min(255, 255 * (v * 0.85 + hot * 0.4))], i * 4);
+				}
+				h.putImageData(light, 0, 0); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+				for (const [spread, alpha] of [[0, 0.34], [1.2, 0.16], [2.6, 0.1]]) { g.globalAlpha = alpha; for (const [dx, dy] of spread ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 0]]) g.drawImage(glow, off + dx * spread, off + dy * spread, cells * PITCH, cells * PITCH); }
+				g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+				for (const [x, y, v, rgb, hot] of dots) { g.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.22 + 0.78 * v + hot)})`; g.beginPath(); g.arc(off + (x + 0.5) * PITCH, off + (y + 0.5) * PITCH, PITCH * (0.24 + 0.15 * v), 0, 7); g.fill(); }
+				was = now; if (t < 1.05) frame = requestAnimationFrame(draw); else old = hue;
+			};
+			draw();
+		};
+		return canvas;
+	}
 	const ICONS = [
 		'####.#### ####.#### ####.#### ####.#### ......... ####.#### ####.#### ####.#### ####.####',
 		'##.###### ##.###### ......... ##.###### ##.###### ......... ##.###### ##.######',
@@ -952,7 +990,7 @@
 		put($('percent'), view.percent === undefined ? '' : Math.round(view.percent) + '%');
 		const does = say((app.queuePaused ? 'resume' : 'pause') + (converting ? 'Sends' : ''));
 		$('pause').setAttribute('aria-label', does); $('pause').title = does;
-		const deed = app.queuePaused ? 'resume' : 'pause'; if ($('pause').deed !== deed) { $('pause').deed = deed; $('pause').className = 'deed ' + deed; $('pause').innerHTML = sign(deed) + '<span></span>'; }
+		const deed = app.queuePaused ? 'resume' : 'pause'; if ($('pause').deed !== deed) { $('pause').deed = deed; $('pause').className = 'deed ' + deed; if (!$('pause').sign) $('pause').replaceChildren($('pause').sign = makeSign(52), el('span')); $('pause').sign.show(deed); }
 		put($('pause').lastElementChild, converting ? say('sends') : ''); // a conversion is not paused, only what is sent after it: the button says so
 		$('app').classList.toggle('lost', lost);
 		if (lost && !linkedAs) { linkedAs = 'un'; } else if (!lost) linkedAs = '';
@@ -1018,8 +1056,9 @@
 	let shownJob = null, sure = false;
 	function openJob(one) { shownJob = one; sure = false; $('job').key = ''; drawJob(); pop($('job')); $('job-close').focus({ preventScroll: true }); }
 	const setOf = (one) => { const set = (one.parts.find((t) => t.set && !ended(t)) || {}).set; return set ? lastState.app.queue.filter((t) => t.set === set) : []; };
-	function deedButton(deed, word, does, small) {
-		const button = el('button', 'deed ' + deed + (small ? ' small' : '')); button.type = 'button'; button.innerHTML = sign(deed);
+	function deedButton(deed, word, does, small, before) {
+		const button = el('button', 'deed ' + deed + (small ? ' small' : '')); button.type = 'button'; const mark = makeSign(small ? 34 : 62); button.append(mark); if (before) mark.show(before, false, true); mark.show(deed);
+		button.addEventListener('pointerdown', () => mark.show(deed, true));
 		if (small) button.setAttribute('aria-label', word); else button.append(el('span', '', word));
 		button.addEventListener('click', () => { if (performance.now() - ordered < 700) return; ordered = performance.now(); does(); }); return button;
 	}
@@ -1034,13 +1073,13 @@
 		sayFacts($('job-pace'), now && now.active && !stopped ? [number(figure(now.speedText)), left(now)] : []); if (sure) $('job-pace').hidden = true;
 		const shape = JSON.stringify([sure, key, many.length, where && where.paused, lastState.app.queuePaused, parts.map((t) => [t.id, t.state, t.paused])]);
 		for (const task of parts) { const row = $('job').lines && $('job').lines.get(task.id); if (row) put(row.word, partWord(task)); }
-		if ($('job').key === shape) return; $('job').key = shape; $('job').lines = new Map();
+		if ($('job').key === shape) return; const drawn = $('job').key && !sure && $('job-deeds').className === 'deeds'; $('job').key = shape; $('job').lines = new Map(); // only a sign that changes is written again
 		const waiting = parts.filter((t) => !ended(t)), bad = parts.filter((t) => ['error', 'cancelled'].includes(t.state));
 		$('job-parts').replaceChildren(...parts.map((task) => {
 			const row = el('div', 'part state-' + (partWord(task).startsWith(say('inPause')) ? 'paused' : task.state)), words = el('span'); row.word = el('span', 'task-meta', partWord(task)); words.append(el('span', 'title', partOf(task)), row.word);
 			row.append(words, el('span', 'soft', bytes(task.bytes || 0))); $('job').lines.set(task.id, row);
 			// Only what the game does not need can be taken out by itself.
-			if (waiting.length > 1 && !ended(task) && !task.active && ['update', 'addon'].includes(task.kind)) row.append(deedButton('cancel', say('takeOut') + ': ' + partOf(task), () => order({ action: 'cancel', ids: [task.id] }), true));
+			if (waiting.length > 1 && !ended(task) && !task.active && ['update', 'addon'].includes(task.kind)) row.append(deedButton('cancel', say('takeOut') + ': ' + partOf(task), () => order({ action: 'cancel', ids: [task.id] }), true, drawn && 'cancel'));
 			return row;
 		}));
 		$('job-parts').hidden = sure; const box = $('job-deeds'), ids = waiting.map((t) => t.id);
@@ -1052,10 +1091,10 @@
 		}
 		$('job-close').hidden = false; box.className = 'deeds'; const held = where ? where.paused : lastState.app.queuePaused;
 		box.replaceChildren(...(stopped ? [] : [
-			waiting.length && deedButton(held ? 'resume' : 'pause', say(held ? 'resume' : 'pause'), () => order(where ? { action: held ? 'resume' : 'pause', console: one.console } : { action: held ? 'resume' : 'pause' })),
-			waiting.length && deedButton('cancel', say('cancel'), () => { sure = true; drawJob(); }),
+			waiting.length && deedButton(held ? 'resume' : 'pause', say(held ? 'resume' : 'pause'), () => order(where ? { action: held ? 'resume' : 'pause', console: one.console } : { action: held ? 'resume' : 'pause' }), false, drawn && ($('job').sign || '')),
+			waiting.length && deedButton('cancel', say('cancel'), () => { sure = true; drawJob(); }, false, drawn && 'cancel'),
 			!waiting.length && bad.length && deedButton('retry', say('retry'), () => { $('job').close(); order({ action: 'retry', ids: bad.map((t) => t.id) }); })].filter(Boolean)));
-		box.hidden = !box.children.length;
+		box.hidden = !box.children.length; $('job').sign = held ? 'resume' : 'pause';
 	}
 	// The queue moved under an open sheet: the same game is found again, or the sheet goes.
 	function followJob(open, past) {
