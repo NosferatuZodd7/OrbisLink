@@ -679,10 +679,11 @@ jobs:
             artifacts/*.tar.gz
             artifacts/*.AppImage
             artifacts/*.sha256
+          # No ${{ }} in this text: GitHub refuses the whole workflow when a text with one passes 21000 characters.
           body: |
-            ## Testing build ${{ env.ORBISLINK_RELEASE_VERSION }}
+            ## Testing build
 
-            Built automatically from commit `${{ github.sha }}`.
+            Built automatically from the commit this version's tag points to.
 
             It reaches the app on the **Testing (branch builds)** channel
             (Settings → Updates). Nobody else has tried it yet — if
