@@ -108,6 +108,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/folder_package.cpp
 	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp
+	src/orbislink/library/phone_library.cpp
 	src/orbislink/library/pkg_organizer.cpp
 	src/orbislink/library/shared_folders.cpp
 	src/orbislink/library/shelf.cpp

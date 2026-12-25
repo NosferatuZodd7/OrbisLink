@@ -13,6 +13,7 @@ set(ORBISLINK_TESTS
 	test_remote_move
 	test_title_groups
 	test_install_rules
+	test_phone_library
 	test_providers
 	test_settings
 	test_console_probe
