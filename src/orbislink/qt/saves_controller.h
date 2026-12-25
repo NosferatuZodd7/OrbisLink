@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
 #include <QUrl>
 #include <QVariantList>
 #include <QVariantMap>
@@ -293,6 +294,7 @@ private:
 	QString source_;
 	QString listedFor_; // the console and the folder saves_ is of (listOf)
 	bool backupWaits_ = false; // the automatic one, for what runs to end
+	QTimer windowWait_;        // the same, for the open window to close
 	// When the last read of a console ended, and which console it was.
 	QElapsedTimer lastScan_;
 	QString lastScanned_;

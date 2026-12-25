@@ -133,6 +133,8 @@ StoreController::StoreController(AppController *app, QObject *parent) : QObject(
 		installed_.clear();
 		installedPackages_.clear();
 		publish();
+		if(!localApps_.isEmpty())
+			scanLocal();
 	});
 	// Which consoles there are, the one in use, and whose FTP answers.
 	connect(app_, &AppController::settingsChanged, this, &StoreController::consolesChanged);
@@ -230,7 +232,7 @@ bool StoreController::canInstallPackages() const
 bool StoreController::consoleUnread() const
 {
 	const std::string address = target().toStdString();
-	return !address.empty() && installedOn_ != address && app_->ftpAnswers(address);
+	return !address.empty() && app_->ftpAnswers(address) && (installedOn_ != address || (canInstall() && !foldersRead_));
 }
 
 void StoreController::setTarget(const QString &address)
@@ -688,10 +690,11 @@ void StoreController::refresh()
 		std::map<std::string, std::string> packages;
 		for(const std::string &id : titles)
 			packages[id] = std::string();
-		QMetaObject::invokeMethod(this, [this, address, reachable, installed, packages]() {
+		QMetaObject::invokeMethod(this, [this, address, reachable, folders, installed, packages]() {
 			if(address != listedFor_)
 				return;
 			installedOn_ = reachable ? address : std::string();
+			foldersRead_ = folders;
 			installed_ = installed;
 			installedPackages_ = packages;
 			publish();

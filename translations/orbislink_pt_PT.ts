@@ -15910,8 +15910,8 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
     </message>
     <message>
         <location filename="../src/orbislink/qt/library_controller.cpp" line="1007"/>
-        <source>This was asked for another console. Choose that one first, and try again.</source>
-        <translation>Isto foi pedido para outra consola. Escolhe primeiro essa e tenta outra vez.</translation>
+        <source>This was asked for another console. Choose that one first and try again or, if its address changed, ask for it anew.</source>
+        <translation>Isto foi pedido para outra consola. Escolhe primeiro essa e tenta outra vez ou, se o endereço dela mudou, volta a pedi-lo.</translation>
     </message>
 </context>
 <context>

@@ -1004,7 +1004,7 @@ void LibraryController::retryJob(const QString &id)
 		const ActionRecipe again = action.value();
 		if(again.address != app_->settings().consoleAddress)
 		{
-			emit finished(tr("This was asked for another console. Choose that one first, and try again."), true);
+			emit finished(tr("This was asked for another console. Choose that one first and try again or, if its address changed, ask for it anew."), true);
 			return;
 		}
 		removeJob(id);

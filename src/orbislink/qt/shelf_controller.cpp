@@ -2279,7 +2279,10 @@ void ShelfController::extractWithPassword(const QString &key, bool install, cons
 {
 	const QVariantMap card = cardByKey(key);
 	if(card.value(QStringLiteral("kind")).toString() != QLatin1String("archive"))
+	{
+		emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
 		return;
+	}
 	games_->extractArchive(card.value(QStringLiteral("path")).toString(), archiveTitle(card), install, password);
 }
 

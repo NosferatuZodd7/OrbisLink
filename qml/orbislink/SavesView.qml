@@ -2202,6 +2202,8 @@ Item {
             user = u
             open()
         }
+        // Closed with none chosen (a choice reads again): nothing waits.
+        onClosed: if (!saves.busy) root.waitingForLink = []
 
         Overlay.modal: Rectangle { color: Theme.scrim }
         background: ShelfTile.DialogGlass {}

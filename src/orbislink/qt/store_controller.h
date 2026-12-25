@@ -274,6 +274,7 @@ private:
 	// store has (as the console says it, "01.08").
 	std::map<std::string, std::string> installedPackages_;
 	std::string installedOn_; // the console those two were read from, "" for none
+	bool foldersRead_ = false; // and as a PS5, with its app folders
 	std::string listedFor_;   // the one they are shown for
 	std::string workingOn_;   // the one the job under way is for
 	bool addingStore_ = false;

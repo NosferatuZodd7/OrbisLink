@@ -209,6 +209,8 @@ SavesController::SavesController(AppController *app, QObject *parent) : QObject(
 	connect(app_, &AppController::settingsChanged, this, [this]() {
 		QTimer::singleShot(5000, this, &SavesController::maybeAutoBackup);
 	});
+	windowWait_.setSingleShot(true);
+	connect(&windowWait_, &QTimer::timeout, this, &SavesController::maybeAutoBackup);
 	auto *again = new QTimer(this);
 	again->setInterval(30 * 60 * 1000);
 	connect(again, &QTimer::timeout, this, &SavesController::maybeAutoBackup);
@@ -263,7 +265,7 @@ void SavesController::maybeAutoBackup()
 	// Not under a question: its answer would find this at work, and be lost.
 	if(AppController::windowOpen())
 	{
-		QTimer::singleShot(5000, this, &SavesController::maybeAutoBackup);
+		windowWait_.start(5000);
 		return;
 	}
 	const QString name = sourceName();
