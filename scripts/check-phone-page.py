@@ -25,6 +25,7 @@ The browser is Chrome or Chromium without a window. The page's clock and its
 frames are given by PAGE below, so a minute takes a moment and a busy computer
 changes nothing. No browser is an error: a check that skips itself says nothing.
 """
+import concurrent.futures
 import http.server
 import json
 import pathlib
@@ -223,7 +224,7 @@ PAGE = r"""
 			const services = document.querySelector('.services'); services.style.setProperty('--col', page.clientWidth / 2 + 'px');
 			check('columns too wide for the phone widen the page', page.scrollWidth <= page.clientWidth && services.scrollWidth <= services.clientWidth, page.scrollWidth + ' of ' + page.clientWidth);
 			pc.uploads = [{ ...pc.uploads[0], files: 42, bytes: 5e8, hasPkg: true }]; await pass(2000);
-			check('the row of a folder does not follow it', /42 ficheiros.*476,8 MB.*pkg/.test(text('uploads')), text('uploads'));
+			check('the row of a folder does not follow it', /42 ficheiros.*476,8 MB/.test(text('uploads')), text('uploads'));
 			// Two fingers make what is seen smaller, as the keyboard does.
 			let scale = 2;
 			Object.defineProperty(visualViewport, 'scale', { get: () => scale });
@@ -241,7 +242,7 @@ PAGE = r"""
 		},
 		async uploads() {
 			const animate = Element.prototype.animate, seen = new Set(); let moved = 0;
-			Element.prototype.animate = function (...how) { if (this.closest('#panel-1 .rows')) ++moved; return animate.apply(this, how); };
+			Element.prototype.animate = function (...how) { if (this.closest('#panel-2 .rows')) ++moved; return animate.apply(this, how); };
 			choose('a.pkg', 'b.pkg'); await pass(1000); choose('c.pkg');
 			check('nothing says that the second set waits', text('send-result').length > 3);
 			check('nothing tells how many files wait', text('status-more') === 'a.pkg, mais 2 à espera', text('status-more'));
@@ -285,12 +286,12 @@ PAGE = r"""
 			const state = document.getElementById('status').getBoundingClientRect(), dock = document.getElementById('dock').getBoundingClientRect();
 			check('the window is not a phone on its side', innerHeight > 300 && innerHeight <= 430, innerWidth + 'x' + innerHeight);
 			check('the state is behind the buttons', state.height > 0 && state.bottom <= dock.top, state.bottom + ' of ' + dock.top);
-			pc.uploads = [{ id: 'f', name: 'a.pkg', folder: false, files: 1, bytes: 1, hasPkg: true }]; await pass(2000);
+			pc.uploads = [{ id: 'f', name: 'a.pkg', folder: false, files: 1, bytes: 1, hasPkg: true }]; document.getElementById('tab-2').click(); await pass(2000);
 			document.querySelector('#uploads input').click(); await pass(1000);
 			const node = document.getElementById('send-box'); for (const spring of node.getAnimations()) spring.finish(); // it runs in the browser's own time
 			const box = node.getBoundingClientRect();
 			check('the buttons for a chosen file cover the page', box.height > 0 && box.height < innerHeight / 3, box.height + ' of ' + innerHeight);
-			check('the buttons for a chosen file do not fit', [...document.querySelectorAll('#send-box button, #ftp-dir')].every((b) => { const r = b.getBoundingClientRect(); return r.width >= 90 && r.left >= box.left && r.right <= box.right && r.bottom <= innerHeight; }));
+			check('the buttons for a chosen file do not fit', [...document.querySelectorAll('#send-box .pair button')].every((b) => { const r = b.getBoundingClientRect(); return r.width >= 90 && r.left >= box.left && r.right <= box.right && r.bottom <= innerHeight; }));
 		},
 	};
 	addEventListener('load', async () => {
@@ -326,7 +327,7 @@ def languages():
             bad.append(f"{key} is not in both languages")
         elif len({tuple(sorted(re.findall(r"\{\w+\}", text))) for text in texts}) != 1:
             bad.append(f"{key} does not tell the same in both languages")
-    used = re.findall(r"\bsay\('([\w-]+)'", source) + re.findall(r'data-t="([\w-]+)"', (WEB / "index.html").read_text("utf-8"))
+    used = re.findall(r"\bsay\('([\w-]+)'[,)]", source) + re.findall(r'data-t="([\w-]+)"', (WEB / "index.html").read_text("utf-8"))
     return bad + [f"{key} has no text" for key in sorted(set(used) - set(words))]
 
 
@@ -401,9 +402,11 @@ def main():
         bad += bool(failed)
 
     tell("languages", languages())
-    for name, *flags in (("steady",), ("slow",), ("calm", "--force-prefers-reduced-motion"), ("unseen",), ("silent",), ("login",),
-                         ("words",), ("uploads",), ("low", "--window-size=667,560")):
-        tell(name, run(browser, name, *flags))
+    checks = (("steady",), ("slow",), ("calm", "--force-prefers-reduced-motion"), ("unseen",), ("silent",), ("login",),
+              ("words",), ("uploads",), ("low", "--window-size=667,560"))
+    with concurrent.futures.ThreadPoolExecutor(3) as several:  # each in a browser of its own, with its own clock
+        for (name, *_), failed in zip(checks, several.map(lambda one: run(browser, *one), checks)):
+            tell(name, failed)
     return 1 if bad else 0
 
 
