@@ -790,10 +790,14 @@ void GamesController::ensureOutputFolder()
 	app_->updateSettings([&](Settings &s) { s.convertOutputFolder = QDir::toNativeSeparators(fallback).toStdString(); });
 }
 
-QVariantList GamesController::discsIn(const QStringList &paths) const
+namespace {
+
+// The PS1/PS2 discs in `paths`, as discsFound gives them. Any thread.
+QVariantList discsIn(const QStringList &paths, const std::string &emulatorFolder)
 {
 	QVariantList found;
 #ifdef ORBISLINK_HAS_FPKG
+	const fpkg::EmulatorInfo emus = fpkg::findEmulators(emulatorFolder);
 	std::set<std::string> seen; // a .cue and its .bin dropped together are one disc
 	auto add = [&](const fpkg::DiscInfo &disc, const QString &dropped) {
 		if(!disc.path.empty() && !seen.insert(disc.path).second)
@@ -803,10 +807,12 @@ QVariantList GamesController::discsIn(const QStringList &paths) const
 		item[QStringLiteral("fileName")] = QFileInfo(item.value(QStringLiteral("path")).toString()).fileName();
 		item[QStringLiteral("platform")] = QString::fromStdString(disc.platform);
 		item[QStringLiteral("titleId")] = QString::fromStdString(disc.titleId);
-		const QString known = classicTitle(QString::fromStdString(disc.platform), QString::fromStdString(disc.titleId));
-		item[QStringLiteral("title")] = !known.isEmpty() ? known : QString::fromStdString(disc.title);
+		const std::string known = fpkg::lookupTitle(
+			disc.platform == "ps2" ? emus.titleDatabase : emus.ps1TitleDatabase, disc.titleId);
+		item[QStringLiteral("title")] = QString::fromStdString(!known.empty() ? known : disc.title);
 		item[QStringLiteral("problem")] = disc.platform.empty()
-			? (disc.problem.empty() ? tr("Not a PS1/PS2 disc this can convert.") : QString::fromStdString(disc.problem))
+			? (disc.problem.empty() ? GamesController::tr("Not a PS1/PS2 disc this can convert.")
+				: QString::fromStdString(disc.problem))
 			: QString();
 		found << item;
 	};
@@ -823,8 +829,27 @@ QVariantList GamesController::discsIn(const QStringList &paths) const
 	}
 #else
 	Q_UNUSED(paths);
+	Q_UNUSED(emulatorFolder);
 #endif
 	return found;
+}
+
+} // namespace
+
+void GamesController::findDiscs(const QStringList &paths, bool nothingElse)
+{
+	const quint64 run = ++dropRun_;
+	std::thread([this, life = lifeline_, run, paths, nothingElse, emulatorFolder = assetsFolder().toStdString()]() {
+		const QVariantList discs = discsIn(paths, emulatorFolder);
+		life->post([this, run, discs, nothingElse]() {
+			if(run != dropRun_)
+				return;
+			if(!discs.isEmpty())
+				emit discsFound(discs);
+			else if(nothingElse)
+				app_->setStatusMessage(AppController::tr("None of the dropped files can be used."));
+		});
+	}).detach();
 }
 
 void GamesController::convertFile(const QString &path, bool install)

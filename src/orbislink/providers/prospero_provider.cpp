@@ -171,33 +171,30 @@ public:
 	std::string versionsChecked() const override { return "1.1, 1.2, 1.2.1"; }
 	IInstallerBackend *installer() override { return &installer_; }
 
-	ProviderReport detect(const ProviderFacts &) override
+	ProviderReport detect(const ProviderFacts &facts) override
 	{
 		ProviderReport report = emptyReport(id(), displayName());
-		// A PS5 payload: a PS4 is not asked.
-		if(!target_.ps5 || target_.host.empty())
+		// A PS5 payload: a PS4 is not asked. Nor a PS5 where another installer
+		// answers, unless this one is chosen: the check runs every few seconds.
+		if(!target_.ps5 || target_.host.empty() || (!facts.jailbreak.installer.empty() && facts.choice != id()))
+			return report;
+		if(!installer_.probe(nullptr))
 			return report;
 		std::string version;
-		const bool named = installer_.status(&version);
-		if(!named && !installer_.probe(nullptr))
-			return report;
+		installer_.status(&version);
 		report.present = true;
 		report.version = version;
 		report.detectedBy = QT_TRANSLATE_NOOP("Messages", "Its package API answered.");
 		CapabilityInfo &install = report.capabilities[Capability::Install];
 		install.port = installer_.port();
 		install.reach = Reach::Answered;
-		if(named && versionChecked(version, kChecked))
-			install.support = Support::Supported;
-		else
-		{
-			// Only this action depends on the version; nothing else is used.
-			install.support = Support::Untested;
+		// Its answer is in the form the install relies on: that is what counts.
+		install.support = Support::Supported;
+		if(!versionChecked(version, kChecked))
 			install.note = version.empty()
 				? QT_TRANSLATE_NOOP("Messages", "It does not say its version, so it is not one OrbisLink was "
 					"checked against (1.1, 1.2, 1.2.1).")
 				: QT_TRANSLATE_NOOP("Messages", "Not a version OrbisLink was checked against (1.1, 1.2, 1.2.1).");
-		}
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
 		report.capabilities[Capability::InstallQueue].note = kNotOffered;
 		return report;

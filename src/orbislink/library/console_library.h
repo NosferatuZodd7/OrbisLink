@@ -79,6 +79,12 @@ std::string mountFolderFor(const std::string &path);
 // ShadowMountPlus looks in; empty when the drive has none.
 std::string stagingFolderFor(const std::string &path);
 
+// Where a game folder bound for `finalFolder` waits until it is whole (see
+// stagingFolderFor). It is for a PS5's ShadowMountPlus: on a console known to
+// be a PS4 (`consoleType`: "ps4", "ps5" or empty, not known) it is empty, and
+// the files go straight into the folder, one already there included.
+std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType);
+
 // Where an image bound for `remotePath` is sent first: outside the folders
 // ShadowMountPlus looks in and under a name it never takes for an image
 // (<drive>/orbislink/staging/<owner>/<name>.orbislink-part), to be renamed
@@ -93,7 +99,7 @@ std::string imageStagingPath(const std::string &remotePath, const std::string &o
 int folderUploadRank(const std::string &relative);
 
 // A path with a "fakelib" or "backports" folder in it: firmware library
-// overrides, which this app does not send.
+// overrides, which this app does not send. Never a .pkg file: packages go.
 bool firmwareLibraryPath(const std::string &path);
 
 // What an app's sce_sys says about it.

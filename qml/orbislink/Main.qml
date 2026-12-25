@@ -763,16 +763,17 @@ ApplicationWindow {
         function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
         function onServiceHelp(kind, title, text) { serviceHelpDialog.begin(kind, title, text) }
         // PS1/PS2 disc images dropped to install: converted once confirmed.
-        function onDiscsDropped(paths) {
-            var discs = games.discsIn(paths)
-            if (discs.length > 0)
-                discDropDialog.begin(discs)
-        }
+        function onDiscsDropped(paths, nothingElse) { games.findDiscs(paths, nothingElse) }
         // Files were queued: show where they can be followed.
         function onShowPanel(which) {
             window.panelVisible = true
             tabs.currentIndex = which === "files" ? 1 : 0
         }
+    }
+
+    Connections {
+        target: games
+        function onDiscsFound(discs) { discDropDialog.begin(discs) }
     }
 
     // Only for screenshots and for the full-screen test.

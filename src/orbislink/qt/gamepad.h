@@ -33,7 +33,9 @@ public:
 	static bool supported();
 
 	// Starts and stops reading the controller. Only meaningful during a session.
-	void start();
+	// `ps5`: it is for a PS5 (see setDualSenseFeatures); called again while
+	// already reading, only that counts.
+	void start(bool ps5);
 	void stop();
 
 	// Name of the connected controller, empty if there is none.
@@ -46,10 +48,9 @@ public:
 
 	// DualSense features (DualSense and DualSense Edge only; other
 	// controllers ignore all of this). `triggers` lets the adaptive triggers
-	// be driven; with it or `haptics` on, SDL is asked for the controller's
-	// extended reports, which a DualSense over Bluetooth needs for effects
-	// and rumble (SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE). Takes effect for the
-	// controller opened next.
+	// be driven; with it or `haptics` on, start() for a PS5 asks SDL for the
+	// controller's extended reports, which a DualSense over Bluetooth needs
+	// for effects and rumble (SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE).
 	void setDualSenseFeatures(bool triggers, bool haptics);
 	// The adaptive triggers' effects from the console. Kept, and sent again
 	// when a DualSense is connected later.

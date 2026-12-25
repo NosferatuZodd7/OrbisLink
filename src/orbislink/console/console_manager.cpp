@@ -31,19 +31,6 @@ bool activeConsoleIsPs5(const Settings &settings)
 
 } // namespace
 
-uint16_t installerPortOnPs4(uint16_t port)
-{
-	return port == 9090 ? 12800 : port;
-}
-
-uint16_t installerPortInUse(const Settings &settings)
-{
-	for(const ConsoleEntry &console : settings.consoles)
-		if(console.address == settings.consoleAddress && console.type == "ps4")
-			return installerPortOnPs4(settings.installerPort);
-	return settings.installerPort;
-}
-
 const char *serviceStateSymbol(ServiceState state)
 {
 	switch(state)
@@ -205,14 +192,6 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 	if(!rpi)
 		return named(signs.folders.front(), JailbreakBy::Folder);
 	return signs.folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
-}
-
-std::string kindFromJailbreak(const provider::Jailbreak &jailbreak)
-{
-	const std::vector<std::string> &folders = jailbreak.folders;
-	return jailbreak.name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
-			|| (jailbreak.installer == "nexhen" && jailbreak.installerPort == 9090)
-		? "ps5" : "ps4";
 }
 
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
@@ -490,7 +469,7 @@ ConsoleStatus ConsoleManager::checkNow()
 				lastFtpGreeting_.clear();
 			known.ftpGreeting = lastFtpGreeting_;
 		}
-		detectProviders(probe, cfg.consoleAddress, installerPortInUse(cfg), 2000, activeConsoleIsPs5(cfg), known,
+		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
 			activeProviderChoice(cfg));
 		result.providers = probe.providers;
 		result.jailbreak = probe.jailbreak;

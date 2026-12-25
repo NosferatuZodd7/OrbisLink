@@ -328,6 +328,7 @@ std::string Settings::toJson() const
 	root.set("update_repository", Json::fromString(updateRepository));
 	root.set("update_repository_default", Json::fromString(ORBISLINK_REPOSITORY_STRING));
 	root.set("update_channel", Json::fromString(updateChannel));
+	root.set("stable_update_told", Json::fromString(stableUpdateTold));
 	root.set("stable_channel_defaulted", Json::fromBool(true));
 	return root.dump();
 }
@@ -649,6 +650,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			hasDefault ? &savedDefault : nullptr, ORBISLINK_REPOSITORY_STRING);
 	}
 	settings.updateChannel = root["update_channel"].toString(settings.updateChannel);
+	settings.stableUpdateTold = root["stable_update_told"].toString();
 
 	if(settings.ftpMaxConnections < 1)
 		settings.ftpMaxConnections = 1;

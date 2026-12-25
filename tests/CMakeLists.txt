@@ -11,6 +11,7 @@ set(ORBISLINK_TESTS
 	test_upload_staging
 	test_ftp_listing
 	test_remote_move
+	test_title_groups
 	test_providers
 	test_settings
 	test_console_probe
@@ -208,6 +209,11 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_orbit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_orbit PRIVATE ORBIT_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_orbit COMMAND test_orbit)
+	add_executable(test_folder_picker test_folder_picker.cpp)
+	target_link_libraries(test_folder_picker PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_folder_picker PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_folder_picker COMMAND test_folder_picker)
 endif()
 
 # The pairing as the window drives it; against the SDK's mock Bridge when
@@ -430,6 +436,7 @@ foreach(test_name ${ORBISLINK_TESTS})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
 # Each payload's recorded interface (anonymized).
+target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")
@@ -457,6 +464,12 @@ if(Python3_Interpreter_FOUND AND APT_GET AND NOT CMAKE_CROSSCOMPILING)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ci_packages.py
 			${CMAKE_SOURCE_DIR}/scripts/ci-packages.sh)
 	set_tests_properties(ci_packages PROPERTIES TIMEOUT 120)
+endif()
+
+# The FFmpeg the Windows builds are made with: this file and no other.
+if(Python3_Interpreter_FOUND AND UNIX AND NOT CMAKE_CROSSCOMPILING)
+	add_test(NAME fetch_ffmpeg
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_fetch_ffmpeg.py ${CMAKE_SOURCE_DIR})
 endif()
 
 # The window as built against the fake console: which jailbreak and which

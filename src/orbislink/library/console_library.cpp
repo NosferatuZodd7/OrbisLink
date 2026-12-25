@@ -147,6 +147,11 @@ std::string stagingFolderFor(const std::string &path)
 		: scanned.substr(0, scanned.size() - std::string("/homebrew").size()) + "/orbislink/staging";
 }
 
+std::string gameFolderStaging(const std::string &finalFolder, const std::string &consoleType)
+{
+	return consoleType == "ps4" ? std::string() : stagingFolderFor(finalFolder);
+}
+
 std::string imageStagingPath(const std::string &remotePath, const std::string &owner)
 {
 	const size_t slash = remotePath.find_last_of('/');
@@ -176,6 +181,9 @@ bool firmwareLibraryPath(const std::string &path)
 {
 	std::string lower = toLower(path);
 	std::replace(lower.begin(), lower.end(), '\\', '/');
+	// A package is not a library: a folder of that name may hold some.
+	if(endsWith(lower, ".pkg"))
+		return false;
 	const std::string wrapped = "/" + lower + "/";
 	return wrapped.find("/fakelib/") != std::string::npos || wrapped.find("/backports/") != std::string::npos;
 }

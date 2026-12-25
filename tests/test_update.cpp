@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/common/util.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/update_checker.h"
 #include "orbislink/update/version.h"
@@ -271,6 +272,19 @@ ORBISLINK_TEST(stable_channel_mentions_a_newer_testing_build)
 		UpdateChecker::describeNothingNew(releases, UpdateChannel::Stable, "0.3.0");
 	CHECK(nothing.find("dev") == std::string::npos);
 	CHECK(!UpdateChecker::describeNothingNew(releases, UpdateChannel::Testing, "0.3.0").empty());
+}
+
+ORBISLINK_TEST(testing_channel_mentions_a_newer_stable_version)
+{
+	const auto releases = UpdateChecker::parseReleases(
+		R"([{"tag_name":"v0.2.0","prerelease":false},{"tag_name":"v0.2.0-dev.4","prerelease":true}])", "");
+	CHECK(UpdateChecker::pick(releases, UpdateChannel::Testing, "0.2.0-dev.4") == nullptr);
+	const std::string notice = UpdateChecker::describeNothingNew(releases, UpdateChannel::Testing, "0.2.0-dev.4");
+	CHECK(endsWith(notice, ": 0.2.0"));
+	CHECK(notice.find("Settings") != std::string::npos);
+	// Already past it: only the latest test build.
+	CHECK_EQ(UpdateChecker::describeNothingNew(releases, UpdateChannel::Testing, "0.2.0"),
+		std::string("You are on the latest test build."));
 }
 
 ORBISLINK_TEST(unreadable_reply_invents_no_releases)

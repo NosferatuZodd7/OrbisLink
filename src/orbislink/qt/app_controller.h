@@ -55,6 +55,8 @@ class AppController : public QObject
 	Q_PROPERTY(bool installsFromConsole READ installsFromConsole NOTIFY settingsChanged)
 	// The Qt the app runs on, for the credits.
 	Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+	// The FFmpeg in use and its licence, as it says them; "" without Remote Play.
+	Q_PROPERTY(QString ffmpegVersion READ ffmpegVersion CONSTANT)
 	// How opaque a page shown over Remote Play is (overlayMinOpacity to 1).
 	Q_PROPERTY(double overlayOpacity READ overlayOpacity NOTIFY settingsChanged)
 	Q_PROPERTY(double overlayMinOpacity READ overlayMinOpacity CONSTANT)
@@ -202,6 +204,7 @@ public:
 	bool canInstallDirectly() const;
 	bool installsFromConsole() const { return activeIsPs5(); }
 	QString qtVersion() const { return QString::fromLatin1(qVersion()); }
+	QString ffmpegVersion() const;
 	double overlayOpacity() const { return settings_.overlayOpacity; }
 	// Below this a page over the picture can no longer be read.
 	static double overlayMinOpacity() { return Settings::kOverlayMinOpacity; }
@@ -210,7 +213,9 @@ public:
 	QString consoleFirmware() const;
 	bool canUseFtp() const;
 	// The console in use is a PS5 (by the type that was stored).
-	bool activeIsPs5() const;
+	bool activeIsPs5() const { return activeConsoleType() == "ps5"; }
+	// "ps4", "ps5", or empty while it is not known.
+	std::string activeConsoleType() const;
 	// What the last check found, as the console providers read it.
 	provider::ProviderFacts providerFacts() const;
 	// A provider router for the console in use that knows what the last
@@ -597,6 +602,8 @@ public:
 	void setNetworkSearch(std::function<std::vector<Sighting>()> search) { networkSearch_ = std::move(search); }
 	// No looking around the network while a session streams.
 	void setStreamBusy(bool busy) { streamBusy_ = busy; }
+	// The line in the status bar.
+	void setStatusMessage(const QString &message);
 	// Changes the name and IP of a saved console (the one in use or any
 	// other). Returns false, with the reason in the status bar, when the
 	// new IP is empty or already belongs to another console.
@@ -690,8 +697,9 @@ signals:
 	// or FTP ("ftp") and it is not running: what to do, for a window to show.
 	void serviceHelp(const QString &kind, const QString &title, const QString &text);
 	// Disc images, or folders that may hold some, dropped to install: the
-	// window looks for PS1/PS2 discs in them (games.discsIn) and asks.
-	void discsDropped(const QStringList &paths);
+	// window looks for PS1/PS2 discs in them (games.findDiscs) and asks.
+	// `nothingElse`: no package came with them.
+	void discsDropped(const QStringList &paths, bool nothingElse);
 	// `ftpPort` is where FTP answered (0 when it did not): another port
 	// than the one asked for when FTP turned up there.
 	void consoleProbed(const QString &address, bool ftpOk, bool installerOk,
@@ -719,7 +727,6 @@ private:
 	// in the settings and used from now on.
 	void adoptFtpPort(uint16_t port);
 	void refreshQueueModel();
-	void setStatusMessage(const QString &message);
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
 	// .iso, .bin, .img or .cue: a disc image the PS1/PS2 converter may take.

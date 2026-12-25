@@ -46,7 +46,9 @@ public:
 		bool saysDone = false;     // when full, 226 all the same
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
 		int blockDelayMs = 0;      // a pause after each block received
-		bool brokenRead = false;   // RETR of a file that is there: 451
+		bool brokenRead = false;   // RETR of a file that is there: `readRefusal`
+		std::string readRefusal = "451 read error";
+		bool cutRead = false;      // 451 only after its data: the server could not read the rest
 		std::string emptyReads;    // RETR of a file of that name sends nothing, with a 226
 		std::string brokenList;    // LIST of that folder: 451
 		std::string hidden;        // a name LIST leaves out: its data ended early, with a 226
@@ -542,7 +544,7 @@ private:
 				rest = 0;
 				if(!found || faults.brokenRead)
 				{
-					reply(client, found ? "451 read error" : "550 no such file");
+					reply(client, found ? faults.readRefusal : "550 no such file");
 					closeSocketHandle(passive);
 					passive = ORBISLINK_INVALID_SOCKET;
 					continue;
@@ -554,7 +556,7 @@ private:
 				if(faults.emptyReads.empty() || path.substr(path.find_last_of('/') + 1) != faults.emptyReads)
 					send(data, bytes.data(), static_cast<int>(bytes.size()), kFtpSendFlags);
 				closeSocketHandle(data);
-				reply(client, "226 done");
+				reply(client, faults.cutRead ? "451 read error" : "226 done");
 			}
 			else if(verb == "LIST" || verb == "NLST" || (verb == "MLSD" && faults.machine))
 			{

@@ -473,6 +473,7 @@ private:
 	StreamSession::ControllerState padState_;
 	QStringList padPressed_;
 	bool inputPreview_ = false;
+	void startGamepad();
 	void updatePadPressed();
 	int padTouchIds_[2] = { -1, -1 };
 	// A touchpad click with no finger on the pad (the T key, or a controller

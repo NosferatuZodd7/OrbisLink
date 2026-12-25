@@ -1,0 +1,33 @@
+# A game is one entry of a library: what is in it, and what comes chosen. Shared by the PC app, the phone page and the TV app.
+# packages: id|kind|title ID|version|DLC label|size|title, one after another with " ; "
+# installed: title ID|version|title|parts (app:size, patch:size, addon:label); "-" for none, "?" when it was not read
+# expected: title ID (or -), name, state: then the parts, the newest first. "+" comes chosen, "!" is on the console,
+#   "-" is on the console and not here (its version or DLC label after it)
+case	packages	installed	expected
+one_game	g1|game|CUSA00001|1.00||40|Jogo	-	CUSA00001 Jogo ready: game g1+
+game_update_and_dlc_are_one	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	-	CUSA00001 Jogo ready: game g1+ update u1+ dlc d1+
+order_does_not_matter	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; u1|update|CUSA00001|1.08||2|Jogo ; g1|game|CUSA00001|1.00||40|Jogo	-	CUSA00001 Jogo ready: game g1+ update u1+ dlc d1+
+only_the_newest_update	g1|game|CUSA00001|1.00||40|Jogo ; u2|update|CUSA00001|1.02||2|Jogo ; u10|update|CUSA00001|1.10||3|Jogo ; u9|update|CUSA00001|1.09||3|Jogo	-	CUSA00001 Jogo ready: game g1+ update u10+ u9 u2
+the_console_lacks_the_update	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	CUSA00001 Jogo ready: game g1! update u1+
+everything_is_there	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	CUSA00001|1.08|Jogo|app:40,patch:2,addon:EXTRA1	CUSA00001 Jogo complete: game g1! update u1! dlc d1!
+the_console_has_a_newer_update	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.02||2|Jogo	CUSA00001|1.08|Jogo|app:40,patch:5	CUSA00001 Jogo complete: game g1! update -1.08! u1
+same_update_repacked	u1|update|CUSA00001|1.08||3|Jogo	CUSA00001|1.08|Jogo|app:40,patch:2	CUSA00001 Jogo complete: game -! update u1!
+only_the_dlc_is_new	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|CUSA00001|1.00|EXTRA2|1|Trajes	CUSA00001|1.00|Jogo|app:40,addon:extra1	CUSA00001 Jogo ready: game -! dlc d1! d2+
+a_dlc_only_on_the_console	g1|game|CUSA00001|1.00||40|Jogo	CUSA00001|1.00|Jogo|app:40,addon:EXTRA9	CUSA00001 Jogo complete: game g1! dlc -EXTRA9!
+no_game_anywhere	u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	-	CUSA00001 Jogo needsGame: update u1 dlc d1
+a_dlc_does_not_name_the_game	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	-	CUSA00001 CUSA00001 needsGame: dlc d1
+the_console_names_the_game	d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	CUSA00001|1.00|Jogo|app:40	CUSA00001 Jogo ready: game -! dlc d1+
+regions_are_not_joined	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00002|1.08||2|Jogo	-	CUSA00001 Jogo ready: game g1+ / CUSA00002 Jogo needsGame: update u1
+a_ps4_game_and_its_ps5_version	g1|game|CUSA00001|1.00||40|Jogo ; g2|game|PPSA00001|1.00||60|Jogo	-	CUSA00001 Jogo ready: game g1+ / PPSA00001 Jogo ready: game g2+
+the_same_file_twice	g1|game|CUSA00001|1.00||40|Jogo ; g2|game|CUSA00001|1.00||40|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|CUSA00001|1.00|EXTRA1|7|Montanhas	-	CUSA00001 Jogo ready: game g1+ dlc d1+
+a_dlc_in_two_versions	g1|game|CUSA00001|1.00||40|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas ; d2|dlc|CUSA00001|1.01|EXTRA1|1|Montanhas	-	CUSA00001 Jogo ready: game g1+ dlc d2+
+two_copies_of_a_game	g1|game|CUSA00001|1.00||40|Jogo ; g2|game|CUSA00001|1.05||41|Jogo	-	CUSA00001 Jogo ready: game g2+ g1
+a_game_that_already_has_the_update	g1|game|CUSA00001|1.08||42|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	-	CUSA00001 Jogo ready: game g1+ update u1
+title_ids_in_small_letters	g1|game|cusa00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|app:40	cusa00001 Jogo ready: game g1! update u1+
+a_disc_is_alone	i1|disc|SLES00012|||29|Cartas ; i2|disc|SLES00012|||29|Cartas	-	- Cartas ready: game i1+ / - Cartas ready: game i2+
+a_package_that_does_not_say	p1|package||||5|tema.pkg	-	- tema.pkg ready: game p1+
+started_by_the_console_itself	u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.00|Jogo|	CUSA00001 Jogo ready: update u1+
+another_version_of_the_same_size	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo	CUSA00001|1.02|Jogo|app:40,patch:2	CUSA00001 Jogo ready: game g1! update u1+ -1.02!
+an_update_that_does_not_say_its_version	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|||2|Jogo	CUSA00001|1.02|Jogo|app:40,patch:2	CUSA00001 Jogo complete: game g1! update u1!
+the_console_was_not_read	g1|game|CUSA00001|1.00||40|Jogo ; u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	?	CUSA00001 Jogo unknown: game g1+ update u1+ dlc d1+
+not_read_and_no_game_here	u1|update|CUSA00001|1.08||2|Jogo ; d1|dlc|CUSA00001|1.00|EXTRA1|1|Montanhas	?	CUSA00001 Jogo unknown: update u1+ dlc d1+
