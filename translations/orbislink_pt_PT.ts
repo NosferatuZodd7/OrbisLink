@@ -16357,6 +16357,16 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
 <context>
     <name>orbislink::PayloadsController</name>
     <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="470"/>
+        <source>Done.</source>
+        <translation>Feito.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="455"/>
+        <source>The payloads&apos; folders could not be read: %1</source>
+        <translation>Não foi possível ler as pastas dos payloads: %1</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="106"/>
         <source>Done, but the list of what starts by itself could not be changed: %1</source>
         <translation>Feito, mas a lista do que arranca sozinho não pôde ser mudada: %1</translation>

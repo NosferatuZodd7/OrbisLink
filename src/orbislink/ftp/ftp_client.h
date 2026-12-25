@@ -198,12 +198,12 @@ public:
 	// the one above it (pdir) are, and all there is in an empty folder's.
 	static std::vector<FtpEntry> parseMachineListing(const std::string &listing, const std::string &baseDir,
 		int64_t nowUnix, bool *unread = nullptr);
+	// Whether a listing shows that the path, or a folder on its way, is not there.
+	bool isMissing(const std::string &path);
 
 private:
 	struct Slot;
 	FtpResult withRetries(const std::string &what, const std::function<FtpResult()> &operation);
-	// Whether a listing shows that the path, or a folder on its way, is not there.
-	bool isMissing(const std::string &path);
 	// One SIZE, without retries: remoteSize() and the upload's own retries use it.
 	FtpResult querySize(const std::string &path, int64_t *size);
 	FtpResult uploadOnce(const std::string &localPath, const std::string &path,
