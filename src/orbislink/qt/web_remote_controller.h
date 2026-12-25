@@ -2,19 +2,32 @@
 #pragma once
 
 #include "orbislink/common/json.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/http/web_remote_server.h"
+#include "orbislink/library/phone_library.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTimer>
+#include <QVariantList>
 
 #include <atomic>
+#include <condition_variable>
 #include <memory>
 #include <mutex>
+#include <set>
+#include <string>
+#include <thread>
+#include <utility>
+#include <vector>
 
 namespace orbislink {
 
 class AppController;
+class GamesController;
+class LibraryController;
 
 // The phone page in the app: turns WebRemoteServer on and off from the
 // settings, shows its address and pairing code, and connects it to the queue.
@@ -35,10 +48,14 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(int deviceCount READ deviceCount NOTIFY devicesChanged)
 	Q_PROPERTY(QString incomingDirectory READ incomingDirectory NOTIFY changed)
 	Q_PROPERTY(int maxUploadGiB READ maxUploadGiB NOTIFY changed)
+	// Whether paired phones see and install, or only look at the queue's state.
+	Q_PROPERTY(bool libraryAllowed READ libraryAllowed WRITE setLibraryAllowed NOTIFY changed)
+	// The folders of this PC the phones see, chosen one by one.
+	Q_PROPERTY(QStringList sharedFolders READ sharedFolders NOTIFY changed)
 	Q_PROPERTY(QString error READ error NOTIFY changed)
 
 public:
-	explicit WebRemoteController(AppController *app, QObject *parent = nullptr);
+	WebRemoteController(AppController *app, GamesController *games, LibraryController *library, QObject *parent = nullptr);
 	~WebRemoteController() override;
 
 	bool enabled() const;
@@ -48,6 +65,8 @@ public:
 	int deviceCount() const { return deviceCount_; }
 	QString incomingDirectory() const;
 	int maxUploadGiB() const;
+	bool libraryAllowed() const;
+	QStringList sharedFolders() const;
 	QString error() const { return error_; }
 
 	Q_INVOKABLE void setEnabled(bool on);
@@ -56,7 +75,11 @@ public:
 	Q_INVOKABLE void disconnectDevices();
 	Q_INVOKABLE void setIncomingDirectory(const QString &path);
 	Q_INVOKABLE void setMaxUploadGiB(int gib);
+	void setLibraryAllowed(bool on);
 	Q_INVOKABLE void openIncomingFolder() const;
+	Q_INVOKABLE void addSharedFolder(const QString &path);
+	// Out of the list only: nothing in it is touched.
+	Q_INVOKABLE void removeSharedFolder(const QString &path);
 
 signals:
 	void changed();
@@ -65,10 +88,56 @@ signals:
 private:
 	void restart();
 	void refreshSnapshot();
+	void followSettings();
+	std::string consoleId() const; // the one in use, as the phones are told
+	bool stillOn(const std::string &console) const;
 	std::string chooseBindAddress() const;
 	Json snapshot() const;
+	// What the phones see of the library, told how things are now; then the
+	// disk and the console are read again when something may have changed.
+	void refreshLibrary(const QVariantList &rows);
+	// The jobs as the page shows them: by game, with its name and its picture.
+	void describe(const QVariantMap &row, Json *task) const;
+	void work();
+	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
+	void stopReading(); // the console's FTP is given back at once
 
 	AppController *app_;
+	GamesController *games_;
+	LibraryController *library_;
+	// Shared: a file may still be read from the disk after this object is gone.
+	struct Shared
+	{
+		explicit Shared(library::SharedFolders::DiscReader discs) : folders(std::move(discs)) {}
+		library::SharedFolders folders;
+		library::PhoneLibrary library { folders };
+		std::atomic<bool> ftpAvailable { false };
+		std::atomic<bool> installsCopies { false }; // the queue installs what it sends over FTP
+	};
+	std::shared_ptr<Shared> shared_;
+	// One thread for both readings, each only when asked for.
+	std::thread worker_;
+	std::mutex workMutex_;
+	std::condition_variable workWake_;
+	bool ending_ = false;
+	bool scan_ = false;
+	bool read_ = false;
+	std::string readConsole_; // which one, and how to reach it
+	FtpClient::Config readFrom_;
+	FtpClient *readClient_ = nullptr; // the one reading now
+	std::atomic<bool> cancelScan_ { false }, cancelRead_ { false };
+	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
+	// On the interface thread.
+	QElapsedTimer scanAge_, readAge_; // since each was last asked for
+	std::vector<std::string> sharedFolders_; // the ones last looked in
+	std::string console_;
+	bool consoleOn_ = false;
+	bool looking_ = false;
+	bool reading_ = false;
+	bool scanSoon_ = false; // the folders are others, or a phone has come back
+	bool readSoon_ = false; // something may have changed on the console
+	qint64 readWaitMs_ = 0; // before it is read again for that
+	std::string idSalt_;
 	WebRemoteServer server_;
 	QTimer snapshotTimer_;
 	QString error_;
@@ -77,7 +146,7 @@ private:
 
 	mutable std::mutex snapshotMutex_;
 	Json snapshot_;
-	std::atomic<bool> ftpAvailable_ { false };
+	std::set<std::string> installs_; // the jobs of the queue that install something
 };
 
 } // namespace orbislink

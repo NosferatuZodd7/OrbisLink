@@ -175,6 +175,11 @@ struct Settings
 	std::string webIncomingDirectory;
 	// The largest file the phone may send, in MiB.
 	int64_t webMaxUploadMiB = 64 * 1024;
+	// What a paired phone or TV may do, by WebRemoteServer's codes; one a newer
+	// version wrote is kept.
+	std::vector<std::string> webPermissions = { "library" };
+	// The folders of this PC they see, chosen one by one.
+	std::vector<std::string> webSharedFolders;
 
 	// FTP
 	int ftpMaxConnections = 1;

@@ -697,10 +697,9 @@ jobs:
             about. NOVA's settings are asked about when they are not the
             ones last saved, and "done" is said only once they stay. Settings
             → *Storage* is new: what was left on the console, whose it is and
-            how much, deleted one by one. Not solved yet: do not put back
-            the same save from two devices at the same moment. OrbisLink TV
-            does its part from its next test version on. Tried with
-            simulated consoles, not yet on a real one.
+            how much, deleted one by one. OrbisLink TV does its part from its
+            next test version on. Tried with simulated consoles, not yet on a
+            real one.
             *(pt) Dois aparelhos numa consola: o que este PC envia vai
             primeiro para uma pasta só dele na consola, por isso um PC e uma
             TV, ou dois PCs, nunca escrevem nem apagam os ficheiros um do
@@ -710,10 +709,23 @@ jobs:
             quando não são as últimas guardadas, e a app só diz que acabou
             quando elas ficam. Definições → «Armazenamento» é novo: o que
             ficou na consola, de quem é e quanto ocupa, para apagar um a um.
-            Ainda por resolver: não reponhas o mesmo save a partir de dois
-            aparelhos no mesmo momento. O OrbisLink TV faz a sua parte a partir
-            da próxima versão de teste dele. Experimentado com consolas
-            simuladas, ainda não numa real.*
+            O OrbisLink TV faz a sua parte a partir da próxima versão de teste
+            dele. Experimentado com consolas simuladas, ainda não numa real.*
+
+            **Fixed in this build, the same save on two devices:** two PCs that
+            copy or put back one save at the same moment no longer mix the image
+            of one with the key of the other: the second is told that another
+            device is changing saves, and trying again a moment later works. A
+            save put back and played again no longer shows as *On the PC* while
+            its copy is the old one, which made the automatic backup skip it.
+            Both PCs need this build. Tried with simulated consoles, not yet on a real one.
+            *(pt) O mesmo save em dois aparelhos: dois PCs que copiam ou repõem
+            o mesmo save no mesmo momento já não misturam a imagem de um com a
+            chave do outro. O segundo é avisado de que outro aparelho está a
+            mexer nos saves, e basta tentar outra vez daí a pouco. Um save
+            reposto e depois jogado já não aparece como «No PC» quando a cópia é
+            a antiga, o que fazia a cópia automática saltá-lo. Os dois PCs precisam desta
+            versão. Experimentado com consolas simuladas, ainda não numa real.*
 
             **Fixed in this build, files that could be lost:**
             - Homebrew store, PS5: updating an app keeps every earlier copy
@@ -866,20 +878,24 @@ jobs:
             do nexHEN já não é retirada de lá. Ainda não experimentado numa
             consola.*
 
-            **New look in this build, the phone page** (Settings → *Phone
-            page*, off by default): a picture made of lights shows what the
-            PC is doing, and the same is always written below it, now in
-            Portuguese or English. A PC that stops answering, also in the
-            middle of an upload, is told in seconds, and the files still
-            waiting go on when it is back. Tested in a browser at a phone's
-            size, not yet on a real phone.
-            *(pt) Novo aspeto da «Página para o telemóvel» (Definições,
-            desligada por defeito): um desenho feito de luzes mostra o que o
-            PC está a fazer, e o mesmo aparece sempre escrito por baixo, agora
-            em português ou inglês. Se o PC deixar de responder, mesmo a meio
-            de um envio, a página avisa em segundos, e os ficheiros à espera
-            seguem quando ele voltar. Testada num navegador com o tamanho de
-            um telemóvel, ainda não num telemóvel real.*
+            **New in this build, the phone page** (Settings → *Phone page*, off
+            by default) is redrawn, with the Library and the console's captures.
+            A game is one entry with its updates and DLC, and what the console
+            already has, or has in the queue, is not offered again. The queue
+            shows each game once, with its parts inside, and what has ended can
+            be cleared. In Settings you choose the folders the phone sees, and
+            whether it sees and installs at all. Tested in a browser at a
+            phone's size and with simulated consoles, not yet with a real phone
+            and console.
+            *(pt) Novo nesta versão, a «Página para o telemóvel» (Definições,
+            desligada por defeito): desenho novo, com a Biblioteca e as capturas
+            da consola. Um jogo é uma só entrada com as atualizações e os DLC, e
+            o que a consola já tem, ou tem na fila, não volta a ser oferecido. A
+            fila mostra cada jogo uma vez, com as partes lá dentro, e podes
+            limpar o que já terminou. Nas Definições escolhes as pastas que o
+            telemóvel vê, e se ele vê e instala. Testada num navegador com o
+            tamanho de um telemóvel e com consolas simuladas, ainda não com um
+            telemóvel e uma consola reais.*
 
             **Experimental, on in this build:** sending a Remote Play
             registration to OrbisLink TV (console chip menu → *Send the

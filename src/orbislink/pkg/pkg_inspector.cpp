@@ -380,8 +380,9 @@ PkgInfo PkgInspector::inspect(const std::string &path, int64_t size, const ByteR
 		}
 	}
 
-	if(options_.extractIcon && iconOffset >= 0 && iconSize > 0 && iconOffset + iconSize <= size
-		&& static_cast<size_t>(iconSize) <= options_.maxIconBytes)
+	if(iconOffset >= 0 && iconSize > 0 && iconOffset + iconSize <= size)
+		info.iconSize = iconSize;
+	if(options_.extractIcon && info.iconSize > 0 && static_cast<size_t>(iconSize) <= options_.maxIconBytes)
 	{
 		std::vector<uint8_t> icon(static_cast<size_t>(iconSize));
 		if(read(iconOffset, icon.data(), icon.size()))

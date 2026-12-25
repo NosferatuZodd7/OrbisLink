@@ -1264,6 +1264,10 @@ QString AppController::ftpSearchReport() const
 // both, off by default). When they answer they are used as on the PS4;
 // when they do not, they are not "broken" — most likely they do not exist —
 // and the indicator stays grey explaining what is missing.
+bool AppController::consoleAway() const
+{
+	return status_.ftp.state == ServiceState::Unavailable && status_.installer.state == ServiceState::Unavailable;
+}
 QString AppController::ftpState() const
 {
 	if(activeIsPs5() && status_.ftp.state == ServiceState::Unavailable)

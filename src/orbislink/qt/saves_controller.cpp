@@ -295,7 +295,7 @@ void SavesController::maybeAutoBackup()
 			if(vault.backup(remote, chosen[i], &why))
 				++done;
 			else
-				failed << QString::fromStdString(chosen[i].key() + ": " + why);
+				failed << QString::fromStdString(chosen[i].key() + ": ") + translateMessage(why);
 		}
 		// Done: the time is noted (and kept), the next one in six hours.
 		QMetaObject::invokeMethod(this, [this, address]() {
@@ -773,7 +773,7 @@ void SavesController::backup(const QStringList &keys)
 			if(vault.backup(remote, save, &why))
 				++done;
 			else
-				failed << QString::fromStdString(save.key() + ": " + why);
+				failed << QString::fromStdString(save.key() + ": ") + translateMessage(why);
 		}
 		*error = !failed.isEmpty();
 		if(chosen.empty())
@@ -845,7 +845,7 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 				std::string why;
 				if(!vault.backup(here, save, &why))
 				{
-					failed << QString::fromStdString(save.dir + ": " + why);
+					failed << QString::fromStdString(save.dir + ": ") + translateMessage(why);
 					continue;
 				}
 			}

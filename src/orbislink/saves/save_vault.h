@@ -342,6 +342,8 @@ public:
 private:
 	// Puts this device's mark in the folder, anew, and looks for another's.
 	bool takeTurn(SaveRemote &remote, const std::string &folder, std::string *error) const;
+	void leaveNote(SaveRemote &remote, const std::string &folder) const; // that what was aside goes back (putAsideBack)
+	bool leave(SaveRemote &remote, const std::string &path, std::string *why) const; // a mark or a note
 	bool listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error);
 	bool listSaves(SaveRemote &remote, const std::string &dir, std::vector<FtpEntry> *files, std::string *error);
 	std::string psidFor(const SaveInfo &save) const;

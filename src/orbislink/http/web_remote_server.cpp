@@ -39,8 +39,13 @@ constexpr size_t kMaxRememberedUploads = 1000;
 constexpr size_t kMaxRememberedBatches = 1000;
 // Addresses whose wrong codes are remembered at once.
 constexpr size_t kMaxLoginGuards = 4096;
-constexpr size_t kMaxLibraryItems = 100;
+constexpr size_t kMaxLibraryItems = 1000; // within kMaxJsonBody
+// Covers are read from the disk one at a time; one that waited this long is refused.
+constexpr int kCoverWaitMs = 3000;
+// A drive that was asleep takes some seconds to start turning.
+constexpr int kCoverReadMs = 8000;
 constexpr const char *kLibraryOff = "seeing and installing files is turned off in OrbisLink";
+constexpr const char *kWhichConsole = "which console is missing or malformed";
 // The same install asked for again this soon after it was accepted is a second tap.
 constexpr int64_t kSameInstallMs = 2000;
 // Installs remembered for each session; past this the oldest is forgotten.
@@ -262,6 +267,20 @@ std::string mediaType(const std::string &contentType)
 	return toLower(trim(contentType.substr(0, contentType.find(';'))));
 }
 
+// A console's identifier in lower case; empty when it is not one.
+std::string consoleId(const std::string &text)
+{
+	const bool valid = text.size() == 8
+		&& std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
+	return valid ? toLower(text) : std::string();
+}
+
+// The console a request's body is for; empty when it does not say.
+std::string consoleIn(const Json &body)
+{
+	return consoleId(body["console"].isString() ? body["console"].toString() : std::string());
+}
+
 bool simpleId(const std::string &text, size_t maxSize)
 {
 	if(text.empty() || text.size() > maxSize)
@@ -272,12 +291,13 @@ bool simpleId(const std::string &text, size_t maxSize)
 	return true;
 }
 
-// A console's identifier in lower case; empty when it is not one.
-std::string consoleId(const std::string &text)
+// What a browser is told a picture is, from its first bytes; null when it is
+// neither a PNG nor a JPEG.
+const char *pictureType(const std::string &bytes)
 {
-	const bool valid = text.size() == 8
-		&& std::all_of(text.begin(), text.end(), [](unsigned char c) { return std::isxdigit(c) != 0; });
-	return valid ? toLower(text) : std::string();
+	if(startsWith(bytes, "\x89PNG\r\n\x1A\n"))
+		return "image/png";
+	return startsWith(bytes, "\xFF\xD8\xFF") ? "image/jpeg" : nullptr;
 }
 
 bool isReservedDeviceName(const std::string &segment)
@@ -416,6 +436,7 @@ struct WebRemoteServer::Response
 	std::string contentType;
 	std::string body;
 	std::vector<std::string> headers;
+	std::string cache = "no-store";
 	bool headOnly = false;
 
 	void json(int code, const Json &value)
@@ -435,14 +456,15 @@ struct WebRemoteServer::Response
 namespace {
 
 std::string renderResponse(int status, const std::string &contentType,
-	const std::string &body, const std::vector<std::string> &extra, bool headOnly, int64_t length = -1)
+	const std::string &body, const std::vector<std::string> &extra, bool headOnly, const std::string &cache = "no-store",
+	int64_t length = -1)
 {
 	std::ostringstream os;
 	os << "HTTP/1.1 " << status << ' ' << reasonPhrase(status) << "\r\n"
 	   << "Server: OrbisLink\r\n"
 	   << "Content-Length: " << (length < 0 ? static_cast<int64_t>(body.size()) : length) << "\r\n"
 	   << "Connection: close\r\n"
-	   << "Cache-Control: no-store\r\n"
+	   << "Cache-Control: " << cache << "\r\n"
 	   << "X-Content-Type-Options: nosniff\r\n"
 	   << "X-Frame-Options: DENY\r\n"
 	   << "Referrer-Policy: no-referrer\r\n"
@@ -967,10 +989,63 @@ void WebRemoteServer::setPermissions(std::set<Permission> permissions)
 	permissions_ = std::move(permissions);
 }
 
+std::set<WebRemoteServer::Permission> WebRemoteServer::permissionsOf(const std::vector<std::string> &codes)
+{
+	static const std::map<std::string, Permission> known = { { "library", Permission::Library },
+		{ "captures", Permission::Captures }, { "store", Permission::StoreCheats }, { "payloads", Permission::Payloads },
+		{ "delete", Permission::Delete } };
+	std::set<Permission> permissions;
+	for(const std::string &code : codes)
+		if(const auto found = known.find(code); found != known.end())
+			permissions.insert(found->second);
+	return permissions;
+}
+
 bool WebRemoteServer::allowed(Permission permission) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	return permissions_.count(permission) != 0;
+}
+
+bool WebRemoteServer::noLongerAllowed(const Request &request, bool library, Response *response) const
+{
+	if(stopping_.load())
+		response->error(503, "OrbisLink is closing");
+	else if(request.removed->load())
+		response->error(401, "pairing needed");
+	else if(library && !allowed(Permission::Library))
+		response->error(403, kLibraryOff);
+	else
+		return false;
+	return true;
+}
+
+void WebRemoteServer::lookApart(const std::shared_ptr<std::promise<LibraryAnswer>> &promise, std::function<LibraryAnswer()> look)
+{
+	try
+	{
+		std::thread([promise, look = std::move(look)]() {
+			try
+			{
+				promise->set_value(look());
+			}
+			catch(...)
+			{
+				promise->set_exception(std::current_exception());
+			}
+		}).detach();
+	}
+	catch(const std::system_error &)
+	{
+		promise->set_exception(std::current_exception()); // no thread to be had: said, not waited for
+	}
+}
+
+bool WebRemoteServer::awaited(const Request &request, const std::shared_future<LibraryAnswer> &answer, Response *response) const
+{
+	while(answer.wait_for(std::chrono::milliseconds(100)) != std::future_status::ready && !stopping_.load())
+		continue;
+	return !noLongerAllowed(request, true, response);
 }
 
 std::string WebRemoteServer::newPairingCode() const
@@ -1219,7 +1294,8 @@ bool WebRemoteServer::handleConnection(socket_t client, const std::string &peerA
 	if(response.status == 0)
 		return false; // the other side went away, or it was answered already
 	const std::string text =
-		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly);
+		renderResponse(response.status, response.contentType, response.body, response.headers, response.headOnly,
+			response.cache);
 	sendAll(client, text.data(), text.size(), config_.bodyIdleTimeoutMs);
 	return request.bodyUnread;
 }
@@ -1381,6 +1457,7 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 		{ "/api/session", false, false }, { "/api/state", false, false }, { "/api/logout", true, false },
 		{ "/api/queue", true, true }, { "/api/upload", true, true }, { "/api/send", true, true },
 		{ "/api/library", false, true }, { "/api/library/install", true, true },
+		{ "/api/library/cover", false, true },
 		{ "/api/captures", false, false, true }, { "/api/captures/thumb", false, false, true },
 		{ "/api/captures/file", false, false, true },
 	};
@@ -1463,6 +1540,9 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			response->error(400, "the body is not a JSON object");
 			return;
 		}
+		// The body may have taken seconds to come.
+		if(noLongerAllowed(request, match->library, response))
+			return;
 	}
 
 	if(request.path == "/api/session")
@@ -1516,10 +1596,12 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			app.set("statusMessage", Json::fromString(std::string()));
 		}
 		value.set("app", app);
+		if(library && backend.librarySummary)
+			value.set("library", backend.librarySummary());
 		Json list = Json::makeArray();
 		for(auto it = uploads.rbegin(); it != uploads.rend(); ++it)
 		{
-			Json item = Json::makeObject();
+			Json item = backend.aboutUpload ? backend.aboutUpload(*it) : Json::makeObject();
 			item.set("id", Json::fromString(it->id));
 			item.set("name", Json::fromString(it->name));
 			item.set("folder", Json::fromBool(it->folder));
@@ -1538,16 +1620,30 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	if(request.path == "/api/queue")
 	{
 		const std::string action = body["action"].toString();
-		const std::string id = body["id"].toString();
+		// One, or those of a game together: its update and its DLC go with it.
+		std::vector<std::string> ids;
+		if(body["ids"].isArray())
+			for(const Json &one : body["ids"].items())
+				ids.push_back(one.isString() ? one.toString() : std::string());
+		else
+			ids.push_back(body["id"].toString());
 		const bool needsId = action == "cancel" || action == "retry";
-		if(!(needsId || action == "pause" || action == "resume"))
+		if(!(needsId || action == "pause" || action == "resume" || action == "clear"))
 		{
 			response->error(400, "unknown action");
 			return;
 		}
-		if(needsId && !simpleId(id, 128))
+		if(needsId && (ids.empty() || ids.size() > kMaxLibraryItems
+				|| !std::all_of(ids.begin(), ids.end(), [](const std::string &id) { return simpleId(id, 128); })))
 		{
 			response->error(400, "bad task id");
+			return;
+		}
+		// A retry installs: on the console the phone shows, or on none.
+		const std::string console = action == "retry" ? consoleIn(body) : std::string();
+		if(action == "retry" && console.empty())
+		{
+			response->error(400, kWhichConsole);
 			return;
 		}
 		Backend backend;
@@ -1556,7 +1652,9 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 			backend = backend_;
 		}
 		std::string error;
-		if(!backend.queueAction || !backend.queueAction(action, id, &error))
+		if(!needsId)
+			ids.clear();
+		if(!backend.queueAction || !backend.queueAction(action, ids, console, &error))
 		{
 			response->error(409, error.empty() ? "not possible now" : error);
 			return;
@@ -1566,10 +1664,10 @@ void WebRemoteServer::route(socket_t client, Request &request, Response *respons
 	}
 	if(request.path == "/api/send")
 	{
-		handleSend(body, response);
+		handleSend(request, body, response);
 		return;
 	}
-	if(request.path == "/api/library" || request.path == "/api/library/install")
+	if(request.path == "/api/library" || request.path == "/api/library/install" || request.path == "/api/library/cover")
 	{
 		handleLibrary(request, body, response);
 		return;
@@ -2004,6 +2102,11 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 		response->error(stopping_.load() ? 503 : 500, "the file could not be written whole");
 		return;
 	}
+	if(noLongerAllowed(request, true, response))
+	{
+		release();
+		return;
+	}
 	// Only now does it take its name, and never a name another file has.
 	if(fs::exists(finalPath, ec))
 	{
@@ -2066,7 +2169,7 @@ void WebRemoteServer::handleUpload(socket_t client, Request &request, Response *
 	response->json(201, value);
 }
 
-void WebRemoteServer::handleSend(const Json &body, Response *response)
+void WebRemoteServer::handleSend(const Request &request, const Json &body, Response *response)
 {
 	const std::string target = body["target"].toString();
 	if(target != "install" && target != "ftp")
@@ -2095,6 +2198,12 @@ void WebRemoteServer::handleSend(const Json &body, Response *response)
 	if(install)
 		directory.clear();
 
+	const std::string console = consoleIn(body);
+	if(console.empty())
+	{
+		response->error(400, kWhichConsole);
+		return;
+	}
 	const Json &ids = body["ids"];
 	if(!ids.isArray() || ids.size() == 0 || ids.size() > 256)
 	{
@@ -2124,12 +2233,24 @@ void WebRemoteServer::handleSend(const Json &body, Response *response)
 			paths.push_back(it->path);
 		}
 	}
-	std::string error;
-	if(!backend.send || !backend.send(paths, install, directory, &error))
+	if(!backend.send)
 	{
-		response->error(409, error.empty() ? "not possible now" : error);
+		response->error(409, "not possible now");
 		return;
 	}
+	const auto promise = std::make_shared<std::promise<LibraryAnswer>>();
+	const std::shared_future<LibraryAnswer> answer = promise->get_future().share();
+	lookApart(promise, [look = backend.send, console, paths, install, directory]() { return look(console, paths, install, directory); });
+	if(!awaited(request, answer, response))
+		return;
+	const LibraryAnswer &given = answer.get();
+	if(given.result != LibraryAnswer::Result::Accepted)
+	{
+		response->error(409, given.error.empty() ? "not possible now" : given.error);
+		return;
+	}
+	if(given.then)
+		given.then();
 	Json value = Json::makeObject();
 	value.set("queued", Json::fromInt(static_cast<int64_t>(paths.size())));
 	response->json(202, value);
@@ -2150,11 +2271,95 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 			response->error(409, "not possible now");
 		return;
 	}
+	if(request.path == "/api/library/cover")
+	{
+		const std::string id = request.param("id");
+		if(!simpleId(id, 128))
+		{
+			response->error(400, "bad item id");
+			return;
+		}
+		struct Picture
+		{
+			bool done = false, found = false;
+			std::string bytes, version;
+		};
+		const auto picture = std::make_shared<Picture>();
+		// Turned off, or this device removed, while it waited: nothing more is read nor sent.
+		const auto refused = [&]() { return noLongerAllowed(request, true, response); };
+		const auto waited = [&](std::unique_lock<std::mutex> &lock, int ms, const auto &ready) {
+			const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(ms);
+			while(!ready() && !stopping_.load() && std::chrono::steady_clock::now() < until)
+				coverReads_->changed.wait_for(lock, std::chrono::milliseconds(100));
+			return ready();
+		};
+		{
+			std::unique_lock<std::mutex> lock(coverReads_->mutex);
+			const bool free = waited(lock, kCoverWaitMs, [&]() { return !coverReads_->busy; });
+			if(refused())
+				return;
+			if(!free)
+			{
+				response->error(503, "the disk is busy");
+				return;
+			}
+			if(backend.libraryCover)
+			{
+				std::thread([reads = coverReads_, read = backend.libraryCover, id, picture]() {
+					Picture got;
+					try
+					{
+						got.found = read(id, &got.bytes, &got.version);
+					}
+					catch(const std::exception &)
+					{
+						got.found = false;
+					}
+					got.done = true;
+					const std::lock_guard<std::mutex> lock(reads->mutex);
+					*picture = std::move(got);
+					reads->busy = false;
+					reads->changed.notify_all();
+				}).detach();
+				coverReads_->busy = true;
+				const bool read = waited(lock, kCoverReadMs, [&]() { return picture->done; });
+				if(refused())
+					return;
+				if(!read)
+				{
+					response->error(503, "the disk is busy");
+					return;
+				}
+			}
+		}
+		std::string &bytes = picture->bytes;
+		const std::string &version = picture->version;
+		const char *type = picture->found ? pictureType(bytes) : nullptr;
+		if(!type)
+		{
+			response->error(404, "no cover");
+			return;
+		}
+		response->status = 200;
+		response->contentType = type;
+		response->body = std::move(bytes);
+		// Kept for good only under the name of what it is now.
+		if(!version.empty() && version == request.param("v"))
+			response->cache = "private, max-age=31536000, immutable";
+		return;
+	}
 
-	const std::string console = consoleId(body["console"].isString() ? body["console"].toString() : std::string());
+	const std::string console = consoleIn(body);
 	if(console.empty())
 	{
-		response->error(400, "which console is missing or malformed");
+		response->error(400, kWhichConsole);
+		return;
+	}
+	// The page can ask for several; the queue of this PC is of one. Nothing goes
+	// anywhere rather than only to the first.
+	if(body["consoles"].isArray() && body["consoles"].size() > 1)
+	{
+		response->error(409, "one console at a time");
 		return;
 	}
 	const Json &ids = body["items"];
@@ -2192,7 +2397,7 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 	key = sha256Hex(key);
 	const auto sameKey = [&key](const Install &install) { return install.key == key; };
 	const std::string token = cookieValue(request.header("cookie"), kSessionCookie);
-	std::promise<LibraryAnswer> promise;
+	const auto promise = std::make_shared<std::promise<LibraryAnswer>>();
 	std::shared_future<LibraryAnswer> answer;
 	bool first = false;
 	{
@@ -2212,7 +2417,7 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 		first = same == installs.end();
 		if(first)
 		{
-			answer = promise.get_future().share();
+			answer = promise->get_future().share();
 			if(installs.size() >= kMaxRememberedInstalls)
 				installs.erase(installs.begin());
 			installs.push_back({ key, answer });
@@ -2221,17 +2426,24 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 			answer = same->answer;
 	}
 	if(first)
+		lookApart(promise, [look = backend.installShared, console, items]() { return look(console, items); });
+	// The second tap waits here for the first one's answer.
+	const bool refused = !awaited(request, answer, response);
+	if(first)
 	{
 		bool accepted = false;
-		try
+		if(!refused)
 		{
-			const LibraryAnswer given = backend.installShared(console, items);
-			accepted = given.result == LibraryAnswer::Result::Accepted;
-			promise.set_value(given);
-		}
-		catch(...)
-		{
-			promise.set_exception(std::current_exception());
+			try
+			{
+				accepted = answer.get().result == LibraryAnswer::Result::Accepted;
+				if(accepted && answer.get().then)
+					answer.get().then();
+			}
+			catch(...)
+			{
+				accepted = false; // said below
+			}
 		}
 		// One that was refused can be asked for again at once.
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -2242,13 +2454,14 @@ void WebRemoteServer::handleLibrary(const Request &request, const Json &body, Re
 					install.forgetAtMs = accepted ? monotonicMillis() + kSameInstallMs : 0;
 	}
 
-	// The second tap waits here for the first one's answer.
+	if(refused)
+		return;
 	const LibraryAnswer &result = answer.get();
 	Json value = Json::makeObject();
 	switch(result.result)
 	{
 		case LibraryAnswer::Result::Accepted:
-			value.set("queued", Json::fromInt(static_cast<int64_t>(items.size())));
+			value.set("queued", Json::fromInt(result.queued >= 0 ? result.queued : static_cast<int64_t>(items.size())));
 			response->json(202, value);
 			return;
 		case LibraryAnswer::Result::Unknown:
@@ -2267,7 +2480,7 @@ void WebRemoteServer::handleCaptures(socket_t client, const Request &request, Re
 	const std::string console = consoleId(request.param("console"));
 	if(console.empty())
 	{
-		response->error(400, "which console is missing or malformed");
+		response->error(400, kWhichConsole);
 		return;
 	}
 	const bool listing = request.path == "/api/captures";
@@ -2374,7 +2587,7 @@ void WebRemoteServer::handleCaptures(socket_t client, const Request &request, Re
 		headers.push_back(saveAs(capture.name));
 	// Goes out with the first piece: until then a failure can still be told.
 	std::string out = renderResponse(range == RangeResult::Part ? 206 : 200, captureType(capture.contentType),
-		std::string(), headers, true, last - first + 1);
+		std::string(), headers, true, "no-store", last - first + 1);
 	response->error(503, "the capture could not be read");
 	const auto goOn = [&]() { return !stopping_.load() && !refused(); };
 	std::vector<uint8_t> bytes;

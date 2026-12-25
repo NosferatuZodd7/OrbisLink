@@ -540,6 +540,19 @@ ORBISLINK_TEST(a_folder_that_cannot_be_read_is_told)
 	CHECK_EQ(shared.notWhole().size(), size_t(1));
 	CHECK(shared.notWhole().at(both[1]) == SharedFolders::Seen::Unreadable);
 
+	const orbislink::Json listing = shared.listing();
+	CHECK_EQ(listing["items"].size(), size_t(1));
+	const orbislink::Json &one = listing["items"].at(0);
+	const SharedItem seen = named(shared, "seen.pkg");
+	CHECK_EQ(one["id"].toString(), seen.id);
+	CHECK_EQ(one["title"].toString(), std::string("Example Game"));
+	CHECK_EQ(one["titleId"].toString(), std::string("CUSA00000"));
+	CHECK_EQ(one["version"].toString(), std::string("01.02"));
+	CHECK_EQ(one["platform"].toString() + one["kind"].toString() + one["action"].toString(), std::string("ps4gameinstall"));
+	CHECK_EQ(one["size"].toInt(), seen.size);
+	CHECK_EQ(listing["notWhole"].dump(), std::string(R"([{"folder":"missing","why":"unreadable"}])"));
+	CHECK(listing.dump().find("orbislink-test") == std::string::npos); // no path
+
 	// One no longer chosen has nothing to tell, nor one that is back.
 	shared.setFolders({ both[0] });
 	CHECK(shared.notWhole().empty());
@@ -548,6 +561,179 @@ ORBISLINK_TEST(a_folder_that_cannot_be_read_is_told)
 	CHECK(shared.scan());
 	CHECK(shared.notWhole().empty());
 	CHECK_EQ(shared.items().size(), size_t(2));
+}
+
+ORBISLINK_TEST(a_cover_is_the_image_beside_it_or_the_packages_own)
+{
+	TempFolder temp("covers");
+	const std::string png = "\x89PNG\r\n\x1A\nbeside", jpeg = "\xFF\xD8\xFF beside";
+	write(temp.path / "games/own.pkg", package("Own Icon"));
+	write(temp.path / "games/a/named.pkg", package("Image Beside"));
+	write(temp.path / "games/a/Named-Cover.PNG", png);
+	write(temp.path / "games/disc.iso", "DISC");
+	write(temp.path / "games/SLUS00000.jpg", jpeg);
+	write(temp.path / "games/b/bare.iso", "DISC"); // the image is in another folder
+	PkgOptions none;
+	none.includeIcon = false;
+	write(temp.path / "games/c/none.pkg", buildPkg(none));
+	SharedFolders shared(readDisc);
+	shared.setFolders({ temp.dir("games") });
+	CHECK(shared.scan());
+
+	std::string bytes, version;
+	CHECK(shared.cover(named(shared, "own.pkg").id, &bytes, &version));
+	CHECK(bytes == std::string("\x89PNG\r\n\x1A\n\x01\x02")); // as the fixture makes it
+	CHECK_EQ(version, named(shared, "own.pkg").cover);
+	CHECK(shared.cover(named(shared, "named.pkg").id, &bytes, &version));
+	CHECK(bytes == png);
+	CHECK_EQ(version, named(shared, "named.pkg").cover);
+	CHECK(shared.cover(named(shared, "disc.iso").id, &bytes, &version));
+	CHECK(bytes == jpeg);
+	for(const char *name : { "bare.iso", "none.pkg" })
+	{
+		CHECK_EQ(named(shared, name).cover, std::string());
+		CHECK(!shared.cover(named(shared, name).id, &bytes, &version));
+	}
+	CHECK(!shared.cover("0", &bytes, &version));
+	CHECK(!shared.cover(temp.dir("games/a/Named-Cover.PNG"), &bytes, &version));
+
+	// In the listing it is that version, which names nothing.
+	const orbislink::Json items = shared.listing()["items"];
+	for(size_t i = 0; i < items.size(); ++i)
+		CHECK_EQ(items.at(i)["cover"].toString(), named(shared, items.at(i)["name"].toString()).cover);
+	CHECK_EQ(version.find_first_not_of("0123456789abcdef"), std::string::npos);
+
+	// Another picture is another version; the thing it is of stays the same.
+	const SharedItem before = named(shared, "named.pkg");
+	write(temp.path / "games/a/Named-Cover.PNG", png + " again");
+	CHECK(shared.cover(before.id, &bytes, &version)); // what is there now, under its own version
+	CHECK(bytes == png + " again");
+	CHECK(version != before.cover);
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "named.pkg").id, before.id);
+	CHECK_EQ(named(shared, "named.pkg").cover, version);
+	fs::remove(temp.path / "games/a/Named-Cover.PNG");
+	CHECK(!shared.cover(before.id, &bytes, &version));
+	CHECK(shared.scan());
+	CHECK(shared.cover(before.id, &bytes, &version)); // its own, now
+
+	const std::string own = named(shared, "own.pkg").id;
+	write(temp.path / "games/own.pkg", package("Another Game"));
+	CHECK(!shared.cover(own, &bytes, &version));
+	shared.setFolders({});
+	CHECK(!shared.cover(before.id, &bytes, &version));
+}
+
+ORBISLINK_TEST(a_picture_too_big_is_no_cover)
+{
+	TempFolder temp("bigcover");
+	const std::string most = "\xFF\xD8\xFF" + std::string(SharedFolders::kMostCoverBytes - 3, 'x');
+	write(temp.path / "game.iso", "DISC");
+	write(temp.path / "game.jpg", most);
+	SharedFolders shared(readDisc);
+	shared.setFolders({ temp.path.u8string() });
+	CHECK(shared.scan());
+	const SharedItem game = named(shared, "game.iso");
+	std::string bytes, version;
+	CHECK(shared.cover(game.id, &bytes, &version));
+	CHECK(bytes == most);
+	write(temp.path / "game.jpg", most + "x"); // it grew after the scan
+	bytes.clear();
+	CHECK(!shared.cover(game.id, &bytes, &version));
+	CHECK(bytes.empty()); // refused before it was read
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "game.iso").cover, std::string());
+
+	// A package that says so of its icon.
+	std::vector<uint8_t> pkg = package("Example Game");
+	pkg.resize(pkg.size() + static_cast<size_t>(SharedFolders::kMostCoverBytes));
+	putBE64(pkg, 0x430, pkg.size());
+	putBE32(pkg, 0x1000 + 0x20 + 0x14, static_cast<uint32_t>(SharedFolders::kMostCoverBytes) + 1);
+	write(temp.path / "heavy.pkg", pkg);
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "heavy.pkg").cover, std::string());
+	CHECK(!shared.cover(named(shared, "heavy.pkg").id, &bytes, &version));
+}
+
+ORBISLINK_TEST(a_cover_is_never_reached_through_a_link)
+{
+	TempFolder temp("coverlink");
+	const std::string secret = "\xFF\xD8\xFF secret";
+	write(temp.path / "outside/secret.jpg", secret);
+	write(temp.path / "games/a/late.iso", "DISC");
+	write(temp.path / "games/a/late.jpg", secret);
+	write(temp.path / "games/early.iso", "DISC");
+	if(!link(temp.path / "outside/secret.jpg", temp.path / "games/early.jpg", false))
+		return;
+	SharedFolders shared(readDisc);
+	shared.setFolders({ temp.dir("games") });
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "early.iso").cover, std::string());
+	const SharedItem late = named(shared, "late.iso");
+	std::string bytes, version;
+	CHECK(shared.cover(late.id, &bytes, &version));
+	// Put in place after the scan: of the file, then of its folder.
+	fs::rename(temp.path / "games/a/late.jpg", temp.path / "late.jpg");
+	CHECK(link(temp.path / "late.jpg", temp.path / "games/a/late.jpg", false));
+	bytes.clear();
+	CHECK(!shared.cover(late.id, &bytes, &version));
+	fs::remove(temp.path / "games/a/late.jpg");
+	fs::rename(temp.path / "late.jpg", temp.path / "games/a/late.jpg");
+	CHECK(shared.cover(late.id, &bytes, &version));
+	bytes.clear();
+	fs::rename(temp.path / "games/a", temp.path / "a");
+	CHECK(link(temp.path / "a", temp.path / "games/a", true));
+	CHECK(!shared.cover(late.id, &bytes, &version));
+	CHECK(bytes.empty());
+}
+
+ORBISLINK_TEST(the_revision_changes_with_the_list_and_only_then)
+{
+	TempFolder temp("rev");
+	write(temp.path / "games/game.pkg", package("Example Game"));
+	SharedFolders shared;
+	CHECK_EQ(shared.summary()["folders"].toInt(-1), int64_t(0));
+	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(-1), int64_t(0));
+	std::string rev;
+	// Whether it changed since the last time; the state and the list agree on it.
+	const auto changed = [&]() {
+		const std::string now = shared.summary()["rev"].toString();
+		CHECK(!now.empty());
+		CHECK_EQ(shared.listing()["rev"].toString(), now);
+		const bool other = now != rev;
+		rev = now;
+		return other;
+	};
+	CHECK(changed());
+	shared.setFolders({ temp.dir("games") });
+	CHECK(!changed()); // not looked in yet
+	CHECK(shared.scan());
+	CHECK(changed());
+	CHECK_EQ(shared.summary()["folders"].toInt(), int64_t(1));
+	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(), int64_t(1));
+	CHECK(shared.scan());
+	shared.setFolders({ temp.dir("games") });
+	write(temp.path / "games/notes.txt", "nothing to install");
+	CHECK(shared.scan());
+	CHECK(!changed());
+
+	write(temp.path / "games/game.jpg", "\xFF\xD8\xFF");
+	CHECK(!changed()); // nobody looked: asking for it does not
+	CHECK(shared.scan());
+	CHECK(changed()); // another cover alone
+	write(temp.path / "games/more.pkg", package("Another Game"));
+	CHECK(shared.scan());
+	CHECK(changed());
+	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(), int64_t(2));
+	fs::remove(temp.path / "games/more.pkg");
+	CHECK(shared.scan());
+	CHECK(changed());
+	shared.setFolders({ temp.dir("games"), temp.dir("missing") });
+	CHECK(shared.scan());
+	CHECK(changed()); // a folder that cannot be read is told in the list
+	shared.setFolders({});
+	CHECK(changed());
+	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(-1), int64_t(0));
 }
 
 #ifndef _WIN32
@@ -609,6 +795,30 @@ ORBISLINK_TEST(asked_from_other_threads_during_scans)
 	shared.setFolders(both);
 	CHECK(shared.scan());
 	CHECK_EQ(shared.items().size(), size_t(8));
+}
+
+ORBISLINK_TEST(the_folder_of_a_person_is_not_named)
+{
+	SharedFolders shared({}, 2);
+	shared.setFolders({ "/nowhere/Users/someone", "/nowhere/home/someone/", "/nowhere/home/someone/Games" });
+	shared.scan();
+	const std::string listing = shared.listing().dump();
+	CHECK(listing.find("someone") == std::string::npos);
+	CHECK(listing.find("Games") != std::string::npos);
+	CHECK_EQ(shared.listing()["notWhole"].size(), size_t(3));
+#ifndef _WIN32
+	const char *was = std::getenv("HOME");
+	const std::string before = was ? was : "";
+	for(const char *home : { "/nowhere/people/someone", "/nowhere/people/someone/" })
+	{
+		setenv("HOME", home, 1);
+		shared.setFolders({}); // the names are looked at when the folders change
+		shared.setFolders({ "/nowhere/people/someone/" });
+		shared.scan();
+		CHECK(shared.listing().dump().find("someone") == std::string::npos);
+	}
+	was ? setenv("HOME", before.c_str(), 1) : unsetenv("HOME");
+#endif
 }
 
 TEST_MAIN()

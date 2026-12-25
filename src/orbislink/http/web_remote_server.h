@@ -54,9 +54,12 @@ namespace orbislink {
 // - what a paired device may do is turned on and off here, the same for every
 //   device, and looked at on every request and while an upload comes in (`can`
 //   in GET /api/state, which names no game while Library is off);
-// - GET /api/library and POST /api/library/install ({"console", "items"}) need
+// - GET /api/library and POST /api/library/install ({"console", "items"}, one
+//   console at a time) need
 //   the Library permission: things are named by identifiers, never by a path,
 //   and a request that does not name its console is refused;
+// - GET /api/library/cover?id=&v= needs it too: a PNG or a JPEG by its first
+//   bytes, whatever the file is called, or nothing;
 // - GET /api/captures?console=, /api/captures/thumb?console=&id= and
 //   /api/captures/file?console=&id=[&save=1] need the Captures permission, off
 //   unless turned on. A file is read from the console piece by piece as the
@@ -140,6 +143,8 @@ public:
 		Payloads, // "payloads"
 		Delete, // "delete"
 	};
+	// Those codes, as the settings keep them; one not known allows nothing.
+	static std::set<Permission> permissionsOf(const std::vector<std::string> &codes);
 
 	struct LibraryAnswer
 	{
@@ -147,11 +152,13 @@ public:
 		{
 			Accepted,
 			Unknown, // no such console or item
-			Question, // to be answered first: `code` says which, `error` in words
+			Question, // refused, or to be answered first: `code` says which, `error` in words
 		};
 		Result result = Result::Unknown;
 		std::string code;
 		std::string error;
+		int queued = -1; // how many of the things asked for go, when not all of them do
+		std::function<void()> then; // what sends them, called once and only while it is still allowed
 	};
 
 	// A capture opened to be read. `read` is called by one thread at a time.
@@ -169,18 +176,35 @@ public:
 	{
 		// The app's state as a JSON object (console, services, queue).
 		std::function<Json()> state;
-		// "cancel", "retry" (with "id"), "pause", "resume". Returns false with
-		// `error` set when it does not apply.
-		std::function<bool(const std::string &action, const std::string &id, std::string *error)> queueAction;
-		// Sends uploaded files or folders on: `install` true installs them
+		// "cancel", "retry" (with the jobs), "pause", "resume", "clear"
+		// (takes what has ended off the list; with none). `console` is the one
+		// a retry is for, and empty for the others.
+		// Returns false with `error` set when it does not apply.
+		std::function<bool(const std::string &action, const std::vector<std::string> &ids, const std::string &console,
+			std::string *error)>
+			queueAction;
+		// Sends uploaded files or folders on to that console: `install` true installs them
 		// (their .pkg), false uploads them over FTP to `directory` (empty:
 		// the app's upload folder). The paths are ones this server wrote.
-		std::function<bool(const std::vector<std::string> &paths, bool install, const std::string &directory,
-			std::string *error)>
+		// Runs as installShared does.
+		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &paths, bool install,
+			const std::string &directory)>
 			send;
+		// More of what came in, for GET /api/state (an object, every second for
+		// every device): what it is and how it stands on the console.
+		std::function<Json(const Upload &upload)> aboutUpload;
 		// What of this PC can be installed.
 		std::function<Json()> library;
-		// Installs some of it on that console (its identifier: 8 lowercase hex digits).
+		// `library` in GET /api/state: how much there is and whether it changed.
+		// Asked every second by every device: it must not touch the disk.
+		std::function<Json()> librarySummary;
+		// The picture of one of them and the version it has now; false when it
+		// has none. One at a time, and never more than a cover's bytes. It may
+		// still be running after stop(), so it must own whatever it uses.
+		std::function<bool(const std::string &id, std::string *bytes, std::string *version)> libraryCover;
+		// What of it can be installed on that console (its identifier: 8 lowercase
+		// hex digits). It may wait for a disk and still be running after stop(), so
+		// it must own whatever it uses; the answer's `then` is never called after stop().
 		std::function<LibraryAnswer(const std::string &console, const std::vector<std::string> &items)> installShared;
 		// A console's captures, all three or none. They may take a while (FTP),
 		// but stop() waits for one under way: cancel what they wait for first.
@@ -273,11 +297,18 @@ private:
 	void route(socket_t client, Request &request, Response *response);
 	void handleLogin(const Request &request, const std::string &body, Response *response);
 	void handleUpload(socket_t client, Request &request, Response *response);
-	void handleSend(const Json &body, Response *response);
+	void handleSend(const Request &request, const Json &body, Response *response);
 	void handleLibrary(const Request &request, const Json &body, Response *response);
 	void handleCaptures(socket_t client, const Request &request, Response *response);
 	bool sessionFor(const Request &request, Session *out);
 	bool allowed(Permission permission) const;
+	// After any wait: closing, the device removed, or the permission it needs
+	// (`library`) turned off. The answer is then written.
+	bool noLongerAllowed(const Request &request, bool library, Response *response) const;
+	// What looks at files may wait for a disk, which stop() does not: it runs apart.
+	static void lookApart(const std::shared_ptr<std::promise<LibraryAnswer>> &promise, std::function<LibraryAnswer()> look);
+	// Waits for that; false when it is no longer allowed, with the answer written.
+	bool awaited(const Request &request, const std::shared_future<LibraryAnswer> &answer, Response *response) const;
 	std::string newPairingCode() const;
 	// Claims a name in `directory` no file has: "name", then "name (2)"…
 	std::string claimFreeName(const std::string &directory, const std::string &name, bool folder);
@@ -297,6 +328,15 @@ private:
 	uint16_t boundPort_ = 0;
 	std::thread acceptThread_;
 
+	// The disk is read for one cover at a time, on a thread that shares only this:
+	// one that does not answer holds neither the request nor stop().
+	struct CoverReads
+	{
+		std::mutex mutex;
+		std::condition_variable changed;
+		bool busy = false;
+	};
+	const std::shared_ptr<CoverReads> coverReads_ = std::make_shared<CoverReads>();
 	mutable std::mutex mutex_;
 	std::condition_variable workersDone_;
 	std::set<socket_t> clients_;
