@@ -256,7 +256,7 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 	// Something still being written to is not what was listed any more.
 	std::vector<FtpEntry> entries;
 	if(const FtpResult listed = ftp.list(folder, &entries); !listed.ok)
-		return listed;
+		return listed.final ? refuse(LeftoverBusy::Changed) : listed; // the folder it was in went too
 	const FtpEntry *const now = entryOf(entries, name);
 	int64_t size = now ? now->size : 0;
 	std::string first;
@@ -265,6 +265,14 @@ FtpResult removeLeftover(FtpClient &ftp, const LeftoverWork &work, const Console
 			return measured;
 	if(!now || now->isDirectory != one.folder || size != one.size || (!one.folder && now->modified != one.modified))
 		return refuse(LeftoverBusy::Changed);
+	// Without its app by now it is the only copy, and that is asked in other words.
+	if(std::vector<FtpEntry> apps; one.kind == Kind::Previous)
+	{
+		if(const FtpResult listed = ftp.list("/data/homebrew", &apps); !listed.ok && !listed.final)
+			return listed;
+		if(!entryOf(apps, one.name))
+			return refuse(LeftoverBusy::Changed);
+	}
 	// Each has something in it, so that asking deletes nothing. A folder of the user's is not asked: it is mounted, or a link by choice.
 	for(std::string at = folder; beside.job.empty() && !endsWith(at, "/orbislink") && at.size() > 1; at.resize(at.rfind('/')))
 		if(FtpResult why; ftp.askFolder(at, &why) != FtpClient::FolderIs::Full)

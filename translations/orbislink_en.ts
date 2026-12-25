@@ -6511,9 +6511,14 @@
         <translation>That is not a drive ShadowMountPlus offered.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/store/store_installer.cpp" line="530"/>
+        <location filename="../src/orbislink/store/store_installer.cpp" line="531"/>
         <source>This app changed on the console meanwhile. Nothing was replaced. Close it there and try again.</source>
         <translation>This app changed on the console meanwhile. Nothing was replaced. Close it there and try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/store/store_installer.cpp" line="560"/>
+        <source>What was sent is not whole on the console any more: it may have been deleted there, or from another device. Nothing was replaced. Try again.</source>
+        <translation>What was sent is not whole on the console any more: it may have been deleted there, or from another device. Nothing was replaced. Try again.</translation>
     </message>
 </context>
 <context>

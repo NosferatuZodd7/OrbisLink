@@ -600,6 +600,37 @@ ORBISLINK_TEST(an_app_that_changed_meanwhile_is_not_replaced)
 	}
 }
 
+// Another device deletes what was sent, in its Storage, while permissions are being set: the app is not replaced by what is left.
+ORBISLINK_TEST(what_another_device_deleted_meanwhile_does_not_go_in)
+{
+	for(const bool cut : { false, true })
+	{
+		UpdatedApp on;
+		const std::string own = "/data/orbislink/staging/" + installationId();
+		bool done = false;
+		on.console.answer = [&](const std::string &what, const std::string &path) {
+			if(what == "list" && path == own && !done)
+				for(const auto &job : fs::directory_iterator(on.console.at(own)))
+				{
+					done = true;
+					if(cut)
+						fs::resize_file(job.path() / "eboot.bin", 3);
+					else
+						fs::remove(job.path() / "eboot.bin");
+				}
+			return Answer::Done;
+		};
+		CHECK(!on.update());
+		CHECK(done);
+		CHECK(has(on.error, "not whole on the console"));
+		CHECK(readAll(on.app / "eboot.bin") == expectedEboot());
+		CHECK_EQ(readAll(on.app / "data/save.dat"), std::string("user save"));
+		CHECK_EQ(on.copiesKept(), size_t(0));
+		CHECK(fs::is_empty(on.root / "data/orbislink/staging"));
+		CHECK(on.update());
+	}
+}
+
 // Another OrbisLink puts the same app in place at each step of this one: the
 // two never touch each other's files, and what is there at the end is whole.
 ORBISLINK_TEST(two_installations_at_work_on_one_app_leave_it_whole)
@@ -714,9 +745,10 @@ ORBISLINK_TEST(an_older_file_never_takes_the_place_of_a_newer_one)
 ORBISLINK_TEST(permissions_that_could_not_be_looked_at_are_not_said_to_be_set)
 {
 	UpdatedApp on;
-	on.console.answer = [](const std::string &what, const std::string &path) {
-		return what == "list" && path.rfind("/data/orbislink/staging/" + installationId() + "/", 0) == 0 ? Answer::Refused
-			: Answer::Done;
+	int looks = 0;
+	on.console.answer = [&looks](const std::string &what, const std::string &path) {
+		return what == "list" && path.rfind("/data/orbislink/staging/" + installationId() + "/", 0) == 0 && ++looks == 1
+			? Answer::Refused : Answer::Done;
 	};
 	CHECK(on.update());
 	CHECK(!on.report.permissionsSet);

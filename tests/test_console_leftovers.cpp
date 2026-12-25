@@ -188,6 +188,28 @@ ORBISLINK_TEST(only_that_one_is_deleted_and_never_one_in_use)
 	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at("/data/orbislink/previous/PPSA00001-1"), &busy).ok && busy == LeftoverBusy::Changed);
 }
 
+// Between the list and the yes the app went, or the other device's job ended: what was asked is not true any more.
+ORBISLINK_TEST(what_became_something_else_since_it_was_listed_stays)
+{
+	Rig rig;
+	const std::string kept = "/data/orbislink/previous/PPSA00001-1", theirs = kStaging + "0a1b2c3d/bbbbbbbbbbbbbbb1";
+	rig.put(kept + "/save.dat", "1");
+	rig.put("/data/homebrew/PPSA00001/eboot.bin", "1");
+	rig.put(theirs + "/Jogo.pkg.orbislink-part", "12345");
+	const auto found = rig.find();
+	CHECK(found.at(kept).kind == ConsoleLeftover::Kind::Previous);
+	CHECK(rig.ftp->rename("/data/homebrew/PPSA00001", "/data/PPSA00001").ok);
+	LeftoverBusy busy = LeftoverBusy::No;
+	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at(kept), &busy).ok && busy == LeftoverBusy::Changed);
+	CHECK_EQ(rig.server.file(kept + "/save.dat"), std::string("1"));
+	CHECK(rig.ftp->rename(kStaging + "0a1b2c3d", "/data/elsewhere").ok);
+	CHECK(!removeLeftover(*rig.ftp, rig.work, found.at(theirs), &busy).ok && busy == LeftoverBusy::Changed);
+	CHECK_EQ(rig.server.count("DELE") + rig.server.count("RMD"), 0);
+	// Asked again as what it is now.
+	CHECK(rig.find().at(kept).kind == ConsoleLeftover::Kind::Only);
+	CHECK(removeLeftover(*rig.ftp, rig.work, rig.find().at(kept), &busy).ok);
+}
+
 // The consoles' servers list a link as the folder it leads to.
 ORBISLINK_TEST(nothing_is_deleted_through_a_link)
 {
