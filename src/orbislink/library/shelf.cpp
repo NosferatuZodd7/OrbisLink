@@ -102,23 +102,29 @@ bool takePicture(FileSource &source, const ShelfEntry &file, const char *from, S
 // Step 2: an image beside it, named after it (or after its title ID).
 bool pictureBeside(FileSource &source, const FolderIndex &folder, const ShelfItem &item, ShelfItem *out)
 {
-	std::vector<std::string> stems { stemOf(item.name) };
-	if(item.directory)
-		stems = { item.name };
-	if(!item.titleId.empty())
-		stems.push_back(item.titleId);
-	for(const std::string &stem : stems)
-		for(const char *suffix : { "", "-cover", "_cover", " cover" })
-			for(const char *ext : { ".jpg", ".png", ".jpeg" })
-			{
-				const ShelfEntry *found = folder.find(toLower(stem + suffix + ext));
-				if(found && !found->directory && takePicture(source, *found, "folder", out))
-					return true;
-			}
+	for(const std::string &name : pictureNames(item.directory ? item.name : stemOf(item.name), item.titleId))
+	{
+		const ShelfEntry *found = folder.find(name);
+		if(found && !found->directory && takePicture(source, *found, "folder", out))
+			return true;
+	}
 	return false;
 }
 
 } // namespace
+
+std::vector<std::string> pictureNames(const std::string &stem, const std::string &titleId)
+{
+	std::vector<std::string> stems { stem };
+	if(!titleId.empty())
+		stems.push_back(titleId);
+	std::vector<std::string> names;
+	for(const std::string &one : stems)
+		for(const char *suffix : { "", "-cover", "_cover", " cover" })
+			for(const char *ext : { ".jpg", ".png", ".jpeg" })
+				names.push_back(toLower(one + suffix + ext));
+	return names;
+}
 
 // ── sources ──────────────────────────────────────────────────────────────
 
@@ -190,6 +196,7 @@ bool FtpSource::list(const std::string &dir, std::vector<ShelfEntry> *entries, s
 	const FtpResult result = ftp_.list(dir, &listed);
 	if(!result.ok)
 	{
+		lost_ = lost_ || !result.refused;
 		if(error)
 			*error = result.message;
 		return false;
@@ -212,7 +219,9 @@ bool FtpSource::list(const std::string &dir, std::vector<ShelfEntry> *entries, s
 
 bool FtpSource::read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes)
 {
-	return ftp_.read(path, offset, length, bytes).ok;
+	const FtpResult result = ftp_.read(path, offset, length, bytes);
+	lost_ = lost_ || (!result.ok && !result.refused);
+	return result.ok;
 }
 
 std::string FtpSource::join(const std::string &dir, const std::string &name) const

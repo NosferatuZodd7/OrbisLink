@@ -9,7 +9,8 @@
 
 namespace orbislink {
 
-// Setup shared by every operation.
-void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer);
+// Setup shared by every operation. It ends once `stopped` is true, which must outlive `curl`; a transfer that has a way
+// of its own to be stopped sets that instead, afterwards.
+void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer, const std::atomic<bool> *stopped);
 
 } // namespace orbislink

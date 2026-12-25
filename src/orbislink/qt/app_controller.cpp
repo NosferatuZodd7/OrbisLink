@@ -57,6 +57,7 @@ extern "C" {
 #include <QStringDecoder>
 #include <QTimer>
 #include <QUrl>
+#include <QWindow>
 #include <thread>
 
 #include <algorithm>
@@ -570,13 +571,23 @@ void AppController::selectConsole(const QString &address)
 	}
 }
 
+bool AppController::windowOpen()
+{
+	for(const QWindow *window : QGuiApplication::topLevelWindows())
+		for(const QObject *object : window->findChildren<QObject *>())
+			if(object->inherits("QQuickPopup") && !object->inherits("QQuickToolTip")
+				&& object->property("visible").toBool())
+				return true;
+	return false;
+}
+
 QString AppController::consoleSwitchBlock() const
 {
 	if(queueBusy())
 		return queuePaused() ? tr("Jobs paused in the queue: finish or remove them first.")
 							 : tr("Transfers under way: choose another once they are done.");
 	if(sendsPending())
-		return tr("A conversion is sending here: choose another once it is done.");
+		return tr("A conversion or a download is to be sent here: choose another once it is done.");
 	return QString();
 }
 
@@ -1082,6 +1093,10 @@ QString AppController::ftpSearchReport() const
 // both, off by default). When they answer they are used as on the PS4;
 // when they do not, they are not "broken" — most likely they do not exist —
 // and the indicator stays grey explaining what is missing.
+bool AppController::consoleAway() const
+{
+	return status_.ftp.state == ServiceState::Unavailable && status_.installer.state == ServiceState::Unavailable;
+}
 QString AppController::ftpState() const
 {
 	if(activeIsPs5() && status_.ftp.state == ServiceState::Unavailable)
@@ -4736,10 +4751,15 @@ void AppController::installUpdate()
 
 		const auto outcome = client.download(
 			url.toStdString(), destination.toStdString(),
-			[this, life](int64_t received, int64_t total) {
+			[this, life, told = -1](int64_t received, int64_t total) mutable {
 				const double fraction = total > 0
 					? static_cast<double>(received) / static_cast<double>(total)
 					: 0.0;
+				// Once per 1%: told of every block, the window did nothing
+				// else and stopped answering.
+				if(static_cast<int>(fraction * 100) == told)
+					return true;
+				told = static_cast<int>(fraction * 100);
 				life->post(
 					[this, fraction]() {
 						updateProgress_ = fraction;

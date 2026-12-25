@@ -39,7 +39,7 @@ FtpStream::FtpStream(const FtpClient::Config &config, const std::string &remoteP
 	multi_ = curl_multi_init();
 	easy_ = curl_easy_init();
 	CURL *curl = static_cast<CURL *>(easy_);
-	applyCommonOptions(curl, config, errorBuffer_);
+	applyCommonOptions(curl, config, errorBuffer_, &cancelled_);
 	curl_easy_setopt(curl, CURLOPT_URL, FtpClient(config).urlFor(normalizeRemotePath(remotePath)).c_str());
 	curl_easy_setopt(curl, CURLOPT_BUFFERSIZE, 512L * 1024); // as FtpClient::download()
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, this);

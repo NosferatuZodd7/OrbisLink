@@ -57,6 +57,7 @@ struct PkgInfo
 	// The system software it needs (firmwareText()); 0 when the package
 	// does not say. PUBTOOLINFO's SDK version wins over SYSTEM_VER.
 	uint16_t requiredFirmware = 0;
+	int64_t iconSize = 0;         // ICON0.PNG's size, told without reading it; 0 when there is none
 	std::vector<uint8_t> iconPng; // ICON0.PNG, empty if missing/not requested
 	bool valid = false;
 	std::string error;

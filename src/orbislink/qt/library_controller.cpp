@@ -119,6 +119,16 @@ LibraryController::LibraryController(AppController *app, GamesController *games,
 				return;
 			}
 	});
+	// Another console in use: what the last one has is not its.
+	listedFor_ = app_->settings().consoleAddress;
+	connect(app_, &AppController::settingsChanged, this, [this]() {
+		if(app_->settings().consoleAddress == listedFor_)
+			return;
+		listedFor_ = app_->settings().consoleAddress;
+		items_.clear();
+		scanned_ = false;
+		emit itemsChanged();
+	});
 	loadUnfinishedCopies();
 }
 
@@ -174,7 +184,7 @@ void LibraryController::refresh()
 	const bool onPs5 = app_->installsFromConsole();
 	const payloads::Kind consoleKind = onPs5 ? payloads::Kind::Ps5 : payloads::Kind::Ps4;
 	GamesController *games = games_;
-	scanner_ = std::thread([this, config, onPs5, consoleKind, games]() {
+	scanner_ = std::thread([this, address, config, onPs5, consoleKind, games]() {
 		FtpClient ftp(config);
 		// The folder in the console's memory is made, so it is there to fill.
 		ftp.makeDirectory(std::string("/data/") + library::kFolderName);
@@ -443,9 +453,14 @@ void LibraryController::refresh()
 		});
 		if(cancel_)
 			return;
-		QMetaObject::invokeMethod(this, [this, items]() {
-			items_ = items;
+		QMetaObject::invokeMethod(this, [this, address, items]() {
 			scanning_ = false;
+			if(address != listedFor_)
+			{
+				refresh();
+				return;
+			}
+			items_ = items;
 			scanned_ = true;
 			finishedSeen_ = finishedTasks();
 			emit itemsChanged();
@@ -493,7 +508,7 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 		card[QStringLiteral("state")] = QStringLiteral("working");
 		card[QStringLiteral("stageText")] = what;
 		jobs_.prepend(card);
-		actionRecipes_[jobId] = { what, job, rescan, item, kind };
+		actionRecipes_[jobId] = { what, job, rescan, item, kind, app_->settings().consoleAddress };
 		emit jobsChanged();
 		emit app_->showPanel(QStringLiteral("queue"));
 	}
@@ -808,20 +823,21 @@ void LibraryController::goOnTo(const QString &id, const QString &title, const QS
 	// switching the console would cut them, or send what they make to the
 	// other one. It goes on once they are over. A Remote Play session is no
 	// reason to wait: it keeps its console while another is in use.
+	// Nor under an open window: what it asks is about the console in use.
 	const bool transfers = app_->queueBusy() || app_->sendsPending();
-	if(transfers)
+	if(transfers || AppController::windowOpen())
 	{
 		if(waited == 0)
 		{
-			const QString what = tr("the transfers here are over");
-			logInfo("Library: \"" + title.toStdString() + "\" waits for the transfers here to end before it goes on to "
-				+ name.toStdString() + ".");
+			const QString what = transfers ? tr("the transfers here are over") : tr("the open window is closed");
+			logInfo("Library: \"" + title.toStdString() + "\" waits for the transfers here to end, or for the open window "
+				"to be closed, before it goes on to " + name.toStdString() + ".");
 			updateJob(id, { { QStringLiteral("message"), tr("Goes on to %1 once %2").arg(name, what) } });
 			emit app_->notify(tr("Copy to another console"),
 				tr("%1 is on this PC; it goes on to %2 once %3 (closing OrbisLink before then leaves it in %4, "
 				   "to install from there).").arg(title, name, what, folder), false);
 		}
-		QTimer::singleShot(15000, this, [this, id, title, target, paths, waited]() {
+		QTimer::singleShot(transfers ? 15000 : 1000, this, [this, id, title, target, paths, waited]() {
 			goOnTo(id, title, target, paths, waited + 1);
 		});
 		return;
@@ -997,6 +1013,11 @@ void LibraryController::retryJob(const QString &id)
 		if(busy_)
 			return;
 		const ActionRecipe again = action.value();
+		if(again.address != app_->settings().consoleAddress)
+		{
+			emit finished(tr("This was asked for another console. Choose that one first and try again or, if its address changed, ask for it anew."), true);
+			return;
+		}
 		removeJob(id);
 		runAction(again.what, again.job, again.rescan, again.item, again.kind);
 		return;

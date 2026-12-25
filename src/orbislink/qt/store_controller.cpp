@@ -125,6 +125,29 @@ StoreController::StoreController(AppController *app, QObject *parent) : QObject(
 	const std::string agent = "OrbisLink/" + QCoreApplication::applicationVersion().toStdString();
 	catalog_ = std::make_unique<store::StoreCatalog>(cacheDir(), agent);
 	catalog_->setCustomBase(app_->settings().storeCatalogAddress);
+	// What a console has installed is never shown as another's. First, so the page finds it so (consolesChanged).
+	listedFor_ = target().toStdString();
+	connect(app_, &AppController::settingsChanged, this, [this]() {
+		if(target().toStdString() == listedFor_)
+			return;
+		listedFor_ = target().toStdString();
+		elsewhere_ = elsewhere_ || listedFor_ != workingOn_;
+		installedOn_.clear();
+		installed_.clear();
+		installedPackages_.clear();
+		publish();
+		if(!localApps_.isEmpty())
+			scanLocal();
+	});
+	auto wentAway = [this]() {
+		if(readFailed_ && !app_->ftpAnswers(listedFor_))
+		{
+			readFailed_ = false;
+			installedOn_.clear();
+		}
+	};
+	connect(app_, &AppController::statusChanged, this, wentAway);
+	connect(app_, &AppController::ftpReachableChanged, this, wentAway);
 	// Which consoles there are, the one in use, and whose FTP answers.
 	connect(app_, &AppController::settingsChanged, this, &StoreController::consolesChanged);
 	connect(app_, &AppController::settingsChanged, this, &StoreController::storesChanged);
@@ -216,6 +239,12 @@ bool StoreController::canInstall() const
 bool StoreController::canInstallPackages() const
 {
 	return !target().isEmpty();
+}
+
+bool StoreController::consoleUnread() const
+{
+	const std::string address = target().toStdString();
+	return !address.empty() && app_->ftpAnswers(address) && (installedOn_ != address || (canInstall() && !foldersRead_));
 }
 
 void StoreController::setTarget(const QString &address)
@@ -618,7 +647,7 @@ void StoreController::refresh()
 		else
 			sources.push_back(source);
 	}
-	loader_ = std::thread([this, folders, reachable, config, scratch, cache, sources, catalogOn]() {
+	loader_ = std::thread([this, address, folders, reachable, config, scratch, cache, sources, catalogOn]() {
 		std::string why;
 		bool ok = !catalogOn;
 		bool offline = false;
@@ -648,6 +677,7 @@ void StoreController::refresh()
 		// /user/app (the versions of those once the stores say which matter).
 		std::map<std::string, Installed> installed;
 		std::set<std::string> titles;
+		bool listed = false;
 		std::unique_ptr<FtpClient> ftp;
 		if(reachable)
 		{
@@ -663,7 +693,8 @@ void StoreController::refresh()
 					installed[app.titleId] = { app.contentVersion };
 			}
 			std::vector<FtpEntry> apps;
-			if(ftp->list("/user/app", &apps).ok)
+			listed = ftp->list("/user/app", &apps).ok;
+			if(listed)
 				for(const FtpEntry &entry : apps)
 				{
 					std::string id = entry.name;
@@ -675,7 +706,15 @@ void StoreController::refresh()
 		std::map<std::string, std::string> packages;
 		for(const std::string &id : titles)
 			packages[id] = std::string();
-		QMetaObject::invokeMethod(this, [this, installed, packages]() {
+		QMetaObject::invokeMethod(this, [this, address, reachable, listed, folders, installed, packages]() {
+			if(address != listedFor_)
+				return;
+			readFailed_ = reachable && !listed;
+			// It stopped answering meanwhile: what it was known to have stays.
+			if(readFailed_ && installedOn_ == address)
+				return;
+			installedOn_ = reachable ? address : std::string();
+			foldersRead_ = folders;
 			installed_ = installed;
 			installedPackages_ = packages;
 			publish();
@@ -762,10 +801,11 @@ void StoreController::refresh()
 				fs::remove(fs::u8path(local), ignored);
 			}
 		}
-		QMetaObject::invokeMethod(this, [this, packages, hbStores]() {
+		QMetaObject::invokeMethod(this, [this, address, listed, packages, hbStores]() {
 			loading_ = false;
 			hbStores_ = hbStores;
-			installedPackages_ = packages;
+			if(address == listedFor_ && listed)
+				installedPackages_ = packages;
 			publish();
 			emit stateChanged();
 			// "On this PC" says what this PS5 has.
@@ -1028,6 +1068,8 @@ void StoreController::startWork(const QString &titleId, const QString &what, con
 {
 	if(!working_.isEmpty())
 		return;
+	workingOn_ = listedFor_;
+	elsewhere_ = false;
 	working_ = titleId;
 	stage_ = what;
 	resetProgress();
@@ -1291,7 +1333,7 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 	const std::string &version)
 {
 	QMetaObject::invokeMethod(this, [this, id, message, error, version]() {
-		if(!error)
+		if(!error && workingOn_ == listedFor_)
 			installed_[id] = { version };
 		endWork(message, error);
 		// "On this PC" says what is installed now.
@@ -1302,6 +1344,7 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 
 void StoreController::endWork(const QString &message, bool error)
 {
+	willSend_ = false;
 	working_.clear();
 	stage_.clear();
 	resetProgress();
@@ -1393,10 +1436,22 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	const bool replace = installedPackages_.count(app.titleId) > 0;
 	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
+	willSend_ = willSend_ || working_.isEmpty();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
 		[this, app, name, console, storeName, file, replace, installer]() {
-			auto finish = [this](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, message, error, queued]() {
+			auto removed = std::make_shared<bool>(false);
+			auto finish = [this, name, console, removed](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, name, console, removed, message, error, queued]() {
+					// Remote Play can put another console in use all the same (willSend).
+					if(!queued.isEmpty() && elsewhere_)
+					{
+						QString why = tr("%1 was not installed: another console was chosen meanwhile. It is on this PC, "
+							"in %2.").arg(name, QDir::toNativeSeparators(QFileInfo(queued).path()));
+						if(*removed)
+							why += QStringLiteral(" ") + tr("Its earlier version was already removed from %1: choose that "
+								"console and install it again.").arg(console);
+						return endWork(why, true);
+					}
 					// The console installs it from the queue, beside the rest.
 					if(!queued.isEmpty())
 						app_->addPaths({ queued }, 0);
@@ -1466,13 +1521,17 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				if(ignored)
 					return finish(tr("%1 could not be put in %2.").arg(name, QString::fromStdString(file)), true, QString());
 			}
-			if(replace && !cancel_)
+			if(cancel_)
+				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
+			const QString path = QString::fromStdString(file);
+			// Nothing leaves a console that the new version will not go to.
+			if(replace && !elsewhere_)
 			{
 				const QString why = removeInstalledPackage(*installer, app.titleId, name);
 				if(!why.isEmpty())
 					return finish(why, true, QString());
+				*removed = true;
 			}
-			const QString path = QString::fromStdString(file);
 			finish(tr("%1 was downloaded to %2 and is in the queue, to install on %3.")
 					   .arg(name, QFileInfo(path).dir().dirName(), console),
 				false, path);
@@ -1853,7 +1912,7 @@ void StoreController::uninstall(const QString &titleId, bool confirmed)
 		if(ok && !kept.empty())
 			message += QStringLiteral(" ") + tr("It is moved aside, with your files, and can be deleted in Settings › Storage.");
 		QMetaObject::invokeMethod(this, [this, id, ok, message]() {
-			if(ok)
+			if(ok && workingOn_ == listedFor_)
 				installed_.erase(id);
 			endWork(message, !ok);
 		}, Qt::QueuedConnection);

@@ -76,9 +76,12 @@ public:
 	bool read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes) override;
 	std::string join(const std::string &dir, const std::string &name) const override;
 	bool local() const override { return false; }
+	// Something was not answered: not a "no" of the server, which is an answer.
+	bool lost() const { return lost_; }
 
 private:
 	FtpClient &ftp_;
+	bool lost_ = false;
 };
 
 // The date of an FTP listing line ("Oct 10 20:17", "Oct 10  2025"), in
@@ -191,6 +194,10 @@ private:
 // `tracksOf` gets each cue sheet's tracks by the sheet's name.
 std::set<std::string> cueTracks(FileSource &source, const std::vector<ShelfEntry> &entries, const DiscProbe &probe,
 	std::map<std::string, std::vector<std::string>> *tracksOf);
+
+// The names (in lower case) of an image beside a file or folder that is its
+// picture, the first one wanted most: named after it, or after its title ID.
+std::vector<std::string> pictureNames(const std::string &stem, const std::string &titleId);
 
 // The things worth showing in a listing, told apart and named, in the order
 // they came: a cue sheet's track is folded into it, images and anything the

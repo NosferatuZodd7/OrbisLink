@@ -400,6 +400,7 @@ Item {
             root.askAside()
         }
         function onFinished(message, error) { toast.show(message, error) }
+        function onReadWanted() { if (root.visible && !saves.busy) saves.refresh() }
         // Another vault: its decrypted saves.
         function onVaultFolderChanged() { saves.refreshDecrypted() }
         function onBusyChanged() {
@@ -428,6 +429,9 @@ Item {
     // Another console shown: everyone's saves again, none selected.
     readonly property string shownSource: saves.source
     onShownSourceChanged: {
+        if (waitingForLink.length > 0)
+            toast.show(qsTr("Another console was chosen: the saves that waited were not backed up."), true)
+        waitingForLink = []
         group = ""
         selected = ({})
     }
@@ -1849,10 +1853,14 @@ Item {
         id: linkDialog
         size: "small"
         property var user: null
+        property bool chosen: false
         function ask(u) {
             user = u
+            chosen = false
             open()
         }
+        // Closed with none chosen (a choice reads again): nothing waits.
+        onClosed: if (!chosen || !saves.busy) root.waitingForLink = []
         title: linkDialog.user ? qsTr("Console user %1").arg(linkDialog.user.consoleName !== undefined
                                                              && linkDialog.user.consoleName.length > 0
                                                              ? linkDialog.user.consoleName : linkDialog.user.user) : ""
@@ -1887,6 +1895,7 @@ Item {
                         color: Theme.textSecondary
                     }
                     onActivated: {
+                        linkDialog.chosen = true
                         saves.linkAccount(linkDialog.user.user, modelData.accountId)
                         linkDialog.close()
                     }

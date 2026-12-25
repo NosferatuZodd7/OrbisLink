@@ -112,7 +112,10 @@ public:
 		for(const std::string &folder : std::set<std::string>(work_.besides.begin(), work_.besides.end()))
 		{
 			std::vector<FtpEntry> entries;
-			if(!stopped_ && ftp_.list(folder, &entries).ok) // the user's own folder: gone by now is no failure
+			const FtpResult there = stopped_ ? FtpResult::success() : ftp_.list(folder, &entries);
+			if(!there.ok && !there.final && failure_.ok) // the user's own folder: gone by now is no failure
+				failure_ = there;
+			if(there.ok)
 				for(const FtpEntry &entry : entries)
 					if(const Beside one = besideFrom(entry.name); !one.job.empty() && !entry.isDirectory)
 						job(one.whose == installationId(), one.job, entry, one.name);

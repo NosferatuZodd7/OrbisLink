@@ -59,13 +59,16 @@ std::string cleanName(const std::string &text)
 	return clean;
 }
 
-// The packages directly in a folder.
-std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir)
+// The packages directly in a folder; `whole` is made false when it did not list.
+std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, bool *whole)
 {
 	std::vector<ShelfEntry> entries;
 	std::vector<ShelfEntry> found;
 	if(!source.list(dir, &entries, nullptr))
+	{
+		*whole = false;
 		return found;
+	}
 	for(const ShelfEntry &entry : entries)
 		if(!entry.directory && toLower(fileExtensionLower(entry.name)) == ".pkg")
 			found.push_back(entry);
@@ -74,14 +77,18 @@ std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir)
 }
 
 // The names of the folders in a folder.
-std::set<std::string> foldersIn(FileSource &source, const std::string &dir)
+std::set<std::string> foldersIn(FileSource &source, const std::string &dir, bool *whole = nullptr)
 {
 	std::vector<ShelfEntry> entries;
 	std::set<std::string> names;
 	if(source.list(dir, &entries, nullptr))
+	{
 		for(const ShelfEntry &entry : entries)
 			if(entry.directory)
 				names.insert(entry.name);
+	}
+	else if(whole)
+		*whole = false;
 	return names;
 }
 
@@ -204,18 +211,27 @@ std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string 
 		if(title.platform.empty())
 			title.platform = "ps4";
 
-		for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/app"), id)))
+		bool app = true, patch = true, addon = true;
+		for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/app"), id), &app))
 			title.parts.push_back({ "app", entry.path, entry.name, std::string(), entry.size });
 		if(patched.count(id))
-			for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/patch"), id)))
+			for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/patch"), id), &patch))
 				title.parts.push_back({ "patch", entry.path, entry.name, std::string(), entry.size });
 		if(extended.count(id))
 		{
 			const std::string dir = source.join(at("user/addcont"), id);
-			for(const std::string &label : foldersIn(source, dir))
-				for(const ShelfEntry &entry : packagesIn(source, source.join(dir, label)))
+			for(const std::string &label : foldersIn(source, dir, &addon))
+			{
+				bool whole = true;
+				for(const ShelfEntry &entry : packagesIn(source, source.join(dir, label), &whole))
 					title.parts.push_back({ "addon", entry.path, entry.name, label, entry.size });
+				if(!whole)
+					title.unread.insert("addon/" + label);
+			}
 		}
+		for(const auto &[kind, whole] : { std::make_pair("app", app), std::make_pair("patch", patch), std::make_pair("addon", addon) })
+			if(!whole)
+				title.unread.insert(kind);
 		if(found)
 			found(title);
 		titles.push_back(std::move(title));

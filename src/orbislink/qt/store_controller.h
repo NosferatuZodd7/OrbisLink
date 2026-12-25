@@ -83,6 +83,8 @@ class StoreController : public QObject
 	// (to the queue, which waits for the console's installer).
 	Q_PROPERTY(bool canInstall READ canInstall NOTIFY consolesChanged)
 	Q_PROPERTY(bool canInstallPackages READ canInstallPackages NOTIFY consolesChanged)
+	// The console answers, and what it has installed was not read.
+	Q_PROPERTY(bool consoleUnread READ consoleUnread NOTIFY consolesChanged)
 	// Why an installed app is or is not on the PS5's home screen, from
 	// ShadowMountPlus's own log: { titleId, busy, verdict ("registered",
 	// "settling", "bad-metadata", "failed", "gave-up", "duplicate",
@@ -119,6 +121,8 @@ public:
 	bool offline() const { return offline_; }
 	QVariantMap detail() const { return detail_; }
 	QString working() const { return working_; }
+	// A package on its way to the queue, which sends to the console in use.
+	bool willSend() const { return willSend_; }
 	QString stage() const { return stage_; }
 	double progress() const { return progress_; }
 	QString speedText() const { return speedText_; }
@@ -129,6 +133,7 @@ public:
 	QString targetType() const;
 	bool canInstall() const;
 	bool canInstallPackages() const;
+	bool consoleUnread() const;
 	QVariantMap homeCheck() const { return homeCheck_; }
 	QVariantList jobs() const { return jobs_; }
 	QString catalogAddress() const;
@@ -275,6 +280,11 @@ private:
 	// What the console has under /user/app, with the version of those a
 	// store has (as the console says it, "01.08").
 	std::map<std::string, std::string> installedPackages_;
+	std::string installedOn_; // the console those two were read from, "" for none
+	bool foldersRead_ = false; // and as a PS5, with its app folders
+	bool readFailed_ = false;  // it did not list them: read again once it went and came back
+	std::string listedFor_;   // the one they are shown for
+	std::string workingOn_;   // the one the job under way is for
 	bool addingStore_ = false;
 	std::thread adder_;
 	QVariantList apps_;
@@ -293,6 +303,9 @@ private:
 	bool detailing_ = false;
 	QVariantMap nextDetail_;
 	QString working_;
+	bool willSend_ = false;
+	// Another console was chosen since the work under way began (the worker reads it).
+	std::atomic<bool> elsewhere_ { false };
 	QString stage_;
 	double progress_ = 0.0;
 	QString speedText_;

@@ -2,6 +2,7 @@
 #include "orbislink/qt/confirm_selftest.h"
 
 #include "orbislink/common/log.h"
+#include "orbislink/qt/app_controller.h"
 
 #include <QCoreApplication>
 #include <QKeyEvent>
@@ -131,6 +132,8 @@ void run(QQmlApplicationEngine &engine)
 	say(QStringLiteral("Confirm dialog: %1, focus on %2")
 			.arg(QLatin1String(visible() ? "open" : "closed"),
 				QLatin1String(cancel->property("activeFocus").toBool() ? "Cancel" : "another control")));
+	// A copy to another console waits for this before it changes the one in use.
+	const bool notedOpen = AppController::windowOpen();
 
 	QKeyEvent press(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
 	QKeyEvent release(QEvent::KeyRelease, Qt::Key_Escape, Qt::NoModifier);
@@ -140,6 +143,9 @@ void run(QQmlApplicationEngine &engine)
 	say(QStringLiteral("Confirm dialog after Esc: %1, %2 confirmed")
 			.arg(QLatin1String(visible() ? "open" : "closed"))
 			.arg(counter.count));
+
+	say(QStringLiteral("Confirm dialog noted by the app: %1 while open, %2 once closed")
+			.arg(QLatin1String(notedOpen ? "yes" : "no"), QLatin1String(AppController::windowOpen() ? "yes" : "no")));
 
 	// Enter on the focused Cancel cancels too.
 	QMetaObject::invokeMethod(dialog, "open");

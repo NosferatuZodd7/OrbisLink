@@ -31,6 +31,9 @@ struct FtpResult
 	// The server's own answer, which asking again will not change: access
 	// refused, or no such file. Not retried.
 	bool final = false;
+	// When reading: the server said no for good (5xx), so the connection is well.
+	// Wider than `final`: it says nothing of whether the file is there.
+	bool refused = false;
 
 	static FtpResult success() { FtpResult r; r.ok = true; return r; }
 	static FtpResult failure(std::string message)
@@ -173,6 +176,9 @@ public:
 	// client, and stopping one must never stop the other. Operations that
 	// start afterwards are not touched — there is no flag to put back.
 	void cancel();
+	// Ends whatever this client is doing, listings too, and all that is asked
+	// of it after: for one made for a single errand.
+	void stop();
 
 	// Protected areas (§5.5): read-only unless "Advanced mode" is on.
 	static bool isProtectedPath(const std::string &remotePath);
@@ -219,6 +225,7 @@ private:
 	Config config_;
 	// Goes up with each cancel(): a transfer stops when it changed since it began.
 	std::atomic<uint64_t> cancelGeneration_ { 0 };
+	std::atomic<bool> stopped_ { false };
 	// AVBL was answered with an error once: the server has no such command.
 	std::atomic<bool> noFreeSpace_ { false };
 	// Easy handles at rest, each keeping its connection (and login) to the

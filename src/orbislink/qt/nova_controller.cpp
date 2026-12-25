@@ -726,6 +726,8 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
 								  : success,
 				failed);
+			if(result.error != NovaSetupError::Cancelled)
+				emit setupEnded(message_, messageIsError_);
 			if(failed && then == Then::LogIn)
 			{
 				// In these NOVA runs, and what they say to do next holds after a login with the pairing there was.

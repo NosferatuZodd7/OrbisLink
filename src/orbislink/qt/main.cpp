@@ -472,10 +472,11 @@ int main(int argc, char **argv)
 	auto store = std::make_unique<StoreController>(controller.get());
 	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
+	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
-	auto webRemote = std::make_unique<WebRemoteController>(controller.get());
+	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },

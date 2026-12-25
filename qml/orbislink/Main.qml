@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick
 import QtQuick.Window
+import QtQuick.Controls
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import "Orbit.mjs" as Orbit
@@ -1126,6 +1127,15 @@ ApplicationWindow {
         }
     }
 
+    // Connect, Reconnect or Remove NOVA ended while another page is shown (its own says it by itself).
+    Connections {
+        target: novaState.built ? nova : null
+        function onSetupEnded(message, error) {
+            if (window.view !== "nova" && window.overSection !== "nova")
+                toast.show(message, error)
+        }
+    }
+
     // Every other tooltip of the app (the attached ToolTip, one instance
     // shared by all) in the app's look: a small overlay pane with wrapped
     // text, not the Basic style's plain box across the window.
@@ -1184,7 +1194,12 @@ ApplicationWindow {
     Toast {
         id: toast
         objectName: "toast"
-        parent: sheet
+        // Over an open window too, not behind it. Only then: the overlay is there only for windows.
+        property bool over: false
+        onShownChanged: if (shown) over = Overlay.overlay.visible
+        onVisibleChanged: if (!visible) over = false
+        parent: over ? Overlay.overlay : sheet
+        z: over ? 1000 : 0
         readonly property bool overPicture: streamArea.playing && window.view === "home" && window.overSection.length === 0
         width: Math.min(implicitWidth, parent.width - 2 * Theme.space4
                                        - (overPicture && jobsOverPicture.visible ? 2 * (jobsOverPicture.width + Theme.space4) : 0))

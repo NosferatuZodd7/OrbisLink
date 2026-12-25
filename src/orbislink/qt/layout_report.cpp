@@ -1520,6 +1520,11 @@ const PaneSurface kPaneSurfaces[] = {
 	{"settings-account-new", "AccountManager", "", "manager.startEdit('+', '', '', '')", "manager.editing === '+'", "", true},
 	{"settings-account-edit", "AccountManager", "",
 		"manager.startEdit(app.accounts[0].accountId, app.accounts[0].label, app.accounts[0].accountId, '123')", "manager.editing.length > 1", "manager.editing = ''", true},
+	// The phone page's rows, at the end of theirs, with folders for the phone to see.
+	{"settings-phone", "", "settingsDialog.contentItem",
+		"webRemote.addSharedFolder('/usr/share'); webRemote.addSharedFolder('/usr/bin'); window.openSettings(0); settingsDialog.section = 2; "
+		"var page = phoneGroup; while (page.contentY === undefined) page = page.parent; page.contentY = page.contentHeight - page.height",
+		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.sharedFolders.length === 2", "", true},
 	{"settings-play", "", "", "window.openSettings(3)", "settingsDialog.opened && settingsDialog.section === 3", "", true},
 	// Chosen once the window is open, as with the mouse: its page is first shown then.
 	{"settings-look", "", "", "window.openSettings(0)", "settingsDialog.opened && (settingsDialog.section = 4) === 4", "", true},
@@ -1662,7 +1667,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"dialog.begin({ titleId: 'CUSA00099', title: 'Jogo de Exemplo com um nome mesmo muito comprido', version: '01.00' })",
 		"dialog.opened && !cheats.busy && dialog.emptyKind === 'empty'", "dialog.close()", true},
 	{"library-pkg", "ShelfView", "", OPEN_PLACE("preset-console-pkg"), "!view.home && !shelf.loading && shelf.count > 0", "", false},
-	{"remove-file", "ShelfView", "", "removal.ask(0, shelf.card(0))", "removal.opened", "removal.close()", true},
+	{"remove-file", "ShelfView", "", "removal.ask(shelf.card(0))", "removal.opened", "removal.close()", true},
 	{"remove-many", "ShelfView", "", "bulkRemoval.ask(shelf.count > 0 ? [shelf.card(0).key] : [])", "bulkRemoval.opened",
 		"bulkRemoval.close(); shelf.home()", true},
 	// Why the transfers are locked: nothing answers and nothing is queued.

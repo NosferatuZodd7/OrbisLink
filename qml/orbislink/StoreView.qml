@@ -242,7 +242,7 @@ Item {
         tone: platform === "ps4" ? "accent" : "neutral"
     }
 
-    onVisibleChanged: if (visible && store.apps.length === 0 && !store.loading) store.refresh()
+    onVisibleChanged: if (visible && (store.apps.length === 0 || store.consoleUnread) && !store.loading) store.refresh()
     // Shown from the start (a page opened by --demo-view).
     Component.onCompleted: {
         if (!visible)
@@ -251,9 +251,6 @@ Item {
         if (filter === "local")
             store.scanLocal()
     }
-    // Whether the catalog was last read with the PS5's FTP answering (it
-    // then also says what the PS5 has installed).
-    property bool readWithFtp: false
     Connections {
         target: store
         function onFinished(message, error) { toast.show(message, error) }
@@ -263,15 +260,14 @@ Item {
             updateConfirm.heading = qsTr("Is %1 closed on the console?").arg(app.name)
             updateConfirm.open()
         }
-        function onStateChanged() {
-            if (store.loading)
-                root.readWithFtp = store.canInstall
-        }
-        // The PS5's FTP answered after the page was read: what it has.
-        function onConsolesChanged() {
-            if (root.visible && store.canInstall && !root.readWithFtp && !store.loading)
-                store.refresh()
-        }
+        // A console that answered after the page was read, or was chosen
+        // since: what it has.
+        function onConsolesChanged() { root.readConsole() }
+        function onStateChanged() { root.readConsole() }
+    }
+    function readConsole() {
+        if (visible && store.consoleUnread && !store.loading)
+            store.refresh()
     }
 
     // ── the page, straight on the sheet: no panel of its own (in the main
@@ -308,7 +304,8 @@ Item {
                 maximumWidth: Theme.sideNavWidth
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
-                ToolTip.text: store.consoles.length > 1
+                ToolTip.text: !enabled && hovered && app.consoleSwitchBlock().length > 0 ? app.consoleSwitchBlock()
+                              : store.consoles.length > 1
                               ? qsTr("Apps are installed on this console, the one in use. Click for another (it becomes the one in use).")
                               : qsTr("Apps are installed on this console")
                 ToolTip.delay: Theme.tooltipDelay
@@ -1389,7 +1386,13 @@ Item {
                 text: modelData.name + (modelData.type.length > 0 ? "  ·  " + modelData.type.toUpperCase() : "")
                       + (modelData.ftp ? "" : "  ·  " + qsTr("no FTP"))
                 iconName: modelData.target ? "check" : "gamepad"
-                onTriggered: store.setTarget(modelData.address)
+                onTriggered: {
+                    var block = modelData.target ? "" : app.consoleSwitchBlock()
+                    if (block.length > 0)
+                        toast.show(block, true)
+                    else
+                        store.setTarget(modelData.address)
+                }
             }
             onObjectAdded: (index, object) => targetMenu.insertItem(index, object)
             onObjectRemoved: (index, object) => targetMenu.removeItem(object)

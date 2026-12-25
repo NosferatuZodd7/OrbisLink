@@ -245,12 +245,21 @@ std::string curlMessage(CURLcode code, const char *errorBuffer)
 	return detail;
 }
 
+// The server's last reply; asked before giveBack(), which ends the handle.
+long lastReply(CURL *curl)
+{
+	long reply = 0;
+	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &reply);
+	return reply;
+}
+
 // A failure to read: the server refusing, or the file not being there, is
 // its answer and not a dropped connection.
-FtpResult readFailure(CURLcode code, const char *errorBuffer)
+FtpResult readFailure(CURLcode code, const char *errorBuffer, long reply = 0)
 {
 	FtpResult result = FtpResult::failure(curlMessage(code, errorBuffer));
 	result.final = code == CURLE_REMOTE_ACCESS_DENIED || code == CURLE_REMOTE_FILE_NOT_FOUND;
+	result.refused = result.final || (code == CURLE_FTP_COULDNT_RETR_FILE && reply >= 500);
 	return result;
 }
 
@@ -391,6 +400,12 @@ FtpClient::Config FtpClient::config() const
 }
 
 void FtpClient::cancel() { ++cancelGeneration_; }
+
+void FtpClient::stop()
+{
+	stopped_.store(true);
+	cancel();
+}
 
 std::vector<std::string> FtpClient::shortcutPaths()
 {
@@ -548,6 +563,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 			std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
 		}
 		result = operation();
+		result.cancelled = result.cancelled || (!result.ok && stopped_.load());
 		if(result.ok || result.cancelled || result.final)
 			break;
 	}
@@ -565,8 +581,16 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 	return result;
 }
 
-void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer)
+static int stopWhenAsked(void *stopped, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
 {
+	return static_cast<const std::atomic<bool> *>(stopped)->load() ? 1 : 0;
+}
+
+void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer, const std::atomic<bool> *stopped)
+{
+	curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+	curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, stopWhenAsked);
+	curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<std::atomic<bool> *>(stopped));
 	curl_easy_setopt(curl, CURLOPT_USERNAME, cfg.user.c_str());
 	curl_easy_setopt(curl, CURLOPT_PASSWORD, cfg.password.c_str());
 	curl_easy_setopt(curl, CURLOPT_FTP_USE_EPSV, cfg.passive ? 1L : 0L);
@@ -594,7 +618,7 @@ bool FtpClient::probe(std::string *detail)
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	std::string response;
 	const std::string url = "ftp://" + cfg.host + ":" + std::to_string(cfg.port) + "/";
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 	curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
 	curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, appendToString);
@@ -625,7 +649,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 		if(url.back() != '/')
 			url += '/';
 
-		applyCommonOptions(curl, cfg, errorBuffer);
+		applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 		curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendToString);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, &listing);
@@ -635,6 +659,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 			curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "MLSD");
 
 		const CURLcode code = curl_easy_perform(curl);
+		const long reply = lastReply(curl);
 		giveBack(curl, code == CURLE_OK);
 		if(code != CURLE_OK)
 		{
@@ -644,7 +669,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 				mlsdBroken_.store(true);
 				logInfo("FTP: the server offers MLSD but did not answer it; listing with LIST.");
 			}
-			return readFailure(code, errorBuffer);
+			return readFailure(code, errorBuffer, reply);
 		}
 		bool unread = false;
 		std::vector<FtpEntry> parsed = machine ? parseMachineListing(listing, dir, nowUnixSeconds(), &unread)
@@ -673,7 +698,7 @@ bool FtpClient::isDirectory(const std::string &remotePath)
 	std::string url = urlFor(normalizeRemotePath(remotePath));
 	if(url.back() != '/')
 		url += '/';
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
 	// A folder URL with no body: libcurl only goes into it (CWD), which a
 	// file refuses.
@@ -808,7 +833,7 @@ FtpResult FtpClient::querySize(const std::string &path, int64_t *size)
 	if(!curl)
 		return FtpResult::failure("could not initialise libcurl");
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
 	curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
 	std::string headers;
@@ -861,7 +886,7 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 		return progress ? progress(done, total) : true;
 	};
 
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
 	curl_easy_setopt(curl, CURLOPT_UPLOAD, 1L);
 	curl_easy_setopt(curl, CURLOPT_READFUNCTION, readFromStream);
@@ -1028,7 +1053,7 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 	state.start = from;
 	state.reached = reached;
 
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, writeToStream);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &output);
@@ -1072,7 +1097,7 @@ bool FtpClient::freeSpace(const std::string &remoteDir, int64_t *bytes)
 	std::string replies;
 	// "*": a server without AVBL answers with an error, and that is no failure.
 	struct curl_slist *commands = curl_slist_append(nullptr, ("*AVBL " + normalizeRemotePath(remoteDir)).c_str());
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, ("ftp://" + cfg.host + ":" + std::to_string(cfg.port) + "/").c_str());
 	curl_easy_setopt(curl, CURLOPT_QUOTE, commands);
 	curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
@@ -1151,17 +1176,18 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		// Open-ended: appendRange stops at `length`. Newer libcurl (8.11.1, not
 		// 8.5.0) fails a closed range that a shorter file ends inside (error 18).
 		const std::string range = std::to_string(offset) + "-";
-		applyCommonOptions(curl, cfg, errorBuffer);
+		applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 		curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
 		curl_easy_setopt(curl, CURLOPT_RANGE, range.c_str());
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendRange);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, &state);
 		const CURLcode code = curl_easy_perform(curl);
+		const long reply = lastReply(curl);
 		giveBack(curl, code == CURLE_OK);
 		// Stopped on purpose once it had everything.
 		if(bytes->size() >= length || code == CURLE_OK)
 			return FtpResult::success();
-		return readFailure(code, errorBuffer);
+		return readFailure(code, errorBuffer, reply);
 	});
 }
 
@@ -1285,7 +1311,7 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 		list = curl_slist_append(list, command.c_str());
 
 	std::string answers;
-	applyCommonOptions(curl, cfg, errorBuffer);
+	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, ("ftp://" + cfg.host + ":" + std::to_string(cfg.port) + "/").c_str());
 	curl_easy_setopt(curl, CURLOPT_POSTQUOTE, list);
 	curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);

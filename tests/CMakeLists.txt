@@ -15,6 +15,9 @@ set(ORBISLINK_TESTS
 	test_remote_move
 	test_console_leftovers
 	test_title_groups
+	test_install_rules
+	test_phone_library
+	test_console_reading
 	test_providers
 	test_settings
 	test_console_probe
@@ -161,6 +164,8 @@ if(TARGET orbislink_store)
 	target_link_libraries(test_store PRIVATE orbislink_store)
 	target_include_directories(test_store PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_store COMMAND test_store)
+	# It fails each step of an update in turn: 84 s on a good day of the Windows runners.
+	set_tests_properties(test_store PROPERTIES TIMEOUT 300)
 endif()
 
 # orbislink-transfer/1, the sender: the NOVA-SDK test vectors and a TV test
@@ -239,6 +244,21 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_folder_picker PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_folder_picker COMMAND test_folder_picker)
+endif()
+
+# The phone page as the app runs it, with the window's controllers stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_phone_page_controller
+		test_phone_page_controller.cpp
+		phone_page/orbislink/qt/app_controller.h
+		phone_page/orbislink/qt/games_controller.h
+		phone_page/orbislink/qt/library_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/web_remote_controller.cpp)
+	set_target_properties(test_phone_page_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_phone_page_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/phone_page ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
 endif()
 
 # The pairing as the window drives it; against the SDK's mock Bridge when
@@ -417,16 +437,16 @@ if(TARGET orbislink-gui)
 	# Enter on Cancel confirm nothing, Confirm confirms once, and the C++
 	# side refuses a removal without `confirmed`; in both languages.
 	if(TARGET orbislink_store)
-		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
+		set(confirm_steps "Confirm dialog: open, focus on Cancel\nConfirm dialog after Esc: closed, 0 confirmed\nConfirm dialog noted by the app: yes while open, no once closed\nConfirm dialog after Enter on Cancel: closed, 0 confirmed\nConfirm dialog after Confirm: closed, 1 confirmed\nConfirm dialog consent: off until ticked\nStore removal without confirmed: refused\n")
 		set(payload_warning_en "This runs code on the console, at your own risk\\.")
 		set(payload_warning_pt "Isto corre código na consola, por tua conta e risco\\.")
 		foreach(theme ${gui_themes})
 		foreach(confirm_case en pt)
 			set(confirm_home "${gui_home}-confirm-${confirm_case}-${theme}")
 			if(confirm_case STREQUAL "pt")
-				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", \"language\": \"pt_PT\"}\n")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true, \"theme\": \"${theme}\", \"language\": \"pt_PT\"}\n")
 			else()
-				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\"}\n")
+				file(WRITE "${confirm_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"first_run_done\": true, \"theme\": \"${theme}\"}\n")
 			endif()
 			# A payload of this PC: the warning whatever the file's name, Send never off for one.
 			set(warned "${payload_warning_${confirm_case}}")
@@ -566,7 +586,7 @@ if(TARGET orbislink-gui)
 		login-pin-wrong launch launch-connecting keys keys-editing tv-details tv-notice tv-send tv-code tv-confirm
 		wizard-1 wizard-1-fail wizard-2 wizard-3 update update-downloading update-error
 		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
-		settings-play+ settings-look settings-colour settings-testing settings-stable
+		settings-phone settings-play+ settings-look settings-colour settings-testing settings-stable
 		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind
 		session notice-session session-second session-lost session-again rest-mode settings-session
 		over-games over-store over-saves over-trophies over-payloads
@@ -850,6 +870,7 @@ foreach(test_name ${ORBISLINK_TESTS})
 endforeach()
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")

@@ -53,8 +53,7 @@ FocusScope {
     // The inspector shows the card picked.
     function follow() {
         if (inspecting && shelf.count > 0) {
-            details.index = Math.min(current, shelf.count - 1)
-            details.card = shelf.card(details.index)
+            details.card = shelf.card(Math.min(current, shelf.count - 1))
         }
     }
     // The console's places, while its FTP does not answer: one banner over
@@ -128,6 +127,9 @@ FocusScope {
         picked = ({})
         pickAnchor = -1
     }
+    // The same key is another thing on another console.
+    readonly property string consoleAddress: app.consoleAddress
+    onConsoleAddressChanged: stopPicking()
     // The cards for some keys, as they are shown.
     function cardsFor(keys) {
         var out = []
@@ -138,34 +140,34 @@ FocusScope {
         }
         return out
     }
-    // A button's action: the copy, a payload and a removal ask first; the
-    // rest go at once.
-    function run(action, index) {
+    // A button's action on the card it was shown for, never on a place in the
+    // list, which may be read again meanwhile: the copy, a payload and a
+    // removal ask first; the rest go at once.
+    function run(action, card) {
         if (action === "copyToPc") {
-            copyDialog.ask([shelf.card(index).key])
+            copyDialog.ask([card.key])
             return
         }
         if (action === "uninstall" || action === "uninstallUpdate") {
-            uninstallDialog.ask(index, shelf.card(index), action)
+            uninstallDialog.ask(card, action)
             return
         }
         if (action === "runPayload") {
-            runPayloadDialog.ask(shelf.card(index))
+            runPayloadDialog.ask(card)
             return
         }
         if (action === "cheats") {
-            cheatsDialog.begin(shelf.card(index), function () { details.show(index) })
+            cheatsDialog.begin(card, function () { details.show(card) })
             return
         }
         // An archive with a password: asked for here first.
-        if ((action === "extract" || action === "extractOnly") && shelf.card(index).archiveLocked) {
-            var card = shelf.card(index)
+        if ((action === "extract" || action === "extractOnly") && card.archiveLocked) {
             archivePassword.ask(card.name, false, function (password) {
-                shelf.extractWithPassword(index, action === "extract", password)
+                shelf.extractWithPassword(card.key, action === "extract", password)
             })
             return
         }
-        shelf.act(index, action)
+        shelf.act(card.key, action)
     }
 
     // A folder that holds things, none of them games, with "Only games" on.
@@ -369,7 +371,7 @@ FocusScope {
             shelf.openCard(index)
         } else if (!inspecting) {
             // Beside the grid it shows by itself; narrower, in a dialog.
-            details.show(index)
+            details.show(card)
         }
     }
     function goBack() {
@@ -967,11 +969,9 @@ FocusScope {
     // the danger colour and the rest under "⋯".
     QtObject {
         id: details
-        property int index: -1
         property var card: ({})
-        function show(i) {
-            index = i
-            card = shelf.card(i)
+        function show(c) {
+            card = c
             noteOpen = false
             if (!view.inspecting)
                 detailsDialog.open()
@@ -1027,13 +1027,15 @@ FocusScope {
         }
         function act(action) {
             if (action === "delete") {
-                removal.ask(index, card)
+                removal.ask(card)
                 return
             }
-            if (action === "open")
-                view.activate(index, 0) // it keeps the way back
-            else
-                view.run(action, index)
+            if (action === "open") {
+                if (view.selectKey(card.key))
+                    view.activate(view.current, 0) // it keeps the way back
+            } else {
+                view.run(action, card)
+            }
             if (action !== "uninstall" && action !== "uninstallUpdate")
                 close()
         }
@@ -1510,10 +1512,8 @@ FocusScope {
     // ── a file deleted from the console, asked first
     ConfirmDialog {
         id: removal
-        property int index: -1
         property var card: ({ name: "" })
-        function ask(i, c) {
-            index = i
+        function ask(c) {
             card = c
             open()
         }
@@ -1523,7 +1523,7 @@ FocusScope {
         confirmText: qsTr("Delete")
         confirmIcon: "trash"
         onConfirmed: {
-            shelf.act(removal.index, "delete")
+            shelf.act(removal.card.key, "delete")
             details.close()
         }
     }
@@ -1545,15 +1545,7 @@ FocusScope {
         warning: qsTr("This runs code on the console, at your own risk.")
         confirmText: qsTr("Run")
         confirmIcon: "play"
-        // By its key: the list may have changed while the question was open.
-        onConfirmed: (key) => {
-            for (var i = 0; i < shelf.count; ++i) {
-                if (shelf.card(i).key === key) {
-                    shelf.act(i, "runPayload")
-                    return
-                }
-            }
-        }
+        onConfirmed: (key) => shelf.act(key, "runPayload")
     }
 
     // ── the files picked, deleted from the console together, asked first
@@ -1589,12 +1581,10 @@ FocusScope {
     // ── a game taken off the console (or only its update), asked first
     ConfirmDialog {
         id: uninstallDialog
-        property int index: -1
         property var card: ({ title: "" })
         property string action: "uninstall"
         readonly property bool updateOnly: action === "uninstallUpdate"
-        function ask(i, c, a) {
-            index = i
+        function ask(c, a) {
             card = c
             action = a
             open()
@@ -1609,7 +1599,7 @@ FocusScope {
         confirmText: qsTr("Uninstall")
         confirmIcon: "trash"
         onConfirmed: {
-            shelf.act(uninstallDialog.index, uninstallDialog.action)
+            shelf.act(uninstallDialog.card.key, uninstallDialog.action)
             details.close()
         }
     }

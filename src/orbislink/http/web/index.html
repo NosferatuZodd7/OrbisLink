@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#06050D">
 <title>OrbisLink</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -25,84 +26,212 @@
 	<section class="sheet">
 		<h1 data-t="pairTitle"></h1>
 		<p id="login-help" class="soft" data-t="pairHelp"></p>
-		<form id="login-form" autocomplete="off">
+		<form id="login-form" autocomplete="off" novalidate>
 			<p id="login-error" class="error" role="alert"></p>
-			<button type="submit" class="button primary" data-t="pair"></button>
+			<button type="button" id="pair" class="button primary" data-t="pair"></button>
 		</form>
 		<p class="note" data-t="staysPaired"></p>
 	</section>
 </main>
 
 <main id="app" class="view" hidden>
+	<!-- The console and who this page is connected to, still there when the list is scrolled. -->
+	<div class="mini" id="mini"><button type="button" class="which"><b></b><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button><div class="soft" id="mini-now"></div></div>
 	<div class="display">
 		<header class="top">
 			<div class="who">
-				<h1 id="console-name"></h1>
-				<div id="console-address" class="soft"></div>
+				<h1><button type="button" class="which"><span id="console-name"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h1>
+				<div id="console-address" class="soft facts"></div>
 			</div>
-			<button id="logout" class="button plain" data-t="signOut"></button>
+			<div class="to">
+				<button id="logout" class="button plain" data-t="signOut"></button>
+				<div id="linked" class="soft linked"></div>
+			</div>
 		</header>
 		<div class="stage" id="app-stage"></div>
-		<ul class="services" id="services">
+		<ul class="services" id="services" hidden>
 			<li id="svc-remotePlay"><b>Remote Play</b><span></span></li>
 			<li id="svc-ftp"><b>FTP</b><span></span></li>
 			<li id="svc-installer"><b data-t="installer"></b><span></span></li>
 		</ul>
-	</div>
-
-	<section class="sheet">
+		<!-- What the picture is of, and the one thing to do about it. -->
 		<div class="now">
 			<div>
 				<h2 id="status"></h2>
+				<p id="percent" class="unseen"></p>
 				<p id="status-more" class="soft" hidden></p>
 				<p id="pause-reason" class="soft" hidden></p>
 			</div>
-			<button id="pause" class="button"></button>
+			<button type="button" id="pause" class="deed pause"></button>
 		</div>
-		<div class="tabs" id="tabs" role="tablist">
-			<span class="thumb" aria-hidden="true"></span>
-			<button type="button" role="tab" id="tab-0" aria-controls="panel-0"><span data-t="queue"></span> <i id="queue-count"></i></button>
-			<button type="button" role="tab" id="tab-1" aria-controls="panel-1"><span data-t="received"></span> <i id="uploads-count"></i></button>
-			<button type="button" role="tab" id="tab-2" aria-controls="panel-2"><span data-t="finished"></span> <i id="history-count"></i></button>
+	</div>
+
+	<section class="sheet">
+		<!-- With several consoles and none chosen yet, only this. -->
+		<div id="join" hidden><h2 data-t="whichTitle"></h2><p class="soft" data-t="whichLater"></p><div id="join-list" class="consoles"></div></div>
+		<!-- One line for every list: its name, which is also its filter, and one thing to do. -->
+		<div class="head" id="head">
+			<h2 id="list-title"><span id="list-plain"></span><button type="button" id="list-name" class="which" aria-haspopup="dialog"><span></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button></h2>
+			<input id="search" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" hidden>
+			<button type="button" id="search-close" class="button plain" data-t="closeSearch" hidden></button>
+			<button type="button" id="choose" class="button plain" hidden></button>
+			<button type="button" id="search-open" class="round" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+			<button type="button" id="reread" class="round" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9M19.5 4v5h-5"/></svg></button>
+			<label class="button lit" id="files-label" hidden><span data-t="sendFiles"></span><input id="pick-files" type="file" multiple></label>
 		</div>
 		<div class="panel" id="panel-0" role="tabpanel" aria-labelledby="tab-0">
-			<ul id="queue" class="rows"></ul>
-			<p id="queue-empty" class="empty" data-t="queueEmpty" hidden></p>
+			<p id="games-say" class="soft say" hidden></p>
+			<ul id="games" class="games"></ul>
+			<div id="games-empty" class="empty" hidden><h3></h3><p></p></div>
 		</div>
 		<div class="panel" id="panel-1" role="tabpanel" aria-labelledby="tab-1" hidden>
+			<ul id="queue" class="rows"></ul>
+			<p id="queue-empty" class="empty" data-t="queueEmpty" hidden></p>
+			<section id="others" hidden>
+				<h3 class="over" data-t="elsewhere"></h3>
+				<ul id="others-now" class="rows"></ul>
+				<div class="told" id="others-last"><h3 data-t="lastOnes"></h3><button type="button" id="others-clear" class="button plain" data-t="clearHistory"></button></div>
+				<ul id="others-past" class="rows"></ul>
+				<p class="soft unsure" id="others-unsure"></p>
+			</section>
+			<div class="told over" id="history-title" hidden><h3 id="history-name" data-t="finished"></h3><button type="button" id="history-clear" class="button plain" aria-labelledby="history-clear history-name" data-t="clear"></button></div>
+			<ul id="history" class="rows"></ul>
+		</div>
+		<div class="panel" id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+			<p id="captures-say" class="soft say" hidden></p>
+			<div id="captures"></div>
+			<div id="captures-empty" class="empty" hidden><h3></h3><p></p></div>
+		</div>
+		<div class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+			<p id="uploads-say" class="soft say" data-t="staysOnPc" hidden></p>
 			<ul id="transfers" class="rows"></ul>
 			<ul id="uploads" class="rows"></ul>
 			<p id="uploads-empty" class="empty" data-t="uploadsEmpty" hidden></p>
 		</div>
-		<div class="panel" id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
-			<ul id="history" class="rows"></ul>
-			<p id="history-empty" class="empty" data-t="historyEmpty" hidden></p>
+		<div id="pickers" hidden>
+			<p id="limit" class="note"></p>
+			<label class="button plain" id="folder-label"><span data-t="sendFolder"></span><input id="pick-folder" type="file" webkitdirectory multiple></label>
 		</div>
 	</section>
 
+	<!-- At the thumb: where to go or, once something is chosen, what to do with it. -->
 	<div class="dock" id="dock">
+		<p id="notice" role="alert" hidden></p>
 		<p id="send-result" role="status"></p>
-		<div id="pickers">
-			<div class="pair">
-				<label class="button primary" id="files-label"><span data-t="sendFiles"></span><input id="pick-files" type="file" multiple></label>
-				<label class="button" id="folder-label"><span data-t="folder"></span><input id="pick-folder" type="file" webkitdirectory multiple></label>
+		<div id="install-box" class="box" hidden>
+			<div class="told"><p id="picked" class="chosen"></p><button type="button" id="unpick" class="button plain" data-t="clear"></button></div>
+			<p id="first" class="note" hidden></p>
+			<div class="ways">
+				<button type="button" id="install" class="button primary"></button>
+				<button type="button" id="several" class="button" data-t="chooseConsoles"></button>
 			</div>
-			<p id="limit" class="note"></p>
 		</div>
-		<div id="send-box" hidden>
-			<p id="chosen" class="chosen"></p>
-			<button id="send-install" class="button primary" data-t="install"></button>
-			<p id="ftp-label" class="note" data-t="ftpDir"></p>
-			<div class="pair">
-				<input id="ftp-dir" aria-labelledby="ftp-label" placeholder="/data/pkg/" autocapitalize="off" autocomplete="off" spellcheck="false">
-				<button id="send-ftp" class="button" data-t="sendFtp"></button>
-			</div>
+		<div id="send-box" class="box" hidden>
+			<div class="told"><p id="chosen" class="chosen"></p><button type="button" id="unchoose" class="button plain" data-t="clear"></button></div>
 			<p id="why-not" class="note" hidden></p>
+			<div class="pair">
+				<button type="button" id="send-install" class="button primary" data-t="install"></button>
+				<button type="button" id="by-ftp" class="button" data-t="byFtp"></button>
+			</div>
+		</div>
+		<div class="tabs" id="tabs" role="tablist">
+			<button type="button" role="tab" id="tab-0" aria-controls="panel-0"><svg viewBox="0 0 9 9" aria-hidden="true"><path/></svg><span data-t="library"></span></button>
+			<button type="button" role="tab" id="tab-3" aria-controls="panel-3"><svg viewBox="0 0 9 9" aria-hidden="true"><path/></svg><span data-t="captures"></span></button>
+			<button type="button" role="tab" id="tab-1" aria-controls="panel-1"><svg viewBox="0 0 9 9" aria-hidden="true"><path/></svg><span data-t="queue"></span><i id="queue-count"></i></button>
+			<button type="button" role="tab" id="tab-2" aria-controls="panel-2"><svg viewBox="0 0 9 9" aria-hidden="true"><path/></svg><span data-t="received"></span><i id="uploads-busy" hidden></i></button>
 		</div>
 	</div>
 	<p id="live" class="unseen" role="status"></p>
 </main>
 
-<p id="notice" role="alert" hidden></p>
+<!-- One game: what there is of it, and what goes. -->
+<dialog id="game" class="ask" aria-labelledby="game-name">
+	<form method="dialog">
+		<div class="about"><span class="cover"></span><div><h2 id="game-name"></h2><div class="task-meta" id="game-facts" role="status"></div></div></div>
+		<p id="game-say" class="soft"></p>
+		<div id="game-list"></div>
+		<p id="game-first" class="note"></p>
+		<div class="ways">
+			<button type="button" id="game-go" class="button primary"></button>
+			<button type="button" id="game-several" class="button" data-t="chooseConsoles"></button>
+		</div>
+		<button type="button" id="game-other" class="button" data-t="onAnother" hidden></button>
+		<button type="button" id="game-close" class="button leave" data-t="closeSearch"></button>
+	</form>
+</dialog>
+
+<!-- What the PC app asks before it starts, asked here. -->
+<dialog id="ask" class="ask" aria-labelledby="ask-title">
+	<form method="dialog" id="ask-form">
+		<div class="about"><span class="cover"></span><div><div class="title" id="ask-game"></div><div class="task-meta" id="ask-facts"></div></div></div>
+		<h2 id="ask-title"></h2>
+		<p id="ask-more" class="soft"></p>
+		<div id="ask-choices"></div>
+		<button type="button" id="ask-go" class="button primary"></button>
+		<button type="button" class="button leave" id="ask-no"></button>
+	</form>
+</dialog>
+
+<!-- One entry of the queue: its parts, and what can be done about it. -->
+<dialog id="job" class="ask" aria-labelledby="job-name">
+	<form method="dialog">
+		<div class="about"><span class="cover" id="job-cover"></span><div><h2 id="job-name"></h2><div class="task-meta" id="job-facts"></div></div></div>
+		<p id="job-say" class="soft"></p>
+		<div class="task-meta" id="job-pace"></div>
+		<div id="job-parts"></div>
+		<div id="job-deeds" class="deeds"></div>
+		<button type="button" id="job-close" class="button leave" data-t="closeSearch"></button>
+	</form>
+</dialog>
+
+<!-- One installation on several consoles, and what is known of each before it starts. -->
+<dialog id="where" class="ask" aria-labelledby="where-title">
+	<form method="dialog">
+		<div class="about"><span class="cover"></span><div><div class="title" id="where-game"></div><div class="task-meta" id="where-facts"></div></div></div>
+		<h2 id="where-title" data-t="whereTitle"></h2>
+		<p id="where-stays" class="soft"></p>
+		<div id="where-list" class="consoles"></div>
+		<button type="button" id="where-go" class="button primary"></button>
+		<button type="button" class="button leave" data-t="cancel"></button>
+	</form>
+</dialog>
+
+<!-- One of a few: the console this page shows, or which part of a list. -->
+<dialog id="which" class="ask" aria-labelledby="which-title">
+	<form method="dialog">
+		<h2 id="which-title"></h2>
+		<p id="which-more" class="soft"></p>
+		<div id="which-list" class="consoles"></div>
+		<button type="button" class="button leave" data-t="closeSearch"></button>
+	</form>
+</dialog>
+
+<!-- The chosen files, copied to a folder of the console. -->
+<dialog id="ftp" class="ask" aria-labelledby="ftp-title">
+	<form method="dialog" id="ftp-form">
+		<h2 id="ftp-title" data-t="sendFtp"></h2>
+		<label for="ftp-dir" class="soft" data-t="ftpDir"></label>
+		<input id="ftp-dir" placeholder="/data/pkg/" autocapitalize="off" autocomplete="off" spellcheck="false">
+		<button type="submit" value="go" id="send-ftp" class="button primary" data-t="byFtp"></button>
+		<button type="submit" value="" class="button" data-t="cancel"></button>
+	</form>
+</dialog>
+
+<!-- One capture, the whole screen. -->
+<dialog id="viewer" aria-labelledby="viewer-game">
+	<header class="top"><div class="who"><h2 id="viewer-game"></h2><div id="viewer-facts" class="soft facts"></div></div><button type="button" id="viewer-close" class="button plain" data-t="closeSearch"></button></header>
+	<div class="picture"><canvas aria-hidden="true"></canvas><img alt=""><video id="film" playsinline preload="metadata" hidden></video></div>
+	<div class="play" id="play">
+		<div class="line"><time id="play-at"></time><div class="track" role="slider" tabindex="0" id="play-track"><span class="read"></span><span class="gone"></span><span class="knob"></span></div><time id="play-of"></time></div>
+		<div class="keys">
+			<button type="button" class="round" id="play-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 12.5a7.6 7.6 0 1 0 2.5-5.6L4.5 9.3M4.5 4.4v4.9h4.9"/><text x="12.2" y="15.6">10</text></svg></button>
+			<button type="button" class="round big" id="play-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+			<button type="button" class="round" id="play-on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 12.5a7.6 7.6 0 1 1-2.5-5.6l2.6 2.4M19.5 4.4v4.9h-4.9"/><text x="11.8" y="15.6">10</text></svg></button>
+		</div>
+		<p id="play-note" class="note" hidden></p>
+	</div>
+	<div class="pager"><button type="button" id="viewer-prev" class="button"></button><span id="viewer-at" class="soft"></span><button type="button" id="viewer-next" class="button"></button></div>
+	<div class="foot"><a id="viewer-save" class="button primary"></a><p class="note" id="viewer-note"></p></div>
+</dialog>
 </body>
 </html>

@@ -233,6 +233,8 @@ signals:
 	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
 	// `functions`: what asks is the write of chooseFunctions()'s, which may have waited for a login.
 	void settingsAsked(bool functions);
+	// Connect, Reconnect or Remove NOVA ended: how, in words. Not when it was stopped, nor for a question.
+	void setupEnded(const QString &message, bool error);
 	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that
 	// port asks for the code; called from here, it takes the place of the message.
 	void runsAlready(int port, bool notices);

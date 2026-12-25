@@ -197,6 +197,8 @@ SavesController::SavesController(AppController *app, QObject *parent) : QObject(
 	connect(app_, &AppController::settingsChanged, this, &SavesController::consolesChanged);
 	connect(app_, &AppController::statusChanged, this, &SavesController::consolesChanged);
 	connect(app_, &AppController::ftpReachableChanged, this, &SavesController::consolesChanged);
+	connect(this, &SavesController::consolesChanged, this, &SavesController::followSource);
+	listedFor_ = listOf();
 	// The automatic backup: a moment after the console's FTP answers (the
 	// start's checks settle first), and every half hour after that.
 	connect(app_, &AppController::ftpReachableChanged, this, [this]() {
@@ -207,6 +209,8 @@ SavesController::SavesController(AppController *app, QObject *parent) : QObject(
 	connect(app_, &AppController::settingsChanged, this, [this]() {
 		QTimer::singleShot(5000, this, &SavesController::maybeAutoBackup);
 	});
+	windowWait_.setSingleShot(true);
+	connect(&windowWait_, &QTimer::timeout, this, &SavesController::maybeAutoBackup);
 	auto *again = new QTimer(this);
 	again->setInterval(30 * 60 * 1000);
 	connect(again, &QTimer::timeout, this, &SavesController::maybeAutoBackup);
@@ -234,6 +238,7 @@ void SavesController::saveLastAutoBackup() const
 
 void SavesController::maybeAutoBackup()
 {
+	backupWaits_ = busy_;
 	if(!app_->settings().autoSaveBackup || busy_ || !online())
 		return;
 	// The console in use only (the setting says so), and not while its
@@ -257,6 +262,12 @@ void SavesController::maybeAutoBackup()
 	const qint64 now = QDateTime::currentMSecsSinceEpoch();
 	if(lastAutoBackup_.contains(address) && now - lastAutoBackup_.value(address) < 6ll * 60 * 60 * 1000)
 		return;
+	// Not under a question: its answer would find this at work, and be lost.
+	if(AppController::windowOpen())
+	{
+		windowWait_.start(5000);
+		return;
+	}
 	const QString name = sourceName();
 	logInfo("Saves: backing up what is new or changed on " + name.toStdString() + " (automatic).");
 	run(tr("Backing up the saves by themselves…"), [this, name, address](SaveRemote &remote, SaveVault &vault,
@@ -295,7 +306,7 @@ void SavesController::maybeAutoBackup()
 			if(vault.backup(remote, chosen[i], &why))
 				++done;
 			else
-				failed << QString::fromStdString(chosen[i].key() + ": " + why);
+				failed << QString::fromStdString(chosen[i].key() + ": ") + translateMessage(why);
 		}
 		// Done: the time is noted (and kept), the next one in six hours.
 		QMetaObject::invokeMethod(this, [this, address]() {
@@ -400,17 +411,26 @@ void SavesController::setSource(const QString &address)
 	if(next == source_)
 		return;
 	source_ = next;
+	emit consolesChanged();
+}
+
+// The list is never another console's, nor of another folder of this PC:
+// emptied as soon as one of them changes, here or in the app.
+void SavesController::followSource()
+{
+	if(listOf() == listedFor_)
+		return;
+	listedFor_ = listOf();
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		current_.clear();
 	}
 	saves_.clear();
-	asides_.clear(); // of the other console
+	asides_.clear();
 	users_.clear();
 	scanned_ = false;
-	emit consolesChanged();
 	emit savesChanged();
-	refresh();
+	emit readWanted();
 }
 
 SavesController::Console SavesController::consoleAt(const QString &address) const
@@ -528,7 +548,8 @@ std::vector<SaveInfo> SavesController::pick(const QStringList &keys) const
 	return picked;
 }
 
-void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote)
+void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vault, SaveRemote *remote,
+	const QString &of)
 {
 	QVariantList items;
 	std::map<std::string, std::string> gameIcons;
@@ -601,7 +622,9 @@ void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vaul
 		items << item;
 	}
 	const std::vector<ConsoleUser> users = remote ? vault.users() : std::vector<ConsoleUser>();
-	QMetaObject::invokeMethod(this, [this, items, list, users]() {
+	QMetaObject::invokeMethod(this, [this, items, list, users, of]() {
+		if(of != listOf())
+			return;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			current_ = list;
@@ -633,10 +656,11 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 
 	const bool reachable = online();
 	const Console shown = consoleAt(source());
+	const QString of = listOf();
 	const std::string root = vaultFolder().toStdString();
 	const std::map<std::string, std::string> known = links();
 	const QString scratch = QDir(vaultFolder()).filePath(QStringLiteral(".cache/owners"));
-	worker_ = std::thread([this, job, reachable, shown, root, known, scratch, quiet]() {
+	worker_ = std::thread([this, job, reachable, shown, root, of, known, scratch, quiet]() {
 		FtpClient ftp(shown.config);
 		FtpRemote remote(ftp);
 		SaveVault vault(root);
@@ -690,23 +714,28 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		{
 			list = vault.vaultSaves();
 		}
-		publish(list, vault, look && scanError.empty() ? &remote : nullptr);
+		publish(list, vault, look && scanError.empty() ? &remote : nullptr, of);
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			missingMeta_[shown.address] = vault.missingMeta();
 		}
 		const QString address = shown.address;
 		const std::vector<SaveAside> asides = vault.asides();
-		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, asides]() {
+		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, of, asides]() {
 			busy_ = false;
-			asides_ = asides;
 			resigning_ = false;
 			preparing_ = false;
-			scanned_ = scanned_ || reachable;
-			if(reachable)
+			// Else it read the console, or the folder, that was shown before: nothing of it is.
+			const bool shownStill = of == listOf();
+			if(shownStill)
 			{
-				lastScan_.restart();
-				lastScanned_ = address;
+				asides_ = asides;
+				scanned_ = scanned_ || reachable;
+				if(reachable)
+				{
+					lastScan_.restart();
+					lastScanned_ = address;
+				}
 			}
 			status_.clear();
 			progress_ = 0.0;
@@ -714,6 +743,13 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 			emit savesChanged();
 			if(!message.isEmpty())
 				emit finished(message, error);
+			if(!shownStill)
+				emit readWanted();
+			if(backupWaits_)
+			{
+				backupWaits_ = false;
+				maybeAutoBackup();
+			}
 		}, Qt::QueuedConnection);
 	});
 }
@@ -773,7 +809,7 @@ void SavesController::backup(const QStringList &keys)
 			if(vault.backup(remote, save, &why))
 				++done;
 			else
-				failed << QString::fromStdString(save.key() + ": " + why);
+				failed << QString::fromStdString(save.key() + ": ") + translateMessage(why);
 		}
 		*error = !failed.isEmpty();
 		if(chosen.empty())
@@ -845,7 +881,7 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 				std::string why;
 				if(!vault.backup(here, save, &why))
 				{
-					failed << QString::fromStdString(save.dir + ": " + why);
+					failed << QString::fromStdString(save.dir + ": ") + translateMessage(why);
 					continue;
 				}
 			}
@@ -899,7 +935,13 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 		{
 			setProgress(tr("Adding them to the console's list of saves…"), 0.95);
 			QString problem;
-			const int changed = addToConsoleList(*remote, vault, pair.first, pair.second, &problem);
+			int changed = -1;
+			std::string taken; // one list for all the user's games: another device may be editing it too
+			if(!vault.alone(*remote, "/user/home/" + pair.first + "/savedata", &taken, [&]() {
+				   changed = addToConsoleList(*remote, vault, pair.first, pair.second, &problem);
+				   return true;
+			   }))
+				problem = translateMessage(taken);
 			if(changed < 0)
 				listProblems << problem;
 			else
