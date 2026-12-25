@@ -129,6 +129,7 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: placeholder.label.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom

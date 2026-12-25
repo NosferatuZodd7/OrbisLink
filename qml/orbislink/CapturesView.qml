@@ -74,6 +74,7 @@ Item {
             Layout.fillWidth: true
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 color: Theme.textSecondary
@@ -130,6 +131,7 @@ Item {
         }
         // A PS5's are previews: where the full-size ones and deleting are.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: captures.ps5 && captures.captures.length > 0
             wrapMode: Text.WordWrap
@@ -244,6 +246,7 @@ Item {
                             implicitHeight: clipLabel.implicitHeight + 4
                             Text {
                                 id: clipLabel
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: qsTr("Clip")
                                 color: "#FFFFFF"
@@ -310,6 +313,7 @@ Item {
                         ToolTip.text: tile.modelData.name + " — " + tile.modelData.sizeText
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: frame.left
                         anchors.right: frame.right
                         anchors.top: frame.bottom
@@ -392,6 +396,7 @@ Item {
                 }
                 // A clip is copied, not played here.
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: 14
@@ -431,6 +436,7 @@ Item {
                 anchors.rightMargin: Theme.dialogMargin
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     color: Theme.textSecondary
@@ -468,6 +474,7 @@ Item {
             dialog: confirmDelete
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             topPadding: 6

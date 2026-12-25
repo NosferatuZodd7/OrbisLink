@@ -129,6 +129,7 @@ Button {
             }
             Text {
                 id: keyLabel
+                textFormat: Text.PlainText
                 visible: text.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, Math.max(0, button.availableWidth - button.iconSpace))

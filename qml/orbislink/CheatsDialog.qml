@@ -158,6 +158,7 @@ Dialog {
                     color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: noticeRow.modelData
                     color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
@@ -192,6 +193,7 @@ Dialog {
                     topPadding: cheats.otherFiles.length > 0 ? 8 : 0
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         visible: cheats.otherFiles.length > 0
                         leftPadding: 8
                         text: qsTr("Also on the console for this game")
@@ -207,6 +209,7 @@ Dialog {
                             width: parent.width
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 leftPadding: 8
                                 text: otherRow.modelData.name
@@ -251,6 +254,7 @@ Dialog {
                                 mono: true
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: qsTr("Version %1").arg(fileCard.modelData.version)
                                       + (fileCard.modelData.variant ? "  ·  " + fileCard.modelData.variant : "")
                                 color: Theme.ink
@@ -290,6 +294,7 @@ Dialog {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: fileCard.modelData.readable
@@ -304,6 +309,7 @@ Dialog {
                             elide: Text.ElideRight
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: fileCard.modelData.author.length > 0
                             text: qsTr("by %1").arg(fileCard.modelData.author)
                             color: Theme.textMuted
@@ -313,6 +319,7 @@ Dialog {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 48
                 visible: cheats.loaded && !cheats.busy && cheats.cheats.length === 0 && cheats.otherFiles.length === 0
@@ -374,6 +381,7 @@ Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: patchRow.modelData.name
                             color: Theme.text
@@ -382,6 +390,7 @@ Dialog {
                             wrapMode: Text.WordWrap
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: patchRow.modelData.note.length > 0
                             text: patchRow.modelData.note
@@ -390,6 +399,7 @@ Dialog {
                             wrapMode: Text.WordWrap
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: [patchRow.modelData.author ? qsTr("by %1").arg(patchRow.modelData.author) : "",
                                    patchRow.modelData.appVersion.indexOf(".") > 0 ? "" : qsTr("every version")]
@@ -422,6 +432,7 @@ Dialog {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 width: parent.width - 48
                 visible: cheats.loaded && !cheats.busy && cheats.patches.length === 0
@@ -454,6 +465,7 @@ Dialog {
 
         // How the console uses them.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -501,6 +513,7 @@ Dialog {
                 color: dialog.messageError ? Theme.error : Theme.ok
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: cheats.busy ? cheats.status
                       : dialog.message.length > 0 ? dialog.message

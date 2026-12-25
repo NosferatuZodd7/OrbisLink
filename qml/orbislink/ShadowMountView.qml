@@ -374,6 +374,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: root.job.stalled === true || root.job.quiet === true
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -395,6 +396,7 @@ Item {
                     onClicked: shadowMount.cancelMove()
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: root.job.ours === true && root.job.stalled !== true && root.job.deleting !== true
                              && root.job.cancellable !== true
                     Layout.fillWidth: true
@@ -473,6 +475,7 @@ Item {
             ColumnLayout {
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     visible: shadowMount.games.length === 0
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -636,6 +639,7 @@ Item {
                     width: parent.width - 14
                     spacing: 10
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary
@@ -665,6 +669,7 @@ Item {
                     }
                     Eyebrow { text: qsTr("Send to") }
                     Text {
+                        textFormat: Text.PlainText
                         visible: shadowMount.destinations.length === 0
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
@@ -693,6 +698,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: root.corruptionWarning
@@ -718,6 +724,7 @@ Item {
                         onClicked: root.send()
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !(root.picked.length > 0 && root.destination.length > 0)
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
@@ -732,6 +739,7 @@ Item {
             ColumnLayout {
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     visible: !shadowMount.settings.read
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -776,6 +784,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary

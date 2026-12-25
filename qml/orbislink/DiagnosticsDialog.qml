@@ -134,6 +134,7 @@ Dialog {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: app.logFilePath()
                 color: Theme.textSecondary
@@ -193,6 +194,7 @@ Dialog {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: dialog.klogNote.length > 0 ? dialog.klogNote : (klog.droppedLines > 0
                        ? qsTr("%1 lines kept (the newest %2); %3 older ones dropped")
@@ -252,6 +254,7 @@ Dialog {
             spacing: 2
             Eyebrow { text: tile.label; color: Theme.textSecondary }
             Text {
+                textFormat: Text.PlainText
                 text: tile.value
                 color: tile.value > 0 ? (Theme.light ? Qt.darker(tile.tone, 1.3) : tile.tone) : Theme.ink
                 font.family: Theme.fontMono
@@ -400,6 +403,7 @@ Dialog {
                 ScrollBar.vertical: ScrollBar { }
 
                 delegate: Text {
+                    textFormat: Text.PlainText
                     width: items.width - 10
                     visible: dialog.filter.length === 0
                              || model.message.toLowerCase().indexOf(dialog.filter.toLowerCase()) >= 0
@@ -425,6 +429,7 @@ Dialog {
                     color: Theme.alpha(Theme.textSecondary, 0.6)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: qsTr("Nothing logged yet.")
                     color: Theme.textSecondary

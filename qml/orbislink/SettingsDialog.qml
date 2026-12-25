@@ -403,6 +403,7 @@ Dialog {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 3
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: setting.label
@@ -412,6 +413,7 @@ Dialog {
                     wrapMode: Text.WordWrap
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: text.length > 0
                     text: setting.description
@@ -508,6 +510,7 @@ Dialog {
                  : railMouse.containsMouse ? Theme.text : Theme.textSecondary
         }
         Text {
+            textFormat: Text.PlainText
             anchors.left: railGlyph.right
             anchors.leftMargin: 12
             anchors.right: parent.right
@@ -565,6 +568,7 @@ Dialog {
                     spacing: 2
                     Eyebrow { text: qsTr("Preferences") }
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("Settings")
                         color: Theme.ink
                         font.pixelSize: 26
@@ -637,6 +641,7 @@ Dialog {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.topMargin: 6
                     leftPadding: 12
@@ -772,6 +777,7 @@ Dialog {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             objectName: "probeText"
                                             Layout.fillWidth: true
                                             text: dialog.probeText
@@ -791,6 +797,7 @@ Dialog {
                                         spacing: 10
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             text: qsTr("FTP answers on port %1, not on %2.")
                                                 .arg(dialog.probeOtherFtpPort).arg(dialog.typedFtpPort())
@@ -902,6 +909,7 @@ Dialog {
                                 description: qsTr("Open it in the phone's browser.")
                                 controlWidth: 0
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: phoneGroup.ready ? webRemote.url : ""
                                     color: Theme.text
                                     font.family: Theme.fontMono
@@ -919,6 +927,7 @@ Dialog {
                                                   + "phones already paired.")
                                 controlWidth: 0
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: phoneGroup.ready ? webRemote.pairingCode : ""
                                     color: Theme.text
                                     font.family: Theme.fontMono
@@ -1150,6 +1159,7 @@ Dialog {
                                 color: Theme.brass
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: qsTr("The Account ID each console registers with is chosen in Consoles (Edit), "
                                            + "from the ones saved in Account IDs.")
@@ -1312,6 +1322,7 @@ Dialog {
                                                 color: themeCard.chosen ? Theme.accent : Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: themeCard.modelData.label
                                                 color: Theme.text
@@ -1468,6 +1479,7 @@ Dialog {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.preferredWidth: 34
                                     horizontalAlignment: Text.AlignRight
                                     text: Math.round(blurSlider.value) + "%"
@@ -1561,6 +1573,7 @@ Dialog {
                                                 border.color: Theme.alpha(Theme.ink, 0.25)
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: Qt.rgba(swatch.shown.r, swatch.shown.g, swatch.shown.b, 1)
                                                       .toString().toUpperCase()
@@ -1598,6 +1611,7 @@ Dialog {
                         GroupTitle { text: qsTr("Saved looks") }
                         SettingsGroup {
                             Text {
+                                textFormat: Text.PlainText
                                 visible: app.themePresets.length === 0
                                 Layout.fillWidth: true
                                 Layout.topMargin: 14
@@ -1644,6 +1658,7 @@ Dialog {
                                             Layout.fillWidth: true
                                             spacing: 1
                                             Text {
+                                                textFormat: Text.PlainText
                                                 Layout.fillWidth: true
                                                 text: presetRow.modelData.name
                                                 color: Theme.text
@@ -1652,6 +1667,7 @@ Dialog {
                                                 elide: Text.ElideRight
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: presetRow.modelData.theme === "light" ? qsTr("Light theme")
                                                     : presetRow.modelData.theme === "glass" ? qsTr("Glass theme")
                                                     : qsTr("Dark theme")
@@ -1800,6 +1816,7 @@ Dialog {
                                         // took seconds to draw on the processor, and the whole
                                         // settings window waited for it each time it opened.
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.alignment: Qt.AlignHCenter
                                             Layout.topMargin: 6
                                             Layout.bottomMargin: 4
@@ -1812,6 +1829,7 @@ Dialog {
                                             font.letterSpacing: 2.2
                                         }
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             Layout.leftMargin: 16
                                             Layout.rightMargin: 16
@@ -1899,6 +1917,7 @@ Dialog {
                             Layout.fillWidth: true
                             spacing: 12
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 objectName: "storageTotal"
                                 wrapMode: Text.WordWrap
@@ -2027,6 +2046,7 @@ Dialog {
             dialog: stableConfirm
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             topPadding: 6

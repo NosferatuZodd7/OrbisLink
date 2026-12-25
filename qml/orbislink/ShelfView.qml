@@ -390,6 +390,7 @@ FocusScope {
                             visible: index < shelf.crumbs.length - 1
                             spacing: 4
                             Text {
+                                textFormat: Text.PlainText
                                 text: "›"
                                 visible: crumbRow.index > 0
                                 color: Theme.textMuted
@@ -397,6 +398,7 @@ FocusScope {
                             }
                             Text {
                                 id: crumb
+                                textFormat: Text.PlainText
                                 readonly property bool last: crumbRow.index === shelf.crumbs.length - 1
                                 text: crumbRow.modelData.title
                                 color: crumbArea.containsMouse ? Theme.accentHover : Theme.accent
@@ -420,6 +422,7 @@ FocusScope {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: shelf.title
                     color: Theme.ink
@@ -491,6 +494,7 @@ FocusScope {
                                 }
                                 contentItem: Text {
                                     id: scopeLabel
+                                    textFormat: Text.PlainText
                                     text: scopeButton.text
                                     horizontalAlignment: Text.AlignHCenter
                                     verticalAlignment: Text.AlignVCenter
@@ -632,6 +636,7 @@ FocusScope {
                             text: view.sectionLabel(row.header)
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: row.count
                             color: Theme.textSecondary
                             font.family: Theme.fontMono
@@ -710,6 +715,7 @@ FocusScope {
                     anchors.rightMargin: 10
                     spacing: 8
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: pickBar.count === 0 ? qsTr("Click the games to pick them; Shift+click picks a run")
                                                   : qsTr("%n picked", "", pickBar.count)
@@ -979,6 +985,7 @@ FocusScope {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1160,6 +1167,7 @@ FocusScope {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: (details.card.note || "").length > 0
                     Layout.fillWidth: true
                     text: details.card.note || ""
@@ -1179,6 +1187,7 @@ FocusScope {
                         color: games.packwright.length > 0 ? Theme.ok : Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: games.packwright.length > 0 ? qsTr("Packwright: %1").arg(games.packwright)
                                                           : qsTr("Packwright is not installed: it makes the PS5 packages "
@@ -1206,6 +1215,7 @@ FocusScope {
                         color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: details.packageWarning
                         color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
@@ -1224,6 +1234,7 @@ FocusScope {
                         Layout.alignment: Qt.AlignTop
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: qsTr("More can be done with it once a console's FTP answers.")
                         color: Theme.textSecondary
@@ -1260,6 +1271,7 @@ FocusScope {
                     onClicked: moreMenu.popup(moreButton, 0, -moreMenu.implicitHeight - 6)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: (details.card.path || "").length > 0
                     text: details.card.path || ""
@@ -1338,6 +1350,7 @@ FocusScope {
             dialog: removal
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             topPadding: 6
@@ -1414,6 +1427,7 @@ FocusScope {
         contentItem: ColumnLayout {
             spacing: 6
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1431,6 +1445,7 @@ FocusScope {
                 elide: Text.ElideRight
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1504,6 +1519,7 @@ FocusScope {
             dialog: uninstallDialog
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             topPadding: 6
@@ -1611,6 +1627,7 @@ FocusScope {
                     Layout.fillWidth: true
                     spacing: 3
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: copyDialog.cards.length === 1 ? (copyDialog.first.title || "")
                                                             : qsTr("%n game(s)", "", copyDialog.cards.length)
@@ -1620,6 +1637,7 @@ FocusScope {
                         elide: Text.ElideRight
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: copyDialog.cards.length === 1 ? (copyDialog.first.partsText || "")
                                                             : qsTr("%n file(s)", "", copyDialog.plan.files || 0)
@@ -1673,6 +1691,7 @@ FocusScope {
                         Layout.fillWidth: true
                         spacing: 2
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: shelf.copyFolder
                             color: Theme.text
@@ -1680,6 +1699,7 @@ FocusScope {
                             elide: Text.ElideMiddle
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: (copyDialog.plan.freeText || "").length > 0
                                   ? qsTr("%1 to copy  ·  %2 free").arg(copyDialog.plan.sizeText || "")
@@ -1696,6 +1716,7 @@ FocusScope {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1706,6 +1727,7 @@ FocusScope {
                 wrapMode: Text.WordWrap
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1788,6 +1810,7 @@ FocusScope {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1805,6 +1828,7 @@ FocusScope {
                 Layout.rightMargin: Theme.dialogMargin + 14
                 spacing: 0
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: qsTr("Place")
                     color: Theme.textSecondary
@@ -1816,6 +1840,7 @@ FocusScope {
                 Repeater {
                     model: [qsTr("Favourite"), qsTr("Search"), ""]
                     Text {
+                        textFormat: Text.PlainText
                         required property string modelData
                         Layout.preferredWidth: places.columnWidth
                         horizontalAlignment: Text.AlignHCenter
@@ -1901,6 +1926,7 @@ FocusScope {
                                                            shelf.setLocationPath(placeRow.modelData.id, text)
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: !placeRow.onConsole
                                     Layout.fillWidth: true
                                     text: placeRow.modelData.path

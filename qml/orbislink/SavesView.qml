@@ -478,6 +478,7 @@ Item {
                 color: pill.chosen ? Theme.accent : Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.min(implicitWidth, 200)
                 elide: Text.ElideRight
@@ -487,6 +488,7 @@ Item {
                 font.weight: pill.chosen ? Font.DemiBold : Font.Medium
             }
             Text {
+                textFormat: Text.PlainText
                 visible: pill.count.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 text: pill.count
@@ -508,6 +510,7 @@ Item {
             text: figure.label
         }
         Text {
+            textFormat: Text.PlainText
             text: figure.value
             color: Theme.light && figure.tone !== Theme.ink ? Qt.darker(figure.tone, 1.3) : figure.tone
             font.family: Theme.fontDisplay
@@ -553,6 +556,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
@@ -672,6 +676,7 @@ Item {
                         text: qsTr("Selection")
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("%n selected", "", root.selectedCount)
                         color: Theme.ink
                         font.family: Theme.fontDisplay
@@ -779,6 +784,7 @@ Item {
                         text: qsTr("Backup status")
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.ink
@@ -811,6 +817,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !saves.busy && root.openGame.length > 0 && saves.source === root.streamAddress
                         Layout.fillWidth: true
                         elide: Text.ElideRight
@@ -823,6 +830,7 @@ Item {
                     // plugged into this PC), when the line above is
                     // about the console's.
                     Text {
+                        textFormat: Text.PlainText
                         visible: !saves.busy && root.counts.usb > 0 && root.counts.all > root.counts.usb
                         Layout.fillWidth: true
                         elide: Text.ElideRight
@@ -831,6 +839,7 @@ Item {
                         font.pixelSize: 12
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !saves.busy && root.counts.missing > 0 && root.online
                         Layout.fillWidth: true
                         elide: Text.ElideRight
@@ -839,6 +848,7 @@ Item {
                         font.pixelSize: 12
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !saves.busy && root.counts.older > 0 && root.online
                         Layout.fillWidth: true
                         elide: Text.ElideRight
@@ -930,6 +940,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 8
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: qsTr("Backed up")
@@ -937,6 +948,7 @@ Item {
                             font.pixelSize: 12
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: Math.round(hero.coverage * 100) + "%"
                             color: Theme.ink
                             font.family: Theme.fontMono
@@ -1325,6 +1337,7 @@ Item {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: entry.modelData.gameTitle.length > 0 ? entry.modelData.gameTitle
@@ -1450,6 +1463,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 2
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         text: row.modelData.saveTitle
@@ -1475,6 +1489,7 @@ Item {
                                                 color: ownerLine.named ? Theme.accent : Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: ownerLine.owner
                                                 color: ownerLine.named ? (Theme.light ? Qt.darker(Theme.accent, 1.2) : Theme.accent)
@@ -1487,6 +1502,7 @@ Item {
                                         }
                                         // What the game says about it (chapter, level…).
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             elide: Text.ElideRight
                                             text: (row.modelData.detail || "").length > 0
@@ -1500,6 +1516,7 @@ Item {
                                 ColumnLayout {
                                     spacing: 2
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.alignment: Qt.AlignRight
                                         visible: text.length > 0
                                         text: row.modelData.size || ""
@@ -1508,6 +1525,7 @@ Item {
                                         font.pixelSize: 11
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.alignment: Qt.AlignRight
                                         visible: text.length > 0
                                         text: row.modelData.backedUpAt
@@ -1593,6 +1611,7 @@ Item {
                     opacity: Theme.light ? 0.35 : 0.45
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -1605,6 +1624,7 @@ Item {
                     font.weight: Font.Bold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -1668,6 +1688,7 @@ Item {
             }
             Text {
                 id: vaultNote
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 // Two lines at most, so the list keeps the room; the whole
@@ -1763,6 +1784,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1775,6 +1797,7 @@ Item {
                            + "it stays in order.")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: confirmDelete.lastCopies > 0
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -1930,6 +1953,7 @@ Item {
                     color: Theme.accent
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: confirmSend.targetConsole !== null && root.typeLabel(confirmSend.targetConsole).length > 0
@@ -1944,6 +1968,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: confirmSend.ready && !confirmSend.reachable
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -1972,6 +1997,7 @@ Item {
                             color: parent.parent.modelData.user !== null ? Theme.textSecondary : Theme.warn
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             font.pixelSize: 13
@@ -2004,6 +2030,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: confirmSend.freeUsers.length === 0
                             text: qsTr("Sign in with that account on the console once, then try again.")
                             color: Theme.textSecondary
@@ -2036,6 +2063,7 @@ Item {
                         color: Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary
@@ -2059,6 +2087,7 @@ Item {
                     color: Theme.warn
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.text
@@ -2085,6 +2114,7 @@ Item {
                     color: Theme.accent
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.text
@@ -2107,6 +2137,7 @@ Item {
                     color: Theme.accent
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.text
@@ -2218,6 +2249,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 6
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -2257,6 +2289,7 @@ Item {
                             color: parent.parent.current ? Theme.accent : Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: parent.parent.modelData.label
@@ -2364,6 +2397,7 @@ Item {
                 width: resignScroll.availableWidth
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
                     Layout.rightMargin: Theme.dialogMargin
@@ -2377,6 +2411,7 @@ Item {
                                + "saves of PS4 games.")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: resignDialog.inVault < resignDialog.keys.length
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
@@ -2388,6 +2423,7 @@ Item {
                                resignDialog.keys.length - resignDialog.inVault)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: resignDialog.leftOut > 0
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
@@ -2428,6 +2464,7 @@ Item {
                                 color: parent.parent.current ? Theme.accent : Theme.textSecondary
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: parent.parent.modelData.label
@@ -2436,6 +2473,7 @@ Item {
                                 font.weight: Font.Medium
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: resignDialog.accountShown(parent.parent.modelData.accountId)
                                 color: Theme.textSecondary
                                 font.family: Theme.fontMono
@@ -2472,6 +2510,7 @@ Item {
                             color: parent.parent.current ? Theme.accent : Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: qsTr("Another Account ID")
                             color: Theme.text
@@ -2501,6 +2540,7 @@ Item {
                     text: qsTr("Re-signed by")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: resignDialog.consoles.length === 0
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
@@ -2549,6 +2589,7 @@ Item {
                         anchors.rightMargin: 12
                         spacing: 6
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             color: Theme.text
@@ -2618,6 +2659,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -2660,6 +2702,7 @@ Item {
                     model: saves.resignLog
                     onCountChanged: positionViewAtEnd()
                     delegate: Text {
+                        textFormat: Text.PlainText
                         required property string modelData
                         width: resignLines.width
                         wrapMode: Text.WrapAnywhere
