@@ -2782,6 +2782,35 @@ ORBISLINK_TEST(a_backup_is_of_the_save_as_it_is_now)
 	CHECK(find(vault.scan(console, &error), "SAVE0")->sync() == SaveSync::Same);
 }
 
+// A listing gives a file's year in the place of its hour once it is half a year old: the same save still, and not one written since.
+ORBISLINK_TEST(an_old_save_played_again_reads_as_changed)
+{
+	const std::string folder = "/user/home/3a7c5e91/savedata/CUSA00001/";
+	struct { std::string kept, now; bool same; } const cases[] = {
+		{ "Mar 03 18:42", "Mar 03 2026", true },
+		{ "Mar 03 2026", "Mar 03 2026", true },
+		{ "Mar 03 2026", "Dec 25 08:15", false },
+		{ "Mar 3 2026", "Mar 30 08:15", false },
+		{ "Mar 03 18:42", "Dec 25 08:15", false },
+	};
+	for(const auto &one : cases)
+	{
+		Fixture f;
+		BusyConsole console(f.consoleRoot);
+		SaveVault vault((f.base / "vault").string());
+		std::string error;
+		for(const std::string name : { "sdimg_SAVE0", "SAVE0.bin" })
+			console.touch(folder + name, one.kept);
+		const std::vector<SaveInfo> saves = vault.scan(console, &error);
+		SaveInfo save = *find(saves, "SAVE0");
+		CHECK(vault.backup(console, save, &error));
+		for(const std::string name : { "sdimg_SAVE0", "SAVE0.bin" })
+			console.touch(folder + name, one.now);
+		const std::vector<SaveInfo> later = vault.scan(console, &error);
+		CHECK(find(later, "SAVE0")->sync() == (one.same ? SaveSync::Same : SaveSync::Changed));
+	}
+}
+
 // Uploads that stopped for long: what is on the console by then may be another device's save, or one a game has just written.
 ORBISLINK_TEST(a_restore_stops_when_the_save_changed_during_its_uploads)
 {

@@ -39,14 +39,14 @@ bool isAccountId(const std::string &name)
 
 // The date as LIST gives it comes in two shapes: "Oct 03 18:42" for recent
 // files and "Oct 03 2025" for old ones; the same file can change shape when
-// it ages. Two dates in different shapes do not count as a change.
+// it ages, and keeps its day. Of a save written again since then the day is another.
 bool sameModified(const std::string &a, const std::string &b)
 {
 	if(a.empty() || b.empty())
 		return true;
 	const bool aTime = a.find(':') != std::string::npos;
 	const bool bTime = b.find(':') != std::string::npos;
-	return aTime != bTime || a == b;
+	return aTime != bTime ? a.substr(0, a.rfind(' ')) == b.substr(0, b.rfind(' ')) : a == b;
 }
 
 std::string localStamp(const char *format)
