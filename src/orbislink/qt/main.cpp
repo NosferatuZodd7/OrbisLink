@@ -391,6 +391,7 @@ int main(int argc, char **argv)
 	auto store = std::make_unique<StoreController>(controller.get());
 	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
+	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.

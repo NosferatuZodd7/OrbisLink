@@ -1576,7 +1576,13 @@ Item {
                 text: modelData.name + (modelData.type.length > 0 ? "  ·  " + modelData.type.toUpperCase() : "")
                       + (modelData.ftp ? "" : "  ·  " + qsTr("no FTP"))
                 iconName: modelData.target ? "check" : "gamepad"
-                onTriggered: store.setTarget(modelData.address)
+                onTriggered: {
+                    var block = modelData.target ? "" : app.consoleSwitchBlock()
+                    if (block.length > 0)
+                        toast.show(block, true)
+                    else
+                        store.setTarget(modelData.address)
+                }
             }
             onObjectAdded: (index, object) => targetMenu.insertItem(index, object)
             onObjectRemoved: (index, object) => targetMenu.removeItem(object)

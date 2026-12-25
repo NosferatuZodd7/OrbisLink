@@ -586,7 +586,7 @@ QString AppController::consoleSwitchBlock() const
 		return queuePaused() ? tr("Jobs paused in the queue: finish or remove them first.")
 							 : tr("Transfers under way: choose another once they are done.");
 	if(sendsPending())
-		return tr("A conversion is sending here: choose another once it is done.");
+		return tr("A conversion or a download is to be sent here: choose another once it is done.");
 	return QString();
 }
 

@@ -14194,8 +14194,8 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="578"/>
-        <source>A conversion is sending here: choose another once it is done.</source>
-        <translation>Uma conversão está a enviar para aqui: escolhe outra quando terminar.</translation>
+        <source>A conversion or a download is to be sent here: choose another once it is done.</source>
+        <translation>Uma conversão ou uma transferência vai ser enviada para aqui: escolhe outra quando terminar.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1098"/>
@@ -18164,6 +18164,11 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         <location filename="../src/orbislink/qt/store_controller.cpp" line="1833"/>
         <source>%1&apos;s folder was removed from %2. Its icon goes when ShadowMountPlus removes missing games; or delete it on the console.</source>
         <translation>A pasta de %1 foi removida da %2. O ícone desaparece quando o ShadowMountPlus remover os jogos em falta; ou apaga-o na consola.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/store_controller.cpp" line="1416"/>
+        <source>%1 was not installed: another console was chosen meanwhile. It is on this PC, in %2.</source>
+        <translation>%1 não foi instalado: entretanto foi escolhida outra consola. Está neste PC, em %2.</translation>
     </message>
 </context>
 <context>

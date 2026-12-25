@@ -1314,6 +1314,7 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 
 void StoreController::endWork(const QString &message, bool error)
 {
+	willSend_ = false;
 	working_.clear();
 	stage_.clear();
 	resetProgress();
@@ -1405,10 +1406,15 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	const bool replace = installedPackages_.count(app.titleId) > 0;
 	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
+	willSend_ = willSend_ || working_.isEmpty();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
-		[this, app, name, console, storeName, file, replace, installer]() {
-			auto finish = [this](const QString &message, bool error, const QString &queued) {
-				QMetaObject::invokeMethod(this, [this, message, error, queued]() {
+		[this, app, name, console, on = target(), storeName, file, replace, installer]() {
+			auto finish = [this, on, name](const QString &message, bool error, const QString &queued) {
+				QMetaObject::invokeMethod(this, [this, on, name, message, error, queued]() {
+					// Remote Play can put another console in use all the same (willSend).
+					if(!queued.isEmpty() && on != target())
+						return endWork(tr("%1 was not installed: another console was chosen meanwhile. It is on this PC, "
+							"in %2.").arg(name, QDir::toNativeSeparators(QFileInfo(queued).path())), true);
 					// The console installs it from the queue, beside the rest.
 					if(!queued.isEmpty())
 						app_->addPaths({ queued }, 0);

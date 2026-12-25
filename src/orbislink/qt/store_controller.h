@@ -121,6 +121,8 @@ public:
 	bool offline() const { return offline_; }
 	QVariantMap detail() const { return detail_; }
 	QString working() const { return working_; }
+	// A package on its way to the queue, which sends to the console in use.
+	bool willSend() const { return willSend_; }
 	QString stage() const { return stage_; }
 	double progress() const { return progress_; }
 	QString speedText() const { return speedText_; }
@@ -295,6 +297,7 @@ private:
 	bool detailing_ = false;
 	QVariantMap nextDetail_;
 	QString working_;
+	bool willSend_ = false;
 	QString stage_;
 	double progress_ = 0.0;
 	QString speedText_;
