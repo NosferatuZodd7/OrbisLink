@@ -221,6 +221,10 @@ private:
 	FtpResult runCommands(const std::vector<std::string> &commands, std::string *replies = nullptr);
 	// DELE or RMD of `path`, and the server's own words to it.
 	FtpResult tryRemoval(const std::string &verb, const std::string &path, std::string *said);
+	// Whether this client, or the thread that asks, was stopped for good.
+	bool over() const;
+	// What an operation without a connection answers.
+	FtpResult notStarted() const;
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle();
 	void giveBack(void *handle, bool reusable);

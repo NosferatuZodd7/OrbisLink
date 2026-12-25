@@ -334,6 +334,8 @@ constexpr size_t kIdleHandles = 2;
 
 void *FtpClient::takeHandle()
 {
+	if(over())
+		return nullptr; // a connection for each question left would take its time, and be of no use
 	ensureCurlGlobal();
 	CURL *handle = nullptr;
 	std::vector<CURL *> stale;
@@ -410,6 +412,16 @@ void FtpClient::stop()
 static thread_local const std::atomic<bool> *threadOver = nullptr;
 
 void FtpClient::endThisThreadsWorkWhen(const std::atomic<bool> *over) { threadOver = over; }
+
+bool FtpClient::over() const { return stopped_.load() || (threadOver && threadOver->load()); }
+
+FtpResult FtpClient::notStarted() const
+{
+	FtpResult result = FtpResult::failure(over() ? QT_TRANSLATE_NOOP("Messages", "Operation cancelled.")
+												 : "could not initialise libcurl");
+	result.cancelled = over();
+	return result;
+}
 
 std::vector<std::string> FtpClient::shortcutPaths()
 {
@@ -567,7 +579,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 			std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
 		}
 		result = operation();
-		result.cancelled = result.cancelled || (!result.ok && (stopped_.load() || (threadOver && threadOver->load())));
+		result.cancelled = result.cancelled || (!result.ok && over());
 		if(result.ok || result.cancelled || result.final)
 			break;
 	}
@@ -645,7 +657,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 		const bool machine = !mlsdBroken_.load() && hasFeature("MLSD");
 		CURL *curl = static_cast<CURL *>(takeHandle());
 		if(!curl)
-			return FtpResult::failure("could not initialise libcurl");
+			return notStarted();
 
 		char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 		std::string listing;
@@ -818,7 +830,7 @@ FtpResult FtpClient::querySize(const std::string &path, int64_t *size)
 	const Config cfg = config();
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
@@ -857,7 +869,7 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	ProgressState state;
@@ -1014,7 +1026,7 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	DownloadState state;
@@ -1141,7 +1153,7 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		bytes->clear();
 		CURL *curl = static_cast<CURL *>(takeHandle());
 		if(!curl)
-			return FtpResult::failure("could not initialise libcurl");
+			return notStarted();
 		char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 		RangeState state;
 		state.bytes = bytes;
@@ -1278,7 +1290,7 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 		return FtpResult::failure(why);
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	struct curl_slist *list = nullptr;
