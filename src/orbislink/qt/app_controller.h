@@ -806,8 +806,16 @@ private:
 		std::shared_ptr<provider::ProviderRouter> installer;
 		std::shared_ptr<FtpClient> ftp;
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
+		uint16_t installerPort = 0; // what the installer was made with
+		bool ps5 = false;
 	};
 	std::map<std::string, ConsolePost> posts_; // by the console's identifier
+	// Each post as the settings have it now, and stopped once a console not in use has nothing left to do. No install is
+	// stopped for it: true when one is waited for, and this is called again by itself.
+	bool settle();
+	QTimer settleAgain_;
+	bool asSettings(const ConsolePost &post, const ConsoleEntry &console) const;
+	std::string served_; // the settings the file server was started with
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
 	void endChecks(const std::shared_ptr<ConsoleManager> &console);
 	std::vector<std::future<void>> ending_;

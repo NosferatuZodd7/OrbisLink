@@ -7,6 +7,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/net/curl_global.h"
 #include "orbislink/net/http_client.h"
 
 #include <chrono>
@@ -37,6 +38,45 @@ ORBISLINK_TEST(reply_over_the_cap_is_cut_off)
 		"http://127.0.0.1:" + std::to_string(server.port()) + "/api", "{}", "application/json", options);
 	CHECK(whole.transportOk);
 	CHECK_EQ(whole.body.size(), static_cast<size_t>(64 * 1024));
+}
+
+// A worker that is to end does not wait for a console that does not take its request. One that took it is heard: it may be
+// doing what it was asked.
+ORBISLINK_TEST(work_that_is_over_waits_only_for_a_request_that_was_taken)
+{
+	FakeHttpServer server;
+	server.setHandler([](const std::string &, const std::string &, const std::string &) {
+		std::this_thread::sleep_for(std::chrono::milliseconds(3500));
+		FakeHttpServer::Answer answer;
+		answer.body = "done";
+		return answer;
+	});
+	CHECK(server.start());
+	// As a console at rest: with its line of two full, whoever asks next is left waiting (on Windows, turned away).
+	const socket_t deaf = ::socket(AF_INET, SOCK_STREAM, 0);
+	struct sockaddr_in at {};
+	at.sin_family = AF_INET;
+	at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	socklen_t length = sizeof(at);
+	CHECK(::bind(deaf, reinterpret_cast<struct sockaddr *>(&at), length) == 0 && ::listen(deaf, 1) == 0);
+	CHECK(::getsockname(deaf, reinterpret_cast<struct sockaddr *>(&at), &length) == 0);
+	const socket_t inLine[] = { ::socket(AF_INET, SOCK_STREAM, 0), ::socket(AF_INET, SOCK_STREAM, 0) };
+	for(const socket_t client : inLine)
+		::connect(client, reinterpret_cast<struct sockaddr *>(&at), length);
+
+	const std::atomic<bool> over { true };
+	endThisThreadsWorkWhen(&over);
+	const HttpResponse taken = HttpClient(10000).post("http://127.0.0.1:" + std::to_string(server.port()) + "/api", "{}");
+	const int64_t before = monotonicMillis();
+	const HttpResponse silent = HttpClient(10000).post("http://127.0.0.1:" + std::to_string(ntohs(at.sin_port)) + "/api", "{}");
+	const int64_t took = monotonicMillis() - before;
+	endThisThreadsWorkWhen(nullptr);
+	for(const socket_t client : inLine)
+		closeSocketHandle(client);
+	closeSocketHandle(deaf);
+	CHECK_EQ(taken.body, std::string("done"));
+	CHECK(!silent.transportOk);
+	CHECK(took < 6000);
 }
 
 // NOVA's downloads (nova/nova_release.h).

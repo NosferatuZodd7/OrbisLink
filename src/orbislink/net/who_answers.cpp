@@ -69,8 +69,13 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 			if(saved == left_.end())
 				return true;
 		}
-		if(saved->second.address != address)
-			return refuse(); // it is known to have moved since
+		if(saved->second.address != address) // it is known to have moved since
+		{
+			if(why)
+				*why = QT_TRANSLATE_NOOP("Messages", "This console has another address by now: nothing was written at the one it "
+					"had before. Try again.");
+			return false;
+		}
 		wanted = normaliseHardwareId(saved->second.hostId);
 		mac = normaliseHardwareId(saved->second.mac);
 		for(const auto &[id, other] : saved_)
@@ -90,7 +95,9 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 	if(asks)
 	{
 		// A silence takes nothing back: the reply was lost, or the network is coming back, maybe with the addresses swapped.
-		if(const std::string id = normaliseHardwareId(ask_(address)); !id.empty())
+		const std::string id = normaliseHardwareId(ask_(address));
+		answer.silent = id.empty();
+		if(!answer.silent)
 			answer.id = id;
 		// shortcut: five seconds, no swap of two consoles takes less; a minute for one that never said anything, whose every
 		// change would wait for it otherwise. The mark on the console itself closes both (when the question about it exists).
@@ -103,9 +110,9 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 	if(another && !mac.empty() && !other)
 		if(const auto neighbours = neighbours_(); neighbours.count(address))
 			another = normaliseHardwareId(neighbours.at(address)) != mac;
-	// With Remote Play off neither says who it is, and only the adapter tells: another's of the list, and no longer at that
+	// With Remote Play off neither says who it is now, and only the adapter tells: another's of the list, and no longer at that
 	// one's own address (behind an extender both have the same).
-	if(answer.id.empty() && !mac.empty() && !othersMacs.empty())
+	if((answer.id.empty() || answer.silent) && !another && !mac.empty() && !othersMacs.empty())
 	{
 		const auto neighbours = neighbours_();
 		const auto here = neighbours.find(address);

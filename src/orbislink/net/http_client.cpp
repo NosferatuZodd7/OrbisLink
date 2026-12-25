@@ -2,6 +2,7 @@
 #include "orbislink/net/http_client.h"
 
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
 #include "orbislink/net/curl_global.h"
 
 #include <curl/curl.h>
@@ -78,7 +79,13 @@ HttpResponse perform(const std::string &url, const std::string *body,
 		curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(body->size()));
 	}
 
-	const CURLcode code = runCurl(curl, [&] { return options.cancel && options.cancel->load(); });
+	const int64_t takenByMs = monotonicMillis() + 3000;
+	const CURLcode code = runCurl(curl, [&] {
+		curl_off_t connected = 0;
+		return (options.cancel && options.cancel->load())
+			|| (thisThreadsWorkIsOver() && monotonicMillis() > takenByMs
+				&& curl_easy_getinfo(curl, CURLINFO_CONNECT_TIME_T, &connected) == CURLE_OK && connected == 0);
+	});
 	if(code == CURLE_OK)
 	{
 		response.transportOk = true;
@@ -89,7 +96,7 @@ HttpResponse perform(const std::string &url, const std::string *body,
 		response.tooLarge = true;
 		response.error = "response too large";
 	}
-	else if(options.cancel && options.cancel->load())
+	else if(code == CURLE_ABORTED_BY_CALLBACK)
 	{
 		response.cancelled = true;
 		response.error = "cancelled";

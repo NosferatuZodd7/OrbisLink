@@ -489,11 +489,13 @@ Item {
     // Pause and Resume, one width for both labels so it never jumps.
     component PauseButton: StyledButton {
         id: pause
+        // Waiting for the installer is not a pause: that one can still be asked for.
+        readonly property bool paused: app.queuePaused && !app.waitingForInstaller
         chip: true
         minimumWidth: Math.max(pauseWidth.implicitWidth, resumeWidth.implicitWidth) + 14 + 8 + 24
-        iconName: app.queuePaused ? "play" : "pause"
-        text: app.queuePaused ? qsTr("Resume") : qsTr("Pause")
-        onClicked: app.queuePaused ? app.resumeQueue() : app.pauseQueue()
+        iconName: paused ? "play" : "pause"
+        text: paused ? qsTr("Resume") : qsTr("Pause")
+        onClicked: paused ? app.resumeQueue() : app.pauseQueue()
         enabled: app.queue.count > 0
         // The widest of the two labels sets the width.
         Text { id: pauseWidth; visible: false; text: qsTr("Pause"); font: pause.font }

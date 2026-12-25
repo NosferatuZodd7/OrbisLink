@@ -163,19 +163,23 @@ ORBISLINK_TEST(jobs_of_a_console_that_is_gone_go_to_no_other)
 // A console added where one of the list was, and that did not say yet which it is, gets none of the other's jobs.
 ORBISLINK_TEST(jobs_do_not_go_to_a_new_console_at_the_same_address)
 {
-	const Folder folder;
-	Settings settings = consoles();
-	const std::vector<SavedQueue> open = { { settings.consoles[0], false, jobs({ "a1" }, { "a0" }) } };
-	CHECK(saveQueues(folder.path, open));
-	settings.consoles[0] = {};
-	settings.consoles[0].name = "Outra";
-	settings.consoles[0].address = "192.0.2.10";
-	normaliseConsoles(settings);
-	const std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
-	CHECK_EQ(queues.size(), size_t(3));
-	CHECK_EQ(shown(queues[0]), std::string("p:h:"));
-	CHECK(queues[2].gone);
-	CHECK_EQ(shown(queues[2]), std::string("p:a1 h:a0 "));
+	for(const size_t which : { 0, 1 }) // one known by its host-id, and one by its adapter
+	{
+		const Folder folder;
+		Settings settings = consoles();
+		const std::vector<SavedQueue> open = { { settings.consoles[which], false, jobs({ "a1" }, { "a0" }) } };
+		CHECK(saveQueues(folder.path, open));
+		const std::string address = settings.consoles[which].address;
+		settings.consoles[which] = {};
+		settings.consoles[which].name = "Outra";
+		settings.consoles[which].address = address;
+		normaliseConsoles(settings);
+		const std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
+		CHECK_EQ(queues.size(), size_t(3));
+		CHECK_EQ(shown(queues[which]), std::string("p:h:"));
+		CHECK(queues[2].gone);
+		CHECK_EQ(shown(queues[2]), std::string("p:a1 h:a0 "));
+	}
 }
 
 ORBISLINK_TEST(jobs_known_only_by_an_address_do_not_take_anothers_place)
@@ -277,6 +281,14 @@ ORBISLINK_TEST(files_that_cannot_be_read_are_empty_queues)
 		write(folder.old, text);
 		const std::vector<SavedQueue> queues = loadQueues(folder.path, folder.old, settings);
 		CHECK(queues.size() >= 2 && shown(queues[0]) == "p:h:" && shown(queues[1]) == "p:h:");
+		// One that is no queue at all is kept aside: the next one saved does not end it.
+		std::ifstream aside(fs::u8path(folder.path + ".damaged"), std::ios::binary);
+		const bool damaged = std::string(text).rfind("{\"", 0) != 0;
+		CHECK_EQ(aside.is_open(), damaged);
+		if(damaged)
+			CHECK_EQ(std::string(std::istreambuf_iterator<char>(aside), {}), std::string(text));
+		aside.close();
+		fs::remove(fs::u8path(folder.path + ".damaged"));
 	}
 	CHECK(takeOldQueue(folder.old));
 }

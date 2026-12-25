@@ -186,6 +186,11 @@ public:
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
 	bool working() const;
+	bool running() const { return running_.load(); }
+	// The same, and what is left to do on the console once one ended: taking off it what a cancelled one sent.
+	bool atWork() const { return atWork_.load(); }
+	// Whether an install is under way; with `hold`, none begins after it until this is called without.
+	bool holdInstalls(bool hold);
 
 	bool cancel(const std::string &id);
 	// `clearForeignTask`: the person said the console's task that refused it
@@ -257,6 +262,8 @@ private:
 
 	std::atomic<bool> running_ { false };
 	std::atomic<bool> stopping_ { false };
+	std::atomic<bool> atWork_ { false };
+	bool installing_ = false, holdInstalls_ = false; // under mutex_
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> cancelCurrent_ { false };

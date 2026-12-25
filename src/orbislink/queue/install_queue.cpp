@@ -8,6 +8,7 @@
 #include "orbislink/common/util.h"
 #include "orbislink/installer/error_codes.h"
 #include "orbislink/library/console_library.h"
+#include "orbislink/net/curl_global.h"
 
 #include <algorithm>
 #include <chrono>
@@ -345,6 +346,13 @@ bool InstallQueue::working() const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	return !currentId_.empty();
+}
+
+bool InstallQueue::holdInstalls(bool hold)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	holdInstalls_ = hold;
+	return installing_;
 }
 
 void InstallQueue::sortBatch(std::vector<QueueTask> &batch)
@@ -943,8 +951,8 @@ void InstallQueue::dropConsoleTask(int id)
 {
 	if(deps_.mayChange && !deps_.mayChange(nullptr))
 		return; // the number is another one's there
-	deps_.installer->stopTask(id);
-	deps_.installer->unregisterTask(id);
+	if(!installerAway(deps_.installer->stopTask(id)))
+		deps_.installer->unregisterTask(id);
 }
 
 bool InstallQueue::takeNextTask(QueueTask *task)
@@ -954,12 +962,16 @@ bool InstallQueue::takeNextTask(QueueTask *task)
 	{
 		if(queued.state != TaskState::Pending)
 			continue;
+		if(holdInstalls_ && queued.mode != TransferMode::FtpUpload)
+			return false;
 		currentId_ = queued.id;
 		cancelCurrent_.store(false); // from here on, cancelling is about this one
 		queued.startedAtUnix = nowUnixSeconds();
 		queued.message.clear(); // why it waited
 		queued.attempts += 1;
 		*task = queued;
+		atWork_.store(true);
+		installing_ = queued.mode != TransferMode::FtpUpload;
 		return true;
 	}
 	return false;
@@ -969,7 +981,12 @@ void InstallQueue::workerLoop()
 {
 	while(running_.load())
 	{
-		FtpClient::endThisThreadsWorkWhen(&stopping_); // a console that no longer answers is not waited for
+		endThisThreadsWorkWhen(&stopping_); // a console that no longer answers is not waited for
+		atWork_.store(false);
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			installing_ = false;
+		}
 		QueueTask task;
 		// Asking takes its time: paused or stopped meanwhile counts.
 		if(paused_.load() || !mayGoOn() || paused_.load() || !running_.load() || !takeNextTask(&task))
@@ -987,10 +1004,12 @@ void InstallQueue::workerLoop()
 		else
 			runFtpUpload(task);
 	}
+	atWork_.store(false);
 }
 
 void InstallQueue::runDirectInstall(QueueTask task)
 {
+	endThisThreadsWorkWhen(&stopping_, &cancelCurrent_);
 	const Settings cfg = settings();
 
 	task.state = TaskState::Validating;
@@ -1076,6 +1095,8 @@ void InstallQueue::runDirectInstall(QueueTask task)
 
 	InstallTaskHandle handle;
 	const InstallerResult install = startInstall(task, url, &handle);
+	if(!install.ok && !running_.load() && !cancelCurrent_.load())
+		return finishTask(task); // asked again the next time, for the same address: the console may have taken it
 	if(!install.ok)
 	{
 		deps_.httpServer->unregisterFile(task.httpToken);
@@ -1112,15 +1133,14 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startedMs;
 	int consecutiveProgressFailures = 0;
+	bool away = false; // it did not answer the last time
 
 	for(;;)
 	{
 		if(!running_.load() || cancelCurrent_.load())
 		{
-			if(task.consoleTaskId >= 0)
-			{
+			if(task.consoleTaskId >= 0 && !away)
 				dropConsoleTask(task.consoleTaskId);
-			}
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
 			task.state = TaskState::Cancelled;
@@ -1133,6 +1153,9 @@ void InstallQueue::runDirectInstall(QueueTask task)
 
 		TaskProgress progress;
 		const InstallerResult result = deps_.installer->taskProgress(task.consoleTaskId, &progress);
+		away = !result.ok && installerAway(result);
+		if(away && (!running_.load() || cancelCurrent_.load()))
+			continue;
 
 		ServedFileStats stats;
 		const bool haveStats = deps_.httpServer->statsForToken(task.httpToken, &stats);
@@ -1306,6 +1329,7 @@ InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &u
 
 void InstallQueue::runConsoleInstall(QueueTask task)
 {
+	endThisThreadsWorkWhen(&stopping_, &cancelCurrent_);
 	task.state = TaskState::Installing;
 	task.message.clear();
 	updateTask(task);
@@ -1353,14 +1377,13 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 	int64_t lastSampleMs = startedMs;
 	int64_t lastMoveMs = startedMs;
 	int failures = 0;
+	bool away = false; // it did not answer the last time
 	for(;;)
 	{
 		if(!running_.load() || cancelCurrent_.load())
 		{
-			if(byTask)
-			{
+			if(byTask && !away)
 				dropConsoleTask(task.consoleTaskId);
-			}
 			task.state = TaskState::Cancelled;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 			finishTask(task);
@@ -1374,6 +1397,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		{
 			TaskProgress progress;
 			const InstallerResult polled = deps_.installer->taskProgress(task.consoleTaskId, &progress);
+			away = !polled.ok && installerAway(polled);
 			if(polled.ok)
 			{
 				failures = 0;
@@ -1394,7 +1418,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 				finished = progress.finished();
 			}
 			// The task is gone: it finished. Nothing answering says nothing of it.
-			else if(!installerAway(polled) && ++failures >= 3)
+			else if(!away && ++failures >= 3)
 				finished = true;
 		}
 		else if(!copy.empty() && deps_.ftp)
@@ -1424,9 +1448,10 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		// by itself, and says so in its notifications.
 		if(nowMs - lastMoveMs > 3 * static_cast<int64_t>(tuning_.stallTimeoutMs))
 		{
-			task.state = TaskState::Completed;
-			task.message = QT_TRANSLATE_NOOP("Messages",
-				"The console is installing it: follow it in its notifications.");
+			task.state = away ? TaskState::Error : TaskState::Completed;
+			task.message = away
+				? QT_TRANSLATE_NOOP("Messages", "The console stopped answering while it installed this. See on it whether it ended.")
+				: QT_TRANSLATE_NOOP("Messages", "The console is installing it: follow it in its notifications.");
 			finishTask(task);
 			return;
 		}
@@ -1532,7 +1557,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	bool canCancel = true;
 	const auto cancellable = [this, &canCancel](bool can) {
 		canCancel = can;
-		FtpClient::endThisThreadsWorkWhen(&stopping_, can ? &cancelCurrent_ : nullptr);
+		endThisThreadsWorkWhen(&stopping_, can ? &cancelCurrent_ : nullptr);
 	};
 	cancellable(true);
 	const auto cancelAsked = [this]() { return running_.load() && cancelCurrent_.load(); };
@@ -1790,6 +1815,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			if(nameTaken(*deps_.ftp, task.finalFolder) != false)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "A folder of that name appeared there meanwhile: "
 					"nothing was written over. What was sent is in")) + ": " + task.stagedFolder);
+			if(cancelAsked())
+				return cancelled();
 			task.placing = task.stagedFolder;
 			updateTask(task);
 			const FtpResult moved = deps_.ftp->moveThere(task.stagedFolder, task.finalFolder);
@@ -1815,8 +1842,11 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	}
 	task.doneBytes = task.totalBytes;
 	task.state = TaskState::Completed;
-	const std::string aside = wasReplacing ? deps_.ftp->keptAside(task.remotePath) : std::string();
-	task.message = foreignPackage
+	const std::string aside = replaces ? deps_.ftp->keptAside(task.remotePath) : std::string();
+	task.message = !aside.empty()
+		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console. The one it replaced was left beside it; delete "
+			"it when you no longer want it. It is in")) + ": " + aside
+		: foreignPackage
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Copied to the console (not a PS4 package, so not installed)"))
 			+ ": " + task.remotePath
 		: ps5OnPs4 && !task.copyOnly && (cfg.installAfterUpload || task.installAfter)
@@ -1831,9 +1861,6 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		: image
 		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent. Its size was checked; its contents were not read back"))
 			+ ": " + task.remotePath
-		: !aside.empty()
-		? std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console. The one it replaced was left beside it; delete "
-			"it when you no longer want it. It is in")) + ": " + aside
 		: std::string(QT_TRANSLATE_NOOP("Messages", "Sent to the console")) + ": " + task.remotePath;
 
 	// "Install after upload". The remote installer only accepts HTTP URLs
@@ -1853,8 +1880,9 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		{
 			installAfter = false;
 			task.installedFromConsole = true;
-			task.message = std::string(QT_TRANSLATE_NOOP("Messages",
-				"Sent; the console is installing it (see its notifications)")) + ": " + task.remotePath;
+			if(aside.empty())
+				task.message = std::string(QT_TRANSLATE_NOOP("Messages",
+					"Sent; the console is installing it (see its notifications)")) + ": " + task.remotePath;
 			logInfo("Uploaded; the console installs " + task.remotePath + ".");
 		}
 		else

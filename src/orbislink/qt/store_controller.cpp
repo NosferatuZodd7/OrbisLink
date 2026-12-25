@@ -94,15 +94,19 @@ bool readWhole(const std::string &path, std::string *out)
 	return true;
 }
 
-// What the console says is installed, from the system's copy of the title's param.sfo; empty when it does not say.
-std::string installedPackageVersion(FtpClient &ftp, const std::string &scratch, const std::string &id)
+// What the console says is installed, from the system's copy of the title's param.sfo; empty when it does not say, and
+// `unread` when that is for want of an answer.
+std::string installedPackageVersion(FtpClient &ftp, const std::string &scratch, const std::string &id, bool *unread = nullptr)
 {
 	std::error_code ignored;
 	fs::create_directories(fs::u8path(scratch), ignored);
 	const std::string local = joinPath(scratch, id + "-param.sfo");
 	std::string version, bytes;
 	Sfo sfo;
-	if(ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local).ok && readWhole(local, &bytes)
+	const FtpResult got = ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local);
+	if(unread)
+		*unread = !got.ok && !got.final;
+	if(got.ok && readWhole(local, &bytes)
 		&& sfo.parse(std::vector<uint8_t>(bytes.begin(), bytes.end())))
 	{
 		// Homebrew does not always raise APP_VER: the higher of the two is what is installed.
@@ -1527,16 +1531,20 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				return finish(tr("Getting %1 was cancelled.").arg(name), false, QString());
 			}
 			const QString path = QString::fromStdString(file);
-			// The download took its time: whoever answers there now, and what it has by now, before anything goes.
-			std::string refused;
-			if(!mayInstall(&refused))
-				return finish(notInstalled(translateMessage(refused)), true, QString());
 			if(replace)
 			{
+				// The download took its time: whoever answers there now, and what it has by now, before anything goes.
+				// With nothing to take off, the queue does the asking, wherever the console is by then.
+				std::string refused;
+				if(!mayInstall(&refused))
+					return finish(notInstalled(translateMessage(refused)), true, QString());
 				FtpClient::Config once = ftpConfig;
 				once.maxRetries = 1;
 				FtpClient ftp(once);
-				const std::string now = installedPackageVersion(ftp, scratch, app.titleId);
+				bool unread = false;
+				const std::string now = installedPackageVersion(ftp, scratch, app.titleId, &unread);
+				if(unread)
+					return finish(notInstalled(tr("what it has installed could not be read. Try again.")), true, QString());
 				if(!now.empty() && now != before && store::compareLooseVersions(app.version, now) <= 0)
 					return finish(notInstalled(tr("it has version %1 by now").arg(QString::fromStdString(now))), true, QString());
 				const QString why = removeInstalledPackage(*installer, app.titleId, name);

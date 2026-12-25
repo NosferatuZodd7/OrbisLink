@@ -407,17 +407,7 @@ void FtpClient::stop()
 	cancel();
 }
 
-static thread_local const std::atomic<bool> *threadOver = nullptr, *threadAlsoOver = nullptr;
-
-static bool overForThisThread() { return (threadOver && threadOver->load()) || (threadAlsoOver && threadAlsoOver->load()); }
-
-void FtpClient::endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver)
-{
-	threadOver = over;
-	threadAlsoOver = orOver;
-}
-
-bool FtpClient::over() const { return stopped_.load() || overForThisThread(); }
+bool FtpClient::over() const { return stopped_.load() || thisThreadsWorkIsOver(); }
 
 FtpResult FtpClient::notStarted() const
 {
@@ -605,7 +595,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 
 static int stopWhenAsked(void *stopped, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
 {
-	return static_cast<const std::atomic<bool> *>(stopped)->load() || overForThisThread() ? 1 : 0;
+	return static_cast<const std::atomic<bool> *>(stopped)->load() || thisThreadsWorkIsOver() ? 1 : 0;
 }
 
 void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer, const std::atomic<bool> *stopped)
@@ -792,9 +782,16 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 			int64_t remote = -1;
 			const int64_t before = alreadyThere;
 			alreadyThere = 0;
-			if(remoteIsOurs && appendWorks && querySize(path, &remote).ok && remote > 0 && remote < localSize)
-				alreadyThere = remote;
-			nothingMoreThere = alreadyThere > 0 && alreadyThere <= before ? nothingMoreThere + 1 : 0;
+			bool told = remoteIsOurs; // beginning again from nothing is no more there; no answer says nothing of it
+			if(remoteIsOurs && appendWorks)
+			{
+				const FtpResult asked = querySize(path, &remote);
+				told = asked.ok || asked.refused;
+				if(asked.ok && remote > 0 && remote < localSize)
+					alreadyThere = remote;
+			}
+			if(told)
+				nothingMoreThere = alreadyThere <= before ? nothingMoreThere + 1 : 0;
 			if(nothingMoreThere >= std::max(1, config().maxRetries))
 				break;
 			if(alreadyThere > 0)
@@ -1011,8 +1008,8 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 			if(from > 0)
 				logInfo("FTP: " + what + " goes on from " + std::to_string(from) + " bytes.");
 		}
-		// The rest of what is here comes from the same console, or from none.
-		if(std::string why; from > 0 && config().mayChange && !config().mayChange(&why))
+		// The rest of what is here comes from the same console, or from none; so does all of it, after a lost connection.
+		if(std::string why; (from > 0 || attempt > 0) && config().mayChange && !config().mayChange(&why))
 		{
 			result = FtpResult::failure(why);
 			break;

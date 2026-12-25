@@ -51,6 +51,7 @@ private:
 		std::string id; // the last one heard
 		int64_t untilMs = 0; // it is asked again from then on
 		bool another = false;
+		bool silent = false; // the last time it was asked
 	};
 
 	const Ask ask_;

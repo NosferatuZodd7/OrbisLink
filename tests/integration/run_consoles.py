@@ -166,7 +166,7 @@ def main() -> int:
                 path = served.get(self.path.split("?")[0])
                 if path is None:
                     return self.send_error(404)
-                if self.path == "/package":
+                if self.path.startswith("/package"):
                     asked_for.set()
                     go_on.wait(30)
                 self.send_response(200)
@@ -194,6 +194,13 @@ def main() -> int:
             app.use("B")
             app.wait("the second one answers", ready)
             app.use("A")
+
+            # Each card says whose the job is once another console is in use, also when nothing else of it changes.
+            app.ask(f"send {package('A', 'alone')}")
+            app.wait("sent", lambda seen: states(seen).get("A-alone") == "completed" and not seen["busy"])
+            for letter, name in (("B", NAMES["A"]), ("A", "")):
+                app.use(letter)
+                app.wait("its card says whose it is", lambda seen: [job["console"] for job in seen["jobs"]] == [name])
 
             # Each job of one, and the other one chosen `moment` after it was asked for, with a job of its own.
             for command in ("send", "install"):
@@ -270,7 +277,7 @@ def main() -> int:
             app.wait("nothing went", lambda seen: {states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")}
                      == {"pending"} and seen["block"] == "")
             # Nor do the settings, saved meanwhile, take it back; and the list says which console each is for.
-            app.ask("room 2")
+            app.ask("set ftpMaxConnections 2")
             time.sleep(1.5)
             app.wait("still paused", lambda seen: ready(seen) and seen["paused"] and set(
                 states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")) == {"pending"})
@@ -290,7 +297,7 @@ def main() -> int:
                     app.ask(f"send-to {CONSOLES[letter]} {package(letter, name, size)}")
             app.wait("both at work", lambda seen: states(seen).get("A-long") == states(seen).get("B-long") == "sending")
             made = posts_made()
-            app.ask("theme light")
+            app.ask("set theme light")
             app.ask("pause")
             app.wait("those under way end", lambda seen: states(seen).get("A-long") == states(seen).get("B-long") == "completed")
             time.sleep(1.5)
@@ -300,6 +307,53 @@ def main() -> int:
             app.wait("they go on", lambda seen: states(seen).get("A-next") == states(seen).get("B-next") == "completed")
             nothing_strayed("paused at work")
             print("[ok]   paused while two consoles are sent to: neither starts another, and a new theme stops nothing", flush=True)
+
+            # The last job of a console not in use is cancelled: what was sent of it does not stay there.
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask(f"send-to {CONSOLES['B']} {package('B', 'dropped', 25)}")
+            app.wait("it is there in part", lambda seen: any("B-dropped" in name for name in on_disk("B")))
+            mocks["B"].send_signal(signal.SIGSTOP)  # slow to answer: the job ends, and what it sent is still being taken off
+            app.ask("cancel B-dropped")
+            app.wait("cancelled", lambda seen: states(seen).get("B-dropped") == "cancelled")
+            time.sleep(1)
+            mocks["B"].send_signal(signal.SIGCONT)
+            for _ in range(100):
+                if not any("B-dropped" in name for name in on_disk("B")):
+                    break
+                time.sleep(0.1)
+            assert not any("B-dropped" in name for name in on_disk("B")), "half of it stayed there"
+            print("[ok]   cancelled on a console not in use, nothing of it stays there", flush=True)
+
+            # The settings are saved while each console installs: neither install starts over. What changed in the connection is
+            # used once they end: with the wrong port the next one waits for an installer, and it goes on with the right one.
+            def times_asked(title: str) -> int:
+                with open(os.path.join(home, title[0] + ".out"), encoding="utf-8") as out:
+                    return out.read().count(f"asked for {title} ")
+
+            app.use("A")
+            app.wait("it answers", ready)
+            both, after = [(CONSOLES[letter], package(letter, "kept", 90)) for letter in ("A", "B")], package("A", "after")
+            for address, path in both:
+                app.ask(f"install-on {address} {path}")
+            app.ask("install " + after)
+            app.wait("both install", lambda seen: states(seen).get("A-kept") == states(seen).get("B-kept") == "installing")
+            for change in ("", " consoleName " + NAMES["A"] + " 2", " checkAlreadyInstalled false", " restrictToConsoleIp true",
+                           " consoleName " + NAMES["A"]):
+                app.ask("set" + change)
+            app.wait("nothing waits for them", lambda seen: seen["status"] == "Settings saved.")
+            wrong = free_port()
+            for change in (f"httpPort {free_port()}", "ftpMaxConnections 3", f"installerPort {wrong}"):
+                app.ask("set " + change)
+            app.wait("and this does", lambda seen: "once the install under way ends" in seen["status"])
+            app.wait("still installing", lambda seen: states(seen).get("A-kept") == states(seen).get("B-kept") == "installing")
+            app.wait("both end", lambda seen: states(seen).get("A-kept") == states(seen).get("B-kept") == "completed")
+            assert times_asked("A-kept") == times_asked("B-kept") == 1, "an install started over"
+            app.wait("the next waits for an installer", lambda seen: seen["paused"] and states(seen).get("A-after") == "pending")
+            app.ask(f"set installerPort {ports['A'][1]}")
+            app.wait("and goes with the right port", lambda seen: states(seen).get("A-after") == "completed")
+            nothing_strayed("the settings saved")
+            print("[ok]   the settings saved while two consoles install: neither starts over, and what changed is used after", flush=True)
 
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
@@ -425,7 +479,7 @@ def main() -> int:
             print("[ok]   the two swap addresses: each job ends on its own console, wherever that is", flush=True)
 
             # An address where another one answers, typed for one with work to do: it waits, until its owner saves it as that one's.
-            for number, change in enumerate(("type 127.0.0.9", f"move {CONSOLES['A']} 127.0.0.9")):
+            for number, change in enumerate(("set consoleAddress 127.0.0.9", f"move {CONSOLES['A']} 127.0.0.9")):
                 wrong = f"A-wrong{number}"
                 app.use("A")
                 app.wait("it answers", ready)
@@ -452,7 +506,7 @@ def main() -> int:
             for name in ("typed1", "typed2"):
                 app.ask(f"send {package('A', name, 6)}")
             app.wait("one is under way", lambda seen: "sending" in states(seen).values())
-            app.ask("type " + CONSOLES["B"])
+            app.ask("set consoleAddress " + CONSOLES["B"])
             app.wait("the other one is in use, both where they were, and the jobs done", lambda seen: seen["inUse"] == CONSOLES["B"]
                      and seen["saved"] == {NAMES[letter]: address for letter, address in CONSOLES.items()}
                      and all(states(seen).get(title) == "completed" for title in ("A-typed1", "A-typed2")), 60)
@@ -556,7 +610,9 @@ def main() -> int:
             with open(os.path.join(here, "copied.pkg"), "rb") as copied:
                 assert copied.read() == bytes_of_it, "part of it is of the other console"
             os.remove(os.path.join(here, "copied.pkg"))
-            # One that did not come whole is not taken for the game.
+            # It is not of the size the list had: what goes on from the start of an older one is not taken for the game.
+            with open(os.path.join(here, "copied.pkg.part"), "wb") as part:
+                part.write(b"older" * 1000)
             app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it) + 1} /data/games/copied.pkg {here}")
             for _ in range(300):
                 with open(os.path.join(home, "app.log"), encoding="utf-8", errors="replace") as log:
@@ -565,6 +621,12 @@ def main() -> int:
                 assert not os.path.exists(os.path.join(here, "copied.pkg")), "taken as it came"
                 time.sleep(0.1)
             assert not any(name.startswith("copied.pkg") for name in os.listdir(here)), os.listdir(here)
+            # Asked for again it comes whole, of the size that the console says now.
+            app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it) + 1} /data/games/copied.pkg {here}")
+            app.wait("it is taken as it is there now", lambda seen: os.path.exists(os.path.join(here, "copied.pkg")))
+            with open(os.path.join(here, "copied.pkg"), "rb") as copied:
+                assert copied.read() == bytes(len(bytes_of_it)), "not what is there"  # in the console in use, the other one
+            os.remove(os.path.join(here, "copied.pkg"))
             app.quit()
             os.remove(os.path.join(config, "queues.json"))
             app = App(arguments.gui, home)
@@ -643,7 +705,7 @@ def main() -> int:
             turn_on("B", CONSOLES["B"])
             who(CONSOLES["B"], "02005E1000DD")
             os.mkdir(os.path.join(config, "queues.json.tmp"))
-            app.ask("type " + CONSOLES["B"])
+            app.ask("set consoleAddress " + CONSOLES["B"])
             app.wait("it answers", ready)
             os.rmdir(os.path.join(config, "queues.json.tmp"))
             assert states(app.seen).get("B-new") == "completed", "the queue went back to what the file had"
@@ -668,14 +730,17 @@ def main() -> int:
             # An update from a Store takes the old version off first. While it is downloaded the console gets another version, or
             # leaves the list: then nothing is taken off.
             stored, title = package("A", "stored"), asked["A"][-1]
+            fresh, other = package("A", "fresh"), asked["A"][-1]
             base = f"http://127.0.0.1:{shop.server_port}"
             database = os.path.join(home, "store.db")
             with sqlite3.connect(database) as made:
                 made.execute("CREATE TABLE homebrews (pid, id, name, desc, image, package, version, Size, apptype, pv, md5)")
                 made.execute("INSERT INTO homebrews VALUES (1, ?, 'A-stored', '', '', ?, '1.02', '1 MB', 'hb game', '5.05', '')",
                              (title, base + "/package"))
+                made.execute("INSERT INTO homebrews VALUES (2, ?, 'A-fresh', '', '', ?, '1.00', '1 MB', 'hb game', '5.05', '')",
+                             (other, base + "/package2"))
             made.close()
-            served.update({"/store.db": database, "/package": stored})
+            served.update({"/store.db": database, "/package": stored, "/package2": fresh})
             older = os.path.join(home, "A-older.pkg")
             with open(older, "wb") as out:
                 out.write(make_test_pkg.build_pkg(f"UP0001-{title}_00-ORBISLINKTEST001", "A-older", "gd", "01.00", 100000))
@@ -742,6 +807,20 @@ def main() -> int:
                 else:
                     app.wait("the new one took its place", lambda seen: states(seen).get("A-stored") == "completed")
                     assert not still_there()
+            # One that is not there takes nothing off: it goes to its console, wherever that is by then.
+            asked_for.clear()
+            go_on.clear()
+            app.ask("get " + other)
+            app.wait("it is being downloaded", lambda seen: seen["getting"] == other and asked_for.is_set())
+            mocks["A"].kill()
+            mocks["A"].wait()
+            was, CONSOLES["A"] = CONSOLES["A"], "127.0.0.7"
+            turn_on("A", CONSOLES["A"])
+            who_answers()
+            app.ask(f"move {was} {CONSOLES['A']}")
+            app.wait("it answers there", lambda seen: CONSOLES["A"] in seen["saved"].values() and ready(seen))
+            go_on.set()
+            app.wait("installed there", lambda seen: states(seen).get("A-fresh") == "completed")
             nothing_strayed("the store")
             print("[ok]   an update from a store takes nothing off a console that is not as it was", flush=True)
         except Exception:

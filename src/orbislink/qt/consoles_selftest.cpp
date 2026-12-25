@@ -80,7 +80,8 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.workLeft() },
 			{ QStringLiteral("block"), controller.consoleSwitchBlock() }, { QStringLiteral("paused"), controller.queuePaused() },
 			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files },
-			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
+			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },
+			{ QStringLiteral("status"), controller.statusMessage() } }).toJson(QJsonDocument::Compact);
 		if(line == last)
 			return;
 		last = line;
@@ -111,6 +112,8 @@ void run(AppController &controller, LibraryController &library, StoreController 
 						else if(console.address == address.toStdString())
 							controller.installOn(console.id, file);
 				}
+				else if(command == QLatin1String("cancel"))
+					controller.cancelTask(taskOf(what));
 				else if(command == QLatin1String("pause"))
 					controller.pauseQueue();
 				else if(command == QLatin1String("resume"))
@@ -131,12 +134,9 @@ void run(AppController &controller, LibraryController &library, StoreController 
 					controller.updateConsole(from, name, to);
 					controller.rememberConsoleType(to, false, QString::fromStdString(whoAnswers(to.toStdString()))); // as the main page does
 				}
-				else if(command == QLatin1String("type")) // another address in the settings, for the console in use
-					controller.applySettings({ { QStringLiteral("consoleAddress"), what } });
-				else if(command == QLatin1String("theme"))
-					controller.applySettings({ { QStringLiteral("theme"), what } });
-				else if(command == QLatin1String("room")) // a setting of the queue's own: every one is made again
-					controller.applySettings({ { QStringLiteral("ftpMaxConnections"), what.toInt() } });
+				else if(command == QLatin1String("set")) // "<one of the settings> <its value>", or nothing: saved as they are
+					controller.applySettings(what.isEmpty() ? QVariantMap()
+						: QVariantMap { { what.section(QLatin1Char(' '), 0, 0), what.section(QLatin1Char(' '), 1) } });
 				else if(command == QLatin1String("copy"))
 				{
 					const QString file = what.section(QLatin1Char(' '), 2, 2), folder = what.section(QLatin1Char(' '), 3);

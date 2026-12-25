@@ -147,7 +147,11 @@ public:
 		return InstallerResult::success();
 	}
 	InstallerResult startTask(int) override { return InstallerResult::success(); }
-	InstallerResult stopTask(int) override { ++stopCalls; return InstallerResult::success(); }
+	InstallerResult stopTask(int) override
+	{
+		++stopCalls;
+		return available ? InstallerResult::success() : InstallerResult::error(provider::ErrorKind::Unreachable, "silent");
+	}
 	InstallerResult pauseTask(int) override { return InstallerResult::success(); }
 	InstallerResult resumeTask(int) override { return InstallerResult::success(); }
 	InstallerResult unregisterTask(int) override { ++unregisterCalls; return InstallerResult::success(); }
@@ -1127,6 +1131,14 @@ ORBISLINK_TEST(a_console_that_stops_answering_did_not_end_the_install)
 		installer.available = true;
 		CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
 		CHECK(task.state == TaskState::Completed);
+		// For as long as an install may take: nobody knows whether it ended.
+		installer.stepBytes.store(1);
+		const std::string lost = queue.enqueueConsoleInstall("/mnt/usb0/other.pkg", info);
+		CHECK(waitFor([&]() { return installer.installCalls.load() == 2 && installer.transferred.load() > 0; }));
+		installer.available = false;
+		CHECK(waitFor([&]() { return queue.task(lost, &task) && task.isTerminal(); }));
+		CHECK(task.state == TaskState::Error);
+		CHECK(task.message.find("stopped answering") != std::string::npos);
 		queue.stop();
 	}
 
@@ -1160,9 +1172,48 @@ ORBISLINK_TEST(a_console_that_stops_answering_did_not_end_the_install)
 		installer.available = false;
 		CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
 		CHECK(task.state == (whole ? TaskState::Completed : TaskState::Cancelled));
+		CHECK_EQ(installer.stopCalls.load(), 0); // cancelled, it is not waited for once more
 		CHECK(!whole || task.message.rfind("Sent:", 0) == 0);
 		queue.stop();
 	}
+	server.stop();
+}
+
+// The settings of the connection wait for the install under way: it ends, and none begins after it until they are used.
+ORBISLINK_TEST(installs_held_back_do_not_begin)
+{
+	PkgFile first("held-one.pkg", gameOptions("CUSA00022", "Held One")), second("held-two.pkg", gameOptions("CUSA00023", "Held Two"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(first.path));
+	installer.stepBytes.store(0);
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string one = queue.enqueueOne(first.path, TransferMode::DirectInstall);
+	const std::string two = queue.enqueueOne(second.path, TransferMode::DirectInstall);
+	CHECK(!queue.holdInstalls(false) && !queue.atWork());
+	queue.start();
+	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+	CHECK(queue.holdInstalls(true) && queue.atWork());
+	installer.stepBytes.store(1 << 20);
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(one, &task) && task.state == TaskState::Completed; }));
+	std::this_thread::sleep_for(std::chrono::milliseconds(700));
+	CHECK(!queue.holdInstalls(true) && !queue.atWork());
+	CHECK_EQ(installer.installCalls.load(), 1);
+	CHECK(queue.task(two, &task) && task.state == TaskState::Pending);
+	queue.holdInstalls(false);
+	CHECK(waitFor([&]() { return queue.task(two, &task) && task.state == TaskState::Completed; }));
+	queue.stop();
 	server.stop();
 }
 
