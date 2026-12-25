@@ -114,12 +114,11 @@ struct ServerFixture
 		config.port = 0; // port assigned by the system
 		config.autoSelectPort = false;
 		config.allowLoopback = allowLoopback;
-		config.allowedClient = allowedClient;
 		config.chunkSize = chunkSize;
 		std::string error;
 		if(!server.start(config, &error))
 			throw std::runtime_error("server did not start: " + error);
-		token = server.registerFile(path, "game test!.pkg");
+		token = server.registerFile(path, "game test!.pkg", allowedClient);
 	}
 
 	~ServerFixture()
@@ -283,6 +282,23 @@ ORBISLINK_TEST(unauthorised_ip_returns_403)
 	ServerFixture fixture(kPayload, /*allowLoopback=*/false, /*allowedClient=*/"192.0.2.50");
 	const std::string url = "/f/" + fixture.token + "/x.pkg";
 	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get(url)).status, 403);
+	ServedFileStats stats;
+	CHECK(fixture.server.statsForToken(fixture.token, &stats) && stats.bytesSent == 0);
+	// Nor is it said who a file is for to one without its token.
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get("/f/0123456789abcdef/x.pkg")).status, 404);
+
+	// The same file for two consoles is two addresses, each its own console's.
+	const std::string here = fixture.server.registerFile(fixture.path, "x.pkg", "127.0.0.1");
+	CHECK(here != fixture.token);
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get("/f/" + here + "/x.pkg")).status, 200);
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get(url)).status, 403);
+}
+
+ORBISLINK_TEST(this_pc_gets_a_consoles_file_only_when_asked_for)
+{
+	CHECK(!LocalHttpServer::Config().allowLoopback);
+	ServerFixture fixture(kPayload, /*allowLoopback=*/true, /*allowedClient=*/"192.0.2.50");
+	CHECK_EQ(rawRequest(fixture.server.port(), fixture.get("/f/" + fixture.token + "/x.pkg")).status, 200);
 }
 
 ORBISLINK_TEST(unsupported_method_returns_405)

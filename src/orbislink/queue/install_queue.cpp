@@ -959,7 +959,9 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		return;
 	}
 
-	task.httpToken = deps_.httpServer->registerFile(task.localPath, baseName(task.localPath));
+	const Settings now = settings();
+	task.httpToken = deps_.httpServer->registerFile(task.localPath, baseName(task.localPath),
+		now.restrictToConsoleIp ? now.consoleAddress : std::string());
 	if(task.httpToken.empty())
 	{
 		task.state = TaskState::Error;

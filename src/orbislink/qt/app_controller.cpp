@@ -290,7 +290,6 @@ void AppController::rebuildBackends()
 	if(httpConfig.bindAddress.empty())
 		httpConfig.bindAddress = "127.0.0.1";
 	httpConfig.port = settings_.httpPort;
-	httpConfig.allowedClient = settings_.restrictToConsoleIp ? settings_.consoleAddress : std::string();
 	qInfo("Services: starting the HTTP server on %s:%u", httpConfig.bindAddress.c_str(),
 		static_cast<unsigned>(httpConfig.port));
 	std::string httpError;
