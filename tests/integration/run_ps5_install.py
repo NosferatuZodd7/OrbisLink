@@ -87,9 +87,11 @@ def main() -> int:
                 with open(os.path.join(config, "conversions.json"), "w", encoding="utf-8") as out:
                     json.dump([{"title": "A disc", "platform": "ps2", "path": "/not/there.iso", "install": True,
                                 "pkgPath": package, "packages": {package: ""}}], out)
+                with open(os.path.join(config, "queue.json"), "w", encoding="utf-8") as out:
+                    json.dump({"tasks": [{"id": "q1", "local_path": package, "mode": "ftp", "state": "pending",
+                                          "title": "A disc", "title_id": "SLES00001", "category": "gd", "install_after": True,
+                                          "delete_after_install": True, "total_bytes": os.path.getsize(package)}]}, out)
                 app = App(arguments.gui, home)
-                app.wait("it answers", lambda seen: seen["ftp"] and seen["installer"])
-                app.ask("send " + package)
                 if seconds >= 5:
                     app.wait("it is being installed", lambda seen: any(job["state"] == "installing" for job in seen["jobs"]))
                     time.sleep(2.5)  # nexHEN looks at its queue once a second
@@ -102,6 +104,7 @@ def main() -> int:
                         app.wait("it ends", lambda seen: all(job["state"] != "installing" for job in seen["jobs"]))
                         mock.send_signal(signal.SIGCONT)
                         app.ask("check")
+                        app.ask("nexhen")
                         # The console goes on, and only there can it be stopped.
                         app.wait("nexHEN's list has it", lambda seen: seen["nexHen"] == [given()])
                     else:
@@ -126,6 +129,7 @@ def main() -> int:
                     others = [OTHER, given()]  # the same path too, when another asks for it
                     for target in others:
                         another_asks(target)
+                    app.ask("nexhen")
                     app.wait("only the others' are in nexHEN's list", lambda seen: seen["nexHen"] == others)
                     app.ask("install-there " + OTHER)
                     app.wait("another ends", lambda seen: len(seen["jobs"]) == 3 and not seen["busy"])
