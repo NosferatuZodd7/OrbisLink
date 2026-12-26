@@ -337,7 +337,7 @@ FocusScope {
     }
     function kindText(card) {
         if (card.app) return card.platform === "ps4" ? qsTr("PS4 app or game folder") : qsTr("PS5 app or game folder")
-        if (card.kind === "game") return card.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game")
+        if (card.kind === "game" || (card.pieces || []).length > 0) return card.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game")
         if (card.kind === "installed") return card.platform === "ps5" ? qsTr("Installed PS5 game or app")
                                                                      : qsTr("Installed PS4 game or app")
         switch (card.kind) {

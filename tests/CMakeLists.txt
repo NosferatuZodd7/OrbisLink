@@ -682,7 +682,7 @@ if(TARGET orbislink-gui)
 	set(layout_bare_pages
 		notice-locked library-home library-empty library-reading library-refused library-gone library-no-games
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
+		details-package details-more details-ps5 details-payload run-payload console-folder places
 		organise-reading organise archive-password cheats-reading cheats-failed cheats-details converter
 		converter-empty captures-offline captures-refused captures-details captures-empty
 		payload-library-reading payload-library-failed payload-library-details decrypted-none
