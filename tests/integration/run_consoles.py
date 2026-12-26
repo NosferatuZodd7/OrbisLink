@@ -16,6 +16,7 @@ import http.server
 import json
 import os
 import queue
+import shutil
 import signal
 import socket
 import sqlite3
@@ -477,6 +478,30 @@ def main() -> int:
                     time.sleep(0.2)
             print("[ok]   settings saved while a cancelled upload is taken off do not leave half of it there", flush=True)
 
+            # The same, and the console is at another address by now, typed at once: what stays at the old one keeps nothing waiting.
+            app.ask(f"send {package('A', 'left', 25)}")
+            app.wait("it is there in part", lambda seen: any("A-left" in one for one in on_disk("A")))
+            before, gone = CONSOLES["A"], mocks["A"]
+            gone.send_signal(signal.SIGSTOP)
+            who_answers({before: ""})
+            app.ask("cancel A-left")
+            app.wait("cancelled", lambda seen: states(seen).get("A-left") == "cancelled")
+            CONSOLES["A"] = "127.0.0.6"
+            turn_on("A", CONSOLES["A"])
+            who_answers()
+            app.ask(f"move {before} {CONSOLES['A']}")
+            app.ask(f"send {package('A', 'late', 0.2)}")
+            app.wait("it is used where it is", lambda seen: states(seen).get("A-late") == "completed", 12)
+            for process in (gone, mocks["A"]):
+                process.kill()
+                process.wait()
+            CONSOLES["A"] = before
+            turn_on("A", before)
+            who_answers()
+            app.ask(f"move 127.0.0.6 {before}")
+            app.wait("and back", ready)
+            print("[ok]   a new address typed while a cancelled upload is taken off the old one is used at once", flush=True)
+
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
             app.wait("it answers", ready)
@@ -569,6 +594,25 @@ def main() -> int:
             mocks["B"].send_signal(signal.SIGCONT)
             app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
             print("[ok]   questions about names do not wait for a console that says nothing", flush=True)
+
+            # A question waits while an upload of that name ends: the name is there when its turn comes, and it is asked about.
+            first, slow = package("A", "asks", 0.2), package("A", "slow", 12)
+            app.ask("send " + first)
+            app.wait("there", lambda seen: states(seen).get("A-asks") == "completed")
+            app.ask("send " + slow)
+            app.wait("on its way", lambda seen: states(seen).get("A-slow") == "sending")
+            app.ask("send " + first)
+            app.wait("it asks about the first", lambda seen: seen["asked"] == "A-asks-1.pkg")
+            shutil.copy(first, os.path.join(home, "other1", "A-slow.pkg"))
+            app.ask("send " + os.path.join(home, "other1", "A-slow.pkg"))
+            app.wait("the second waits", lambda seen: "already on the console" in seen["status"])
+            assert states(app.seen).get("A-slow") == "sending", "it ended too soon to tell"
+            app.wait("the upload ends", lambda seen: states(seen).get("A-slow") == "completed")
+            app.ask("answer skip")
+            app.wait("it is asked about", lambda seen: seen["asked"] == "A-slow-1.pkg", 5)
+            app.ask("answer skip")
+            app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
+            print("[ok]   a name that an upload put there while its question waited is asked about", flush=True)
 
             # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
             app.use("A")

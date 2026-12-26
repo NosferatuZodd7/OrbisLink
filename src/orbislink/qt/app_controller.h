@@ -792,6 +792,7 @@ private:
 		std::string console;
 		QString directory;
 		std::map<std::string, int64_t> there = {}; // the names in that folder when it was listed, and their sizes
+		int64_t listedAt = 0; // in Unix seconds
 	};
 	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
 	void askNextQuestion();

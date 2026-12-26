@@ -382,7 +382,7 @@ bool AppController::settle()
 		// An upload goes on from where it was, in the new post; an install would begin anew.
 		if(post.queue->holdInstalls(changed || serve) && (changed || serve))
 			waits = true;
-		else if(changed && takingOff(*post.queue))
+		else if(changed && entry->address == post.ftp->config().host && takingOff(*post.queue)) // another address has none of it
 			again = true;
 		else if(changed)
 			old.push_back(*entry);
@@ -436,10 +436,12 @@ void AppController::moveOnceStopped(const std::string &console)
 	std::thread([this, life = lifeline_, console, queue = its->second.queue]() {
 		queue->stop();
 		life->post([this, console, queue]() {
-			moving_.erase(console);
 			const auto post = posts_.find(console);
+			if(post == posts_.end() || post->second.queue != queue)
+				return; // it was made again meanwhile
+			moving_.erase(console);
 			for(const ConsoleEntry &now : settings_.consoles)
-				if(now.id == console && post != posts_.end() && post->second.queue == queue)
+				if(now.id == console)
 					return movePost(now); // wherever it is by now: this queue is over
 		});
 	}).detach();
@@ -450,7 +452,8 @@ void AppController::workIfAny(const std::string &console)
 	const auto its = posts_.find(console);
 	if(its == posts_.end() || its->second.gone || !unfinished(*its->second.queue))
 		return;
-	its->second.queue->start();
+	if(!moving_.count(console)) // that one would be waited for until it stops, and is over
+		its->second.queue->start();
 	its->second.console->start(10);
 }
 
@@ -523,6 +526,7 @@ void AppController::movePost(const ConsoleEntry &console)
 
 void AppController::makePost(const SavedQueue &saved)
 {
+	moving_.erase(saved.console.id); // the one being stopped is over
 	// The one before may still be running, with all its work done: it uses what goes with it.
 	if(const auto before = posts_.find(saved.console.id); before != posts_.end())
 	{
@@ -765,7 +769,8 @@ void AppController::useConsole()
 	// The room left that was known is another client's (perhaps another
 	// console's): asked again.
 	ftpFree_.clear();
-	queue_->start();
+	if(!moving_.count(consoleInUse()))
+		queue_->start();
 	refreshQueueModel();
 	emit queueStateChanged(); // paused, or waiting for the installer: it is this one's now
 
@@ -3301,7 +3306,7 @@ std::string freeName(const std::string &name, const std::set<std::string> &taken
 void AppController::checkUploadConflicts(const QStringList &files, const QString &into)
 {
 	setStatusMessage(tr("Checking what is already on the console…"));
-	std::thread([this, life = lifeline_, ftp = ftp_, question = UploadQuestion { files, consoleInUse(), into }]() mutable {
+	std::thread([this, life = lifeline_, ftp = ftp_, question = UploadQuestion { files, consoleInUse(), into, {}, nowUnixSeconds() }]() mutable {
 		std::vector<FtpEntry> entries;
 		const bool listed = ftp->list(question.directory.toStdString(), &entries).ok;
 		for(const FtpEntry &entry : entries)
@@ -3328,17 +3333,22 @@ void AppController::askNextQuestion()
 // nothing any more, and others wait), as the queue looks before anything is written.
 void AppController::askAboutNames(const UploadQuestion &question, bool next)
 {
-	const auto [files, console, into, there] = question;
-	std::map<std::string, int64_t> sizes = there;
-	// What was queued for this folder lands there too, or may have since it was listed.
+	const auto [files, console, into, there, listedAt] = question;
+	std::map<std::string, int64_t> sizes;
+	const auto lands = [this, &sizes, into = into](const QueueTask &task, int64_t size) {
+		if(const auto [folder, landing] = uploadLandsAt(task); task.mode == TransferMode::FtpUpload && folder == into)
+			sizes.emplace(landing.toStdString(), size);
+	};
+	// What was queued for this folder lands there too, or did since it was listed: the newest first.
 	const auto its = posts_.find(console);
-	for(const QueueTask &task : its == posts_.end() ? std::vector<QueueTask>() : its->second.queue->tasks())
-	{
-		const auto [folder, landing] = uploadLandsAt(task);
-		const bool ended = next && task.state == TaskState::Completed;
-		if(task.mode == TransferMode::FtpUpload && (ended || !task.isTerminal()) && folder == into)
-			sizes.emplace(landing.toStdString(), ended ? task.totalBytes : -1);
-	}
+	const std::vector<QueueTask> queued = its == posts_.end() ? std::vector<QueueTask>() : its->second.queue->tasks();
+	for(const QueueTask &task : its == posts_.end() ? std::vector<QueueTask>() : its->second.queue->history())
+		if(task.state == TaskState::Completed && task.finishedAtUnix >= listedAt)
+			lands(task, task.totalBytes);
+	sizes.insert(there.begin(), there.end());
+	for(const QueueTask &task : queued)
+		if(!task.isTerminal())
+			lands(task, -1);
 	QVariantList conflicts;
 	std::set<std::string> suggested;
 	for(const auto &one : sizes)
@@ -3386,7 +3396,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 {
 	if(uploadQuestions_.empty())
 		return;
-	const auto [files, console, directory, asked] = uploadQuestions_.front();
+	const auto [files, console, directory, asked, listedAt] = uploadQuestions_.front();
 	std::map<int, QVariantMap> byIndex;
 	for(const QVariant &value : decisions)
 	{
