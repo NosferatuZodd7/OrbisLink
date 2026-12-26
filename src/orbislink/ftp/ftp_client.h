@@ -207,8 +207,6 @@ public:
 	// the one above it (pdir) are, and all there is in an empty folder's.
 	static std::vector<FtpEntry> parseMachineListing(const std::string &listing, const std::string &baseDir,
 		int64_t nowUnix, bool *unread = nullptr);
-	// Whether a listing shows that the path, or a folder on its way, is not there.
-	bool isMissing(const std::string &path);
 
 private:
 	struct Slot;

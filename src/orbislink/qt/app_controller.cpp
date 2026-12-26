@@ -147,13 +147,23 @@ AppController::AppController(QObject *parent)
 	settleAgain_.setSingleShot(true);
 	settleAgain_.setInterval(500);
 	connect(&settleAgain_, &QTimer::timeout, this, &AppController::settle);
-	// The queues are kept as they change, for an app that dies or a PC that loses power. A long queue takes its time to
-	// write, on this thread: then less often.
+	// The queues are kept as they change, for an app that dies or a PC that loses power. The disk may take seconds while
+	// something is copied: not waited for on this thread. A long queue takes its time to put together here: then less often.
 	keepSoon_.setSingleShot(true);
 	keepSoon_.setInterval(kKeepMs);
 	connect(&keepSoon_, &QTimer::timeout, this, [this]() {
+		if(keeping_.valid() && keeping_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+		{
+			keepSoon_.start();
+			return;
+		}
 		const int64_t began = monotonicMillis();
-		keepQueues();
+		if(!posts_.empty())
+			keeping_ = std::async(std::launch::async,
+				[queues = queuesNow(), left = oldQueueLeft_]() {
+					if(saveQueues(SettingsStore::defaultQueuesPath(), queues) && left)
+						takeOldQueue(SettingsStore::defaultQueuePath());
+				});
 		keepSoon_.setInterval(static_cast<int>(std::min<int64_t>(60000, std::max<int64_t>(kKeepMs, 50 * (monotonicMillis() - began)))));
 	});
 	rebuildBackends();
@@ -242,11 +252,8 @@ std::vector<SavedQueue> AppController::saveForNextTime()
 	return keepQueues();
 }
 
-std::vector<SavedQueue> AppController::keepQueues()
+std::vector<SavedQueue> AppController::queuesNow() const
 {
-	keepSoon_.stop();
-	if(posts_.empty())
-		return {};
 	std::vector<SavedQueue> queues;
 	for(const auto &[id, post] : posts_)
 	{
@@ -256,6 +263,17 @@ std::vector<SavedQueue> AppController::keepQueues()
 				saved.console = console;
 		queues.push_back(std::move(saved));
 	}
+	return queues;
+}
+
+std::vector<SavedQueue> AppController::keepQueues()
+{
+	keepSoon_.stop();
+	if(keeping_.valid())
+		keeping_.get(); // or it could put older queues over these
+	if(posts_.empty())
+		return {};
+	const std::vector<SavedQueue> queues = queuesNow();
 	if(saveQueues(SettingsStore::defaultQueuesPath(), queues) && oldQueueLeft_)
 		oldQueueLeft_ = !takeOldQueue(SettingsStore::defaultQueuePath());
 	return queues;

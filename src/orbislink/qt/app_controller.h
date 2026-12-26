@@ -840,8 +840,10 @@ private:
 	void pauseByPerson(InstallQueue &queue);
 	void installerIsBack(InstallQueue &queue); // what waited for it goes on
 	std::vector<SavedQueue> stopPosts(); // what each still had, as it was before
-	std::vector<SavedQueue> keepQueues(); // writes them all; what was written
+	std::vector<SavedQueue> queuesNow() const;
+	std::vector<SavedQueue> keepQueues(); // writes them all, and waits for the disk; what was written
 	QTimer keepSoon_;
+	std::future<void> keeping_; // the write that keepSoon_ began
 	bool oldQueueLeft_ = false; // what the version before left is loaded, and its file does not say so yet
 	void makePost(const SavedQueue &saved);
 	void movePost(const ConsoleEntry &console);
