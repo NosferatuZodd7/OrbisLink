@@ -118,6 +118,8 @@ public:
 	FtpResult remoteSize(const std::string &remotePath, int64_t *size);
 	// Whether a file is there, asked of itself: false only when the server refuses to read it too, as some do not do SIZE.
 	bool isThere(const std::string &remotePath);
+	// Whether a listing shows that the path, or a folder on its way, is not there.
+	bool isMissing(const std::string &path);
 	// The room left on the disk `remoteDir` is on (AVBL), from a server that
 	// says; false when it does not (the consoles' servers mostly do not):
 	// it is not asked again then.

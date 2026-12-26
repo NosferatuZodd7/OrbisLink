@@ -796,6 +796,8 @@ Item {
                             : saves.busy ? saves.status
                             : root.counts.changed + root.counts.console > 0
                               ? qsTr("%n save(s) on the console without a backup on the PC.", "", root.counts.changed + root.counts.console)
+                            : saves.unread > 0
+                              ? qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
                             : root.counts.all > root.counts.usb ? qsTr("Everything on the console is backed up on the PC.")
                             : root.counts.usb > 0 ? qsTr("%n save(s) on a USB drive without a backup on the PC.", "", root.counts.usb)
                             : qsTr("Read the console to see its saves.")
@@ -823,6 +825,15 @@ Item {
                         elide: Text.ElideRight
                         text: qsTr("%1 is open: its saves wait until it closes.")
                               .arg(root.openGameName.length > 0 ? root.openGameName : root.openGame)
+                        color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
+                        font.pixelSize: 12
+                    }
+                    Text {
+                        visible: !saves.busy && saves.unread > 0 && root.online
+                                 && root.counts.changed + root.counts.console > 0
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
                         color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                         font.pixelSize: 12
                     }
@@ -1616,6 +1627,8 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     text: root.narrowed ? qsTr("Nothing here.")
+                        : root.online && saves.unread > 0
+                          ? qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
                         : root.online ? qsTr("No saves on the console or on the PC.")
                         : qsTr("No console to read")
                     color: Theme.ink
@@ -2047,7 +2060,9 @@ Item {
                     ? qsTr("Each replaces the console's copy with the latest backup, and is checked to have "
                            + "arrived whole.")
                     : qsTr("Each goes to the user with its PSID there, replacing that console's copy with the "
-                           + "latest backup, and is checked to have arrived whole.")
+                           + "latest backup, and is checked to have arrived whole."),
+                    qsTr("If the PC does not have the console's copy yet, that one is kept first, with the earlier "
+                         + "backups.")
                 ]
                 RowLayout {
                     required property string modelData

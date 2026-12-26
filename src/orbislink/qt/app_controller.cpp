@@ -49,6 +49,7 @@ extern "C" {
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QMetaObject>
 #include <QMimeData>
 #include <QPixmap>
@@ -168,6 +169,47 @@ AppController::AppController(QObject *parent)
 	addressTimer->setInterval(60 * 1000);
 	connect(addressTimer, &QTimer::timeout, this, [this]() { checkConsoleAddresses({}, false, {}); });
 	addressTimer->start();
+	// A file found damaged is told once the window is there; one found later, within the minute.
+	const auto tellDamagedFiles = [this]() {
+		QStringList said;
+		bool damaged = false;
+		for(const DamagedFile &file : takeDamagedFiles())
+		{
+			// Again here: the settings are read before the log file is open.
+			logWarning((!file.keptAs.empty() ? "Damaged: " + file.name + "; kept as " + file.keptAs
+							: (file.held ? "Could not be read, so nothing is saved: " : "Missing: ") + file.name)
+				+ (file.copyDay.empty() ? "" : "; using the copy from " + file.copyDay));
+			const QString day = QLocale().toString(
+				QDate::fromString(QString::fromStdString(file.copyDay), Qt::ISODate), QLocale::ShortFormat);
+			if(file.held && !file.copyDay.empty())
+				said << tr("The settings could not be read: the copy from %1 is used, and nothing you change now is saved. "
+						   "Close OrbisLink and open it again.").arg(day);
+			else if(file.held)
+				said << tr("The settings could not be read: OrbisLink starts with the defaults, and nothing you change now "
+						   "is saved. Close it and open it again.");
+			else if(file.keptAs.empty())
+				said << tr("The settings file was missing: the copy from %1 is used instead.").arg(day);
+			else if(!file.copyDay.empty())
+				said << tr("The settings were damaged: the copy from %1 is used instead.").arg(day);
+			else if(file.name == baseName(store_.path()))
+				said << tr("The settings were damaged and there was no good copy: OrbisLink starts with the defaults.");
+			else if(file.name == "nova-devices.json")
+				said << tr("The NOVA pairings were damaged: pair with each console again.");
+			else
+				said << tr("The Remote Play registrations were damaged: register each console again.");
+			if(file.keptAs.empty())
+				continue;
+			damaged = true;
+			said << tr("The damaged file was kept in the data folder: %1.").arg(QString::fromStdString(file.keptAs));
+		}
+		if(said.isEmpty())
+			return;
+		// The notice goes away by itself; the line at the bottom stays.
+		setStatusMessage(said.join(QLatin1Char(' ')));
+		emit notify(damaged ? tr("Damaged file") : tr("Settings"), statusMessage_, true);
+	};
+	connect(addressTimer, &QTimer::timeout, this, tellDamagedFiles);
+	QTimer::singleShot(1200, this, tellDamagedFiles);
 	QTimer::singleShot(20 * 1000, this, [this]() { checkConsoleAddresses({}, false, {}); });
 }
 
