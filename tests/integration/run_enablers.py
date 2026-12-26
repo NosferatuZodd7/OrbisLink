@@ -34,6 +34,8 @@ NEW = ELF + b"new"
 # Every item of the window under one, for the expressions that look at what is drawn.
 ITEMS = ("(function all(item, found) { found.push(item); for (var i = 0; i < item.children.length; ++i)"
          " all(item.children[i], found); return found })(window.contentItem, [])")
+# The same with what is over the page, the dialogs: from the top, which is further up in Qt 6.10 than in 6.4.
+OVER = ITEMS.replace("window.contentItem", "(function top(item) { return item.parent ? top(item.parent) : item })(window.contentItem)")
 
 
 # The firmwares the ps5-payload-sdk's list had at 7.61 (payloads/payload_firmware.h).
@@ -469,8 +471,7 @@ def a_name_that_payload_manager_keeps_for_itself(start) -> None:
 
 def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
     old, new = payload_up_to(0x1422), payload_up_to(0x1442)
-    overlay = ITEMS.replace("window.contentItem", "window.contentItem.parent")
-    button = overlay + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
     for kind in ("ps5", "ps4"):
         # Of the ports the app knows a payload opens, one that nothing else uses here.
         loader = Loader(8082, new)
