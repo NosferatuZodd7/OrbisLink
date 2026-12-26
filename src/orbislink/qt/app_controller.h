@@ -74,6 +74,8 @@ class AppController : public QObject
 	Q_PROPERTY(QString pauseReason READ pauseReason NOTIFY queueStateChanged)
 	// The queue waits for Remote Package Installer to be opened on the console.
 	Q_PROPERTY(bool waitingForInstaller READ waitingForInstaller NOTIFY queueStateChanged)
+	// The console went to rest, say: its uploads go on by themselves too.
+	Q_PROPERTY(bool waitingForFtp READ waitingForFtp NOTIFY queueStateChanged)
 	Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
 	Q_PROPERTY(QString httpServerAddress READ httpServerAddress NOTIFY statusChanged)
 	Q_PROPERTY(QString ftpPath READ ftpPath NOTIFY ftpPathChanged)
@@ -245,6 +247,7 @@ public:
 	bool queuePaused() const;
 	QString pauseReason() const;
 	bool waitingForInstaller() const;
+	bool waitingForFtp() const;
 	QString statusMessage() const { return statusMessage_; }
 	QString httpServerAddress() const;
 	QString ftpPath() const { return ftpPath_; }

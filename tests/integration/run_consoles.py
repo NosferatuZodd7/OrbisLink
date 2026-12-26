@@ -502,6 +502,23 @@ def main() -> int:
             app.wait("and back", ready)
             print("[ok]   a new address typed while a cancelled upload is taken off the old one is used at once", flush=True)
 
+            # The console goes to rest in the middle of its uploads: they wait, and go on by themselves once it is back.
+            resting = ["A-rest1", "A-rest2", "A-rest3"]
+            for number in (1, 2, 3):
+                app.ask(f"send {package('A', f'rest{number}', 4)}")
+            app.wait("the first is there in part", lambda seen: any("A-rest1" in one for one in on_disk("A")))
+            mocks["A"].kill()
+            mocks["A"].wait()
+            who_answers({before: ""})
+            waiting = lambda seen: all(states(seen).get(name) == "pending" for name in resting)
+            app.wait("they wait", waiting)
+            time.sleep(8)
+            app.wait("none of them failed", waiting, 1)
+            turn_on("A", before)
+            who_answers()
+            app.wait("they go on", lambda seen: all(states(seen).get(name) == "completed" for name in resting), 60)
+            print("[ok]   uploads wait for a console that went to rest, and go on by themselves", flush=True)
+
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
             app.wait("it answers", ready)

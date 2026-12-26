@@ -489,8 +489,8 @@ Item {
     // Pause and Resume, one width for both labels so it never jumps.
     component PauseButton: StyledButton {
         id: pause
-        // Waiting for the installer is not a pause: that one can still be asked for.
-        readonly property bool paused: app.queuePaused && !app.waitingForInstaller
+        // Waiting for the console is not a pause: that one can still be asked for.
+        readonly property bool paused: app.queuePaused && !app.waitingForInstaller && !app.waitingForFtp
         chip: true
         minimumWidth: Math.max(pauseWidth.implicitWidth, resumeWidth.implicitWidth) + 14 + 8 + 24
         iconName: paused ? "play" : "pause"
@@ -544,6 +544,7 @@ Item {
                 // A low window: the list keeps its room, and how to turn an
                 // installer on is behind a button. The default window has room.
                 readonly property bool brief: root.height < 480
+                readonly property bool waits: app.waitingForInstaller || app.waitingForFtp
                 anchors.fill: parent
                 anchors.margins: 12
                 anchors.leftMargin: 14
@@ -551,8 +552,8 @@ Item {
 
                 Icon {
                     Layout.alignment: Qt.AlignTop
-                    name: app.waitingForInstaller ? "refresh" : "pause"
-                    spinning: app.waitingForInstaller
+                    name: pauseRow.waits ? "refresh" : "pause"
+                    spinning: pauseRow.waits
                     size: 16
                     color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                 }
@@ -575,7 +576,7 @@ Item {
                     StyledButton {
                         Layout.alignment: Qt.AlignRight
                         chip: true
-                        text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
+                        text: pauseRow.waits ? qsTr("Try now") : qsTr("Resume")
                         onClicked: app.resumeQueue()
                     }
                     StyledButton {

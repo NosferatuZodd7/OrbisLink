@@ -639,7 +639,7 @@ void AppController::makePost(const SavedQueue &saved)
 					// Once, as the queue starts waiting, what to do: on a PS4 open
 					// Remote Package Installer; on a PS5 the installer is a payload
 					// or an etaHEN setting.
-					if(waiting && !wasWaiting_ && !canInstallDirectly())
+					if(waiting && !from->waitingForFtp() && !wasWaiting_ && !canInstallDirectly())
 						showInstallerHelp();
 					wasWaiting_ = waiting;
 				}
@@ -674,6 +674,12 @@ AppController::ConsolePost *AppController::postNumber(uint64_t number)
 	return nullptr;
 }
 
+static bool whatItWaitsForIsBack(const InstallQueue &queue, const ConsoleStatus &status)
+{
+	return queue.waitingForService()
+		&& (queue.waitingForFtp() ? status.canUseFtp() : status.installer.state == ServiceState::Available);
+}
+
 void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 {
 	// Only from a post still at work: a late answer from one before speaks of
@@ -687,7 +693,7 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 		adoptFtpPort(*post, status.ftpPort);
 	if(post->console != console_)
 	{
-		if(post->queue->waitingForService() && status.installer.state == ServiceState::Available)
+		if(whatItWaitsForIsBack(*post->queue, status))
 			installerIsBack(*post->queue);
 		return;
 	}
@@ -1694,10 +1700,11 @@ bool AppController::isOfAnotherConsole(const QString &taskId) const
 }
 
 bool AppController::queuePaused() const { return pausedByPerson_ || (queue_ && queue_->paused()); }
-bool AppController::waitingForInstaller() const { return queue_ && queue_->waitingForService(); }
+bool AppController::waitingForInstaller() const { return queue_ && queue_->waitingForService() && !queue_->waitingForFtp(); }
+bool AppController::waitingForFtp() const { return queue_ && queue_->waitingForFtp(); }
 QString AppController::pauseReason() const
 {
-	return queue_ ? QString::fromStdString(queue_->pauseReason()) : QString();
+	return queue_ ? translateMessage(queue_->pauseReason()) : QString();
 }
 
 QString AppController::httpServerAddress() const
@@ -3439,13 +3446,15 @@ void AppController::resumeWhenInstallerIsBack()
 {
 	if(!queue_ || !queue_->waitingForService())
 		return;
-	if(status_.installer.state == ServiceState::Available)
+	if(whatItWaitsForIsBack(*queue_, status_))
 	{
-		// Checked: the installer answers again, so the queue goes on.
+		// Checked: the installer (or FTP) answers again, so the queue goes on.
+		const bool ftp = queue_->waitingForFtp();
 		installerIsBack(*queue_);
 		emit queueStateChanged();
 		if(!pausedByPerson_)
-			emit notify(tr("Install"), tr("The console's installer answers: the install goes on."), false);
+			emit notify(ftp ? tr("Transfers") : tr("Install"), ftp ? tr("The console's FTP answers: what was left goes on.")
+				: tr("The console's installer answers: the install goes on."), false);
 		return;
 	}
 	// Until then, ask again every few seconds.
