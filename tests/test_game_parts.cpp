@@ -65,7 +65,7 @@ ORBISLINK_TEST(one_entry_says_what_goes_and_why_the_rest_does_not)
 	CHECK_EQ(gamesOf(all, target).front().parts[2].there, std::string("01.12"));
 	target.installed = &behind;
 	const GameParts lacking = gamesOf(all, target).front();
-	CHECK_EQ(say(lacking), std::string("missing: g(installed) u2* u1(covered) -(installed) d1* d2(installed)"));
+	CHECK_EQ(say(lacking), std::string("missing: g(installed) u2* u1(covered) d1* d2(installed)"));
 	CHECK_EQ(lacking.parts[1].there, std::string("01.03"));
 	CHECK_EQ(lacking.lacks, 2);
 	target.installed = &whole;

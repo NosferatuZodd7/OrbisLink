@@ -2,6 +2,7 @@
 #pragma once
 
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/library/game_parts.h"
 #include "orbislink/library/installed_titles.h"
 #include "orbislink/library/pkg_organizer.h"
 #include "orbislink/library/shelf.h"
@@ -11,6 +12,7 @@
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QString>
 #include <QTimer>
@@ -32,6 +34,7 @@ class AppController;
 class GamesController;
 class LibraryController;
 class PayloadsController;
+class WebRemoteController;
 
 // The shelf's cards laid out for the view: each row is a section's heading
 // or as many cards as fit across. A card that changes (its picture arrived)
@@ -108,6 +111,8 @@ class ShelfController : public QObject
 	// taken out ("gone").
 	Q_PROPERTY(QString message READ message NOTIFY stateChanged)
 	Q_PROPERTY(bool gone READ gone NOTIFY stateChanged)
+	// What is left on the console in use once all that is queued is there; -1 when it does not say.
+	Q_PROPERTY(double room READ room NOTIFY viewChanged)
 	Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY viewChanged)
 	// "all", "games", "pkg", "folders", "other".
 	Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY viewChanged)
@@ -178,7 +183,8 @@ public:
 	// Reads again where it is (at home: every place's covers).
 	Q_INVOKABLE void refresh();
 	Q_INVOKABLE QVariantMap card(int index) const;
-	Q_INVOKABLE int indexOf(const QString &key) const { return rows_.indexOf(key); }
+	// Also by the path of a package that is now in its game's card.
+	Q_INVOKABLE int indexOf(const QString &key) const;
 	// A place or a folder opens; a game shows its details in the view.
 	Q_INVOKABLE void openCard(int index);
 	Q_INVOKABLE void back();
@@ -193,6 +199,15 @@ public:
 	// An archive's card extracted (and installed, `install`) with the
 	// password asked for in the interface; kept in memory for that job only.
 	Q_INVOKABLE void extractWithPassword(const QString &key, bool install, const QString &password);
+
+	// The record of the console in use, kept with the phones'. Without one nothing is said to be there.
+	void setRecord(WebRemoteController *record);
+	double room() const;
+	// A game's packages, by their paths (its card's "pieces"), to the queue: what of them is there, or
+	// on its way, by now stays.
+	Q_INVOKABLE void installPieces(const QString &key, const QStringList &paths);
+	// All that another console lacks of the game, without changing the one in use: what it has is read first.
+	Q_INVOKABLE void installElsewhere(const QString &key, const QString &consoleId);
 
 	// Several cards picked at once, by their keys: what can be done to all
 	// of them — { install, converts (of those, made into a package first),
@@ -311,6 +326,13 @@ private:
 	// Everything of the current folder, filtered and sorted into the rows.
 	void showCards();
 	QVariantList viewCards() const;
+	// A game's packages in one card, with what of it the console has: see library::gamesOf.
+	QVariantList byGame(const QVariantList &cards) const;
+	// What stands by itself: without the actions that install it, and with why, when the console has it or will.
+	QVariantMap asItStands(QVariantMap card) const;
+	bool consoleOpen() const; // something of the console in use answers, and its record is here
+	// Asks for these to be installed: the places of those that go, in the order that installs; what is said is said here.
+	std::vector<size_t> take(const std::vector<library::InstallPackage> &packages);
 	bool matches(const QVariantMap &card) const;
 	void updateCards(const QVariantList &cards);
 
@@ -329,6 +351,7 @@ private:
 	GamesController *games_;
 	LibraryController *consoleLibrary_;
 	PayloadsController *payloads_;
+	QPointer<WebRemoteController> record_;
 	ShelfRows rows_;
 	std::unique_ptr<library::ShelfCache> cache_;
 

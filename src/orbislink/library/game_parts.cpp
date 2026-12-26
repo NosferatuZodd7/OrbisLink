@@ -29,16 +29,30 @@ std::vector<GameParts> gamesOf(const std::vector<NamedPackage> &packages, const 
 {
 	std::vector<GroupPackage> plain;
 	std::map<std::string, const NamedPackage *> byId;
+	// Of each title only what is its own, so that a long list is not gone through whole for every game.
+	std::map<std::string, std::vector<const NamedPackage *>> ofTitle;
+	std::map<std::string, std::vector<InstalledTitle>> has;
+	std::map<std::string, std::vector<InstallPackage>> queued;
+	if(target.installed)
+		for(const InstalledTitle &title : *target.installed)
+			has[toLower(title.titleId)].push_back(title);
+	for(const InstallPackage &one : target.queued)
+		queued[toLower(one.titleId)].push_back(one);
 	for(const NamedPackage &one : packages)
 	{
 		const InstallPackage &package = one.package;
 		plain.push_back({ one.id, package.kind == "addon" ? "dlc" : package.kind, package.titleId, package.title,
 			package.version, package.label, package.size });
 		byId[one.id] = &one;
+		ofTitle[toLower(package.titleId)].push_back(&one);
 	}
 	std::vector<GameParts> games;
 	for(const TitleGroup &group : groupTitles(plain, target.installed))
 	{
+		const std::string titleId = toLower(group.titleId);
+		InstallTarget own = target;
+		own.installed = target.installed ? &has[titleId] : nullptr;
+		own.queued = queued[titleId];
 		GameParts game;
 		game.titleId = group.titleId;
 		game.title = group.title;
@@ -46,13 +60,11 @@ std::vector<GameParts> gamesOf(const std::vector<NamedPackage> &packages, const 
 		for(const GroupPart &part : group.games)
 			if(!part.id.empty())
 				along.push_back(byId[part.id]->package);
-		const GameThere there = gameThere(group.titleId, target);
+		const GameThere there = gameThere(group.titleId, own);
 		game.reach = there == GameThere::Installed || there == GameThere::Queued;
 		std::string installed;
-		if(target.installed)
-			for(const InstalledTitle &title : *target.installed)
-				if(toLower(title.titleId) == toLower(group.titleId))
-					installed = title.version;
+		for(const InstalledTitle &title : has[titleId])
+			installed = title.version;
 
 		std::string going; // the version of the game that goes, or of the update
 		const auto add = [&](const std::vector<GroupPart> &from, const char *kind) {
@@ -63,6 +75,7 @@ std::vector<GameParts> gamesOf(const std::vector<NamedPackage> &packages, const 
 				part.kind = kind;
 				part.title = one.title;
 				part.version = one.version;
+				part.label = one.label;
 				part.size = one.size;
 				if(one.id.empty())
 					part.why = "installed";
@@ -70,7 +83,7 @@ std::vector<GameParts> gamesOf(const std::vector<NamedPackage> &packages, const 
 				{
 					const InstallPackage &package = byId[one.id]->package;
 					part.ids.push_back(one.id);
-					part.why = refusalCode(refusalOf(package, target, along));
+					part.why = refusalCode(refusalOf(package, own, along));
 					if(package.kind == "update")
 					{
 						part.there = installed;
@@ -92,12 +105,16 @@ std::vector<GameParts> gamesOf(const std::vector<NamedPackage> &packages, const 
 		};
 		add(group.games, "game");
 		add(group.updates, "update");
+		// The older one there is said by the one that goes over it.
+		if(std::any_of(game.parts.begin(), game.parts.end(), [](const GamePart &part) { return part.kind == "update" && part.chosen; }))
+			game.parts.erase(std::remove_if(game.parts.begin(), game.parts.end(),
+				[](const GamePart &part) { return part.kind == "update" && part.ids.empty(); }), game.parts.end());
 		add(group.dlc, "addon");
 		// The copies groupTitles() counted once.
-		for(const NamedPackage &one : packages)
+		for(const NamedPackage *const copy : ofTitle[titleId])
 		{
-			if(toLower(one.package.titleId) != toLower(group.titleId)
-				|| std::any_of(game.parts.begin(), game.parts.end(), [&](const GamePart &part) {
+			const NamedPackage &one = *copy;
+			if(std::any_of(game.parts.begin(), game.parts.end(), [&](const GamePart &part) {
 					   return std::find(part.ids.begin(), part.ids.end(), one.id) != part.ids.end();
 				   }))
 				continue;

@@ -77,7 +77,8 @@ class Console:
     """The app with one console, and that console."""
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
-                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = ()) -> None:
+                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (),
+                 others: dict[str, str] = {}) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
@@ -97,7 +98,9 @@ class Console:
         with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
             json.dump({"check_for_updates": False, "first_run_done": True, "stable_channel_defaulted": True, "language": "en",
                        "console_name": "Console", "console_address": "127.0.0.1", "http_port": free_port(),
-                       "consoles": [console | ({"type": kind} if kind else {})]}, out)
+                       # The others of the list, by name: their addresses, on the same ports.
+                       "consoles": [console | ({"type": kind} if kind else {})]
+                       + [console | {"name": name, "address": address, "type": "ps4"} for name, address in others.items()]}, out)
         # The payload list and its files, as kept on this PC.
         kept = os.path.join(home, "cache", "OrbisLink", "OrbisLink", "payloads")
         os.makedirs(os.path.join(kept, "files"))

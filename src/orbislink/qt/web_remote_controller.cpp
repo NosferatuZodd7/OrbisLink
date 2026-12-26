@@ -3,10 +3,10 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
-#include "orbislink/library/shelf.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/games_controller.h"
+#include "orbislink/qt/install_jobs.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/queue_model.h"
 #include "orbislink/update/sha256.h"
@@ -135,20 +135,6 @@ library::SharedFolders::DiscReader discReader()
 #endif
 }
 
-// A job of the queue, as the rules of what goes to a console see it.
-library::InstallPackage packageOf(const QVariantMap &row)
-{
-	const auto text = [&row](const char *key) { return row.value(QLatin1String(key)).toString().toStdString(); };
-	library::InstallPackage package;
-	package.kind = text("kind");
-	package.titleId = text("titleId");
-	package.title = text("title");
-	package.version = text("version");
-	package.label = text("label");
-	package.size = static_cast<int64_t>(row.value(QStringLiteral("totalBytes")).toDouble());
-	return package;
-}
-
 // A conversion's identifier among the queue's.
 constexpr char kConversion[] = "convert-";
 // With the page open it asks every second; nobody is looking after this long.
@@ -159,31 +145,6 @@ struct Received
 	std::mutex mutex;
 	std::map<std::string, std::pair<int64_t, library::InstallPackage>> packages; // by upload: its size then, and what it says
 };
-
-// The console's folders, remembering which could not be listed; nothing more is
-// asked of one that stopped answering.
-class WatchedSource : public library::FtpSource
-{
-public:
-	using library::FtpSource::FtpSource;
-	bool list(const std::string &dir, std::vector<library::ShelfEntry> *entries, std::string *error) override
-	{
-		const bool done = !lost() && library::FtpSource::list(dir, entries, error);
-		if(!done)
-			failed.insert(dir);
-		return done;
-	}
-	bool read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes) override
-	{
-		return !lost() && library::FtpSource::read(path, offset, length, bytes);
-	}
-	std::set<std::string> failed;
-};
-
-bool ended(const QString &state)
-{
-	return state == QLatin1String("completed") || state == QLatin1String("error") || state == QLatin1String("cancelled");
-}
 
 Json fromString(const QString &text) { return Json::fromString(text.toStdString()); }
 
@@ -379,7 +340,7 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 	worker_ = std::thread([this]() { work(); });
 
 	snapshotTimer_.setInterval(500);
-	connect(&snapshotTimer_, &QTimer::timeout, this, &WebRemoteController::refreshSnapshot);
+	connect(&snapshotTimer_, &QTimer::timeout, this, &WebRemoteController::turn);
 	followSettings();
 	connect(app_, &AppController::settingsChanged, this, &WebRemoteController::followSettings);
 	// Another console may be on another network: the server follows it.
@@ -421,26 +382,6 @@ void WebRemoteController::stopReading()
 		readClient_->stop();
 }
 
-// What the console has, whole or not at all: a list cut short would pass for a
-// console without what is missing from it.
-std::shared_ptr<const std::vector<library::InstalledTitle>> WebRemoteController::readConsole(FtpClient &ftp, int64_t *freeBytes)
-{
-	std::vector<FtpEntry> user;
-	if(!ftp.list("/user", &user).ok)
-		return nullptr;
-	WatchedSource source(ftp);
-	std::vector<library::InstalledTitle> titles = library::readInstalled(source, std::string(), &cancelRead_);
-	for(const char *name : { "app", "patch", "addcont" })
-		if(source.failed.count("/user/" + std::string(name))
-			&& std::any_of(user.begin(), user.end(), [name](const FtpEntry &entry) { return entry.name == name; }))
-			return nullptr;
-	if(source.lost() || cancelRead_.load())
-		return nullptr;
-	if(!ftp.freeSpace("/user/app", freeBytes))
-		*freeBytes = -1;
-	return std::make_shared<const std::vector<library::InstalledTitle>>(std::move(titles));
-}
-
 void WebRemoteController::work()
 {
 	for(;;)
@@ -477,7 +418,7 @@ void WebRemoteController::work()
 		if(read)
 		{
 			int64_t freeBytes = -1;
-			const auto titles = readConsole(*ftp, &freeBytes);
+			const auto titles = library::readWholeConsole(*ftp, &cancelRead_, &freeBytes);
 			{
 				std::lock_guard<std::mutex> lock(workMutex_);
 				readClient_ = nullptr;
@@ -504,6 +445,69 @@ void WebRemoteController::setCoverFinder(CoverFinder finder)
 {
 	std::lock_guard<std::mutex> lock(workMutex_);
 	coverFinder_ = std::move(finder);
+}
+
+void WebRemoteController::turn()
+{
+	if(running())
+		refreshSnapshot();
+	else
+		refreshLibrary(app_->queue()->rows());
+	const auto now = std::make_pair(shared_->library.changes(), shared_->library.room());
+	if(now == told_)
+		return;
+	told_ = now;
+	emit recordChanged();
+}
+
+void WebRemoteController::setWindowLooks(bool looks)
+{
+	if(looks == windowLooks_)
+		return;
+	windowLooks_ = looks;
+	if(looks)
+	{
+		turn();
+		snapshotTimer_.start();
+	}
+	else if(!running())
+		snapshotTimer_.stop();
+}
+
+void WebRemoteController::consoleRead(const std::string &address,
+	std::shared_ptr<const std::vector<library::InstalledTitle>> titles, int64_t freeBytes)
+{
+	if(address != app_->settings().consoleAddress)
+		return;
+	followSettings();
+	if(titles)
+	{
+		shared_->library.setInstalled(console_, std::move(titles), freeBytes);
+		readAge_.start();
+	}
+	else
+		readSoon_ = true;
+	if(windowLooks_)
+		turn();
+}
+
+// Asked right after the console was changed too, before the next turn.
+std::vector<library::GameParts> WebRemoteController::gamesOf(const std::vector<library::NamedPackage> &packages)
+{
+	followSettings();
+	return shared_->library.games(packages);
+}
+
+std::string WebRemoteController::refusalOf(const library::InstallPackage &package)
+{
+	followSettings();
+	return shared_->library.refusal(package);
+}
+
+library::PhoneLibrary::Taken WebRemoteController::take(const std::vector<library::InstallPackage> &packages)
+{
+	followSettings();
+	return shared_->library.take(console_, packages);
 }
 
 bool WebRemoteController::phoneLooks() const
@@ -642,14 +646,14 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 			ofOthers.insert(id); // it says nothing of what this one has, or will have
 			continue;
 		}
-		Job job { id, packageOf(row), Job::State::Open };
+		Job job { id, packageOfJob(row), Job::State::Open };
 		const bool copy = !row.value(QStringLiteral("install")).toBool();
 		copying = copying || (copy && active);
 		if(copy && (job.package.kind.empty() || after == QLatin1String("nothing")
 				|| (after.isEmpty() && !settings.installAfterUpload)))
 			continue;
 		installing = installing || active;
-		if(ended(state))
+		if(jobEnded(state))
 			job.state = state == QLatin1String("completed") ? Job::State::Done : Job::State::Failed;
 		installs.insert(id);
 		jobs.push_back(std::move(job));
@@ -661,7 +665,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(!one.value(QStringLiteral("install")).toBool() || state == QLatin1String("done")) // its package goes on by itself
 			continue;
 		Job job;
-		job.state = ended(state) ? Job::State::Failed : Job::State::Open;
+		job.state = jobEnded(state) ? Job::State::Failed : Job::State::Open;
 		job.id = kConversion + one.value(QStringLiteral("id")).toString().toStdString();
 		job.package.kind = "disc";
 		job.package.titleId = one.value(QStringLiteral("serial")).toString().remove(QLatin1Char('-')).toStdString();
@@ -680,9 +684,9 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	const bool inTheWay = app_->streaming() || copying || installing;
 	if(reading_ && (app_->streaming() || copying))
 		stopReading();
-	const bool looking = server_.running() && phoneLooks();
-	const bool opened = looking && !looking_;
-	looking_ = looking;
+	const bool phone = server_.running() && phoneLooks(), looking = phone || windowLooks_;
+	const bool opened = phone && !looking_;
+	looking_ = phone;
 	shared_->library.setJobs(jobs, looking && !inTheWay);
 	// By itself only with the disk and the network free. A phone that comes back, or a
 	// folder just chosen: at once, also during a long queue or a session.
@@ -700,13 +704,13 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		return;
 	if(soon)
 		scanSoon_ = false;
-	const bool scan = soon || (!inTheWay && (!scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs));
+	const bool scan = soon || (phone && !inTheWay && (!scanAge_.isValid() || scanAge_.elapsed() > kScanAgainMs));
 	const bool waited = reading_ || readSoon_ || shared_->library.arrivals();
 	if(!waited)
 		readWaitMs_ = kArrivalsMs;
+	// Never read yet: the window does it for its own list (consoleRead).
 	const bool read = looking && !reading_ && !inTheWay && !console_.empty() && app_->canUseFtp()
-		&& (!readAge_.isValid() || readAge_.elapsed() > kReadAgainMs
-			|| (waited && readAge_.elapsed() > readWaitMs_));
+		&& (readAge_.isValid() ? readAge_.elapsed() > (waited ? readWaitMs_ : kReadAgainMs) : phone || waited);
 	if(!scan && !read)
 		return;
 	{
@@ -714,7 +718,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(scan)
 		{
 			scan_ = true;
-			covers_ = covers_ || looking; // nothing is asked outside this PC for nobody
+			covers_ = covers_ || phone; // nothing is asked outside this PC for nobody
 		}
 		if(read)
 		{
@@ -751,7 +755,7 @@ static void wearCover(const library::PhoneLibrary::Face &face, Json *task)
 
 void WebRemoteController::describe(const QVariantMap &row, Json *task) const
 {
-	const library::InstallPackage package = packageOf(row);
+	const library::InstallPackage package = packageOfJob(row);
 	const QString state = row.value(QStringLiteral("state")).toString();
 	const library::PhoneLibrary::Face face = shared_->library.face(package.titleId);
 	task->set("kind", Json::fromString(package.kind));
@@ -763,13 +767,13 @@ void WebRemoteController::describe(const QVariantMap &row, Json *task) const
 	// A pause does not stop the job under way: that one is not said to be paused.
 	task->set("paused", Json::fromBool(app_->queuePaused() && state == QLatin1String("pending")));
 	const std::string id = row.value(QStringLiteral("taskId")).toString().toStdString();
-	if(ended(state) && app_->isOfAnotherConsole(QString::fromStdString(id)))
+	if(jobEnded(state) && app_->isOfAnotherConsole(QString::fromStdString(id)))
 		task->set("again", Json::fromBool(false));
 	const std::string order = shared_->library.orderOf(id); // empty for what installs nothing
 	if(order.empty())
 		return;
 	task->set("order", Json::fromString(order));
-	if(ended(state) && state != QLatin1String("completed"))
+	if(jobEnded(state) && state != QLatin1String("completed"))
 		task->set("again", Json::fromBool(shared_->library.again(id)));
 }
 
@@ -839,6 +843,8 @@ void WebRemoteController::restart()
 		else
 			error_ = tr("The phone page did not start: %1").arg(QString::fromStdString(message));
 	}
+	if(windowLooks_)
+		snapshotTimer_.start();
 	if(deviceCount_ != 0)
 	{
 		deviceCount_ = 0;
@@ -1009,7 +1015,7 @@ void WebRemoteController::refreshSnapshot()
 		task.set("install", Json::fromBool(row.value(QStringLiteral("install")).toBool()));
 		task.set("active", Json::fromBool(row.value(QStringLiteral("active")).toBool()));
 		describe(row, &task);
-		(ended(state) ? history : active).push(task);
+		(jobEnded(state) ? history : active).push(task);
 	}
 	// The discs being converted here: what comes of each goes into the queue after.
 	for(const QVariant &entry : games_->conversions())
@@ -1019,7 +1025,7 @@ void WebRemoteController::refreshSnapshot()
 		const bool converting = state == QLatin1String("converting");
 		if(state == QLatin1String("done"))
 			continue;
-		const bool stopped = ended(state);
+		const bool stopped = jobEnded(state);
 		const std::string id = kConversion + one.value(QStringLiteral("id")).toString().toStdString();
 		Json task = Json::makeObject();
 		task.set("id", Json::fromString(id));

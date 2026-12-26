@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/library/text.h"
 #include "orbislink/pkg/sfo_parser.h"
 
@@ -334,6 +335,49 @@ std::string copyFileName(const InstalledTitle &title, const InstalledPart &part)
 	if(part.kind == "addon")
 		return base + "_" + (part.label.empty() ? cleanName(part.name) : cleanName(part.label)) + ".pkg";
 	return base + ".pkg";
+}
+
+namespace {
+
+// The console's folders, remembering which could not be listed; nothing more is
+// asked of one that stopped answering.
+class WatchedSource : public FtpSource
+{
+public:
+	using FtpSource::FtpSource;
+	bool list(const std::string &dir, std::vector<ShelfEntry> *entries, std::string *error) override
+	{
+		const bool done = !lost() && FtpSource::list(dir, entries, error);
+		if(!done)
+			failed.insert(dir);
+		return done;
+	}
+	bool read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes) override
+	{
+		return !lost() && FtpSource::read(path, offset, length, bytes);
+	}
+	std::set<std::string> failed;
+};
+
+} // namespace
+
+std::shared_ptr<const std::vector<InstalledTitle>> readWholeConsole(FtpClient &ftp, const std::atomic<bool> *cancel,
+	int64_t *freeBytes, const std::function<void(const InstalledTitle &)> &found)
+{
+	WatchedSource source(ftp);
+	std::vector<InstalledTitle> titles = readInstalled(source, std::string(), cancel, found);
+	if(source.lost() || cancel->load())
+		return nullptr;
+	// One of its folders did not list: right only where the console has no such folder.
+	std::vector<FtpEntry> user;
+	for(const char *name : { "app", "patch", "addcont" })
+		if(source.failed.count("/user/" + std::string(name))
+			&& ((user.empty() && !ftp.list("/user", &user).ok)
+				|| std::any_of(user.begin(), user.end(), [name](const FtpEntry &entry) { return entry.name == name; })))
+			return nullptr;
+	if(!ftp.freeSpace("/user/app", freeBytes))
+		*freeBytes = -1;
+	return std::make_shared<const std::vector<InstalledTitle>>(std::move(titles));
 }
 
 } // namespace library

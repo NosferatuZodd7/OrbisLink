@@ -1,0 +1,259 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""The library by game: each game of this PC once, with what of it the console has, against the fake console.
+
+What the window shows of each (orbislink-gui --selftest-ask) has to agree with itself, with the console's disk and
+with the queue, before and after its buttons are used.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import functools
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import time
+
+from run_enablers import ITEMS, Console
+from run_integration import child_env
+
+FOLDER = "My games"
+# The shelf's cards, by title ID, and what the details show, as a person reads it.
+CARDS = ("(function () { var out = {}; for (var i = 0; i < shelf.count; ++i) { var card = shelf.card(i);"
+         " if (card.card === 'title') { if (!out[card.titleId]) out[card.titleId] = []; out[card.titleId].push(card) } } return out })()")
+VIEW = ITEMS + ".filter(function (item) { return item.chosenKey !== undefined && item.selectKey !== undefined })[0]"
+PANEL = ITEMS + ".filter(function (item) { return item.pieces !== undefined && item.byHand !== undefined })[0]"
+QUEUE = "app.queue.rows.map(function (row) { return [row.titleId, row.kind, row.version, row.label, row.state, row.console] })"
+
+
+def package(maker, title_id: str, title: str, category: str, version: str, size: int, label: str = "GAME000000000000") -> bytes:
+    return maker.build_pkg(f"UP0000-{title_id}_00-{label}", title, category, version, size)
+
+
+def disks(maker) -> tuple[dict[str, bytes], dict[str, bytes]]:
+    """What this PC has and what the console has."""
+    make = functools.partial(package, maker)
+    pc = {
+        # All to install, with an older update that the newer one brings.
+        "vulcan-1.00.pkg": make("CUSA00001", "Vulcan Run", "gd", "01.00", 90000),
+        "vulcan-1.12.pkg": make("CUSA00001", "Vulcan Run", "gp", "01.12", 40000),
+        "vulcan-1.05.pkg": make("CUSA00001", "Vulcan Run", "gp", "01.05", 30000),
+        "vulcan-track.pkg": make("CUSA00001", "Mountain Track", "ac", "01.00", 20000, "MOUNTAINTRACK000"),
+        "vulcan-cars.pkg": make("CUSA00001", "Classic Cars", "ac", "01.00", 10000, "CLASSICCARS00000"),
+        # The console has the game at 1.03 and one of the two add-ons.
+        "sea-1.07.pkg": make("CUSA00002", "Sea of Wind", "gp", "01.07", 34000),
+        "sea-island.pkg": make("CUSA00002", "Lost Island", "ac", "01.00", 21000, "LOSTISLAND000000"),
+        "sea-suits.pkg": make("CUSA00002", "Sailor Suits", "ac", "01.00", 9000, "SAILORSUITS00000"),
+        # All of it is there.
+        "tower-1.00.pkg": make("CUSA00003", "Valley Tower", "gd", "01.00", 80000),
+        "tower-1.02.pkg": make("CUSA00003", "Valley Tower", "gp", "01.02", 11000),
+        # Of a game that is nowhere.
+        "night-2.10.pkg": make("CUSA00004", "City Night", "gp", "02.10", 52000),
+        "night-new.pkg": make("CUSA00004", "New District", "ac", "01.00", 19000, "NEWDISTRICT00000"),
+        # The same game twice.
+        "blocks.pkg": make("CUSA00005", "Blocks and More", "gd", "01.00", 47000),
+        "blocks (1).pkg": make("CUSA00005", "Blocks and More", "gd", "01.00", 47000),
+    }
+    console = {
+        "app/CUSA00002/app.pkg": make("CUSA00002", "Sea of Wind", "gd", "01.00", 60000),
+        "patch/CUSA00002/patch.pkg": make("CUSA00002", "Sea of Wind", "gp", "01.03", 15000),
+        "addcont/CUSA00002/SAILORSUITS00000/ac.pkg": pc["sea-suits.pkg"],
+        "app/CUSA00003/app.pkg": pc["tower-1.00.pkg"],
+        "patch/CUSA00003/patch.pkg": pc["tower-1.02.pkg"],
+        # Only the console has it.
+        "app/CUSA00006/app.pkg": make("CUSA00006", "Golden Goal", "gd", "01.00", 70000),
+    }
+    # What the console's own list says of each: its version is the update's once there is one.
+    for title_id, title, version in (("CUSA00002", "Sea of Wind", "01.03"), ("CUSA00003", "Valley Tower", "01.02"),
+                                     ("CUSA00006", "Golden Goal", "01.00")):
+        console[f"../system_data/priv/appmeta/{title_id}/param.sfo"] = maker.build_sfo(
+            {"APP_VER": version, "CATEGORY": "gd", "TITLE": title, "TITLE_ID": title_id, "VERSION": "01.00"})
+    return pc, console
+
+
+def coherent(card: dict) -> None:
+    """What one card says does not contradict itself."""
+    pieces, state, name = card["pieces"], card["state"], card["key"]
+    chosen = [piece for piece in pieces if piece["chosen"]]
+    assert card["lacks"] == len(chosen), (name, card["lacks"], chosen)
+    assert all(not piece["why"] and piece["ids"] for piece in chosen), (name, chosen)
+    assert sum(piece["kind"] == "game" for piece in chosen) <= 1, (name, chosen)
+    installs = {"install", "installPending"} & set(card["actions"])
+    may = [piece for piece in pieces if piece["ids"] and not piece["why"]]
+    assert bool(installs) == bool(may), (name, installs, may)
+    if state in ("complete", "there", "queued", "nogame"):
+        assert not chosen, (name, state, chosen)
+    if state in ("complete", "there"):
+        assert all(piece["why"] in ("installed", "covered", "old") for piece in pieces), (name, pieces)
+    if state in ("new", "missing"):
+        assert chosen, (name, state)
+    if state == "nogame":
+        assert not any(piece["kind"] == "game" for piece in pieces) and not card["reach"], (name, pieces)
+    if state == "new":
+        assert not card["reach"] and not any(piece["why"] == "installed" for piece in pieces), (name, pieces)
+    newest = [piece for piece in pieces if piece["kind"] == "update" and piece["ids"]]
+    assert not any(piece["chosen"] for piece in newest[1:]), (name, newest)
+
+
+class Library:
+    def __init__(self, console: Console) -> None:
+        self.console, self.ask, self.until = console, console.ask, console.until
+
+    def open(self, place: str) -> None:
+        self.ask("(shelf.home(), 0)")
+        self.until("shelf.count > 0 && shelf.level === 'home'", bool)
+        self.ask("(function () { for (var i = 0; i < shelf.count; ++i) if (shelf.card(i).id === '" + place + "')"
+                 " { shelf.openCard(i); return 1 } return 0 })()")
+        self.until("shelf.level !== 'home' && !shelf.loading && shelf.count > 0", bool)
+
+    def cards(self, wanted=lambda cards: True) -> dict[str, dict]:
+        """Each title's card, once the list says what is `wanted`: there is never more than one of the same game."""
+        cards = self.until(CARDS, lambda now: all(len(these) == 1 for these in now.values()) and wanted(
+            {title: these[0] for title, these in now.items()}))
+        cards = {title: these[0] for title, these in cards.items()}
+        for card in cards.values():
+            coherent(card)
+        return cards
+
+    def panel(self, key: str) -> dict:
+        """What the details show of one, as drawn."""
+        assert self.ask(f"{VIEW}.selectKey('{key}')"), key
+        time.sleep(0.3)
+        return self.ask(f"(function (panel) {{ return {{ state: panel.stateTag.text, remark: (panel.remark || {{}}).text || '',"
+                        " button: panel.button.visible ? panel.button.text : '', enabled: panel.button.enabled,"
+                        " rows: panel.pieces.map(function (piece) { return [piece.kind, panel.says(piece), panel.wanted(piece)] }) } })"
+                        f"({PANEL})")
+
+
+@contextlib.contextmanager
+def second(arguments: argparse.Namespace, console: Console):
+    """Another console, with nothing on it."""
+    disk = os.path.join(console.folder.name, "other")
+    os.makedirs(os.path.join(disk, "user", "app"))
+    mock = subprocess.Popen([sys.executable, arguments.mock, "--print-ports", "--host", "127.0.0.2", "--ftp-port", str(console.ftp),
+                             "--api-port", str(console.api), "--root", disk, "--slow", "3"], stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, env=child_env())
+    try:
+        mock.stdout.readline()
+        yield
+    finally:
+        mock.kill()
+        mock.wait()
+
+
+def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installed: dict[str, bytes]) -> None:
+    files = {os.path.join("..", "user", path): content for path, content in installed.items()}
+    with start(files, "--slow", "3", kind="ps4", others={"Other": "127.0.0.2"}) as console:
+        folder = os.path.join(console.folder.name, FOLDER)
+        os.makedirs(folder)
+        for name, content in pc.items():
+            with open(os.path.join(folder, name), "wb") as out:
+                out.write(content)
+        library = Library(console)
+        ask, until = console.ask, console.until
+        until("app.ftpState", lambda state: state == "available")
+        ask("(function () { window.view = 'games'; window.width = 1600; window.height = 1000; return 0 })()")
+        ask(f"(shelf.addFolder({json.dumps('file://' + folder)}), 0)")
+        place = until(f"(shelf.locations.filter(function (place) {{ return place.path === {json.dumps(folder)} }})[0] || {{}}).id || ''", bool)
+
+        library.open(place)
+        cards = library.cards(lambda now: now.get("CUSA00002", {}).get("state") == "missing")
+        assert {title: card["state"] for title, card in cards.items()} == {
+            "CUSA00001": "new", "CUSA00002": "missing", "CUSA00003": "complete", "CUSA00004": "nogame", "CUSA00005": "new"}, cards
+        assert ask("shelf.count") == 5
+        first = library.panel("game:CUSA00001")
+        assert first["button"].startswith("Install all · ") and first["enabled"], first
+        assert first["rows"] == [["game", "", True], ["update", "", True], ["update", "Not needed: 1.12 already brings it", False],
+                                 ["addon", "", True], ["addon", "", True]], first
+        # The game left out takes what needs it along; back in, all is as it was offered.
+        toggle = f"(function (panel) {{ panel.toggle(panel.pieces[0]); return panel.chosen.length }})({PANEL})"
+        assert ask(toggle) == 0 and not library.panel("game:CUSA00001")["enabled"]
+        assert ask(toggle) == 4
+        one = library.panel("game:CUSA00005")
+        assert one["button"].startswith("Install · ") and len(one["rows"]) == 1, one
+        none = library.panel("game:CUSA00004")
+        assert not none["button"] and "Without it" in none["remark"], none
+        whole = library.panel("game:CUSA00003")
+        assert not whole["button"] and whole["state"] == "Complete" and "Console" in whole["remark"], whole
+        sea = library.panel("game:CUSA00002")
+        assert sea["state"] == "2 missing" and sea["button"].startswith("Install what is missing · "), sea
+        assert sorted(sea["rows"]) == [["addon", "", True], ["addon", "Installed", False], ["game", "Installed", False],
+                                       ["update", "The console has 1.03", True]], sea
+        # A file is found by its name, though its game is the one listed.
+        ask("(shelf.query = 'sea-island', 0)")
+        until("shelf.count", lambda count: count == 1)
+        assert ask("shelf.card(0).titleId") == "CUSA00002"
+        ask("(shelf.query = '', 0)")
+        until("shelf.count", lambda count: count == 5)
+
+        # Its button: only what is missing, the update first, and nothing of it is offered again.
+        library.panel("game:CUSA00002")
+        ask(f"({PANEL}.button.clicked(), 0)")
+        rows = until(QUEUE, lambda now: len(now) == 2)
+        assert [row[:2] for row in rows] == [["CUSA00002", "update"], ["CUSA00002", "addon"]], rows
+        cards = library.cards(lambda now: now["CUSA00002"]["state"] == "queued")
+        assert "install" not in cards["CUSA00002"]["actions"]
+        paths = [os.path.join(folder, name) for name in ("sea-1.07.pkg", "sea-island.pkg")]
+        ask(f"(shelf.installPieces('game:CUSA00002', {json.dumps(paths)}), 0)")
+        time.sleep(0.5)
+        assert len(ask(QUEUE)) == 2, ask(QUEUE)
+        # One given up: its game says again that it is missing.
+        ask("(app.cancelTask(app.queue.rows[1].taskId), 0)")
+        library.cards(lambda now: now["CUSA00002"]["state"] == "missing")
+
+        # Whole on this one, wanted on another: that one is read first, and the one in use stays. Twice is once.
+        other = ask("app.consoles[1].id")
+        there = f"{QUEUE}.filter(function (row) {{ return row[5] === 'Other' }})"
+        send = f"(shelf.installElsewhere('game:CUSA00003', '{other}'), 0)"
+        ask(send)  # it is off
+        until("1", lambda _: any("does not answer over FTP" in entry["said"] for entry in console.said))
+        assert ask(there) == []
+        with second(arguments, console):
+            ask(send)
+            rows = until(there, lambda now: len(now) == 2)
+            assert [row[1] for row in rows] == ["game", "update"], rows
+            console.said.clear()
+            ask(send)
+            until("1", lambda _: any(entry["said"].startswith("Nothing was sent to Other") for entry in console.said))
+            assert len(ask(there)) == 2 and ask("app.consoleAddress") == "127.0.0.1"
+
+        # What the console has, with what this PC has for it in the same list.
+        library.open("console-installed")
+        cards = library.cards(lambda now: len(now) == 3)
+        assert {title: card["state"] for title, card in cards.items()} == {
+            "CUSA00002": "missing", "CUSA00003": "there", "CUSA00006": "there"}, cards
+        goal = library.panel("installed:CUSA00006")
+        assert goal["state"] == "Installed" and goal["rows"] == [["game", "Installed", False]] and not goal["button"], goal
+
+        # The console gone: nothing can be sent, and it says so.
+        library.open(place)
+        console.turn_off()
+        until("app.ftpState", lambda state: state != "available")
+        off = until(f"[{PANEL}.open]", lambda now: now is False or now == [False])
+        off = library.panel("game:CUSA00001")
+        assert not off["enabled"] and "does not answer" in off["remark"], off
+        cards = library.cards(lambda now: now["CUSA00001"]["state"] == "unknown")
+        assert all(card["state"] in ("unknown", "nogame") for card in cards.values()), cards
+    print("The library by game: passed")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gui", required=True)
+    parser.add_argument("--mock", required=True)
+    arguments = parser.parse_args()
+    arguments.cheats = "http://127.0.0.1:1/"
+    where = os.path.join(os.path.dirname(os.path.abspath(arguments.mock)), "make_test_pkg.py")
+    spec = importlib.util.spec_from_file_location("make_test_pkg", where)
+    maker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(maker)
+    by_game(arguments, functools.partial(Console, arguments), *disks(maker))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

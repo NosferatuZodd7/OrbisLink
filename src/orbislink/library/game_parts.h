@@ -20,6 +20,7 @@ struct GamePart
 	std::string kind;             // "game", "update", "addon"
 	std::string title;
 	std::string version;
+	std::string label; // an add-on's: all that is known of one only the console has
 	int64_t size = 0;
 	// Empty: it may go. "installed", "queued", "old", "covered" (a newer update
 	// here brings it), "nogame", "type".

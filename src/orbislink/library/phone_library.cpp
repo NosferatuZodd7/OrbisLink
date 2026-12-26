@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/library/phone_library.h"
 
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 
 #include <algorithm>
@@ -100,12 +101,12 @@ const char *refusalText(Refusal refusal)
 {
 	switch(refusal)
 	{
-		case Refusal::Installed: return "already installed on that console";
-		case Refusal::Queued: return "already in the queue";
-		case Refusal::Older: return "that console has a newer version";
-		case Refusal::OnlyPs5: return "only for PS5";
-		case Refusal::NoGame: return "the game is not on that console";
-		case Refusal::NoRoom: return "Not enough space on the console";
+		case Refusal::Installed: return QT_TRANSLATE_NOOP("Messages", "already installed on that console");
+		case Refusal::Queued: return QT_TRANSLATE_NOOP("Messages", "already in the queue");
+		case Refusal::Older: return QT_TRANSLATE_NOOP("Messages", "that console has a newer version");
+		case Refusal::OnlyPs5: return QT_TRANSLATE_NOOP("Messages", "only for PS5");
+		case Refusal::NoGame: return QT_TRANSLATE_NOOP("Messages", "the game is not on that console");
+		case Refusal::NoRoom: return QT_TRANSLATE_NOOP("Messages", "Not enough space on the console");
 		case Refusal::None: break;
 	}
 	return "";
@@ -400,7 +401,7 @@ PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::string &console, const s
 	}
 	if(console_.id.empty() || !console_.on)
 	{
-		taken.error = "The console is off or not on the network.";
+		taken.error = QT_TRANSLATE_NOOP("Messages", "The console is off or not on the network.");
 		return taken;
 	}
 	const InstallPlan plan = whatGoes(packages, target());
@@ -489,6 +490,24 @@ std::pair<std::string, std::string> PhoneLibrary::stands(const InstallPackage &p
 	const Refusal refusal = refusalOf(package, now);
 	return { refusal == Refusal::NoGame ? "" : refusalCode(refusal),
 		gameCode(refusal != Refusal::Installed && unsure(package, now.installed) ? GameThere::Unknown : gameThere(package.titleId, now)) };
+}
+
+std::vector<GameParts> PhoneLibrary::games(const std::vector<NamedPackage> &packages) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return gamesOf(packages, target());
+}
+
+std::string PhoneLibrary::refusal(const InstallPackage &package) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return refusalCode(refusalOf(package, target()));
+}
+
+uint64_t PhoneLibrary::changes() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return changes_;
 }
 
 PhoneLibrary::Face PhoneLibrary::face(const std::string &titleId) const

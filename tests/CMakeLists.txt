@@ -682,14 +682,14 @@ if(TARGET orbislink-gui)
 	set(layout_bare_pages
 		notice-locked library-home library-empty library-reading library-refused library-gone library-no-games
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more details-ps5 details-payload run-payload console-folder places
+		details-package details-more details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
 		organise-reading organise archive-password cheats-reading cheats-failed cheats-details converter
 		converter-empty captures-offline captures-refused captures-details captures-empty
 		payload-library-reading payload-library-failed payload-library-details decrypted-none
 		trophies-offline trophies-none)
 	set(layout_full_pages
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more details-ps5 details-payload run-payload console-folder places
+		details-package details-more details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
 		organise-reading organise archive-password installed details-installed installed-picked uninstall
 		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
 		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings
@@ -1064,6 +1064,11 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_library PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
+	add_test(NAME integration_library_games
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_library_games.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_library_games PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_one_window
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
 			--gui $<TARGET_FILE:orbislink-gui>)

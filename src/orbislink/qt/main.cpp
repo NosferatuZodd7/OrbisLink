@@ -515,6 +515,7 @@ int main(int argc, char **argv)
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
 	webRemote->setCoverFinder([shelf = shelf.get()](const std::string &platform, const std::string &titleId,
 		const std::atomic<bool> *cancel, std::string *file) { return shelf->coverFile(platform, titleId, cancel, file); });
+	shelf->setRecord(webRemote.get());
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
@@ -988,6 +989,7 @@ int main(int argc, char **argv)
 		};
 		QObject::connect(payloads.get(), &PayloadsController::finished, &app, said);
 		QObject::connect(cheats.get(), &CheatsController::finished, &app, said);
+		QObject::connect(shelf.get(), &ShelfController::notice, &app, said);
 		std::thread([&engine, &app]() {
 			for(std::string line; std::getline(std::cin, line);)
 				QMetaObject::invokeMethod(&app, [&engine, text = QString::fromStdString(line)]() {

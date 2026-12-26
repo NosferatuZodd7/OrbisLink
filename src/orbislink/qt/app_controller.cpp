@@ -1749,6 +1749,15 @@ QString AppController::installerHint() const
 }
 bool AppController::canInstallDirectly() const { return status_.canInstallDirectly(); }
 bool AppController::canUseFtp() const { return status_.canUseFtp(); }
+std::string AppController::consoleOf(const QString &taskId) const
+{
+	const InstallQueue *const queue = queueWith(taskId);
+	for(const auto &[id, post] : posts_)
+		if(queue && post.queue.get() == queue)
+			return id;
+	return std::string();
+}
+
 bool AppController::isOfAnotherConsole(const QString &taskId) const
 {
 	const InstallQueue *const queue = queueWith(taskId);

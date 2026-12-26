@@ -469,6 +469,7 @@ public:
 	std::string addressOf(const std::string &console) const;
 	// A job of the queue shown that is of a console other than the one in use.
 	bool isOfAnotherConsole(const QString &taskId) const;
+	std::string consoleOf(const QString &taskId) const; // its identifier; empty when no queue has the job
 	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.
 	bool mayGoOnHere(const std::string &console, const QString &what);
 	Q_INVOKABLE void moveTaskUp(const QString &id);

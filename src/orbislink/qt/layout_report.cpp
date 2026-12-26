@@ -1635,7 +1635,12 @@ const PaneSurface kPaneSurfaces[] = {
 	// wide one: a package, one that cannot be read, a PS5 app folder, a payload.
 	{"details-package", "ShelfView", "", FIND_CARD("shelf.card(i).official === true") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "", false},
-	{"details-more", "ShelfView", "", "moreButton.clicked()", "moreMenu.opened || !moreButton.visible", "moreMenu.close(); detailsDialog.close()", true},
+	{"details-more", "ShelfView", "", "gameMore.clicked()", "moreMenu.opened", "moreMenu.close(); detailsDialog.close()", true},
+	// A game with nothing more to send: the other consoles.
+	{"details-whole", "ShelfView", "", FIND_CARD("shelf.card(i).state === 'complete'") "view.activate(card, 0)",
+		"(view.inspecting || detailsDialog.opened) && gameParts.elsewhereButton.visible", "", false},
+	{"details-elsewhere", "ShelfView", "", "gameParts.elsewhereButton.clicked()", "gameParts.elsewhereMenu.opened",
+		"gameParts.elsewhereMenu.close(); detailsDialog.close()", true},
 	{"details-ps5", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'PPSA00003'") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
 	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",
