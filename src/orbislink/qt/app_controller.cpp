@@ -674,11 +674,10 @@ AppController::ConsolePost *AppController::postNumber(uint64_t number)
 	return nullptr;
 }
 
-// Its FTP may take a moment more than its installer. When it does not come, what installs goes on without it.
-static bool whatItWaitsForIsBack(const InstallQueue &queue, const ConsoleStatus &status, int withoutFtp)
+static bool whatItWaitsForIsBack(const InstallQueue &queue, const ConsoleStatus &status)
 {
-	return queue.waitingForService() && (queue.waitingForFtp() ? status.canUseFtp() || withoutFtp > 5
-															   : status.installer.state == ServiceState::Available);
+	return queue.waitingForService()
+		&& (queue.waitingForFtp() ? status.canUseFtp() : status.installer.state == ServiceState::Available);
 }
 
 void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
@@ -690,12 +689,11 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 		return;
 	post->installer->setFacts(providerFacts(status));
 	post->installer->adopt(status.providers);
-	post->withoutFtp = status.installer.state == ServiceState::Available && !status.canUseFtp() ? post->withoutFtp + 1 : 0;
 	if(status.canUseFtp() && status.ftpPort != 0)
 		adoptFtpPort(*post, status.ftpPort);
 	if(post->console != console_)
 	{
-		if(whatItWaitsForIsBack(*post->queue, status, post->withoutFtp))
+		if(whatItWaitsForIsBack(*post->queue, status))
 			installerIsBack(*post->queue);
 		return;
 	}
@@ -3448,11 +3446,10 @@ void AppController::resumeWhenInstallerIsBack()
 {
 	if(!queue_ || !queue_->waitingForService())
 		return;
-	const auto its = posts_.find(consoleInUse());
-	if(whatItWaitsForIsBack(*queue_, status_, its == posts_.end() ? 0 : its->second.withoutFtp))
+	if(whatItWaitsForIsBack(*queue_, status_))
 	{
 		// Checked: the installer (or FTP) answers again, so the queue goes on.
-		const bool ftp = queue_->waitingForFtp() && status_.canUseFtp();
+		const bool ftp = queue_->waitingForFtp();
 		installerIsBack(*queue_);
 		emit queueStateChanged();
 		if(!pausedByPerson_)
@@ -3849,7 +3846,7 @@ void AppController::installerIsBack(InstallQueue &queue)
 	if(pausedByPerson_)
 		pauseByPerson(queue);
 	else
-		queue.resume();
+		queue.resume(queue.waitingForFtp());
 }
 
 void AppController::resumeQueue()

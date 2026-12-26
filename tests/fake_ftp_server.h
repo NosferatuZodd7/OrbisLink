@@ -513,7 +513,7 @@ private:
 				for(;;)
 				{
 					const int got = static_cast<int>(recv(data, buffer, sizeof(buffer), 0));
-					if(got <= 0)
+					if(got <= 0 || !running_)
 						break;
 					std::lock_guard<std::mutex> lock(mutex_);
 					// Deleted while being written (a cancel): gone, as an unlinked file is.

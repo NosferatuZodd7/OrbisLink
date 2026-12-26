@@ -2194,17 +2194,80 @@ ORBISLINK_TEST(uploads_wait_for_a_console_that_is_gone)
 	CHECK(waitFor([&]() { return stateOf(0).isTerminal() && stateOf(1).isTerminal(); }));
 	CHECK(stateOf(0).state == TaskState::Completed && stateOf(1).state == TaskState::Completed);
 
-	// One whose FTP alone is off says so, and what installs from this PC goes on.
+	// With its FTP alone off, what is sent waits and what installs from this PC goes on, unless it comes after a package that
+	// installs once sent.
 	back->stop();
 	installer.available = true;
-	const std::string alone = queue.enqueueOne(second, TransferMode::FtpUpload);
-	QueueTask task;
-	CHECK(waitFor([&]() { return queue.task(alone, &task) && task.isTerminal(); }));
-	CHECK(task.state == TaskState::Error);
-	CHECK(!queue.paused());
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	const std::string game = writeTempFile("rest-game.pkg", buildPkg(gameOptions("CUSA00023", "Goes On")));
+	installer.totalBytes = fileSize(game);
+	deps.httpServer = &server;
+	for(const bool after : { false, true })
+	{
+		Settings settings;
+		settings.installAfterUpload = after;
+		InstallQueue other(deps, settings, fastTuning());
+		const std::string sent = other.enqueueOne(after ? game : second, TransferMode::FtpUpload),
+			installed = other.enqueueOne(game, TransferMode::DirectInstall);
+		other.start();
+		CHECK(waitFor([&]() { return other.waitingForFtp(); }));
+		QueueTask task;
+		CHECK_EQ(waitFor([&]() { return other.task(installed, &task) && task.isTerminal(); }, after ? 1500 : 8000), !after);
+		CHECK(task.state == (after ? TaskState::Pending : TaskState::Completed));
+		CHECK(other.waitingForFtp() && other.task(sent, &task) && task.state == TaskState::Pending);
+		if(after)
+			CHECK(other.cancel(sent) && waitFor([&]() { return other.task(installed, &task) && task.isTerminal(); }));
+		other.stop();
+	}
+	server.stop();
 	queue.stop();
+	removeTempFile(game);
 	removeTempFile(first);
 	removeTempFile(second);
+}
+
+// It goes to rest time after time, and each time the upload gets further: it is not given up on.
+ORBISLINK_TEST(an_upload_that_gets_further_each_time_is_not_given_up_on)
+{
+	test::FakeFtpServer console;
+	test::FakeFtpServer::Faults slow;
+	slow.blockDelayMs = 1; // 4 KB each
+	console.setFaults(slow);
+	CHECK(console.start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	at.connectTimeoutSeconds = 1;
+	at.maxRetries = 0;
+	FtpClient ftp(at);
+	FakeInstaller installer;
+	InstallQueue::Dependencies deps;
+	deps.ftp = &ftp;
+	deps.installer = &installer;
+	InstallQueue queue(deps, Settings {}, fastTuning());
+	const std::string local = writeTempFile("rests.bin", std::vector<uint8_t>(24 << 20, 'a'));
+	const std::string id = queue.enqueueOne(local, TransferMode::FtpUpload);
+	queue.start();
+	QueueTask task;
+	for(int64_t rest = 1; rest <= 6; ++rest)
+	{
+		CHECK(waitFor([&]() { return queue.task(id, &task) && task.doneBytes > (rest * 3) << 20; }));
+		console.stop();
+		CHECK(waitFor([&]() { return queue.waitingForFtp(); }));
+		CHECK(console.start());
+		at.port = console.port();
+		ftp.setConfig(at);
+		queue.resume(true);
+	}
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Completed);
+	queue.stop();
+	removeTempFile(local);
 }
 
 // The console goes with the old file already aside: the wait keeps that, and the new one ends in its place.
@@ -2281,8 +2344,13 @@ ORBISLINK_TEST(an_upload_that_gets_no_further_ends_and_the_next_has_its_turn)
 		QueueTask task;
 		int waits = 0;
 		const auto ended = [&]() { return queue.task(id, &task) && task.isTerminal(); };
+		for(int i = 0; !refuses && i < 5; ++i) // the person's own tries are not counted
+		{
+			CHECK(waitFor([&]() { return queue.waitingForFtp(); }));
+			queue.resume();
+		}
 		for(; waitFor([&]() { return queue.waitingForFtp() || ended(); }) && !ended() && waits < 9; ++waits)
-			queue.resume(); // it answers, as far as can be seen
+			queue.resume(true); // it answers, as far as can be seen
 		CHECK_EQ(waits, refuses ? 0 : 3);
 		CHECK(task.state == TaskState::Error);
 		CHECK(!queue.paused());

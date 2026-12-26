@@ -119,7 +119,7 @@ These do not come from the console; they are produced locally:
 | Install taken with no task to follow (etaHEN's DPI v2, nexHEN when its queue cannot be read) but 0 bytes served after 20 s | The console's installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall. |
 | The console took part of the package and then nothing for a minute (after 10 the queue goes on with the next; the package stays there for the console) | The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open. |
 | Cancelled, and the console did not take the request to stop | Cancelled here. The console could not be told: see its Downloads list for what it has of it. |
-| Neither FTP nor the installer answers in the middle of the uploads (the queue waits, and goes on by itself) | The console's FTP does not answer. What is left goes on by itself once it does. |
+| FTP does not answer in the middle of the uploads (they wait, and go on by themselves; the installs do not wait) | The console's FTP does not answer. What is left goes on by itself once it does. |
 | Invalid pkg magic | Not a valid PS4 pkg. |
 | Already installed | Already on the console — skipped. |
 | Writing to a protected area | Protected system area: turn on Advanced mode in the settings. |

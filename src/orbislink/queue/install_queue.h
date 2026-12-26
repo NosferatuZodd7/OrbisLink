@@ -182,12 +182,12 @@ public:
 	void start();
 	void stop();
 	void pause(const std::string &reason = std::string());
-	void resume();
+	void resume(bool ftpAnswers = false); // by itself, as FTP was seen to answer again
 	bool paused() const { return paused_.load(); }
 	// Paused because the console's installer stopped answering: it goes on
 	// by itself once the installer is back.
 	bool waitingForService() const { return waitingForService_.load(); }
-	// And then what stopped answering is its FTP, with its installer.
+	// And then what stopped answering is its FTP: only what is sent waits, and what installs goes on.
 	bool waitingForFtp() const { return waitingForFtp_.load(); }
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
@@ -274,7 +274,8 @@ private:
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> waitingForFtp_ { false };
-	std::string waited_; // the last upload that did (only the worker looks), how far it was, and how many times it went no further
+	std::atomic<bool> ftpAnswers_ { false };
+	std::string waited_; // the last upload that did (only the worker looks), how far it got, and how many times it went no further
 	int64_t waitedAt_ = 0;
 	int waitedTimes_ = 0;
 	std::atomic<bool> cancelCurrent_ { false };

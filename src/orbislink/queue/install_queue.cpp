@@ -605,8 +605,9 @@ void InstallQueue::pause(const std::string &reason)
 		logWarning("Queue paused: " + reason);
 }
 
-void InstallQueue::resume()
+void InstallQueue::resume(bool ftpAnswers)
 {
+	ftpAnswers_.store(ftpAnswers);
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		pauseReason_.clear();
@@ -1039,15 +1040,21 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	bool waits = false; // an install that is held back
+	const bool noFtp = waitingForFtp_.load();
+	bool behind = false; // a package that installs once FTP is back and it is sent
 	for(QueueTask &queued : tasks_)
 	{
 		if(queued.state != TaskState::Pending)
 			continue;
 		const bool install = queued.mode != TransferMode::FtpUpload;
-		waits = waits || (holdInstalls_ && install);
 		// What is only copied goes on. What installs once sent keeps its place: it may be the update of the one that waits.
-		if(waits && (install || (!queued.copyOnly && (queued.installAfter || settings_.installAfterUpload)
-			&& fileExtensionLower(queued.localPath) == ".pkg")))
+		const bool installs = install || (!queued.copyOnly && (queued.installAfter || settings_.installAfterUpload)
+			&& fileExtensionLower(queued.localPath) == ".pkg");
+		waits = waits || (holdInstalls_ && install);
+		behind = behind || (noFtp && installs && !install);
+		if(behind || (noFtp && !install))
+			continue; // why is on the queue's notice
+		if(waits && installs)
 		{
 			if(queued.message != kHeldWords)
 			{
@@ -1081,7 +1088,8 @@ void InstallQueue::workerLoop()
 		}
 		QueueTask task;
 		// Asking takes its time: paused or stopped meanwhile counts.
-		if(paused_.load() || !mayGoOn() || paused_.load() || !running_.load() || !takeNextTask(&task))
+		const auto stands = [this]() { return paused_.load() && !waitingForFtp_.load(); };
+		if(stands() || !mayGoOn() || stands() || !running_.load() || !takeNextTask(&task))
 		{
 			std::unique_lock<std::mutex> lock(wakeupMutex_);
 			wakeup_.wait_for(lock, std::chrono::milliseconds(500),
@@ -1229,8 +1237,10 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	int64_t lastSampleMs = startedMs;
 	int64_t moved = 0, lastMoveMs = startedMs; // what the console took from here, and what it says it has or prepares
 	int preparing = 0;
-	// The file's own size: the console may count the package in another way.
-	const auto allTaken = [](const ServedFileStats &sent) { return sent.size > 0 && sent.bytesCovered >= sent.size; };
+	// The console may count more than the file has, or never ask for its last part.
+	const auto allTaken = [&task](const ServedFileStats &sent) {
+		return sent.size > 0 && sent.bytesCovered >= (task.totalBytes > 0 ? std::min(sent.size, task.totalBytes) : sent.size);
+	};
 	int consecutiveProgressFailures = 0;
 	bool away = false; // it did not answer the last time
 	const bool ps5 = deps_.installer->installsFromConsole();
@@ -1790,19 +1800,20 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		if(drop && !removeCopy(*deps_.ftp, staging).ok)
 			dropJobFolder(*deps_.ftp, staging);
 	};
+	int64_t reached = 0; // the furthest it got: a connection that is lost begins again from nothing
 	const auto fail = [&](const std::string &why) {
 		if(canCancel && cancelAsked())
 			return cancelled();
-		// The console is gone (at rest, off): the others would fail one after the other. With its installer there, only its FTP is.
+		// The console is gone (at rest, off), or its FTP: the others would fail one after the other. What installs goes on.
 		if(const FtpResult there = deps_.ftp->command("NOOP"); running_.load() && !there.ok && !there.final && !there.refused
-			&& deps_.installer && !deps_.installer->probe(nullptr))
+			&& deps_.installer)
 		{
-			// Three times no further than before (this file ends its FTP, say): that is a failure, and the others have their turn.
-			if(task.id != waited_ || task.doneBytes > waitedAt_)
-				waitedTimes_ = 0;
-			waitedAt_ = std::max(task.doneBytes, task.id == waited_ ? waitedAt_ : 0);
+			// FTP came back three times and it got no further (this file ends it, say): a failure, and the others have their turn.
+			const bool further = task.id != waited_ || reached > waitedAt_;
+			waitedTimes_ = ftpAnswers_.exchange(false) && !further ? waitedTimes_ + 1 : 0;
+			waitedAt_ = further ? reached : waitedAt_;
 			waited_ = task.id;
-			if(++waitedTimes_ <= 3)
+			if(waitedTimes_ < 3)
 				return requeueForServiceLoss(task, QT_TRANSLATE_NOOP("Messages", "The console's FTP does not answer. What is left "
 					"goes on by itself once it does."), true);
 			waitedTimes_ = 0;
@@ -1945,6 +1956,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
 			task.doneBytes = done;
+			reached = std::max(reached, done);
 			if(total > 0)
 				task.totalBytes = total;
 			if(done > 0 && task.sending != stamp)

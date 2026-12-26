@@ -824,7 +824,6 @@ private:
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
 		uint16_t installerPort = 0; // what the installer was made with
 		bool ps5 = false;
-		int withoutFtp = 0; // how many looks in a row found its installer there and FTP not
 	};
 	std::map<std::string, ConsolePost> posts_; // by the console's identifier
 	// Each post as the settings have it now, and stopped once a console not in use has nothing left to do. No install is
