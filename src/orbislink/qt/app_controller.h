@@ -721,8 +721,9 @@ signals:
 	void transfersChanged();
 	// Some of the files dropped for FTP already exist in the upload folder:
 	// [{index, name, localSize, remoteSize, suggestion}]. The window asks
-	// what to do and answers with resolveUploadConflicts.
-	void uploadConflicts(const QVariantList &conflicts);
+	// what to do and answers with resolveUploadConflicts. `otherConsole` is the name of the one they go to, when it is not
+	// the one in use.
+	void uploadConflicts(const QVariantList &conflicts, const QString &otherConsole);
 	// Files were queued: the panel shows where they can be followed —
 	// "queue" for installs, "files" for FTP uploads.
 	void showPanel(const QString &which);
@@ -790,7 +791,7 @@ private:
 		QStringList files;
 		std::string console;
 		QString directory;
-		std::map<std::string, int64_t> there = {}; // the names in that folder when it had to wait, and their sizes
+		std::map<std::string, int64_t> there = {}; // the names in that folder when it was listed, and their sizes
 	};
 	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
 	void askNextQuestion();
@@ -827,6 +828,10 @@ private:
 	// Its work is still at another address than the one typed for it: when it says itself that it has the new one, and no
 	// longer the old, what it was at waits for nothing there.
 	void goWhereTyped(const std::string &console);
+	// Its work is at an address that the console left: a question to the silent address may take 10 s to end, and the
+	// window does not wait for it.
+	void moveOnceStopped(const std::string &console);
+	std::set<std::string> moving_;
 	bool asSettings(const ConsolePost &post, const ConsoleEntry &console) const;
 	std::string served_; // the settings the file server was started with
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
@@ -854,6 +859,7 @@ private:
 	// in the settings and used from now on.
 	void adoptFtpPort(ConsolePost &post, uint16_t port);
 	static bool unfinished(const InstallQueue &queue);
+	static bool takingOff(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
 	// is no longer in the list. workIfAny() after, for the job to go.
@@ -996,6 +1002,7 @@ private:
 	std::shared_ptr<std::atomic<bool>> downloadCancel_ = std::make_shared<std::atomic<bool>>(false);
 
 	void setUpdateState(const QString &state, const QString &message);
+	bool updateWaitsForWork();
 	QString updateState_ = QStringLiteral("idle");
 	QString updateMessage_;
 	QString updateVersion_;
