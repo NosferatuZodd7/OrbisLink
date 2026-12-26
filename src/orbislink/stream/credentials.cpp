@@ -12,8 +12,6 @@
 
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <sstream>
 
 namespace orbislink {
 
@@ -97,20 +95,13 @@ std::string CredentialStore::defaultPath()
 std::vector<StreamCredentials> CredentialStore::all() const
 {
 	std::vector<StreamCredentials> out;
-	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
-	if(!file)
+	Json root;
+	const auto parses = [&root](const std::string &text) {
+		root = Json::parse(text);
+		return root.isArray();
+	};
+	if(readKeptFile(path_, parses) != FileRead::Ok)
 		return out;
-	std::ostringstream buffer;
-	buffer << file.rdbuf();
-
-	std::string err;
-	const Json root = Json::parse(buffer.str(), &err);
-	if(!root.isArray())
-	{
-		if(!err.empty())
-			logWarning("Unreadable Remote Play credentials: " + err);
-		return out;
-	}
 
 	for(const Json &entry : root.items())
 	{

@@ -321,6 +321,23 @@ bool copyFile(const std::string &from, const std::string &to)
 	return !failure;
 }
 
+// Whether two files are there and are the same, byte for byte.
+bool sameBytes(const std::string &one, const std::string &other)
+{
+	std::ifstream a(fs::u8path(one), std::ios::binary), b(fs::u8path(other), std::ios::binary);
+	if(!a || !b || fileSize(one) != fileSize(other))
+		return false;
+	std::vector<char> x(64 * 1024), y(x.size());
+	while(a && b)
+	{
+		a.read(x.data(), static_cast<std::streamsize>(x.size()));
+		b.read(y.data(), static_cast<std::streamsize>(y.size()));
+		if(a.gcount() != b.gcount() || !std::equal(x.begin(), x.begin() + a.gcount(), y.begin()))
+			return false;
+	}
+	return a.eof() && b.eof();
+}
+
 // Whether earlier backup `a` was made before `b`, by their folder names:
 // "<YYYYMMDD-HHMMSS>", with "-2", "-3"… for more in the same second and
 // "-pc" for one made on this PC. The parts are compared in turn, numbers
@@ -706,6 +723,18 @@ bool keepIncoming(const std::string &images, const std::string &info, const std:
 	return true;
 }
 
+// How many backups are kept, and which of the copies on consoles are of one of them.
+void noteHistory(SaveInfo &save, const std::string &infoFolder)
+{
+	const std::vector<std::string> earlier = historyOf(infoFolder);
+	std::set<std::string> kept { save.stamp };
+	for(const std::string &version : earlier)
+		kept.insert(fs::u8path(version).filename().u8string());
+	save.versions = 1 + static_cast<int>(earlier.size());
+	for(SaveCopy &copy : save.copies)
+		copy.kept = kept.count(copy.stamp) > 0 || kept.count(copy.stamp + "-pc") > 0;
+}
+
 // A name for a new backup: now, unless the one before or a copy known on a
 // console has it already (a copy of an earlier backup must not read as of
 // this one).
@@ -834,6 +863,14 @@ bool sameAsListed(const FtpEntry &a, const FtpEntry &b)
 bool isGone(SaveRemote &remote, const std::string &folder, const std::string &name, const std::vector<FtpEntry> &there)
 {
 	return !listedFile(there, name) && !remote.isThere(folder + "/" + name);
+}
+
+// Whether the console says that a file is not there, and not only that it did not give it.
+bool saidMissing(SaveRemote &remote, const std::string &path)
+{
+	std::vector<FtpEntry> there;
+	std::string ignored;
+	return remote.list(folderOf(path), &there, &ignored) && isGone(remote, folderOf(path), nameOf(path), there);
 }
 
 // A save is its image and its key, and one opens only with the other.
@@ -1003,8 +1040,10 @@ bool longThere(const std::string &path, const FtpEntry &entry, std::chrono::stea
 // there whole (their sizes as listed) do the console's own go aside, the key first, and the new ones take their places, the
 // image first when the console had one. The old ones are deleted only then, the key first too. So a key aside by itself is
 // always of the image that is there (asideToPutBack). A failed or cut upload leaves the console's files as they were.
+// `keepOwn` comes before all that: the console's own save, when it has one whole, is in the vault or nothing goes up.
 // `stillAlone` is asked between the uploads, which may take longer than another device waits, and the first change.
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
+	const std::function<bool(std::string *)> &keepOwn,
 	const std::function<bool(std::string *)> &stillAlone, const std::function<void()> &leaveNote,
 	const SaveVault::Progress &progress, std::string *error)
 {
@@ -1051,6 +1090,10 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 			return fail(why);
 		own[i] = true;
 	}
+	// Half of one, with its other half gone, opens with nothing: what putting back is for. What the save is by the time the new
+	// one takes its place is compared below with `there`, listed before this copy.
+	if(std::count(own.begin(), own.end(), false) == 0 && !keepOwn(error))
+		return false;
 	int number = 1; // one for all of them, free for each
 	for(const Placement &file : files)
 	{
@@ -1229,7 +1272,7 @@ SaveSync SaveInfo::sync() const
 	// before it (another console's since).
 	for(const SaveCopy &copy : copies)
 		if(copy.user == account && sameFiles(consoleFiles, copy.files, dir))
-			return copy.stamp == stamp ? SaveSync::Same : SaveSync::Older;
+			return copy.stamp == stamp ? SaveSync::Same : copy.kept ? SaveSync::Older : SaveSync::Changed;
 	// None known for this user: as the latest backup or not, when it can be
 	// that copy (one never there is another console's own save of that name).
 	const bool beenHere = users.empty() || std::find(users.begin(), users.end(), account) != users.end();
@@ -1320,7 +1363,7 @@ std::string SaveVault::infoDir(const std::string &psid, const std::string &title
 	return joinPath(joinPath(joinPath(base, psid), titleId), dir);
 }
 
-void SaveVault::prune(const std::string &infoFolder, bool latestMadeOnPc) const
+void SaveVault::prune(const std::string &infoFolder, bool latestMadeOnPc, const std::string &justMade) const
 {
 	// Backups from a console and versions made on this PC (re-signed, or
 	// encrypted from a decrypted save) are kept apart: up to kVersionsKept of
@@ -1331,12 +1374,13 @@ void SaveVault::prune(const std::string &infoFolder, bool latestMadeOnPc) const
 	std::vector<std::string> pc;
 	for(const std::string &version : historyOf(infoFolder))
 		(pcVersionName(fs::u8path(version).filename().u8string()) ? pc : console).push_back(version);
-	auto keep = [](std::vector<std::string> &versions, size_t kept) {
+	auto keep = [&justMade](std::vector<std::string> &versions, size_t kept) {
 		while(versions.size() > kept)
 		{
 			std::error_code ignored;
-			fs::remove_all(fs::u8path(versions.front()), ignored);
-			versions.erase(versions.begin());
+			const auto oldest = versions.begin() + (versions.front() == justMade ? 1 : 0);
+			fs::remove_all(fs::u8path(*oldest), ignored);
+			versions.erase(oldest);
 		}
 	};
 	const size_t all = static_cast<size_t>(kVersionsKept);
@@ -1408,7 +1452,7 @@ void SaveVault::readVaultPs5(std::map<std::string, SaveInfo> &out)
 				if(known && known->size == kept.size)
 					kept.modified = known->modified;
 				save.vaultFiles.push_back(kept);
-				save.versions = 1 + static_cast<int>(historyOf(info).size());
+				noteHistory(save, info);
 				const std::string icon = joinPath(info, "icon0.png");
 				if(fileExists(icon))
 					save.iconPath = icon;
@@ -1461,7 +1505,7 @@ void SaveVault::readVault(std::map<std::string, SaveInfo> &out)
 						kept.modified = known->modified;
 					save.vaultFiles.push_back(kept);
 				}
-				save.versions = 1 + static_cast<int>(historyOf(info).size());
+				noteHistory(save, info);
 				const std::string icon = joinPath(info, "icon0.png");
 				if(fileExists(icon))
 					save.iconPath = icon;
@@ -1785,6 +1829,31 @@ std::string readUserName(const std::string &path)
 	return trim(name);
 }
 
+// The save's entries in its game's savedata_meta folder, `meta` being that folder's listing.
+std::vector<SaveFile> metaFilesOf(SaveRemote &remote, const std::string &folder, const std::vector<FtpEntry> &meta,
+	const std::string &dir)
+{
+	std::vector<SaveFile> files;
+	for(const FtpEntry &entry : meta)
+	{
+		if(!metaBelongsTo(entry.name, dir))
+			continue;
+		if(!entry.isDirectory)
+		{
+			files.push_back({ "meta/" + entry.name, entry.size, entry.modified });
+			continue;
+		}
+		std::vector<FtpEntry> inside;
+		std::string insideError;
+		if(!remote.list(folder + "/" + entry.name, &inside, &insideError))
+			continue;
+		for(const FtpEntry &file : inside)
+			if(!file.isDirectory)
+				files.push_back({ "meta/" + entry.name + "/" + file.name, file.size, file.modified });
+	}
+	return files;
+}
+
 } // namespace
 
 bool SaveVault::listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, std::string *error)
@@ -1793,6 +1862,13 @@ bool SaveVault::listUsers(SaveRemote &remote, std::vector<ConsoleUser> *users, s
 	std::vector<FtpEntry> entries;
 	if(!remote.list("/user/home", &entries, error))
 		return false;
+	// Every console has one: this is another place, or a listing that stopped before anything.
+	if(entries.empty())
+	{
+		if(error)
+			*error = "The console's users could not be read.";
+		return false;
+	}
 	const std::string cache = joinPath(joinPath(root_, ".cache"), "console");
 	for(const FtpEntry &entry : entries)
 	{
@@ -1940,6 +2016,7 @@ bool SaveVault::putBack(SaveRemote &remote, const std::string &aside, std::strin
 std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, const Progress &progress)
 {
 	asides_.clear();
+	unread_ = 0;
 	std::map<std::string, SaveInfo> merged;
 	readVault(merged);
 
@@ -1947,13 +2024,21 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		return {};
 	const std::string cache = joinPath(joinPath(root_, ".cache"), "console");
 
+	// What is in it is not known: neither nothing, nor the same as in the vault.
+	const auto notRead = [this](const std::string &folder, const std::string &why) {
+		++unread_;
+		logWarning("Saves: " + folder + " could not be read" + (why.empty() ? std::string() : ": " + why));
+	};
 	std::vector<std::pair<std::string, std::string>> titles; // account, title
 	for(const ConsoleUser &user : users_)
 	{
 		std::vector<FtpEntry> games;
 		std::string listError;
-		if(!remote.list("/user/home/" + user.folder + "/savedata", &games, &listError))
+		if(const std::string folder = "/user/home/" + user.folder + "/savedata"; !remote.list(folder, &games, &listError))
+		{
+			notRead(folder, listError);
 			continue;
+		}
 		for(const FtpEntry &game : games)
 			if(game.isDirectory && validTitleId(game.name))
 				titles.emplace_back(user.folder, game.name);
@@ -1967,12 +2052,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		const std::string prospero = "/user/home/" + user.folder + "/savedata_prospero";
 		if(!remote.list(prospero, &games, &listError))
 		{
-			// Said in the log: a PS5's own saves missing from the page is
-			// otherwise silent.
-			// A user who never played a PS5 game has no such folder, and
-			// some servers answer that as an error.
-			logInfo("Saves: " + prospero + " not read (not there, or not readable)"
-				+ (listError.empty() ? std::string() : ": " + listError));
+			notRead(prospero, listError);
 			continue;
 		}
 		size_t taken = 0;
@@ -2008,7 +2088,10 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		std::vector<FtpEntry> files;
 		std::string listError;
 		if(!listSaves(remote, consoleSaveDir(account, titleId), &files, &listError))
+		{
+			notRead(consoleSaveDir(account, titleId), listError);
 			continue;
+		}
 		// sdimg_<name> and <name>.bin make one save (with the PS4's own
 		// backup copy of them, sce_bu_<name>).
 		std::map<std::string, std::vector<SaveFile>> byDir;
@@ -2035,7 +2118,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		std::vector<FtpEntry> meta;
 		std::string metaError;
 		const std::string metaKey = "meta:" + account + "/" + titleId;
-		if(!missingMeta_.count(metaKey) && !remote.list(consoleMetaRoot(account, titleId), &meta, &metaError))
+		if(!missingMeta_.count(metaKey) && remote.list(consoleMetaRoot(account, titleId), &meta, &metaError) && meta.empty())
 			missingMeta_.insert(metaKey);
 
 		for(auto &pair : byDir)
@@ -2056,25 +2139,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 			save.consoleFiles = pair.second;
 
 			const std::string local = joinPath(joinPath(joinPath(cache, account), titleId), save.dir);
-			std::vector<SaveFile> metaFiles;
-			for(const FtpEntry &entry : meta)
-			{
-				if(!metaBelongsTo(entry.name, save.dir))
-					continue;
-				if(!entry.isDirectory)
-				{
-					metaFiles.push_back({ "meta/" + entry.name, entry.size, entry.modified });
-					continue;
-				}
-				std::vector<FtpEntry> inside;
-				std::string insideError;
-				if(!remote.list(consoleMetaRoot(account, titleId) + "/" + entry.name, &inside, &insideError))
-					continue;
-				for(const FtpEntry &file : inside)
-					if(!file.isDirectory)
-						metaFiles.push_back({ "meta/" + entry.name + "/" + file.name, file.size, file.modified });
-			}
-			for(const SaveFile &file : metaFiles)
+			for(const SaveFile &file : metaFilesOf(remote, consoleMetaRoot(account, titleId), meta, save.dir))
 			{
 				if(!safeRelative(file.relative))
 					continue;
@@ -2115,8 +2180,7 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		std::string listError;
 		if(!listSaves(remote, consoleProsperoDir(account, titleId), &files, &listError))
 		{
-			logWarning("Saves: " + consoleProsperoDir(account, titleId) + " could not be read"
-				+ (listError.empty() ? "" : ": " + listError));
+			notRead(consoleProsperoDir(account, titleId), listError);
 			continue;
 		}
 		size_t images = 0;
@@ -2252,10 +2316,16 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 		save.account = user;
 	}
 
-	// A game's own name, for saves that do not carry one.
+	// A game's own name, for saves that do not carry one; asked once a game.
+	std::map<std::string, std::string> names;
 	for(auto &pair : merged)
 		if(pair.second.gameTitle.empty())
-			pair.second.gameTitle = gameTitle(&remote, pair.second.titleId);
+		{
+			const auto [name, isNew] = names.emplace(pair.second.titleId, std::string());
+			if(isNew)
+				name->second = gameTitle(&remote, pair.second.titleId);
+			pair.second.gameTitle = name->second;
+		}
 	if(progress)
 		progress(std::string(), 1.0);
 
@@ -2265,38 +2335,14 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 	return list;
 }
 
-bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, const Progress &progress)
+bool SaveVault::copyIn(SaveRemote &remote, SaveInfo &save, const std::string &incoming, bool *haveMeta, std::string *error,
+	const Progress &progress) const
 {
-	// From the console; from the USB drive it is on when the console does
-	// not have it.
+	// Both files in first, whole, before anything kept is touched.
 	const bool fromUsb = !save.onConsole && save.onUsb;
 	std::vector<SaveFile> &source = fromUsb ? save.usbFiles : save.consoleFiles;
-	const SaveFile *image = findFile(source, imageRelative(save.dir));
-	const SaveFile *key = findFile(source, keyRelative(save.dir));
-	// A PS5 game's save is its image alone: the key is inside it.
 	const bool ps5 = save.isPs5();
-	if((!save.onConsole && !fromUsb) || !image || (!key && !ps5) || !plainName(save.dir) || !validTitleId(save.titleId))
-	{
-		if(error)
-			*error = fromUsb ? "This save is not whole on the USB drive." : "This save is not whole on the console.";
-		return false;
-	}
-	const std::string psid = psidFor(save);
-	if(!isPsid(psid))
-	{
-		if(error)
-			*error = "No PSID known for this console user: link it to an Account ID first.";
-		return false;
-	}
-	const std::string images = imageDir(psid, save.titleId, save.platform);
-	const std::string info = infoDir(psid, save.titleId, save.dir, save.platform);
-	const std::string incoming = joinPath(info, ".incoming");
-	std::error_code ignored;
-	fs::remove_all(fs::u8path(incoming), ignored);
-	ensureDir(incoming);
-
-	// Both files in first, whole, before anything kept is touched.
-	SaveFile parts[] = { *image, ps5 ? SaveFile() : *key };
+	SaveFile parts[] = { *findFile(source, imageRelative(save.dir)), ps5 ? SaveFile() : *findFile(source, keyRelative(save.dir)) };
 	const std::string names[] = { save.dir, save.dir + ".bin" };
 	const int count = ps5 ? 1 : 2;
 	const bool overFtp = !fromUsb || save.usbOnConsole;
@@ -2331,7 +2377,6 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 	// would replace a whole one kept from before, and the console would list
 	// the save as "Unknown" all the same.
 	const std::string incomingMeta = joinPath(incoming, ".meta");
-	bool haveMeta = false;
 	const auto copyMeta = [&]() {
 		if(fromUsb)
 			return;
@@ -2355,7 +2400,7 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 				+ (metaError.empty() ? std::string() : ": " + metaError) + "; its listing data kept as it was.");
 			break;
 		}
-		haveMeta = whole && sfo;
+		*haveMeta = whole && sfo;
 	};
 
 	// The files are read one after the other, and nothing on the console holds them: what changed there meanwhile is of two
@@ -2394,7 +2439,51 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 			*error = kChangedMeanwhile;
 		return same;
 	};
-	if((overFtp && !look(true)) || !copyParts() || (copyMeta(), overFtp && !look(false)))
+	*haveMeta = false;
+	return (!overFtp || look(true)) && copyParts() && (copyMeta(), !overFtp || look(false));
+}
+
+bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, const Progress &progress)
+{
+	// From the console; from the USB drive it is on when the console does
+	// not have it.
+	const bool fromUsb = !save.onConsole && save.onUsb;
+	std::vector<SaveFile> &source = fromUsb ? save.usbFiles : save.consoleFiles;
+	const SaveFile *image = findFile(source, imageRelative(save.dir));
+	const SaveFile *key = findFile(source, keyRelative(save.dir));
+	// A PS5 game's save is its image alone: the key is inside it.
+	const bool ps5 = save.isPs5();
+	if((!save.onConsole && !fromUsb) || !image || (!key && !ps5) || !plainName(save.dir) || !validTitleId(save.titleId))
+	{
+		if(error)
+			*error = fromUsb ? "This save is not whole on the USB drive." : "This save is not whole on the console.";
+		return false;
+	}
+	const std::string psid = psidFor(save);
+	if(!isPsid(psid))
+	{
+		if(error)
+			*error = "No PSID known for this console user: link it to an Account ID first.";
+		return false;
+	}
+	const std::string images = imageDir(psid, save.titleId, save.platform);
+	const std::string info = infoDir(psid, save.titleId, save.dir, save.platform);
+	for(const SaveCopy &copy : save.copies)
+		if(!fromUsb && copy.user == save.account && !copy.kept && sameFiles(source, copy.files, save.dir))
+		{
+			save.psid = psid;
+			if(!keepConsoles(remote, save, save.account, error, progress, nullptr, copy.stamp))
+				return false;
+			noteHistory(save, info);
+			return true;
+		}
+	const std::string incoming = joinPath(info, ".incoming");
+	std::error_code ignored;
+	fs::remove_all(fs::u8path(incoming), ignored);
+	ensureDir(incoming);
+
+	bool haveMeta = false;
+	if(!copyIn(remote, save, incoming, &haveMeta, error, progress))
 	{
 		fs::remove_all(fs::u8path(incoming), ignored);
 		return false;
@@ -2420,7 +2509,9 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 
 	save.backedUpAt = localStamp("%Y-%m-%d %H:%M");
 	save.psid = psid;
-	save.vaultFiles = { parts, parts + count };
+	save.vaultFiles = { *image };
+	if(!ps5)
+		save.vaultFiles.push_back(*key);
 	// The copies on other consoles are of the backups before this one now.
 	save.copies.clear();
 	save.users.clear();
@@ -2488,8 +2579,75 @@ bool SaveVault::backup(SaveRemote &remote, SaveInfo &save, std::string *error, c
 	return true;
 }
 
+bool SaveVault::keepConsoles(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+	const Progress &progress, bool *kept, const std::string &stamp) const
+{
+	SaveInfo own;
+	own.platform = save.platform;
+	own.account = user;
+	own.titleId = save.titleId;
+	own.dir = save.dir;
+	own.psid = save.psid;
+	own.onConsole = true;
+	own.consoleFiles.push_back({ imageRelative(save.dir), 0, std::string() });
+	std::string why;
+	if(!save.isPs5())
+	{
+		own.consoleFiles.push_back({ keyRelative(save.dir), 0, std::string() });
+		std::vector<FtpEntry> meta;
+		const std::string metaRoot = consoleMetaRoot(user, save.titleId);
+		if(remote.list(metaRoot, &meta, &why))
+			own.consoleMeta = metaFilesOf(remote, metaRoot, meta, save.dir);
+	}
+	const std::string info = infoDir(save.psid, save.titleId, save.dir, save.platform);
+	const std::string incoming = joinPath(info, ".incoming");
+	std::error_code ignored;
+	fs::remove_all(fs::u8path(incoming), ignored);
+	ensureDir(incoming);
+	bool haveMeta = false;
+	why.clear();
+	if(copyIn(remote, own, incoming, &haveMeta, &why, progress))
+	{
+		std::vector<std::string> versions = historyOf(info);
+		versions.push_back(imageDir(save.psid, save.titleId, save.platform));
+		if(std::any_of(versions.begin(), versions.end(), [&](const std::string &version) {
+			   return sameBytes(joinPath(incoming, save.dir), joinPath(version, save.dir))
+				   && (save.isPs5() || sameBytes(joinPath(incoming, save.dir + ".bin"), joinPath(version, save.dir + ".bin")));
+		   }))
+		{
+			fs::remove_all(fs::u8path(incoming), ignored);
+			return true;
+		}
+		if(!haveMeta)
+			fs::remove_all(fs::u8path(joinPath(incoming, ".meta")), ignored);
+		// With the earlier ones: the latest stays the one going to the console, also for another try, or another console.
+		const Json before = readJson(joinPath(info, "info.json"));
+		const std::string version = freePath(joinPath(info,
+			plainName(stamp) ? stamp : freshStamp(before, copiesFromJson(before["copies"]))));
+		if(moveNoReplace(incoming, version, &why))
+		{
+			prune(info, madeOnPc(before), version);
+			if(kept)
+				*kept = true;
+			logInfo("Saves: " + save.key() + ": the one on the console is kept as " + fs::u8path(version).filename().u8string());
+			return true;
+		}
+	}
+	fs::remove_all(fs::u8path(incoming), ignored);
+	if(error && !stamp.empty())
+		*error = why;
+	else if(error)
+		// A PS5 game's save does not go back once it is deleted: nothing is said of that.
+		*error = std::string(save.isPs5()
+			? QT_TRANSLATE_NOOP("Messages", "The save on the console was not replaced, because it could not be copied to the vault first")
+			: QT_TRANSLATE_NOOP("Messages", "The save on the console was not replaced. If the console says that it is damaged, "
+				"delete it there and send this one again. It could not be copied to the vault first"))
+			+ (why.empty() ? std::string() : ": " + why);
+	return false;
+}
+
 bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::string &account, std::string *error,
-	const Progress &progress)
+	const Progress &progress, bool *kept)
 {
 	auto fail = [error](const std::string &why) {
 		if(error)
@@ -2502,7 +2660,7 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 	if(!save.inVault || !isPsid(save.psid) || !plainName(save.dir) || !validTitleId(save.titleId))
 		return fail("This save has no backup in the vault.");
 	if(save.isPs5())
-		return restorePs5(remote, save, user, error, progress);
+		return restorePs5(remote, save, user, error, progress, kept);
 	const std::string image = joinPath(imageDir(save.psid, save.titleId), save.dir);
 	const std::string key = image + ".bin";
 	if(!fileExists(image) || !fileExists(key))
@@ -2522,11 +2680,11 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 	ensureRemoteDir(remote, "/user/home/" + user + "/savedata");
 	ensureRemoteDir(remote, target);
 	return alone(remote, target, error,
-		[&]() { return putOnConsole(remote, save, user, error, progress); });
+		[&]() { return putOnConsole(remote, save, user, error, progress, kept); });
 }
 
 bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
-	const Progress &progress)
+	const Progress &progress, bool *kept)
 {
 	auto fail = [error](const std::string &why) {
 		if(error)
@@ -2538,6 +2696,7 @@ bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std
 	const std::string target = consoleSaveDir(user, save.titleId);
 	if(!placeOnConsole(remote, { { image, target + "/sdimg_" + save.dir, fileSize(image) },
 			{ key, target + "/" + save.dir + ".bin", fileSize(key) } }, save.key(),
+			[&](std::string *why) { return keepConsoles(remote, save, user, why, progress, kept); },
 			[&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, progress, error))
 		return false;
 
@@ -2627,7 +2786,7 @@ bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std
 }
 
 bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
-	const Progress &progress)
+	const Progress &progress, bool *kept)
 {
 	auto fail = [error](const std::string &why) {
 		if(error)
@@ -2678,6 +2837,7 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 
 	return alone(remote, target, error, [&]() {
 		if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(),
+			   [&](std::string *why) { return keepConsoles(remote, save, user, why, progress, kept); },
 			   [&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, progress, error))
 			return false;
 
@@ -3100,7 +3260,7 @@ std::string SaveVault::gameTitle(SaveRemote *remote, const std::string &titleId)
 		// Where the console keeps an installed game's param.sfo: the
 		// system's own copy (of a game on an extended drive too), or the
 		// user's, which some systems have instead.
-		bool found = false;
+		bool found = false, missing = true;
 		for(const std::string &folder : { "/system_data/priv/appmeta/" + titleId,
 				"/system_data/priv/appmeta/external/" + titleId, "/user/appmeta/" + titleId })
 		{
@@ -3110,12 +3270,14 @@ std::string SaveVault::gameTitle(SaveRemote *remote, const std::string &titleId)
 				found = true;
 				break;
 			}
+			missing = missing && saidMissing(*remote, folder + "/param.sfo");
 		}
 		if(!found)
 		{
 			std::error_code ignored;
 			fs::remove(fs::u8path(local), ignored);
-			missingMeta_.insert(titleId + ".sfo");
+			if(missing)
+				missingMeta_.insert(titleId + ".sfo");
 		}
 	}
 	std::vector<uint8_t> data;
@@ -3181,11 +3343,13 @@ std::string SaveVault::gameIcon(SaveRemote *remote, const std::string &titleId)
 		return std::string();
 	ensureDir(dir);
 	std::string error;
-	if(!remote->download("/user/appmeta/" + titleId + "/icon0.png", local, &error) || fileSize(local) <= 0)
+	const std::string icon = "/user/appmeta/" + titleId + "/icon0.png";
+	if(!remote->download(icon, local, &error) || fileSize(local) <= 0)
 	{
 		std::error_code ignored;
 		fs::remove(fs::u8path(local), ignored);
-		missingMeta_.insert(titleId + ".png");
+		if(saidMissing(*remote, icon))
+			missingMeta_.insert(titleId + ".png");
 		return std::string();
 	}
 	return local;

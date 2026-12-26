@@ -41,6 +41,8 @@ class SavesController : public QObject
 	Q_PROPERTY(double progress READ progress NOTIFY busyChanged)
 	// The console was read at least once in this session.
 	Q_PROPERTY(bool scanned READ scanned NOTIFY savesChanged)
+	// Its folders of saves that could not be read the last time.
+	Q_PROPERTY(int unread READ unread NOTIFY savesChanged)
 	Q_PROPERTY(QString vaultFolder READ vaultFolder NOTIFY vaultFolderChanged)
 	Q_PROPERTY(QUrl vaultUrl READ vaultUrl NOTIFY vaultFolderChanged)
 	// The saved consoles: [{ address, name, type, active, ftp, source }];
@@ -96,6 +98,7 @@ public:
 	QString status() const { return status_; }
 	double progress() const { return progress_; }
 	bool scanned() const { return scanned_; }
+	int unread() const { return unread_; }
 	QString vaultFolder() const;
 	QUrl vaultUrl() const;
 	QVariantList consoles() const;
@@ -198,7 +201,8 @@ public:
 	Q_INVOKABLE QString decryptedNameProblem(const QString &name) const;
 	// With the setting on: once the FTP of the console shown answers, what
 	// is new or changed there is backed up, at most every six hours a
-	// console. Quiet unless something was copied.
+	// console, or half an hour when something was left undone. Quiet unless
+	// something was copied.
 	void maybeAutoBackup();
 
 signals:
@@ -242,6 +246,12 @@ private:
 	// and the console is not read again.
 	std::atomic<bool> autoStop_ { false };
 	void saveLastAutoBackup() const;
+	void noteAutoBackup(const QString &address, bool whole);
+	// What the last one could not copy, told once and not at every try.
+	QString autoFailed_;
+	// Keeps the title ID of the game open on the console shown, as the saves page knows it, for the worker.
+	void noteOpenGame();
+	std::string openGame_;
 	// `quiet`: a console that cannot be read says nothing (the automatic backup).
 	void followSource();
 	void run(const QString &what, Job job, bool quiet = false);
@@ -288,6 +298,7 @@ private:
 	mutable std::mutex mutex_;
 	bool busy_ = false;
 	bool scanned_ = false;
+	int unread_ = 0;
 	QString status_;
 	double progress_ = 0.0;
 	// The console picked to be shown; empty: the one in use.

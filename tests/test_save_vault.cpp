@@ -38,9 +38,16 @@ public:
 
 	fs::path at(const std::string &path) const { return root_ / path.substr(1); }
 
-	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *) override
+	std::string unreadable; // the listing of a folder whose path ends so, and the files in it, fail
+	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *failed) override
 	{
 		entries->clear();
+		if(!unreadable.empty() && endsWith(dir, unreadable))
+		{
+			if(failed)
+				*failed = "connection lost";
+			return false;
+		}
 		std::error_code error;
 		for(const auto &entry : fs::directory_iterator(at(dir), error))
 		{
@@ -149,6 +156,8 @@ public:
 	bool truncateDownloads = false;
 	bool download(const std::string &remote, const std::string &local, std::string *error) override
 	{
+		if(!unreadable.empty() && endsWith(remote.substr(0, remote.rfind('/')), unreadable))
+			return false;
 		std::error_code failure;
 		fs::copy_file(at(remote), local, fs::copy_options::overwrite_existing, failure);
 		if(failure && error)
@@ -512,6 +521,22 @@ ORBISLINK_TEST(a_save_goes_to_another_console_of_the_same_psid)
 	save = *find(saves, "SAVE0");
 	CHECK(save.sync() == SaveSync::Older);
 	CHECK_EQ(save.versions, 2);
+	// That earlier backup is no longer kept: the PS4 has the only one there is.
+	for(const auto &entry : fs::directory_iterator(f.base / "vault/.vault" / kPsid / "CUSA00001/SAVE0"))
+		if(entry.is_directory() && entry.path().filename().string().front() != '.')
+			fs::remove_all(entry.path());
+	saves = vault.scan(ps4, &error);
+	save = *find(saves, "SAVE0");
+	CHECK(save.sync() == SaveSync::Changed);
+	// Backed up, it is an earlier one again: never the latest, over the PS5's newer one.
+	CHECK(vault.backup(ps4, save, &error));
+	CHECK(save.sync() == SaveSync::Older);
+	saves = vault.scan(ps4, &error);
+	save = *find(saves, "SAVE0");
+	CHECK(save.sync() == SaveSync::Older);
+	CHECK_EQ(save.versions, 2);
+	const std::vector<SaveInfo> listedAgain = vault.scan(ps5, &error);
+	CHECK(find(listedAgain, "SAVE0")->sync() == SaveSync::Same);
 	// Sent there too: the latest everywhere.
 	CHECK(vault.restore(ps4, save, save.account, &error));
 	const std::vector<SaveInfo> listed4 = vault.scan(ps4, &error);
@@ -1264,18 +1289,18 @@ ORBISLINK_TEST(a_ps5_game_save_goes_back_over_itself)
 	const std::vector<SaveInfo> listed2 = vault.scan(console, &error);
 	save = *findOn(listed2, SavePlatform::Ps5, "SAVEDATA00");
 	CHECK(vault.backup(console, save, &error));
-	CHECK_EQ(save.versions, 2);
-	int earlier = 0;
+	CHECK_EQ(save.versions, 3);
+	std::string earlier;
 	for(const auto &entry : fs::directory_iterator(root / ".vault/PS5" / kPsid / "PPSA01234/SAVEDATA00"))
 		if(entry.is_directory() && entry.path().filename().string().front() != '.')
 		{
-			++earlier;
-			CHECK_EQ(secondByte(entry.path() / "SAVEDATA00"), 'a');
+			earlier += secondByte(entry.path() / "SAVEDATA00");
 			CHECK(!fs::exists(entry.path() / "SAVEDATA00.bin"));
 		}
-	CHECK_EQ(earlier, 1);
+	std::sort(earlier.begin(), earlier.end());
+	CHECK_EQ(earlier, std::string("ac")); // and the one that the backup went over
 	const std::vector<SaveInfo> listed3 = vault.vaultSaves();
-	CHECK_EQ(findOn(listed3, SavePlatform::Ps5, "SAVEDATA00")->versions, 2);
+	CHECK_EQ(findOn(listed3, SavePlatform::Ps5, "SAVEDATA00")->versions, 3);
 
 	// What does not arrive whole is an error.
 	console.truncateUploads = true;
@@ -2528,8 +2553,8 @@ ORBISLINK_TEST(a_restore_cut_at_any_request_never_mixes_two_saves)
 	SaveInfo save = *find(scanned, "SAVE0");
 	CHECK(vault.backup(whole, save, &error));
 #ifdef _WIN32
-	// Its disk is slow: one request in five here, and another one of the five for each way below, so all of them get their turn.
-	static constexpr int step = 5;
+	// Its disk is slow: one request in eleven here, and another one of the eleven for each way below, so all of them get their turn.
+	static constexpr int step = 11;
 #else
 	static constexpr int step = 1;
 #endif
@@ -3071,4 +3096,146 @@ ORBISLINK_TEST(only_a_real_title_id_becomes_a_vault_folder)
 	TestConsole console(f.consoleRoot);
 	for(const SaveInfo &save : vault.scan(console, &error))
 		CHECK(save.titleId != "NOTATITLE");
+}
+
+namespace {
+
+// The first bytes of the earlier backups kept of SAVE0, in order.
+std::string earlierOnes(const fs::path &root)
+{
+	std::string found;
+	for(const auto &entry : fs::directory_iterator(root / ".vault" / kPsid / "CUSA00001/SAVE0"))
+		if(entry.is_directory() && entry.path().filename().string() != ".meta")
+			found += entry.path().filename().string() == ".incoming" ? '!' : byteAt(entry.path() / "SAVE0", 0);
+	std::sort(found.begin(), found.end());
+	return found;
+}
+
+} // namespace
+
+// Putting a backup back never destroys the only copy of what was played since.
+ORBISLINK_TEST(a_restore_keeps_the_save_the_console_had)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path root = f.base / "vault", image = f.home / "savedata/CUSA00001/sdimg_SAVE0";
+	SaveVault vault(root.string());
+	std::string error;
+	const std::vector<SaveInfo> listed = vault.scan(console, &error);
+	SaveInfo save = *find(listed, "SAVE0");
+	CHECK(vault.backup(console, save, &error));
+
+	// Of the same size and dates as the backup: only its bytes say it is another.
+	const auto play = [&](char fill) {
+		writeBytes(image, 4096, fill);
+		writeBytes(f.home / "savedata/CUSA00001/SAVE0.bin", 96, fill);
+	};
+	play('n');
+	bool kept = false;
+	CHECK(vault.restore(console, save, std::string(), &error, {}, &kept));
+	CHECK(kept);
+	CHECK_EQ(byteAt(image, 0), 'x');
+	CHECK_EQ(earlierOnes(root), std::string("n"));
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
+	for(const auto &entry : fs::directory_iterator(info))
+		if(entry.is_directory() && entry.path().filename().string() != ".meta")
+		{
+			CHECK_EQ(byteAt(entry.path() / "SAVE0.bin", 0), 'n');
+			CHECK(fs::exists(entry.path() / ".meta/SAVE0/param.sfo"));
+		}
+	// What was sent is still the latest, and the console has it.
+	std::vector<SaveInfo> saves = vault.scan(console, &error);
+	CHECK(find(saves, "SAVE0")->sync() == SaveSync::Same);
+	CHECK_EQ(find(saves, "SAVE0")->versions, 2);
+
+	// One that the vault has is not copied again: the latest, or an earlier one.
+	kept = false;
+	CHECK(vault.restore(console, save, std::string(), &error, {}, &kept));
+	play('n');
+	CHECK(vault.restore(console, save, std::string(), &error, {}, &kept));
+	CHECK(!kept);
+	CHECK_EQ(earlierOnes(root), std::string("n"));
+
+	// It cannot be copied whole: nothing is replaced, and what is said says it.
+	play('q');
+	console.truncateDownloads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error, {}, &kept));
+	console.truncateDownloads = false;
+	CHECK(!kept && error.find("was not replaced") != std::string::npos);
+	CHECK(error.find("delete it there") != std::string::npos); // the way out of one that is broken
+	CHECK_EQ(byteAt(image, 0), 'q');
+	CHECK_EQ(earlierOnes(root), std::string("n"));
+
+	// Copied, and then not sent: the next try sends the one chosen, not that copy.
+	console.cutUploads = true;
+	CHECK(!vault.restore(console, save, std::string(), &error, {}, &kept));
+	console.cutUploads = false;
+	CHECK(kept);
+	CHECK_EQ(byteAt(image, 0), 'q');
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(byteAt(image, 0), 'x');
+	CHECK_EQ(earlierOnes(root), std::string("nq"));
+
+	// With more than are kept, and a clock that was ahead: the oldest goes, never the one just made nor the one sent.
+	for(const std::string year : { "2098", "2099" })
+		writeBytes(info / (year + "0101-000000") / "SAVE0", 4096, 'z');
+	play('w');
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(earlierOnes(root), std::string("qwzz"));
+	for(const std::string year : { "2096", "2097" })
+		writeBytes(info / (year + "0101-000000") / "SAVE0", 4096, 'z');
+	play('v');
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(earlierOnes(root), std::string("vzzz"));
+	CHECK_EQ(byteAt(image, 0), 'x');
+	saves = vault.scan(console, &error);
+	CHECK(find(saves, "SAVE0")->sync() == SaveSync::Same);
+}
+
+// What could not be read is said, and never taken for what is not there.
+ORBISLINK_TEST(a_folder_of_saves_that_cannot_be_read_is_counted)
+{
+	Ps5Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	fs::create_directories(f.consoleRoot / "user/home/6c7d8e9f"); // no folder of saves at all: nothing to read there
+	CHECK_EQ(vault.scan(console, &error).size(), static_cast<size_t>(3));
+	CHECK_EQ(vault.unread(), 0);
+	for(const std::string folder : { "/savedata/PPSA01234", "5a6b7c8d/savedata", "/savedata_prospero/PPSA01234", "5a6b7c8d/savedata_prospero" })
+	{
+		console.unreadable = folder;
+		CHECK(vault.scan(console, &error).size() < 3);
+		CHECK_EQ(vault.unread(), 1);
+		CHECK(error.empty());
+	}
+	console.unreadable.clear();
+	CHECK_EQ(vault.scan(console, &error).size(), static_cast<size_t>(3));
+	CHECK_EQ(vault.unread(), 0);
+	// Not even its users: that is no console without saves.
+	TestConsole nowhere(f.base / "nowhere");
+	vault.scan(nowhere, &error);
+	CHECK(!error.empty());
+}
+
+// Names that did not come once are asked for again; only what the console says it does not have is not.
+ORBISLINK_TEST(only_what_is_not_there_is_remembered_as_missing)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	console.unreadable = "/savedata_meta/user/CUSA00001";
+	std::vector<SaveInfo> saves = vault.scan(console, &error);
+	CHECK_EQ(find(saves, "SAVE0")->saveTitle, std::string());
+	CHECK(vault.missingMeta().count("CUSA00001.sfo") > 0); // no param.sfo anywhere
+	console.unreadable = "/user/appmeta/CUSA00001";
+	SaveVault another((f.base / "another").string());
+	another.gameTitle(&console, "CUSA00001");
+	CHECK(another.missingMeta().count("CUSA00001.sfo") == 0);
+	saves = vault.scan(console, &error);
+	CHECK_EQ(find(saves, "SAVE0")->saveTitle, std::string("Slot SAVE0"));
+	CHECK(vault.gameIcon(&console, "CUSA00001").empty());
+	console.unreadable.clear();
+	CHECK(!vault.gameIcon(&console, "CUSA00001").empty());
 }

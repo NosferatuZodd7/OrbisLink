@@ -6165,6 +6165,16 @@
         <translation>Não foi possível escrever na pasta do baú; o baú ficou como estava</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2643"/>
+        <source>The save on the console was not replaced. If the console says that it is damaged, delete it there and send this one again. It could not be copied to the vault first</source>
+        <translation>O save da consola não foi substituído. Se a consola disser que está danificado, apaga-o lá e volta a enviar este. Não foi possível copiá-lo antes para o baú</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2642"/>
+        <source>The save on the console was not replaced, because it could not be copied to the vault first</source>
+        <translation>O save da consola não foi substituído, porque não foi possível copiá-lo antes para o baú</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="2471"/>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="2900"/>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="3049"/>
@@ -8203,6 +8213,14 @@
             <numerusform>%n saves na consola são mais antigos do que a cópia do PC (vinda de outra consola).</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="794"/>
+        <source>%n folder(s) of saves on the console could not be read.</source>
+        <translation>
+            <numerusform>Não foi possível ler %n pasta de saves da consola.</numerusform>
+            <numerusform>Não foi possível ler %n pastas de saves da consola.</numerusform>
+        </translation>
+    </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="873"/>
         <source>Send back what&apos;s missing</source>
@@ -8589,6 +8607,11 @@
         <location filename="../qml/orbislink/SavesView.qml" line="2018"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Cada um vai para o utilizador com o PSID dele nessa consola, substituindo a cópia que lá estiver pelo último backup, e é verificado se chegou inteiro.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="2037"/>
+        <source>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups.</source>
+        <translation>Se o PC ainda não tiver a cópia da consola, essa é guardada primeiro, com os backups anteriores.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="2063"/>
@@ -14064,6 +14087,56 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
 <context>
     <name>orbislink::AppController</name>
     <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="163"/>
+        <source>The settings could not be read: the copy from %1 is used, and nothing you change now is saved. Close OrbisLink and open it again.</source>
+        <translation>Não foi possível ler as definições: está a ser usada a cópia de %1, e o que mudares agora não fica guardado. Fecha o OrbisLink e volta a abri-lo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="166"/>
+        <source>The settings could not be read: OrbisLink starts with the defaults, and nothing you change now is saved. Close it and open it again.</source>
+        <translation>Não foi possível ler as definições: o OrbisLink começa com as predefinições, e o que mudares agora não fica guardado. Fecha-o e volta a abri-lo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="169"/>
+        <source>The settings file was missing: the copy from %1 is used instead.</source>
+        <translation>Faltava o ficheiro das definições: está a ser usada a cópia de %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="187"/>
+        <source>Settings</source>
+        <translation>Definições</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="171"/>
+        <source>The settings were damaged: the copy from %1 is used instead.</source>
+        <translation>As definições estavam danificadas: está a ser usada a cópia de %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="173"/>
+        <source>The settings were damaged and there was no good copy: OrbisLink starts with the defaults.</source>
+        <translation>As definições estavam danificadas e não havia nenhuma cópia boa: o OrbisLink começa com as predefinições.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="175"/>
+        <source>The NOVA pairings were damaged: pair with each console again.</source>
+        <translation>Os emparelhamentos NOVA estavam danificados: volta a emparelhar com cada consola.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="177"/>
+        <source>The Remote Play registrations were damaged: register each console again.</source>
+        <translation>Os registos de Remote Play estavam danificados: volta a registar cada consola.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="181"/>
+        <source>The damaged file was kept in the data folder: %1.</source>
+        <translation>O ficheiro danificado ficou guardado na pasta de dados: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="187"/>
+        <source>Damaged file</source>
+        <translation>Ficheiro danificado</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="299"/>
         <source>The local HTTP server did not start: %1</source>
         <translation>Servidor HTTP local não arrancou: %1</translation>
@@ -16911,6 +16984,14 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         <translation>Tudo o que está na consola já está no PC.</translation>
     </message>
     <message numerus="yes">
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="880"/>
+        <source>%n folder(s) of saves on the console could not be read: what is in them was not backed up.</source>
+        <translation>
+            <numerusform>Não foi possível ler %n pasta de saves da consola: o que lá está ficou sem backup.</numerusform>
+            <numerusform>Não foi possível ler %n pastas de saves da consola: o que lá está ficou sem backup.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="783"/>
         <source>%n save(s) backed up to the PC.</source>
         <translation>
@@ -16939,6 +17020,14 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         <translation>
             <numerusform>%n save enviado para a consola %1.</numerusform>
             <numerusform>%n saves enviados para a consola %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1026"/>
+        <source>%n save(s) that the console had are kept on the PC, with the earlier backups.</source>
+        <translation>
+            <numerusform>%n save que estava na consola ficou guardado no PC, com os backups anteriores.</numerusform>
+            <numerusform>%n saves que estavam na consola ficaram guardados no PC, com os backups anteriores.</numerusform>
         </translation>
     </message>
     <message>

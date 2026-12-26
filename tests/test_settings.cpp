@@ -5,14 +5,409 @@
 #include "orbislink/settings/settings_store.h"
 #include "test_support.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <sstream>
+#include <thread>
+#ifdef _WIN32
+#include <share.h>
+#else
+#include <unistd.h>
+#endif
 
 using namespace orbislink;
+
+namespace {
+
+std::string contentOf(const std::string &path)
+{
+	std::ifstream file(std::filesystem::u8path(path), std::ios::binary);
+	return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+}
+
+void put(const std::string &path, const std::string &content)
+{
+	std::ofstream(std::filesystem::u8path(path), std::ios::binary | std::ios::trunc) << content;
+}
+
+std::string settingsAt(const std::string &address)
+{
+	Settings settings;
+	settings.consoleAddress = address;
+	return settings.toJson();
+}
+
+// A folder of its own, gone at the end.
+struct Folder
+{
+	std::filesystem::path path = std::filesystem::temp_directory_path() / ("orbislink-settings-" + randomToken(6));
+	Folder() { std::filesystem::create_directory(path); }
+	~Folder()
+	{
+		std::error_code ignored;
+		std::filesystem::remove_all(path, ignored);
+	}
+	std::string file(const std::string &name) const { return (path / name).u8string(); }
+	std::vector<std::string> names(const std::string &prefix) const
+	{
+		std::vector<std::string> out;
+		for(const auto &entry : std::filesystem::directory_iterator(path))
+			if(startsWith(entry.path().filename().u8string(), prefix))
+				out.push_back(entry.path().filename().u8string());
+		std::sort(out.begin(), out.end());
+		return out;
+	}
+};
+
+// A file that is there and that nobody else can open, until it is let go.
+class Held
+{
+public:
+	explicit Held(const std::string &path) : path_(path)
+	{
+#ifdef _WIN32
+		file_ = _wfsopen(std::filesystem::u8path(path).c_str(), L"rb", _SH_DENYRW);
+		CHECK(file_ != nullptr);
+#else
+		// Rights do not stop root: a link to itself stops everyone.
+		std::filesystem::rename(path, path + ".held");
+		std::filesystem::create_symlink(path, path);
+#endif
+	}
+	void letGo()
+	{
+#ifdef _WIN32
+		std::fclose(file_);
+#else
+		CHECK(std::filesystem::is_symlink(path_));
+		std::filesystem::rename(path_ + ".held", path_);
+#endif
+	}
+
+private:
+	std::string path_;
+#ifdef _WIN32
+	std::FILE *file_ = nullptr;
+#endif
+};
+
+#ifdef __linux__
+std::string watchedFile, watchedAtSync;
+int syncs = 0;
+#endif
+
+} // namespace
+
+#ifdef __linux__
+// In the place of the system's: what the file held when its new content went to the disk.
+extern "C" int fsync(int fd)
+{
+	++syncs;
+	watchedAtSync = contentOf(watchedFile);
+	return fdatasync(fd);
+}
+
+ORBISLINK_TEST(a_file_is_on_the_disk_before_it_takes_the_place_of_the_old_one)
+{
+	const Folder folder;
+	watchedFile = folder.file("kept.json");
+	CHECK(writeFileReplacing(watchedFile, "old"));
+	syncs = 0;
+	CHECK(writeFileReplacing(watchedFile, "new"));
+	CHECK_EQ(syncs, 1);
+	CHECK_EQ(watchedAtSync, std::string("old"));
+	CHECK_EQ(contentOf(watchedFile), std::string("new"));
+}
+#endif
+
+#ifdef _WIN32
+// An antivirus on the old file: waited for, and never at the cost of that file.
+ORBISLINK_TEST(a_file_held_by_another_program_is_waited_for_and_never_deleted)
+{
+	const Folder folder;
+	const std::string path = folder.file("kept.json");
+	CHECK(writeFileReplacing(path, "old"));
+	{
+		Held held(path);
+		const bool saved = writeFileReplacing(path, "new");
+		held.letGo();
+		CHECK(!saved);
+		CHECK_EQ(contentOf(path), std::string("old"));
+		CHECK(folder.names("kept.json.").empty());
+	}
+	Held held(path);
+	std::thread other([&held]() {
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		held.letGo();
+	});
+	const bool saved = writeFileReplacing(path, "new");
+	other.join();
+	CHECK(saved);
+	CHECK_EQ(contentOf(path), std::string("new"));
+}
+#endif
+
+// Windows refuses to replace one, and the window would stop for a second at every change.
+ORBISLINK_TEST(a_file_marked_read_only_is_still_saved)
+{
+	const Folder folder;
+	const std::string path = folder.file("kept.json");
+	CHECK(writeFileReplacing(path, "old"));
+	std::filesystem::permissions(std::filesystem::u8path(path), std::filesystem::perms::owner_read);
+	const auto began = std::chrono::steady_clock::now();
+	CHECK(writeFileReplacing(path, "new"));
+	CHECK(std::chrono::steady_clock::now() - began < std::chrono::milliseconds(700));
+	CHECK_EQ(contentOf(path), std::string("new"));
+}
+
+// Two OrbisLinks open at once.
+ORBISLINK_TEST(a_file_another_orbislink_is_writing_or_put_right_is_left_to_it)
+{
+	const Folder folder;
+	const std::string path = folder.file("kept.json");
+	put(path + ".tmp", "half of an");
+	CHECK(writeFileReplacing(path, "bad"));
+	CHECK_EQ(contentOf(path + ".tmp"), std::string("half of an"));
+
+	takeDamagedFiles();
+	int reads = 0;
+	// It puts a good one in its place after this one read it.
+	CHECK(readKeptFile(path, [&](const std::string &text) {
+		if(++reads == 1)
+			put(path, "good");
+		return text == "good";
+	}) == FileRead::Ok);
+	CHECK_EQ(contentOf(path), std::string("good"));
+	// It sets it aside first: missing, and what is saved now goes there.
+	CHECK(readKeptFile(path, [&](const std::string &) {
+		std::filesystem::remove(path);
+		if(++reads == 3)
+			put(path, "bad");
+		return false;
+	}) == FileRead::NotThere);
+	CHECK(writeFileReplacing(path, "new"));
+	CHECK(folder.names("kept.json.damaged-").empty());
+	CHECK(takeDamagedFiles().empty());
+}
+
+ORBISLINK_TEST(the_settings_have_a_daily_copy_and_the_newest_seven_stay)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	put(path, settingsAt("192.0.2.10"));
+#ifndef _WIN32
+	std::filesystem::permissions(path, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+#endif
+	for(int day = 1; day <= 9; ++day)
+		put(path + ".copy-2026-01-0" + std::to_string(day), settingsAt("192.0.2.1"));
+	Settings loaded;
+	CHECK(SettingsStore(path).load(&loaded));
+
+	const std::vector<std::string> copies = folder.names("settings.json.copy-");
+	CHECK_EQ(copies.size(), size_t(7));
+	CHECK_EQ(copies.front(), std::string("settings.json.copy-2026-01-04"));
+	const std::string today = "settings.json.copy-" + localTimeText("%Y-%m-%d");
+	CHECK_EQ(copies.back(), today);
+	CHECK_EQ(contentOf(folder.file(today)), contentOf(path));
+#ifndef _WIN32
+	CHECK(std::filesystem::status(folder.file(today)).permissions() == std::filesystem::status(path).permissions());
+#endif
+	// One a day: the first of the day stays.
+	put(path, settingsAt("192.0.2.11"));
+	CHECK(SettingsStore(path).load(&loaded));
+	CHECK_EQ(contentOf(folder.file(today)), settingsAt("192.0.2.10"));
+}
+
+ORBISLINK_TEST(damaged_settings_are_set_aside_and_the_newest_good_copy_is_used)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	put(path, "{\"console_address\": \"192.0");
+	put(path + ".copy-2026-01-01", settingsAt("192.0.2.1"));
+	put(path + ".copy-2026-01-02", settingsAt("192.0.2.2"));
+	put(path + ".copy-2026-01-03", std::string(40, '\0'));
+	takeDamagedFiles();
+
+	Settings loaded;
+	CHECK(SettingsStore(path).load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.2"));
+	const std::vector<std::string> aside = folder.names("settings.json.damaged-");
+	CHECK_EQ(aside.size(), size_t(1));
+	CHECK_EQ(contentOf(folder.file(aside.front())), std::string("{\"console_address\": \"192.0"));
+
+	// Told once.
+	const std::vector<DamagedFile> told = takeDamagedFiles();
+	CHECK_EQ(told.size(), size_t(1));
+	CHECK_EQ(told.front().name, std::string("settings.json"));
+	CHECK_EQ(told.front().keptAs, aside.front());
+	CHECK_EQ(told.front().copyDay, std::string("2026-01-02"));
+	// The app reads them again while it starts: the same, and nothing new to tell.
+	Settings again;
+	CHECK(SettingsStore(path).load(&again));
+	CHECK_EQ(again.consoleAddress, std::string("192.0.2.2"));
+	CHECK(takeDamagedFiles().empty());
+}
+
+// A start stopped after setting them aside, or a person who deleted them.
+ORBISLINK_TEST(missing_settings_come_back_from_the_newest_copy)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	Settings loaded;
+	takeDamagedFiles();
+	CHECK(!SettingsStore(path).load(&loaded)); // the first start of all
+	CHECK(takeDamagedFiles().empty());
+
+	put(path + ".copy-2026-01-02", settingsAt("192.0.2.2"));
+	CHECK(SettingsStore(path).load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.2"));
+	CHECK_EQ(contentOf(path), settingsAt("192.0.2.2"));
+	const std::vector<DamagedFile> told = takeDamagedFiles();
+	CHECK_EQ(told.size(), size_t(1));
+	CHECK(told.front().keptAs.empty() && !told.front().held);
+	CHECK_EQ(told.front().copyDay, std::string("2026-01-02"));
+}
+
+ORBISLINK_TEST(copies_dated_after_today_are_the_last_used_and_the_first_to_go)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	put(path, settingsAt("192.0.2.10"));
+	for(int day = 1; day <= 7; ++day)
+		put(path + ".copy-2999-01-0" + std::to_string(day), settingsAt("192.0.2.1"));
+	Settings loaded;
+	CHECK(SettingsStore(path).load(&loaded));
+	const std::vector<std::string> copies = folder.names("settings.json.copy-");
+	CHECK_EQ(copies.size(), size_t(7));
+	CHECK_EQ(copies.front(), "settings.json.copy-" + localTimeText("%Y-%m-%d"));
+
+	put(path, "{ garbage");
+	CHECK(SettingsStore(path).load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.10"));
+	// Still better than the defaults.
+	std::filesystem::remove(folder.file(copies.front()));
+	put(path, "{ garbage");
+	CHECK(SettingsStore(path).load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.1"));
+	takeDamagedFiles();
+}
+
+ORBISLINK_TEST(json_that_is_not_the_settings_is_damaged)
+{
+	for(const char *other : { "{}", R"({"address":"192.0.2.1","consoles":5})" })
+	{
+		const Folder folder;
+		const std::string path = folder.file("settings.json");
+		put(path, other);
+		put(path + ".copy-2026-01-02", settingsAt("192.0.2.2"));
+		Settings loaded;
+		CHECK(SettingsStore(path).load(&loaded));
+		CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.2"));
+		CHECK_EQ(folder.names("settings.json.damaged-").size(), size_t(1));
+		CHECK_EQ(takeDamagedFiles().size(), size_t(1));
+		// Written by hand, with little in it: still the settings.
+		put(path, R"({"language":"pt_PT"})");
+		CHECK(SettingsStore(path).load(&loaded));
+		CHECK_EQ(loaded.language, std::string("pt_PT"));
+	}
+}
+
+ORBISLINK_TEST(damaged_settings_with_no_good_copy_are_never_written_over)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	const SettingsStore store(path);
+	// Twice in the same second, too: each one is kept.
+	for(const char *damaged : { "", "{ garbage" })
+	{
+		put(path, damaged);
+		Settings loaded;
+		CHECK(!store.load(&loaded));
+		CHECK(store.save(loaded));
+	}
+	const std::vector<std::string> aside = folder.names("settings.json.damaged-");
+	CHECK_EQ(aside.size(), size_t(2));
+	CHECK_EQ(contentOf(folder.file(aside[0])) + contentOf(folder.file(aside[1])), std::string("{ garbage"));
+	CHECK_EQ(takeDamagedFiles().size(), size_t(2));
+}
+
+ORBISLINK_TEST(settings_that_cannot_be_opened_are_not_written_over)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	const SettingsStore store(path);
+	put(path, settingsAt("192.0.2.10"));
+	Settings loaded;
+	Held held(path);
+	const bool read = store.load(&loaded);
+	const bool saved = store.save(loaded);
+	held.letGo();
+	CHECK(!read);
+	CHECK(!saved);
+	// Let go: what is in memory is still the defaults.
+	CHECK(!store.save(loaded));
+	CHECK_EQ(contentOf(path), settingsAt("192.0.2.10"));
+	const std::vector<DamagedFile> told = takeDamagedFiles();
+	CHECK_EQ(told.size(), size_t(1));
+	CHECK(told.front().held && told.front().keptAs.empty() && told.front().copyDay.empty());
+	CHECK(store.load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.10"));
+	CHECK(store.save(loaded));
+}
+
+ORBISLINK_TEST(settings_that_cannot_be_opened_leave_the_newest_copy_in_use)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	const SettingsStore store(path);
+	put(path, settingsAt("192.0.2.10"));
+	put(path + ".copy-2026-01-02", settingsAt("192.0.2.2"));
+	takeDamagedFiles();
+	Settings loaded;
+	Held held(path);
+	const bool read = store.load(&loaded);
+	const bool saved = store.save(loaded);
+	held.letGo();
+	CHECK(read);
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.2"));
+	CHECK(!saved);
+	CHECK_EQ(contentOf(path), settingsAt("192.0.2.10"));
+	// What is used is not today's.
+	CHECK_EQ(folder.names("settings.json.copy-").size(), size_t(1));
+	const std::vector<DamagedFile> told = takeDamagedFiles();
+	CHECK_EQ(told.size(), size_t(1));
+	CHECK(told.front().held);
+	CHECK_EQ(told.front().copyDay, std::string("2026-01-02"));
+	// Read by the time the window is there: nothing to tell.
+	noteCopyUsed(path, "2026-01-02", true);
+	CHECK(store.load(&loaded));
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.10"));
+	CHECK(takeDamagedFiles().empty());
+}
+
+ORBISLINK_TEST(settings_held_for_a_moment_are_waited_for)
+{
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
+	put(path, settingsAt("192.0.2.10"));
+	Held held(path);
+	std::thread other([&held]() {
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		held.letGo();
+	});
+	Settings loaded;
+	const bool read = SettingsStore(path).load(&loaded);
+	other.join();
+	CHECK(read);
+	CHECK_EQ(loaded.consoleAddress, std::string("192.0.2.10"));
+}
 
 ORBISLINK_TEST(settings_round_trip)
 {
@@ -207,7 +602,8 @@ ORBISLINK_TEST(limits_ftp_connections_to_two)
 
 ORBISLINK_TEST(save_and_read_from_disk)
 {
-	const std::string path = ".orbislink-test-settings.json";
+	const Folder folder;
+	const std::string path = folder.file("settings.json");
 	Settings settings;
 	settings.consoleAddress = "10.0.0.5";
 	SettingsStore store(path);
@@ -216,7 +612,6 @@ ORBISLINK_TEST(save_and_read_from_disk)
 	Settings loaded;
 	CHECK(store.load(&loaded));
 	CHECK_EQ(loaded.consoleAddress, std::string("10.0.0.5"));
-	std::remove(path.c_str());
 }
 
 // Windows reads a narrow path in the ANSI code page: with an accent in the user's
@@ -245,6 +640,7 @@ ORBISLINK_TEST(a_user_folder_in_any_alphabet_is_the_same_folder_for_all)
 	Settings loaded;
 	CHECK(store.load(&loaded));
 	CHECK_EQ(loaded.consoleAddress, settings.consoleAddress);
+	CHECK(fs::exists(folder / ("settings.json.copy-" + localTimeText("%Y-%m-%d"))));
 
 	InstallQueue queue({}, settings);
 	CHECK(queue.save(SettingsStore::defaultQueuePath()));

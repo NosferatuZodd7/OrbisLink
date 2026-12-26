@@ -6165,6 +6165,16 @@
         <translation>Could not write to the vault folder; the vault was left as it was</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2643"/>
+        <source>The save on the console was not replaced. If the console says that it is damaged, delete it there and send this one again. It could not be copied to the vault first</source>
+        <translation>The save on the console was not replaced. If the console says that it is damaged, delete it there and send this one again. It could not be copied to the vault first</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2642"/>
+        <source>The save on the console was not replaced, because it could not be copied to the vault first</source>
+        <translation>The save on the console was not replaced, because it could not be copied to the vault first</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="2471"/>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="2900"/>
         <location filename="../src/orbislink/saves/save_vault.cpp" line="3049"/>
@@ -8203,6 +8213,14 @@
             <numerusform>%n saves on the console are older than the PC&apos;s copy (from another console).</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="794"/>
+        <source>%n folder(s) of saves on the console could not be read.</source>
+        <translation>
+            <numerusform>%n folder of saves on the console could not be read.</numerusform>
+            <numerusform>%n folders of saves on the console could not be read.</numerusform>
+        </translation>
+    </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="873"/>
         <source>Send back what&apos;s missing</source>
@@ -8589,6 +8607,11 @@
         <location filename="../qml/orbislink/SavesView.qml" line="2018"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="2037"/>
+        <source>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups.</source>
+        <translation>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="2063"/>
@@ -14064,6 +14087,56 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::AppController</name>
     <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="163"/>
+        <source>The settings could not be read: the copy from %1 is used, and nothing you change now is saved. Close OrbisLink and open it again.</source>
+        <translation>The settings could not be read: the copy from %1 is used, and nothing you change now is saved. Close OrbisLink and open it again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="166"/>
+        <source>The settings could not be read: OrbisLink starts with the defaults, and nothing you change now is saved. Close it and open it again.</source>
+        <translation>The settings could not be read: OrbisLink starts with the defaults, and nothing you change now is saved. Close it and open it again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="169"/>
+        <source>The settings file was missing: the copy from %1 is used instead.</source>
+        <translation>The settings file was missing: the copy from %1 is used instead.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="187"/>
+        <source>Settings</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="171"/>
+        <source>The settings were damaged: the copy from %1 is used instead.</source>
+        <translation>The settings were damaged: the copy from %1 is used instead.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="173"/>
+        <source>The settings were damaged and there was no good copy: OrbisLink starts with the defaults.</source>
+        <translation>The settings were damaged and there was no good copy: OrbisLink starts with the defaults.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="175"/>
+        <source>The NOVA pairings were damaged: pair with each console again.</source>
+        <translation>The NOVA pairings were damaged: pair with each console again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="177"/>
+        <source>The Remote Play registrations were damaged: register each console again.</source>
+        <translation>The Remote Play registrations were damaged: register each console again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="181"/>
+        <source>The damaged file was kept in the data folder: %1.</source>
+        <translation>The damaged file was kept in the data folder: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="187"/>
+        <source>Damaged file</source>
+        <translation>Damaged file</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="299"/>
         <source>The local HTTP server did not start: %1</source>
         <translation>The local HTTP server did not start: %1</translation>
@@ -16911,6 +16984,14 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>Everything on the console is already on the PC.</translation>
     </message>
     <message numerus="yes">
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="880"/>
+        <source>%n folder(s) of saves on the console could not be read: what is in them was not backed up.</source>
+        <translation>
+            <numerusform>%n folder of saves on the console could not be read: what is in it was not backed up.</numerusform>
+            <numerusform>%n folders of saves on the console could not be read: what is in them was not backed up.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="783"/>
         <source>%n save(s) backed up to the PC.</source>
         <translation>
@@ -16939,6 +17020,14 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>
             <numerusform>%n save sent to %1.</numerusform>
             <numerusform>%n saves sent to %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1026"/>
+        <source>%n save(s) that the console had are kept on the PC, with the earlier backups.</source>
+        <translation>
+            <numerusform>%n save that the console had is kept on the PC, with the earlier backups.</numerusform>
+            <numerusform>%n saves that the console had are kept on the PC, with the earlier backups.</numerusform>
         </translation>
     </message>
     <message>
