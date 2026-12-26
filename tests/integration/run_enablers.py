@@ -176,7 +176,8 @@ class Console:
         self.until('app.jailbreaks["127.0.0.1"] || ""', lambda seen: seen == name)
 
     def job(self, call: str, on: str) -> str:
-        """Does it, waits for its end and gives what was said of it."""
+        """Does it once the page is free, as its buttons ask, waits for its end and gives what was said of it."""
+        self.until(on + ".busy", lambda busy: not busy, 60)
         self.said.clear()
         self.ask(call)
         self.until(on + ".busy", lambda busy: not busy, 60)
@@ -407,7 +408,9 @@ def a_name_that_payload_manager_keeps_for_itself(start) -> None:
         console.job(f"payloads.upload('pldmgr', ['{local}'])", "payloads")
         console.ask("payloads.refreshCatalog()")
         console.until("payloads.catalog.length", bool)
-        console.job("payloads.installFromCatalog('local', 'pldmgr')", "payloads")
+        console.ask("payloads.installFromCatalog('local', 'pldmgr')")  # the one there says no version: asked about first
+        assert not console.ask("payloads.busy")
+        console.job("payloads.installFromCatalog('local', 'pldmgr', 'local.elf', 'v1.0')", "payloads")
         card = console.folder_card("pldmgr")
         assert not card["readOnly"], card  # and the one installed took the place of the one added
         assert {file["path"] for file in card["files"]} == {
