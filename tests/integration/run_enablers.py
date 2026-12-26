@@ -507,9 +507,8 @@ def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
 
 
 def an_account_activator_is_asked_about(start) -> None:
-    items = ITEMS.replace("window.contentItem", "window.contentItem.parent")
-    button = items + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
-    said = items + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
+    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    said = OVER + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
     for kind in ("ps5", "ps4"):
         loader = Loader(8082, b"")
         files = {"etaHEN/payloads/offact.elf": ELF, "ps5_autoloader/np-fake-signin.elf": ELF, "ps5_autoloader/autoload.txt": b"a.elf\n",
@@ -546,7 +545,7 @@ def an_account_activator_is_asked_about(start) -> None:
             console.ask(button % "Cancel" + ".clicked()")
             console.until(said, lambda texts: not texts)
             # Its switch: off until the answer.
-            row = items + ".filter(function(item) { return item.about !== undefined && item.modelData && item.modelData.name === '%s' })[0]"
+            row = OVER + ".filter(function(item) { return item.about !== undefined && item.modelData && item.modelData.name === '%s' })[0]"
             switch = ITEMS.replace("window.contentItem", row) + ".filter(function(item) { return item.toggled })[0]"
             for name, there in (("offact.elf", "etaHEN/payloads/offact.elf.auto_start"), ("np-fake-signin.elf", "")):
                 flip = f"(function(box) {{ box.checked = true; box.toggled(); return box.checked }})({switch % name})"
