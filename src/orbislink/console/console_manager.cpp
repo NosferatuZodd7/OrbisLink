@@ -98,10 +98,10 @@ std::string knownPortUse(uint16_t port, bool ps5)
 	switch(port)
 	{
 		case 21: return "the standard FTP port";
-		case 1337: return ps5 ? "etaHEN's FTP (FTP=1 in config.ini)" : "FTP payloads";
-		case 2121: return ps5 ? "the ftpsrv payload's FTP" : "GoldHEN's FTP";
-		case 9090: return ps5 ? "etaHEN's DPI v1 package installer (DPI=1), not FTP" : "GoldHEN's payload loader";
-		case 12800: return ps5 ? "etaHEN's DPI v2 installer" : "Remote Package Installer";
+		case 1337: return ps5 ? "etaHEN's FTP (FTP=1 in config.ini), or OnionHEN's FTP plugin" : "FTP payloads";
+		case 2121: return ps5 ? "nexHEN's FTP, or the ftpsrv payload's" : "GoldHEN's or nexHEN's FTP";
+		case 9090: return ps5 ? "nexHEN's package server, or etaHEN's DPI v1 (DPI=1); not FTP" : "GoldHEN's or nexHEN's payload loader";
+		case 12800: return ps5 ? "etaHEN's DPI v2 installer, or OnionHEN's DPI v2 plugin" : "Remote Package Installer, or nexHEN's package server";
 		default: return std::string();
 	}
 }
@@ -183,15 +183,21 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 		return named("etaHEN", JailbreakBy::Api);
 	if(!server.name.empty() && server.name != "ftpsrv") // several jailbreaks run ftpsrv
 		return named(server.name, JailbreakBy::Greeting);
-	// In rest mode the port may stay open with nothing behind it.
-	if(signs.ps5 && signs.ftpPort == 1337 && signs.greeting.compare(0, 3, "220") == 0)
+	// In rest mode the port may stay open with nothing behind it. OnionHEN's
+	// FTP plugin uses it too, with a greeting that names nobody.
+	if(signs.ps5 && signs.ftpPort == 1337 && signs.greeting.compare(0, 3, "220") == 0
+		&& std::find(signs.folders.begin(), signs.folders.end(), "OnionHEN") == signs.folders.end())
 		return named("etaHEN", JailbreakBy::Port);
-	found.folders = signs.folders;
-	if(signs.folders.size() != 1)
+	std::vector<std::string> folders = signs.folders;
+	// OnionHEN runs on no PS4: its folder beside GoldHEN's came with files copied from elsewhere.
+	if(!signs.ps5 && std::find(folders.begin(), folders.end(), "GoldHEN") != folders.end())
+		folders.erase(std::remove(folders.begin(), folders.end(), "OnionHEN"), folders.end());
+	found.folders = folders;
+	if(folders.size() != 1)
 		return found;
 	if(!rpi)
-		return named(signs.folders.front(), JailbreakBy::Folder);
-	return signs.folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
+		return named(folders.front(), JailbreakBy::Folder);
+	return folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
 }
 
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
@@ -253,8 +259,6 @@ void detectProviders(ProbeResult &result, const std::string &address, uint16_t i
 
 ConsoleManager::ConsoleManager(Settings settings) : settings_(std::move(settings))
 {
-	status_.ftp.hint = QT_TRANSLATE_NOOP("Messages", "FTP unavailable — check that GoldHEN is "
-		"loaded and FTP is enabled.");
 	status_.installer.hint =
 		QT_TRANSLATE_NOOP("Messages", "Remote installer unavailable. Open Remote Package Installer on "
 			"the console.");
@@ -452,10 +456,6 @@ ConsoleStatus ConsoleManager::checkNow()
 		result.ftpPort = probe.ftpPort;
 		result.ftp.state = probe.ftpOk ? ServiceState::Available : ServiceState::Unavailable;
 		result.ftp.detail = probe.ftpDetail;
-		result.ftp.hint = probe.ftpOk
-			? std::string()
-			: QT_TRANSLATE_NOOP("Messages", "FTP unavailable — check that GoldHEN is loaded and FTP is "
-				"enabled.");
 		result.ftp.checkedAtMs = now;
 
 		// The providers, once FTP and NOVA are known: what they found is

@@ -251,6 +251,22 @@ std::string packageFileName(const std::string &title, const std::string &titleId
 	return clean + "_" + titleId + ".pkg";
 }
 
+std::string whyNotConverted(const DiscInfo &disc)
+{
+	const bool ps2 = disc.platform == "ps2";
+	if(disc.platform != "ps1" && !ps2)
+		return disc.problem.empty() ? QT_TRANSLATE_NOOP("Messages", "this is not a PS1 or PS2 disc") : disc.problem;
+	if(!disc.problem.empty() || disc.titleId.size() == 9)
+		return disc.problem;
+	if(!ps2)
+		return QT_TRANSLATE_NOOP("Messages",
+			"this disc does not say its serial; put it in front of the file's name, like SLUS-12345 Name.bin");
+	if(!disc.bootFile.empty())
+		return std::string(QT_TRANSLATE_NOOP("Messages", "this is a disc of software or a tool, not a game (such as "
+			"PS2 Linux, which needs the PS2's hard disk and network adapter); it starts")) + ": " + disc.bootFile;
+	return QT_TRANSLATE_NOOP("Messages", "the disc's serial could not be read");
+}
+
 bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	const ClassicOptions &options, PkgRequest *request, ClassicResult *result, std::string *error)
 {
@@ -260,18 +276,9 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		return false;
 	};
 	const bool ps2 = disc.platform == "ps2";
-	if(disc.platform != "ps1" && disc.platform != "ps2")
-		return fail(QT_TRANSLATE_NOOP("Messages", "this is not a PS1 or PS2 disc"));
-	if(!disc.problem.empty())
-		return fail(disc.problem);
-	if(disc.titleId.size() != 9 && !ps2)
-		return fail(QT_TRANSLATE_NOOP("Messages",
-			"this disc does not say its serial; put it in front of the file's name, like SLUS-12345 Name.bin"));
-	if(disc.titleId.size() != 9 && !disc.bootFile.empty())
-		return fail(std::string(QT_TRANSLATE_NOOP("Messages", "this is a disc of software or a tool, not a game (such as "
-			"PS2 Linux, which needs the PS2's hard disk and network adapter); it starts")) + ": " + disc.bootFile);
-	if(disc.titleId.size() != 9)
-		return fail(QT_TRANSLATE_NOOP("Messages", "the disc's serial could not be read"));
+	const std::string problem = whyNotConverted(disc);
+	if(!problem.empty())
+		return fail(problem);
 	std::vector<const DiscInfo *> discs = {&disc};
 	for(const DiscInfo &next : disc.moreDiscs)
 	{

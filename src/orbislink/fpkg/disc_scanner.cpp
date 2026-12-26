@@ -484,15 +484,20 @@ std::string cueNaming(const std::string &image)
 	const std::string wanted = lower(file.filename().u8string());
 	const std::string stem = lower(file.stem().u8string());
 	const fs::path folder = file.parent_path();
-	std::vector<std::pair<bool, std::string>> cues;
+	// Nearest name first, "Game.cue" for "Game (Track 2).bin": in a folder of many games the others need not be opened.
+	std::vector<std::pair<int, std::string>> cues;
 	std::error_code ec;
 	for(fs::directory_iterator it(folder.empty() ? fs::path(".") : folder, ec), end; !ec && it != end; it.increment(ec))
 	{
 		try
 		{
 			const std::string name = it->path().filename().u8string();
-			if(extensionOf(name) == ".cue")
-				cues.emplace_back(lower(stemOf(name)) != stem, (folder / it->path().filename()).u8string());
+			std::error_code none;
+			if(extensionOf(name) != ".cue" || !it->is_regular_file(none)) // a pipe would be waited for
+				continue;
+			const std::string sheet = lower(stemOf(name));
+			cues.emplace_back(sheet == stem ? 0 : stem.compare(0, sheet.size(), sheet) == 0 ? 1 : 2,
+				(folder / it->path().filename()).u8string());
 		}
 		catch(const std::exception &)
 		{
@@ -502,7 +507,7 @@ std::string cueNaming(const std::string &image)
 	std::sort(cues.begin(), cues.end());
 	for(const auto &cue : cues)
 	{
-		if(cue.first)
+		if(cue.first != 0)
 		{
 			const std::vector<std::string> names = cueFileNames(readCueText(cue.second));
 			if(std::none_of(names.begin(), names.end(), [&](const std::string &n) { return lower(n) == wanted; }))

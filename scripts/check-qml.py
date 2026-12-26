@@ -250,6 +250,13 @@ def main():
                     f"{file.relative_to(ROOT)}:{line} (Text) does not say textFormat: Text.PlainText — "
                     f"without it a name from outside is drawn as HTML, and may load a picture from the network"
                 )
+        # Merging two branches that added the same line leaves it twice, and the file no longer loads.
+        for start, end in pairs:
+            own = own_text(code, pairs, start + 1)[1:-1]
+            names = re.findall(r"^[ \t]*([a-z][\w.]*)[ \t]*:(?!:)", own, re.M)
+            for name in sorted({n for n in names if names.count(n) > 1 and n not in ("case", "default")}):
+                line = code.count("\n", 0, start) + 1
+                problems.append(f"{file.relative_to(ROOT)}:{line} says {name}: more than once in the same block")
         for kind in KINDS:
             for line, body in blocks(text, kind):
                 own = no_nesting(body)

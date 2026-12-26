@@ -150,6 +150,30 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia)
 	add_test(NAME test_pcm_queue COMMAND test_pcm_queue)
 endif()
 
+# The connection lost in the middle of a game, with the window's own controller and made up consoles.
+if(TARGET test_stream_video AND ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia AND TARGET orbislink_capture)
+	set(ORBISLINK_QT ${CMAKE_SOURCE_DIR}/src/orbislink/qt)
+	set(ORBISLINK_RETURN_SOURCES)
+	foreach(name stream_controller stream_capture video_bridge audio_output audio_input gamepad)
+		list(APPEND ORBISLINK_RETURN_SOURCES ${ORBISLINK_QT}/${name}.cpp ${ORBISLINK_QT}/${name}.h)
+	endforeach()
+	add_executable(test_stream_return test_stream_return.cpp ${ORBISLINK_RETURN_SOURCES}
+		${ORBISLINK_QT}/input_map.cpp ${ORBISLINK_QT}/frame_image.cpp)
+	set_target_properties(test_stream_return PROPERTIES AUTOMOC ON)
+	target_include_directories(test_stream_return PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+	target_link_libraries(test_stream_return PRIVATE orbislink_stream orbislink_capture Qt6::Core Qt6::Gui Qt6::Multimedia)
+	foreach(name chiaki_session_start chiaki_session_stop chiaki_session_join)
+		target_link_options(test_stream_return PRIVATE "LINKER:--wrap=${name}")
+	endforeach()
+	add_test(NAME test_stream_return COMMAND test_stream_return)
+	# The same on screen, with sessions stood in for.
+	add_executable(test_stream_stage test_stream_stage.cpp ${CMAKE_SOURCE_DIR}/qml/orbislink/orbislink.qrc)
+	set_target_properties(test_stream_stage PROPERTIES AUTORCC ON)
+	target_link_libraries(test_stream_stage PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_stream_stage PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_stream_stage COMMAND test_stream_stage)
+endif()
+
 # Screenshots of the Remote Play picture: YUV frames to RGB and PNG.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia AND TARGET orbislink_stream)
 	add_executable(test_frame_image
@@ -220,7 +244,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_backdrop COMMAND test_backdrop)
 endif()
 
-# The Files tab's list: order, filter and dates.
+# The Files tab's list (order, filter and dates), and the queue's cards.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_executable(test_ftp_model
 		test_ftp_model.cpp
@@ -231,6 +255,14 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_ftp_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_ftp_model PRIVATE ORBISLINK_TRANSLATIONS="${CMAKE_SOURCE_DIR}/translations")
 	add_test(NAME test_ftp_model COMMAND test_ftp_model)
+	add_executable(test_queue_model
+		test_queue_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/queue_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/queue_model.h)
+	set_target_properties(test_queue_model PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_queue_model PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_queue_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_queue_model COMMAND test_queue_model)
 endif()
 
 # The Orbit background: the scene, its bounds, when it stops, and the still
@@ -264,6 +296,26 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_phone_page_controller BEFORE PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/phone_page ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
+endif()
+
+# The PS1/PS2 converter as the window drives it, with the app stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
+	add_executable(test_games_controller
+		test_games_controller.cpp
+		games_controller/orbislink/qt/app_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/archive_tool.cpp)
+	set_target_properties(test_games_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_games_controller PRIVATE orbislink_core orbislink_fpkg Qt6::Core Qt6::Gui)
+	target_include_directories(test_games_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/games_controller ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_games_controller COMMAND test_games_controller)
+	add_executable(test_game_dialog test_game_dialog.cpp)
+	target_link_libraries(test_game_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_game_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_game_dialog PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_game_dialog COMMAND test_game_dialog)
 endif()
 
 # The save vault as the window drives it, against an FTP server in memory.
@@ -912,6 +964,8 @@ foreach(test_name ${ORBISLINK_TESTS})
 	target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+# It lets consoles go silent, and waits: 84 s on the Windows runners.
+set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
@@ -960,7 +1014,7 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 			--cli $<TARGET_FILE:orbislink-cli>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py
 			${nova_built_flag})
-	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
+	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180 RESOURCE_LOCK mock_consoles)
 endif()
 
 # How the CI gets its packages: the real apt, in a folder of its own.
@@ -985,13 +1039,25 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
+	# One at a time: a mock of one would answer on a port where the other has nobody.
+	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480 RESOURCE_LOCK mock_consoles)
+	# Cheats, Payloads and the help texts, for each enabler a console may run.
+	add_test(NAME integration_enablers
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_enablers.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_enablers PROPERTIES TIMEOUT 480 RESOURCE_LOCK mock_consoles)
 	# Two consoles, and the one in use changed at every moment: each gets its own jobs only.
 	add_test(NAME integration_consoles
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_consoles.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 480)
+	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 900 RESOURCE_LOCK mock_consoles)
+	add_test(NAME integration_ps5_install
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_install.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_ps5_install PROPERTIES TIMEOUT 240 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_library
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_library.py
 			--gui $<TARGET_FILE:orbislink-gui>
@@ -1000,7 +1066,7 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 	add_test(NAME integration_one_window
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
 			--gui $<TARGET_FILE:orbislink-gui>)
-	set_tests_properties(integration_one_window PROPERTIES TIMEOUT 240)
+	set_tests_properties(integration_one_window PROPERTIES TIMEOUT 240 RESOURCE_LOCK mock_consoles)
 endif()
 
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.

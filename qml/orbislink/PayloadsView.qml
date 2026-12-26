@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The payload manager: what a jailbroken console keeps in its payload and
-// plugin folders — GoldHEN on a PS4, etaHEN, the autoloader and PLK's
-// Payload Manager on a PS5 — read over FTP. Files are added from this PC,
+// plugin folders — GoldHEN on a PS4, the enabler it runs, the autoloader and
+// PLK's Payload Manager (read only) on a PS5 — read over FTP. Files are added from this PC,
 // renamed, deleted or downloaded; a switch decides which start by
 // themselves, and the autoload lists can be put in order with waits between;
 // the settings files open in an editor; and any payload, on the console or
@@ -32,6 +32,8 @@ Item {
 
     readonly property bool online: payloads.online
     readonly property bool ps5: payloads.kind === "ps5"
+    // Its jailbreak runs on both, and it never said which it is.
+    readonly property bool unknownKind: online && payloads.kind === ""
     // 0: what is on the console; 1: the library (PS5).
     property int tab: typeof demoView !== "undefined" && demoView === "payloads-library" ? 1 : 0
     readonly property bool library: ps5 && tab === 1
@@ -52,24 +54,22 @@ Item {
                 ++folders
             files += list[i].files.length
             for (var j = 0; j < list[i].files.length; ++j)
-                if (list[i].files[j].autoStart === true)
+                if (list[i].files[j].autoStart === true && !list[i].leftover)
                     ++auto
         }
         return { files: files, auto: auto, folders: folders }
     }
 
-    // The folders a payload from the library can go to: those that take its
-    // kind of file, plugins aside.
+    // The folders a payload from the library can go to: of those shown, the
+    // ones that take its kind of file, plugins aside.
     function installFolders(fileName) {
         var dot = fileName.lastIndexOf(".")
         var ext = dot > 0 ? fileName.substring(dot).toLowerCase() : ""
-        var ids = ["etahen-payloads", "autoloader", "pldmgr"]
-        var exts = { "etahen-payloads": [".elf", ".bin"], "autoloader": [".elf", ".bin", ".lua", ".js", ".jar"],
-                     "pldmgr": [".elf", ".bin"] }
+        var list = payloads.folders
         var out = []
-        for (var i = 0; i < ids.length; ++i)
-            if (exts[ids[i]].indexOf(ext) >= 0)
-                out.push(ids[i])
+        for (var i = 0; i < list.length; ++i)
+            if (!list[i].readOnly && list[i].id.indexOf("plugins") < 0 && list[i].extensions.indexOf(ext) >= 0)
+                out.push(list[i].id)
         return out
     }
     function categories() {
@@ -130,13 +130,26 @@ Item {
         case "goldhen-plugins": return qsTr("GoldHEN plugins")
         case "etahen-payloads": return qsTr("etaHEN payloads")
         case "etahen-plugins": return qsTr("etaHEN plugins")
+        case "nexhen-payloads": return qsTr("nexHEN payloads")
+        case "nexhen-plugins": return qsTr("nexHEN plugins")
+        case "onionhen-payloads": return qsTr("OnionHEN payloads")
+        case "onionhen-plugins": return qsTr("OnionHEN plugins")
         case "autoloader": return qsTr("Autoloader")
         case "pldmgr": return qsTr("Payload Manager (PLDMGR)")
         }
         return id
     }
-    function folderNote(id) {
-        switch (id) {
+    function openManager() { Qt.openUrlExternally("http://" + payloads.target + ":8084") }
+    function folderNote(folder) {
+        if (folder.readOnly)
+            return qsTr("PLK's Payload Manager keeps these itself: add, update, remove and order them on its page. "
+                        + "Marked here: the ones in its autoload list.")
+        if (folder.leftover)
+            return (folder.autoStart !== "none"
+                    ? qsTr("This console runs %1, not %2: these switches count only when %2 loads.")
+                    : qsTr("This console runs %1, not %2: nothing here starts by itself until %2 loads."))
+                   .arg(payloads.enabler).arg(folder.enabler)
+        switch (folder.id) {
         case "goldhen-payloads":
             return qsTr("goldhen.bin is GoldHEN itself: the loader starts it at every boot.")
         case "payload-library":
@@ -147,6 +160,16 @@ Item {
             return qsTr("Switched on: it starts every time etaHEN loads. Run starts one now (port 9021).")
         case "etahen-plugins":
             return qsTr("Switched on: it starts every time etaHEN loads.")
+        case "nexhen-payloads":
+            return qsTr("Which ones start by themselves, and in what order, is set in nexHEN's toolbox. "
+                        + "Run starts one now (port 9021).")
+        case "nexhen-plugins":
+            return qsTr("Which ones load, and with which games, is set in nexHEN's toolbox.")
+        case "onionhen-payloads":
+            return qsTr("Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).")
+        case "onionhen-plugins":
+            return qsTr("Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin "
+                        + "in this folder.")
         case "autoloader":
             return qsTr("Switched on: it is in autoload.txt and starts after the jailbreak, in that order.")
         case "pldmgr":
@@ -197,6 +220,10 @@ Item {
     Connections {
         target: payloads
         function onFinished(message, error) { toast.show(message, error) }
+        function onReplaceAsked(name, folderId, there, version) {
+            replaceDialog.payload = { name: name, folderId: folderId, there: there, version: version }
+            replaceDialog.open()
+        }
         function onFoldersChanged() { root.readUnread() }
         function onBusyChanged() {
             if (payloads.busy)
@@ -295,7 +322,8 @@ Item {
             title: root.framed ? qsTr("Payloads") : ""
             rule: false
             subtitle: payloads.busy && payloads.status.length > 0 ? payloads.status
-                    : [root.ps5 ? qsTr("PS5 · etaHEN and the autoloader") : qsTr("PS4 · GoldHEN"),
+                    : [root.unknownKind ? payloads.enabler
+                       : root.ps5 ? "PS5" + (payloads.enabler.length > 0 ? " · " + payloads.enabler : "") : qsTr("PS4 · GoldHEN"),
                        root.library
                        ? (payloads.catalog.length > 0
                           ? qsTr("%n in the library", "", payloads.catalog.length) + ", "
@@ -392,25 +420,52 @@ Item {
             }
         }
 
+        // A payload did not go, and why the loader may be silent.
+        Banner {
+            visible: payloads.loaderAdvice.length > 0
+            Layout.fillWidth: true
+            Layout.minimumHeight: implicitHeight
+            Layout.topMargin: Theme.space4
+            tone: "warn"
+            text: payloads.loaderAdvice === "nexhen"
+                  ? qsTr("Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: "
+                         + "turn it on, then try again.")
+                  : qsTr("The console is running Payload Manager, but its ELF loader does not accept this PC. "
+                         + "In Payload Manager, start elfldr, then try again.")
+            StyledButton {
+                visible: payloads.loaderAdvice === "manager"
+                chip: true
+                iconName: "external-link"
+                text: qsTr("Open Payload Manager")
+                onClicked: root.openManager()
+            }
+        }
+
         // ── no FTP: nothing to read on the console, though a payload from
-        // this PC can still be sent (the header's Send from this PC)
+        // this PC can still be sent (the header's Send from this PC),
+        // or not known whose folders to read
         Item {
-            visible: !root.online && !root.library
+            visible: (!root.online || root.unknownKind) && !root.library
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: Theme.space4
             StateView {
                 anchors.centerIn: parent
                 width: Math.min(parent.width - 2 * Theme.space4, Theme.stateViewWidth)
-                kind: "offline"
-                title: qsTr("No FTP to read the console with")
+                kind: root.unknownKind ? "empty" : "offline"
+                iconName: root.unknownKind ? "gamepad" : ""
+                title: root.unknownKind ? qsTr("A PS4 or a PS5?") : qsTr("No FTP to read the console with")
                 // Without a name (no console saved yet), not "'s FTP".
-                text: payloads.targetName.length > 0
-                      ? qsTr("%1's FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with its "
-                             + "FTP server on, then read again. Payloads from this PC can still be sent.")
-                        .arg(payloads.targetName)
-                      : qsTr("The console's FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with "
-                             + "its FTP server on, then read again. Payloads from this PC can still be sent.")
+                text: root.unknownKind
+                      ? qsTr("It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns "
+                             + "which once it finds the console on the network, turned on.").arg(payloads.targetName)
+                      : (payloads.targetName.length > 0
+                         ? qsTr("%1's FTP is not answering. Load the jailbreak with its FTP server on, then read "
+                                + "again. Payloads from this PC can still be sent.").arg(payloads.targetName)
+                         : qsTr("The console's FTP is not answering. Load the jailbreak with its FTP server on, then "
+                                + "read again. Payloads from this PC can still be sent."))
+                        // The ways are those of the console in use.
+                        + (payloads.target === app.consoleAddress ? "\n" + app.ftpWays : "")
                 StyledButton {
                     primary: true
                     iconName: "refresh"
@@ -431,7 +486,7 @@ Item {
         // and what the payloads said
         Flickable {
             id: body
-            visible: !root.library && root.online
+            visible: !root.library && root.online && !root.unknownKind
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: Theme.space4
@@ -502,7 +557,15 @@ Item {
                                     path: folderCard.modelData.path
 
                                     StyledButton {
+                                        visible: folderCard.modelData.readOnly
+                                        chip: true
+                                        iconName: "external-link"
+                                        text: qsTr("Open Payload Manager")
+                                        onClicked: root.openManager()
+                                    }
+                                    StyledButton {
                                         visible: folderCard.modelData.autoStart === "list" && folderCard.modelData.exists
+                                                 && !folderCard.modelData.readOnly
                                         chip: true
                                         iconName: "list-ordered"
                                         text: qsTr("Order and waits…")
@@ -518,6 +581,7 @@ Item {
                                         }
                                     }
                                     StyledButton {
+                                        visible: !folderCard.modelData.readOnly
                                         chip: true
                                         iconName: "plus"
                                         text: qsTr("Add…")
@@ -540,7 +604,7 @@ Item {
                                     lineHeightMode: Text.FixedHeight
                                     lineHeight: Theme.lineCaption
                                     text: folderCard.modelData.exists
-                                          ? root.folderNote(folderCard.modelData.id)
+                                          ? root.folderNote(folderCard.modelData)
                                           : qsTr("Not on this console yet. Adding a file makes the folder.")
                                 }
 
@@ -587,11 +651,11 @@ Item {
                                                 // What it does: the payload list's words, what is known
                                                 // of it, or what kind of file it is; and its version.
                                                 meta: [(file.description || "").length > 0 ? file.description : (file.typeNote || ""),
-                                                       file.version.length > 0 ? file.version : ""]
+                                                       file.version.substring(0, 24)] // what a file on the console says of itself: any length
                                                       .filter(function (t) { return t.length > 0 }).join("  ·  ")
                                                 trailing: root.sizeText(file.size)
                                                 hasMenu: true
-                                                onMenuRequested: (from) => fileMenu.ask(file, from)
+                                                onMenuRequested: (from) => fileMenu.ask(file, from, folderCard.modelData.readOnly)
 
                                                 // Starts by itself, where the folder allows it; the same
                                                 // width either way, so names line up.
@@ -605,7 +669,7 @@ Item {
                                                         StyledCheck {
                                                             anchors.horizontalCenter: parent.horizontalCenter
                                                             checked: fileRow.file.autoStart
-                                                            enabled: !payloads.busy
+                                                            enabled: !payloads.busy && !folderCard.modelData.readOnly
                                                             Accessible.name: qsTr("Start %1 by itself").arg(fileRow.file.name)
                                                             ToolTip.visible: hovered
                                                             ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
@@ -672,6 +736,7 @@ Item {
                                                             onClicked: payloads.download(fileRow.file.path)
                                                         }
                                                         StyledToolButton {
+                                                            visible: !folderCard.modelData.readOnly
                                                             chip: true
                                                             iconName: "pencil"
                                                             enabled: !payloads.busy
@@ -682,6 +747,7 @@ Item {
                                                             onClicked: renameDialog.ask(fileRow.file)
                                                         }
                                                         StyledToolButton {
+                                                            visible: !folderCard.modelData.readOnly
                                                             chip: true
                                                             iconName: "trash"
                                                             danger: true
@@ -874,6 +940,9 @@ Item {
                         : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
                                + "SHA-256. Run starts one now; installing puts it in a folder on the console, "
                                + "in place of an older copy there.")
+                          + (payloads.catalogDate.length > 0
+                             ? " " + qsTr("The list is made once a day (this one: %1); what is newer comes from its author.")
+                                     .arg(payloads.catalogDate) : "")
             }
 
             // Could not read the list (perhaps showing last time's).
@@ -1024,12 +1093,26 @@ Item {
                         spacing: 0
                         boundsBehavior: Flickable.StopAtBounds
                         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                        model: root.library ? root.shownPayloads() : []
+                        // Rows only: a list read again changes what they show, and
+                        // keeps the place and a menu open on one of them.
+                        model: ListModel { id: libraryRows }
+                        property var shown: []
+                        readonly property var wanted: root.library ? root.shownPayloads() : []
+                        onWantedChanged: {
+                            if (libraryRows.count > wanted.length)
+                                libraryRows.remove(wanted.length, libraryRows.count - wanted.length)
+                            // The rows taken off (their index is -1) are read a moment more.
+                            shown = wanted.concat(shown.slice(wanted.length))
+                            while (libraryRows.count < wanted.length)
+                                libraryRows.append({})
+                        }
+                        readonly property string filter: root.category + "\n" + root.search
+                        onFilterChanged: positionViewAtBeginning()
 
                         delegate: Item {
                             id: payloadItem
-                            required property var modelData
                             required property int index
+                            readonly property var modelData: libraryList.shown[Math.max(index, 0)]
                             width: libraryList.width
                             implicitHeight: payloadRow.implicitHeight
                             height: implicitHeight
@@ -1055,7 +1138,8 @@ Item {
                                       ? qsTr("From %1 · licence: %2").arg(payload.origin || "")
                                             .arg((payload.licence || "").length > 0 ? payload.licence
                                                                                     : qsTr("none stated in its repository"))
-                                      : [payload.category, payload.lastUpdate, payload.description]
+                                      : [payload.newerThanList === true ? qsTr("from its author, newer than the list") : "",
+                                         payload.category, payload.lastUpdate, payload.description]
                                         .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
 
                                 Tag {
@@ -1064,8 +1148,10 @@ Item {
                                     tone: payloadRow.payload.update ? "accent" : "ok"
                                     iconName: payloadRow.payload.update ? "arrow-up" : "check-circle"
                                     text: payloadRow.payload.update
-                                          ? qsTr("Update: %1 → %2").arg(payloadRow.payload.installedVersion)
+                                          ? qsTr("Update: %1 → %2").arg(payloadRow.payload.installedVersion.substring(0, 24))
                                             .arg(payloadRow.payload.version)
+                                          : payloadRow.payload.differs
+                                          ? qsTr("Installed: %1").arg(payloadRow.payload.installedVersion.substring(0, 24))
                                           : qsTr("Installed", "a payload on the console")
                                     ToolTip.visible: installedHover.hovered
                                     ToolTip.text: qsTr("in %1").arg(root.copyLine(payloadRow.payload))
@@ -1120,9 +1206,10 @@ Item {
                                     minimumWidth: installSizer.implicitWidth
                                     iconName: payloadRow.payload.update ? "arrow-up" : "download"
                                     text: payloadRow.payload.update ? qsTr("Update…")
-                                          : payloadRow.payload.installed ? qsTr("Install again…") : qsTr("Install…")
+                                          : payloadRow.payload.installed && !payloadRow.payload.differs
+                                          ? qsTr("Install again…") : qsTr("Install…")
                                     primary: payloadRow.payload.update
-                                    enabled: !payloads.busy && root.online
+                                    enabled: !payloads.busy && root.online && payloads.folders.length > 0 // none when the reading was cut
                                     ToolTip.visible: hovered
                                     ToolTip.text: qsTr("Put it in a folder on the console")
                                     ToolTip.delay: Theme.tooltipDelay
@@ -1142,8 +1229,10 @@ Item {
     StyledMenu {
         id: fileMenu
         property var file: ({ name: "", path: "", sendable: false, source: "" })
-        function ask(f, from) {
+        property bool readOnly: false
+        function ask(f, from, kept) {
             file = f
+            readOnly = kept
             openFrom(from)
         }
         background: Plate {
@@ -1172,15 +1261,21 @@ Item {
             onTriggered: Qt.openUrlExternally(fileMenu.file.source)
         }
         StyledMenuItem {
+            visible: !fileMenu.readOnly
+            height: visible ? implicitHeight : 0
             text: qsTr("Rename")
             iconName: "pencil"
             enabled: !payloads.busy
             onTriggered: renameDialog.ask(fileMenu.file)
         }
         MenuSeparator {
+            visible: !fileMenu.readOnly
+            height: visible ? implicitHeight : 0
             contentItem: EngravedRule {}
         }
         StyledMenuItem {
+            visible: !fileMenu.readOnly
+            height: visible ? implicitHeight : 0
             text: qsTr("Delete from the console…")
             iconName: "trash"
             danger: true
@@ -1265,6 +1360,20 @@ Item {
         }
     }
 
+    // Before a copy on the console that may be newer is deleted. The C++ side
+    // asks, and replaces it only for the two versions shown here.
+    ConfirmDialog {
+        id: replaceDialog
+        objectName: "replaceDialog"
+        payload: ({ name: "", folderId: "", there: "", version: "" })
+        heading: qsTr("Replace %1 on the console?").arg(payload.name)
+        body: qsTr("On the console, in %1: %2").arg(root.folderTitle(payload.folderId)).arg(payload.there) + "\n"
+              + qsTr("From the library: %1").arg(payload.version) + "\n\n"
+              + qsTr("The one on the console may be the newer of the two, and it is deleted.")
+        confirmText: qsTr("Replace")
+        onConfirmed: (value) => payloads.installFromCatalog(value.name, value.folderId, value.there, value.version)
+    }
+
     // The steps of the autoload list being put in order.
     ListModel { id: orderSteps }
 
@@ -1337,7 +1446,8 @@ Item {
         onAccepted: {
             pcPayloadDialog.file = selectedFile.toString()
             var name = pcPayloadDialog.file.split("/").pop()
-            portField.text = payloads.portFor(name)
+            if (!root.unknownKind)
+                portField.text = payloads.portFor(name)
         }
     }
 
@@ -1422,7 +1532,7 @@ Item {
                     Layout.preferredWidth: Theme.factLabelWidth
                     Layout.alignment: Qt.AlignTop
                     mono: true
-                    text: root.ps5 ? "9021" : "9090"
+                    text: root.ps5 ? "9021" : root.unknownKind ? "" : "9090"
                     inputMethodHints: Qt.ImhDigitsOnly
                     validator: IntValidator { bottom: 1; top: 65535 }
                     Accessible.name: qsTr("Port")
@@ -1436,8 +1546,10 @@ Item {
                     color: Theme.textSecondary
                     font: Theme.typeCaption
                     text: root.ps5
-                          ? qsTr("ELF payloads go to the ELF loader (port 9021, etaHEN's or elfldr); .bin to the "
+                          ? qsTr("ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak's own); .bin to the "
                                  + "jailbreak's loader (9020); .lua to 9026, .jar to 9025, .js to 50000.")
+                          : root.unknownKind
+                          ? qsTr("The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.")
                           : qsTr("Payloads go to GoldHEN's BinLoader, port 9090: turn it on in GoldHEN's settings.")
                 }
             }
@@ -1533,8 +1645,11 @@ Item {
                              + "restart until it is copied there again.") : ""
             open()
         }
-        body: qsTr("It goes from the console, and from the lists that start it by itself. Download it "
-                   + "first if you have no other copy.")
+        body: String(payload || "").indexOf("/data/nexHEN/") === 0
+              ? qsTr("It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox "
+                     + "too. Download it first if you have no other copy.")
+              : qsTr("It goes from the console, and from the lists that start it by itself. Download it "
+                     + "first if you have no other copy.")
         confirmText: qsTr("Delete")
         confirmIcon: "trash"
         onConfirmed: (path) => payloads.remove(path)

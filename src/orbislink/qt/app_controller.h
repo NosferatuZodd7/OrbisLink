@@ -6,6 +6,7 @@
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/net/console_locator.h"
 #include "orbislink/net/who_answers.h"
+#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/provider_router.h"
 #include "orbislink/qt/ftp_model.h"
 #include "orbislink/qt/lifeline.h"
@@ -56,6 +57,8 @@ class AppController : public QObject
 	// How to turn an installer on, for the jailbreak the console in use runs,
 	// or for each one when it is not known which: a line each.
 	Q_PROPERTY(QString installerWays READ installerWays NOTIFY statusChanged)
+	// The same for its FTP server.
+	Q_PROPERTY(QString ftpWays READ ftpWays NOTIFY statusChanged)
 	Q_PROPERTY(QString installerHelpText READ installerHelpText NOTIFY statusChanged)
 	Q_PROPERTY(bool canInstallDirectly READ canInstallDirectly NOTIFY statusChanged)
 	// A PS5: a package already on it installs by its path there.
@@ -75,6 +78,8 @@ class AppController : public QObject
 	Q_PROPERTY(QString pauseReason READ pauseReason NOTIFY queueStateChanged)
 	// The queue waits for Remote Package Installer to be opened on the console.
 	Q_PROPERTY(bool waitingForInstaller READ waitingForInstaller NOTIFY queueStateChanged)
+	// The console went to rest, say: its uploads go on by themselves too.
+	Q_PROPERTY(bool waitingForFtp READ waitingForFtp NOTIFY queueStateChanged)
 	Q_PROPERTY(QString statusMessage READ statusMessage NOTIFY statusMessageChanged)
 	Q_PROPERTY(QString httpServerAddress READ httpServerAddress NOTIFY statusChanged)
 	Q_PROPERTY(QString ftpPath READ ftpPath NOTIFY ftpPathChanged)
@@ -96,7 +101,7 @@ class AppController : public QObject
 	// ftpState instead.
 	Q_PROPERTY(QVariantMap ftpReachable READ ftpReachable NOTIFY ftpReachableChanged)
 	// Which jailbreak each console with FTP runs: "GoldHEN", "etaHEN",
-	// "nexHEN" or "HEN" (not known which), by address.
+	// "nexHEN", "OnionHEN" or "HEN" (not known which), by address.
 	Q_PROPERTY(QVariantMap jailbreaks READ jailbreaks NOTIFY ftpReachableChanged)
 	// The version of that enabler, by address, when its FTP greeting gives
 	// one ("2.4b18"); none otherwise.
@@ -106,7 +111,8 @@ class AppController : public QObject
 	Q_PROPERTY(QVariantMap jailbreakNotes READ jailbreakNotes NOTIFY ftpReachableChanged)
 	// Where each local file stands in the queue, by its path (normalised
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
-	// "installed" | "error" | "cancelled", percent, message }.
+	// "installed" | "error" | "cancelled", percent, message, and once over
+	// "fromConsole": installed there from its own copy, which stays }.
 	Q_PROPERTY(QVariantMap transfers READ transfers NOTIFY transfersChanged)
 	Q_PROPERTY(bool downloadActive READ downloadActive NOTIFY downloadChanged)
 	Q_PROPERTY(QString downloadName READ downloadName NOTIFY downloadChanged)
@@ -166,7 +172,8 @@ class AppController : public QObject
 	Q_PROPERTY(QString stableUpdateVersion READ stableUpdateVersion NOTIFY updateChanged)
 	// nexHEN's own queue on the console in use (its package server), as
 	// maps { id, label, target, state, percent, message }: read while the
-	// installs panel shows it (refreshNexHenQueue).
+	// installs panel shows it (refreshNexHenQueue). On a PS5 without what
+	// a card of this app's tells (toldByItsCard).
 	Q_PROPERTY(QVariantList nexHenQueue READ nexHenQueue NOTIFY nexHenQueueChanged)
 	Q_PROPERTY(bool nexHenPresent READ nexHenPresent NOTIFY statusChanged)
 	// The console's health and safety, from its activator's own settings,
@@ -208,6 +215,7 @@ public:
 	QString installerHelpTitle() const;
 	QString installerHelpText() const;
 	QString installerWays() const;
+	QString ftpWays() const;
 	QString ftpHelpTitle() const;
 	QString ftpHelpText() const;
 	QString installerHint() const;
@@ -226,6 +234,8 @@ public:
 	bool consoleAway() const;
 	// The console in use is a PS5 (by the type that was stored).
 	bool activeIsPs5() const { return activeConsoleType() == "ps5"; }
+	// The same, going by its jailbreak while its type is not known: for what is said, not for how a package is sent.
+	bool activeTakenForPs5() const;
 	// "ps4", "ps5", or empty while it is not known.
 	std::string activeConsoleType() const;
 	// A provider router for the console in use that knows what the last
@@ -246,6 +256,7 @@ public:
 	bool queuePaused() const;
 	QString pauseReason() const;
 	bool waitingForInstaller() const;
+	bool waitingForFtp() const;
 	QString statusMessage() const { return statusMessage_; }
 	QString httpServerAddress() const;
 	QString ftpPath() const { return ftpPath_; }
@@ -259,8 +270,10 @@ public:
 	QVariantMap henVersions() const;
 	QVariantMap jailbreakNotes() const;
 	// "ps4" or "ps5" for a console that never answered Remote Play, from its
-	// jailbreak; "" while none was looked for.
+	// jailbreak; "" while none was looked for, or when it runs on both.
 	QString kindFromJailbreak(const QString &address) const;
+	// All that is known of it; with no name when none was found.
+	provider::Jailbreak jailbreakAt(const QString &address) const { return jailbreaks_.value(address); }
 	QVariantMap transfers() const { return transfers_; }
 	static QString transferKey(const QString &localPath);
 	bool downloadActive() const { return downloadActive_; }
@@ -375,8 +388,8 @@ public:
 	Q_INVOKABLE QString packageWarning(bool official, int requiredFirmware, const QString &category,
 		bool ps5Package = false) const;
 	// What starts a PS5 fake package on a console of that firmware (0: not known):
-	// kstuff up to 11.60, the Titan Core payload on 12.00–13.60, nothing
-	// public from 14.00.
+	// kstuff up to 11.60, kstuff-ng or the Titan Core payload on 12.00–13.60,
+	// a kstuff made for 14.x on 14.00–14.42.
 	QString ps5StartHint(uint16_t version) const;
 	// The last time Titan Core was asked about an install: whether it
 	// answered, its version and what it said (for the diagnostics).
@@ -732,8 +745,9 @@ signals:
 	void transfersChanged();
 	// Some of the files dropped for FTP already exist in the upload folder:
 	// [{index, name, localSize, remoteSize, suggestion}]. The window asks
-	// what to do and answers with resolveUploadConflicts.
-	void uploadConflicts(const QVariantList &conflicts);
+	// what to do and answers with resolveUploadConflicts. `otherConsole` is the name of the one they go to, when it is not
+	// the one in use.
+	void uploadConflicts(const QVariantList &conflicts, const QString &otherConsole);
 	// Files were queued: the panel shows where they can be followed —
 	// "queue" for installs, "files" for FTP uploads.
 	void showPanel(const QString &which);
@@ -780,6 +794,8 @@ private:
 	void resumeWhenInstallerIsBack();
 	void sayWaitingHelp();
 	void refreshQueueModel();
+	// Whether one of `jobs` follows that item of the PS5 in use, or ended as it did.
+	bool toldByItsCard(const provider::NexHenItem &item, const std::vector<QueueTask> &jobs);
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
 	// .iso, .bin, .img or .cue: a disc image the PS1/PS2 converter may take.
@@ -802,7 +818,8 @@ private:
 		QStringList files;
 		std::string console;
 		QString directory;
-		std::map<std::string, int64_t> there = {}; // the names in that folder when it had to wait, and their sizes
+		std::map<std::string, int64_t> there = {}; // the names in that folder when it was listed, and their sizes
+		int64_t listedAt = 0; // in Unix seconds
 	};
 	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
 	void askNextQuestion();
@@ -839,6 +856,10 @@ private:
 	// Its work is still at another address than the one typed for it: when it says itself that it has the new one, and no
 	// longer the old, what it was at waits for nothing there.
 	void goWhereTyped(const std::string &console);
+	// Its work is at an address that the console left: a question to the silent address may take 10 s to end, and the
+	// window does not wait for it.
+	void moveOnceStopped(const std::string &console);
+	std::set<std::string> moving_;
 	bool asSettings(const ConsolePost &post, const ConsoleEntry &console) const;
 	std::string served_; // the settings the file server was started with
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
@@ -866,6 +887,7 @@ private:
 	// in the settings and used from now on.
 	void adoptFtpPort(ConsolePost &post, uint16_t port);
 	static bool unfinished(const InstallQueue &queue);
+	static bool takingOff(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
 	// is no longer in the list. workIfAny() after, for the job to go.
@@ -889,6 +911,7 @@ private:
 	QueueModel queueModel_;
 	FtpModel ftpModel_;
 	QString statusMessage_;
+	QString queuedMessage_; // said of files put in the queue: no longer true once nothing is on its way
 	QString ftpPath_ = QStringLiteral("/data/pkg/");
 	bool ftpBusy_ = false;
 	QString ftpListError_;
@@ -916,6 +939,7 @@ private:
 	// Until when each other console's is kept without asking again (epoch, ms).
 	QHash<QString, qint64> jailbreakKeptUntil_;
 	QVariantList nexHenQueue_;
+	std::set<std::string> nexHenTold_; // the ended items a card told, which may be cleared or tried again since
 	QVariantMap consoleSafety_;
 	QString shadowMountSilentAt_;
 	bool shadowMountStarting_ = false;
@@ -1009,6 +1033,7 @@ private:
 	std::shared_ptr<std::atomic<bool>> downloadCancel_ = std::make_shared<std::atomic<bool>>(false);
 
 	void setUpdateState(const QString &state, const QString &message);
+	bool updateWaitsForWork();
 	QString updateState_ = QStringLiteral("idle");
 	QString updateMessage_;
 	QString updateVersion_;

@@ -854,6 +854,7 @@ GlassDialog {
                         }
                         SettingRow {
                             label: qsTr("Installer port")
+                            description: qsTr("nexHEN on a PS5: 9090")
                             controlWidth: dialog.numberWidth
                             MonoField {
                                 id: installerPortField

@@ -70,7 +70,7 @@ GlassDialog {
     // be sent as they are instead of being made again.
     readonly property var existingPackages: {
         var out = []
-        if (!hasOutput)
+        if (!hasOutput || !classic.values) // asked again as the game's settings change
             return out
         for (var i = 0; i < items.length; ++i) {
             var file = games.existingPackage(items[i].path, single ? titleInput.text : items[i].title)
@@ -172,7 +172,6 @@ GlassDialog {
             id: classic
             path: dialog.single && dialog.allConvertible ? dialog.game.path : ""
             name: titleInput.text
-            onEdited: dialog.reuse = false
             Layout.fillWidth: true
         }
 
@@ -238,10 +237,11 @@ GlassDialog {
                 ? qsTr("Sends to %1 (%2)%3.").arg(app.consoleName).arg(app.consoleAddress)
                       .arg(app.jailbreaks[app.consoleAddress] ? " · " + app.jailbreaks[app.consoleAddress] : "")
                 : app.consoleAddress.length > 0
-                ? qsTr("Not connected to %1: sending and installing need its FTP (a jailbreak such as "
-                       + "GoldHEN). Converting works without a console.").arg(app.consoleName)
-                : qsTr("No console yet: sending and installing need one with FTP (a jailbreak such as "
-                       + "GoldHEN). Converting works without a console.")
+                ? qsTr("Not connected to %1: sending and installing need its FTP. Converting works "
+                       + "without a console.").arg(app.consoleName)
+                  + (dialog.parent.height < 760 ? "" : "\n" + app.ftpWays)
+                : qsTr("No console yet: sending and installing need a jailbroken one with its FTP on. "
+                       + "Converting works without a console.")
             StyledButton {
                 visible: !dialog.ftpUp && app.consoleAddress.length > 0
                 text: qsTr("Look again")
@@ -318,8 +318,7 @@ GlassDialog {
                     text: (games.assetsState === "ready" || dialog.reusing ? ""
                            : qsTr("The first conversion also downloads the emulator files (about 109 MB, "
                                   + "only once). ")) + (!dialog.ftpUp
-                        ? qsTr("The console has no FTP right now (it needs a jailbreak: GoldHEN, "
-                               + "etaHEN or nexHEN). Convert only, and install the package later.")
+                        ? qsTr("The console has no FTP right now. Convert only, and install the package later.")
                         : (dialog.reusing
                            ? qsTr("Send and install: the package already in the folder goes to %1 on the "
                                   + "console and is installed, without converting the disc again.")
@@ -327,7 +326,7 @@ GlassDialog {
                                   + "and installed."))
                           .arg(games.storageFolder)
                           + " " + (app.installsFromConsole
-                                   ? qsTr("The PS5 installs it from there; the copy stays until you delete it.")
+                                   ? qsTr("The PS5 installs it from there, and the copy is deleted once the app sees it installed.")
                                    : qsTr("The copy there is deleted once installed."))
                           + (dialog.installerUp ? ""
                              : " " + qsTr("The console's installer is not answering: that last step waits in the "

@@ -51,6 +51,22 @@ QVariantMap formsFromAccountId(const AccountId &id)
 
 namespace {
 
+// Longer than a Wi-Fi network takes to change from one access point to another.
+constexpr int kSilentSeconds = 8;
+// A session that came back by itself, and nothing came yet: slower than one that was playing.
+constexpr int kSilentBackSeconds = 20;
+constexpr qint64 kReturnForMs = 60000;
+// More losses than this in that time are not one bad moment of the network.
+constexpr int kReturnsAtMost = 5;
+constexpr qint64 kReturnsWithinMs = 600000;
+
+// For how long something takes: the clock on the wall can be set back or ahead meanwhile.
+qint64 steadyMs()
+{
+	return std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
 QString stateName(HostState state)
 {
 	switch(state)
@@ -220,6 +236,7 @@ StreamController::StreamController(QObject *parent)
 			emit sessionChanged();
 		}
 		sampleNet();
+		watchForSilence();
 	});
 }
 
@@ -235,9 +252,41 @@ StreamController::~StreamController()
 
 // What the session says, on the interface thread (from chiaki's callback, or
 // a demonstration's).
-void StreamController::handleSessionState(SessionState state, const QString &message)
+void StreamController::handleSessionState(SessionState state, QString message)
 {
-	if(state == SessionState::Failed && retryAfterInUse())
+	// Ended by the person, or given up: what was already on its way does not
+	// change that, nor start it again.
+	if(ending_)
+	{
+		// The end can be said twice: the reason is told once.
+		if((state != SessionState::Stopped && state != SessionState::Failed)
+			|| sessionState_ == QLatin1String("failed"))
+			return;
+		if(!endingWhy_.isEmpty())
+		{
+			state = SessionState::Failed;
+			message = endingWhy_;
+		}
+		else if(state == SessionState::Failed)
+		{
+			state = SessionState::Stopped;
+			message.clear();
+		}
+	}
+	// It was the console that ended the session, and not the network.
+	if(state == SessionState::Failed && returning_ && restartPending_)
+		restartPending_ = returning_ = false;
+	// Not back yet: again in a moment, while there is time.
+	if(state == SessionState::Failed && returning_ && restartConnecting_
+		&& steadyMs() < returnUntilMs_)
+	{
+		logInfo("Remote Play: not back yet (" + message.toStdString() + "); trying again.");
+		restartConnecting_ = false;
+		sessionState_ = QStringLiteral("failed");
+		startAgain(restartDetail_);
+		return;
+	}
+	if(state == SessionState::Failed && !returning_ && retryAfterInUse())
 	{
 		updateHeld();
 		return;
@@ -251,9 +300,17 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 	// over (a failure is then told as any other).
 	if(restartConnecting_ && (state == SessionState::Connected || ended))
 		restartConnecting_ = false;
+	if(state == SessionState::Connected)
+	{
+		cameBack_ = returning_;
+		if(!cameBack_)
+			returns_ = 0;
+	}
+	if(state == SessionState::Connected || (ended && !restarting()))
+		returning_ = false;
 	// Ending because it starts again with another picture: said so, not
-	// "session ended".
-	sessionDetail_ = ended && restarting() ? restartDetail_ : message;
+	// "session ended". And that the connection was lost, until it is back.
+	sessionDetail_ = (ended && restarting()) || returning_ ? restartDetail_ : message;
 	const bool wasStreaming = streaming_;
 	streaming_ = state == SessionState::Connected;
 	if(streaming_)
@@ -279,6 +336,9 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 		measuredFps_ = 0;
 		resetNet();
 		sampleNet();
+		samplesSeen_ = 0;
+		silentSeconds_ = 0;
+		silentSinceMs_ = lastLookMs_ = QDateTime::currentMSecsSinceEpoch();
 		if(fpsTimer_)
 			fpsTimer_->start();
 	}
@@ -349,28 +409,146 @@ void StreamController::stopFinished()
 	const quint64 generation = ++restartGeneration_;
 	updateHeld();
 	emit sessionChanged();
-	QTimer::singleShot(demo_ ? 300 : 800, this, [this, generation]() {
+	QTimer::singleShot(demo_ ? 300 : returning_ ? 1500 : 800, this, [this, generation]() {
 		if(!restartWaiting_ || generation != restartGeneration_)
 			return;
-		restartWaiting_ = false;
-		// Until the new session is in, it is still the restart: the stage and
-		// the full screen stay.
-		restartConnecting_ = true;
-		if(!streaming_ && sessionState_ != QLatin1String("connecting"))
-			startStream();
-		if(sessionState_ != QLatin1String("connecting"))
-			restartConnecting_ = false;
-		updateHeld();
-		emit sessionChanged();
+		if(returning_ && !demo_)
+			lookBeforeReturning(generation);
+		else
+			restartNow();
 	});
+}
+
+void StreamController::restartNow()
+{
+	restartWaiting_ = false;
+	// Until the new session is in, it is still the restart: the stage and
+	// the full screen stay.
+	restartConnecting_ = true;
+	if(!streaming_ && sessionState_ != QLatin1String("connecting"))
+	{
+		// Not started after all (its registration was removed meanwhile): the
+		// text of the restart does not stay.
+		sessionState_ = QStringLiteral("stopped");
+		sessionDetail_.clear();
+		startStream();
+	}
+	if(sessionState_ != QLatin1String("connecting"))
+		restartConnecting_ = returning_ = false;
+	updateHeld();
+	emit sessionChanged();
+}
+
+void StreamController::watchForSilence()
+{
+	if(demo_ || restarting() || ending_)
+		return;
+	const uint64_t heard = session_->samplesHeard();
+	// Silence says nothing before the first sample (a start can be slow, but
+	// not one that was playing a moment ago), nor while the console shows
+	// what it does not stream.
+	const bool silent = heard == samplesSeen_ && (heard > 0 || cameBack_) && !display_.blocked();
+	samplesSeen_ = heard;
+	silentSeconds_ = silent ? silentSeconds_ + 1 : 0;
+	// Since the second before: a PC that slept got its last sample then, and
+	// only counts it now.
+	if(!silent)
+		silentSinceMs_ = lastLookMs_;
+	lastLookMs_ = QDateTime::currentMSecsSinceEpoch();
+	if(silentSeconds_ >= (heard > 0 ? kSilentSeconds : kSilentBackSeconds))
+		comeBack();
+}
+
+void StreamController::comeBack()
+{
+	silentSeconds_ = 0;
+	const qint64 now = steadyMs();
+	// One that came back and brought nothing is still the same return, in the
+	// same minute.
+	if(samplesSeen_ > 0)
+	{
+		if(now - returnsSinceMs_ > kReturnsWithinMs)
+		{
+			returnsSinceMs_ = now;
+			returns_ = 0;
+		}
+		++returns_;
+		returnUntilMs_ = now + kReturnForMs;
+	}
+	if(returns_ > kReturnsAtMost || now > returnUntilMs_)
+	{
+		ending_ = true;
+		endingWhy_ = tr("The connection to the console keeps being lost. Check this PC's network and "
+			"the console's.");
+		stopSession();
+		return;
+	}
+	logInfo("Remote Play: no picture nor sound for " + std::to_string(kSilentSeconds) + " s; the session starts again.");
+	returning_ = true;
+	startAgain(tr("The connection was lost. Going back to the game…"));
+}
+
+void StreamController::setConsoleInUse(const QString &address)
+{
+	const bool changed = address != consoleInUse_;
+	consoleInUse_ = address;
+	if(changed && returning_ && address != address_)
+		stopStream();
+}
+
+// The console is asked first how it is: one put to rest meanwhile is not woken, nor waited for.
+void StreamController::lookBeforeReturning(quint64 generation)
+{
+	const std::string address = address_.toStdString();
+	std::thread([this, life = lifeline_, address, generation]() {
+		const HostInfo info = StreamDiscovery::peek(address, 1500);
+		life->post([this, info, generation]() {
+			if(!restartWaiting_ || generation != restartGeneration_)
+				return;
+			// By the clock on the wall, which goes on while this PC sleeps:
+			// hours later, nobody is waiting for the game to come back.
+			if(QDateTime::currentMSecsSinceEpoch() - silentSinceMs_ > 2 * kReturnForMs)
+				giveUpReturning(info, tr("The connection was lost some time ago, perhaps while this PC was asleep. "
+					"Connect again to go on playing."));
+			else if(info.found && info.state == HostState::Standby)
+				giveUpReturning(info, tr("The connection was lost, and the console is in rest mode now."));
+			// Some never answer this and only take a direct connection.
+			else if(info.found || directConsoles_.contains(address_))
+				restartNow();
+			else if(steadyMs() >= returnUntilMs_)
+				giveUpReturning(info, tr("The connection was lost, and the console did not answer for a minute."));
+			else
+			{
+				restartPending_ = true;
+				stopFinished();
+			}
+		});
+	}).detach();
+}
+
+void StreamController::giveUpReturning(const HostInfo &info, const QString &why)
+{
+	// Its card says the same as the notice.
+	applyHost(info);
+	restartPending_ = restartWaiting_ = restartConnecting_ = returning_ = false;
+	++restartGeneration_;
+	sessionState_ = QStringLiteral("failed");
+	sessionDetail_ = why;
+	updateHeld();
+	emit sessionChanged();
+	emit notify(tr("Remote Play"), why, true);
 }
 
 void StreamController::restartForQuality()
 {
-	restartDetail_ = tr("Starting again at %1p, %2 fps…").arg(resolution_).arg(fps_);
-	sessionDetail_ = restartDetail_;
 	logInfo("Remote Play: asking for " + std::to_string(resolution_) + "p at " + std::to_string(fps_)
 		+ " fps; the session starts again.");
+	startAgain(tr("Starting again at %1p, %2 fps…").arg(resolution_).arg(fps_));
+}
+
+void StreamController::startAgain(const QString &detail)
+{
+	restartDetail_ = sessionDetail_ = detail;
 	restartPending_ = true;
 	updateHeld();
 	emit sessionChanged();
@@ -762,8 +940,9 @@ void StreamController::scanNetwork()
 	emit scanChanged();
 	std::thread([this, life = lifeline_]() {
 		// Beside Remote Play's own search, the ports a jailbroken console
-		// opens — GoldHEN's or ftpsrv's FTP (2121), etaHEN's (1337), Remote
-		// Package Installer (12800) — so one with Remote Play turned off is
+		// opens — GoldHEN's, nexHEN's or ftpsrv's FTP (2121), etaHEN's or
+		// OnionHEN's plugin (1337), Remote Package Installer or etaHEN's
+		// DPI v2 (12800) — so one with Remote Play turned off is
 		// found too.
 		std::map<std::string, std::set<uint16_t>> ports;
 		std::thread sweep([&ports]() {
@@ -797,10 +976,11 @@ void StreamController::scanNetwork()
 					if(seen.contains(address))
 						continue;
 					const std::set<uint16_t> &open = entry.second;
-					// The installer is a PS4's; etaHEN's FTP port a PS5's; 2121
-					// alone could be either.
-					const QString kind = open.count(12800) ? QStringLiteral("ps4")
-						: open.count(1337) ? QStringLiteral("ps5") : QString();
+					// The installer alone is a PS4's, port 1337 alone a PS5's
+					// FTP; both together, or 2121 alone, could be either.
+					const bool ps5Ftp = open.count(1337) > 0;
+					const QString kind = open.count(12800) ? (ps5Ftp ? QString() : QStringLiteral("ps4"))
+						: ps5Ftp ? QStringLiteral("ps5") : QString();
 					QVariantMap row;
 					row[QStringLiteral("state")] = QStringLiteral("ftp");
 					row[QStringLiteral("name")] = QString();
@@ -1183,10 +1363,12 @@ void StreamController::startStream()
 			tr("Register the console first: click its box and follow the steps."), true);
 		return;
 	}
+	ending_ = false;
+	endingWhy_.clear();
 	// Say it is connecting before blocking to think: the click must get
 	// an immediate response.
 	sessionState_ = QStringLiteral("connecting");
-	sessionDetail_ = tr("Connecting to %1…").arg(address_);
+	sessionDetail_ = returning_ ? restartDetail_ : tr("Connecting to %1…").arg(address_);
 	emit sessionChanged();
 	updateHeld();
 	// A demonstration (--demo-stream): the session's steps without a
@@ -1429,19 +1611,21 @@ void StreamController::stopStream()
 	if(restarting())
 	{
 		const bool waiting = restartWaiting_;
-		restartPending_ = restartWaiting_ = restartConnecting_ = false;
+		restartPending_ = restartWaiting_ = restartConnecting_ = returning_ = false;
 		++restartGeneration_;
-		if(waiting)
+		// Closed already, or its failure is in: nothing more comes to say that
+		// it ended.
+		if(waiting || sessionState_ == QLatin1String("failed"))
 		{
 			sessionState_ = QStringLiteral("stopped");
 			sessionDetail_ = QString();
-			emit sessionChanged();
-			updateHeld();
-			return;
 		}
-		updateHeld();
 		emit sessionChanged();
+		updateHeld();
+		if(waiting)
+			return;
 	}
+	ending_ = true;
 	stopSession();
 }
 

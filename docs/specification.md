@@ -133,8 +133,8 @@ later: until it is sent again or removed from the list, the window closes, the
 settings are saved, or another console becomes the one in use (each starts the
 HTTP server again).
 
-nexHEN's list says which installs wait for their turn or are paused: the 20 s
-are not counted meanwhile, and the install stays in its list.
+nexHEN's list says which installs wait for their turn or are paused: the time
+is not counted meanwhile, and the install stays in its list.
 
 ### 5.5 FtpClient
 

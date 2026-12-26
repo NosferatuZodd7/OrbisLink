@@ -293,7 +293,7 @@ FocusScope {
         case "runPayload": return qsTr("Sent from this PC to the console's loader now")
         case "copyToPc": return qsTr("The package the console installed it from, with its update and add-ons, copied over FTP")
         case "cheats": return app.installsFromConsole
-                              ? qsTr("Cheat files from GoldHEN's and etaHEN's lists, for etaHEN")
+                              ? qsTr("Cheat files from GoldHEN's and etaHEN's lists, for this PS5")
                               : qsTr("Cheat files and game patches for GoldHEN")
         }
         return ""

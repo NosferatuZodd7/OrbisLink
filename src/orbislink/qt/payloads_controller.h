@@ -22,7 +22,7 @@ namespace orbislink {
 class AppController;
 
 // The payload manager for QML (`payloads`): what a jailbroken PS4 (GoldHEN)
-// or PS5 (etaHEN, the autoloader) keeps in its payload and plugin folders,
+// or PS5 (its enabler, the autoloader) keeps in its payload and plugin folders,
 // over FTP — adding, renaming, deleting, downloading, choosing what starts
 // by itself, editing the settings files — and sending a payload to the
 // console's loader to run now, from the console or from this PC. One action
@@ -36,12 +36,21 @@ class PayloadsController : public QObject
 	// is ("ps4"/"ps5") and whether its FTP answers.
 	Q_PROPERTY(QString target READ target NOTIFY consolesChanged)
 	Q_PROPERTY(QString targetName READ targetName NOTIFY consolesChanged)
+	// "ps4" or "ps5"; "" when only a jailbreak that runs on both is known:
+	// no folder is read then.
 	Q_PROPERTY(QString kind READ kind NOTIFY consolesChanged)
 	Q_PROPERTY(bool online READ online NOTIFY consolesChanged)
+	// The enabler it runs ("etaHEN", "nexHEN", "OnionHEN"…); "" when that is
+	// not known.
+	Q_PROPERTY(QString enabler READ enabler NOTIFY consolesChanged)
+	// Those of that enabler first, and another's only with something in it
+	// (payloads::shownFor):
 	// [{ id, path, exists, autoStart ("none"/"marker"/"list"/"ini"),
-	//    configPath, files: [{ name, path, size, autoStart, sendable,
-	//    critical, port, detailsName, version }] }] — the last two from
-	//    PLDMGR's "<file>.json", when there is one.
+	//    configPath, extensions, enabler ("" for no enabler's), leftover (of
+	//    one that is not running), readOnly (Payload Manager's slots),
+	//    files: [{ name, path, size, autoStart, sendable, critical, port,
+	//    detailsName, version }] }] — the last two from PLDMGR's own file on
+	//    the payload, when there is one.
 	Q_PROPERTY(QVariantList folders READ folders NOTIFY foldersChanged)
 	// [{ path, name, exists }]
 	Q_PROPERTY(QVariantList configs READ configs NOTIFY foldersChanged)
@@ -51,6 +60,10 @@ class PayloadsController : public QObject
 	// What the last payloads sent printed back (the PS5 ELF loader passes
 	// it on), and what happened while sending.
 	Q_PROPERTY(QStringList output READ output NOTIFY outputChanged)
+	// Why the ELF loader may not answer though the jailbreak is there, after
+	// a payload did not go: "manager" (Payload Manager answers on the
+	// console), "nexhen" (nexHEN runs), "" for nothing to say.
+	Q_PROPERTY(QString loaderAdvice READ loaderAdvice NOTIFY outputChanged)
 	// The community payload library (PS5): [{ name, version, category,
 	// description, lastUpdate, source, filename, port, sendable, installed,
 	// installedVersion, update (a copy is older), copies: [{ folder, path,
@@ -64,6 +77,8 @@ class PayloadsController : public QObject
 	Q_PROPERTY(QString catalogError READ catalogError NOTIFY catalogChanged)
 	// The list shown is the last one kept: the site did not answer.
 	Q_PROPERTY(bool catalogOffline READ catalogOffline NOTIFY catalogChanged)
+	// When the list shown was made ("" when that is not known).
+	Q_PROPERTY(QString catalogDate READ catalogDate NOTIFY catalogChanged)
 
 public:
 	explicit PayloadsController(AppController *app, QObject *parent = nullptr);
@@ -74,16 +89,19 @@ public:
 	QString targetName() const;
 	QString kind() const;
 	bool online() const;
-	QVariantList folders() const { return folders_; }
-	QVariantList configs() const { return configs_; }
+	QString enabler() const;
+	QVariantList folders() const;
+	QVariantList configs() const;
 	bool scanned() const { return scanned_; }
 	bool busy() const { return busy_; }
 	QString status() const { return status_; }
 	QStringList output() const { return output_; }
+	QString loaderAdvice() const { return loaderAdvice_; }
 	QVariantList catalog() const { return catalog_; }
 	bool catalogLoading() const { return catalogLoading_; }
 	QString catalogError() const { return catalogError_; }
 	bool catalogOffline() const { return catalogOffline_; }
+	QString catalogDate() const;
 	QString catalogNote() const { return catalogNote_; }
 
 	Q_INVOKABLE void refresh();
@@ -109,10 +127,13 @@ public:
 	Q_INVOKABLE void clearOutput();
 
 	// The library: read again; run one now; put one in a folder (its id) on
-	// the console, replacing an older one there (its auto-start follows).
+	// the console, replacing an older one there (its auto-start follows). A
+	// copy there that may be newer is asked about first (replaceAsked), and
+	// replaced once both versions come back as seen.
 	Q_INVOKABLE void refreshCatalog();
 	Q_INVOKABLE void runFromCatalog(const QString &name);
-	Q_INVOKABLE void installFromCatalog(const QString &name, const QString &folderId);
+	Q_INVOKABLE void installFromCatalog(const QString &name, const QString &folderId, const QString &seenThere = QString(),
+		const QString &seenVersion = QString());
 	// A tool from its author's release: the user agrees to download this
 	// version (asked first, origin, version and licence shown); and whether
 	// newer ones may come without asking again. Run and install refuse it
@@ -137,6 +158,9 @@ signals:
 	void busyChanged();
 	void outputChanged();
 	void catalogChanged();
+	// Installing `version` would delete `there` (what is in that folder now),
+	// which is not known to be older.
+	void replaceAsked(const QString &name, const QString &folderId, const QString &there, const QString &version);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
 	void finished(const QString &message, bool error);
@@ -145,7 +169,9 @@ private:
 	void followTarget();
 	using Job = std::function<QString(FtpClient &ftp, bool *error)>;
 	// Runs a job on the worker, then (when asked) reads the folders again.
-	void run(const QString &what, Job job, bool rescan);
+	// `changes`: the path the job writes to, for a job that does. It is not
+	// run when Payload Manager keeps that path itself.
+	void run(const QString &what, Job job, bool rescan, const std::string &changes = std::string());
 	void appendOutput(const QStringList &lines);
 	// On the worker: the payload to the loader, its words into the output.
 	QString deliver(const std::vector<uint8_t> &payload, const QString &name, int port,
@@ -158,12 +184,15 @@ private:
 	AppController *app_;
 	QString target_;
 	QString listedFor_; // the console folders_ is of
+	QString listedKind_; // what it was taken for: its folders depend on it
+	QString listedRunning_; // and the enabler they were last shown for
 	QVariantList folders_;
 	QVariantList configs_;
 	bool scanned_ = false;
 	bool busy_ = false;
 	QString status_;
 	QStringList output_;
+	QString loaderAdvice_;
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
 
@@ -195,6 +224,7 @@ private:
 	QVariantList catalog_;
 	bool catalogLoading_ = false;
 	bool catalogOffline_ = false;
+	qint64 catalogMadeAt_ = -1;
 	QString catalogError_;
 	QString catalogNote_;
 	std::thread catalogThread_;

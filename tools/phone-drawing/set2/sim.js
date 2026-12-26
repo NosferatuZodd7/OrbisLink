@@ -28,6 +28,8 @@
 		['Sal e Poeira', 'CUSA00027', 'parts', '', 41.3 * G, 'granito', { count: 6, tone: 90 }],
 		['Jogo de Exemplo', 'CUSA00000', 'update', '1.05', 1.9 * G, 'exemplo'],
 		['Ponte de Vidro', 'CUSA00028', 'update', '1.04', 742 * M, 'andorinha', { tone: 150 }],
+		['Jardim de Corda: Estufa', 'CUSA00029', 'addon', '', 310 * M, 'ilha', { tone: 40 }],
+		['Jardim de Corda: Lago', 'CUSA00029', 'addon', '', 280 * M, 'ilha', { tone: 70 }],
 	];
 	const ON_PS4 = [
 		['Bairro Suspenso', 'CUSA00025', 'game', '', 33.8 * G, 'bairro', { installed: true }],

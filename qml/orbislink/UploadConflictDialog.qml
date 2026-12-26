@@ -16,11 +16,13 @@ GlassDialog {
     property var conflicts: []
     property var decisions: []
     property int current: 0
+    property string whose: "" // the console they go to, when it is not the one in use
     readonly property var item: conflicts.length > current ? conflicts[current] : null
     readonly property int remaining: conflicts.length - current - 1
 
-    function begin(list) {
+    function begin(list, otherConsole) {
         conflicts = list
+        whose = otherConsole
         decisions = []
         current = 0
         applyAll.checked = false
@@ -116,6 +118,13 @@ GlassDialog {
                             color: Theme.textPrimary
                             font: Theme.typeMono
                             wrapMode: Text.WrapAnywhere
+                        }
+                        ElideText {
+                            visible: dialog.whose.length > 0
+                            Layout.fillWidth: true
+                            text: dialog.whose
+                            color: Theme.textPrimary
+                            font: Theme.typeCaption
                         }
                         Text {
                             textFormat: Text.PlainText

@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Cheats, Payloads and the help texts for each enabler, against the fake console.
+
+nexHEN, OnionHEN and etaHEN, known by what answers or by their folders in /data, with the console's type saved or not. What
+counts is what is on the console's disk afterwards, what the pages are given and what the window shows of it
+(orbislink-gui --selftest-ask).
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import hashlib
+import http.server
+import json
+import os
+import queue
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+from run_integration import child_env, free_port
+
+FTPSRV = "220-Welcome to ftpsrv.elf running on pid 77"
+ELF = b"\x7fELF\x02\x01\x01" + bytes(2000)
+CHEAT = b'{"name":"Game","id":"CUSA00001","version":"01.00","mods":[{"name":"Lives"}]}'
+FIRST, SECOND = "CUSA00001_01.00.json", "CUSA00001_01.05.json"
+NEW = ELF + b"new"
+# Every item of the window under one, for the expressions that look at what is drawn.
+ITEMS = ("(function all(item, found) { found.push(item); for (var i = 0; i < item.children.length; ++i)"
+         " all(item.children[i], found); return found })(window.contentItem, [])")
+
+
+class Cut:
+    """Between the app and the FTP: hangs up on everything for a while, from the first line that has `word` in it."""
+
+    def __init__(self, port: int, behind: int) -> None:
+        self.behind, self.word, self.until = behind, b"", 0.0
+        self.server = socket.create_server(("127.0.0.1", port), backlog=50)
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def down(self) -> bool:
+        return time.monotonic() < self.until
+
+    def _serve(self) -> None:
+        while True:
+            client = self.server.accept()[0]
+            if self.down():
+                client.close()
+                continue
+            console = socket.create_connection(("127.0.0.1", self.behind))
+            for ends in ((client, console), (console, client)):
+                threading.Thread(target=self._pass, args=ends, daemon=True).start()
+
+    def _pass(self, source: socket.socket, target: socket.socket) -> None:
+        try:
+            while data := source.recv(65536):
+                if self.word and self.word in data:
+                    self.word, self.until = b"", time.monotonic() + 12
+                if self.down():
+                    break
+                target.sendall(data)
+        except OSError:
+            pass
+        for end in (source, target):
+            try:
+                end.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+
+class Console:
+    """The app with one console, and that console."""
+
+    def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
+                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = ()) -> None:
+        self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
+        home = self.folder.name
+        self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
+        os.makedirs(self.data)
+        for path, content in files.items():
+            self.put(path, content)
+        self.ftp, self.api = free_port(), free_port()
+        self.cut = None
+        if cut:
+            outer = free_port()
+            self.cut = Cut(outer, self.ftp)
+        if on:
+            self.turn_on(*flags)
+        config = os.path.join(home, "config", "orbislink")
+        os.makedirs(config)
+        console = {"name": "Console", "address": "127.0.0.1", "ftp_port": outer if cut else self.ftp, "installer_port": self.api}
+        with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+            json.dump({"check_for_updates": False, "first_run_done": True, "stable_channel_defaulted": True, "language": "en",
+                       "console_name": "Console", "console_address": "127.0.0.1", "http_port": free_port(),
+                       "consoles": [console | ({"type": kind} if kind else {})]}, out)
+        # The payload list and its files, as kept on this PC.
+        kept = os.path.join(home, "cache", "OrbisLink", "OrbisLink", "payloads")
+        os.makedirs(os.path.join(kept, "files"))
+        payloads = [{"name": name, "filename": f"{name}_{version}.elf", "url": "https://192.0.2.1/x", "version": version,
+                     "description": "", "category": "Tools", "checksum": hashlib.sha256(NEW).hexdigest()}
+                    for name, version in (("app-dumper", "v1.10"), ("ftpsrv", "v0.22"), ("local", "v1.0"))]
+        with open(os.path.join(kept, "catalog.json"), "w", encoding="utf-8") as out:
+            json.dump({"payloads": payloads}, out)
+        for payload in payloads:
+            with open(os.path.join(kept, "files", payload["filename"]), "wb") as out:
+                out.write(NEW)
+        environment = {key: value for key, value in child_env().items() if "proxy" not in key.lower()} | {
+            "QT_QPA_PLATFORM": "offscreen", "HOME": home, "XDG_CONFIG_HOME": os.path.join(home, "config"),
+            "XDG_CACHE_HOME": os.path.join(home, "cache"), "ORBISLINK_CHEATS_URL": arguments.cheats,
+            # Nothing outside this PC is asked: the payload list is the one kept.
+            "https_proxy": "http://127.0.0.1:1", "http_proxy": "http://127.0.0.1:1", "no_proxy": "127.0.0.1"}
+        self.app = subprocess.Popen([arguments.gui, "--software", "--selftest-ask", "--demo-view", view, *options],
+                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                                    encoding="utf-8", env=environment)
+        self.lines: queue.Queue[str] = queue.Queue()
+        self.said: list[dict] = []
+        threading.Thread(target=lambda: [self.lines.put(line) for line in self.app.stdout], daemon=True).start()
+
+    def __enter__(self) -> "Console":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.app.kill()
+        self.app.wait()
+        self.turn_off()
+        self.folder.cleanup()
+
+    def put(self, path: str, content: bytes = b"") -> None:
+        path = os.path.join(self.data, path)
+        os.makedirs(path if path.endswith("/") else os.path.dirname(path), exist_ok=True)
+        if not path.endswith("/"):
+            with open(path, "wb") as out:
+                out.write(content)
+
+    def turn_on(self, *flags: str) -> None:
+        self.turn_off()
+        self.mock = subprocess.Popen(
+            [sys.executable, self.mock_script, "--print-ports", "--ftp-port", str(self.ftp), "--api-port", str(self.api),
+             "--root", os.path.dirname(self.data), "--ftp-greeting", FTPSRV, *(flags or ("--no-api",))],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=child_env())
+        self.mock.stdout.readline()
+
+    def turn_off(self) -> None:
+        if self.mock:
+            self.mock.kill()
+            self.mock.wait()
+            self.mock = None
+
+    def ask(self, expression: str):
+        self.app.stdin.write(expression + "\n")
+        self.app.stdin.flush()
+        while True:
+            line = self.lines.get(timeout=40)
+            if line.startswith('{"'):
+                self.said.append(json.loads(line))
+            elif line.startswith("["):
+                answer = json.loads(line)
+                return answer[0] if len(answer) == 1 else answer
+            elif "Error" in line:
+                raise AssertionError(line)
+
+    def until(self, expression: str, wanted, seconds: float = 40):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if wanted(answer := self.ask(expression)):
+                return answer
+            time.sleep(0.1)
+        raise AssertionError(f"{expression}: not in {seconds:.0f} s, last {answer}")
+
+    def runs(self, name: str) -> None:
+        self.until('app.jailbreaks["127.0.0.1"] || ""', lambda seen: seen == name)
+
+    def job(self, call: str, on: str) -> str:
+        """Does it once the page is free, as its buttons ask, waits for its end and gives what was said of it."""
+        self.until(on + ".busy", lambda busy: not busy, 60)
+        self.said.clear()
+        self.ask(call)
+        self.until(on + ".busy", lambda busy: not busy, 60)
+        return " ".join(entry["said"] for entry in self.said)
+
+    def cheats(self) -> dict[str, bool]:
+        """Which of the listed cheats are on the console, with the paths of the others there."""
+        self.until("cheats.busy", lambda busy: not busy)
+        return ({cheat["consoleName"]: cheat["installed"] for cheat in self.ask("cheats.cheats")}
+                | {left["path"]: True for left in self.ask("cheats.otherFiles")})
+
+    def open_cheats(self) -> dict[str, bool]:
+        self.ask('cheats.open({ titleId: "CUSA00001", version: "01.00", title: "Game" })')
+        return self.cheats()
+
+    def folder_card(self, folder: str) -> dict:
+        return next((card for card in self.ask("payloads.folders") if card["id"] == folder), {})
+
+    def read_payloads(self) -> None:
+        self.until("payloads.online", bool)
+        self.until("payloads.busy", lambda busy: not busy)
+        self.job("payloads.refresh()", "payloads")
+
+    def files(self, below: str = "") -> set[str]:
+        return {os.path.relpath(os.path.join(place, name), self.data).replace(os.sep, "/")
+                for place, _, names in os.walk(os.path.join(self.data, below)) for name in names}
+
+
+def cheats_go_to_the_enabler_found_when_the_type_is_not_known(start) -> None:
+    for enabler in ("nexHEN", "OnionHEN"):
+        with start({enabler + "/": b""}, kind="") as console:
+            console.runs(enabler)
+            console.open_cheats()
+            console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+            assert console.files() == {f"{enabler}/cheats/{FIRST}"}, console.files()
+            assert console.ask("cheats.enabler") == enabler
+            assert not {"GoldHEN", "etaHEN"} & set(os.listdir(console.data)), os.listdir(console.data)
+
+
+def cheats_follow_the_enabler_while_the_dialog_is_open(start) -> None:
+    with start({"etaHEN/": b""}) as console:
+        console.runs("etaHEN")
+        console.open_cheats()
+        console.turn_off()
+        console.until("app.jailbreaks", lambda seen: not seen)
+        os.rmdir(os.path.join(console.data, "etaHEN"))
+        console.put("OnionHEN/")
+        console.turn_on()
+        console.runs("OnionHEN")
+        assert console.ask("cheats.enabler") == "OnionHEN", console.ask("cheats.enabler")
+        console.until("app.canUseFtp", bool)
+        console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+        assert console.files() == {f"OnionHEN/cheats/{FIRST}"}, console.files()
+
+
+def cheats_nexhen_has_elsewhere_are_listed_and_deleted(start) -> None:
+    with start({f"etaHEN/cheats/json/{FIRST}": CHEAT, "etaHEN/cheats/json.txt": f"{FIRST}=Game\nother.json=Other\n".encode(),
+                f"nexHEN/cheats/GoldHEN/{SECOND}": CHEAT, "nexHEN/cheats/GoldHEN/CUSA00001_01.09.json": CHEAT},
+               "--nexhen") as console:
+        console.runs("nexHEN")
+        seen = console.open_cheats()
+        assert seen == {FIRST: True, SECOND: True, "/data/nexHEN/cheats/GoldHEN/CUSA00001_01.09.json": True}, seen
+        console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+        assert f"nexHEN/cheats/{FIRST}" in console.files(), console.files()
+        for name in (FIRST, SECOND, "CUSA00001_01.09.json"):
+            console.job(f'cheats.removeCheat("{name}")', "cheats")
+        left = {name for name in console.files() if "/cheats/" in name}
+        assert left == {"etaHEN/cheats/json.txt"}, left
+        with open(os.path.join(console.data, "etaHEN/cheats/json.txt"), encoding="utf-8") as listed:
+            assert listed.read() == "other.json=Other\n"
+        assert console.cheats() == {FIRST: False, SECOND: False}, console.cheats()
+
+
+def cheats_with_the_folders_of_nexhen_and_onionhen(start) -> None:
+    with start({f"OnionHEN/cheats/{SECOND}": CHEAT, "nexHEN/": b""}) as console:
+        console.runs("HEN")
+        assert console.open_cheats() == {FIRST: False, SECOND: True}, console.cheats()
+        assert not console.ask("cheats.enablerKnown")
+        console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+        assert console.files() == {f"OnionHEN/cheats/{FIRST}", f"OnionHEN/cheats/{SECOND}"}, console.files()
+
+
+def etahen_cheats_as_before(start) -> None:
+    with start({"etaHEN/": b""}) as console:
+        console.runs("etaHEN")
+        console.open_cheats()
+        console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+        assert console.files() == {f"etaHEN/cheats/json/{FIRST}", "etaHEN/cheats/json.txt"}, console.files()
+        assert console.cheats() == {FIRST: True, SECOND: False}
+        console.job(f'cheats.removeCheat("{FIRST}")', "cheats")
+        assert console.files() == {"etaHEN/cheats/json.txt"}, console.files()
+
+
+def a_ps5_known_by_its_enabler_gets_a_ps5s_installer_help(start) -> None:
+    with start({"OnionHEN/": b""}, kind="") as console:
+        console.runs("OnionHEN")
+        text = console.ask("app.installerHelpText")
+        assert "PS4" not in text and "Prospero Manager" in text, text
+
+
+def a_folder_left_by_another_enabler_says_so(start) -> None:
+    with start({"etaHEN/": b"", "nexHEN/payloads/z.elf": ELF}, "--dpi-v2", view="payloads") as console:
+        console.runs("etaHEN")
+        console.read_payloads()
+        texts = console.ask(ITEMS + ".filter(function(item) { return item.visible && item.text !== undefined })"
+                            ".map(function(item) { return item.text })")
+        assert any("runs etaHEN, not nexHEN" in text for text in texts), texts
+
+
+def the_drop_window_holds_its_text(start) -> None:
+    with start({}, on=False, options=("--demo-overlay",)) as console:
+        console.until("app.ftpState", lambda state: state in ("unavailable", "not-applicable"))
+        time.sleep(0.5)
+        # The text's column in each of the two targets, whole inside it.
+        tall = console.ask(ITEMS + '.filter(function(item) { return item.objectName === "ftpZone" || item.objectName === "installZone" })'
+                           ".map(function(zone) { var column = zone.children[1].children[1];"
+                           " return [zone.height, column.height] })")
+        assert len(tall) == 2 and all(0 < text < zone for zone, text in tall), tall
+
+
+def the_payloads_head_stays_in_the_window(start) -> None:
+    for kind, files in (("ps5", None), ("", {"nexHEN/payloads/a.elf": ELF})):
+        with start(files or {}, kind=kind, on=files is not None) as console:
+            console.ask("(window.width = 1100, window.height = 700)")
+            console.until("app.ftpState", lambda state: state not in ("unknown", "checking"))
+            if files:
+                console.runs("nexHEN")
+            time.sleep(1)  # laid out once while hidden, as when it is opened from the menu
+            console.ask('window.view = "payloads"')
+            time.sleep(1.5)
+            right = console.ask(ITEMS + '.filter(function(item) { return item.visible && item.text === "Send from this PC…" })'
+                                ".map(function(item) { return item.mapToItem(null, item.width, 0).x })")
+            width = console.ask("window.width")
+            assert right and max(right) < width, (kind, right, width)
+
+
+def nexhen_says_when_a_payload_it_starts_changed_name(start) -> None:
+    with start({"nexHEN/payloads/app-dumper_v1.09.elf": ELF, "nexHEN/payloads.ini": b"app-dumper_v1.09.elf?autoload\n"}) as console:
+        console.runs("nexHEN")
+        console.read_payloads()
+        console.ask("payloads.refreshCatalog()")
+        console.until("payloads.catalog.length", bool)
+        said = console.job('payloads.installFromCatalog("app-dumper", "nexhen-payloads")', "payloads")
+        assert "toolbox" in said, said
+        assert "nexHEN/payloads/app-dumper_v1.10.elf" in console.files(), console.files()
+        said = console.job('payloads.rename("/data/nexHEN/payloads/app-dumper_v1.10.elf", "b.elf")', "payloads")
+        assert "toolbox" in said, said
+
+
+def a_reading_cut_short_keeps_what_was_shown(start) -> None:
+    files = {"nexHEN/payloads/x.elf": ELF, "nexHEN/config.ini": b"a", "ps5_autoloader/a.elf": ELF,
+             "ps5_autoloader/autoload.txt": b"a.elf\n", "pldmgr/payloads/repo/x@11/x.elf": ELF, "pldmgr/autoload.txt": b"repo/x@11\n"}
+    with start(files, "--nexhen", cut=True) as console:
+        console.runs("nexHEN")
+        console.read_payloads()
+        shown = "[payloads.folders, payloads.configs]"
+        before = console.ask(shown)
+        assert any(card["id"] == "autoloader" and card["exists"] for card in before[0]), before
+        console.cut.word = b"ps5_autoloader"
+        said = console.job("payloads.refresh()", "payloads")
+        assert console.ask(shown) == before, console.ask(shown)
+        assert said and console.said[-1]["error"], console.said
+
+
+def only_a_copy_that_can_be_updated_counts_as_an_update(start) -> None:
+    slot = {"pldmgr/payloads/repo/ftpsrv@11/ftpsrv_v0.21.elf": ELF,
+            "pldmgr/payloads/repo/ftpsrv@11/meta.json": b'{"name":"ftpsrv","version":"v0.21","filename":"ftpsrv_v0.21.elf"}'}
+    with start({"etaHEN/payloads/ftpsrv_v0.21.elf": ELF} | slot) as console:
+        console.runs("etaHEN")
+        console.read_payloads()
+        console.ask("payloads.refreshCatalog()")
+        entry = 'payloads.catalog.filter(function(p) { return p.name === "ftpsrv" })[0]'
+        seen = console.until(entry, bool)
+        assert seen["update"] and seen["installedVersion"] == "v0.21", seen
+        console.job('payloads.installFromCatalog("ftpsrv", "etahen-payloads")', "payloads")
+        seen = console.ask(entry)
+        assert not seen["update"] and seen["installedVersion"] == "v0.22", seen
+
+
+def what_the_console_says_is_shown_as_text(start) -> None:
+    asked = []
+
+    class Pictures(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            asked.append(self.path)
+            self.send_error(404)
+
+        def log_message(self, *_: object) -> None:
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Pictures)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    picture = f"<img src='http://127.0.0.1:{server.server_port}/v.png' width=400 height=300>"
+    files = {"etaHEN/payloads/f,g<b>bold.elf": ELF, "pldmgr/payloads/repo/x@11/ftpsrv.elf": ELF,
+             "pldmgr/payloads/repo/x@11/meta.json": json.dumps({"name": "ftpsrv", "version": picture}).encode(),
+             "pldmgr/payloads/repo/y@11/y.elf": ELF,
+             "pldmgr/payloads/repo/y@11/meta.json": json.dumps({"name": "y", "version": "1" * 400}).encode()}
+    with start(files, view="payloads") as console:
+        console.ask("(window.width = 1100, window.height = 700)")
+        console.runs("etaHEN")
+        console.read_payloads()
+        console.ask("payloads.refreshCatalog()")
+        console.until("payloads.catalog.length", bool)
+        texts = ITEMS + (".filter(function(item) { return item.textFormat !== undefined && item.text.indexOf('%s') >= 0 })"
+                         ".map(function(item) { return item.textFormat })")
+        for part in ("<b>bold", "<img"):
+            formats = console.until(texts % part, bool)
+            assert set(formats) == {0}, (part, formats)  # Text.PlainText
+        right = console.ask(ITEMS + '.filter(function(item) { return item.visible && item.iconName === "download" })'
+                            ".map(function(item) { return item.mapToItem(null, item.width, 0).x })")
+        assert right and max(right) < console.ask("window.width"), right
+        # The library's cards name the version too.
+        page = ITEMS + ".filter(function(item) { return item.tab !== undefined && item.unknownKind !== undefined })[0]"
+        console.ask(f"({page}.tab = 1)")
+        assert set(console.until(texts % "<img", bool)) == {0}
+        time.sleep(0.5)
+    server.shutdown()
+    assert not asked, asked
+
+
+def a_name_that_payload_manager_keeps_for_itself(start) -> None:
+    with start({"pldmgr/payloads/a/a.elf": ELF}) as console:
+        console.runs("HEN")
+        console.read_payloads()
+        local = os.path.join(console.folder.name, "local.elf")
+        with open(local, "wb") as out:
+            out.write(ELF)
+        console.job(f"payloads.upload('pldmgr', ['{local}'])", "payloads")
+        console.ask("payloads.refreshCatalog()")
+        console.until("payloads.catalog.length", bool)
+        console.ask("payloads.installFromCatalog('local', 'pldmgr')")  # the one there says no version: asked about first
+        assert not console.ask("payloads.busy")
+        console.job("payloads.installFromCatalog('local', 'pldmgr', 'local.elf', 'v1.0')", "payloads")
+        card = console.folder_card("pldmgr")
+        assert not card["readOnly"], card  # and the one installed took the place of the one added
+        assert {file["path"] for file in card["files"]} == {
+            f"/data/pldmgr/payloads/{path}" for path in ("a/a.elf", "local_/local_v1.0.elf")}, card
+
+
+TESTS = [
+    cheats_go_to_the_enabler_found_when_the_type_is_not_known,
+    cheats_follow_the_enabler_while_the_dialog_is_open,
+    cheats_nexhen_has_elsewhere_are_listed_and_deleted,
+    cheats_with_the_folders_of_nexhen_and_onionhen,
+    etahen_cheats_as_before,
+    a_ps5_known_by_its_enabler_gets_a_ps5s_installer_help,
+    a_folder_left_by_another_enabler_says_so,
+    the_drop_window_holds_its_text,
+    the_payloads_head_stays_in_the_window,
+    nexhen_says_when_a_payload_it_starts_changed_name,
+    a_reading_cut_short_keeps_what_was_shown,
+    only_a_copy_that_can_be_updated_counts_as_an_update,
+    what_the_console_says_is_shown_as_text,
+    a_name_that_payload_manager_keeps_for_itself,
+]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--gui", required=True)
+    parser.add_argument("--mock", required=True)
+    parser.add_argument("names", nargs="*", help="only these")
+    arguments = parser.parse_args()
+
+    with tempfile.TemporaryDirectory(prefix="orbislink-cheats-") as web:
+        os.makedirs(os.path.join(web, "json"))
+        for name in (FIRST, SECOND):
+            with open(os.path.join(web, "json", name), "wb") as out:
+                out.write(CHEAT)
+        with open(os.path.join(web, "json.txt"), "w", encoding="utf-8") as out:
+            out.write(f"{FIRST}=Game\n{SECOND}=Game\n")
+
+        class Lists(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *_: object) -> None:
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Lists, directory=web))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        arguments.cheats = f"http://127.0.0.1:{server.server_port}/"
+        failed = 0
+        for test in TESTS:
+            if arguments.names and test.__name__ not in arguments.names:
+                continue
+            began = time.monotonic()
+            try:
+                test(functools.partial(Console, arguments))
+                print(f"[ok]   {test.__name__} ({time.monotonic() - began:.0f} s)", flush=True)
+            except (AssertionError, queue.Empty) as wrong:
+                failed += 1
+                print(f"[FAIL] {test.__name__}: {type(wrong).__name__} {wrong}", flush=True)
+        server.shutdown()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

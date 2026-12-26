@@ -243,8 +243,8 @@ ORBISLINK_TEST(a_setting_takes_the_place_of_the_emulators_own)
 	// The user's lines are the last word.
 	ClassicOptions options;
 	options.displayMode = "4:3";
-	options.configLines = {"  --gs-uprender = 1x1  # softer", "", "# mine", "--fpu-accurate-range=0x1,0x2\r",
-		"--host-osd=1"};
+	options.configLines = {"  --gs-uprender =\xC2\xA0" "1x1  # softer", "", // copied from a web page
+		"# mine", "--fpu-accurate-range=0x1,0x2\r", "--host-osd=1"};
 	a = apply(disc, options);
 	CHECK(a.ok);
 	CHECK_EQ(a.count("--gs-uprender=1x1"), 1);

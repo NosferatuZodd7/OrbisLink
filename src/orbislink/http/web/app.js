@@ -1200,7 +1200,7 @@
 	// ---- The library -------------------------------------------------------------
 	// The list comes once and again only when its number (rev) in the state changes. Of a thousand rows only the ones near the
 	// window exist; every row is --row high, so the place of each is known without drawing it. Search never asks the PC.
-	const shelf = { place: 'pc', items: [], games: [], shown: [], drawn: new Map(), read: '', reading: false, picked: new Map() };
+	const shelf = { place: 'pc', items: [], games: [], shown: [], drawn: new Map(), worn: new Map(), read: '', reading: false, picked: new Map() };
 	let searching = false;
 	const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 	const RANK = { game: 0, ps1: 0, ps2: 0, update: 1, addon: 2 };
@@ -1221,7 +1221,7 @@
 		shelf.read = key;
 		shelf.items = data.items.map(fromPc); shelf.unread = (data.notWhole || []).some((one) => one.why === 'unreadable'); shelf.games = gather(shelf.items);
 		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
-		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); }
+		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); else if (now.art && coverOf(now.art) !== $('game').wears) dressSheet(now); }
 		showLibrary();
 	}
 	// What the PC says of a thing, in the words of this page: a disc by its console, why it does not go there, how its game stands.
@@ -1265,7 +1265,8 @@
 		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
 		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.append(cover, words);
 		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
-		if (game.art) li.want = { cover, url: coverOf(game.art) };
+		// The same picture as before the list was made again is put back, not loaded nor faded in once more.
+		if (game.art) { const url = li.art = coverOf(game.art); if (shelf.worn.has(url)) cover.append(li.img = shelf.worn.get(url)); else li.want = { cover, url }; }
 		row.addEventListener('click', () => {
 			if (!choosing) { openGame(game); return; }
 			if (!game.lacks.length) return;
@@ -1283,10 +1284,13 @@
 	// The game's own sheet: what there is of it, ticked what the console lacks.
 	let basket = []; // what goes when the button is pressed, there or in the bar
 	const boxes = new Map();
+	function dressSheet(game) {
+		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(game.lead) && !game.art); $('game').wears = game.art ? coverOf(game.art) : '';
+		if (game.art) { const img = el('img'); img.alt = ''; img.src = $('game').wears; cover.append(img); }
+	}
 	function openGame(game) {
-		const { lead, games, updates, dlc, reach } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0];
-		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(lead) && !game.art);
-		if (game.art) { const img = el('img'); img.alt = ''; img.src = coverOf(game.art); cover.append(img); }
+		const { lead, games, updates, dlc, reach } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0], choice = reach || games.length ? dlc.filter(free) : [];
+		dressSheet(game);
 		put($('game-name'), game.title); boxes.clear();
 		// An update or a DLC is of no use without the game: they are chosen with it, and left with it.
 		const tie = (item, on) => { if (reach || !boxes.has(games[0])) return; if (item === games[0]) { if (!on) for (const box of boxes.values()) box.checked = false; } else if (on) boxes.get(games[0]).checked = true; };
@@ -1304,8 +1308,8 @@
 		if (updates.length > 1) { const more = el('details', 'older'); more.append(el('summary', '', say('olderOnes')), ...updates.slice(1).map((item) => line(item, kindOf(item)))); nodes.push(more); }
 		if (dlc.length) {
 			const head = el('div', 'told'), all = $('game').all = el('button', 'button plain'); all.type = 'button'; head.append(el('h3', '', say('addon')));
-			if (dlc.filter(free).length > 1) head.append(all); else $('game').all = null;
-			all.addEventListener('click', () => { const on = !dlc.filter(free).every((item) => boxes.get(item).checked); for (const item of dlc.filter(free)) boxes.get(item).checked = on; if (on) tie(dlc[0], true); tally(); });
+			if (choice.length > 1) head.append(all); else $('game').all = null;
+			all.addEventListener('click', () => { const on = !choice.every((item) => boxes.get(item).checked); for (const item of choice) boxes.get(item).checked = on; if (on) tie(dlc[0], true); tally(); });
 			nodes.push(head, ...dlc.map((item) => line(item, item.title.startsWith(game.title) ? item.title.slice(game.title.length).replace(/^[\s:–—-]+/, '') || item.title : item.title)));
 		} else $('game').all = null;
 		$('game-list').replaceChildren(...(plainly || game.away ? [] : nodes)); $('game-list').hidden = plainly || game.away;
@@ -1325,7 +1329,7 @@
 			basket = plainly ? [lead] : [...boxes].filter(([, box]) => box.checked).map(([item]) => item);
 			const disc = basket.some((item) => item.way === 'convert'), total = basket.reduce((sum, item) => sum + item.bytes, 0), size = bytes(total), stop = open ? blocked(total) : '';
 			$('game-facts').replaceChildren(...spans([(game.away || isDisc(lead)) && kindOf(lead), !open || plainly ? bytes(game.all.reduce((sum, item) => sum + item.bytes, 0) || lead.bytes) : basket.length ? say('toGo', { n: size }) : say('nothingPicked')]));
-			if ($('game').all) put($('game').all, say(dlc.filter(free).every((item) => boxes.get(item).checked) ? 'none' : 'every'));
+			if ($('game').all) put($('game').all, say(choice.every((item) => boxes.get(item).checked) ? 'none' : 'every'));
 			$('game-go').disabled = !basket.length || !!stop; $('game-several').disabled = !game.others().length; $('game-several').hidden = !afar || !game.afar;
 			put($('game-go'), say(disc ? 'convertInstall' : 'installOn', { n: unitName() }));
 			$('game-first').hidden = !disc && !stop; if (stop) put($('game-first'), stop); else if (disc) put($('game-first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
@@ -1374,7 +1378,7 @@
 			if (!li.want) continue;
 			const { cover, url } = li.want, img = el('img'); li.want = null; ++covering;
 			img.alt = ''; img.decoding = 'async';
-			img.onload = () => { --covering; cover.append(img); move(img, { fade: 0 }, 300); feed(); };
+			img.onload = () => { --covering; cover.append(li.img = img); move(img, { fade: 0 }, 300); feed(); };
 			img.onerror = () => { --covering; feed(); };
 			img.src = url;
 		}
@@ -1386,10 +1390,11 @@
 		drawHead();
 		$('search').placeholder = say(pc ? 'searchPc' : 'searchConsole'); $('search').setAttribute('aria-label', $('search').placeholder);
 		$('app').classList.toggle('searching', searching);
-		const now = shelf.read + '/' + shelf.place;
-		if (library !== now) { library = now; for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
+		const now = shelf.read + '/' + shelf.place, focused = library !== now && ([...shelf.drawn].find(([, li]) => li.contains(document.activeElement)) || [])[0];
+		if (library !== now) { library = now; shelf.worn = new Map([...shelf.drawn.values()].filter((li) => li.img).map((li) => [li.art, li.img])); for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
 		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
+		const again = focused && shelf.drawn.get(focused); if (again && again.row) again.row.focus({ preventScroll: true });
 		// Why there is nothing, and the one thing to do.
 		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? !folders ? 'noFolders' : reading ? 'reading' : shelf.unread ? 'unreadable' : 'noGames' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;

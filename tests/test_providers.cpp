@@ -565,6 +565,118 @@ ORBISLINK_TEST(nexhen_says_which_installs_wait)
 	}
 }
 
+ORBISLINK_TEST(a_path_is_not_asked_for_once_cancelled_as_the_installer_was_looked_for)
+{
+	FakeHttpServer server;
+	std::atomic<bool> cancelled { false };
+	std::atomic<int> asked { 0 };
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		cancelled = true; // while the console is looked at
+		asked += path == "/api/install" ? 1 : 0;
+		return FakeHttpServer::Answer { 200, path == "/api/install" ? R"({"status":"success"})" : R"({"items":[]})", "application/json", false };
+	});
+	CHECK(server.start());
+	std::vector<std::unique_ptr<ConsoleProvider>> providers;
+	providers.push_back(makeNexHenProvider(targetAt(server.port(), true)));
+	ProviderRouter router(std::move(providers), true);
+	InstallTaskHandle handle;
+	endThisThreadsWorkWhen(&cancelled);
+	const InstallerResult refused = router.installDirect({ "/data/pkg/a.pkg" }, &handle);
+	endThisThreadsWorkWhen(nullptr);
+	CHECK(cancelled);
+	CHECK(!refused.ok);
+	CHECK_EQ(asked.load(), 0);
+	CHECK(router.installDirect({ "/data/pkg/a.pkg" }, &handle).ok);
+	CHECK_EQ(asked.load(), 1);
+}
+
+// What nexHEN v1.50 says on a PS5 of an install that it no longer follows, by its source.
+ORBISLINK_TEST(nexhen_on_a_ps5_says_done_and_error_of_installs_that_go_on)
+{
+	struct { const char *state, *msg; bool goesOn, notStarted, finished; } const cases[] = {
+		{ "done", "", false, false, true },
+		{ "done", "Handed to console - watch Downloads for progress", true, false, false },
+		{ "error", "No install progress reported", true, false, false },
+		{ "error", "Lost track of install", true, false, false },
+		{ "error", "Update not confirmed - check Downloads", true, false, false },
+		{ "error", "Install failed to start", false, true, false },
+		{ "error", "Conflicts with installed title (0x80990088)", false, false, false },
+		{ "installing", "", false, false, false }, // all of it downloaded, and not installed yet
+	};
+	for(const auto &one : cases)
+		for(const bool ps5 : { true, false })
+		{
+			FakeHttpServer server;
+			server.setHandler([&one](const std::string &, const std::string &, const std::string &) {
+				return FakeHttpServer::Answer { 200, std::string(R"({"items":[{"id":7,"target":"/data/pkg/a.pkg","sent":90,"size":90,"state":")")
+					+ one.state + R"(","msg":")" + one.msg + R"("}]})", "application/json", false };
+			});
+			CHECK(server.start());
+			TaskProgress progress;
+			CHECK(makeNexHenProvider(targetAt(server.port(), ps5))->installer()->taskProgress(7, &progress).ok);
+			CHECK_EQ(progress.handedOver, ps5 && one.goesOn);
+			CHECK_EQ(progress.notStarted, ps5 && one.notStarted);
+			CHECK_EQ(progress.errorText.empty(), std::string(one.state) != "error" || progress.handedOver);
+			if(ps5)
+				CHECK_EQ(progress.finished(), one.finished);
+		}
+}
+
+ORBISLINK_TEST(a_number_of_nexhen_on_a_ps5_is_ours_only_with_what_it_was_given_for)
+{
+	FakeHttpServer server;
+	std::mutex mutex;
+	std::string listed = "/data/pkg/ours.pkg", state = "installing";
+	std::vector<std::string> acted;
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		if(path == "/api/install")
+			return FakeHttpServer::Answer { 200, R"({"status":"success"})", "application/json", false };
+		if(path != "/state")
+			acted.push_back(path);
+		return FakeHttpServer::Answer { 200, R"({"items":[{"id":1,"target":")" + listed + R"(","state":")" + state + R"("}]})",
+			"application/json", false };
+	});
+	CHECK(server.start());
+	const auto say = [&](const std::string &what, const std::string &how) {
+		std::lock_guard<std::mutex> lock(mutex);
+		listed = what;
+		state = how;
+	};
+	const auto provider = makeNexHenProvider(targetAt(server.port(), true));
+	IInstallerBackend &nexHen = *provider->installer();
+	InstallTaskHandle handle;
+	CHECK(nexHen.installDirect({ "/data/pkg/ours.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, 1);
+	TaskProgress progress;
+	CHECK(nexHen.taskProgress(1, &progress).ok);
+	// It restarted, and its first number is another device's install now.
+	say("/data/pkg/other.pkg", "done");
+	CHECK(!nexHen.taskProgress(1, &progress).ok);
+	CHECK(!nexHen.stopTask(1).ok);
+	CHECK(acted.empty());
+
+	// The app opened again: only that number, for that path; one that failed says why.
+	const auto later = makeNexHenProvider(targetAt(server.port(), true));
+	CHECK(!later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	say("/data/pkg/ours.pkg", "error");
+	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->taskProgress(1, &progress).ok);
+	CHECK(!progress.errorText.empty());
+	CHECK(!makeNexHenProvider(targetAt(server.port()))->installer()->followAgain(1, "/data/pkg/ours.pkg").ok); // a PS4's, not
+	say("/data/pkg/ours.pkg", "done");
+	CHECK(!later->installer()->followAgain(2, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->taskProgress(1, &progress).ok);
+	CHECK(progress.finished());
+
+	// Told to cancel, it is not told to forget it before it did.
+	CHECK(later->installer()->stopTask(1).ok);
+	CHECK(later->installer()->unregisterTask(1).ok);
+	CHECK_EQ(acted.size(), static_cast<size_t>(1));
+	CHECK_EQ(acted.at(0), std::string("/cancel?id=1"));
+}
+
 ORBISLINK_TEST(nexhen_queue_in_another_shape_is_another_provider)
 {
 	FakeHttpServer server;
@@ -736,6 +848,11 @@ ORBISLINK_TEST(nexhen_version_is_read_from_its_log_lines)
 		std::string("v1.10 build 75"));
 	CHECK(nexHenVersionInLog("[PKG] Queued /data/pkg/game.pkg\n").empty());
 	CHECK(nexHenVersionInLog("").empty());
+
+	const std::string log = "[PKG] InstallByPackage failed for http://192.0.2.10:8765/f/abc/game.pkg: 0x80B2150F\n"
+		"[PKG] InstallByPackage failed for http://192.0.2.10:8765/f/abc/game.pkg: 0x80B21104\n[PKG] Queued /data/a.pkg\n";
+	CHECK_EQ(nexHenRefusalInLog(log, "http://192.0.2.10:8765/f/abc/game.pkg"), 0x80B21104u);
+	CHECK_EQ(nexHenRefusalInLog(log, "/data/a.pkg"), 0u);
 }
 
 ORBISLINK_TEST(nexhen_version_is_read_once_while_it_answers)
@@ -1060,7 +1177,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		CHECK(generic.offers(Capability::Files));
 		CHECK(generic.offers(Capability::Klog));
 	}
-	CHECK_EQ(cases, 25);
+	CHECK_EQ(cases, 36);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
@@ -1077,6 +1194,86 @@ ORBISLINK_TEST(an_open_1337_without_a_greeting_is_not_etahen)
 	signs.etaHen = true;
 	CHECK(tellJailbreak(signs).name.empty());
 	CHECK(tellJailbreak(signs).installer.empty());
+}
+
+// OnionHEN's FTP plugin listens on etaHEN's 1337, with a greeting that names
+// nobody: only the folders in /data tell them apart.
+ORBISLINK_TEST(an_onionhen_folder_on_a_ps4_does_not_hide_goldhen)
+{
+	JailbreakSigns signs; // nothing but the folders: no greeting that says who it is
+	signs.folders = { "GoldHEN", "OnionHEN" };
+	CHECK_EQ(tellJailbreak(signs).name, std::string("GoldHEN"));
+	signs.rpi = true;
+	CHECK_EQ(tellJailbreak(signs).name, std::string("GoldHEN"));
+	signs.folders = { "OnionHEN" };
+	signs.rpi = false;
+	CHECK_EQ(tellJailbreak(signs).name, std::string("OnionHEN")); // a console not known to be a PS4 or a PS5
+	signs = JailbreakSigns();
+	signs.ps5 = true;
+	signs.folders = { "GoldHEN", "OnionHEN" };
+	CHECK(tellJailbreak(signs).name.empty());
+}
+
+ORBISLINK_TEST(onionhen_is_told_from_etahen_by_its_folder)
+{
+	const auto on1337 = [](const std::vector<std::string> &folders, const std::string &greeting = "220 Service is ready") {
+		return tellJailbreak({ true, false, false, false, greeting, 1337, folders });
+	};
+	const Jailbreak onion = on1337({ "OnionHEN" });
+	CHECK_EQ(onion.name, std::string("OnionHEN"));
+	CHECK(onion.by == JailbreakBy::Folder);
+	CHECK(!onion.answered());
+	const Jailbreak both = on1337({ "etaHEN", "OnionHEN" });
+	CHECK(both.name.empty());
+	CHECK(both.by == JailbreakBy::Unknown);
+	CHECK_EQ(both.folders.size(), static_cast<size_t>(2));
+	// Its own folder, or /data not read: etaHEN, by the port.
+	for(const std::vector<std::string> &folders : { std::vector<std::string> { "etaHEN" }, std::vector<std::string>() })
+	{
+		CHECK_EQ(on1337(folders).name, std::string("etaHEN"));
+		CHECK(on1337(folders).by == JailbreakBy::Port);
+	}
+	// What names itself needs no folder.
+	CHECK_EQ(on1337({ "etaHEN", "OnionHEN" }, "220 etaHEN v2.5B FTP").name, std::string("etaHEN"));
+	CHECK_EQ(tellJailbreak({ true, false, true, false, "220 Service is ready", 1337, { "OnionHEN" } }).name,
+		std::string("etaHEN"));
+}
+
+ORBISLINK_TEST(the_folder_of_onionhen_is_looked_for_in_data)
+{
+	test::FakeFtpServer ftp;
+	ftp.makeFolder("/data/OnionHEN/payloads");
+	CHECK(ftp.start());
+	const ProviderTarget target = targetAt(closedPort(), true);
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = ftp.port();
+	facts.ftpGreeting = "220 Service is ready";
+	findJailbreak(target, makeConsoleProviders(target), facts);
+	CHECK_EQ(facts.jailbreak.name, std::string("OnionHEN"));
+	CHECK(facts.jailbreak.by == JailbreakBy::Folder);
+	// It has no installer and no kernel log of its own here: FTP is plain FTP.
+	for(const auto &provider : makeConsoleProviders(target))
+		if(provider->id() != "prospero")
+			CHECK_EQ(provider->detect(facts).present, provider->id() == "generic");
+}
+
+// A console that never answered Remote Play: what runs on one of them says
+// which it is; nexHEN runs on both.
+ORBISLINK_TEST(the_jailbreak_tells_the_console_only_when_it_runs_on_one)
+{
+	const auto kind = [](bool nexHen, bool rpi, uint16_t ftp, const std::vector<std::string> &folders) {
+		return std::string(tellJailbreak({ false, nexHen, false, rpi, "220 FTP ready", ftp, folders }).kind());
+	};
+	CHECK_EQ(kind(false, false, 2121, { "nexHEN" }), std::string());
+	CHECK_EQ(kind(false, false, 1337, { "OnionHEN" }), std::string("ps5"));
+	CHECK_EQ(kind(false, false, 1337, { "etaHEN" }), std::string("ps5"));
+	CHECK_EQ(kind(false, false, 1337, { "etaHEN", "OnionHEN" }), std::string("ps5"));
+	CHECK_EQ(kind(false, false, 2121, { "GoldHEN" }), std::string("ps4"));
+	CHECK_EQ(kind(false, false, 2121, {}), std::string("ps4"));
+	// Not known to be a PS5, it is asked on the PS4's 12800: who answers there is on a PS4.
+	CHECK_EQ(kind(true, false, 2121, { "nexHEN" }), std::string("ps4"));
+	CHECK_EQ(kind(false, true, 2121, { "nexHEN" }), std::string("ps4"));
 }
 
 ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)

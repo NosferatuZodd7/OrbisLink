@@ -84,7 +84,8 @@ VideoOutput {
         anchors.fill: parent
         enabled: video.ctrl.touchpadFromMouse()
         acceptedButtons: Qt.LeftButton
-        cursorShape: enabled ? Qt.BlankCursor : Qt.ArrowCursor
+        // Seen while there is no game to play: there is a button to find.
+        cursorShape: enabled && video.ctrl.streaming && !video.ctrl.restarting ? Qt.BlankCursor : Qt.ArrowCursor
         hoverEnabled: false
 
         function normalised(dot) {

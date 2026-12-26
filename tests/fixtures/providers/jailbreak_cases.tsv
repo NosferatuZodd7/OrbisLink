@@ -2,8 +2,9 @@
 # state: /state in nexHEN's form (PS4 12800, PS5 9090). dpi: etaHEN's DPI v2 page (PS5, 12800). rpi: is_exists in the RPI's form (PS4, 12800).
 # For those three: yes, no (nothing there), bad (an answer in no known form, cut, too big or too late: the same as no), - (never asked).
 # greeting: the jailbreak the FTP greeting names; ftpsrv names none. ftp: the port FTP answers on. folders: those in /data; none; unread (not listed).
+# OnionHEN, on a PS5 only: etaHEN's port 1337 and its DPI v2 page may be OnionHEN's plugins too; on 1337 its folder tells, when /data is listed.
 # name: what every page shows. by: api, greeting, port, rpi+folder, folder, unknown. Kernel log and files only by api, greeting or port.
-# installer: nexhen, etahen, rpi, silent. tools: where the TV puts a PS5's tools (etahen, autoloader, ask: not known, nothing is written).
+# installer: nexhen, etahen, rpi, silent. tools: where the TV puts a PS5's tools (etahen: only when it is sure that etaHEN runs; autoloader; ask: not known, nothing is written).
 case	kind	state	dpi	rpi	greeting	ftp	folders	name	by	installer	tools
 nexhen_with_goldhen_folder_left	ps4	yes	-	no	ftpsrv	2121	GoldHEN,nexHEN	nexHEN	api	nexhen	-
 goldhen_with_nexhen_folder_left	ps4	no	-	yes	GoldHEN	2121	GoldHEN,nexHEN	GoldHEN	greeting	rpi	-
@@ -30,3 +31,14 @@ ps5_nothing_answers_etahen_folder	ps5	no	no	-	ftpsrv	2121	etaHEN	etaHEN	folder	s
 ps5_nothing_answers_nexhen_folder	ps5	no	no	-	ftpsrv	2121	nexHEN	nexHEN	folder	silent	autoloader
 ps5_nothing_answers_no_folder	ps5	no	no	-	ftpsrv	2121	none	HEN	unknown	silent	autoloader
 ps5_answers_in_no_known_form	ps5	bad	bad	-	ftpsrv	2121	etaHEN,nexHEN	HEN	unknown	silent	ask
+ps4_goldhen_with_onionhen_folder	ps4	no	-	yes	GoldHEN	2121	GoldHEN,OnionHEN	GoldHEN	greeting	rpi	-
+ps5_1337_onionhen_folder_only	ps5	no	no	-	ftpsrv	1337	OnionHEN	OnionHEN	folder	silent	autoloader
+ps5_1337_etahen_and_onionhen_folders	ps5	no	no	-	ftpsrv	1337	etaHEN,OnionHEN	HEN	unknown	silent	ask
+ps5_1337_nexhen_and_onionhen_folders	ps5	no	no	-	ftpsrv	1337	nexHEN,OnionHEN	HEN	unknown	silent	autoloader
+ps5_1337_data_not_listed	ps5	no	no	-	ftpsrv	1337	unread	etaHEN	port	silent	autoloader
+ps5_1337_no_folder	ps5	no	no	-	ftpsrv	1337	none	etaHEN	port	silent	etahen
+ps5_nothing_answers_onionhen_folder	ps5	no	no	-	ftpsrv	2121	OnionHEN	OnionHEN	folder	silent	autoloader
+ps5_nexhen_with_onionhen_folder_left	ps5	yes	no	-	ftpsrv	2121	nexHEN,OnionHEN	nexHEN	api	nexhen	autoloader
+ps5_dpi_with_onionhen_folder_only	ps5	no	yes	-	ftpsrv	1337	OnionHEN	etaHEN	api	etahen	autoloader
+ps5_dpi_with_etahen_and_onionhen_folders	ps5	no	yes	-	ftpsrv	1337	etaHEN,OnionHEN	etaHEN	api	etahen	autoloader
+ps5_etahen_greeting_with_onionhen_folder_left	ps5	no	no	-	etaHEN	1337	etaHEN,OnionHEN	etaHEN	greeting	silent	etahen

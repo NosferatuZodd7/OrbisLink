@@ -131,7 +131,8 @@ Item {
                     glyph: "cloud-upload"
                     enabledZone: app.canUseFtp
                     low: root.height < 600
-                    disabledReason: app.ftpHint
+                    // Only what is wrong: the ways to put it right do not fit here.
+                    disabledReason: app.ftpHint.split("\n")[0]
                     highlighted: root.zoneUnderPointer === 1
                 }
 

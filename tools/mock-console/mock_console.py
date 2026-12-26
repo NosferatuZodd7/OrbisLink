@@ -976,6 +976,8 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     targets: dict[int, str] = {}
     refused_gets: list[str] = []
+    paths = "install"  # how an install from a path of its own disk goes (_install_path)
+    install_seconds = 0.0  # and how long the console takes over it
 
     def log_message(self, *args) -> None:
         pass
@@ -994,14 +996,15 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         state = NexHenHandler.state
         with state.lock:
             for task_id, task in state.tasks.items():
-                phase = ("error" if task["error"] else "done" if task.get("path")
-                         else "paused" if task["paused"]
-                         else "uploading" if task["transferred"] else "waiting")
+                phase = task.get("phase") or ("error" if task["error"] else "done" if task.get("path")
+                                              else "paused" if task["paused"]
+                                              else "uploading" if task["transferred"] else "waiting")
                 size = task["length"]
                 items.append({"id": task_id, "label": task["title"], "target": NexHenHandler.targets.get(task_id, ""),
                               "state": phase, "sent": task["transferred"], "size": size,
-                              "pct": (100.0 * task["transferred"] / size) if size else 0.0,
-                              "msg": task.get("message", "")})
+                              "pct": (100.0 * task["transferred"] / size) if size else task.get("pct", 0.0),
+                              "msg": task.get("message") or ("Handed to console" if task.get("path") and phase == "done"
+                                                             and NexHenHandler.paths == "refuse-hand-over" else "")})
         return json.dumps({"deleteAfter": False, "items": items})
 
     def do_GET(self) -> None:  # noqa: N802
@@ -1026,11 +1029,13 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         state = NexHenHandler.state
         with state.lock:
             task = state.tasks.get(item)
-            finished = bool(task and (task["error"] or task.get("path")))
+            finished = bool(task and (task["error"] or task.get("path") or task.get("phase") in ("done", "error")))
             if path == "/pause" and task and not finished:
                 task["paused"] = True
             elif path == "/resume" and task:
                 task["paused"] = False
+            elif path == "/cancel" and task and task.get("phase") == "installing":
+                task["cancel"] = True  # its worker sees to it, and takes it off the list
             elif path in ("/cancel", "/remove") and task:
                 task["stopped"] = True
                 task["paused"] = False
@@ -1063,14 +1068,91 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             request = {}
         target = request.get("target") or next(iter(request.get("packages") or []), "")
+        if target.startswith("/") and target.lower().endswith(".pkg"):
+            self._install_path(target)
+            return
         if not (target.startswith("http://") or target.startswith("https://")):
             self._send(400, json.dumps({"status": "fail", "error": "Expected an absolute .pkg path or an http(s) link"}),
                        "application/json")
             return
         task_id, _ = NexHenHandler.state.start_install([target])
         NexHenHandler.targets[task_id] = target
+        self._queued()
+
+    def _queued(self) -> None:
         self._send(200, json.dumps({"status": "success", "message": "Queued", "already_queued": False}),
                    "application/json")
+
+    def _install_path(self, target: str) -> None:
+        """A path of its own disk is queued whatever happens next, and shows a percentage only. nexHEN looks at it once a
+        second, and the console goes on by itself: it needs the file to the end, and only a /cancel that nexHEN still has in
+        its list when it looks stops it. With --paths refuse it fails at its turn, as v1.50 did on a real PS5 (0x80B2150F);
+        with hand-over and no-progress (v1.50's source) nexHEN soon stops following what the console goes on with.
+        refuse-hand-over: refused, and what then comes over HTTP is handed over. fail: it ends for lack of room."""
+        state = NexHenHandler.state
+        local = os.path.join(InstallerApiHandler.root, target.lstrip("/"))
+        title, title_id = read_pkg_title(local) if os.path.isfile(local) else ("", "")
+        task = {"urls": [target], "transferred": 0, "length": 0, "error": 0, "title": title or os.path.basename(target),
+                "title_id": title_id, "paused": False, "stopped": False, "ranges": 0, "phase": "waiting"}
+        with state.lock:
+            task_id = task["id"] = state.next_id
+            state.next_id += 1
+            state.tasks[task_id] = task
+            NexHenHandler.targets[task_id] = target
+        print(f"nexHEN: asked for {target}", flush=True)
+        cancelled, ended = threading.Event(), threading.Event()
+
+        def console() -> None:
+            until = time.monotonic() + NexHenHandler.install_seconds
+            while time.monotonic() < until and not cancelled.wait(0.05):
+                if not os.path.exists(local):
+                    print(f"console: {target} went while it was being installed", flush=True)
+                    return
+            fails = NexHenHandler.paths == "fail"
+            if not cancelled.is_set():
+                if not fails:
+                    state.installed[title_id] = os.path.getsize(local)
+                ended.set()
+            print(f"console: {target} {'cancelled' if cancelled.is_set() else 'failed' if fails else 'installed'}", flush=True)
+
+        def work() -> None:
+            time.sleep(1)
+            with state.lock:
+                if task_id not in state.tasks:
+                    return
+                if NexHenHandler.paths.startswith("refuse") or not title_id:
+                    task.update(error=0x80B2150F, phase="error", message="Install failed to start")
+                    with open(os.path.join(InstallerApiHandler.root, "data", "nexHEN", "logs", "daemon.txt"), "a",
+                              encoding="utf-8") as log:
+                        log.write(f"[PKG] InstallByPackage failed for {target}: 0x80B2150F\n")
+                    print(f"nexHEN: {target} refused", flush=True)
+                    return
+                task["phase"] = "installing"
+            threading.Thread(target=console, daemon=True).start()
+            for look in range(1, 1000):
+                with state.lock:
+                    if task_id not in state.tasks:
+                        return  # taken off its list: it looks no more, and the console goes on
+                    if task.get("cancel"):
+                        cancelled.set()
+                        del state.tasks[task_id]
+                        return
+                    if NexHenHandler.paths == "hand-over":
+                        task.update(phase="done", message="Handed to console - watch Downloads for progress")
+                    elif NexHenHandler.paths == "no-progress":
+                        task.update(phase="error", message="No install progress reported")
+                    elif ended.is_set() and NexHenHandler.paths == "fail":
+                        task.update(error=0x80B21104, phase="error", message="Install failed: not enough space (0x80B21104)")
+                    elif ended.is_set():
+                        task.update(phase="done", pct=100.0)
+                    else:
+                        task["pct"] = min(99.0, 10.0 * look)
+                    if task["phase"] != "installing":
+                        return
+                time.sleep(1)
+
+        threading.Thread(target=work, daemon=True).start()
+        self._queued()
 
 
 class NovaBridge:
@@ -1385,6 +1467,10 @@ def main() -> int:
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
     parser.add_argument("--nexhen", action="store_true",
                         help="answer on the API port like nexHEN's package server (no Remote Package Installer API)")
+    parser.add_argument("--paths", default="install", choices=["install", "fail", "refuse", "refuse-hand-over", "hand-over", "no-progress"],
+                        help="with --nexhen: how an install from a path on the console goes; one over HTTP is done")
+    parser.add_argument("--install-seconds", type=float, default=0.0, metavar="SECONDS",
+                        help="with --nexhen: how long the console takes to install from a path")
     parser.add_argument("--nova-port", type=int, default=-1, metavar="PORT",
                         help="a NOVA Bridge that answers the WebSocket upgrade and says hello (7710 is the real "
                              "one); 0 picks a free port")
@@ -1451,6 +1537,8 @@ def main() -> int:
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
     InstallerApiHandler.root = root
     NexHenHandler.state = InstallerApiHandler.state
+    NexHenHandler.paths = arguments.paths
+    NexHenHandler.install_seconds = arguments.install_seconds
     api = None
     if not arguments.no_api:
         api = ThreadingHttpServer((arguments.host, arguments.api_port),
