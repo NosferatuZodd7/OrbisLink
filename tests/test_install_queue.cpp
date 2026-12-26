@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/common/installation.h"
 #include "orbislink/common/util.h"
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/installer/error_codes.h"
@@ -2136,6 +2137,51 @@ ORBISLINK_TEST(uploads_wait_for_a_console_that_is_gone)
 	queue.stop();
 	removeTempFile(first);
 	removeTempFile(second);
+}
+
+// The console goes with the old file already aside: the wait keeps that, and the new one ends in its place.
+ORBISLINK_TEST(a_replacement_cut_by_a_console_that_is_gone_ends_once_it_is_back)
+{
+	test::FakeFtpServer console;
+	const std::string local = writeTempFile("rest.txt", std::vector<uint8_t>(3, 'n')), there = "/data/pkg/" + baseName(local).substr(1); // hidden here, not there
+	console.makeFolder("/data/pkg");
+	console.putFile(there, "old");
+	const std::string aside = there + ".orbislink-" + installationId() + "-old";
+	std::atomic<bool> gone { false };
+	test::FakeFtpServer::Faults faults;
+	faults.noRenameOver = true;
+	faults.instead = [&](const std::string &) {
+		gone = gone || console.hasFile(aside);
+		return std::string(gone ? "close" : "");
+	};
+	console.setFaults(faults);
+	CHECK(console.start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	at.maxRetries = 1;
+	FtpClient ftp(at);
+	FakeInstaller installer;
+	installer.available = false;
+	InstallQueue::Dependencies deps;
+	deps.ftp = &ftp;
+	deps.installer = &installer;
+	InstallQueue queue(deps, Settings {}, fastTuning());
+	const auto ids = queue.enqueue({ local }, TransferMode::FtpUpload, nullptr, nullptr,
+		[](QueueTask &task) { task.remoteDirectory = "/data/pkg"; task.replaces = true; });
+	queue.start();
+	CHECK(waitFor([&]() { return queue.waitingForFtp(); }, 20000));
+	CHECK(!console.hasFile(there) && console.file(aside) == "old");
+	console.setFaults({});
+	queue.resume();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(ids.at(0), &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Completed);
+	CHECK_EQ(console.file(there), std::string("nnn"));
+	CHECK(console.file(aside) == "old" && task.message.find(aside) != std::string::npos); // kept, and said
+	CHECK(console.under("/data/orbislink/staging").empty());
+	queue.stop();
+	removeTempFile(local);
 }
 
 TEST_MAIN()

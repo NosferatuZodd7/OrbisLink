@@ -1790,7 +1790,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			return cancelled();
 		// The console is gone (at rest, off): the others would fail one after the other. With its installer there, only its FTP is.
 		if(const FtpResult there = deps_.ftp->command("NOOP"); running_.load() && !there.ok && !there.final && !there.refused
-			&& !(deps_.installer && deps_.installer->probe(nullptr)))
+			&& deps_.installer && !deps_.installer->probe(nullptr))
 			return requeueForServiceLoss(task, QT_TRANSLATE_NOOP("Messages", "The console's FTP does not answer. What is left "
 				"goes on by itself once it does."), true);
 		task.state = TaskState::Error;
