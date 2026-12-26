@@ -498,6 +498,7 @@ ApplicationWindow {
                                     color: Theme.ok
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: app.statusMessage
                                     color: Theme.textSecondary
@@ -505,12 +506,14 @@ ApplicationWindow {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: qsTr("Local HTTP: %1").arg(app.httpServerAddress)
                                     color: Theme.alpha(Theme.textSecondary, 0.85)
                                     font.pixelSize: 11
                                     font.family: Theme.fontMono
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: "v" + app.version
                                     color: Theme.alpha(Theme.textSecondary, 0.7)
                                     font.pixelSize: 11
@@ -913,6 +916,7 @@ ApplicationWindow {
                 implicitHeight: label.implicitHeight
                 Text {
                     id: label
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: parent.control.text
                     color: Theme.text
@@ -926,6 +930,8 @@ ApplicationWindow {
             var shared = ToolTip.toolTip
             // Made inside the tooltip's own item, where the style's parts live.
             var host = shared.background ? shared.background.parent : shared.contentItem.parent
+            // The style's own label stays, hidden and still bound to the text: never as markup.
+            shared.contentItem.textFormat = Text.PlainText
             shared.background = tooltipBackground.createObject(host)
             shared.contentItem = tooltipContent.createObject(host, { control: shared })
             shared.padding = 10

@@ -86,6 +86,7 @@ Dialog {
         spacing: 12
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -137,6 +138,7 @@ Dialog {
             }
             Item { implicitWidth: 1 }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: "{TITLE}  {TITLE_ID}  {VERSION}  {CATEGORY}  {REGION}  {CONTENT_ID}  {FIRMWARE}  {TYPE}"
                 color: Theme.textSecondary
@@ -206,6 +208,7 @@ Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 3
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: stepRow.modelData.from
                             color: stepRow.modelData.changes ? Theme.textSecondary : Theme.textMuted
@@ -214,6 +217,7 @@ Dialog {
                             elide: Text.ElideMiddle
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: stepRow.modelData.duplicate
                                   ? qsTr("The same package as %1 — left as it is").arg(stepRow.modelData.sameAs)
@@ -231,6 +235,7 @@ Dialog {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: dialog.planned && dialog.steps.length === 0
                 text: qsTr("No packages in this folder.")
@@ -274,6 +279,7 @@ Dialog {
             anchors.rightMargin: Theme.dialogMargin
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: shelf.organizing && dialog.total > 0
                       ? qsTr("Renaming %1 of %2…").arg(dialog.done).arg(dialog.total)

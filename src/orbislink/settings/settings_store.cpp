@@ -9,7 +9,6 @@
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <set>
 #include <sys/stat.h>
 #include <utility>
@@ -917,19 +916,107 @@ std::string resolveUpdateRepository(const std::string &stored, const std::string
 
 SettingsStore::SettingsStore(std::string path) : path_(std::move(path)) {}
 
+namespace {
+
+constexpr size_t kDailyCopies = 7;
+const char kCopyMark[] = ".copy-"; // then the day, 2026-12-25
+
+// The days there is a copy of, newest first; the ones after today, of a clock that was wrong, last of all.
+std::vector<std::string> copyDays(const std::string &path)
+{
+	namespace fs = std::filesystem;
+	const std::string prefix = baseName(path) + kCopyMark;
+	fs::path folder = fs::u8path(path).parent_path();
+	if(folder.empty())
+		folder = ".";
+	std::vector<std::string> days;
+	std::error_code ec;
+	for(fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec))
+	{
+		const std::string name = it->path().filename().u8string();
+		if(startsWith(name, prefix) && name.size() == prefix.size() + 10)
+			days.push_back(name.substr(prefix.size()));
+	}
+	std::sort(days.rbegin(), days.rend());
+	std::stable_partition(days.begin(), days.end(),
+		[today = localTimeText("%Y-%m-%d")](const std::string &day) { return day <= today; });
+	return days;
+}
+
+void keepDailyCopy(const std::string &path, const std::string &text)
+{
+	namespace fs = std::filesystem;
+	const std::string copy = path + kCopyMark + localTimeText("%Y-%m-%d");
+	if(fileExists(copy))
+		return;
+	if(!writeFileReplacing(copy, text, true))
+	{
+		logWarning("Could not keep today's copy of the settings.");
+		return;
+	}
+	std::error_code ignored;
+#ifndef _WIN32
+	fs::permissions(fs::u8path(copy), fs::status(fs::u8path(path), ignored).permissions(), ignored);
+#endif
+	const std::vector<std::string> days = copyDays(path);
+	for(size_t i = kDailyCopies; i < days.size(); ++i)
+		fs::remove(fs::u8path(path + kCopyMark + days[i]), ignored);
+}
+
+// Whether it has any of what the app always writes: other valid JSON is not the settings.
+bool isSettings(const std::string &text)
+{
+	const Json root = Json::parse(text);
+	const Json always = Json::parse(Settings().toJson());
+	return std::any_of(root.members().begin(), root.members().end(), [&always](const auto &member) {
+		return always.contains(member.first) && always[member.first].type() == member.second.type();
+	});
+}
+
+} // namespace
+
 bool SettingsStore::load(Settings *settings) const
 {
-	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
-	if(!file)
-		return false;
-	std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-	bool ok = false;
-	const Settings parsed = Settings::fromJson(text, &ok);
-	if(!ok)
+	Settings parsed;
+	std::string text;
+	const auto parses = [&](const std::string &read) {
+		bool ok = false;
+		parsed = Settings::fromJson(read, &ok);
+		text = read;
+		return ok && isSettings(read);
+	};
+	const FileRead read = readKeptFile(path_, parses);
+	bool good = read == FileRead::Ok;
+	if(!good)
 	{
-		logWarning("Unreadable settings in " + path_ + "; using the defaults.");
+		std::string used;
+		for(const std::string &day : copyDays(path_))
+		{
+			const std::string copy = path_ + kCopyMark + day;
+			std::string copied;
+			if(readWholeFile(copy, &copied) != FileRead::Ok || !parses(copied))
+				continue;
+			// Put back at once: the settings are read more than once at the start.
+			// With no room for another file, the copy itself takes the place.
+			std::error_code ignored;
+			if(read != FileRead::Unreadable && !writeFileReplacing(path_, text))
+				std::filesystem::rename(std::filesystem::u8path(copy), std::filesystem::u8path(path_), ignored);
+			logWarning("Using the copy of the settings from " + day + ".");
+			used = day;
+			good = true;
+			break;
+		}
+		if(good || read == FileRead::Unreadable)
+			noteCopyUsed(path_, used, read == FileRead::Unreadable);
+	}
+	if(!good)
+	{
+		if(read != FileRead::NotThere)
+			logWarning("Unreadable settings in " + path_ + "; using the defaults.");
 		return false;
 	}
+	if(read != FileRead::Unreadable)
+		keepDailyCopy(path_, text);
 	if(settings)
 		*settings = parsed;
 	return true;

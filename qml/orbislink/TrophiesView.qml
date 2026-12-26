@@ -260,6 +260,7 @@ FocusScope {
                 Layout.fillWidth: true
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: summary.g.title || ""
                     color: Theme.ink
@@ -290,6 +291,7 @@ FocusScope {
                 Layout.maximumWidth: span
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignRight
                     text: (summary.g.progress || 0) + "%"
                     color: Theme.ink
@@ -324,6 +326,7 @@ FocusScope {
                         size: summary.narrow ? 20 : 26
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.verticalCenter: parent.verticalCenter
                         text: summary.g[parent.modelData] || 0
                         color: Theme.textSecondary
@@ -404,6 +407,7 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
@@ -516,6 +520,7 @@ FocusScope {
                     dim: true
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.min(460, root.width - 80)
                     horizontalAlignment: Text.AlignHCenter
@@ -600,6 +605,7 @@ FocusScope {
                             Layout.fillWidth: true
                             spacing: 3
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: root.concealed(trow.modelData) ? qsTr("Hidden trophy") : trow.modelData.title
                                 color: Theme.ink
@@ -609,6 +615,7 @@ FocusScope {
                                 elide: Text.ElideRight
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: root.concealed(trow.modelData) ? qsTr("Shown once it is earned.")
                                                                      : trow.modelData.description
@@ -626,6 +633,7 @@ FocusScope {
                                     color: Theme.textSecondary
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: root.rarityName(trow.modelData.rarity) + "  "
                                           + Number(trow.modelData.rarity).toFixed(1) + "%"
                                     color: Theme.textSecondary
@@ -634,6 +642,7 @@ FocusScope {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
                                                           : qsTr("Not earned")
                             color: Theme.textSecondary
@@ -670,6 +679,7 @@ FocusScope {
                     color: Theme.textSecondary
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     visible: root.shown.length === 0
                     text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
@@ -707,6 +717,7 @@ FocusScope {
                         trophy: root.current
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
                         color: Theme.ink
@@ -716,6 +727,7 @@ FocusScope {
                         wrapMode: Text.WordWrap
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.bottomMargin: 12
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Shown once it is earned.")
@@ -751,6 +763,7 @@ FocusScope {
                                 Layout.bottomMargin: 12
                                 spacing: 12
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.preferredWidth: 96
                                     Layout.alignment: Qt.AlignTop
                                     text: modelData[0]
@@ -766,6 +779,7 @@ FocusScope {
                                     color: Theme.textSecondary
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: !modelData[3]
                                     text: modelData[1]
                                     color: Theme.text
@@ -774,6 +788,7 @@ FocusScope {
                                     wrapMode: Text.WordWrap
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: !!modelData[3]
                                     Layout.fillWidth: true
                                     text: modelData[3]
@@ -890,6 +905,7 @@ FocusScope {
                 trophy: root.current
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -926,6 +942,7 @@ FocusScope {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 visible: compareDialog.rows.length < 2
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -959,6 +976,7 @@ FocusScope {
                             radius: 16
                             color: Theme.alpha(root.hi, 0.12)
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: urow.modelData.name.charAt(0).toUpperCase()
                                 color: Theme.ink
@@ -966,6 +984,7 @@ FocusScope {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.preferredWidth: 150
                             text: urow.modelData.name
                             color: Theme.ink
@@ -985,6 +1004,7 @@ FocusScope {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: urow.modelData.progress + "%"
                             color: Theme.ink
                             font.pixelSize: 15
@@ -1000,6 +1020,7 @@ FocusScope {
                                     size: 20
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: urow.modelData[parent.modelData] || 0
                                     color: Theme.textSecondary
@@ -1019,6 +1040,7 @@ FocusScope {
                 Layout.topMargin: 6
                 spacing: 12
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: qsTr("Trophy")
                     color: Theme.textSecondary
@@ -1027,6 +1049,7 @@ FocusScope {
                 Repeater {
                     model: compareDialog.rows
                     delegate: Text {
+                        textFormat: Text.PlainText
                         required property var modelData
                         Layout.preferredWidth: 92
                         horizontalAlignment: Text.AlignHCenter
@@ -1059,6 +1082,7 @@ FocusScope {
                         size: 20
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: root.concealed(crow.modelData) ? qsTr("Hidden trophy") : crow.modelData.title
                         color: Theme.text

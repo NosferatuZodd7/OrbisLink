@@ -119,6 +119,7 @@ Item {
                 spacing: 8
 
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
@@ -151,6 +152,7 @@ Item {
                             color: parent.current ? Theme.accent : Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             x: 37
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 37 - accountNumber.width - 24
@@ -162,6 +164,7 @@ Item {
                         }
                         Text {
                             id: accountNumber
+                            textFormat: Text.PlainText
                             anchors.right: parent.right
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
@@ -195,6 +198,7 @@ Item {
                         color: parent.current ? Theme.accent : Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         x: 37
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 49
@@ -224,6 +228,7 @@ Item {
                 }
                 // No PS5: said now, not halfway through.
                 Text {
+                    textFormat: Text.PlainText
                     visible: setup.consoles.length === 0
                     width: setupBody.width
                     wrapMode: Text.WordWrap
@@ -248,6 +253,7 @@ Item {
                     onActivated: (index) => setup.address = setup.consoles[index].address
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: setup.consoles.length > 0
                     width: setupBody.width
                     wrapMode: Text.WordWrap
@@ -273,6 +279,7 @@ Item {
                         width: parent.width - 24
                         spacing: 6
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             wrapMode: Text.WordWrap
                             color: Theme.text
@@ -304,6 +311,7 @@ Item {
                                                      : qsTr("Send to a console afterwards")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: setup.sendTargets.length === 0
                     width: setupBody.width
                     wrapMode: Text.WordWrap
@@ -364,6 +372,7 @@ Item {
                             }
                             Text {
                                 id: warningText
+                                textFormat: Text.PlainText
                                 x: 24
                                 width: parent.width - 24
                                 wrapMode: Text.WordWrap
@@ -464,6 +473,7 @@ Item {
                         size: 15
                     }
                     Text {
+                        textFormat: Text.PlainText
                         x: 26
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 26
@@ -491,6 +501,7 @@ Item {
 
             // How it went, in plain words; who encrypted it, quietly.
             Text {
+                textFormat: Text.PlainText
                 visible: progress.done
                 width: progress.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
@@ -502,6 +513,7 @@ Item {
                                     : (progress.outcome.error || qsTr("It stopped."))
             }
             Text {
+                textFormat: Text.PlainText
                 visible: progress.ok && progress.sending && (progress.outcome.sendMessage || "").length > 0
                 width: progress.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
@@ -510,6 +522,7 @@ Item {
                 text: progress.ok ? progress.outcome.sendMessage || "" : ""
             }
             Text {
+                textFormat: Text.PlainText
                 visible: progress.ok
                 width: progress.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
@@ -518,6 +531,7 @@ Item {
                 text: progress.ok ? qsTr("Encrypted by the PS5 %1").arg(progress.outcome.encryptedBy) : ""
             }
             Text {
+                textFormat: Text.PlainText
                 width: progress.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary

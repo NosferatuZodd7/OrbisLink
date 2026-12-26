@@ -198,6 +198,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: !stage.ctrl ? ""
                     : stage.ctrl.connectStage === "waking" ? qsTr("Waking %1…").arg(root.consoleNameOf(stage.ctrl.address))
@@ -237,6 +238,7 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -270,6 +272,7 @@ Item {
                 color: Theme.onStageMuted
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -279,6 +282,7 @@ Item {
                 text: qsTr("The console is not streaming this screen")
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -307,6 +311,7 @@ Item {
             border.color: stage.picked ? Theme.alpha(Theme.accent, 0.8) : Qt.rgba(1, 1, 1, 0.15)
             Text {
                 id: nameTag
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: root.consoleNameOf(stage.ctrl ? stage.ctrl.address : "")
                       + (stage.picked ? "  ·  " + qsTr("played") : "")
@@ -681,6 +686,7 @@ Item {
             }
             Text {
                 id: helpText
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 26
                 wrapMode: Text.WordWrap
@@ -843,6 +849,7 @@ Item {
         // without saying.
         Text {
             id: frameInfo
+            textFormat: Text.PlainText
             visible: streamToolbar.infoFits
             anchors.left: parent.left
             anchors.leftMargin: 22
@@ -925,6 +932,7 @@ Item {
                     }
                     Text {
                         id: qualityLabel
+                        textFormat: Text.PlainText
                         visible: !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.built ? qsTr("%1p · %2").arg(root.cur.requestedResolution).arg(root.cur.requestedFps) : ""
@@ -1047,6 +1055,7 @@ Item {
                     }
                     Text {
                         id: soundLabel
+                        textFormat: Text.PlainText
                         visible: !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
                         text: !root.built ? qsTr("Sound")
@@ -1117,6 +1126,7 @@ Item {
                     }
                     Text {
                         id: aspectLabel
+                        textFormat: Text.PlainText
                         visible: !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
                         text: app.streamAspect === "4:3" ? "4:3"
@@ -1186,6 +1196,7 @@ Item {
                     }
                     Text {
                         id: recordLabel
+                        textFormat: Text.PlainText
                         // Recording, the time stays: it is what says so.
                         visible: recordPill.on || !streamToolbar.compact
                         anchors.verticalCenter: parent.verticalCenter
@@ -1360,6 +1371,7 @@ Item {
                 Item { Layout.preferredHeight: Theme.dialogInner - 18 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -1429,6 +1441,7 @@ Item {
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
                         Text {
+                            textFormat: Text.PlainText
                             anchors.fill: parent
                             anchors.leftMargin: 16
                             anchors.rightMargin: 16
@@ -1454,6 +1467,7 @@ Item {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     visible: keyboardMap.padChanges.length > 0
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
@@ -1538,6 +1552,7 @@ Item {
             dialog: restDialog
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             wrapMode: Text.WordWrap
@@ -1705,6 +1720,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
