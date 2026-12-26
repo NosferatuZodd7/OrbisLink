@@ -76,7 +76,7 @@ library::SharedFolders::DiscReader discReader()
 #ifdef ORBISLINK_HAS_FPKG
 	return [](const std::string &path, library::SharedItem *item) {
 		const fpkg::DiscInfo disc = fpkg::inspectDisc(path);
-		if(disc.platform.empty())
+		if(disc.platform.empty() || !disc.problem.empty()) // the PC would refuse it
 			return false;
 		item->path = disc.path;
 		item->title = disc.title;

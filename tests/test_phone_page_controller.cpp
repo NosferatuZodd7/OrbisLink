@@ -9,6 +9,7 @@
 #include "orbislink/qt/games_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/web_remote_controller.h"
+#include "disc_image.h"
 #include "raw_http.h"
 #include "test_fixtures.h"
 #include "test_support.h"
@@ -259,6 +260,27 @@ ORBISLINK_TEST(a_phone_that_comes_back_during_an_install_sees_the_new_files)
 		rig.ask("GET", "/api/state");
 	CHECK(!rig.idOf("new.pkg").empty());
 }
+
+#ifdef ORBISLINK_HAS_FPKG
+// A disc the PC would refuse is not offered: here, one whose second track is not in the folder.
+ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
+{
+	Rig rig;
+	const std::string track = "FILE \"Game.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n",
+		cut = track + "FILE \"Song.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	rig.write("games/Game.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/Whole.cue", { track.begin(), track.end() });
+	rig.write("games/Cut.cue", { cut.begin(), cut.end() });
+	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
+	rig.page->removeSharedFolder(QString::fromStdString(folder));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+	QElapsedTimer waited;
+	for(waited.start(); rig.idOf("Whole.cue").empty() && waited.elapsed() < 10000; Rig::turn(50))
+		rig.ask("GET", "/api/state");
+	CHECK(!rig.idOf("Whole.cue").empty());
+	CHECK(rig.idOf("Cut.cue").empty());
+}
+#endif
 
 ORBISLINK_TEST(a_session_keeps_no_file_from_the_phone)
 {

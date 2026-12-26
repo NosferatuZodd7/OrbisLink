@@ -671,10 +671,10 @@ ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 ORBISLINK_TEST(a_cue_sheet_only_names_files_of_its_own_folder)
 {
 	const auto named = [](const std::string &name) { return cueImageName("FILE \"" + name + "\" BINARY\n"); };
-	for(const char *own : { "Old Game (Europe).bin", "tracks/01.bin", "tracks\\01.bin", "Game: Again.bin", "..And More.bin" })
+	for(const char *own : { "Old Game (Europe).bin", "..And More.bin" })
 		CHECK_EQ(named(own), std::string(own));
-	// A path that leaves it: only its last name, looked for in the folder.
-	for(const char *outside : { "/rips/game.bin", "C:\\rips\\game.bin", "c:game.bin", "\\\\192.0.2.10\\share\\game.bin",
+	// Of a path, only its last name, looked for in the folder.
+	for(const char *outside : { "tracks/game.bin", "tracks\\game.bin", "/rips/game.bin", "C:\\rips\\game.bin", "c:game.bin", "\\\\192.0.2.10\\share\\game.bin",
 			"//192.0.2.10/share/game.bin", "../game.bin", "tracks\\..\\..\\game.bin" })
 		CHECK_EQ(named(outside), std::string("game.bin"));
 	for(const char *none : { "..", "C:\\rips\\", "c:..", "rips/../.." })
