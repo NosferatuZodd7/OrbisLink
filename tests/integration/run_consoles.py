@@ -434,6 +434,7 @@ def main() -> int:
             installing("away")
             before, gone = CONSOLES["A"], mocks["A"]
             gone.send_signal(signal.SIGSTOP)  # nobody there: silence, and not a refusal
+            who_answers({before: ""})  # nor to the search, or the app would put that address back by itself
             CONSOLES["A"] = "127.0.0.6"
             app.ask(f"move {before} {CONSOLES['A']}")
             app.wait("it waits for the install", lambda seen: "once the install under way ends" in seen["status"])

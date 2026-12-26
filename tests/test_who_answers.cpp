@@ -109,6 +109,7 @@ ORBISLINK_TEST(a_console_that_moved_is_not_changed_where_it_was)
 	net.who.know({ { "a", { "192.0.2.77", "02005e10000a", "" } }, { "b", { "192.0.2.78", "", "" } } });
 	CHECK(net.goes("a", kThere) && !net.goes("a", kHere) && !net.goes("b", kHere));
 	net.ids.clear();
+	net.now += 5000;
 	CHECK(!net.goes("a", kThere));
 
 	// The same, while it is being asked.
@@ -132,6 +133,36 @@ ORBISLINK_TEST(a_console_that_moved_is_not_changed_where_it_was)
 	asked = &busy;
 	busy.know({ { "a", { kHere, "02005e10000a", "" } } });
 	CHECK(busy.mayChange("a", kHere));
+	CHECK_EQ(times, 2);
+}
+
+// An address typed for a console that is still at the one before: a hundred files deleted there are not a hundred questions.
+ORBISLINK_TEST(one_still_at_its_address_of_before_is_asked_each_five_seconds_and_a_lost_reply_refuses_nothing)
+{
+	Network net;
+	net.ids[kHere] = "02005e10000a";
+	net.who.know({ { "a", { "192.0.2.77", "02005e10000a", "" } }, { "b", { kThere, "", "" } } });
+	for(int i = 0; i < 100; ++i)
+		CHECK(net.goes());
+	CHECK_EQ(net.asked, 1);
+	// The connection was lost, or the time is over: another may be there by now.
+	net.who.askAgain(kHere);
+	CHECK(net.goes());
+	CHECK_EQ(net.asked, 2);
+	net.now += 5000;
+	net.ids[kHere] = "02005e10000b";
+	CHECK(!net.goes());
+	net.ids[kHere] = "02005e10000a";
+	CHECK(net.goes());
+	net.ids.clear();
+	net.now += 5000;
+	CHECK(!net.goes()); // silent twice
+
+	int times = 0;
+	WhoAnswers lossy([&times](const std::string &) { return ++times % 2 ? std::string() : std::string("02005e10000a"); },
+		[] { return int64_t(1); }, [] { return std::map<std::string, std::string>(); });
+	lossy.know({ { "a", { kThere, "02005e10000a", "" } } });
+	CHECK(lossy.mayChange("a", kHere));
 	CHECK_EQ(times, 2);
 }
 
