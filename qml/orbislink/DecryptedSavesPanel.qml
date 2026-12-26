@@ -313,10 +313,9 @@ Item {
         }
 
         // None yet: what goes here, and the way to add one.
-        StateView {
-            anchors.centerIn: parent
-            anchors.horizontalCenterOffset: -panel.lane / 2
-            width: Math.min(parent.width - panel.lane - 2 * Theme.space4, Theme.stateViewWidth)
+        StateRoom {
+            anchors.fill: parent
+            anchors.rightMargin: panel.lane
             visible: panel.items.length === 0 && !saves.decryptedBusy && parent.height > Theme.space10 * 2
             kind: "empty"
             title: qsTr("No decrypted saves yet")

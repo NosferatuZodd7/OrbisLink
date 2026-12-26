@@ -1596,9 +1596,9 @@ const PaneSurface kPaneSurfaces[] = {
 		"toast.timeout = 0; toast.show(qsTranslate('StreamArea', 'Register this PC on that console first, from its card, then connect a second session.'), true)",
 		"toast.opacity === 1 && (streamToolbar.shown = true)", "toast.hide(); toast.timeout = 5000", false},
 	{"session-second", "StreamArea", "", "", "secondMenu.visible || (secondButton.visible ? (secondButton.clicked(), false) : streamToolbar.level >= secondButton.foldAt)", "secondMenu.close()", true},
-	{"session-lost", "StreamArea", "", "stage1.ctrl = { streaming: true, restarting: false, sessionDetail: '', cantDisplay: true, connectStage: '', address: stream.address }",
+	{"session-lost", "StreamArea", "", "stage1.ctrl = { streaming: true, restarting: false, returning: false, sessionDetail: '', cantDisplay: true, connectStage: '', address: stream.address }",
 		"stage1.ctrl.cantDisplay && (streamToolbar.shown = true)", "", false},
-	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
+	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, returning: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
 		"cantDisplay: false, connectStage: '', address: stream.address }", "stage1.ctrl.restarting", "stage1.ctrl = Qt.binding(function () { return root.built ? stream : null })", false},
 	{"rest-mode", "StreamArea", "", "restDialog.ask(stream)", "restDialog.opened", "restDialog.close()", true},
 	{"settings-session", "", "", "window.openSettings(0)", "window.anyStreaming && settingsDialog.opened", "settingsDialog.close()", true},
@@ -1608,7 +1608,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"over-trophies", "", "", "window.showSection('trophies')", "window.overSection === 'trophies' && " AT_TOP, "", false},
 	{"over-nova", "", "", "window.showSection('nova')", "window.overSection === 'nova' && " AT_TOP, "", false},
 	{"over-payloads", "", "", "window.showSection('payloads')", "window.overSection === 'payloads' && " AT_TOP, "window.closeSection()", false},
-	{"session-connecting", "StreamArea", "", "stream2.connectTo(app.consoles[1].address); stage2.ctrl = { streaming: false, restarting: false, sessionDetail: '', cantDisplay: false, connectStage: 'waking', address: app.consoles[1].address }",
+	{"session-connecting", "StreamArea", "", "stream2.connectTo(app.consoles[1].address); stage2.ctrl = { streaming: false, restarting: false, returning: false, sessionDetail: '', cantDisplay: false, connectStage: 'waking', address: app.consoles[1].address }",
 		"root.both && (app.streamLayout = 'stacked') && (streamToolbar.shown = true)", "stage2.ctrl = Qt.binding(function () { return root.has2 ? stream2 : null })", false},
 	{"session-two", "StreamArea", "", "app.streamLayout = 'side'", "root.both && stream2.streaming && (streamToolbar.shown = true)"
 		// The ring on the one played shows on the stage.

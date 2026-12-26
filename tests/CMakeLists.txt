@@ -167,7 +167,8 @@ if(TARGET test_stream_video AND ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6
 	endforeach()
 	add_test(NAME test_stream_return COMMAND test_stream_return)
 	# The same on screen, with sessions stood in for.
-	add_executable(test_stream_stage test_stream_stage.cpp ${CMAKE_SOURCE_DIR}/qml/orbislink/orbislink.qrc)
+	add_executable(test_stream_stage test_stream_stage.cpp ${CMAKE_SOURCE_DIR}/qml/orbislink/orbislink.qrc
+		${CMAKE_SOURCE_DIR}/third-party/figtree/fonts.qrc)
 	set_target_properties(test_stream_stage PROPERTIES AUTORCC ON)
 	target_link_libraries(test_stream_stage PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_stream_stage PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

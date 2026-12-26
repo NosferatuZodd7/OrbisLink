@@ -398,6 +398,7 @@ void run(QQmlApplicationEngine &engine)
 	say(QStringLiteral("And with another in use: %1").arg(evaluate("app.staysInList('192.0.2.27')").toString()));
 	// Two in a row, and work came for the first meanwhile: why it stays is not lost under the second's notice.
 	add("192.0.2.29", false);
+	toast->setProperty("timeout", 5000); // still there when the second goes, however slow the machine
 	evaluate("streamArea.forget('192.0.2.28', 'First')");
 	QMetaObject::invokeMethod(app, "addPaths", Q_ARG(QStringList, QStringList(package.fileName())), Q_ARG(int, 0), Q_ARG(QString, QString()));
 	settle();

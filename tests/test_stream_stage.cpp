@@ -6,6 +6,7 @@
 #include "test_support.h"
 
 #include <QCursor>
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QQmlComponent>
@@ -186,5 +187,8 @@ int main(int argc, char **argv)
 	qputenv("QT_QPA_PLATFORM", "offscreen");
 	QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
 	QGuiApplication app(argc, argv);
+	// The app's own letters: the system's may be wider.
+	for(const char *weight : {"Regular", "Medium", "SemiBold", "Bold"})
+		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/Figtree-%1.ttf").arg(QLatin1String(weight)));
 	return orbislink_test::runAll();
 }
