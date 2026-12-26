@@ -1063,6 +1063,23 @@ ORBISLINK_TEST(says_nothing_of_a_payload_whose_firmware_list_is_not_sure)
 		std::fill_n(other.begin() + static_cast<std::ptrdiff_t>(field), field == 0x38 ? 2 : 8, uint8_t(0xFF));
 		newestFirmware(other);
 	}
+	// Nor after a jump to just before the file, or far from it.
+	for(const int32_t distance : { -3, -7, -8, -100000, 100000 })
+	{
+		other.assign(0x200, 0x90);
+		std::copy_n(whole.begin(), 0x78, other.begin());
+		const auto set = [&other](size_t at, uint64_t value, size_t size) {
+			for(size_t i = 0; i < size; ++i)
+				other[at + i] = static_cast<uint8_t>(value >> (8 * i));
+		};
+		set(72, 0, 8);
+		set(96, other.size(), 8);
+		other[0x100] = 0x3D; // cmp eax, …
+		set(0x101, 0x05500000, 4);
+		other[0x105] = 0xE9; // jmp
+		set(0x106, static_cast<uint32_t>(distance - 0x10A), 4);
+		CHECK_EQ(newestFirmware(other), 0);
+	}
 }
 
 ORBISLINK_TEST(turns_goldhen_plugins_on_and_off)
