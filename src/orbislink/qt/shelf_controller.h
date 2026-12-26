@@ -183,8 +183,9 @@ public:
 	Q_INVOKABLE int rowOf(int index) const { return rows_.rowOfCard(index); }
 	Q_INVOKABLE int neighbour(int index, int step) const { return rows_.neighbour(index, step); }
 	// What a card's buttons do (the ids are in its "actions"), by its key:
-	// nothing when it is not there any more.
-	Q_INVOKABLE void act(const QString &key, const QString &action);
+	// nothing when it is not there any more, or `console`, the one it was
+	// asked about, is not the one in use.
+	Q_INVOKABLE void act(const QString &key, const QString &action, const QString &console = QString());
 	// An archive's card extracted (and installed, `install`) with the
 	// password asked for in the interface; kept in memory for that job only.
 	Q_INVOKABLE void extractWithPassword(const QString &key, bool install, const QString &password);

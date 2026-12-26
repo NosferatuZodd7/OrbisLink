@@ -1055,6 +1055,7 @@ Item {
         property real targetSize: 0
         property string targetSizeText: ""
         property var targetRow: null
+        property string address: "" // the console it is on
 
         function popupFor(path, name, isDirectory, size, sizeText, rowItem) {
             targetPath = path
@@ -1063,6 +1064,7 @@ Item {
             targetSize = size
             targetSizeText = sizeText
             targetRow = rowItem
+            address = app.consoleAddress
             popup()
         }
         function targetRows() {
@@ -1249,7 +1251,7 @@ Item {
             text: qsTr("Delete on the console")
             iconName: "trash"
             danger: true
-            onTriggered: confirmDelete.openRows(rowMenu.targetRows())
+            onTriggered: confirmDelete.openRows(rowMenu.targetRows(), rowMenu.address)
         }
     }
 
@@ -1344,11 +1346,11 @@ Item {
         }
         size: "small"
 
-        function openRows(rows) {
+        function openRows(rows, console) {
             if (rows.length === 0)
                 return
             targets = rows
-            address = app.consoleAddress
+            address = console || app.consoleAddress
             visible = true
         }
 

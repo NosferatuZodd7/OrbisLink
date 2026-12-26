@@ -1680,8 +1680,8 @@ void ShelfController::loadConsoleLibrary()
 	}
 	all_ = cards;
 	searchIndex_[kConsoleLibrary] = cards;
+	setLoading(consoleLibrary_->scanning()); // first: what is missing from the cards may still come
 	showCards();
-	setLoading(consoleLibrary_->scanning());
 	// The discs' covers come from the collection, as they arrive.
 	if(discs.empty())
 		return;
@@ -2266,10 +2266,10 @@ void ShelfController::goTo(int crumb)
 	openPlace(place_.sourceId, item && item->where == QLatin1String("pc") ? QDir::toNativeSeparators(path) : path);
 }
 
-void ShelfController::act(const QString &key, const QString &action)
+void ShelfController::act(const QString &key, const QString &action, const QString &console)
 {
 	const QVariantMap card = cardByKey(key);
-	if(card.value(QStringLiteral("actions")).toStringList().contains(action))
+	if((console.isEmpty() || console == app_->consoleAddress()) && card.value(QStringLiteral("actions")).toStringList().contains(action))
 		actOn(card, action);
 	else
 		emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
@@ -2713,10 +2713,10 @@ void ShelfController::loadInstalled(bool forPlace)
 			return;
 		}
 		all_ = installedCards_;
-		showCards();
 		// Once the titles are read they are all there; only "New on this PC"
-		// waits for this PC's places.
+		// waits for this PC's places. Said first: what is missing may still come.
 		setLoading(!installedScanning_ || filter_ == QLatin1String("pending"));
+		showCards();
 	}
 	if(!found->available)
 		return;

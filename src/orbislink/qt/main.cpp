@@ -60,6 +60,7 @@
 #include <QJsonObject>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQmlExpression>
 #include <QQuickStyle>
 #include <QAtomicInt>
 #include <QQuickWindow>
@@ -67,6 +68,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <memory>
+#include <iostream>
 #include <thread>
 #include <QSGRendererInterface>
 #include <QTimer>
@@ -295,6 +297,7 @@ int main(int argc, char **argv)
 	bool selfTestShadowMount = false;
 	bool selfTestJailbreak = false;
 	bool selfTestConsoles = false;
+	bool selfTestAsk = false;
 	QStringList enqueuePaths;
 	QStringList uploadPaths;
 	QString ftpFolder;
@@ -369,6 +372,8 @@ int main(int argc, char **argv)
 			selfTestJailbreak = true;
 		else if(argument == QStringLiteral("--selftest-consoles"))
 			selfTestConsoles = true;
+		else if(argument == QStringLiteral("--selftest-ask"))
+			selfTestAsk = true;
 		else if(argument == QStringLiteral("--enqueue") && i + 1 < arguments.size())
 			enqueuePaths << arguments[++i];
 		else if(argument == QStringLiteral("--enqueue-ftp") && i + 1 < arguments.size())
@@ -968,6 +973,29 @@ int main(int argc, char **argv)
 	{
 		controller->setNetworkSearch(consolesselftest::everyoneWhoAnswers);
 		consolesselftest::run(*controller, *consoleLibrary, *store);
+	}
+	// Each line of stdin is an expression as a page would write it ("payloads.refresh()", with `window` for the window);
+	// its value comes back as a line of JSON (tests/integration/run_enablers.py).
+	if(selfTestAsk)
+	{
+		const auto said = [](const QString &message, bool error) {
+			puts(QJsonDocument(QJsonObject { { QStringLiteral("said"), message }, { QStringLiteral("error"), error } })
+					 .toJson(QJsonDocument::Compact).constData());
+			fflush(stdout);
+		};
+		QObject::connect(payloads.get(), &PayloadsController::finished, &app, said);
+		QObject::connect(cheats.get(), &CheatsController::finished, &app, said);
+		std::thread([&engine, &app]() {
+			for(std::string line; std::getline(std::cin, line);)
+				QMetaObject::invokeMethod(&app, [&engine, text = QString::fromStdString(line)]() {
+					engine.rootContext()->setContextProperty(QStringLiteral("window"), engine.rootObjects().value(0));
+					QQmlExpression asked(engine.rootContext(), nullptr, QStringLiteral("JSON.stringify([") + text + QStringLiteral("])"));
+					const QByteArray answer = asked.evaluate().toString().toUtf8();
+					puts(asked.hasError() ? qPrintable(asked.error().toString()) : answer.constData());
+					fflush(stdout);
+				}, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(&app, &QCoreApplication::quit, Qt::QueuedConnection);
+		}).detach();
 	}
 	if(selfTestJailbreak)
 	{

@@ -5,6 +5,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QMouseEvent>
+#include <QPointer>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQmlExpression>
@@ -112,6 +113,15 @@ void choose(QQmlApplicationEngine &engine, QQuickWindow *window)
 	settle(1000);
 	say(QStringLiteral("Read again without it: %1, then %2, %3").arg(meanwhile, shown(),
 		evaluate(QStringLiteral("view.chosenKey === details.card.key && detailsBody.enabled ? 'the one chosen now' : 'not chosen'")).toString()));
+	// The same with words in the search, which find it.
+	evaluate(QStringLiteral("shelf.query = '.elf'; view.select(1)"));
+	const QString searching = evaluate(QStringLiteral("shelf.refresh(); view.chosenKey = 'gone'; view.keepChosen(); "
+		"details.card.name + (detailsBody.enabled ? ', to use' : ', waiting')")).toString();
+	settle(1000);
+	// And with words that leave it out, the one in its place.
+	const QString other = evaluate(QStringLiteral("(function () { shelf.query = 'm.elf'; var now = details.card.name + (view.awaited ? ', waiting' : ', to use'); "
+		"shelf.query = ''; return now })()")).toString();
+	say(QStringLiteral("Read again in a search: %1; other words: %2").arg(searching, other));
 	// What was chosen on this PC stays chosen as another console is used.
 	const QString change = QStringLiteral("app.selectConsole(app.consoles.filter(function (c) { return !c.active })[0].address)");
 	const QString onPc = evaluate(QStringLiteral("(function () { var kept = view.chosenKey; %1; return view.chosenKey === kept ? 'kept' : 'lost' })()").arg(change)).toString();
@@ -260,9 +270,27 @@ void run(QQmlApplicationEngine &engine)
 	evaluate("toast.hide()");
 	settle();
 	const auto during = saved();
+	// Under a page's menu too, and a row's.
+	QObject *page = find(engine, "runPayloadDialog");
+	QPointer<QObject> row; // its card goes with the list, when it changes
+	if(QQuickItem *used = otherCard(window->contentItem(), true))
+		row = used->findChild<QObject *>(QStringLiteral("accountMenu"));
+	if(!page || !row)
+		return say(QStringLiteral("Forget under a menu: missing"));
+	QQmlExpression(qmlContext(page), page, QStringLiteral("sortMenu.open()")).evaluate();
 	evaluate("diagnosticsDialog.close()");
 	settle();
-	say(QStringLiteral("Forget under a window: %1 saved, %2 once it closed").arg(during).arg(saved()));
+	const auto underMenu = saved();
+	if(row)
+		QMetaObject::invokeMethod(row, "open");
+	QQmlExpression(qmlContext(page), page, QStringLiteral("sortMenu.close()")).evaluate();
+	settle();
+	const auto underRow = saved();
+	if(row)
+		QMetaObject::invokeMethod(row, "close");
+	settle();
+	say(QStringLiteral("Forget under a window: %1 saved, %2 under a menu, %3 under a row's, %4 once it closed")
+		.arg(during).arg(underMenu).arg(underRow).arg(saved()));
 	card = otherCard(window->contentItem());
 	if(!card)
 		return;

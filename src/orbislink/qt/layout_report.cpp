@@ -1402,7 +1402,9 @@ const PaneSurface kPaneSurfaces[] = {
 	{"rail", "", "", "window.panelVisible = false", "window.railShown && panelDock.width >= Theme.sideNavCompact", "window.panelVisible = true", false},
 	// ── the installer gone (a port nothing listens on): the queue waits for it
 	{"queue-waiting", "TransferPanel", "",
-		"tabs.currentIndex = 0; if (!app.waitingForInstaller) app.applySettings({ installerPort: 1 })",
+		// A port typed during an install is used once that ends: the one under way is cancelled.
+		"tabs.currentIndex = 0; if (!app.waitingForInstaller) { app.applySettings({ installerPort: 1 }); "
+		"app.queue.rows.filter(r => r.active).forEach(r => app.cancelTask(r.taskId)) }",
 		// Its help comes up once by itself: put away, the banner under it is what is measured.
 		"app.waitingForInstaller && window.installerHelpSeen && (serviceHelpDialog.close(), !serviceHelpDialog.visible)", "", false},
 	{"installer-help", "", "", "window.showInstallerHelp()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},

@@ -96,9 +96,9 @@ Item {
             toast.show(why, "warn")
         return why.length > 0
     }
-    // Not under an open window, whose question may be about that console: once it closes.
+    // Not under an open window or menu, which may be about that console: once it closes.
     function commitForget(atOnce) {
-        if (forgetting.length === 0 || (atOnce !== true && Theme.openDialogs.length > 0))
+        if (forgetting.length === 0 || (atOnce !== true && app.windowOpen()))
             return
         var address = forgetting
         forgetting = ""
@@ -106,14 +106,12 @@ Item {
         if (!keepsForget(address))
             app.removeConsole(address)
     }
-    Connections {
-        target: Theme
-        // Later: what was answered in the window is still to be done as it closes.
-        function onOpenDialogsChanged() { Qt.callLater(root.forgetIfGone) }
-    }
-    function forgetIfGone() {
-        if (!toast.shown)
-            commitForget()
+    // Nothing tells that a menu closed.
+    Timer {
+        interval: 100
+        repeat: true
+        running: root.forgetting.length > 0 && !toast.shown
+        onTriggered: root.commitForget()
     }
     // Chosen before the notice goes, from the console chip say: it stays.
     onAddressInUseChanged: {

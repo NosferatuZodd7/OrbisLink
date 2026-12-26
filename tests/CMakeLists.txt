@@ -824,7 +824,7 @@ if(TARGET orbislink-gui)
 	set_tests_properties(gui_forget_console PROPERTIES
 		FIXTURES_REQUIRED gui_forget_console
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${forget_home};XDG_CONFIG_HOME=${forget_home}/config"
-		PASS_REGULAR_EXPRESSION "Use once: in use\n.*Use twice: in use\n.*Chosen in the library: t.elf at 1 of 2, then t.elf at 2 of 3\nIts places told again: t.elf at 2 of 3\nRead again without it: t.elf, waiting, then a.elf at 0 of 3, the one chosen now\n.*Back to the places: on the one left\n.*Another console, and the choice is kept on this PC, kept on a place, left in a search\n.*Forget: armed yes\n.*Forget: card hidden, 3 saved\n.*Forget after Undo: card shown, 3 saved\n.*Undo over a window: card shown, 3 saved, the window open\n.*Forget, and choose it: in use, 3 saved\n.*Forget, and choose it under a notice: 3 saved, Example error\n.*Delete asked of another console: Delete — Another console is in use by now, or its address changed: nothing was deleted.\n.*Forget, and open Settings: 2 saved\n.*Forget, and add it again: 2 saved, then 3\n.*Another notice: the action \"\"\n.*Forget under a window: 3 saved, 2 once it closed\n.*Forget: the card had the keys, the window has them\nForget after the notice: 1 saved\n.*Forget with a file on its way: in use, 2 saved, Example error, then Example PS4 stays in the list. [^\n]+ And removed in Settings: Consoles — Example PS4 stays in the list. [^\n]+\n"
+		PASS_REGULAR_EXPRESSION "Use once: in use\n.*Use twice: in use\n.*Chosen in the library: t.elf at 1 of 2, then t.elf at 2 of 3\nIts places told again: t.elf at 2 of 3\nRead again without it: t.elf, waiting, then a.elf at 0 of 3, the one chosen now\nRead again in a search: m.elf, waiting. other words: m.elf, to use\n.*Back to the places: on the one left\n.*Another console, and the choice is kept on this PC, kept on a place, left in a search\n.*Forget: armed yes\n.*Forget: card hidden, 3 saved\n.*Forget after Undo: card shown, 3 saved\n.*Undo over a window: card shown, 3 saved, the window open\n.*Forget, and choose it: in use, 3 saved\n.*Forget, and choose it under a notice: 3 saved, Example error\n.*Delete asked of another console: Delete — Another console is in use by now, or its address changed: nothing was deleted.\n.*Forget, and open Settings: 2 saved\n.*Forget, and add it again: 2 saved, then 3\n.*Another notice: the action \"\"\n.*Forget under a window: 3 saved, 3 under a menu, 3 under a row.s, 2 once it closed\n.*Forget: the card had the keys, the window has them\nForget after the notice: 1 saved\n.*Forget with a file on its way: in use, 2 saved, Example error, then Example PS4 stays in the list. [^\n]+ And removed in Settings: Consoles — Example PS4 stays in the list. [^\n]+\n"
 		TIMEOUT 240)
 	# The card about OrbisLink TV, with a made-up console: clicked through in
 	# English and in Portuguese (details, the releases URL, "Don't show again",
@@ -992,6 +992,11 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 480)
+	add_test(NAME integration_library
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_library.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_library PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_one_window
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
 			--gui $<TARGET_FILE:orbislink-gui>)

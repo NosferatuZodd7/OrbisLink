@@ -858,7 +858,7 @@ ORBISLINK_TEST(the_connection_is_closed_with_the_card_and_with_the_session)
 		nova.tickDisks();
 		CHECK(nova.readingDisks() && nova.disks().isEmpty());
 		CHECK(waitFor([&]() { return !nova.readingDisks(); }));
-		CHECK_EQ(console.connections(), size_t(1));
+		CHECK(waitFor([&]() { return console.connections() == 1; })); // the one before may still be closing
 
 		// Another console being put in use, its id first: that one is never logged in to here.
 		NovaDeviceCredential other = NovaCredentialStore(NovaCredentialStore::defaultPath()).load(kHostId, kConsole);

@@ -54,14 +54,22 @@ FocusScope {
     property string chosenKey: ""
     // Not in the list yet, as it is read again: no other card is the one picked until it is read.
     property bool awaited: false
+    property string searched: ""
     function keepChosen() {
         var at = chosenKey.length > 0 ? shelf.indexOf(chosenKey) : -1
-        awaited = at < 0 && chosenKey.length > 0 && shelf.loading && shelf.query.length === 0
+        if (searched !== shelf.query) { // other words leave it out: it is not waited for
+            searched = shelf.query
+            if (at < 0 && chosenKey.length > 0) {
+                at = Math.min(current, shelf.count - 1)
+                chosenKey = at >= 0 ? shelf.card(at).key || "" : ""
+            }
+        }
+        awaited = at < 0 && chosenKey.length > 0 && shelf.loading
         if (at >= 0)
             current = at
         else if (!awaited && shelf.count > 0) {
             current = Math.min(current, shelf.count - 1)
-            if (chosenKey.length > 0 && !shelf.loading) // it is gone: the one in its place
+            if (chosenKey.length > 0 && !shelf.loading && !shelf.gone) // it is gone: the one in its place
                 chosenKey = shelf.card(current).key || ""
         }
     }
@@ -1535,8 +1543,10 @@ FocusScope {
     ConfirmDialog {
         id: removal
         property var card: ({ name: "" })
+        property string address: "" // the console it is on
         function ask(c) {
             card = c
+            address = app.consoleAddress
             open()
         }
         eyebrow: qsTr("Library")
@@ -1545,7 +1555,7 @@ FocusScope {
         confirmText: qsTr("Delete")
         confirmIcon: "trash"
         onConfirmed: {
-            shelf.act(removal.card.key, "delete")
+            shelf.act(removal.card.key, "delete", removal.address)
             details.close()
         }
     }
@@ -1605,10 +1615,12 @@ FocusScope {
         id: uninstallDialog
         property var card: ({ title: "" })
         property string action: "uninstall"
+        property string address: "" // the console it is on
         readonly property bool updateOnly: action === "uninstallUpdate"
         function ask(c, a) {
             card = c
             action = a
+            address = app.consoleAddress
             open()
         }
         eyebrow: uninstallDialog.card.titleId || qsTr("Library")
@@ -1621,7 +1633,7 @@ FocusScope {
         confirmText: qsTr("Uninstall")
         confirmIcon: "trash"
         onConfirmed: {
-            shelf.act(uninstallDialog.card.key, uninstallDialog.action)
+            shelf.act(uninstallDialog.card.key, uninstallDialog.action, uninstallDialog.address)
             details.close()
         }
     }

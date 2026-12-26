@@ -54,6 +54,8 @@ extern "C" {
 #include <QMimeData>
 #include <QPixmap>
 #include <QProcess>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QStandardPaths>
 #include <QStringDecoder>
 #include <QUrl>
@@ -964,11 +966,24 @@ void AppController::selectConsole(const QString &address)
 
 bool AppController::windowOpen()
 {
+	// The system's own file dialogs too.
+	const auto open = [](const QObject *object) {
+		return object->property("visible").toBool()
+			&& ((object->inherits("QQuickPopup") && !object->inherits("QQuickToolTip")) || object->inherits("QQuickAbstractDialog"));
+	};
+	// A list's rows are not among the window's objects, only among its items: a menu of one is found there.
+	const std::function<bool(const QQuickItem *)> holds = [&open, &holds](const QQuickItem *item) {
+		const QObjectList &objects = item->children();
+		const QList<QQuickItem *> items = item->childItems();
+		return std::any_of(objects.begin(), objects.end(), open) || std::any_of(items.begin(), items.end(), holds);
+	};
 	for(const QWindow *window : QGuiApplication::topLevelWindows())
-		for(const QObject *object : window->findChildren<QObject *>())
-			if(object->inherits("QQuickPopup") && !object->inherits("QQuickToolTip")
-				&& object->property("visible").toBool())
-				return true;
+	{
+		const QList<QObject *> objects = window->findChildren<QObject *>();
+		const auto *quick = qobject_cast<const QQuickWindow *>(window);
+		if(std::any_of(objects.begin(), objects.end(), open) || (quick && holds(quick->contentItem())))
+			return true;
+	}
 	return false;
 }
 
