@@ -22,11 +22,16 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMetaObject>
+#include <QQmlContext>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTimer>
+#include <QWindow>
+#include <qqml.h>
 
 #include <algorithm>
 #include <cinttypes>
@@ -49,6 +54,11 @@ public:
 	bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) override
 	{
 		const FtpResult result = ftp_.list(dir, entries);
+		if(result.final && ftp_.isMissing(dir))
+		{
+			entries->clear();
+			return true;
+		}
 		if(!result.ok && error)
 			*error = result.message;
 		return result.ok;
@@ -219,6 +229,10 @@ SavesController::SavesController(AppController *app, QObject *parent) : QObject(
 
 namespace {
 
+constexpr qint64 kAutoBackupEvery = 6ll * 60 * 60 * 1000;
+// Less than the half hour between looks: the one after next would do it otherwise.
+constexpr qint64 kAutoBackupAgain = 25ll * 60 * 1000;
+
 QString lastAutoBackupPath()
 {
 	return QDir(QString::fromStdString(SettingsStore::defaultDirectory())).filePath(QStringLiteral("auto-save-backup.json"));
@@ -231,9 +245,34 @@ void SavesController::saveLastAutoBackup() const
 	QJsonObject times;
 	for(auto it = lastAutoBackup_.constBegin(); it != lastAutoBackup_.constEnd(); ++it)
 		times.insert(it.key(), static_cast<double>(it.value()));
-	QFile out(lastAutoBackupPath());
-	if(out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+	QSaveFile out(lastAutoBackupPath());
+	if(out.open(QIODevice::WriteOnly))
+	{
 		out.write(QJsonDocument(times).toJson(QJsonDocument::Compact));
+		out.commit();
+	}
+}
+
+void SavesController::noteAutoBackup(const QString &address, bool whole)
+{
+	QMetaObject::invokeMethod(this, [this, address, whole]() {
+		lastAutoBackup_.insert(address,
+			QDateTime::currentMSecsSinceEpoch() - (whole ? 0 : kAutoBackupEvery - kAutoBackupAgain));
+		saveLastAutoBackup();
+	}, Qt::QueuedConnection);
+}
+
+void SavesController::noteOpenGame()
+{
+	QString game;
+	// The window's own `stream`, which SavesView.qml reads too: nothing here knows Remote Play's controller.
+	for(QWindow *window : QGuiApplication::allWindows())
+		if(const QQmlContext *context = qmlContext(window))
+			if(const QObject *stream = context->contextProperty(QStringLiteral("stream")).value<QObject *>();
+				stream && stream->property("address").toString() == source())
+				game = stream->property("runningAppTitleId").toString();
+	std::lock_guard<std::mutex> lock(mutex_);
+	openGame_ = game.toStdString();
 }
 
 void SavesController::maybeAutoBackup()
@@ -259,7 +298,9 @@ void SavesController::maybeAutoBackup()
 		}
 	}
 	const qint64 now = QDateTime::currentMSecsSinceEpoch();
-	if(lastAutoBackup_.contains(address) && now - lastAutoBackup_.value(address) < 6ll * 60 * 60 * 1000)
+	// One in the future is of a clock that was wrong: it says nothing.
+	const qint64 last = lastAutoBackup_.value(address);
+	if(last <= now && now - last < kAutoBackupEvery)
 		return;
 	// Not under a question: its answer would find this at work, and be lost.
 	if(AppController::windowOpen())
@@ -268,6 +309,7 @@ void SavesController::maybeAutoBackup()
 		return;
 	}
 	const QString name = sourceName();
+	noteOpenGame();
 	logInfo("Saves: backing up what is new or changed on " + name.toStdString() + " (automatic).");
 	run(tr("Backing up the saves by themselves…"), [this, name, address](SaveRemote &remote, SaveVault &vault,
 							   std::vector<SaveInfo> &, bool *error) -> QString {
@@ -277,16 +319,21 @@ void SavesController::maybeAutoBackup()
 		});
 		if(!scanError.empty())
 		{
-			// Quiet: tried again at the next chance, as the time was not noted.
+			// Quiet: tried again in half an hour.
+			noteAutoBackup(address, false);
 			logWarning("Saves: automatic backup — the console could not be read: " + scanError);
 			return QString();
 		}
 		// What is new or changed; never an earlier copy over a newer backup.
 		std::vector<SaveInfo> chosen;
+		// One with no PSID known cannot be copied until a person links its user, which the page says.
 		for(const SaveInfo &save : list)
-			if(save.onConsole && (save.sync() == SaveSync::Changed || save.sync() == SaveSync::ConsoleOnly))
+			if(save.onConsole && !save.psid.empty()
+				&& (save.sync() == SaveSync::Changed || save.sync() == SaveSync::ConsoleOnly))
 				chosen.push_back(save);
+		const int unread = vault.unread();
 		int done = 0;
+		int open = 0;
 		QStringList failed;
 		for(size_t i = 0; i < chosen.size(); ++i)
 		{
@@ -301,23 +348,31 @@ void SavesController::maybeAutoBackup()
 					.arg(QString::fromStdString(chosen[i].saveTitle.empty() ? chosen[i].dir : chosen[i].saveTitle))
 					.arg(i + 1).arg(chosen.size()),
 				0.5 + 0.5 * static_cast<double>(i) / chosen.size());
+			// Copied while its game writes it, a save comes out corrupted.
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				if(chosen[i].titleId == openGame_)
+				{
+					++open;
+					continue;
+				}
+			}
 			std::string why;
 			if(vault.backup(remote, chosen[i], &why))
 				++done;
 			else
 				failed << QString::fromStdString(chosen[i].key() + ": ") + translateMessage(why);
 		}
-		// Done: the time is noted (and kept), the next one in six hours.
-		QMetaObject::invokeMethod(this, [this, address]() {
-			lastAutoBackup_.insert(address, QDateTime::currentMSecsSinceEpoch());
-			saveLastAutoBackup();
-		}, Qt::QueuedConnection);
+		// The time is noted (and kept): the next one in six hours, or soon when anything was left.
+		noteAutoBackup(address, failed.isEmpty() && open == 0 && unread == 0);
 		logInfo("Saves: automatic backup of " + name.toStdString() + " — " + std::to_string(done) + " of "
-			+ std::to_string(chosen.size()) + " new or changed save(s) copied"
+			+ std::to_string(chosen.size()) + " new or changed save(s) copied, " + std::to_string(open)
+			+ " of the game that is open, " + std::to_string(unread) + " folder(s) not read"
 			+ (failed.isEmpty() ? std::string() : "; not done: " + failed.join(QStringLiteral("; ")).toStdString()) + ".");
-		*error = !failed.isEmpty();
-		if(chosen.empty())
+		const QString before = std::exchange(autoFailed_, failed.join(QStringLiteral("; ")));
+		if(done == 0 && (failed.isEmpty() || autoFailed_ == before))
 			return QString();
+		*error = !failed.isEmpty();
 		if(!failed.isEmpty())
 			return tr("Automatic backup: %1 of %2 saves copied. Not done: %3").arg(done).arg(chosen.size())
 				.arg(failed.join(QStringLiteral("; ")));
@@ -425,6 +480,7 @@ void SavesController::followSource()
 		current_.clear();
 	}
 	saves_.clear();
+	unread_ = 0;
 	asides_.clear();
 	users_.clear();
 	scanned_ = false;
@@ -532,6 +588,7 @@ void SavesController::setProgress(const QString &status, double progress)
 	QMetaObject::invokeMethod(this, [this, status, progress]() {
 		status_ = status;
 		progress_ = progress;
+		noteOpenGame(); // the automatic backup sets one before each save: a game may have been opened meanwhile
 		emit busyChanged();
 	}, Qt::QueuedConnection);
 }
@@ -720,7 +777,8 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 		}
 		const QString address = shown.address;
 		const std::vector<SaveAside> asides = vault.asides();
-		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, of, asides]() {
+		const int unread = !look ? 0 : scanError.empty() ? vault.unread() : 1;
+		QMetaObject::invokeMethod(this, [this, message, error, reachable, address, of, asides, unread]() {
 			busy_ = false;
 			resigning_ = false;
 			preparing_ = false;
@@ -729,6 +787,7 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 			if(shownStill)
 			{
 				asides_ = asides;
+				unread_ = unread;
 				scanned_ = scanned_ || reachable;
 				if(reachable)
 				{
@@ -791,7 +850,8 @@ void SavesController::backup(const QStringList &keys)
 	{
 		chosen = pick(keys);
 	}
-	run(tr("Backing up to the PC…"), [this, chosen](SaveRemote &remote, SaveVault &vault, std::vector<SaveInfo> &,
+	const int unread = unread_; // when they were chosen
+	run(tr("Backing up to the PC…"), [this, chosen, unread](SaveRemote &remote, SaveVault &vault, std::vector<SaveInfo> &,
 							   bool *error) -> QString {
 		int done = 0;
 		QStringList failed;
@@ -816,12 +876,14 @@ void SavesController::backup(const QStringList &keys)
 			else
 				failed << QString::fromStdString(save.key() + ": ") + translateMessage(why);
 		}
-		*error = !failed.isEmpty();
+		*error = !failed.isEmpty() || unread > 0;
+		const QString notRead = unread == 0 ? QString()
+			: tr("%n folder(s) of saves on the console could not be read: what is in them was not backed up.", "", unread);
 		if(chosen.empty())
-			return tr("Everything on the console is already on the PC.");
-		if(!failed.isEmpty())
-			return tr("%1 of %2 saves backed up. Not done: %3").arg(done).arg(chosen.size()).arg(failed.join(QStringLiteral("; ")));
-		return tr("%n save(s) backed up to the PC.", "", done);
+			return unread > 0 ? notRead : tr("Everything on the console is already on the PC.");
+		const QString message = failed.isEmpty() ? tr("%n save(s) backed up to the PC.", "", done)
+			: tr("%1 of %2 saves backed up. Not done: %3").arg(done).arg(chosen.size()).arg(failed.join(QStringLiteral("; ")));
+		return unread > 0 ? message + QStringLiteral(" ") + notRead : message;
 	});
 }
 
@@ -866,6 +928,7 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 
 		int done = 0;
 		int noUser = 0;
+		int kept = 0;
 		QStringList failed;
 		// What went to each user, for that user's list of saves afterwards.
 		std::map<std::string, std::vector<SaveDbEntry>> sent;
@@ -916,7 +979,10 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 					.arg(i + 1).arg(chosen.size()),
 				static_cast<double>(i) / chosen.size());
 			std::string why;
-			if(vault.restore(*remote, save, user, &why))
+			bool copied = false;
+			const bool sentWhole = vault.restore(*remote, save, user, &why, {}, &copied);
+			kept += copied;
+			if(sentWhole)
 			{
 				++done;
 				// Only a PS4 game's save gets a row in the PS4 list of saves
@@ -957,6 +1023,9 @@ QString SavesController::sendSaves(SaveRemote &here, SaveVault &vault, const std
 		QString message = failed.isEmpty() ? tr("%n save(s) sent to %1.", "", done).arg(to.name)
 			: tr("%1 of %2 saves sent to %3. Not done: %4").arg(done).arg(chosen.size()).arg(to.name)
 				  .arg(failed.join(QStringLiteral("; ")));
+		if(kept > 0)
+			message += QStringLiteral(" ") + tr("%n save(s) that the console had are kept on the PC, with the earlier backups.",
+				"", kept);
 		if(noUser > 0)
 			message += QStringLiteral(" ") + tr("%n not sent: no user on %1 has their PSID. Link one first.", "", noUser)
 				.arg(to.name);

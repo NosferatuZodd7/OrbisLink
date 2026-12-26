@@ -101,6 +101,7 @@ Item {
                 border.width: 1.5
                 border.color: chip.connected ? chip.tone : Theme.glassEdge
                 Text {
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: chip.kind
                     color: Theme.ink
@@ -129,6 +130,7 @@ Item {
             ColumnLayout {
                 spacing: 0
                 Text {
+                    textFormat: Text.PlainText
                     text: chip.hasConsole ? app.consoleName : qsTr("No console yet")
                     color: Theme.ink
                     font.pixelSize: 13
@@ -137,6 +139,7 @@ Item {
                     Layout.maximumWidth: 200
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: !chip.compact
                     text: !chip.hasConsole ? qsTr("Add one to begin")
                         : chip.checking ? qsTr("looking…")

@@ -56,6 +56,7 @@ Item {
         }
         Text {
             id: lineName
+            textFormat: Text.PlainText
             anchors.left: lineDot.right
             anchors.leftMargin: 8
             anchors.verticalCenter: parent.verticalCenter
@@ -66,6 +67,7 @@ Item {
         }
         Text {
             id: lineState
+            textFormat: Text.PlainText
             anchors.right: parent.right
             anchors.left: lineName.right
             anchors.leftMargin: 8
@@ -94,6 +96,7 @@ Item {
         }
         Text {
             id: word
+            textFormat: Text.PlainText
             visible: root.iconName.length === 0
             anchors.centerIn: parent
             text: root.label
@@ -180,6 +183,7 @@ Item {
                     color: root.tone
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.label
                     color: Theme.ink
@@ -187,6 +191,7 @@ Item {
                     font.weight: Font.Bold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.stateWord
                     color: Theme.light ? Qt.darker(root.tone, 1.3) : root.tone
@@ -196,6 +201,7 @@ Item {
             }
             Text {
                 id: hintText
+                textFormat: Text.PlainText
                 visible: root.hint.length > 0
                 width: tip.availableWidth
                 text: root.hint

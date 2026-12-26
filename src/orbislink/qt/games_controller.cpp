@@ -300,6 +300,7 @@ GamesController::GamesController(AppController *app, QObject *parent) : QObject(
 																		  : QStringLiteral("missing");
 #endif
 	loadUnfinished();
+	dropDeliveredPackages(); // the console may have ended with one as the app closed
 	publish();
 	worker_ = std::thread([this]() { workerLoop(); });
 	if(!gamesFolder().isEmpty())
@@ -1100,9 +1101,27 @@ void GamesController::saveUnfinished()
 		{
 			const bool unfinished = job->state == QLatin1String("waiting") || job->state == QLatin1String("converting")
 				|| (job->interrupted && job->state == QLatin1String("cancelled"));
-			if(!unfinished)
+			// Its package goes from the output folder once the console has it: that is seen to the next time.
+			QJsonObject packages; // each, with the queue task it had before this job
+			bool onTheWay = false;
+			const auto keep = [&](const QString &package, const QString &staleTask) {
+				packages.insert(package, staleTask);
+				const QVariantMap t = transferOf(package);
+				const QString stage = t.value(QStringLiteral("stage")).toString();
+				onTheWay = onTheWay || (!stage.isEmpty() && stage != QLatin1String("installed") && stage != QLatin1String("sent")
+					&& t.value(QStringLiteral("taskId")).toString() != staleTask);
+			};
+			if(job->state == QLatin1String("done") && (job->install || job->sendBack) && !app_->settings().keepConvertedPackages)
+			{
+				keep(job->pkgPath, job->staleTaskId);
+				for(const QString &extra : job->extraPkgs)
+					keep(extra, job->extraStale.value(extra));
+			}
+			if(!unfinished && !onTheWay)
 				continue;
-			kept.append(QJsonObject { { QStringLiteral("title"), job->title },
+			kept.append(QJsonObject { { QStringLiteral("packages"), packages }, { QStringLiteral("pkgPath"), job->pkgPath },
+				{ QStringLiteral("pkgRemoved"), job->pkgRemoved },
+				{ QStringLiteral("title"), job->title },
 				{ QStringLiteral("platform"), job->platform }, { QStringLiteral("path"), job->path },
 				{ QStringLiteral("listedPath"), job->listedPath }, { QStringLiteral("install"), job->install },
 				{ QStringLiteral("sendBack"), job->sendBack }, { QStringLiteral("packFolder"), job->packFolder },
@@ -1154,6 +1173,23 @@ void GamesController::loadUnfinished()
 		job->joinFirst = saved.value(QStringLiteral("joinFirst")).toString();
 		job->archiveFirst = saved.value(QStringLiteral("archiveFirst")).toString();
 		job->console = saved.value(QStringLiteral("console")).toString().toStdString();
+		if(const QJsonObject packages = saved.value(QStringLiteral("packages")).toObject(); !packages.isEmpty())
+		{
+			job->pkgPath = saved.value(QStringLiteral("pkgPath")).toString();
+			job->pkgRemoved = saved.value(QStringLiteral("pkgRemoved")).toBool();
+			job->staleTaskId = packages.value(job->pkgPath).toString();
+			for(auto it = packages.begin(); it != packages.end(); ++it)
+				if(it.key() != job->pkgPath)
+				{
+					job->extraPkgs << it.key();
+					job->extraStale[it.key()] = it.value().toString();
+				}
+			job->state = QStringLiteral("done");
+			job->percent = 100;
+			job->id = QString::number(nextId_++);
+			jobs_.push_back(job);
+			continue;
+		}
 		if(!job->remotePath.isEmpty())
 		{
 			job->path = job->remotePath;
@@ -1310,7 +1346,6 @@ bool GamesController::dropDeliveredPackages()
 	if(settings.keepConvertedPackages || settings.convertOutputFolder.empty())
 		return false;
 	const QString folder = QFileInfo(QString::fromStdString(settings.convertOutputFolder)).absoluteFilePath();
-	const QVariantMap transfers = app_->transfers();
 	QStringList delivered;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -1319,13 +1354,15 @@ bool GamesController::dropDeliveredPackages()
 			if(job->state != QLatin1String("done") || job->pkgPath.isEmpty() || !(job->install || job->sendBack))
 				continue;
 			auto onConsole = [&](const QString &path, const QString &staleTask) {
-				const QVariantMap t = transfers.value(AppController::transferKey(path)).toMap();
+				const QVariantMap t = transferOf(path);
 				// An earlier send of the same file says nothing about this one.
 				if(!staleTask.isEmpty() && t.value(QStringLiteral("taskId")).toString() == staleTask)
 					return false;
 				const QString stage = t.value(QStringLiteral("stage")).toString();
 				// Only a package of the output folder: never one of the person's own.
-				return (stage == QLatin1String("installed") || (!job->install && stage == QLatin1String("sent")))
+				// One that the console goes on with by itself has its copy there only when installed from it.
+				const bool there = t.value(QStringLiteral("goesOn")).toBool() ? t.value(QStringLiteral("fromConsole")).toBool() : !job->install;
+				return (stage == QLatin1String("installed") || (stage == QLatin1String("sent") && there))
 					&& QFileInfo(path).absolutePath() == folder;
 			};
 			if(!job->pkgRemoved && onConsole(job->pkgPath, job->staleTaskId))
@@ -1353,15 +1390,26 @@ bool GamesController::dropDeliveredPackages()
 	return !delivered.isEmpty();
 }
 
+QVariantMap GamesController::transferOf(const QString &file) const
+{
+	QVariantMap transfer = app_->transfers().value(AppController::transferKey(file)).toMap();
+	if(transfer.value(QStringLiteral("stage")).toString() == QLatin1String("installed")
+		&& transfer.value(QStringLiteral("message")).toString() == translateMessage(kGoesOnByItself))
+	{
+		transfer[QStringLiteral("stage")] = QStringLiteral("sent");
+		transfer[QStringLiteral("goesOn")] = true;
+	}
+	return transfer;
+}
+
 QVariantList GamesController::withTransfers(QVariantList conversions) const
 {
-	const QVariantMap transfers = app_->transfers();
 	for(QVariant &v : conversions)
 	{
 		QVariantMap m = v.toMap();
 		const QString pkg = m.value(QStringLiteral("pkgPath")).toString();
 		const QString key = pkg.isEmpty() ? QString() : AppController::transferKey(pkg);
-		QVariantMap transfer = key.isEmpty() ? QVariantMap() : transfers.value(key).toMap();
+		QVariantMap transfer = key.isEmpty() ? QVariantMap() : transferOf(pkg);
 		const QString stale = m.value(QStringLiteral("staleTaskId")).toString();
 		if(!stale.isEmpty() && transfer.value(QStringLiteral("taskId")).toString() == stale)
 			transfer.clear();
@@ -1375,10 +1423,6 @@ QVariantList GamesController::withTransfers(QVariantList conversions) const
 void GamesController::updateProgress()
 {
 	QVariantMap progress;
-	const QVariantMap transfers = app_->transfers();
-	auto fromQueue = [&](const QString &file) -> QVariantMap {
-		return transfers.value(AppController::transferKey(file)).toMap();
-	};
 	QMap<QString, QVariantMap> fromJobs;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -1423,10 +1467,10 @@ void GamesController::updateProgress()
 		// After the conversion, the package's journey: sending, installing.
 		if(stage.isEmpty() || stage == QLatin1String("converted"))
 		{
-			QVariantMap queued = packageOf_.contains(path) ? fromQueue(packageOf_.value(path)) : QVariantMap();
+			QVariantMap queued = packageOf_.contains(path) ? transferOf(packageOf_.value(path)) : QVariantMap();
 			// The disc file itself, sent as it is.
 			if(queued.isEmpty())
-				queued = fromQueue(path);
+				queued = transferOf(path);
 			if(!queued.isEmpty() && queued.value(QStringLiteral("stage")) != QLatin1String("cancelled"))
 				item = queued;
 		}

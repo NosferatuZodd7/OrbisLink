@@ -193,6 +193,7 @@ Dialog {
                     spacing: 2
                     Eyebrow { text: qsTr("First run") }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: qsTr("Welcome to OrbisLink")
                         color: Theme.ink
@@ -263,6 +264,7 @@ Dialog {
                                 color: Theme.ink
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 visible: !stepMark.done
                                 text: stepMark.index + 1
@@ -272,6 +274,7 @@ Dialog {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: wizard.stepNames[stepMark.index]
                             color: stepMark.current ? Theme.ink : stepMark.done ? Theme.text : Theme.textSecondary
                             font.pixelSize: Theme.fontSmall
@@ -341,6 +344,7 @@ Dialog {
         spacing: 4
         Eyebrow { text: qsTr("Step %1 of %2").arg(stepHead.number).arg(wizard.steps) }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: stepHead.title
             color: Theme.ink
@@ -354,6 +358,7 @@ Dialog {
 
     // A label in the left column of a step's form.
     component FormLabel: Text {
+        textFormat: Text.PlainText
         color: Theme.text
         font.pixelSize: 13
         font.weight: Font.Medium
@@ -371,6 +376,7 @@ Dialog {
                 title: qsTr("First of all, where the console is.")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -456,6 +462,7 @@ Dialog {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: wizard.probeText
@@ -528,6 +535,7 @@ Dialog {
                                     border.width: 1
                                     border.color: Theme.light ? Theme.lightHairline : Theme.glassEdge
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.centerIn: parent
                                         text: thing.index + 1
                                         color: Theme.ink
@@ -536,6 +544,7 @@ Dialog {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     text: thing.modelData
@@ -559,6 +568,7 @@ Dialog {
                     color: Theme.textSecondary
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
@@ -578,6 +588,7 @@ Dialog {
                 title: qsTr("For Remote Play, the console has to authorise this PC.")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin

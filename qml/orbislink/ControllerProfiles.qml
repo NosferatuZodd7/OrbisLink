@@ -74,6 +74,7 @@ ColumnLayout {
             color: Theme.brass
         }
         Text {
+            textFormat: Text.PlainText
             text: qsTr("Profile")
             color: Theme.textSecondary
             font.pixelSize: 12
@@ -174,6 +175,7 @@ ColumnLayout {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: profiles.notice.length > 0
         Layout.fillWidth: true
         wrapMode: Text.WordWrap

@@ -80,6 +80,7 @@ Dialog {
     contentItem: ColumnLayout {
         spacing: 10
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -100,6 +101,7 @@ Dialog {
                          + "PC through that loader's connection.").arg(dialog.address)
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -111,6 +113,7 @@ Dialog {
                        + "again. The current pairing stays until the new one is complete.")
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -155,6 +158,7 @@ Dialog {
             onToggled: nova.setAutoUpdate(checked)
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin

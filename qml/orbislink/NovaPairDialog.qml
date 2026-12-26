@@ -86,6 +86,7 @@ Dialog {
     contentItem: ColumnLayout {
         spacing: 10
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -128,6 +129,7 @@ Dialog {
             text: dialog.ready ? nova.message : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -138,6 +140,7 @@ Dialog {
             text: visible ? qsTr("The console granted: %1").arg(nova.grantedScopes.join(", ")) : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin

@@ -203,6 +203,10 @@ Item {
     Connections {
         target: payloads
         function onFinished(message, error) { toast.show(message, error) }
+        function onReplaceAsked(name, folderId, there, version) {
+            replaceDialog.payload = { name: name, folderId: folderId, there: there, version: version }
+            replaceDialog.open()
+        }
         function onFoldersChanged() { root.readUnread() }
         function onBusyChanged() {
             if (payloads.busy)
@@ -253,6 +257,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.maximumWidth: implicitWidth + 2 // at exactly its width a long one was cut
                     elide: Text.ElideRight
@@ -271,6 +276,7 @@ Item {
                 Item { Layout.fillWidth: true }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: head.path.length > 0
                 elide: Text.ElideMiddle
@@ -323,6 +329,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
@@ -439,6 +446,7 @@ Item {
                 spacing: 12
                 Icon { name: "warning"; size: 18; color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.text
@@ -481,6 +489,7 @@ Item {
                 opacity: Theme.light ? 0.35 : 0.45
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: root.unknownKind ? qsTr("A PS4 or a PS5?") : qsTr("No FTP to read the console with")
                 color: Theme.ink
@@ -489,6 +498,7 @@ Item {
                 font.weight: Font.Bold
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 Layout.maximumWidth: 520
                 Layout.fillWidth: true
@@ -546,6 +556,16 @@ Item {
                     }
                 }
 
+                // The first reading broke: nothing of the console is known.
+                StyledButton {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 40
+                    visible: payloads.scanned && !payloads.busy && payloads.folders.length === 0
+                    iconName: "refresh"
+                    text: qsTr("Read the console again")
+                    onClicked: payloads.refresh()
+                }
+
                 // At a glance: how many payloads the console holds, how many
                 // start by themselves, and in how many folders.
                 RowLayout {
@@ -586,6 +606,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 0
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: modelData.value
                                         color: Theme.ink
                                         font.family: Theme.fontDisplay
@@ -594,6 +615,7 @@ Item {
                                         font.letterSpacing: -0.3
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         text: modelData.label
@@ -669,6 +691,7 @@ Item {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 48
                                 wrapMode: Text.WordWrap
@@ -741,6 +764,8 @@ Item {
                                                     ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
                                                                           : qsTr("Click to start it by itself")
                                                     onToggled: payloads.setAutoStart(fileRow.modelData.path, checked)
+                                                    // A click ends the binding, and a list that did not change makes no new rows.
+                                                    onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.modelData.autoStart)
                                                 }
                                                 Icon {
                                                     anchors.centerIn: parent
@@ -758,11 +783,11 @@ Item {
                                                     spacing: 8
                                                     // A file's name: in the mono, as on the console.
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         Layout.fillWidth: implicitWidth > width
                                                         Layout.maximumWidth: implicitWidth
                                                         elide: Text.ElideMiddle
                                                         text: fileRow.modelData.name
-                                                        textFormat: Text.PlainText
                                                         color: fileRow.modelData.autoStart || folderCard.modelData.autoStart === "none"
                                                                ? Theme.ink : Theme.text
                                                         font.family: Theme.fontMono
@@ -785,6 +810,7 @@ Item {
                                                 }
                                                 Text {
                                                     id: aboutText
+                                                    textFormat: Text.PlainText
                                                     Layout.fillWidth: true
                                                     visible: fileRow.about.length > 0
                                                     elide: Text.ElideRight
@@ -808,6 +834,7 @@ Item {
                                                 onClicked: Qt.openUrlExternally(fileRow.modelData.source)
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: root.sizeText(fileRow.modelData.size)
                                                 color: Theme.textSecondary
                                                 font.family: Theme.fontMono
@@ -893,6 +920,7 @@ Item {
                                     color: Theme.textSecondary
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     elide: Text.ElideMiddle
                                     text: configRow.modelData.path
@@ -945,6 +973,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WrapAnywhere
                             text: payloads.output.slice(-40).join("\n")
@@ -1025,6 +1054,7 @@ Item {
                     spacing: 12
                     Icon { name: "warning"; size: 18; color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.text
@@ -1039,35 +1069,6 @@ Item {
                         onClicked: payloads.refreshCatalog()
                     }
                 }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                text: payloads.catalogLoading && payloads.catalog.length === 0
-                      ? qsTr("Reading the payload list…")
-                      : !root.online
-                        ? qsTr("%1's FTP is not answering: installing needs it. ▶ runs a payload without it.")
-                          .arg(payloads.targetName)
-                        : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
-                               + "SHA-256. ▶ runs one now; installing puts it in a folder on the console, "
-                               + "in place of an older copy there.")
-                          + (payloads.catalogDate.length > 0
-                             ? " " + qsTr("The list is made once a day (this one: %1); what is newer comes from its author.")
-                                     .arg(payloads.catalogDate) : "")
-            }
-
-            // A tool from its author's release that could not be checked.
-            Text {
-                visible: payloads.catalogNote.length > 0 && !payloads.catalogLoading
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
-                color: Theme.textSecondary
-                font.pixelSize: 12
-                text: payloads.catalogNote
             }
 
             // What the last payload run said (all of it under "On the console").
@@ -1087,6 +1088,7 @@ Item {
                     spacing: 10
                     Icon { name: "terminal"; size: 14; color: Theme.brass; Layout.alignment: Qt.AlignTop; Layout.topMargin: 2 }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WrapAnywhere
                         maximumLineCount: 4
@@ -1114,6 +1116,7 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.rightMargin: 14
+                    y: libraryList.headerItem ? libraryList.headerItem.height : 0
                     visible: payloads.catalogLoading && payloads.catalog.length === 0
                     spacing: 6
                     Repeater {
@@ -1134,39 +1137,99 @@ Item {
                     spacing: 10
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-                    model: root.library ? root.shownPayloads() : []
+                    // Rows only: a list read again changes what they show, and
+                    // keeps the place and a menu open on one of them.
+                    model: ListModel { id: libraryRows }
+                    property var shown: []
+                    readonly property var wanted: root.library ? root.shownPayloads() : []
+                    onWantedChanged: {
+                        if (libraryRows.count > wanted.length)
+                            libraryRows.remove(wanted.length, libraryRows.count - wanted.length)
+                        // The rows taken off (their index is -1) are read a moment more.
+                        shown = wanted.concat(shown.slice(wanted.length))
+                        while (libraryRows.count < wanted.length)
+                            libraryRows.append({})
+                    }
+                    readonly property string filter: root.category + "\n" + root.search
+                    onFilterChanged: positionViewAtBeginning()
 
-                    ColumnLayout {
-                        visible: libraryList.count === 0 && payloads.catalog.length > 0
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 32
-                        spacing: 8
-                        Icon {
-                            Layout.alignment: Qt.AlignHCenter
-                            name: "search"
-                            size: 22
-                            color: Theme.textSecondary
+                    // It scrolls with the cards: above them, it left no room
+                    // for one in a small window.
+                    header: Column {
+                        width: libraryList.width - 14
+                        spacing: 12
+                        bottomPadding: 12
+                        property real was: 0
+                        // At the top, a note that comes in is seen.
+                        onHeightChanged: {
+                            if (libraryList.contentY <= y + height - was)
+                                libraryList.positionViewAtBeginning()
+                            was = height
                         }
+
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: qsTr("No payload here.")
-                            color: Theme.ink
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: Theme.fontHeading
-                            font.weight: Font.Bold
+                            textFormat: Text.PlainText
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            color: Theme.textSecondary
+                            font.pixelSize: 12
+                            text: payloads.catalogLoading && payloads.catalog.length === 0
+                                  ? qsTr("Reading the payload list…")
+                                  : !root.online
+                                    ? qsTr("%1's FTP is not answering: installing needs it. ▶ runs a payload without it.")
+                                      .arg(payloads.targetName)
+                                    : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
+                                           + "SHA-256. ▶ runs one now; installing puts it in a folder on the console, "
+                                           + "in place of an older copy there.")
+                                      + (payloads.catalogDate.length > 0
+                                         ? " " + qsTr("The list is made once a day (this one: %1); what is newer comes from its author.")
+                                                 .arg(payloads.catalogDate) : "")
                         }
-                        StyledButton {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: root.category !== "all" || root.search.length > 0
-                            text: qsTr("Show all")
-                            onClicked: { root.category = "all"; root.search = "" }
+
+                        // A tool from its author's release that could not be checked.
+                        Text {
+                            visible: payloads.catalogNote.length > 0 && !payloads.catalogLoading
+                            width: parent.width
+                            wrapMode: Text.WordWrap
+                            textFormat: Text.PlainText
+                            color: Theme.textSecondary
+                            font.pixelSize: 12
+                            text: payloads.catalogNote
+                        }
+
+                        ColumnLayout {
+                            visible: libraryList.count === 0 && payloads.catalog.length > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 8
+                            Icon {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.topMargin: 20
+                                name: "search"
+                                size: 22
+                                color: Theme.textSecondary
+                            }
+                            Text {
+                                textFormat: Text.PlainText
+                                Layout.alignment: Qt.AlignHCenter
+                                text: qsTr("No payload here.")
+                                color: Theme.ink
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: Theme.fontHeading
+                                font.weight: Font.Bold
+                            }
+                            StyledButton {
+                                Layout.alignment: Qt.AlignHCenter
+                                visible: root.category !== "all" || root.search.length > 0
+                                text: qsTr("Show all")
+                                onClicked: { root.category = "all"; root.search = "" }
+                            }
                         }
                     }
 
                     delegate: Plate {
                         id: payloadCard
-                        required property var modelData
                         required property int index
+                        readonly property var modelData: libraryList.shown[Math.max(index, 0)]
                         width: libraryList.width - 14
                         implicitHeight: payloadRow.implicitHeight + 32
                         hoverable: true
@@ -1175,14 +1238,19 @@ Item {
                                     : hovered ? (Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.16))
                                     : Theme.light ? Qt.rgba(1, 1, 1, 0.80) : Theme.glassEdge
 
-                        RowLayout {
+                        // Under this width the transfers take the page's right
+                        // side or float over it (Main's panelFloats): the
+                        // buttons go under the text, on the left.
+                        readonly property bool stacked: width < 910
+                        GridLayout {
                             id: payloadRow
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             anchors.leftMargin: 16
                             anchors.rightMargin: 12
-                            spacing: 14
+                            columnSpacing: 14
+                            rowSpacing: 8
 
                             // Its sign: a glass disc, the accent when it is on
                             // the console.
@@ -1206,12 +1274,14 @@ Item {
                             ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 4
-                                RowLayout {
+                                Flow {
                                     Layout.fillWidth: true
                                     spacing: 8
                                     Text {
-                                        Layout.fillWidth: implicitWidth > width
-                                        Layout.maximumWidth: implicitWidth
+                                        textFormat: Text.PlainText
+                                        width: Math.min(implicitWidth, parent.width)
+                                        height: 22
+                                        verticalAlignment: Text.AlignVCenter
                                         elide: Text.ElideRight
                                         text: payloadCard.modelData.name
                                         color: Theme.ink
@@ -1232,21 +1302,24 @@ Item {
                                         text: payloadCard.modelData.update
                                               ? qsTr("Update: %1 → %2").arg(payloadCard.modelData.installedVersion.substring(0, 24))
                                                 .arg(payloadCard.modelData.version)
-                                              : qsTr("Installed", "a payload on the console")
+                                              : payloadCard.modelData.differs
+                                                ? qsTr("Installed: %1").arg(payloadCard.modelData.installedVersion.substring(0, 24))
+                                                : qsTr("Installed", "a payload on the console")
                                     }
-                                    Item { Layout.fillWidth: true }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     text: payloadCard.modelData.description
                                     color: Theme.text
                                     font.pixelSize: 12
                                 }
-                                RowLayout {
+                                Flow {
                                     Layout.fillWidth: true
                                     spacing: 8
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: payloadCard.modelData.category
                                         color: Theme.brass
                                         font.pixelSize: Theme.fontEyebrow
@@ -1255,6 +1328,7 @@ Item {
                                         font.capitalization: Font.AllUppercase
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         visible: payloadCard.modelData.lastUpdate.length > 0
                                         text: payloadCard.modelData.lastUpdate
                                         color: Theme.textSecondary
@@ -1262,21 +1336,21 @@ Item {
                                         font.pixelSize: 11
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         visible: payloadCard.modelData.newerThanList === true
                                         text: qsTr("from its author, newer than the list")
                                         color: Theme.textSecondary
                                         font.pixelSize: 11
                                     }
                                     Text {
-                                        Layout.fillWidth: true
+                                        textFormat: Text.PlainText
+                                        width: Math.min(implicitWidth, parent.width)
                                         visible: payloadCard.modelData.installed
                                         elide: Text.ElideRight
                                         text: qsTr("in %1").arg(root.copyLine(payloadCard.modelData))
-                                        textFormat: Text.PlainText
                                         color: Theme.textSecondary
                                         font.pixelSize: 11
                                     }
-                                    Item { Layout.fillWidth: true; visible: !payloadCard.modelData.installed }
                                 }
                                 // A tool from its author's own release: where from,
                                 // its licence, and whether new versions need asking.
@@ -1307,36 +1381,43 @@ Item {
                                     }
                                 }
                             }
-                            StyledToolButton {
-                                visible: payloadCard.modelData.source.length > 0
-                                iconName: "external-link"
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Its page, at its author's")
-                                Accessible.name: ToolTip.text
-                                onClicked: Qt.openUrlExternally(payloadCard.modelData.source)
-                            }
-                            StyledToolButton {
-                                visible: payloadCard.modelData.sendable
-                                iconName: "play"
-                                enabled: !payloads.busy && payloads.target.length > 0
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Run it now, without installing it (port %1)")
-                                              .arg(payloadCard.modelData.port)
-                                Accessible.name: ToolTip.text
-                                onClicked: payloadCard.modelData.askFirst
-                                           ? fetchConsent.ask(payloadCard.modelData, "")
-                                           : payloads.runFromCatalog(payloadCard.modelData.name)
-                            }
-                            StyledButton {
-                                id: installButton
-                                iconName: payloadCard.modelData.update ? "arrow-up" : "download"
-                                text: payloadCard.modelData.update ? qsTr("Update…")
-                                      : payloadCard.modelData.installed ? qsTr("Install again…") : qsTr("Install…")
-                                primary: payloadCard.modelData.update
-                                enabled: !payloads.busy && root.online && payloads.scanned
-                                ToolTip.visible: hovered
-                                ToolTip.text: qsTr("Put it in a folder on the console")
-                                onClicked: installMenu.ask(payloadCard.modelData, installButton)
+                            RowLayout {
+                                Layout.row: payloadCard.stacked ? 1 : 0
+                                Layout.column: payloadCard.stacked ? 1 : 2
+                                Layout.fillWidth: false
+                                spacing: 14
+                                StyledToolButton {
+                                    visible: payloadCard.modelData.source.length > 0
+                                    iconName: "external-link"
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Its page, at its author's")
+                                    Accessible.name: ToolTip.text
+                                    onClicked: Qt.openUrlExternally(payloadCard.modelData.source)
+                                }
+                                StyledToolButton {
+                                    visible: payloadCard.modelData.sendable
+                                    iconName: "play"
+                                    enabled: !payloads.busy && payloads.target.length > 0
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Run it now, without installing it (port %1)")
+                                                  .arg(payloadCard.modelData.port)
+                                    Accessible.name: ToolTip.text
+                                    onClicked: payloadCard.modelData.askFirst
+                                               ? fetchConsent.ask(payloadCard.modelData, "")
+                                               : payloads.runFromCatalog(payloadCard.modelData.name)
+                                }
+                                StyledButton {
+                                    id: installButton
+                                    iconName: payloadCard.modelData.update ? "arrow-up" : "download"
+                                    text: payloadCard.modelData.update ? qsTr("Update…")
+                                          : payloadCard.modelData.installed && !payloadCard.modelData.differs
+                                            ? qsTr("Install again…") : qsTr("Install…")
+                                    primary: payloadCard.modelData.update
+                                    enabled: !payloads.busy && root.online && payloads.scanned
+                                    ToolTip.visible: hovered
+                                    ToolTip.text: qsTr("Put it in a folder on the console")
+                                    onClicked: installMenu.ask(payloadCard.modelData, installButton)
+                                }
                             }
                         }
                     }
@@ -1403,7 +1484,8 @@ Item {
             folderId = folder
             payload = { name: p.name, tag: p.tag }
             heading = qsTr("Download %1 %2?").arg(p.name).arg(p.version)
-            body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
+            // "body" alone is the page's (an id of this file).
+            fetchConsent.body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if its "
                         + "SHA-256 matches the one the release gives. It is not part of OrbisLink.") + "\n\n"
                    + qsTr("Origin: %1").arg(p.origin) + "\n"
                    + qsTr("Version: %1").arg(p.tag) + "\n"
@@ -1419,6 +1501,20 @@ Item {
             else
                 payloads.runFromCatalog(value.name)
         }
+    }
+
+    // Before a copy on the console that may be newer is deleted. The C++ side
+    // asks, and replaces it only for the two versions shown here.
+    ConfirmDialog {
+        id: replaceDialog
+        objectName: "replaceDialog"
+        payload: ({ name: "", folderId: "", there: "", version: "" })
+        heading: qsTr("Replace %1 on the console?").arg(payload.name)
+        body: qsTr("On the console, in %1: %2").arg(root.folderTitle(payload.folderId)).arg(payload.there) + "\n"
+              + qsTr("From the library: %1").arg(payload.version) + "\n\n"
+              + qsTr("The one on the console may be the newer of the two, and it is deleted.")
+        confirmText: qsTr("Replace")
+        onConfirmed: (value) => payloads.installFromCatalog(value.name, value.folderId, value.there, value.version)
     }
 
     // The steps of the autoload list being put in order.
@@ -1515,6 +1611,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1540,7 +1637,7 @@ Item {
                     Layout.fillWidth: true
                     onClicked: pcFileDialog.open()
                 }
-                Text { text: qsTr("Port"); color: Theme.textMuted; font.pixelSize: 12 }
+                Text { textFormat: Text.PlainText; text: qsTr("Port"); color: Theme.textMuted; font.pixelSize: 12 }
                 StyledField {
                     id: portField
                     Layout.preferredWidth: 90
@@ -1661,6 +1758,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1675,6 +1773,7 @@ Item {
                              + "first if you have no other copy.")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: deleteDialog.file.critical === true
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -1770,6 +1869,7 @@ Item {
                 anchors.rightMargin: Theme.dialogMargin
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: editorArea.text !== editor.original ? qsTr("Changed — saving puts it on the console.") : ""
@@ -1847,6 +1947,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1882,20 +1983,21 @@ Item {
                         anchors.rightMargin: 4
                         spacing: 8
                         Text {
+                            textFormat: Text.PlainText
                             text: (stepRow.index + 1) + "."
                             color: Theme.textSecondary
                             font.pixelSize: 12
                             Layout.preferredWidth: 22
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideMiddle
                             text: stepRow.name
-                            textFormat: Text.PlainText
                             color: Theme.text
                             font.pixelSize: 13
                         }
-                        Text { text: qsTr("wait"); color: Theme.textMuted; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: qsTr("wait"); color: Theme.textMuted; font.pixelSize: 12 }
                         StyledField {
                             Layout.preferredWidth: 84
                             implicitHeight: 32
@@ -1908,7 +2010,7 @@ Item {
                                 orderDialog.touch()
                             }
                         }
-                        Text { text: qsTr("ms"); color: Theme.textMuted; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: qsTr("ms"); color: Theme.textMuted; font.pixelSize: 12 }
                         StyledToolButton {
                             iconName: "arrow-up"
                             iconSize: 16
@@ -1933,6 +2035,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: orderSteps.count === 0
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -1967,6 +2070,7 @@ Item {
                 anchors.rightMargin: Theme.dialogMargin
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: orderDialog.path

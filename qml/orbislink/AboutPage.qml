@@ -115,6 +115,7 @@ ColumnLayout {
 
                 Eyebrow { text: qsTr("About") }
                 Text {
+                    textFormat: Text.PlainText
                     text: "OrbisLink"
                     color: Theme.ink
                     font.family: Theme.fontDisplay
@@ -123,6 +124,7 @@ ColumnLayout {
                     font.letterSpacing: -0.6
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     text: qsTr("Remote Play, packages, files, saves and homebrew for the PS4 and the PS5, "
@@ -168,6 +170,7 @@ ColumnLayout {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: app.updateMessage.length > 0
                     wrapMode: Text.WordWrap
@@ -242,6 +245,7 @@ ColumnLayout {
                         mipmap: true
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Creator · design and direction")
                         color: Theme.textSecondary
@@ -250,6 +254,7 @@ ColumnLayout {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignVCenter
                     Layout.bottomMargin: 22
                     text: "×"
@@ -270,6 +275,7 @@ ColumnLayout {
                             anchors.centerIn: parent
                             spacing: 2
                             Text {
+                                textFormat: Text.PlainText
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: "Claude"
                                 color: Theme.ink
@@ -286,6 +292,7 @@ ColumnLayout {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.alignment: Qt.AlignHCenter
                         text: qsTr("Code, written together with AI")
                         color: Theme.textSecondary
@@ -303,6 +310,7 @@ ColumnLayout {
         spacing: 2
         Eyebrow { text: qsTr("Credits") }
         Text {
+            textFormat: Text.PlainText
             text: qsTr("With thanks to")
             color: Theme.ink
             font.family: Theme.fontDisplay
@@ -377,6 +385,7 @@ ColumnLayout {
                     anchors.rightMargin: 16
                     spacing: 2
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: credit.modelData.name
@@ -385,6 +394,7 @@ ColumnLayout {
                         font.weight: Font.DemiBold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: credit.modelData.what
@@ -392,6 +402,7 @@ ColumnLayout {
                         font.pixelSize: Theme.fontSmall
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         visible: credit.modelData.version.length > 0
                         wrapMode: Text.WordWrap
@@ -407,6 +418,7 @@ ColumnLayout {
 
     // The licence, last, quietly centred.
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         Layout.topMargin: 4
         Layout.leftMargin: 4

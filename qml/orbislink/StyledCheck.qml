@@ -57,6 +57,7 @@ CheckBox {
 
     contentItem: Text {
         id: label
+        textFormat: Text.PlainText
         text: control.text
         color: control.enabled ? control.labelColor : Theme.textSecondary
         font.pixelSize: 13

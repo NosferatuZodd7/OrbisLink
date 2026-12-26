@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -52,16 +53,26 @@ bool barredFromList(const CatalogPayload &payload);
 
 // ── The list is made once a day: what came out since is taken from its author.
 
+// Which version is the newer, as far as their text tells: 1 for `a`, -1 for `b`, 0 when they are the same. Nothing when
+// it cannot be told: "0.4" and "0.4a", "2.0.8" and "2.0.8-sdk-src", or numbers and letters that disagree, as
+// "1.17beta13b" and the "1.7beta14a" that came out after it.
+std::optional<int> versionOrder(const std::string &a, const std::string &b);
+
 // `listed` as its author's latest release (GitHub's API) has it: the same file, from the same repository, with the
-// SHA-256 GitHub gives of it. False (with why) when the release is not newer, or its file cannot be told or checked.
+// SHA-256 GitHub gives of it. False (with why) when the release is not newer, that cannot be told, or its file cannot be
+// told or checked.
 bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJson, CatalogPayload *out, std::string *why);
 
 // Asks each entry's author (GitHub) for their latest release, and puts the newer ones in the list. Only those with
-// another version than the list's cost a request to GitHub's API, which answers 60 an hour. Back: "name version" of
-// what is newer at its author's and was not taken. `allAsked` is false when GitHub was out of reach or refused.
+// another version than the list's cost a request to GitHub's API, which answers 60 an hour. Back: "name version (the
+// list's)" of what their authors have, not known to be older, and was not taken. `allAsked` is false when GitHub was out
+// of reach or refused: those it said nothing of keep what `before` had from their author. The next call begins after them.
 using AskAuthor = std::function<HttpResponse(const std::string &url, bool followRedirects)>;
 std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask,
-	bool *allAsked = nullptr);
+	bool *allAsked = nullptr, const std::vector<CatalogPayload> &before = {});
+
+// The list read again keeps what it had from an author that is newer still, for as long as the author is not asked.
+void keepNewer(std::vector<CatalogPayload> *list, const std::vector<CatalogPayload> &before);
 
 // A tool taken from its author's own GitHub release, never from the list.
 struct OfficialTool

@@ -101,6 +101,7 @@ Dialog {
         spacing: 8
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -175,6 +176,7 @@ Dialog {
                         Layout.fillWidth: true
                         spacing: 2
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: row.modelData.label
                             color: Theme.ink
@@ -188,6 +190,7 @@ Dialog {
                             spacing: 0
                             Text {
                                 id: idText
+                                textFormat: Text.PlainText
                                 width: Math.min(implicitWidth, parent.width - pinText.implicitWidth)
                                 text: dialog.shown(row.modelData.accountId)
                                 color: Theme.textSecondary
@@ -197,6 +200,7 @@ Dialog {
                             }
                             Text {
                                 id: pinText
+                                textFormat: Text.PlainText
                                 text: "  ·  " + (row.modelData.remotePlayPin.length > 0 ? qsTr("PIN saved")
                                                                                       : qsTr("no PIN saved"))
                                 color: Theme.textSecondary
@@ -215,6 +219,7 @@ Dialog {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin

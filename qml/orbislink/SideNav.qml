@@ -87,6 +87,7 @@ Plate {
             color: item.selected ? Theme.ink : mouse.containsMouse ? Theme.text : Theme.textSecondary
         }
         Text {
+            textFormat: Text.PlainText
             visible: !nav.compact
             anchors.left: glyph.right
             anchors.leftMargin: 12
@@ -117,6 +118,7 @@ Plate {
                 border.color: Theme.light ? Theme.lightHairlineStrong : Qt.rgba(1, 1, 1, 0.18)
                 Text {
                     id: noteText
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: item.note
                     color: Theme.textSecondary
@@ -133,6 +135,7 @@ Plate {
                 color: Theme.light ? "#1E1D1B" : Qt.rgba(1, 1, 1, 0.9)
                 Text {
                     id: count
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: item.badge
                     color: Theme.light ? "#FFFFFF" : "#16161A"
@@ -161,6 +164,7 @@ Plate {
             color: item.pulse ? Theme.ok : Theme.accent
             Text {
                 id: foldCount
+                textFormat: Text.PlainText
                 visible: item.badge > 0
                 anchors.centerIn: parent
                 text: item.badge
@@ -220,6 +224,7 @@ Plate {
                 onClicked: window.showHome()
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !nav.compact
                 Layout.fillWidth: true
                 text: "OrbisLink"

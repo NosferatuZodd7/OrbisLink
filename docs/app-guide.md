@@ -563,7 +563,8 @@ the time left of the step under way while it moves bytes (from the console,
 the emulator files, the image, the upload, the install). It turns green
 once it is done: the package made, sent, or installed; once the console has
 the package (installed, or sent when it was not to be installed) it is
-deleted from the output folder, and the card says so — unless Settings →
+deleted from the output folder, and the card says so, also when OrbisLink was
+closed half way and opened again — unless Settings →
 Games keeps them (*Keep the packages the converter makes*). Only the
 converter's own packages, in its output folder, are ever deleted;
 closing it takes its finished queue tasks along. A package sent and then
@@ -749,7 +750,22 @@ On a PS5, a package sent with *install after sending* (and a converted game's
 console — nothing is sent twice. nexHEN's queue is followed to the end, and the
 card says *Installed* once the console does. If the console's installer
 does not take a path, or refuses it before it begins, the package is installed
-from this PC instead.
+from this PC instead; one that began and then failed is not begun again.
+
+Sometimes the console goes on by itself: nexHEN stops following an install
+that takes long, and etaHEN never says how one ends. The card then says *The
+console is installing it: follow it in its notifications.*, never *Installed*,
+and the copy it installs from stays there, as the console may still be reading
+it. Delete it once the game is on the home screen (it is listed in Settings →
+Storage, as given to the console to install). A converted package then leaves
+the output folder, as the console has that copy; one the console took from this
+PC instead stays there until you delete it.
+
+✕ stops the install on the console; when the console cannot be told, the card
+says that it goes on. Closing OrbisLink does not stop it: opened again, it
+follows the same install when nexHEN still lists it. When it does not (the
+console was restarted, say), the install may have ended, so it is not asked for
+again by itself: see on the console, and press *Try again* if it is not there.
 
 If a file with the same name is already on the console: **Replace**,
 **Keep both** (new name) or **Skip**.
@@ -1226,7 +1242,9 @@ up the saves by themselves when the console appears*): a few seconds after
 the FTP of the console in use answers, what is new or changed on it is
 backed up, at most every six hours a console (kept across restarts, and
 counted only once it has run to the end); not while a Remote Play session or
-the install queue is running — it waits for the next chance. Turning it on
+the install queue is running — it waits for the next chance. The saves of the
+game that is open are left for later, and after a failure it tries again about
+half an hour later. Turning it on
 with the console already answering starts it a few seconds later; closing
 OrbisLink stops it between two saves, and it goes on at the next start. A notice says
 how many, and nothing when there was nothing or the console could not be
@@ -1255,7 +1273,7 @@ console lets that be read, its size and where it stands:
 | Owners | One chip per owner — the PSN account (PSID) — named after the Account ID kept in the app, else the console's name for its user (`username.dat`), else the PSID; or one per console user whose PSID is not known yet. **Link…** says which of the Account IDs kept in the app (Settings → Account IDs) a console user is. Most of the time it is not needed: a console user's PSID is read from the console's own list of saves, and from the saves themselves where the console lets them be read. A save whose PSID is still not known asks for the link when it is backed up, then goes. With one owner chosen, everything on the page is that owner's. |
 | Filters | All · Not backed up (on the console, or only on a USB drive) · Changed (and older) · Only on the PC. |
 | Click on a save · **Select all** · **Select <n>** (each game) | Selects; the top strip then offers **Back up to PC**, **Send to <console>** and **Delete…** for the selection. **Select all** selects every save shown, whatever was selected before; once they all are, it is **Select none** and clears the selection. **Select <n>** beside a game's name does the same for that game's saves (**Unselect <n>** once they all are), keeping the rest of the selection. |
-| **Send to <console>** | Named after the console it sends to: the one shown, or another picked with the arrow next to it (only consoles whose FTP answers). Always asks first, naming the console and its type: the game has to be closed. For each owner, it shows who gets the saves there: the user of that console with the same PSID. When none is known, it lists that console's users whose PSID is not known, to say which one it is (kept from then on). Each save replaces that user's copy with the latest backup and is checked to have arrived whole (an error otherwise); one the console does not list is also added to its list of saves (below). On a PS5, a PS4 game's saves are those of its PS4 version (CUSA); its PS5 version keeps saves of its own. |
+| **Send to <console>** | Named after the console it sends to: the one shown, or another picked with the arrow next to it (only consoles whose FTP answers). Always asks first, naming the console and its type: the game has to be closed. For each owner, it shows who gets the saves there: the user of that console with the same PSID. When none is known, it lists that console's users whose PSID is not known, to say which one it is (kept from then on). Each save replaces that user's copy with the latest backup and is checked to have arrived whole (an error otherwise); when the PC does not have the copy that is there, it is kept in the vault first, among the earlier backups; one the console does not list is also added to its list of saves (below). On a PS5, a PS4 game's saves are those of its PS4 version (CUSA); its PS5 version keeps saves of its own. |
 | **Delete…** | From the PC only (it warns when a save is not on the console, as the PC's may be its only copy). |
 | Folder chip · ⚙ | Opens the folder on the PC · changes it. |
 | ⟳ | Reads the console again. |
@@ -1469,23 +1487,26 @@ The community's PS5 payloads: the list PLK's Payload Manager reads
 its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
 one is shown and said so. It is made once a day, and the page says when: each
-payload's author (GitHub) is then asked for their latest release, and one that
-is newer is offered in place of the list's, from the author, marked so. Its
-file must be the same one (its name but for the version, in the same
-repository) and come with GitHub's SHA-256; else the page names it and the
-list's stays. A payload is downloaded once to this PC and used only if its
-SHA-256 matches. The list is never used for kstuff (in
-any form), Titan Core, firmware-library loaders, exploits, the hypervisor
-exploit, or the Linux and Windows loaders: entries with those names are
-dropped when it is read.
+payload's author (GitHub) is then asked for their latest release, for about
+half a minute at most, and one that is newer is offered in place of the
+list's, from the author, marked so. Its file must be the same one (its name
+but for the version, in the same repository) and come with GitHub's SHA-256,
+and its version must be a later one beyond doubt; else the page names both
+versions and the list's stays. When GitHub does not answer or refuses, the
+page says so, and what an author gave before stays (refreshed again, it begins
+with those left out); a release its author has taken down since gives way to
+the list's. A payload is downloaded once to this PC and used only if its
+SHA-256 matches. The list is never used for kstuff (in any form), Titan Core,
+firmware-library loaders, exploits, the hypervisor exploit, or the Linux and
+Windows loaders: entries with those names are dropped when it is read.
 
 | Item | Does |
 |---|---|
 | Search · chips | By name or description · All, by category, **Installed**, **Updates**. |
-| A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's own file on it, else from its file name). *in …* says which folders have it. |
+| A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's own file on it, else from its file name), or **Installed: 0.4a** when it is another version, newer or one that cannot be told to be older (0.4 and 0.4a; 1.17beta13b and 1.7beta14a). *in …* says which folders have it. |
 | ↗ | Its author's page. |
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
-| **Install…** · **Update…** · **Install again…** | Puts it in a payload folder shown for the console that takes its kind of file: the enabler's, the autoloader's, or an older PLDMGR's (there, in a folder of its name with the same `.json` PLDMGR writes). A PLDMGR that keeps slots installs from its own page. An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
+| **Install…** · **Update…** · **Install again…** | Puts it in a payload folder shown for the console that takes its kind of file: the enabler's, the autoloader's, or an older PLDMGR's (there, in a folder of its name with the same `.json` PLDMGR writes). A PLDMGR that keeps slots installs from its own page. An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). One that may be newer is replaced only after a question that shows both versions. Needs FTP. |
 
 #### Titan Core and kstuff-lite (testing builds)
 
@@ -1539,6 +1560,12 @@ OrbisLink does not provide firmware libraries (fakelibs) or exploits, and does
 not download or start them.
 
 ## Settings
+
+OrbisLink keeps a copy of its settings for each of the last seven days it was
+used, beside `settings.json`. A settings or pairings file that is damaged is
+set aside (`….damaged-<date>`) and told in the window, and the settings go back
+to the newest good copy; the same happens when `settings.json` is missing, so
+to start afresh delete the `settings.json.copy-…` files as well.
 
 | Section | Holds |
 |---|---|

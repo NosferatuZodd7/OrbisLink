@@ -45,9 +45,9 @@ Rectangle {
         }
         Text {
             id: label
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: tag.text
-            textFormat: Text.PlainText
             color: tag.solid ? (tag.tone === "brass" ? Theme.textOnHen : Theme.textOnAccent) : tag.inkColor
             font.family: tag.mono ? Theme.fontMono : Theme.fontSans
             font.pixelSize: 11

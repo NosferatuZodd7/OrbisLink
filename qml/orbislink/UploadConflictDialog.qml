@@ -34,8 +34,10 @@ Dialog {
     }
 
     // Records the answer for the file on screen (and, with "the same for the
-    // rest", for all the others); when there is nothing left, sends them.
+    // rest", for all the others); when there is nothing left, closes.
     function answer(action) {
+        if (current >= conflicts.length) // pressed again as it closes
+            return
         var chosen = decisions.slice()
         var last = applyAll.checked ? conflicts.length : current + 1
         for (var i = current; i < last; ++i) {
@@ -49,23 +51,18 @@ Dialog {
         }
         decisions = chosen
         current = last
-        if (current >= conflicts.length) {
-            app.resolveUploadConflicts(decisions)
+        if (current >= conflicts.length)
             close()
-        } else {
+        else
             loadName()
-        }
     }
 
-    // Closing with the ✕ or Esc before answering: the files still without
-    // an answer are skipped (the ones already answered go as decided).
+    // Sends what was answered. Closed with the ✕ or Esc before the end, the files still without an answer are skipped.
     onClosed: {
-        if (current < conflicts.length) {
-            var chosen = decisions.slice()
-            for (var i = current; i < conflicts.length; ++i)
-                chosen.push({ index: conflicts[i].index, action: "skip", name: "" })
-            app.resolveUploadConflicts(chosen)
-        }
+        var chosen = decisions.slice()
+        for (var i = current; i < conflicts.length; ++i)
+            chosen.push({ index: conflicts[i].index, action: "skip", name: "" })
+        app.resolveUploadConflicts(chosen)
     }
 
     parent: Overlay.overlay
@@ -143,6 +140,7 @@ Dialog {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: dialog.item ? dialog.item.name : ""
                             color: Theme.ink
@@ -152,6 +150,7 @@ Dialog {
                             wrapMode: Text.WrapAnywhere
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: dialog.conflicts.length > 1
                             text: qsTr("File %1 of %2").arg(dialog.current + 1).arg(dialog.conflicts.length)
                             color: Theme.textSecondary
@@ -175,6 +174,7 @@ Dialog {
                         spacing: 3
                         Eyebrow { text: qsTr("On the console"); color: Theme.textSecondary }
                         Text {
+                            textFormat: Text.PlainText
                             text: dialog.item ? dialog.item.remoteSize : ""
                             color: Theme.ink
                             font.family: Theme.fontMono
@@ -192,6 +192,7 @@ Dialog {
                         spacing: 3
                         Eyebrow { text: qsTr("This PC"); color: Theme.textSecondary }
                         Text {
+                            textFormat: Text.PlainText
                             text: dialog.item ? dialog.item.localSize : ""
                             color: Theme.ink
                             font.family: Theme.fontMono
@@ -219,6 +220,7 @@ Dialog {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: dialog.item !== null && dialog.item !== undefined && dialog.item.canReplace === false
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin

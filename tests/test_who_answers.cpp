@@ -105,12 +105,17 @@ ORBISLINK_TEST(a_console_that_moved_is_not_changed_where_it_was)
 	CHECK(net.told.empty()); // it is known: nothing to look for
 	std::string why;
 	CHECK(!net.who.mayChange("a", kHere, &why) && why.find("another address by now") != std::string::npos);
+	// Unless only the list changed: it says itself that it is still there. Silent, or never known, it does not.
+	net.who.know({ { "a", { "192.0.2.77", "02005e10000a", "" } }, { "b", { "192.0.2.78", "", "" } } });
+	CHECK(net.goes("a", kThere) && !net.goes("a", kHere) && !net.goes("b", kHere));
+	net.ids.clear();
+	CHECK(!net.goes("a", kThere));
 
 	// The same, while it is being asked.
 	WhoAnswers *asked = nullptr;
-	WhoAnswers who([&asked](const std::string &) {
+	WhoAnswers who([&asked, first = true](const std::string &address) mutable {
 		asked->know({ { "a", { kThere, "02005e10000a", "" } } });
-		return "02005e10000a";
+		return std::exchange(first, false) || address == kThere ? "02005e10000a" : "02005e10000b";
 	}, [] { return int64_t(1); }, [] { return std::map<std::string, std::string>(); });
 	asked = &who;
 	who.know({ { "a", { kHere, "02005e10000a", "" } } });

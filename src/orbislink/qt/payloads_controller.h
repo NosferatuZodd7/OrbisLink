@@ -127,10 +127,13 @@ public:
 	Q_INVOKABLE void clearOutput();
 
 	// The library: read again; run one now; put one in a folder (its id) on
-	// the console, replacing an older one there (its auto-start follows).
+	// the console, replacing an older one there (its auto-start follows). A
+	// copy there that may be newer is asked about first (replaceAsked), and
+	// replaced once both versions come back as seen.
 	Q_INVOKABLE void refreshCatalog();
 	Q_INVOKABLE void runFromCatalog(const QString &name);
-	Q_INVOKABLE void installFromCatalog(const QString &name, const QString &folderId);
+	Q_INVOKABLE void installFromCatalog(const QString &name, const QString &folderId, const QString &seenThere = QString(),
+		const QString &seenVersion = QString());
 	// A tool from its author's release: the user agrees to download this
 	// version (asked first, origin, version and licence shown); and whether
 	// newer ones may come without asking again. Run and install refuse it
@@ -155,6 +158,9 @@ signals:
 	void busyChanged();
 	void outputChanged();
 	void catalogChanged();
+	// Installing `version` would delete `there` (what is in that folder now),
+	// which is not known to be older.
+	void replaceAsked(const QString &name, const QString &folderId, const QString &there, const QString &version);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
 	void finished(const QString &message, bool error);

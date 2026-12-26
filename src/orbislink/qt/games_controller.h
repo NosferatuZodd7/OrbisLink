@@ -65,13 +65,14 @@ class GamesController : public QObject
 	Q_PROPERTY(bool converting READ converting NOTIFY conversionsChanged)
 	// Where each game stands, by its "path": { stage, percent, message },
 	// stage being "waiting", "converting", "converted", "sending", "sent",
-	// "installing", "installed" or "error". Games with nothing going on
-	// are not in it.
+	// "installing", "installed" or "error" ("sent" with "goesOn": see
+	// transferOf). Games with nothing going on are not in it.
 	Q_PROPERTY(QVariantMap progress READ progress NOTIFY progressChanged)
 
 public:
 	// The conversions not finished when the app closes, kept for the next
-	// time (conversions.json beside the settings) and shown then, stopped.
+	// time (conversions.json beside the settings) and shown then, stopped;
+	// and those done whose package the console does not have yet.
 	void saveUnfinished();
 	// A PS2 game's front cover by serial (%1), from the xlenore/ps2-covers
 	// collection, as easy-ps2-fpkg gets it.
@@ -250,8 +251,11 @@ private:
 	// The conversions with their package's journey (sending, installing),
 	// as the queue has it.
 	QVariantList withTransfers(QVariantList conversions) const;
-	// The packages made here that are on the console now (installed, or sent
-	// when not installed): deleted from the output folder, unless the
+	// Where the queue has that file: { stage, percent, message, taskId }, AppController::transfers' but for an install that a PS5
+	// goes on with by itself: "sent", with "goesOn" true, as nobody says when it ends.
+	QVariantMap transferOf(const QString &file) const;
+	// The packages made here that are on the console now (installed, given to
+	// it to install from there, or sent when not installed): deleted from the output folder, unless the
 	// settings keep them. Whether any was.
 	bool dropDeliveredPackages();
 	void updateProgress();

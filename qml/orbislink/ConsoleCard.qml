@@ -317,6 +317,7 @@ Item {
     // console in use) and the registration button, or the ✕ on the others.
     Text {
         id: kindLabel
+        textFormat: Text.PlainText
         x: card.pad
         y: 16
         text: card.known ? card.kind.toUpperCase() : qsTr("Console")
@@ -395,6 +396,7 @@ Item {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, accountChip.width - accountChip.chrome)
                 elide: Text.ElideRight
@@ -479,6 +481,7 @@ Item {
         spacing: 2
 
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             elide: Text.ElideRight
             text: card.name.length > 0 ? card.name : qsTr("Console")
@@ -488,6 +491,7 @@ Item {
             font.weight: Font.DemiBold
         }
         Text {
+            textFormat: Text.PlainText
             visible: card.address.length > 0
             text: card.address
             color: Theme.textSecondary
@@ -566,6 +570,7 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - stateGlyph.width - parent.spacing
             elide: Text.ElideRight

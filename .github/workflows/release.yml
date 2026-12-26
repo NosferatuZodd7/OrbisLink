@@ -679,15 +679,72 @@ jobs:
             artifacts/*.tar.gz
             artifacts/*.AppImage
             artifacts/*.sha256
+          # No ${{ }} in this text: GitHub refuses the whole workflow when a text with one passes 21000 characters.
           body: |
-            ## Testing build ${{ env.ORBISLINK_RELEASE_VERSION }}
+            ## Testing build
 
-            Built automatically from commit `${{ github.sha }}`.
+            Built automatically from the commit this version's tag points to.
 
             It reaches the app on the **Testing (branch builds)** channel
             (Settings → Updates). Nobody else has tried it yet — if
             something goes wrong, the **Stable** channel goes back to the
             latest final version once it is newer than this one.
+
+            **New in this build, a queue for each console:** each console has
+            its own queue, and a job stays with the console it was asked for:
+            when you change console, when you close and open the app, and on
+            *Try again*. A copy over FTP could go to the other console when you
+            changed it at the wrong moment. Before writing, the app checks which
+            console answers at that address, and waits when it is another one.
+            You can now change console with jobs waiting or paused, one pause
+            holds every console's queue, and a job of another console says
+            whose it is. Cancelling no longer waits for a console that says
+            nothing. Opening the app twice brings the window already open to
+            the front. Closing it with a console that stopped answering takes
+            10 seconds at most.
+            *(pt) Uma fila para cada consola: cada trabalho fica com a consola
+            para que foi pedido, ao mudar de consola, ao fechar e abrir a app e
+            em «Tentar outra vez». Uma cópia por FTP podia ir parar à outra, se
+            mudasses de consola no momento errado. Antes de escrever, a app
+            confirma que consola responde naquele endereço, e espera se for
+            outra. Já podes mudar de consola com trabalhos à espera ou em
+            pausa, uma só pausa vale para todas as filas, e o trabalho de
+            outra consola diz de quem é. Cancelar já não espera por uma
+            consola calada. Abrir a app duas vezes traz para a frente a janela
+            que já está aberta. Fechá-la com uma consola que deixou de
+            responder leva 10 segundos, no máximo.*
+
+            **New in this build, less to lose:** the settings have a copy for
+            each of the last seven days, used when the file is damaged or
+            missing. Before a save is sent to a console, the one it has there
+            is copied to this PC, unless it is here already; when that cannot
+            be done, nothing is replaced. The app says when it could not read
+            a folder of saves, and the automatic backup leaves out a game it
+            sees open.
+            *(pt) As definições têm uma cópia de cada um dos últimos sete
+            dias, usada quando o ficheiro está estragado ou em falta. Antes de
+            enviar um save para uma consola, o que ela lá tem é copiado para
+            este PC, a não ser que já cá esteja; se isso não der, nada é
+            substituído. A app diz quando não conseguiu ler uma pasta de
+            saves, e a cópia automática deixa de fora um jogo que veja aberto.*
+
+            **Fixed in this build:** saving the Settings no longer starts an
+            install again: a change to the connection is used once the install
+            ends. Names of files, games and consoles are
+            shown as they are, also with signs such as `<b>`. *Payloads* no
+            longer shows folders as missing when the console stops answering
+            halfway. A transfer that failed no longer says 100%. A console
+            with no room left is said so within seconds, instead of being
+            tried up to 50 times.
+            Tried with simulated consoles, not yet on a real one.
+            *(pt) Guardar as Definições já não recomeça uma instalação: uma
+            mudança na ligação é usada quando a instalação acabar.
+            Os nomes de ficheiros, jogos e consolas aparecem tal como
+            são, também com sinais como `<b>`. «Payloads» já não mostra pastas
+            em falta quando a consola deixa de responder a meio. Uma
+            transferência que falhou já não diz 100%. Uma consola sem espaço
+            é avisada em segundos, em vez de tentada até 50 vezes.
+            Experimentado com consolas simuladas, ainda não numa real.*
 
             **Fixed in this build, two devices on one console:** what this
             PC sends goes first to a folder of its own on the console, so a

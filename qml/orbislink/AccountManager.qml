@@ -89,6 +89,7 @@ ColumnLayout {
     }
 
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         Layout.bottomMargin: 4
         text: qsTr("The PSN Account IDs saved on this PC. Each one registers on a console by "
@@ -101,6 +102,7 @@ ColumnLayout {
 
     // Users mix the two up: the PSN account's ID is not the console's PSID.
     Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         Layout.bottomMargin: 4
         text: qsTr("An Account ID is the ID of your PSN account (PlayStation Network), the same on every "
@@ -129,6 +131,7 @@ ColumnLayout {
                 color: Theme.alpha(Theme.textSecondary, 0.7)
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: qsTr("No Account ID saved yet.")
                 color: Theme.ink
@@ -137,6 +140,7 @@ ColumnLayout {
                 font.weight: Font.Bold
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -198,6 +202,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 3
                             Text {
+                                textFormat: Text.PlainText
                                 text: row.modelData.label
                                 color: Theme.ink
                                 font.weight: Font.DemiBold
@@ -209,12 +214,14 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 spacing: 8
                                 Text {
+                                    textFormat: Text.PlainText
                                     text: manager.shown(row.modelData.accountId)
                                     color: Theme.text
                                     font.family: Theme.fontMono
                                     font.pixelSize: Theme.fontCaption
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: "·  " + (row.registeredOn.length > 0
                                              ? qsTr("registered on %1").arg(row.registeredOn.join(", "))
@@ -277,7 +284,7 @@ ColumnLayout {
 
             // The username, so the ID can be told apart at a glance: the ID
             // itself is just a long number.
-            Text { text: qsTr("Username"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall; Layout.preferredWidth: 120 }
+            Text { textFormat: Text.PlainText; text: qsTr("Username"); color: Theme.textSecondary; font.pixelSize: Theme.fontSmall; Layout.preferredWidth: 120 }
             StyledField {
                 id: labelEdit
                 Layout.fillWidth: true
@@ -285,6 +292,7 @@ ColumnLayout {
             }
 
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("Account ID")
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSmall
@@ -298,6 +306,7 @@ ColumnLayout {
 
             // This account's own PIN: never used for another account.
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("Remote Play PIN")
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSmall
@@ -318,6 +327,7 @@ ColumnLayout {
                     validator: RegularExpressionValidator { regularExpression: /[0-9]{0,8}/ }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: pinEdit.text.length > 0 && pinEdit.text.length !== 4 && pinEdit.text.length !== 8

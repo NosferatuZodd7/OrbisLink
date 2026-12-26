@@ -89,6 +89,7 @@ Dialog {
                 size: 20
             }
             Text {
+                textFormat: Text.PlainText
                 visible: dialog.busy
                 text: qsTr("Talking to the console…")
                 color: Theme.textSecondary
@@ -170,6 +171,7 @@ Dialog {
                         border.width: 1
                         border.color: Theme.light ? Qt.rgba(1, 1, 1, 1) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.06)
                         Text {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: index + 1
                             color: Theme.ink
@@ -179,6 +181,7 @@ Dialog {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.topMargin: 3
                         wrapMode: Text.WordWrap
@@ -252,6 +255,7 @@ Dialog {
         }
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin

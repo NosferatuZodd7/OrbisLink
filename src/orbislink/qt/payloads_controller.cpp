@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
@@ -24,6 +25,8 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <iterator>
+#include <optional>
 
 namespace orbislink {
 
@@ -176,15 +179,6 @@ QString autoStartName(AutoStart style)
 		case AutoStart::None: break;
 	}
 	return QStringLiteral("none");
-}
-
-// "v1.10" and "1.10" are the same version.
-QString bareVersion(const QString &version)
-{
-	QString text = version.trimmed().toLower();
-	if(text.size() > 1 && text[0] == QLatin1Char('v') && text[1].isDigit())
-		text.remove(0, 1);
-	return text;
 }
 
 // The version in a file named the library's way ("kstuff-lite_v1.10.elf":
@@ -438,19 +432,19 @@ void PayloadsController::run(const QString &what, Job job, bool rescan, const st
 		if(rescan)
 		{
 			// The first thing the console did not answer: a folder not read is not a folder that is not there.
-			const auto read = [&cut](const auto &ask) {
+			const auto read = [&ftp, &cut](const std::string &path, const auto &ask) {
 				if(!cut.ok)
 					return false;
 				const FtpResult result = ask();
-				if(!result.ok && !result.final && !result.refused)
+				if(!result.ok && !result.refused && !ftp.isMissing(path))
 					cut = result;
 				return result.ok;
 			};
 			const auto list = [&](const std::string &path, std::vector<FtpEntry> *entries) {
-				return read([&] { return ftp.list(path, entries); });
+				return read(path, [&] { return ftp.list(path, entries); });
 			};
 			const auto readText = [&](const std::string &path, std::string *text) {
-				return read([&] { return readRemoteText(ftp, path, text); });
+				return read(path, [&] { return readRemoteText(ftp, path, text); });
 			};
 			std::string kept; // Payload Manager's own folder, when it keeps slots
 			for(const Folder &folder : payloads::folders(kind))
@@ -597,27 +591,32 @@ void PayloadsController::run(const QString &what, Job job, bool rescan, const st
 				item[QStringLiteral("path")] = QString::fromStdString(file.path);
 				item[QStringLiteral("name")] = QString::fromStdString(nameOf(file.path));
 				item[QStringLiteral("enabler")] = QString::fromStdString(file.enabler);
-				item[QStringLiteral("exists")] = read([&] { return ftp.remoteSize(file.path, &size); });
+				item[QStringLiteral("exists")] = read(file.path, [&] { return ftp.remoteSize(file.path, &size); });
 				configs << item;
 			}
 			if(!cut.ok)
 			{
+				// After a job that went well too: the list shown is the one before it.
+				if(job && message.isEmpty())
+					message = tr("Done.");
+				message += (message.isEmpty() ? QString() : QStringLiteral(" "))
+					+ tr("The payloads' folders could not be read: %1").arg(translateMessage(cut.message));
 				error = true;
-				message = (message.isEmpty() ? QString() : message + QLatin1Char(' '))
-					+ tr("Not all of the console's payloads could be read, so the list was not changed: %1")
-						  .arg(translateMessage(cut.message));
 			}
 		}
 
-		QMetaObject::invokeMethod(this, [this, message, error, whole = rescan && cut.ok, folders, configs, shown, shownKind]() {
+		QMetaObject::invokeMethod(this, [this, message, error, rescan, whole = cut.ok, folders, configs, shown, shownKind]() {
 			busy_ = false;
 			status_.clear();
 			// Another console was picked meanwhile, or this one turned out to be a PS5: this reading is not its.
-			if(whole && shown == target() && shownKind == this->kind())
+			if(rescan && shown == target() && shownKind == this->kind())
 			{
-				folders_ = folders;
-				configs_ = configs;
-				scanned_ = true;
+				if(whole)
+				{
+					folders_ = folders;
+					configs_ = configs;
+				}
+				scanned_ = true; // else the page would ask again and again
 				describeFiles();
 				emit foldersChanged();
 			}
@@ -959,7 +958,7 @@ void PayloadsController::refreshCatalog()
 
 	const QString kept = QDir(cacheRoot()).filePath(QStringLiteral("catalog.json"));
 	const auto cancel = cancel_;
-	catalogThread_ = std::thread([this, kept, cancel]() {
+	catalogThread_ = std::thread([this, kept, cancel, before = catalogList_]() {
 		HttpClient http(20000);
 		HttpClient::FetchOptions options;
 		options.cancel = cancel.get();
@@ -992,33 +991,47 @@ void PayloadsController::refreshCatalog()
 				: QString::fromStdString(why);
 			error = tr("The payload list could not be read: %1").arg(reason);
 			logWarning("Payloads: the payload list could not be read: " + reason.toStdString());
+			keepNewer(&list, before);
 		}
 		QStringList notes;
 		HttpClient github(15000);
 		if(!offline && !list.empty())
 		{
-			// Shown while its payloads' authors are asked.
-			QMetaObject::invokeMethod(this, [this, list, madeAt]() {
-				catalogList_ = list;
+			// Shown while its payloads' authors are asked, with the tools of
+			// before, asked for after them.
+			std::vector<CatalogPayload> meanwhile = list;
+			keepNewer(&meanwhile, before);
+			std::copy_if(before.begin(), before.end(), std::back_inserter(meanwhile),
+				[](const CatalogPayload &payload) { return !payload.origin.empty(); });
+			QMetaObject::invokeMethod(this, [this, meanwhile, madeAt]() {
+				catalogList_ = meanwhile;
 				catalogOffline_ = false;
 				catalogMadeAt_ = madeAt;
 				publishCatalog();
 			}, Qt::QueuedConnection);
 			bool allAsked = true;
+			QElapsedTimer asking;
+			asking.start();
 			const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, [&](const std::string &url, bool follow) {
+				if(asking.hasExpired(20000))
+				{
+					HttpResponse late;
+					late.error = "20 seconds have gone by";
+					return late;
+				}
 				HttpClient::FetchOptions author = options;
 				author.followRedirects = follow;
 				author.httpsRedirectsOnly = true;
 				author.maxBytes = 4u << 20;
 				return github.fetch(url, author);
-			}, &allAsked);
+			}, &allAsked, before);
 			if(!allAsked)
 				notes << tr("GitHub did not say what is newer than this list: refresh it later.");
 			QStringList names;
 			for(const std::string &name : notTaken)
 				names << QString::fromStdString(name);
 			if(!names.isEmpty())
-				notes << tr("Newer at their authors, but not checked, so not offered until the list has them: %1.")
+				notes << tr("Other versions at their authors, not offered until the list has them (the list's in brackets): %1.")
 							 .arg(names.join(QStringLiteral(", ")));
 		}
 		// The bypass tools are never taken from the community list: each from
@@ -1197,19 +1210,22 @@ void PayloadsController::publishCatalog()
 	for(const CatalogPayload &payload : catalogList_)
 	{
 		const QVariantList copies = copiesOf(payload);
-		const QString latest = bareVersion(QString::fromStdString(payload.version));
 		QString installedVersion;
-		bool update = false;
+		// A copy the library's is newer than; one that is newer, or that cannot be told.
+		bool update = false, differs = false;
 		for(const QVariant &c : copies)
 		{
 			const QString version = c.toMap().value(QStringLiteral("version")).toString();
 			// One in Payload Manager's slots is updated on its page, not from here.
 			if(version.isEmpty() || c.toMap().value(QStringLiteral("readOnly")).toBool())
 				continue;
-			if(installedVersion.isEmpty())
+			const std::optional<int> order = versionOrder(payload.version, version.toStdString());
+			if(installedVersion.isEmpty() || (order == 1 && !update) || (order != 0 && !update && !differs))
 				installedVersion = version;
-			if(bareVersion(version) != latest)
+			if(order == 1)
 				update = true;
+			else if(order != 0)
+				differs = true;
 		}
 		QVariantMap item;
 		item[QStringLiteral("name")] = QString::fromStdString(payload.name);
@@ -1225,6 +1241,7 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("installed")] = !copies.isEmpty();
 		item[QStringLiteral("installedVersion")] = installedVersion;
 		item[QStringLiteral("update")] = update;
+		item[QStringLiteral("differs")] = differs && !update;
 		item[QStringLiteral("copies")] = copies;
 		if(!payload.origin.empty())
 		{
@@ -1411,7 +1428,8 @@ void PayloadsController::runFromCatalog(const QString &name)
 	}, false);
 }
 
-void PayloadsController::installFromCatalog(const QString &name, const QString &folderId)
+void PayloadsController::installFromCatalog(const QString &name, const QString &folderId, const QString &seenThere,
+	const QString &seenVersion)
 {
 	const CatalogPayload *found = catalogEntry(name);
 	const std::vector<Folder> all = payloads::folders(consoleKind());
@@ -1430,12 +1448,25 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 		bool autoStart = false;
 	};
 	std::vector<Older> older;
+	QStringList there;
 	for(const QVariant &c : copiesOf(payload))
 	{
 		const QVariantMap copy = c.toMap();
-		if(copy.value(QStringLiteral("folder")).toString() == folderId)
-			older.push_back({ copy.value(QStringLiteral("path")).toString().toStdString(),
-				copy.value(QStringLiteral("autoStart")).toBool() });
+		if(copy.value(QStringLiteral("folder")).toString() != folderId)
+			continue;
+		older.push_back({ copy.value(QStringLiteral("path")).toString().toStdString(),
+			copy.value(QStringLiteral("autoStart")).toBool() });
+		const QString version = copy.value(QStringLiteral("version")).toString();
+		if(versionOrder(payload.version, version.toStdString()).value_or(-1) < 0)
+			there << (version.isEmpty() ? copy.value(QStringLiteral("name")).toString() : version);
+	}
+	// Never in place of a copy that may be newer, unless the user was shown
+	// both versions as they are now.
+	const QString version = QString::fromStdString(payload.version);
+	if(!there.isEmpty() && (seenThere != there.join(QStringLiteral(", ")) || seenVersion != version))
+	{
+		emit replaceAsked(name, folderId, there.join(QStringLiteral(", ")), version);
+		return;
 	}
 
 	const auto cancel = cancel_;
