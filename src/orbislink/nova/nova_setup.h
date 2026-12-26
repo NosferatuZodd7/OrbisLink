@@ -97,7 +97,7 @@ struct NovaSetupDeps
 
 // The real one: the console's FTP server (the jailbreak's).
 NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort,
-	std::function<bool(std::string *why)> mayChange = nullptr); // FtpClient::Config
+	std::function<bool(std::string *why)> mayChange); // FtpClient::Config; never left out: another console may answer there by now
 
 // The paths NOVA-HEN keeps on the console.
 constexpr const char *kNovaConfigPath = "/data/nova/config.json";

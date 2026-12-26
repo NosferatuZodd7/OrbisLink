@@ -800,6 +800,7 @@ QVariantList AppController::consoles() const
 	for(const ConsoleEntry &console : settings_.consoles)
 	{
 		QVariantMap input;
+		input[QStringLiteral("id")] = QString::fromStdString(console.id);
 		input[QStringLiteral("name")] = QString::fromStdString(console.name);
 		input[QStringLiteral("address")] = QString::fromStdString(console.address);
 		input[QStringLiteral("active")] = console.address == settings_.consoleAddress;
@@ -1417,19 +1418,28 @@ void AppController::openFiles()
 
 QString AppController::staysInList(const QString &address) const
 {
-	const QString block = address.trimmed().toStdString() == settings_.consoleAddress ? consoleSwitchBlock() : QString();
-	return block.isEmpty() ? QString() : tr("%1 stays in the list.").arg(QString::fromStdString(settings_.consoleName))
+	const std::string at = address.trimmed().toStdString();
+	QString block = at == settings_.consoleAddress ? consoleSwitchBlock() : QString();
+	const auto post = posts_.find(consoleAt(at));
+	if(block.isEmpty() && post != posts_.end() && !post->second.gone && unfinished(*post->second.queue))
+		block = tr("It has jobs in the queue: finish or remove them first.");
+	if(block.isEmpty())
+		return QString();
+	const auto its = std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
+		[&at](const ConsoleEntry &console) { return console.address == at; });
+	return tr("%1 stays in the list.").arg(QString::fromStdString(its == settings_.consoles.end() || its->name.empty() ? at : its->name))
 		+ QLatin1Char(' ') + block;
 }
 
 void AppController::removeConsole(const QString &address)
 {
-	if(const QString why = staysInList(address); !why.isEmpty())
+	// Its jobs end with it: the screens say so first (staysInList).
+	const std::string trimmedAddress = address.trimmed().toStdString();
+	if(trimmedAddress == settings_.consoleAddress && !consoleSwitchBlock().isEmpty())
 	{
-		emit notify(tr("Consoles"), why, true);
+		emit notify(tr("Consoles"), staysInList(address), true);
 		return;
 	}
-	const std::string trimmedAddress = address.trimmed().toStdString();
 	if(trimmedAddress == settings_.consoleAddress)
 	{
 		// The console in use can go too, as long as another one takes its
@@ -5555,7 +5565,7 @@ void AppController::applySettings(const QVariantMap &values)
 			{
 				console.hostId.clear();
 				console.mac.clear();
-				console.novaNotices = false;
+				console.forgetNova();
 			}
 		}
 	}

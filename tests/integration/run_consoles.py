@@ -1020,6 +1020,20 @@ def main() -> int:
             threading.Thread(target=relay_to, args=(relay, (CONSOLES["A"], ports["A"][0])), daemon=True).start()
             is_kept(2121)
             print("[ok]   a console of another type than it was saved with keeps the FTP port that answers", flush=True)
+            # Another address typed in the settings may be another console: what was chosen for NOVA on the first does not go with it.
+            app.quit()
+            kept["consoles"][0].update(nova_notices=True, nova_notices_asked=True, nova_disk_space=True, nova_disk_space_runs=True)
+            with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+                json.dump(kept, out)
+            app = App(arguments.gui, home)
+            app.ask("set consoleAddress 127.0.0.3")
+            app.wait("the address is another", lambda seen: seen["saved"][NAMES["A"]] == "127.0.0.3")
+            app.quit()
+            with open(os.path.join(config, "settings.json"), encoding="utf-8") as saved:
+                left = [key for console in json.load(saved)["consoles"] if console["address"] == "127.0.0.3"
+                        for key in console if key.startswith("nova_")]
+            assert not left, f"another console, with the first one's choices for NOVA: {left}"
+            print("[ok]   another address typed in the settings does not take NOVA's choices along", flush=True)
         except Exception:
             with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:
                 print("".join(log.readlines()[-60:]), file=sys.stderr)

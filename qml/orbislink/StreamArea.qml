@@ -49,12 +49,9 @@ Item {
                             : app.ftpReachable[entry.address] === true
     }
 
-    readonly property string addressInUse: {
-        for (const one of app.consoles)
-            if (one.active)
-                return one.address
-        return ""
-    }
+    readonly property var consoleInUse: app.consoles.find(one => one.active)
+    readonly property string addressInUse: consoleInUse ? consoleInUse.address : ""
+    readonly property string idInUse: consoleInUse ? consoleInUse.id : ""
     // What makes a card's console the one in use, unless something under way would be cut (the console chip says the same).
     // Not the second half of a double click: the cards have changed places, and it finds another one under the mouse.
     function useConsole(address) {
@@ -79,13 +76,13 @@ Item {
     // Forget, with Undo: the card goes at once, the console leaves the list
     // when the notice does (5 s), unless Undo was pressed.
     // shortcut: a forget still pending when the app quits (under a window, say) is not done: the console stays.
-    property string forgetting: ""
+    property string forgetting: "" // its id: another console may have its address by then
     property string forgetText: ""
     function forget(address, name) {
         commitForget(true)
         if (keepsForget(address))
             return
-        forgetting = address
+        forgetting = app.consoles.find(one => one.address === address).id
         forgetText = qsTr("%1 was forgotten.").arg(name)
         toast.actionText = qsTr("Undo")
         toast.show(forgetText, "info")
@@ -100,11 +97,11 @@ Item {
     function commitForget(atOnce) {
         if (forgetting.length === 0 || (atOnce !== true && app.windowOpen()))
             return
-        var address = forgetting
+        var its = app.consoles.find(one => one.id === forgetting)
         forgetting = ""
         toast.actionText = ""
-        if (!keepsForget(address))
-            app.removeConsole(address)
+        if (its && !keepsForget(its.address))
+            app.removeConsole(its.address)
     }
     // Nothing tells that a menu closed.
     Timer {
@@ -114,8 +111,8 @@ Item {
         onTriggered: root.commitForget()
     }
     // Chosen before the notice goes, from the console chip say: it stays.
-    onAddressInUseChanged: {
-        if (forgetting.length === 0 || forgetting !== addressInUse)
+    onIdInUseChanged: {
+        if (forgetting.length === 0 || forgetting !== idInUse)
             return
         forgetting = ""
         if (toast.text === forgetText) {
@@ -855,7 +852,7 @@ Item {
                         onChoose: root.chooseAndConnect(modelData.address)
                         onUse: root.useConsole(modelData.address)
                         onDetails: window.openSettings(0)
-                        visible: root.forgetting !== modelData.address
+                        visible: root.forgetting !== modelData.id
                         // Not counting one whose Undo is still offered: it goes too.
                         forgettable: app.consoles.length - (root.forgetting.length > 0 ? 1 : 0) > 1
                         onRemove: root.forget(modelData.address, name)

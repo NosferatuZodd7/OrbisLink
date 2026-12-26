@@ -651,8 +651,8 @@ Item {
                                 JobCard {
                                     readonly property var r: entry.d.r || ({})
                                     // Waiting for the console's installer: the
-                                    // banner above says what to do; the row, one line.
-                                    readonly property bool installerWait: r.state === "pending" && app.waitingForInstaller
+                                    // banner above says what to do; the row, one line. One of another console says why itself.
+                                    readonly property bool installerWait: r.state === "pending" && app.waitingForInstaller && !r.console
                                     readonly property bool stops: r.state === "pending" || r.active === true
                                     title: r.title || ""
                                     meta: installerWait ? qsTr("Waiting for the installer") : (r.stateLabel || "")

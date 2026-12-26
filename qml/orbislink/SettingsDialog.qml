@@ -241,7 +241,8 @@ GlassDialog {
             dialog.loaded = Object.assign({}, dialog.loaded, {
                 "consoleName": nameField.text,
                 "consoleAddress": addressField.text,
-                "ftpPort": dialog.collect().ftpPort
+                "ftpPort": dialog.collect().ftpPort,
+                "installerPort": dialog.collect().installerPort
             })
         }
     }

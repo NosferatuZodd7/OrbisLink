@@ -1406,7 +1406,7 @@ struct FtpConsole
 	{
 		NovaSetupDeps deps = setup.deps();
 		deps.settings = choice;
-		deps.files = novaFtpFiles("127.0.0.1", ftp.port());
+		deps.files = novaFtpFiles("127.0.0.1", ftp.port(), nullptr);
 		return removeNova(setup.target, true, deps).error;
 	}
 	nlohmann::json json(const char *path) const { return nlohmann::json::parse(ftp.file(path), nullptr, false); }
@@ -1484,7 +1484,7 @@ ORBISLINK_TEST(config_survives_full_disks_and_a_server_that_does_not_tell)
 		test::FakeFtpServer::Faults faults;
 		faults.noSize = noSize;
 		console.ftp.setFaults(faults);
-		const NovaConsoleFiles files = novaFtpFiles("127.0.0.1", console.ftp.port());
+		const NovaConsoleFiles files = novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr);
 		std::string text, why;
 		bool exists = false;
 		const auto ignored = std::signal(SIGXFSZ, SIG_IGN);
@@ -1546,7 +1546,7 @@ ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 	{
 		FtpConsole console;
 		std::string why;
-		CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).remove(kNovaConfigPath, &why));
+		CHECK(novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr).remove(kNovaConfigPath, &why));
 		console.ftp.putFile(std::string(kNovaConfigPath) + ".orbislink-" + mark, kMine);
 		if(mark != "tv-backup")
 			console.ftp.putFile(kNovaConfigBackupPath, old);
@@ -1565,7 +1565,7 @@ ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 	for(const NovaSettingsChoice choice : { NovaSettingsChoice::KeepThere, NovaSettingsChoice::BringBack })
 	{
 		FtpConsole console;
-		CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).remove(kNovaConfigPath, &why));
+		CHECK(novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr).remove(kNovaConfigPath, &why));
 		console.ftp.putFile(base + ".orbislink-0a1b2c3d-old", older);
 		console.ftp.putFile(kNovaConfigBackupPath, kMine);
 		CHECK(console.turnLanOff() == NovaSetupError::SettingsDiffer);
@@ -1579,18 +1579,18 @@ ORBISLINK_TEST(config_left_aside_is_the_one_that_is_used)
 
 	// The backup's own is older than the backup, and a listing refused is not a folder without one.
 	FtpConsole console;
-	CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).remove(kNovaConfigPath, &why));
+	CHECK(novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr).remove(kNovaConfigPath, &why));
 	console.ftp.putFile(kNovaConfigBackupPath, kMine);
 	console.ftp.putFile(std::string(kNovaConfigBackupPath) + ".orbislink-0a1b2c3d-old", older);
 	std::vector<std::string> aside;
-	CHECK(novaFtpFiles("127.0.0.1", console.ftp.port()).leftAside(kNovaConfigPath, &aside, &why) && aside.empty());
+	CHECK(novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr).leftAside(kNovaConfigPath, &aside, &why) && aside.empty());
 	test::FakeFtpServer::Faults faults;
 	const auto lists = std::make_shared<std::atomic<int>>(0);
 	faults.instead = [lists](const std::string &line) { return std::string(line == "LIST" && (*lists)++ == 0 ? "550 busy" : ""); };
 	console.ftp.setFaults(faults);
-	CHECK(!novaFtpFiles("127.0.0.1", console.ftp.port()).leftAside(kNovaConfigPath, &aside, &why));
+	CHECK(!novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr).leftAside(kNovaConfigPath, &aside, &why));
 	NovaSetupDeps deps = console.setup.deps();
-	deps.files = novaFtpFiles("127.0.0.1", console.ftp.port());
+	deps.files = novaFtpFiles("127.0.0.1", console.ftp.port(), nullptr);
 	deps.files.leftAside = [](const std::string &, std::vector<std::string> *, std::string *) { return false; };
 	CHECK(removeNova(console.setup.target, true, deps).error == NovaSetupError::Files);
 	CHECK_EQ(console.ftp.count("STOR"), 0);
@@ -1621,7 +1621,7 @@ ORBISLINK_TEST(a_file_on_the_console_is_replaced_whole_and_never_taken_for_missi
 	test::FakeFtpServer ftp;
 	CHECK(ftp.start());
 	ftp.makeFolder("/data");
-	const NovaConsoleFiles files = novaFtpFiles("127.0.0.1", ftp.port());
+	const NovaConsoleFiles files = novaFtpFiles("127.0.0.1", ftp.port(), nullptr);
 	std::string text, why;
 	bool exists = true;
 	// No /data/nova yet, then no file in it: both are "none".

@@ -15,6 +15,7 @@
 #include <QTimer>
 #include <QVariant>
 #include <cstdio>
+#include <functional>
 
 namespace orbislink::forgetselftest {
 namespace {
@@ -221,6 +222,56 @@ void run(QQmlApplicationEngine &engine)
 		.arg(toast->property("shown").toBool() ? toast->property("text").toString() : QStringLiteral("no notice")));
 	evaluate("toast.hide()");
 	settle();
+	// Its address goes to another console before the notice goes: that one stays.
+	card = otherCard(window->contentItem());
+	if(!card)
+		return;
+	const QString its = card->property("address").toString();
+	const auto names = [app]() {
+		QStringList all;
+		for(const QVariant &console : app->property("consoles").toList())
+			all << console.toMap().value(QStringLiteral("name")).toString();
+		return all.join(QLatin1String(", "));
+	};
+	const auto move = [app](const QString &from, const QString &name, const QString &to) {
+		QMetaObject::invokeMethod(app, "updateConsole", Q_ARG(QString, from), Q_ARG(QString, name), Q_ARG(QString, to));
+	};
+	QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Newcomer")), Q_ARG(QString, QStringLiteral("192.0.2.88")),
+		Q_ARG(QString, QStringLiteral("ps4")), Q_ARG(bool, false), Q_ARG(QString, QString()));
+	settle();
+	move(its, QStringLiteral("Forgotten"), its);
+	settle();
+	card = nullptr;
+	const std::function<QQuickItem *(QQuickItem *)> cardAt = [&](QQuickItem *item) -> QQuickItem * {
+		if(item->objectName() == QLatin1String("consoleCard") && item->property("address").toString() == its)
+			return item;
+		for(QQuickItem *child : item->childItems())
+			if(QQuickItem *found = cardAt(child))
+				return found;
+		return nullptr;
+	};
+	card = cardAt(window->contentItem());
+	if(!card)
+		return;
+	forget();
+	move(its, QStringLiteral("Forgotten"), QStringLiteral("192.0.2.89"));
+	move(QStringLiteral("192.0.2.88"), QStringLiteral("Newcomer"), its);
+	settle();
+	evaluate("toast.hide()");
+	settle();
+	say(QStringLiteral("Forget, and another takes its address: %1").arg(names()));
+	// Another console chosen in the list of Settings, with ports of its own: nothing was typed.
+	const char *other = "app.selectConsole(app.consoles.filter(function (c) { return !c.active })[0].address)";
+	evaluate("app.applySettings({ installerPort: 9090 })");
+	evaluate("settingsDialog.loadValues()");
+	evaluate("settingsDialog.open()");
+	settle();
+	evaluate(other);
+	settle();
+	say(QStringLiteral("Settings, and another console chosen: %1").arg(QLatin1String(evaluate("settingsDialog.edited").toBool() ? "edited" : "as it was")));
+	evaluate("settingsDialog.close()");
+	evaluate(other);
+	settle();
 	// What was asked of one console is not done on another.
 	const QVariantList file { QVariantMap { { QStringLiteral("path"), QStringLiteral("/data/x") } } };
 	QMetaObject::invokeMethod(app, "ftpDeleteMany", Q_ARG(QVariantList, file), Q_ARG(QString, QStringLiteral("192.0.2.99")));
@@ -335,6 +386,9 @@ void run(QQmlApplicationEngine &engine)
 	settle();
 	say(QStringLiteral("Forget with a file on its way: %1, %2 saved, %3, then %4 And removed in Settings: %5").arg(QLatin1String(app->property("consoleAddress").toString() == first
 		? "in use" : "not in use")).arg(saved()).arg(error, why, toast->property("text").toString()));
+	// With another in use, its job still keeps it.
+	add("192.0.2.28", true);
+	say(QStringLiteral("And with another in use: %1").arg(evaluate("app.staysInList('192.0.2.27')").toString()));
 }
 
 } // namespace orbislink::forgetselftest

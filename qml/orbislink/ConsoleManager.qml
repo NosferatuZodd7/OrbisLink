@@ -149,12 +149,17 @@ ColumnLayout {
         }
     }
 
-    function confirmRemove(address) {
-        if (isConfirming(address, "remove")) {
+    // By its id: another console may have its address by the second click.
+    function confirmRemove(entry) {
+        var why = app.staysInList(entry.address)
+        if (why.length > 0) {
             confirming = ""
-            app.removeConsole(address)
+            app.notify(qsTr("Consoles"), why, true)
+        } else if (isConfirming(entry.id, "remove")) {
+            confirming = ""
+            app.removeConsole(entry.address)
         } else {
-            askConfirm(address, "remove")
+            askConfirm(entry.id, "remove")
         }
     }
 
@@ -425,7 +430,7 @@ ColumnLayout {
                             readonly property bool locked: manager.inSession(row.modelData)
                             danger: true
                             enabled: app.consoles.length > 1 && !locked
-                            text: manager.isConfirming(row.modelData.address, "remove")
+                            text: manager.isConfirming(row.modelData.id, "remove")
                                   ? qsTr("Confirm?") : qsTr("Remove")
                             iconName: "trash"
                             chip: true
@@ -435,7 +440,7 @@ ColumnLayout {
                                 : app.consoles.length > 1
                                 ? qsTr("Removes it from the list. The Remote Play registration stays until you forget it.")
                                 : qsTr("The only console in the list cannot be removed.")
-                            onClicked: manager.confirmRemove(row.modelData.address)
+                            onClicked: manager.confirmRemove(row.modelData)
                         }
                     }
 

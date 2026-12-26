@@ -865,7 +865,7 @@ void NovaController::goOn()
 	if(const int ftpPort = std::exchange(saveFtpPort_, 0); ftpPort > 0 && functionsWait(saveId_, saveAddress_))
 		runSetup(saveId_, saveAddress_, [target = setupTarget(saveId_, saveAddress_), ftpPort, choice](NovaSetupDeps &deps) {
 			deps.settings = choice;
-			deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort));
+			deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 			return setNovaFunctions(target.functions, deps);
 		}, tr("Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the "
 			  "console, run the jailbreak again and connect NOVA."), saveQuietly_ ? Then::Quietly : Then::Nothing);
