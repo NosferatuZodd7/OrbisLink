@@ -65,7 +65,7 @@ Last review: v1.1.0.
 |---|---|
 | ✅ | Connection to the GoldHEN server (2121, anonymous, passive) |
 | 🟡 | Connection to etaHEN's FTP server on a PS5 (1337, its own port setting) |
-| ✅ | FTP on another port: 1337, 2121 and 21 (and 2120 and 9090 on a PS5) are asked, and the one that greets as FTP is kept |
+| ✅ | FTP on another port: 1337, 2121 and 21 (and 2120 on a PS5) are asked, and the one that greets as FTP is kept |
 | ✅ | List, browse, create folder (one already there is fine), delete, rename |
 | ✅ | Move between disks (`/data` ↔ USB), where the console cannot rename: copied through the PC, checked, then the original deleted |
 | ✅ | Dropping on *Send over FTP* copies to the folder the Files tab has open; any file goes as it is — a disc image, a payload, a package for another console (a PS3 one for RPCS3, told apart by its header) — and only a PS4 package (or a PS5 one on a PS5) is ever installed |

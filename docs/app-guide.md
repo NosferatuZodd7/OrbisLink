@@ -154,7 +154,7 @@ Across the top of the page:
 | Does not answer | Faded, "not connected" ("looking…" while checking). | |
 | None saved | "No console yet" — a click opens the consoles page. | |
 
-When FTP is silent on its port, 1337, 2121 and 21 (and 2120, zftpd's, and 9090 on a PS5) are
+When FTP is silent on its port, 1337, 2121 and 21 (and 2120, zftpd's, on a PS5) are
 asked once a minute; if one greets as FTP the app keeps that port and says so
 in the status line.
 

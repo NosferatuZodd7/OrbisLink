@@ -523,7 +523,7 @@ public:
 
 	// One-off check of an address not saved yet: the settings dialog calls
 	// this while the IP is typed, without touching the settings in effect.
-	// FTP is looked for on the other usual ports too (9090 only with `ps5`).
+	// FTP is looked for on the other usual ports too (2120 only with `ps5`).
 	Q_INVOKABLE void probeConsole(const QString &address, int ftpPort, int installerPort, bool ps5 = false);
 
 	// Diagnostics: the live log in the window, and the report in a file

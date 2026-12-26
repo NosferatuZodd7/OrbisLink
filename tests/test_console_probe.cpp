@@ -262,12 +262,12 @@ ORBISLINK_TEST(ftp_port_candidates_start_with_the_set_port)
 	CHECK(ps4[1] == 1337);
 	CHECK(ps4[2] == 21);
 
-	// A PS5 tries zftpd's 2120, and 9090, as well; a PS4 never knocks on its payload loader.
+	// A PS5 tries zftpd's 2120 as well. 9090 is never tried: it is an installer, or a PS4's payload loader.
 	const std::vector<uint16_t> ps5 = ftpPortCandidates(1337, true);
-	CHECK(ps5 == (std::vector<uint16_t> { 1337, 2121, 21, 2120, 9090 }));
+	CHECK(ps5 == (std::vector<uint16_t> { 1337, 2121, 21, 2120 }));
 
 	const std::vector<uint16_t> custom = ftpPortCandidates(5000, true);
-	CHECK(custom.size() == 6);
+	CHECK(custom.size() == 5);
 	CHECK(custom[0] == 5000);
 
 	CHECK(knownPortUse(9090, true).find("DPI v1") != std::string::npos);

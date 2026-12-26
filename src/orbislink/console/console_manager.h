@@ -40,10 +40,10 @@ struct PortAnswer
 };
 
 // The ports an FTP server on a jailbroken console listens on, `preferred`
-// first: GoldHEN's 2121, etaHEN's 1337 and the standard 21. A PS5 also
-// tries 9090, where people look for it; on etaHEN that port is the DPI v1
-// installer, which does not greet as FTP and so is never taken for it. On a
-// PS4, 9090 is GoldHEN's payload loader and is never knocked on.
+// first: GoldHEN's 2121, etaHEN's 1337, the standard 21 and, on a PS5, zftpd's
+// 2120. Never 9090: no FTP server is there, on a PS5 it is a package installer
+// (etaHEN's shows a notification for each connection), and a PS4 that has the
+// address of a saved PS5 takes payloads on it.
 std::vector<uint16_t> ftpPortCandidates(uint16_t preferred, bool ps5);
 
 // Asks every port at the same time, waiting up to `timeoutMs` for each to

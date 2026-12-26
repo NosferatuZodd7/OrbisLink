@@ -57,10 +57,7 @@ std::vector<uint16_t> ftpPortCandidates(uint16_t preferred, bool ps5)
 	add(ps5 ? 2121 : 1337);
 	add(21);
 	if(ps5)
-	{
 		add(2120);
-		add(9090);
-	}
 	return ports;
 }
 
