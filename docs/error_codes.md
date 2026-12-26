@@ -72,7 +72,7 @@ No source names these. They are described by what they came with on real console
 
 | Code | Seen | Message shown |
 |---|---|---|
-| `0x80B21104` | PS5 14.42 with nexHEN v1.50: the console read the package's start and refused it, right after taking another made the same way. ps5upload's reports: the drive the console installs games to was too full, or a package that console does not take. | The PS5 did not take this package: see the space on the drive it installs to; if there is room, it is the package. |
+| `0x80B21104` | PS5 14.42 with nexHEN v1.50: the console read the package's start and refused it, right after taking another made the same way. The drive had 5 GB free; the same package installed once there was more room. ps5upload's reports say the same, or a package that console does not take. | The PS5 did not take this package, most often for lack of room: free some and try again; if there is room, it is the package. |
 | `0x80B2150F` | The same console: a package on its own disk (`/data/...`), asked for by its path. OrbisLink then serves it from the PC. | The PS5 refused to install the package from where it is. |
 
 nexHEN's list only says "Install failed to start": the code is read from its log (`/data/nexHEN/logs/daemon.txt`) over FTP.

@@ -2186,6 +2186,12 @@ void AppController::refreshQueueModel()
 	for(size_t i = 0; i < history.size() && i < historyShown; ++i)
 		combined.push_back(history[i]);
 	queueModel_.applySnapshot(combined, whose);
+	if(!queuedMessage_.isEmpty() && std::all_of(tasks.begin(), tasks.end(), [](const QueueTask &task) { return task.isTerminal(); }))
+	{
+		if(statusMessage_ == queuedMessage_)
+			setStatusMessage(QString());
+		queuedMessage_.clear();
+	}
 
 	// The uploads still on their way, for the file list.
 	QVariantList uploads;
@@ -2478,6 +2484,21 @@ bool AppController::nexHenPresent() const
 	return false;
 }
 
+void AppController::leaveOutOwnInstalls(QVariantList *items)
+{
+	for(const auto &jobs : { queue_->tasks(), queue_->history(100) })
+		for(const QueueTask &job : jobs)
+			if(job.mode == TransferMode::ConsoleInstall)
+				givenByPath_.insert(job.remotePath);
+	const QString served = httpServerAddress() + QStringLiteral("/f/");
+	items->removeIf([&](const QVariant &item) {
+		const QVariantMap one = item.toMap();
+		const QString target = one.value(QStringLiteral("target")).toString();
+		return (target.startsWith(served) || givenByPath_.count(target.toStdString()) > 0)
+			&& one.value(QStringLiteral("state")) != QLatin1String("paused"); // only here can it go on
+	});
+}
+
 void AppController::refreshNexHenQueue()
 {
 	nexHenQueueAction(QString(), -1);
@@ -2522,12 +2543,14 @@ void AppController::nexHenQueueAction(const QString &action, int id)
 		const bool read = command.empty();
 		const bool ok = result.ok;
 		const QString why = translateMessage(result.message);
-		life->post([this, items, read, ok, why]() {
+		life->post([this, items, read, ok, why, ps5 = target.ps5]() mutable {
 			if(read)
 				nexHenAsking_ = false;
 			else if(!ok)
 				setStatusMessage(tr("nexHEN did not take the command: %1").arg(why));
 			// A read that failed keeps what was shown.
+			if(ok && ps5)
+				leaveOutOwnInstalls(&items);
 			if(ok && items != nexHenQueue_)
 			{
 				nexHenQueue_ = items;
@@ -3105,7 +3128,7 @@ void AppController::enqueueFolderUploads(const QStringList &folders, const QStri
 	if(!rejected.empty())
 		setStatusMessage(translateMessage(rejected.front()));
 	else
-		setStatusMessage(tr("%n file(s) queued, with their folders, for %1.", "", static_cast<int>(ids.size()))
+		setStatusMessage(queuedMessage_ = tr("%n file(s) queued, with their folders, for %1.", "", static_cast<int>(ids.size()))
 				.arg(QString::fromStdString(base)));
 	if(!ids.empty())
 		emit showPanel(QStringLiteral("queue"));
@@ -3159,7 +3182,7 @@ void AppController::enqueueFiles(const std::string &console, const QStringList &
 					? QStringLiteral(" ") + tr("To copy a file as it is, drop it on Send over FTP.")
 					: QString()));
 	else
-		setStatusMessage(tr("%n file(s) queued.", "", static_cast<int>(ids.size())));
+		setStatusMessage(queuedMessage_ = tr("%n file(s) queued.", "", static_cast<int>(ids.size())));
 	if(ids.empty())
 		return;
 

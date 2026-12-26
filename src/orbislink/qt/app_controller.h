@@ -165,7 +165,8 @@ class AppController : public QObject
 	Q_PROPERTY(QString stableUpdateVersion READ stableUpdateVersion NOTIFY updateChanged)
 	// nexHEN's own queue on the console in use (its package server), as
 	// maps { id, label, target, state, percent, message }: read while the
-	// installs panel shows it (refreshNexHenQueue).
+	// installs panel shows it (refreshNexHenQueue). On a PS5 without what
+	// what this app gave it (its own card says how it goes), unless paused.
 	Q_PROPERTY(QVariantList nexHenQueue READ nexHenQueue NOTIFY nexHenQueueChanged)
 	Q_PROPERTY(bool nexHenPresent READ nexHenPresent NOTIFY statusChanged)
 	// The console's health and safety, from its activator's own settings,
@@ -769,6 +770,7 @@ private:
 	bool ftpReady(const QString &operation);
 	void resumeWhenInstallerIsBack();
 	void refreshQueueModel();
+	void leaveOutOwnInstalls(QVariantList *items);
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
 	// .iso, .bin, .img or .cue: a disc image the PS1/PS2 converter may take.
@@ -878,6 +880,7 @@ private:
 	QueueModel queueModel_;
 	FtpModel ftpModel_;
 	QString statusMessage_;
+	QString queuedMessage_; // said of files put in the queue: no longer true once nothing is on its way
 	QString ftpPath_ = QStringLiteral("/data/pkg/");
 	bool ftpBusy_ = false;
 	QString ftpListError_;
@@ -905,6 +908,7 @@ private:
 	// Until when each other console's is kept without asking again (epoch, ms).
 	QHash<QString, qint64> jailbreakKeptUntil_;
 	QVariantList nexHenQueue_;
+	std::set<std::string> givenByPath_; // what this app asked a PS5 to install from its own disk
 	QVariantMap consoleSafety_;
 	QString shadowMountSilentAt_;
 	bool shadowMountStarting_ = false;

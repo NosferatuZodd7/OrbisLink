@@ -90,6 +90,10 @@ void run(AppController &controller, LibraryController &library, StoreController 
 		const QVariantList apps = store.apps();
 		for(const QVariant &app : apps)
 			offered.insert(app.toMap().value(QStringLiteral("titleId")).toString(), app.toMap().value(QStringLiteral("installedVersion")).toString());
+		QJsonArray nexHen; // nexHEN's own queue, as the panel shows it
+		const QVariantList listed = controller.nexHenQueue();
+		for(const QVariant &item : listed)
+			nexHen.append(item.toMap().value(QStringLiteral("target")).toString());
 		const QObject *const question = uploadQuestion();
 		const QString asked = question && question->property("opened").toBool()
 			? question->property("item").toMap().value(QStringLiteral("suggestion")).toString() : QString();
@@ -99,7 +103,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			// A question still closing has not sent its answers yet.
 			{ QStringLiteral("busy"), controller.workLeft() || (question && question->property("visible").toBool()) },
 			{ QStringLiteral("block"), controller.consoleSwitchBlock() }, { QStringLiteral("paused"), controller.queuePaused() },
-			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files },
+			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files }, { QStringLiteral("nexHen"), nexHen },
 			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },
 			{ QStringLiteral("asked"), asked },
 			{ QStringLiteral("status"), controller.statusMessage() } }).toJson(QJsonDocument::Compact);

@@ -88,9 +88,9 @@ const std::map<uint32_t, const char *> &knownErrors()
 			"storage (BGFT DEVICE_EXT_NOSPC).") },
 
 		// The PS5's installer: no source names these; what they came with, seen on consoles (docs/error_codes.md).
-		{ 0x80B21104u, QT_TRANSLATE_NOOP("Messages", "The PS5 did not take this package. The drive it installs games to may "
-			"be too full: see Settings, Storage on the console. If there is room, the package itself is one it does not "
-			"take.") },
+		{ 0x80B21104u, QT_TRANSLATE_NOOP("Messages", "The PS5 did not take this package, most often because it has too little "
+			"room: free some in Settings, Storage on the console, and try again. If there is room, the package itself is one "
+			"it does not take.") },
 		{ 0x80B2150Fu, QT_TRANSLATE_NOOP("Messages", "The PS5 refused to install the package from where it is.") },
 	};
 	return table;

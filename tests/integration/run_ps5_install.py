@@ -13,11 +13,13 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 
 from run_consoles import App
 from run_integration import child_env, free_port, make_test_pkg
 
 GOES_ON = "The console is installing it: follow it in its notifications."
+OTHER = "/data/not-from-this-app.pkg"
 
 
 def main() -> int:
@@ -93,6 +95,13 @@ def main() -> int:
                 end = "cancelled" if how == "cancelled" else "installed"
                 if not refused:
                     heard("console: ", 10)
+                if how == "installed from where it was put":  # nexHEN's list shows what others gave it, not this app's again
+                    urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{ports['api_port']}/api/install",
+                                                                  json.dumps({"target": OTHER}).encode()), timeout=10).close()
+                    app.wait("only the other's is in nexHEN's list", lambda seen: seen["nexHen"] == [OTHER])
+                    time.sleep(1.5)
+                    app.wait("and stays so", lambda seen: seen["nexHen"] == [OTHER])
+                assert "queued" not in app.seen["status"], app.seen["status"]
                 app.quit()
                 app = None
             finally:
@@ -100,7 +109,7 @@ def main() -> int:
                     app.kill()
                 mock.terminate()
                 mock.wait(timeout=10)
-            text = heard()
+            text = "".join(line for line in heard().splitlines(True) if OTHER not in line)
             left = [name for _, _, files in os.walk(os.path.join(root, "data", "orbislink")) for name in files if name.endswith(".pkg")]
             assert text.count("nexHEN: asked for") == 1 and ("Installer: asked for" in text) == refused, text
             assert ("refused" in text) == refused, text
