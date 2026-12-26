@@ -2616,6 +2616,15 @@ std::vector<size_t> ShelfController::take(const std::vector<library::InstallPack
 	return taken.goes;
 }
 
+void ShelfController::retryTask(const QString &taskId)
+{
+	const std::string why = record_ ? record_->whyNotAgain(taskId) : std::string();
+	if(why.empty())
+		app_->retryTask(taskId);
+	else
+		emit notice(tr("Nothing was sent: %1").arg(translateMessage(why)), true);
+}
+
 void ShelfController::installPieces(const QString &key, const QStringList &paths)
 {
 	const QVariantMap card = cardByKey(key);

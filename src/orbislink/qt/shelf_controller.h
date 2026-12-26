@@ -203,6 +203,8 @@ public:
 	// The record of the console in use, kept with the phones'. Without one nothing is said to be there.
 	void setRecord(WebRemoteController *record);
 	double room() const;
+	// A job of the queue tried again: not when the console has it by now, or it is on its way.
+	Q_INVOKABLE void retryTask(const QString &taskId);
 	// A game's packages, by their paths (its card's "pieces"), to the queue: what of them is there, or
 	// on its way, by now stays.
 	Q_INVOKABLE void installPieces(const QString &key, const QStringList &paths);

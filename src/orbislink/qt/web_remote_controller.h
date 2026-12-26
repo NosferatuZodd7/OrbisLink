@@ -99,6 +99,7 @@ public:
 		int64_t freeBytes);
 	std::vector<library::GameParts> gamesOf(const std::vector<library::NamedPackage> &packages);
 	std::string refusalOf(const library::InstallPackage &package); // refusalCode(), and "nogame"
+	std::string whyNotAgain(const QString &taskId); // a job of the queue, tried again: "" when it may
 	library::PhoneLibrary::Taken take(const std::vector<library::InstallPackage> &packages);
 	int64_t room() const { return shared_->library.room(); }
 

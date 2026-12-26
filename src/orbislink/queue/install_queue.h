@@ -97,6 +97,8 @@ struct QueueTask
 	// FTP upload only: copied and left there, never installed, whatever the
 	// settings say (a package sent back to the console's library).
 	bool copyOnly = false;
+	// An update or a DLC that did not go because its game did not: that job, which takes it along when it is tried again.
+	std::string gameTask;
 	// Given to the console to install from where it is there (a PS5); cleared once it does not read it any more, or the person
 	// tries again.
 	bool installedFromConsole = false;
@@ -199,6 +201,7 @@ public:
 	bool holdInstalls(bool hold);
 
 	bool cancel(const std::string &id);
+	// A game takes back the update and the DLC that ended with it.
 	// `clearForeignTask`: the person said the console's task that refused it
 	// (foreignTaskId) may go.
 	bool retry(const std::string &id, bool clearForeignTask = false);
@@ -241,6 +244,8 @@ private:
 	void runConsoleInstall(QueueTask task);
 	void runFtpUpload(QueueTask task);
 	void finishTask(QueueTask task);
+	// What waits for `game`, which ended without going in, ends with it. With mutex_ held; what ended, for notify().
+	std::vector<QueueTask> endWithGame(const QueueTask &game);
 	// Down to the limit, but for what Retry still needs. With mutex_ held.
 	void trimHistory();
 	void updateTask(const QueueTask &task);

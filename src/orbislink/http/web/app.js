@@ -131,7 +131,7 @@
 		['Instala-se na app do PC.', 'Installed in the PC app.', 'installed in the PC app'],
 		['Uma consola de cada vez.', 'One console at a time.', 'one console at a time'],
 		['O PC está ligado a outra consola.', 'The PC is connected to another console.', 'the PC is connected to another console'],
-		['O jogo não foi instalado.', 'The game was not installed.'],
+		['O jogo não foi instalado.', 'The game was not installed.', 'Not sent: its game did not install.'],
 		['Cancelado por ti.', 'Cancelled by you.', 'Cancelled by the user.'],
 		// The refusals of the page's own server, which are always in English.
 		['não há espaço livre suficiente no PC', 'not enough free space on this PC'],

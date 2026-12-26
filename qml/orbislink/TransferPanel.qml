@@ -695,7 +695,7 @@ Item {
                                     RowButton {
                                         iconName: "rotate-ccw"
                                         hint: qsTr("Try again")
-                                        onClicked: app.retryTask(r.taskId)
+                                        onClicked: shelf.retryTask(r.taskId)
                                         visible: r.state === "error" || r.state === "cancelled"
                                     }
                                     CancelButton {
@@ -758,7 +758,7 @@ Item {
                                         visible: again || (j.stage === "error" && (j.taskId || "").length > 0)
                                         iconName: "rotate-ccw"
                                         hint: qsTr("Try again")
-                                        onClicked: again ? games.retryConversion(c.id) : app.retryTask(j.taskId)
+                                        onClicked: again ? games.retryConversion(c.id) : shelf.retryTask(j.taskId)
                                     }
                                     RowButton {
                                         visible: c.state === "done"

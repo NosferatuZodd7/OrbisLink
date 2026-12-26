@@ -504,6 +504,14 @@ std::string PhoneLibrary::refusal(const InstallPackage &package) const
 	return refusalCode(refusalOf(package, target()));
 }
 
+std::string PhoneLibrary::whyNotAgain(const std::string &jobId) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	const auto job = failed_.find(jobId);
+	const Refusal refusal = job == failed_.end() ? Refusal::None : refusalOf(job->second.package, target());
+	return refusal == Refusal::None ? std::string() : refusalText(refusal);
+}
+
 uint64_t PhoneLibrary::changes() const
 {
 	const std::lock_guard<std::mutex> lock(mutex_);

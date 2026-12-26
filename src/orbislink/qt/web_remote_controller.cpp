@@ -504,6 +504,13 @@ std::string WebRemoteController::refusalOf(const library::InstallPackage &packag
 	return shared_->library.refusal(package);
 }
 
+std::string WebRemoteController::whyNotAgain(const QString &taskId)
+{
+	followSettings();
+	refreshLibrary(app_->queue()->rows());
+	return shared_->library.whyNotAgain(taskId.toStdString());
+}
+
 library::PhoneLibrary::Taken WebRemoteController::take(const std::vector<library::InstallPackage> &packages)
 {
 	followSettings();

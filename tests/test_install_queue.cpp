@@ -978,6 +978,83 @@ ORBISLINK_TEST(says_what_to_do_when_the_left_task_cannot_be_found)
 	server.stop();
 }
 
+// Without its game the console refuses an update and a DLC: they end with it, and go again with it.
+ORBISLINK_TEST(a_game_that_does_not_go_in_takes_its_update_and_dlc)
+{
+	PkgFile game("alone-game.pkg", gameOptions("CUSA00021", "Game A")), patch("alone-patch.pkg", patchOptions("CUSA00021", "Game A")),
+		dlc("alone-dlc.pkg", dlcOptions("CUSA00021", "Game A")), other("alone-other.pkg", patchOptions("CUSA00022", "Game B"));
+	const std::vector<std::string> all { game.path, patch.path, dlc.path, other.path };
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	const auto states = [](const InstallQueue &queue, const std::vector<std::string> &ids) {
+		std::string said;
+		for(const std::string &id : ids)
+		{
+			QueueTask task;
+			queue.task(id, &task);
+			said += task.state == TaskState::Pending ? 'p' : task.state == TaskState::Completed ? 'c' : task.state == TaskState::Error ? 'e'
+				: task.state == TaskState::Cancelled ? 'x' : '-';
+		}
+		return said;
+	};
+	{
+		FakeInstaller installer;
+		installer.failWithCode.store(0x80990001);
+		installer.totalBytes.store(4096);
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::vector<std::string> ids = queue.enqueue(all, TransferMode::DirectInstall);
+		CHECK_EQ(ids.size(), size_t(4));
+		queue.start();
+		CHECK(waitFor([&]() { return queue.tasks().empty(); }));
+		queue.stop();
+		CHECK_EQ(states(queue, ids), std::string("exxe")); // the other game's update went by itself
+		QueueTask ended;
+		CHECK(queue.task(ids[1], &ended) && ended.message == "Not sent: its game did not install.");
+		// Also once the app was closed; an update tried by itself is only that.
+		InstallQueue later(deps, settings, fastTuning());
+		CHECK(later.fromJson(queue.toJson()));
+		CHECK(later.retry(ids[0]));
+		CHECK_EQ(states(later, ids), std::string("pppe"));
+		const auto again = later.tasks();
+		CHECK(again.size() == 3 && again[0].id == ids[0] && again[1].id == ids[1] && again[2].id == ids[2]);
+		// Waiting, and cancelled: the same. With another file of the game after it, that one takes them.
+		CHECK(later.cancel(ids[0]));
+		CHECK_EQ(states(later, ids), std::string("xxxe"));
+		CHECK(later.retry(ids[1]));
+		CHECK_EQ(states(later, ids), std::string("xpxe"));
+		later.enqueueOne(game.path, TransferMode::DirectInstall);
+		const std::string twice = later.enqueueOne(game.path, TransferMode::DirectInstall);
+		CHECK(later.cancel(twice));
+		CHECK_EQ(states(later, ids), std::string("xpxe"));
+	}
+	{
+		// The game was there already: what is for it goes on.
+		FakeInstaller installer;
+		installer.duplicatedTimes.store(1);
+		installer.alreadyInstalled.store(true);
+		installer.totalBytes.store(4096);
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::vector<std::string> ids = queue.enqueue({ game.path, patch.path }, TransferMode::DirectInstall);
+		queue.start();
+		CHECK(waitFor([&]() { return queue.tasks().empty(); }));
+		queue.stop();
+		CHECK_EQ(states(queue, ids), std::string("ec"));
+	}
+	server.stop();
+}
+
 ORBISLINK_TEST(a_duplicate_of_an_installed_package_says_to_delete_it_first)
 {
 	PkgFile game("duplicated3-game.pkg", gameOptions("CUSA00017", "Installed Already"));

@@ -71,6 +71,10 @@ const char *taskStateLabel(TaskState state)
 
 namespace {
 
+constexpr const char *kSkipped = QT_TRANSLATE_NOOP("Messages", "Already on the console — skipped.");
+constexpr const char *kAlreadyInstalled = QT_TRANSLATE_NOOP("Messages", "This package is already "
+	"installed on the console, and the console will not install it over itself (BGFT "
+	"TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.");
 constexpr const char *kHeldWords = QT_TRANSLATE_NOOP("Messages", "It waits for an install under way: the settings changed, and "
 	"are used once that one ends.");
 
@@ -181,6 +185,7 @@ Json taskToJson(const QueueTask &task)
 	json.set("install_after", Json::fromBool(task.installAfter));
 	json.set("delete_after_install", Json::fromBool(task.deleteAfterInstall));
 	json.set("copy_only", Json::fromBool(task.copyOnly));
+	json.set("game_task", Json::fromString(task.gameTask));
 	json.set("installed_from_console", Json::fromBool(task.installedFromConsole));
 	json.set("message", Json::fromString(task.message));
 	json.set("error_code", Json::fromInt(static_cast<int64_t>(task.errorCode)));
@@ -220,6 +225,7 @@ QueueTask taskFromJson(const Json &json)
 	task.installAfter = json["install_after"].toLooseBool(false);
 	task.deleteAfterInstall = json["delete_after_install"].toLooseBool(false);
 	task.copyOnly = json["copy_only"].toLooseBool(false);
+	task.gameTask = json["game_task"].toString();
 	task.installedFromConsole = json["installed_from_console"].toLooseBool(false);
 	task.message = json["message"].toString();
 	if(task.message == kHeldWords)
@@ -319,6 +325,15 @@ bool missingFromFolder(const QueueTask &task)
 {
 	return !task.stagedFolder.empty() && (task.state == TaskState::Error || task.state == TaskState::Cancelled);
 }
+
+bool installs(const QueueTask &task, const Settings &settings)
+{
+	return task.mode != TransferMode::FtpUpload
+		|| (!task.copyOnly && (task.installAfter || settings.installAfterUpload) && fileExtensionLower(task.localPath) == ".pkg");
+}
+
+// It ended, and the game is on the console all the same.
+bool alreadyThere(const QueueTask &task) { return task.message == kSkipped || startsWith(task.message, kAlreadyInstalled); }
 
 } // namespace
 
@@ -640,6 +655,7 @@ const char *cancelledWords(const QueueTask &task)
 bool InstallQueue::cancel(const std::string &id)
 {
 	QueueTask cancelled;
+	std::vector<QueueTask> along;
 	bool found = false, late = false;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -668,6 +684,7 @@ bool InstallQueue::cancel(const std::string &id)
 			cancelled = *it;
 			tasks_.erase(it);
 			history_.push_front(cancelled);
+			along = endWithGame(cancelled);
 			trimHistory();
 			found = true;
 			break;
@@ -675,6 +692,8 @@ bool InstallQueue::cancel(const std::string &id)
 	}
 	if(found || late)
 		notify(cancelled);
+	for(const QueueTask &ended : along)
+		notify(ended);
 	return found || late;
 }
 
@@ -721,11 +740,12 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 			task.clearTaskId = clearForeignTask ? task.foreignTaskId : -1;
 			task.foreignTaskId = -1;
 			task.installedFromConsole = false; // the person says to ask for it again
+			task.gameTask.clear();
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
 			const auto goesToo = [&task](const QueueTask &other) {
-				return missingFromFolder(other) && other.stagedFolder == task.stagedFolder;
+				return (missingFromFolder(other) && other.stagedFolder == task.stagedFolder) || other.gameTask == task.id;
 			};
 			for(auto it = history_.rbegin(); it != history_.rend(); ++it)
 				if(goesToo(*it))
@@ -736,6 +756,7 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 					again.errorCode = 0;
 					again.doneBytes = 0;
 					again.finishedAtUnix = 0;
+					again.gameTask.clear();
 					folder.push_back(again);
 				}
 			history_.erase(std::remove_if(history_.begin(), history_.end(), goesToo), history_.end());
@@ -898,16 +919,49 @@ void InstallQueue::finishTask(QueueTask task)
 		return;
 	}
 	task.finishedAtUnix = nowUnixSeconds();
+	std::vector<QueueTask> along;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		tasks_.erase(std::remove_if(tasks_.begin(), tasks_.end(),
 						 [&](const QueueTask &queued) { return queued.id == task.id; }),
 			tasks_.end());
 		history_.push_front(task);
+		along = endWithGame(task);
 		trimHistory();
 		currentId_.clear();
 	}
 	notify(task);
+	for(const QueueTask &ended : along)
+		notify(ended);
+}
+
+std::vector<QueueTask> InstallQueue::endWithGame(const QueueTask &game)
+{
+	std::vector<QueueTask> ended;
+	const auto itsGame = [&](const QueueTask &task) {
+		return task.category == PkgCategory::Game && task.titleId == game.titleId && installs(task, settings_);
+	};
+	if(game.state == TaskState::Completed || game.titleId.empty() || !itsGame(game) || alreadyThere(game)
+		|| std::any_of(tasks_.begin(), tasks_.end(), itsGame)) // sent again from another file: that one takes them
+		return ended;
+	for(auto it = tasks_.begin(); it != tasks_.end();)
+	{
+		const bool extra = it->category == PkgCategory::Patch || it->category == PkgCategory::DeltaPatch || it->category == PkgCategory::Dlc;
+		if(!extra || it->titleId != game.titleId || it->state != TaskState::Pending || it->id == currentId_ || !installs(*it, settings_))
+		{
+			++it;
+			continue;
+		}
+		it->state = TaskState::Cancelled;
+		it->message = QT_TRANSLATE_NOOP("Messages", "Not sent: its game did not install.");
+		it->gameTask = game.id;
+		withdrawAddress(*it);
+		it->finishedAtUnix = nowUnixSeconds();
+		ended.push_back(*it);
+		history_.push_front(*it);
+		it = tasks_.erase(it);
+	}
+	return ended;
 }
 
 void InstallQueue::trimHistory()
@@ -1048,13 +1102,12 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 			continue;
 		const bool install = queued.mode != TransferMode::FtpUpload;
 		// What is only copied goes on. What installs once sent keeps its place: it may be the update of the one that waits.
-		const bool installs = install || (!queued.copyOnly && (queued.installAfter || settings_.installAfterUpload)
-			&& fileExtensionLower(queued.localPath) == ".pkg");
+		const bool goesIn = installs(queued, settings_);
 		waits = waits || (holdInstalls_ && install);
-		behind = behind || (noFtp && installs && !install);
+		behind = behind || (noFtp && goesIn && !install);
 		if(behind || (noFtp && !install))
 			continue; // why is on the queue's notice
-		if(waits && installs)
+		if(waits && goesIn)
 		{
 			if(queued.message != kHeldWords)
 			{
@@ -1164,7 +1217,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 			if(policy == ExistingPolicy::Skip)
 			{
 				task.state = TaskState::Cancelled;
-				task.message = QT_TRANSLATE_NOOP("Messages", "Already on the console — skipped.");
+				task.message = kSkipped;
 				finishTask(task);
 				return;
 			}
@@ -1457,10 +1510,7 @@ InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &u
 			if(!task.titleId.empty() && deps_.installer->isExists(task.titleId, &exists, nullptr).ok && exists)
 			{
 				logWarning(task.titleId + " is already installed and the console will not install it over itself.");
-				install.message = std::string(QT_TRANSLATE_NOOP("Messages", "This package is already "
-					"installed on the console, and the console will not install it over itself (BGFT "
-					"TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again."))
-					+ " (" + formatErrorCode(kBgftTaskDuplicated) + ")";
+				install.message = std::string(kAlreadyInstalled) + " (" + formatErrorCode(kBgftTaskDuplicated) + ")";
 			}
 			else
 				logWarning("The console has a task for " + task.contentId + " that could not be found to remove.");

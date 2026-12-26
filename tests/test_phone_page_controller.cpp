@@ -281,6 +281,15 @@ ORBISLINK_TEST(the_window_keeps_the_record_with_the_page_off)
 	Rig::turn(1200);
 	game.titleId = "CUSA00002";
 	CHECK(told == 2 && rig.page->refusalOf(game) == "queued" && rig.page->room() == 4000);
+	// What failed and is there by now is not tried again.
+	const auto failed = [](const char *id, const char *titleId) {
+		return QVariantMap { { "taskId", id }, { "state", "error" }, { "install", true }, { "kind", "game" }, { "titleId", titleId } };
+	};
+	rig.app.tasks.list = { failed("f1", "CUSA00001"), failed("f3", "CUSA00003") };
+	CHECK_EQ(rig.page->whyNotAgain("f1"), std::string("already installed on that console"));
+	CHECK(rig.page->whyNotAgain("f3").empty() && rig.page->whyNotAgain("unknown").empty());
+	Rig::turn(1200);
+	told = 2;
 	rig.page->setWindowLooks(false);
 	rig.app.tasks.list.clear();
 	Rig::turn(1200);
