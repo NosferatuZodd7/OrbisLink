@@ -299,9 +299,8 @@ Kind PayloadsController::consoleKind() const
 	return kind() == QLatin1String("ps5") ? Kind::Ps5 : Kind::Ps4;
 }
 
-QString PayloadsController::kind() const
+QString PayloadsController::kindOf(const QString &address) const
 {
-	const QString address = target();
 	for(const ConsoleEntry &console : app_->settings().consoles)
 		if(QString::fromStdString(console.address) == address && !console.type.empty())
 			return QString::fromStdString(console.type);
@@ -866,7 +865,7 @@ void PayloadsController::clearOutput()
 
 PayloadsController::Loader PayloadsController::loaderAt(int port) const
 {
-	return { port, consoleKind() == Kind::Ps5, static_cast<uint16_t>(ps5Firmware()), false };
+	return { port, consoleKind() == Kind::Ps5, kind() == QLatin1String("ps4"), static_cast<uint16_t>(ps5Firmware()), false };
 }
 
 QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
@@ -875,10 +874,15 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	const int port = loader.port;
 	const uint16_t knows = loader.ps5 ? newestFirmware(payload) : 0;
 	const QString firmware = QString::fromStdString(firmwareText(loader.firmware));
-	if(!loader.anyway && knows != 0 && loader.firmware > knows)
+	QStringList asks;
+	if(const QString note = activatorNote(name); !loader.ps4 && !note.isEmpty())
+		asks << note;
+	if(knows != 0 && loader.firmware > knows)
+		asks << tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
+					.arg(QString::fromStdString(firmwareText(knows)), firmware);
+	if(!loader.anyway && !asks.isEmpty())
 	{
-		const QString question = tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
-									 .arg(QString::fromStdString(firmwareText(knows)), firmware);
+		const QString question = asks.join(QStringLiteral("\n\n"));
 		QMetaObject::invokeMethod(this, [this, question, unsent = Unsent { payload, name, port,
 															 QString::fromStdString(console.config().host) }]() {
 			unsent_ = unsent;
@@ -999,6 +1003,17 @@ void PayloadsController::sendFromPc(const QString &file, int port)
 {
 	const QString local = localPathOf(file);
 	const QString name = QFileInfo(local).fileName();
+	// The page may be reading the folders: it goes right after.
+	if(busy_)
+	{
+		connect(this, &PayloadsController::busyChanged, this, [this, file, port, name, asked = target()]() {
+			if(asked == target())
+				sendFromPc(file, port);
+			else
+				emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(name), true);
+		}, Qt::SingleShotConnection);
+		return;
+	}
 	const int chosen = port > 0 ? port : portFor(name);
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
@@ -1217,6 +1232,12 @@ QString PayloadsController::knownDescription(const QString &fileName) const
 	// context.
 	const KnownPayload *known = knownPayload(fileName.toStdString());
 	return known ? tr(known->text) : QString();
+}
+
+QString PayloadsController::activatorNote(const QString &fileName) const
+{
+	const KnownPayload *known = knownPayload(fileName.toStdString());
+	return known && known->asks ? tr(known->asks) : QString();
 }
 
 QString PayloadsController::typeDescription(const QString &fileName, const QString &folderId) const

@@ -90,7 +90,7 @@ public:
 	QVariantList consoles() const;
 	QString target() const;
 	QString targetName() const;
-	QString kind() const;
+	QString kind() const { return kindOf(target()); }
 	int ps5Firmware() const;
 	bool online() const;
 	QString enabler() const;
@@ -130,6 +130,11 @@ public:
 	Q_INVOKABLE void sendAnyway();
 	// The loader port a file usually goes to on the console shown.
 	Q_INVOKABLE int portFor(const QString &fileName) const;
+	// What to say before a PS5 is sent the account activator a file is by its
+	// name; "" for any other name.
+	Q_INVOKABLE QString activatorNote(const QString &fileName) const;
+	// `kind` for any console: the pages that use the active one ask by its address.
+	Q_INVOKABLE QString kindOf(const QString &address) const;
 	Q_INVOKABLE void clearOutput();
 
 	// The library: read again; run one now; put one in a folder (its id) on
@@ -168,7 +173,8 @@ signals:
 	// which is not known to be older.
 	void replaceAsked(const QString &name, const QString &folderId, const QString &there, const QString &version);
 	// Nothing was sent: the payload says itself which firmwares it starts on,
-	// and the console's is newer.
+	// and the console's is newer; or it is an account activator by its name;
+	// or both, in one question.
 	void firmwareAsked(const QString &name, const QString &question);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
@@ -187,6 +193,7 @@ private:
 	{
 		int port = 0;
 		bool ps5 = false;
+		bool ps4 = false; // neither when that is not known
 		uint16_t firmware = 0; // a PS5's, 0 when not known
 		bool anyway = false;   // asked already
 	};

@@ -32,13 +32,16 @@ struct Code
 	const std::vector<uint8_t> &file;
 	size_t begin;
 	size_t end;
+
+	// Seven bytes, the longest looked at, from here on. A jump may have led anywhere, also to before the file.
+	bool holds(size_t at) const { return at >= begin && at < end && end - at >= 7; }
 };
 
 // "cmp <32-bit register>, <number>": its size, 0 for anything else.
 size_t compareAt(const Code &code, size_t at, int *reg, uint32_t *with)
 {
 	const std::vector<uint8_t> &file = code.file;
-	if(at + 7 > code.end)
+	if(!code.holds(at))
 		return 0;
 	const size_t high = file[at] == 0x41 ? 1 : 0; // r8d to r15d
 	size_t constant = 0;
@@ -62,7 +65,7 @@ size_t compareAt(const Code &code, size_t at, int *reg, uint32_t *with)
 size_t moveAt(const Code &code, size_t at, int *reg)
 {
 	const std::vector<uint8_t> &file = code.file;
-	if(at + 7 > code.end)
+	if(!code.holds(at))
 		return 0;
 	const uint8_t prefix = file[at] == 0x41 || file[at] == 0x48 || file[at] == 0x49 ? file[at] : 0;
 	const size_t after = prefix != 0 ? 1 : 0;
@@ -90,7 +93,7 @@ size_t leadsTo(const Code &code, size_t at, uint16_t firmware)
 	const uint32_t value = static_cast<uint32_t>(firmware) << 16;
 	int looked = -1;
 	uint32_t with = 0;
-	for(int step = 0; step < 200 && at >= code.begin && at + 7 <= code.end; ++step)
+	for(int step = 0; step < 200 && code.holds(at); ++step)
 	{
 		int reg = 0;
 		uint32_t next = 0;

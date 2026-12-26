@@ -108,6 +108,15 @@ FocusScope {
             cheatsDialog.begin(card, function () { details.show(card) })
             return
         }
+        // An account activator on the console: the Payloads page's question.
+        const note = action === "run" && payloads.kindOf(app.consoleAddress) !== "ps4" ? payloads.activatorNote(card.name) : ""
+        if (note.length > 0) {
+            activatorDialog.payload = card.key
+            activatorDialog.heading = qsTr("Send %1?").arg(card.name)
+            activatorDialog.body = note
+            activatorDialog.open()
+            return
+        }
         // An archive with a password: asked for here first.
         if ((action === "extract" || action === "extractOnly") && card.archiveLocked) {
             archivePassword.ask(card.name, false, function (password) {
@@ -1569,6 +1578,13 @@ FocusScope {
                 }
             }
         }
+    }
+
+    ConfirmDialog {
+        id: activatorDialog
+        objectName: "activatorDialog"
+        confirmText: qsTr("Send anyway")
+        onConfirmed: (key) => shelf.act(key, "run")
     }
 
     // ── games installed on the console, copied to this PC: what, where to,

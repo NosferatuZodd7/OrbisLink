@@ -1591,6 +1591,32 @@ ORBISLINK_TEST(a_program_that_arrived_whole_on_a_ps5_that_says_its_decrypted_siz
 }
 
 // The app closes as the console puts it in place: what it saved has it still going up.
+ORBISLINK_TEST(a_ps5_that_never_says_how_it_sends_programs_does_not_hold_a_cancel)
+{
+	SentToPs5 ps5;
+	CHECK(ps5.queue->remove(ps5.id));
+	std::atomic<bool> asked { false }, over { false };
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&](const std::string &line) {
+		if(line.rfind("SELF", 0) == 0)
+			for(asked = true; !over;)
+				std::this_thread::sleep_for(std::chrono::milliseconds(20));
+		return std::string();
+	};
+	ps5.console.setFaults(faults);
+	const std::string program = writeTempFile("eboot.bin", { 0x54, 0x14, 0xF5, 0xEE, 1, 2, 3, 4 });
+	const std::string id = ps5.queue->enqueueUploadTo(program, "/data/homebrew/", false);
+	ps5.queue->start();
+	CHECK(waitFor([&]() { return asked.load(); }));
+	const auto began = std::chrono::steady_clock::now();
+	CHECK(ps5.queue->cancel(id));
+	CHECK(waitFor([&]() { return ps5.queue->tasks().empty(); }));
+	CHECK(std::chrono::steady_clock::now() - began < std::chrono::seconds(8)); // one try alone takes 20 s
+	CHECK(ps5.queue->history().at(0).state == TaskState::Cancelled);
+	over = true;
+	removeTempFile(program);
+}
+
 ORBISLINK_TEST(programs_put_in_place_on_a_ps5_that_says_decrypted_sizes_are_known_the_next_time)
 {
 	const std::string program = writeTempFile("eboot.bin", { 0x54, 0x14, 0xF5, 0xEE, 1, 2, 3, 4, 5, 6, 7, 8 });
