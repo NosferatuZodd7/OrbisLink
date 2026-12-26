@@ -65,6 +65,15 @@ InstallerResult queueIn(const HttpResponse &response, NexHenQueue *queue)
 	return InstallerResult::success();
 }
 
+// The PS5's install service refuses "/data/…" (0x80B2150F): its name for that folder is /user/data. nexHEN hands it a path as
+// given, but for a PS4's, which it renames itself. This app says /data everywhere else.
+constexpr const char *const kDataOfThePs5 = "/user/data/";
+
+std::string asThePs5NamesIt(const std::string &path)
+{
+	return startsWith(path, "/data/") ? "/user" + path : path;
+}
+
 std::mutex logsMutex;
 std::map<std::string, uint16_t> logsAt; // by console: the FTP port its logs are read through
 
@@ -104,7 +113,7 @@ uint32_t refusalOverFtp(const std::string &host, const std::string &target)
 	int64_t size = -1;
 	if(!ftp.remoteSize(path, &size).ok || size <= 0)
 		return 0;
-	return nexHenRefusalInLog(logPart(ftp, path, std::max<int64_t>(0, size - kLogPart), size), target);
+	return nexHenRefusalInLog(logPart(ftp, path, std::max<int64_t>(0, size - kLogPart), size), asThePs5NamesIt(target));
 }
 
 // The version in its log files over FTP, read once while its package server
@@ -308,7 +317,7 @@ private:
 	{
 		HttpClient client(target_.timeoutMs);
 		Json request = Json::makeObject();
-		request.set("target", Json::fromString(target));
+		request.set("target", Json::fromString(target_.ps5 ? asThePs5NamesIt(target) : target));
 		const HttpResponse response = client.post(endpoint() + "/api/install", request.dump());
 		if(!response.transportOk)
 			return away(response.error);
@@ -431,6 +440,8 @@ bool parseNexHenQueue(const std::string &body, NexHenQueue *queue)
 		item.state = entry["state"].toString();
 		item.label = entry["label"].toString();
 		item.target = entry["target"].toString();
+		if(startsWith(item.target, kDataOfThePs5))
+			item.target.erase(0, 5); // "/user"
 		item.sent = entry["sent"].toInt(0);
 		item.size = entry["size"].toInt(0);
 		item.pct = entry["pct"].toDouble(0);

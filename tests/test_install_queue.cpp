@@ -162,6 +162,7 @@ public:
 			if(refusesPaths && !lastUrls.empty() && lastUrls.front().front() == '/')
 			{
 				progress->errorText = "Install failed to start";
+				progress->errorResult = static_cast<int>(0x80B2150Fu);
 				progress->notStarted = true;
 				progress->transferredTotal = progress->transferred = 0;
 			}
@@ -1432,6 +1433,55 @@ ORBISLINK_TEST(a_package_sent_to_a_ps5_is_installed_only_once_the_console_says_s
 			CHECK_EQ(task.message, std::string("no longer listed"));
 	}
 	removeTempFile(local);
+}
+
+ORBISLINK_TEST(a_ps5_that_refused_a_path_is_not_asked_for_another)
+{
+	FakeInstaller installer;
+	installer.ps5 = true;
+	installer.refusesPaths = true;
+	std::vector<std::string> asked;
+	installer.whenAsked = [&]() {
+		if(asked.empty() || asked.back() != installer.lastUrls.at(0))
+			asked.push_back(installer.lastUrls.at(0));
+	};
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	FtpClient ftp(at);
+	InstallQueue::Dependencies deps;
+	deps.installer = &installer;
+	deps.httpServer = &server;
+	deps.ftp = &ftp;
+	InstallQueue queue(deps, Settings {}, fastTuning());
+	queue.start();
+	std::vector<std::string> files;
+	for(const char *title : { "CUSA00031", "CUSA00032" })
+	{
+		files.push_back(writeTempFile(std::string(title) + ".pkg", buildPkg(gameOptions(title, title))));
+		installer.totalBytes = fileSize(files.back());
+		CHECK(!queue.enqueueUploadTo(files.back(), "/data/pkg/", true, nullptr).empty());
+		CHECK(waitFor([&]() {
+			const auto over = queue.history();
+			return !over.empty() && over.front().titleId == title && over.front().installed();
+		}));
+	}
+	queue.stop();
+	server.stop();
+	CHECK_EQ(asked.size(), static_cast<size_t>(3)); // the first by its path and then from this PC, the second only so
+	CHECK_EQ(asked.at(0).front(), '/');
+	CHECK_EQ(asked.at(1).find("http://"), static_cast<size_t>(0));
+	CHECK_EQ(asked.at(2).find("http://"), static_cast<size_t>(0));
+	for(const std::string &file : files)
+		removeTempFile(file);
 }
 
 namespace {

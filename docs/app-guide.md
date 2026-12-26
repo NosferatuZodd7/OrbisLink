@@ -801,7 +801,8 @@ On a PS5, a package sent with *install after sending* (and a converted game's
 console — nothing is sent twice. nexHEN's queue is followed to the end, and the
 card says *Installed* once the console does. If the console's installer
 does not take a path, or refuses it before it begins, the package is installed
-from this PC instead; one that began and then failed is not begun again.
+from this PC instead (a PS5 that refuses a path of its own disk is not asked for
+another until the app restarts); one that began and then failed is not begun again.
 Before that the app looks at the size of the copy on the console: when it is
 not the package's, or cannot be read, that copy is not installed either, but the
 package from this PC. If this PC no longer has it, the install fails and says so:

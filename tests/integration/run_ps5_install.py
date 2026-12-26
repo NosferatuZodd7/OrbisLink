@@ -67,7 +67,10 @@ def main() -> int:
                     time.sleep(0.05)
 
             def given() -> str:
-                return heard().split("nexHEN: asked for ")[1].splitlines()[0]
+                """As the app names it: /data, which this console takes only as /user/data."""
+                asked = heard().split("nexHEN: asked for ")[1].splitlines()[0]
+                assert asked.startswith("/user/data/"), asked
+                return asked[len("/user"):]
 
             def another_asks(target: str) -> None:
                 urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{ports['api_port']}/api/install",

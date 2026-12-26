@@ -622,6 +622,32 @@ ORBISLINK_TEST(nexhen_on_a_ps5_says_done_and_error_of_installs_that_go_on)
 		}
 }
 
+ORBISLINK_TEST(a_ps5_is_given_a_path_of_its_disk_as_it_names_it)
+{
+	for(const bool ps5 : { true, false })
+	{
+		const std::string named = ps5 ? "/user/data/pkg/a.pkg" : "/data/pkg/a.pkg";
+		FakeHttpServer server;
+		server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+			return FakeHttpServer::Answer { 200, path == "/api/install" ? std::string(R"({"status":"success"})")
+				: R"({"items":[{"id":3,"target":")" + named + R"(","state":"installing"}]})", "application/json", false };
+		});
+		CHECK(server.start());
+		const ProviderTarget target = targetAt(server.port(), ps5);
+		const auto provider = makeNexHenProvider(target);
+		InstallTaskHandle handle;
+		CHECK(provider->installer()->installDirect({ "/data/pkg/a.pkg" }, &handle).ok);
+		CHECK_EQ(server.lastBodyTo("/api/install"), "{\"target\":\"" + named + "\"}");
+		CHECK_EQ(handle.taskId, 3);
+		CHECK(makeNexHenProvider(targetAt(server.port(), true))->installer()->followAgain(3, "/data/pkg/a.pkg").ok);
+		NexHenQueue queue;
+		CHECK(readNexHenQueue(target, &queue).ok);
+		CHECK_EQ(queue.items.at(0).target, std::string("/data/pkg/a.pkg"));
+		CHECK(provider->installer()->installDirect({ "/mnt/usb0/a.pkg" }, &handle).ok);
+		CHECK_EQ(server.lastBodyTo("/api/install"), std::string(R"({"target":"/mnt/usb0/a.pkg"})"));
+	}
+}
+
 ORBISLINK_TEST(a_number_of_nexhen_on_a_ps5_is_ours_only_with_what_it_was_given_for)
 {
 	FakeHttpServer server;

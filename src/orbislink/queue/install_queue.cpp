@@ -1494,6 +1494,8 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 			return false;
 		logWarning("The console did not install " + task.remotePath + " by its path (" + task.message
 			+ "); installing it from the PC.");
+		if(task.errorCode == kPs5PathRefused) // it says so on the screen each time: the next ones are not asked for so
+			refusePaths_.insert(settings().consoleAddress);
 		if(task.consoleTaskId >= 0)
 			dropConsoleTask(task.consoleTaskId);
 		task.mode = TransferMode::DirectInstall;
@@ -2137,8 +2139,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	if(installAfter)
 	{
 		const std::string remotePath = task.remotePath;
-		// A PS5 installs the copy just put there, by its path: nothing is sent twice.
-		const bool byPath = deps_.installer && deps_.installer->installsFromConsole();
+		// A PS5 installs the copy just put there, by its path: nothing is sent twice, but to one that refused a path before.
+		const bool byPath = deps_.installer && deps_.installer->installsFromConsole() && refusePaths_.count(cfg.consoleAddress) == 0;
 		// Right after this upload, before the next one: the package just
 		// sent installs now, not once every other upload is done.
 		const std::vector<std::string> ids = enqueue({ task.localPath },
