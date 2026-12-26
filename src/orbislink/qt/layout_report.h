@@ -53,6 +53,8 @@ namespace orbislink::layoutreport {
 //            it was opened from, a row's text that does not start where the
 //            others do, or one cut in a menu under its `widthLimit`
 //   snap     at scale 1, a control or card not on a whole pixel (blurred edges)
+//   rest     no frame in ten seconds without a list being filled: nothing of
+//            the window was measured
 // An item out of a list or page's view that scrolling there would show is
 // not a fault: each view smaller than its content is scrolled down, then
 // sideways, a view at a time and measured again, then put back. Inside a container

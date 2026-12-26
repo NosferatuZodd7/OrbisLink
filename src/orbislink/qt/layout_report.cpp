@@ -4,6 +4,7 @@
 #include <QAccessible>
 #include <QColor>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QFontMetricsF>
@@ -1100,26 +1101,24 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 	walk.top = root ? root : window->contentItem();
 	walk.notice = withNotice ? nullptr : window->findChild<QQuickItem *>(QStringLiteral("toast"));
 	// A list builds the rows past its edge in the frames' spare time (more
-	// as it scrolls): a row half built is in the tree, not drawn, its
-	// properties unset and its parts at its corner. Each pass waits for them.
+	// as it scrolls, all again when it is filled anew): a row half built is in
+	// the tree, not drawn, its properties unset and its parts at its corner.
 	QQmlEngine *engine = qmlEngine(window);
 	QQmlIncubationController *rows = engine ? engine->incubationController() : nullptr;
-	// Then a frame, so what has just changed (a speed, a count) is laid out,
-	// and the walk there and then: once the frame is being drawn (in a thread
-	// of its own, with a graphics card) the app goes on and rows come that no
-	// frame has laid out yet. A frame that began new rows is not measured.
-	auto pass = [&walk, rows, window]() {
-		bool walked = false;
-		for(int tries = 0; tries < 10 && !walked; ++tries)
+	// So the walk is done in a frame with none of those, there and then, as
+	// soon as it is laid out: once it is being drawn (in a thread of its own,
+	// with a graphics card) the app goes on, and rows come that no frame has
+	// laid out yet.
+	bool rests = true;
+	auto pass = [&walk, &rests, rows, window]() {
+		bool walked = false, drawn = false;
+		QElapsedTimer waiting;
+		waiting.start();
+		while(!walked && (drawn ? waiting.elapsed() < 10000 : !waiting.hasExpired(500)))
 		{
-			if(rows && rows->incubatingObjectCount() > 0)
-			{
-				for(int n = 0; n < 100 && rows->incubatingObjectCount() > 0; ++n)
-					settle(20);
-				settle(120); // and a frame that lays them out
-			}
 			QEventLoop frame;
 			QObject::connect(window, &QQuickWindow::afterAnimating, &frame, [&]() {
+				drawn = true;
 				if(!walked && (!rows || rows->incubatingObjectCount() == 0))
 				{
 					walk.pass();
@@ -1130,11 +1129,20 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 			QTimer::singleShot(500, &frame, &QEventLoop::quit);
 			window->update();
 			frame.exec();
+			if(!walked)
+				settle(5); // for the rows still to come
 		}
-		if(!walked) // no frame at all, or a list that never rests
+		if(!walked && drawn)
+		{
+			walk.add(QStringLiteral("rest: a list is filled over and over, and the window could not be measured"));
+			rests = false;
+		}
+		else if(!walked) // not drawn at all: nothing changes meanwhile
 			walk.pass();
 	};
 	pass();
+	if(!rests)
+		return walk.lines;
 
 	// Out of view: each list or page larger than its view, scrolled down (then
 	// sideways) a view at a time (at most 12) and measured again, then put back.
@@ -1177,6 +1185,8 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 				view->setProperty(axis.position, std::round(at));
 				settle(120);
 				pass();
+				if(!rests)
+					return walk.lines;
 				if(!view || at >= end)
 					break;
 			}
@@ -2264,6 +2274,13 @@ const RuleCase kRuleCases[] = {
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		StyledButton { id: moved; x: 20; y: 200; text: "Example" }
 		onFrameSwapped: { moved.y = 50; Qt.callLater(function () { moved.y = 200 }) })"},
+	{"overlap:", 1, "rows over each other in a list filled anew all the time; one still being built is no row yet",
+		R"(ListView { id: list; x: 20; y: 20; width: 300; height: 200; spacing: -20; cacheBuffer: 300; model: 30
+			delegate: ListRow { width: 290; title: "Example"; StyledButton { chip: true; text: "Example" } }
+			Timer { interval: 200; repeat: true; running: true; onTriggered: list.model = list.model === 30 ? 25 : 30 } })",
+		R"(ListView { id: list; x: 20; y: 20; width: 300; height: 200; spacing: 0; cacheBuffer: 300; model: 30
+			delegate: ListRow { width: 290; title: "Example"; StyledButton { chip: true; text: "Example" } }
+			Timer { interval: 200; repeat: true; running: true; onTriggered: list.model = list.model === 30 ? 25 : 30 } })"},
 	{"bar:", 1, "a page's scroll bar put by hand at the window's top, not the list's",
 		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
 			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: 0; height: list.height; policy: ScrollBar.AlwaysOn } })",
