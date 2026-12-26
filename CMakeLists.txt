@@ -128,6 +128,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/net/payload_sender.cpp
 	src/orbislink/nova/nova_credentials.cpp
 	src/orbislink/payloads/payload_catalog.cpp
+	src/orbislink/payloads/payload_firmware.cpp
 	src/orbislink/payloads/payload_layout.cpp
 	src/orbislink/net/socket_compat.cpp
 	src/orbislink/pkg/pkg_inspector.cpp

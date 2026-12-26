@@ -350,7 +350,7 @@ public:
 
 	std::string id() const override { return "nexhen"; }
 	std::string displayName() const override { return "nexHEN"; }
-	std::string versionsChecked() const override { return "v1.05 (0b15de9), v1.10 (b27d091)"; }
+	std::string versionsChecked() const override { return "v1.05 (0b15de9), v1.10 (b27d091), v1.50"; }
 	IInstallerBackend *installer() override { return &installer_; }
 	bool tellsJailbreak() const override { return !target_.host.empty(); }
 

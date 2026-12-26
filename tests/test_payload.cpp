@@ -6,13 +6,16 @@
 
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/payloads/payload_catalog.h"
+#include "orbislink/payloads/payload_firmware.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/net/socket_compat.h"
 #include "orbislink/update/sha256.h"
 #include "test_support.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <initializer_list>
 #include <mutex>
 #include <set>
 #include <string>
@@ -158,6 +161,7 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK_EQ(kstuff.url, base + "kstuff.elf");
 	CHECK_EQ(kstuff.checksum, hash);
 	CHECK_EQ(kstuff.origin, std::string("https://github.com/EchoStretch/kstuff-lite"));
+	CHECK_EQ(kstuff.newestFirmware, 0x1400);
 	// Its repository states no licence: shown as such, never made up.
 	CHECK(kstuff.licence.empty());
 	// The file the payload page finds on the console is still this one.
@@ -901,6 +905,164 @@ ORBISLINK_TEST(keeps_the_autoloader_list_in_order)
 	CHECK_EQ(autoloadSet("a.elf\r\n", "b.elf", true), std::string("a.elf\r\nb.elf\r\n"));
 	CHECK_EQ(autoloadRename(text, "websrv.elf", "websrv-2.elf"),
 		std::string("!5000\nkstuff.elf\n!1000\nftpsrv.elf\nwebsrv-2.elf\n"));
+
+	// "@sync" is an instruction to the autoloader: never a payload, never changed.
+	const std::string sync = "@sync  # moves the list\nkstuff.elf\n";
+	CHECK_EQ(autoloadEntries(sync).size(), size_t(1));
+	CHECK(!autoloadListed("@sync\n", "@sync"));
+	CHECK_EQ(autoloadSet(sync, "kstuff.elf", false), std::string("@sync  # moves the list\n"));
+	CHECK_EQ(autoloadSet("@sync\n", "@sync", false), std::string("@sync\n"));
+}
+
+ORBISLINK_TEST(knows_the_port_a_payload_opens)
+{
+	using payloads::ownPort;
+	CHECK_EQ(ownPort("ftpsrv_v0.23.elf"), 2121);
+	CHECK_EQ(ownPort("FTPSRV-drakmor_1.16.1-ng.elf"), 2121);
+	CHECK_EQ(ownPort("zftpd_1.8.0.elf"), 2120);
+	CHECK_EQ(ownPort("klogsrv.elf"), 3232);
+	CHECK_EQ(ownPort("garlic-savemgr_v2.0.8-sdk-src.elf"), 8082);
+	CHECK_EQ(ownPort("pldmgr_v0.6.6.elf"), 8084);
+	CHECK_EQ(ownPort("ftpsrvx.elf"), 0);
+	CHECK_EQ(ownPort("onionHEN-ftpsrv-plugin.elf"), 0);
+	CHECK_EQ(ownPort("kstuff.elf"), 0);
+}
+
+namespace {
+
+// The firmwares the ps5-payload-sdk's list had at 7.61, and later ones.
+const std::vector<uint16_t> kOldList = { 0x0100, 0x0101, 0x0102, 0x0105, 0x0110, 0x0111, 0x0112, 0x0113, 0x0114, 0x0200,
+	0x0220, 0x0225, 0x0226, 0x0230, 0x0250, 0x0270, 0x0300, 0x0310, 0x0320, 0x0321, 0x0400, 0x0402, 0x0403, 0x0450,
+	0x0451, 0x0500, 0x0502, 0x0510, 0x0550, 0x0600, 0x0602, 0x0650, 0x0700, 0x0701, 0x0720, 0x0740, 0x0760, 0x0761 };
+
+// An ELF with one part of code: `list` compared one by one as the kit's start
+// does (each "equal" goes on to the payload), the rest refused, or taken too
+// (`openEnded`). Two halves, as a compiler makes of it, with numbers put in
+// other registers in between; `high` looks at r14d instead of eax.
+std::vector<uint8_t> payloadWith(const std::vector<uint16_t> &list, bool high = false, bool openEnded = false,
+	uint8_t flags = 5)
+{
+	std::vector<uint8_t> code(100, 0x90);
+	std::vector<size_t> toPayload, toRefusal;
+	const auto put = [&code](std::initializer_list<int> bytes) {
+		for(const int byte : bytes)
+			code.push_back(static_cast<uint8_t>(byte));
+	};
+	const auto number = [&put](uint32_t value) {
+		put({ static_cast<int>(value & 0xFF), static_cast<int>((value >> 8) & 0xFF), static_cast<int>((value >> 16) & 0xFF),
+			static_cast<int>(value >> 24) });
+	};
+	const auto compare = [&](uint32_t with) {
+		if(high)
+			put({ 0x41, 0x81, 0xFE });
+		else
+			put({ 0x3D });
+		number(with);
+	};
+	const auto half = [&](size_t from, size_t to) {
+		put({ 0x41, 0xB8 }); // mov r8d, …
+		number(0x1D6D478);
+		for(size_t i = from; i < to; ++i)
+		{
+			compare(static_cast<uint32_t>(list[i]) << 16);
+			put({ 0x0F, 0x84 }); // je
+			toPayload.push_back(code.size());
+			number(0);
+		}
+		put({ 0xE9 }); // jmp
+		(openEnded && to == list.size() ? toPayload : toRefusal).push_back(code.size());
+		number(0);
+	};
+	const auto land = [&code](const std::vector<size_t> &jumps) {
+		for(const size_t at : jumps)
+		{
+			const size_t distance = code.size() - at - 4;
+			for(size_t i = 0; i < 4; ++i)
+				code[at + i] = static_cast<uint8_t>(distance >> (8 * i));
+		}
+	};
+	const size_t middle = list.size() / 2;
+	compare((static_cast<uint32_t>(list[middle]) << 16) - 1);
+	put({ 0x0F, 0x8F }); // jg
+	const size_t second = code.size();
+	number(0);
+	half(0, middle);
+	land({ second });
+	half(middle, list.size());
+	land(toPayload);
+	put({ 0x31, 0xC0, 0xC3 }); // xor eax, eax; ret
+	land(toRefusal);
+	put({ 0xF4, 0xC3 });
+	code.resize(code.size() + 16, 0x90);
+
+	std::vector<uint8_t> file(0x100);
+	const auto set = [&file](size_t at, uint64_t value, size_t size) {
+		for(size_t i = 0; i < size; ++i)
+			file[at + i] = static_cast<uint8_t>(value >> (8 * i));
+	};
+	set(0, 0x010102464C457F, 7);
+	set(0x12, 0x3E, 2);
+	set(0x20, 64, 8);   // its table of parts
+	set(0x36, 56, 2);
+	set(0x38, 1, 2);
+	set(64, 1, 4);      // loaded
+	set(68, flags, 4);  // read, run
+	set(72, 0x100, 8);
+	set(96, code.size(), 8);
+	file.insert(file.end(), code.begin(), code.end());
+	return file;
+}
+
+} // namespace
+
+ORBISLINK_TEST(reads_the_newest_firmware_a_payload_starts_on)
+{
+	using payloads::newestFirmware;
+	std::vector<uint16_t> list = kOldList;
+	CHECK_EQ(newestFirmware(payloadWith(list)), 0x0761);
+	// One of the first (websrv 0.16's).
+	CHECK_EQ(newestFirmware(payloadWith({ list.begin(), std::find(list.begin(), list.end(), 0x0600) })), 0x0550);
+	list.insert(list.end(), { 0x1000, 0x1360, 0x1400, 0x1422 });
+	CHECK_EQ(newestFirmware(payloadWith(list)), 0x1422);
+	CHECK_EQ(newestFirmware(payloadWith(list, true)), 0x1422);
+	// One this app was made before.
+	list.push_back(0x1500);
+	CHECK_EQ(newestFirmware(payloadWith(list)), 0x1500);
+}
+
+ORBISLINK_TEST(says_nothing_of_a_payload_whose_firmware_list_is_not_sure)
+{
+	using payloads::newestFirmware;
+	std::vector<uint16_t> list = kOldList;
+	list.push_back(0x1410);
+	CHECK_EQ(newestFirmware(payloadWith(list)), 0x1410);
+	// Changed by hand so that anything newer goes on (seen in files for 14.40).
+	CHECK_EQ(newestFirmware(payloadWith(list, false, true)), 0);
+	// Nor is the first half of such a list one that ends at 7.61.
+	std::vector<uint16_t> longer = kOldList;
+	for(uint16_t version = 0x0800; longer.size() < 2 * kOldList.size(); version += 0x10)
+		longer.push_back(version);
+	CHECK_EQ(newestFirmware(payloadWith(longer, false, true)), 0);
+	// A payload's own table of the firmwares it has numbers for.
+	CHECK_EQ(newestFirmware(payloadWith({ list.begin() + 16, list.end() })), 0);
+	// The same bytes where nothing runs, and what is no PS5 program.
+	CHECK_EQ(newestFirmware(payloadWith(list, false, false, 6)), 0);
+	CHECK_EQ(newestFirmware({}), 0);
+	CHECK_EQ(newestFirmware(std::vector<uint8_t>(5000, 0x3D)), 0);
+	std::vector<uint8_t> other = payloadWith(list);
+	other[0x12] = 0xB7; // ARM
+	CHECK_EQ(newestFirmware(other), 0);
+	// Cut anywhere, it reads nothing outside the file.
+	const std::vector<uint8_t> whole = payloadWith(list);
+	for(size_t size = 0; size < whole.size() - 20; ++size)
+		newestFirmware({ whole.begin(), whole.begin() + static_cast<std::ptrdiff_t>(size) });
+	// Nor with a table, or a part, that says it is elsewhere.
+	for(const size_t field : { size_t(0x20), size_t(0x38), size_t(72), size_t(96) })
+	{
+		other = whole;
+		std::fill_n(other.begin() + static_cast<std::ptrdiff_t>(field), field == 0x38 ? 2 : 8, uint8_t(0xFF));
+		newestFirmware(other);
+	}
 }
 
 ORBISLINK_TEST(turns_goldhen_plugins_on_and_off)
@@ -1005,6 +1167,11 @@ ORBISLINK_TEST(edits_an_autoload_sequence)
 	moved[0].delayMs = 0;
 	CHECK_EQ(autoloadText(moved, text), std::string("# boot\nftpsrv.elf\n!3000\nkstuff.elf\nwebsrv.elf\n"));
 	CHECK_EQ(autoloadText({ { "a.elf", 0 } }, "x.elf\r\n"), std::string("a.elf\r\n"));
+
+	// An instruction to the autoloader is no step, and is written back as it was.
+	CHECK_EQ(autoloadSteps("@sync\n!500\na.elf\n").size(), size_t(1));
+	CHECK_EQ(autoloadText({ { "b.elf", 0 }, { "a.elf", 500 } }, "@sync\n!500\na.elf\nb.elf\n"),
+		std::string("@sync\nb.elf\n!500\na.elf\n"));
 }
 
 ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)

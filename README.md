@@ -54,7 +54,7 @@ Two versions: the **stable** one (v1.4.4, on `main`) and the **beta** (testing b
 | FTP browser: filter and sort (name, size, date), the keyboard (arrows, Enter, Delete, F2, Ctrl+A, Ctrl+F…), copy on the console (files and whole folders), permissions (`SITE CHMOD`), text files edited and saved in place; one connection kept between operations, `MLSD` listings when the server has them; a cancel stops only its own transfer; folders uploaded whole, each file's size checked | ✅ | ✅ |
 | ftpsrv's own commands in advanced mode: make `/system` writable (`MTRW`), stop the server (`KILL`) | — | 🧪 |
 | Nothing asks the console's FTP before it has answered: after switching consoles the pages wait for the new one; Save vault and Payloads say *no FTP* in the navigation when it does not answer, and what is on the PC (converting a PS2 disc, the store's downloads, saves kept here) stays usable | ✅ | 🧪 |
-| FTP found by itself when the set port is silent (2121, 1337, 21, and 9090 on a PS5) | 🧪 | ✅ |
+| FTP found by itself when the set port is silent (2121, 1337, 21, and 2120 and 9090 on a PS5) | 🧪 | ✅ |
 | Files tab: several files and folders picked at once, downloaded, moved or deleted together; folders deleted with everything inside; downloads in the queue that go on after the console breaks them; moving between drives (internal ↔ USB), copied through the PC; a drop goes into the folder that is open | ✅ | 🧪 |
 | Sending any file (an ISO, a PS3 package for RPCS3) to the console's memory or a USB drive, as it is — only a PS4 package is ever installed | ✅ | 🧪 |
 | Installing .pkg files by drag and drop | ✅ (Remote Package Installer) | 🧪 (nexHEN's package server, etaHEN's DPI v2, or Prospero Manager's API when neither answers) |
@@ -189,7 +189,8 @@ place, change permissions, delete on the console.*
 | PS5 — nexHEN package server | 9090 | comes with nexHEN; set the installer port to 9090 |
 | PS5 — OnionHEN's FTP plugin | 1337 | put its plugin `FTPS00001.elf` in `/data/OnionHEN/plugins`; packages go through Prospero Manager |
 | PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
-| PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself) |
+| PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself); the official 0.23 stops at firmware 14.23 |
+| PS5 — zftpd payload FTP server | 2120 | load the payload, 1.7.3 or newer on firmware 14.40 or newer (the app finds the port by itself) |
 | PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload on the console (Payloads → Library offers it in the testing builds) |
 | PS5 — etaHEN DPI v2 installer | 12800 | `DPI_v2=1` in etaHEN's `config.ini` |
 | PS5 — Prospero Manager (when there is no nexHEN or DPI v2) | 7070 | load the Prospero Manager payload |

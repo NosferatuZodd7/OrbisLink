@@ -1558,6 +1558,10 @@ Item {
             wrapMode: Text.WordWrap
             text: qsTr("The session ends and the console enters rest mode, like choosing it in its power menu. "
                        + "Anything unsaved in the game is lost. Wake it again from its card.")
+                  + (restDialog.ctrl && restDialog.ctrl.consolePs5
+                     ? "\n\n" + qsTr("Close the game completely first: going to the home screen is not enough. With a game "
+                                    + "from a fake package open or suspended, the PS5 may crash when it wakes and lose "
+                                    + "the jailbreak.") : "")
             color: Theme.textSecondary
             font.pixelSize: 13
         }

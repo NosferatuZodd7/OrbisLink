@@ -1,7 +1,7 @@
 {
   "provider": "nexhen",
   "payload": "nexHEN package server (PS4 12800, PS5 9090)",
-  "checked": "v1.05 (0b15de9), v1.10 (b27d091)",
+  "checked": "v1.05 (0b15de9), v1.10 (b27d091), v1.50",
   "note": "Interface facts only (routes, request and reply shapes, status codes), transcribed from the payload's public source and documentation as listed in docs/PROVIDERS.md. Every value is made up; no console was recorded. Addresses use 192.0.2.0/24 (documentation range). Refusals (400, 403, 405) are JSON {\"status\":\"fail\",\"error\"}; an unknown POST is 404 in plain text. Every route but / and /state wants a POST; the queue's commands answer with the queue as it is then (docs/NEXHEN_STUDY.md). An install by address or path counts no bytes (sent and size stay 0): only pct, 0 to 100.",
   "routes": [
     {
@@ -68,6 +68,13 @@
       "path": "/state",
       "status": 200,
       "body": "{\"deleteAfter\":false,\"items\":[{\"id\":6,\"label\":\"other.pkg\",\"target\":\"/data/pkg/other.pkg\",\"state\":\"done\",\"sent\":0,\"size\":0,\"pct\":100.0,\"msg\":\"\"},{\"id\":7,\"label\":\"game.pkg\",\"target\":\"http://192.0.2.10:8765/f/abc/game.pkg\",\"state\":\"installing\",\"sent\":0,\"size\":0,\"pct\":37.5,\"msg\":\"\"}]}"
+    },
+    {
+      "name": "state_installing_v150",
+      "method": "GET",
+      "path": "/state",
+      "status": 200,
+      "body": "{\"deleteAfter\":false,\"items\":[{\"id\":7,\"label\":\"game.pkg\",\"target\":\"http://192.0.2.10:8765/f/abc/game.pkg\",\"state\":\"installing\",\"sent\":0,\"size\":0,\"speed\":52428800,\"pct\":37.5,\"msg\":\"\"}]}"
     },
     {
       "name": "state_done_by_url",

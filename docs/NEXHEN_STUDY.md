@@ -52,6 +52,8 @@ libc++ step needs Clang ≥ 21 (`docs/building.md`).
   shapes; `pct` is 0–100 with one decimal, and an install by address or path has
   `sent` and `size` 0, so only `pct` moves. Refusals are JSON
   `{"status":"fail","error":…}`.)
+- (v1.50: the same routes; each item also has `speed`, between `size` and `pct`.
+  OrbisLink does not use it.)
 - `/state` (any method) → JSON
   `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`
   with `state` ∈ `waiting | paused | uploading | installing | done | error`.

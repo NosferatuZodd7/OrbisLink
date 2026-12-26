@@ -1657,7 +1657,12 @@ QString AppController::ftpWays() const
 		ways << tr("• In etaHEN, turn on its FTP (FTP=1 in config.ini).");
 	if(anyPs5 || name == "OnionHEN")
 		ways << tr("• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).");
-	if(anyPs5 || name == "etaHEN")
+	// The official ftpsrv does not start there, though it is the one the community list has.
+	if((anyPs5 || name == "etaHEN") && ps5FirmwareOf(settings_, settings_.consoleAddress) >= 0x1440)
+		ways << tr("• Load zftpd 1.7.3 or newer (port 2120), or drakmor's ftpsrv 1.16.1-ng or newer (port 2121), with your "
+				   "payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at "
+				   "firmware 14.23.");
+	else if(anyPs5 || name == "etaHEN")
 		ways << tr("• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send "
 				   "from this PC…");
 	return ways.join(QLatin1Char('\n'));
@@ -1689,7 +1694,7 @@ QString AppController::ftpHelpText() const
 	return tr("OrbisLink reaches the console's files over FTP, and nothing answers. Check this:\n"
 			  "• The jailbreak is loaded: after the console restarts, it has to be run again.") + QLatin1Char('\n')
 		+ ftpWays() + QLatin1Char('\n') + tr("OrbisLink finds it by itself on the usual ports (%1).")
-			.arg(activeTakenForPs5() ? QStringLiteral("1337, 2121, 21") : QStringLiteral("2121, 1337, 21"));
+			.arg(activeTakenForPs5() ? QStringLiteral("1337, 2121, 21, 2120") : QStringLiteral("2121, 1337, 21"));
 }
 
 QString AppController::installerState() const
@@ -2659,8 +2664,6 @@ void AppController::reportConsoleFirmware(const QString &address, const QString 
 	if(version == 0 || version == consoleFirmware_)
 		return;
 	consoleFirmware_ = version;
-	emit consoleFirmwareChanged();
-	refreshPackageWarnings();
 	// Kept with the console: it shows next time too, even when the console
 	// does not answer the search then.
 	for(ConsoleEntry &console : settings_.consoles)
@@ -2669,6 +2672,8 @@ void AppController::reportConsoleFirmware(const QString &address, const QString 
 			console.firmware = version;
 			store_.save(settings_);
 		}
+	emit consoleFirmwareChanged();
+	refreshPackageWarnings();
 }
 
 QStringList AppController::directConsoles() const
@@ -2741,6 +2746,8 @@ QString AppController::packageWarning(bool official, int requiredFirmware, const
 QString AppController::ps5StartHint(uint16_t version) const
 {
 	const QString firmware = QString::fromStdString(firmwareText(version));
+	const QString ready = QLatin1Char(' ') + tr("After loading kstuff, wait for its message that starts with \"FPKG patch "
+		"installed successfully\" before you send anything else or open a game (about 20 seconds on 14.x).");
 	if(version == 0)
 		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng "
 			"1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff "
@@ -2750,10 +2757,11 @@ QString AppController::ps5StartHint(uint16_t version) const
 			"enabler loads).").arg(firmware);
 	if(version <= 0x1360)
 		return tr("On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the "
-			"console: one of them, not both.").arg(firmware);
+			"console: one of them, not both.").arg(firmware) + ready;
 	if(version <= 0x1442)
 		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official "
-			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware);
+			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware) + ready + QLatin1Char(' ')
+			+ tr("Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.");
 	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")
 		.arg(firmware);
 }

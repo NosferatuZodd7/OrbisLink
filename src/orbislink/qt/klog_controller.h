@@ -100,6 +100,8 @@ class KlogController : public QObject
 	Q_PROPERTY(int etaHenPort READ etaHenPort CONSTANT)
 	// The console the log comes from (the one connected, else the one in use).
 	Q_PROPERTY(QString address READ address NOTIFY stateChanged)
+	// It is a PS5 with a firmware the klogsrv payload does not start on.
+	Q_PROPERTY(bool klogsrvTooOld READ klogsrvTooOld NOTIFY stateChanged)
 	Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
 	// Lines received while paused, not shown yet.
 	Q_PROPERTY(int waitingLines READ waitingLines NOTIFY countsChanged)
@@ -126,6 +128,7 @@ public:
 	int defaultPort() const { return kKlogDefaultPort; }
 	int etaHenPort() const { return kKlogEtaHenPort; }
 	QString address() const;
+	bool klogsrvTooOld() const;
 	bool paused() const { return paused_; }
 	void setPaused(bool paused);
 	int waitingLines() const { return static_cast<int>(held_.size()); }
