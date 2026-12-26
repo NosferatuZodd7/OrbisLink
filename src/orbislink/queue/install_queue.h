@@ -274,6 +274,9 @@ private:
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> waitingForFtp_ { false };
+	std::string waited_; // the last upload that did (only the worker looks), how far it was, and how many times it went no further
+	int64_t waitedAt_ = 0;
+	int waitedTimes_ = 0;
 	std::atomic<bool> cancelCurrent_ { false };
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;

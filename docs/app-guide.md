@@ -563,7 +563,9 @@ can still be taken for as long as OrbisLink is open.
 
 When neither the console's FTP nor its installer answers (it went to rest mode,
 or was turned off), what is being sent waits too, instead of failing one after
-the other, and goes on from there by itself once FTP answers.
+the other, and goes on from there by itself once FTP answers. When only the
+installer comes back, that upload ends as failed after a few seconds and the
+installs go on; so does one that gets no further in three tries.
 
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert

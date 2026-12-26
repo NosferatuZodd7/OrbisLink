@@ -756,12 +756,13 @@ bool InstallQueue::remove(const std::string &id)
 	std::lock_guard<std::mutex> lock(mutex_);
 	if(currentId_ == id)
 		return false;
-	const size_t before = tasks_.size();
-	tasks_.erase(std::remove_if(tasks_.begin(), tasks_.end(),
-					 [&](const QueueTask &task) { return task.id == id; }),
-		tasks_.end());
-	if(tasks_.size() != before)
+	const auto waiting = std::find_if(tasks_.begin(), tasks_.end(), [&](const QueueTask &task) { return task.id == id; });
+	if(waiting != tasks_.end())
+	{
+		withdrawAddress(*waiting);
+		tasks_.erase(waiting);
 		return true;
+	}
 	const auto finished =
 		std::find_if(history_.begin(), history_.end(), [&](const QueueTask &task) { return task.id == id; });
 	if(finished == history_.end())
@@ -1103,6 +1104,7 @@ void InstallQueue::workerLoop()
 void InstallQueue::runDirectInstall(QueueTask task)
 {
 	endThisThreadsWorkWhen(&stopping_, &cancelCurrent_);
+	withdrawAddress(task); // where the queue before this one offered it
 	const Settings cfg = settings();
 
 	task.state = TaskState::Validating;
@@ -1171,7 +1173,6 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	}
 
 	const Settings now = settings();
-	withdrawAddress(task); // where the queue before this one offered it
 	task.httpToken = deps_.httpServer->registerFile(task.localPath, baseName(task.localPath),
 		now.restrictToConsoleIp ? now.consoleAddress : std::string());
 	if(task.httpToken.empty())
@@ -1226,7 +1227,10 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	int64_t startedMs = monotonicMillis();
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startedMs;
-	int64_t moved = 0, lastMoveMs = startedMs; // what the console took from here, and what it says it has
+	int64_t moved = 0, lastMoveMs = startedMs; // what the console took from here, and what it says it has or prepares
+	int preparing = 0;
+	// The file's own size: the console may count the package in another way.
+	const auto allTaken = [](const ServedFileStats &sent) { return sent.size > 0 && sent.bytesCovered >= sent.size; };
 	int consecutiveProgressFailures = 0;
 	bool away = false; // it did not answer the last time
 	const bool ps5 = deps_.installer->installsFromConsole();
@@ -1237,7 +1241,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		{
 			// A PS5 that has all of it needs nothing more of this PC: closing the app does not stop it.
 			if(ServedFileStats sent; ps5 && !cancelCurrent_.load() && deps_.httpServer->statsForToken(task.httpToken, &sent)
-				&& task.totalBytes > 0 && sent.bytesCovered >= task.totalBytes)
+				&& allTaken(sent))
 			{
 				deps_.httpServer->unregisterFile(task.httpToken);
 				task.httpToken.clear();
@@ -1266,7 +1270,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		ServedFileStats stats;
 		const bool haveStats = deps_.httpServer->statsForToken(task.httpToken, &stats);
 		const auto look = [&]() {
-			if(const int64_t bytes = stats.bytesSent + task.doneBytes; bytes != moved)
+			if(const int64_t bytes = stats.bytesSent + task.doneBytes + preparing; bytes != moved)
 			{
 				moved = bytes;
 				lastMoveMs = monotonicMillis();
@@ -1278,7 +1282,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		{
 			// The task may have disappeared because it already finished. When nothing answers (the console was turned off,
 			// say) that is not known: the copy it may still need stays.
-			const bool whole = haveStats && stats.bytesCovered >= task.totalBytes && task.totalBytes > 0;
+			const bool whole = haveStats && allTaken(stats);
 			const bool over = whole && !installerAway(result) && !ps5; // nexHEN keeps those that ended in its list
 			// While the console takes the package, only the installer's answers are missing (put aside on a PS4, it gives none).
 			if(over || (++consecutiveProgressFailures >= 3 && (whole || monotonicMillis() - lastMoveMs > tuning_.stallTimeoutMs)))
@@ -1337,12 +1341,13 @@ void InstallQueue::runDirectInstall(QueueTask task)
 
 		samplePace(task, nowMs, &lastBytes, &lastSampleMs);
 		task.etaSeconds = progress.restSecTotal > 0 ? static_cast<int64_t>(progress.restSecTotal) : etaFromPace(task);
-		// Its turn has not come: the times below are counted from when it does.
+		preparing = progress.preparingPercent + progress.localCopyPercent;
 		look();
+		// Its turn has not come: the times below are counted from when it does.
 		if(progress.waiting)
 			startedMs = lastMoveMs = nowMs;
 		const bool nothingServed = (!haveStats || stats.bytesSent == 0) && task.doneBytes == 0;
-		const bool toTake = !nothingServed && !(task.totalBytes > 0 && stats.bytesCovered >= task.totalBytes);
+		const bool toTake = !nothingServed && !allTaken(stats) && (task.totalBytes <= 0 || task.doneBytes < task.totalBytes);
 		const int64_t stillMs = toTake ? nowMs - lastMoveMs : 0;
 		task.message = stillMs > 3 * static_cast<int64_t>(tuning_.stallTimeoutMs) ? kStoppedTaking : "";
 		updateTask(task);
@@ -1791,8 +1796,17 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		// The console is gone (at rest, off): the others would fail one after the other. With its installer there, only its FTP is.
 		if(const FtpResult there = deps_.ftp->command("NOOP"); running_.load() && !there.ok && !there.final && !there.refused
 			&& deps_.installer && !deps_.installer->probe(nullptr))
-			return requeueForServiceLoss(task, QT_TRANSLATE_NOOP("Messages", "The console's FTP does not answer. What is left "
-				"goes on by itself once it does."), true);
+		{
+			// Three times no further than before (this file ends its FTP, say): that is a failure, and the others have their turn.
+			if(task.id != waited_ || task.doneBytes > waitedAt_)
+				waitedTimes_ = 0;
+			waitedAt_ = std::max(task.doneBytes, task.id == waited_ ? waitedAt_ : 0);
+			waited_ = task.id;
+			if(++waitedTimes_ <= 3)
+				return requeueForServiceLoss(task, QT_TRANSLATE_NOOP("Messages", "The console's FTP does not answer. What is left "
+					"goes on by itself once it does."), true);
+			waitedTimes_ = 0;
+		}
 		task.state = TaskState::Error;
 		task.message = why;
 		finishTask(task);

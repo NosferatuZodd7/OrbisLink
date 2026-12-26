@@ -1347,6 +1347,7 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 		// The server refusing the command is its answer (a folder that is
 		// not empty, a rename across disks): asking again changes nothing.
 		result.final = code == CURLE_QUOTE_ERROR;
+		result.refused = result.final || code == CURLE_LOGIN_DENIED;
 		return result;
 	}
 	return FtpResult::success();
