@@ -3832,6 +3832,11 @@
         <translation>The first conversion also downloads the emulator files (about 109 MB, only once). </translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/GameDialog.qml" line="469"/>
+        <source>The PS5 installs it from there, and the copy is deleted once the app sees it installed.</source>
+        <translation>The PS5 installs it from there, and the copy is deleted once the app sees it installed.</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="472"/>
         <source>The console&apos;s installer is not answering: that last step waits in the queue until it does.</source>
         <translation>The console&apos;s installer is not answering: that last step waits in the queue until it does.</translation>
@@ -3865,11 +3870,6 @@
         <location filename="../qml/orbislink/GameDialog.qml" line="463"/>
         <source>Send and install: the package already in the folder goes to %1 on the console and is installed, without converting the disc again.</source>
         <translation>Send and install: the package already in the folder goes to %1 on the console and is installed, without converting the disc again.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="469"/>
-        <source>The PS5 installs it from there; the copy stays until you delete it.</source>
-        <translation>The PS5 installs it from there; the copy stays until you delete it.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="470"/>
@@ -4667,17 +4667,17 @@
         <translation>There are too many files and folders for one package. Pack fewer of them.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="788"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="792"/>
         <source>no PlayStation boot file on the disc</source>
         <translation>no PlayStation boot file on the disc</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="740"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="744"/>
         <source>not a PlayStation disc image</source>
         <translation>not a PlayStation disc image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="733"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="737"/>
         <source>the file cannot be read</source>
         <translation>the file cannot be read</translation>
     </message>
@@ -4842,7 +4842,7 @@
         <translation>this is not a PS1 or PS2 disc</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2091"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2102"/>
         <source>this file is another game now; read the games folder again</source>
         <translation>this file is another game now; read the games folder again</translation>
     </message>
@@ -5940,37 +5940,37 @@
         <translation>Could not write a file on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2521"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2532"/>
         <source>The archive is not there any more.</source>
         <translation>The archive is not there any more.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2532"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2543"/>
         <source>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</source>
         <translation>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2547"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2558"/>
         <source>7-Zip could not open it</source>
         <translation>7-Zip could not open it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2553"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2564"/>
         <source>The archive needs a password.</source>
         <translation>The archive needs a password.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2690"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2701"/>
         <source>No package (.pkg) is in the archive; what it holds is in</source>
         <translation>No package (.pkg) is in the archive; what it holds is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2823"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2834"/>
         <source>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</source>
         <translation>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2981"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2992"/>
         <source>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</source>
         <translation>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</translation>
     </message>
@@ -6045,7 +6045,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="231"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2526"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2537"/>
         <source>A volume of the archive is missing</source>
         <translation>A volume of the archive is missing</translation>
     </message>
@@ -6067,8 +6067,8 @@
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="243"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2578"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2831"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2589"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2842"/>
         <source>Not enough free space for the whole package</source>
         <translation>Not enough free space for the whole package</translation>
     </message>
@@ -6114,7 +6114,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="395"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2868"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2879"/>
         <source>The joined package could not be read back</source>
         <translation>The joined package could not be read back</translation>
     </message>
@@ -14993,7 +14993,7 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3034"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1274"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1275"/>
         <source>None of the dropped files can be used.</source>
         <translation>None of the dropped files can be used.</translation>
     </message>
@@ -16151,17 +16151,17 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2174"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2185"/>
         <source>No cover was found for this game: the console shows the emulator&apos;s picture.</source>
         <translation>No cover was found for this game: the console shows the emulator&apos;s picture.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1209"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1210"/>
         <source>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</source>
         <translation>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1063"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1064"/>
         <source>%n in a format that cannot be converted yet: %1</source>
         <translation>
             <numerusform>%n in a format that cannot be converted yet: %1</numerusform>
@@ -16169,52 +16169,52 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="934"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="935"/>
         <source>what came is not the file OrbisLink knows, and it was not used</source>
         <translation>what came is not the file OrbisLink knows, and it was not used</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="898"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="899"/>
         <source>There is not enough free space for the emulator files (they need %1 in %2).</source>
         <translation>There is not enough free space for the emulator files (they need %1 in %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="740"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="741"/>
         <source>The picture chosen for this game could not be read: %1</source>
         <translation>The picture chosen for this game could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="698"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="699"/>
         <source>The settings could not be saved: %1</source>
         <translation>The settings could not be saved: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="665"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="666"/>
         <source>This disc has no serial to keep settings under.</source>
         <translation>This disc has no serial to keep settings under.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="930"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="931"/>
         <source>the server answered %1</source>
         <translation>the server answered %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="962"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="963"/>
         <source>Could not get the emulator files: %1</source>
         <translation>Could not get the emulator files: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1005"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1006"/>
         <source>Looking for games…</source>
         <translation>Looking for games…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1058"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1059"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>No PS1 or PS2 discs in this folder.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1059"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1060"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n game</numerusform>
@@ -16222,87 +16222,87 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1182"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1209"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1310"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2244"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1183"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1210"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1311"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2255"/>
         <source>Convert</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1182"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1183"/>
         <source>Choose where the packages go first.</source>
         <translation>Choose where the packages go first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="216"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="217"/>
         <source>Not a PS1/PS2 disc this can convert.</source>
         <translation>Not a PS1/PS2 disc this can convert.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1311"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1312"/>
         <source>%1 is not a PS1/PS2 disc this can convert.</source>
         <translation>%1 is not a PS1/PS2 disc this can convert.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1390"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1391"/>
         <source>Could not read %1 on the console.</source>
         <translation>Could not read %1 on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1395"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1396"/>
         <source>The cue sheet names no file.</source>
         <translation>The cue sheet names no file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1420"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1421"/>
         <source>Could not bring %1 from the console: %2</source>
         <translation>Could not bring %1 from the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1431"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1432"/>
         <source>%1 is not a PS1/PS2 disc this can convert (%2).</source>
         <translation>%1 is not a PS1/PS2 disc this can convert (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1775"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1786"/>
         <source>The image was deleted from the output folder: the console has it.</source>
         <translation>The image was deleted from the output folder: the console has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1776"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1787"/>
         <source>The package was deleted from the output folder: the console has it.</source>
         <translation>The package was deleted from the output folder: the console has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2242"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2253"/>
         <source>Extract</source>
         <translation>Extract</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2243"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2254"/>
         <source>Join the parts</source>
         <translation>Join the parts</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2245"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2256"/>
         <source>Pack</source>
         <translation>Pack</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2245"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2256"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2283"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2284"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2294"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2295"/>
         <source>%1 is ready in the output folder.</source>
         <translation>%1 is ready in the output folder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2288"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2289"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2299"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2300"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -19682,7 +19682,7 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::WebRemoteController</name>
     <message>
-        <location filename="../src/orbislink/qt/web_remote_controller.cpp" line="699"/>
+        <location filename="../src/orbislink/qt/web_remote_controller.cpp" line="701"/>
         <source>The phone page did not start: %1</source>
         <translation>The phone page did not start: %1</translation>
     </message>

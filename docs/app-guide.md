@@ -1156,7 +1156,7 @@ settings** (**Change…**, below); where packages are saved (**Change…**).
 | Button | Does | Needs |
 |---|---|---|
 | **Convert only** | Makes the package in the output folder. | Nothing (no console). |
-| **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and the copy stays until you delete it. The package stays in the output folder. | FTP of the console in use; the installer for the last step (the queue waits for it). |
+| **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and that copy is deleted once the app sees it installed (it stays when the PS5 goes on by itself). The package in the output folder is deleted too, unless the app is set to keep it. | FTP of the console in use; the installer for the last step (the queue waits for it). |
 | **Send and install** | Shown instead when the package was made before, as it would be made now, and *Use the existing package* is chosen: skips the conversion. One made with other settings, or by a version that made it differently, is not offered. | Same as above. |
 | **Send disc file** | Sends the disc image itself over FTP. | FTP. |
 

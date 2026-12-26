@@ -466,7 +466,7 @@ Dialog {
                                       + "and installed."))
                               .arg(games.storageFolder)
                               + " " + (app.installsFromConsole
-                                       ? qsTr("The PS5 installs it from there; the copy stays until you delete it.")
+                                       ? qsTr("The PS5 installs it from there, and the copy is deleted once the app sees it installed.")
                                        : qsTr("The copy there is deleted once installed."))
                               + (dialog.installerUp ? ""
                                  : " " + qsTr("The console's installer is not answering: that last step waits in the "

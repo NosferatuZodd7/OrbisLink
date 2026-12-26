@@ -264,6 +264,29 @@ ORBISLINK_TEST(a_package_left_half_made_goes)
 	CHECK(rig.output() == Names({ "Other.pkg", "Plain_SLUS30002.pkg" }));
 }
 
+// The app died as a conversion ended, before the queue its package went to was kept.
+ORBISLINK_TEST(a_package_made_and_in_no_queue_is_offered_and_not_made_again)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.write("out/Plain_SLUS30002.pkg", { 1, 2, 3 }); // no package that converting would make
+	const std::string disc = (rig.dir / "games" / "Plain.iso").generic_u8string(), made = (rig.dir / "out/Plain_SLUS30002.pkg").generic_u8string();
+	fs::create_directories(fs::u8path(SettingsStore::defaultDirectory()));
+	std::ofstream(fs::u8path(SettingsStore::defaultDirectory()) / "conversions.json")
+		<< R"([{"title":"Plain","platform":"ps2","titleId":"SLUS30002","install":true,"path":")" << disc << R"(","listedPath":")" << disc
+		<< R"(","pkgPath":")" << made << R"(","packages":{")" << made << "\":\"\"}}]";
+	rig.open();
+	CHECK_EQ(rig.games->conversions().size(), qsizetype(1));
+	const QVariantMap card = rig.games->conversions()[0].toMap();
+	CHECK_EQ(card["state"].toString().toStdString(), std::string("cancelled"));
+	CHECK(card["interrupted"].toBool());
+	rig.games->retryConversion(card["id"].toString());
+	Rig::until([&rig]() { return !rig.games->converting(); });
+	CHECK_EQ(rig.games->conversions()[0].toMap()["state"].toString().toStdString(), std::string("done"));
+	CHECK(rig.output() == Names({ "Plain_SLUS30002.pkg" }));
+	CHECK_EQ(fs::file_size(rig.dir / "out/Plain_SLUS30002.pkg"), uintmax_t(3));
+}
+
 ORBISLINK_TEST(a_ps1_disc_without_a_serial_says_what_to_do)
 {
 	Rig rig;

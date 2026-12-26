@@ -1413,7 +1413,7 @@ Item {
                                           : payloadCard.modelData.installed && !payloadCard.modelData.differs
                                             ? qsTr("Install again…") : qsTr("Install…")
                                     primary: payloadCard.modelData.update
-                                    enabled: !payloads.busy && root.online && payloads.scanned
+                                    enabled: !payloads.busy && root.online && payloads.folders.length > 0 // none when the reading was cut
                                     ToolTip.visible: hovered
                                     ToolTip.text: qsTr("Put it in a folder on the console")
                                     onClicked: installMenu.ask(payloadCard.modelData, installButton)

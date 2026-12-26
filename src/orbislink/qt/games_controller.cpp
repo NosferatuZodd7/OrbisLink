@@ -1620,7 +1620,19 @@ void GamesController::loadUnfinished()
 		job->joinFirst = saved.value(QStringLiteral("joinFirst")).toString();
 		job->archiveFirst = saved.value(QStringLiteral("archiveFirst")).toString();
 		job->console = saved.value(QStringLiteral("console")).toString().toStdString();
-		if(const QJsonObject packages = saved.value(QStringLiteral("packages")).toObject(); !packages.isEmpty())
+		for(const QJsonValue &disc : saved.value(QStringLiteral("moreDiscs")).toArray())
+			job->moreDiscs << disc.toString();
+		// The app may have died before its queue was kept (it is written a little later): what no queue has is still to be sent.
+		const QJsonObject packages = saved.value(QStringLiteral("packages")).toObject();
+		bool lost = false;
+		for(auto it = packages.begin(); it != packages.end(); ++it)
+		{
+			const QString task = transferOf(it.key()).value(QStringLiteral("taskId")).toString();
+			lost = lost || ((task.isEmpty() || task == it.value().toString()) && QFileInfo::exists(it.key()));
+		}
+		if(lost && packages.size() == 1)
+			job->reusePath = packages.begin().key();
+		if(!packages.isEmpty() && !lost)
 		{
 			job->pkgPath = saved.value(QStringLiteral("pkgPath")).toString();
 			job->pkgRemoved = saved.value(QStringLiteral("pkgRemoved")).toBool();
@@ -1645,8 +1657,6 @@ void GamesController::loadUnfinished()
 		// A disc or folder of this PC that is not there any more stays behind.
 		else if(job->path.isEmpty() || !QFileInfo::exists(job->listedPath.isEmpty() ? job->path : job->listedPath))
 			continue;
-		for(const QJsonValue &disc : saved.value(QStringLiteral("moreDiscs")).toArray())
-			job->moreDiscs << disc.toString();
 		job->state = QStringLiteral("cancelled");
 		job->interrupted = true;
 		job->id = QString::number(nextId_++);

@@ -1258,7 +1258,7 @@ Item {
                                             visible: (j.message || "").length > 0
                                             Layout.fillWidth: true
                                             text: j.message || ""
-                                            color: Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
+                                            color: j.goesOn ? Theme.textSecondary : Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error
                                             wrapMode: Text.WordWrap
                                             font.pixelSize: Theme.fontCaption
                                         }
@@ -1582,6 +1582,7 @@ Item {
                  text: text, steps: steps, finished: finished, done: done,
                  speed: speed, eta: eta, speedIcon: speedIcon,
                  taskId: t.taskId || "",
+                 goesOn: t.goesOn === true && !c.message,
                  message: c.message && c.message.length > 0 ? c.message : (stage === "error" || t.goesOn || (stage === "cancelled" && t.fromConsole) ? (t.message || "") : "") }
     }
 
