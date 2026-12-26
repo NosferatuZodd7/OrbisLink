@@ -12,6 +12,7 @@
 #include "orbislink/update/sha256.h"
 
 #ifdef ORBISLINK_HAS_FPKG
+#include "orbislink/fpkg/classic_converter.h"
 #include "orbislink/fpkg/disc_scanner.h"
 #endif
 
@@ -27,6 +28,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <filesystem>
 #include <map>
 #include <set>
 
@@ -74,12 +76,36 @@ constexpr qint64 kArrivalsMs = 20 * 1000;
 library::SharedFolders::DiscReader discReader()
 {
 #ifdef ORBISLINK_HAS_FPKG
-	return [](const std::string &path, library::SharedItem *item) {
+	namespace fs = std::filesystem;
+	const auto same = [](const std::string &path) { return fs::u8path(path).lexically_normal().make_preferred().u8string(); };
+	// The files of each cue sheet read, with its date: a disc of 20 tracks is not looked at 20 times more. scan() reads the
+	// sheets first; another thread may ask about one file.
+	struct Tracks
+	{
+		std::mutex mutex;
+		std::map<std::string, std::pair<fs::path, fs::file_time_type>> sheet;
+	};
+	return [same, tracks = std::make_shared<Tracks>()](const std::string &path, library::SharedItem *item) {
+		std::error_code ec;
+		{
+			std::lock_guard<std::mutex> lock(tracks->mutex);
+			const auto of = tracks->sheet.find(same(path));
+			if(of != tracks->sheet.end() && fs::last_write_time(of->second.first, ec) == of->second.second && !ec)
+				return false;
+		}
 		const fpkg::DiscInfo disc = fpkg::inspectDisc(path);
-		if(disc.platform.empty() || !disc.problem.empty()) // the PC would refuse it
+		if(!fpkg::whyNotConverted(disc).empty()) // the PC would refuse it
 			return false;
 		if(disc.listedPath != path) // a track: its cue sheet is the one listed
 			return false;
+		if(disc.path != path || !disc.parts.empty())
+			if(const auto written = fs::last_write_time(fs::u8path(path), ec); !ec)
+			{
+				std::lock_guard<std::mutex> lock(tracks->mutex);
+				tracks->sheet[same(disc.path)] = { fs::u8path(path), written };
+				for(const fpkg::DiscPart &part : disc.parts)
+					tracks->sheet[same(part.path)] = { fs::u8path(path), written };
+			}
 		item->path = disc.path;
 		item->title = disc.title;
 		item->titleId = disc.titleId;
@@ -361,6 +387,7 @@ WebRemoteController::~WebRemoteController()
 	{
 		std::lock_guard<std::mutex> lock(workMutex_);
 		ending_ = true;
+		stopCovers_.store(true);
 	}
 	stopReading();
 	cancelScan_.store(true);
@@ -400,18 +427,21 @@ void WebRemoteController::work()
 {
 	for(;;)
 	{
-		bool scan = false, read = false;
+		bool scan = false, read = false, covers = false;
 		std::string console;
 		std::unique_ptr<FtpClient> ftp;
 		{
 			std::unique_lock<std::mutex> lock(workMutex_);
-			workWake_.wait(lock, [this]() { return ending_ || scan_ || read_; });
+			workWake_.wait(lock, [this]() { return ending_ || scan_ || read_ || (covers_ && !session_); });
 			if(ending_)
 				return;
 			scan = std::exchange(scan_, false);
 			if(scan)
 				cancelScan_.store(false);
 			read = std::exchange(read_, false);
+			covers = covers_ && !session_;
+			covers_ = covers_ && session_;
+			stopCovers_.store(session_);
 			console = readConsole_;
 			if(read)
 			{
@@ -447,7 +477,73 @@ void WebRemoteController::work()
 			}, Qt::QueuedConnection);
 		}
 		shared_->library.refresh();
+		if(scan || covers)
+			findCovers(covers); // last: it may wait for the network
 	}
+}
+
+void WebRemoteController::setCoverFinder(CoverFinder finder)
+{
+	std::lock_guard<std::mutex> lock(workMutex_);
+	coverFinder_ = std::move(finder);
+}
+
+void WebRemoteController::findCovers(bool online)
+{
+	CoverFinder finder;
+	{
+		std::lock_guard<std::mutex> lock(workMutex_);
+		finder = coverFinder_;
+	}
+	if(!finder)
+		return;
+	std::vector<std::pair<std::string, std::string>> found;
+	auto told = std::chrono::steady_clock::now();
+	// A few at a time: with each telling the phones read the list again.
+	const auto tell = [&]() {
+		if(found.empty())
+			return;
+		shared_->folders.setCovers(found);
+		shared_->library.refresh();
+		found.clear();
+		told = std::chrono::steady_clock::now();
+	};
+	std::vector<library::SharedItem> missing;
+	for(library::SharedItem &item : shared_->folders.items())
+	{
+		std::string file;
+		if(!item.cover.empty() || item.titleId.empty())
+			continue;
+		finder(item.platform, item.titleId, nullptr, &file);
+		if(!file.empty())
+			found.emplace_back(item.id, file);
+		else
+			missing.push_back(std::move(item));
+	}
+	tell();
+	if(!online)
+		return;
+	// As the phones list them: what is on their screens comes first.
+	std::sort(missing.begin(), missing.end(),
+		[](const library::SharedItem &a, const library::SharedItem &b) { return toLower(a.title) < toLower(b.title); });
+	for(const library::SharedItem &item : missing)
+	{
+		std::string file;
+		const bool asked = !stopCovers_.load() && finder(item.platform, item.titleId, &stopCovers_, &file);
+		if(!file.empty())
+			found.emplace_back(item.id, file);
+		if(stopCovers_.load())
+		{
+			std::lock_guard<std::mutex> lock(workMutex_);
+			covers_ = true; // the rest after what goes first
+			break;
+		}
+		if(!asked)
+			break; // no network: with the next scan
+		if(std::chrono::steady_clock::now() - told > std::chrono::seconds(2))
+			tell();
+	}
+	tell();
 }
 
 std::string WebRemoteController::consoleId() const
@@ -478,6 +574,7 @@ void WebRemoteController::followSettings()
 		sharedFolders_ = settings.webSharedFolders;
 		shared_->folders.setFolders(sharedFolders_);
 		cancelScan_.store(true); // of the others
+		stopCovers_.store(true);
 		stopReading();
 		scanSoon_ = true;
 	}
@@ -564,6 +661,15 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	// By itself only with the disk and the network free. A phone that comes back, or a
 	// folder just chosen: at once, also during a long queue or a session.
 	const bool soon = scanSoon_ || opened;
+	{
+		std::lock_guard<std::mutex> lock(workMutex_);
+		const bool ended = session_ && !app_->streaming();
+		session_ = app_->streaming();
+		if(session_)
+			stopCovers_.store(true);
+		if(ended)
+			workWake_.notify_all();
+	}
 	if(!looking && !soon)
 		return;
 	if(soon)
@@ -582,6 +688,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(scan)
 		{
 			scan_ = true;
+			covers_ = covers_ || looking; // nothing is asked outside this PC for nobody
 		}
 		if(read)
 		{
@@ -591,6 +698,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 			readFrom_.maxRetries = 1; // it is asked again later
 			readFrom_.maxConnections = 1;
 		}
+		stopCovers_.store(true); // this goes first
 	}
 	workWake_.notify_all();
 	if(scan)
@@ -605,6 +713,16 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	}
 }
 
+static void wearCover(const library::PhoneLibrary::Face &face, Json *task)
+{
+	if(face.cover.empty())
+		return;
+	Json cover = Json::makeObject();
+	cover.set("id", Json::fromString(face.id));
+	cover.set("cover", Json::fromString(face.cover));
+	task->set("cover", cover);
+}
+
 void WebRemoteController::describe(const QVariantMap &row, Json *task) const
 {
 	const library::InstallPackage package = packageOf(row);
@@ -613,13 +731,7 @@ void WebRemoteController::describe(const QVariantMap &row, Json *task) const
 	task->set("kind", Json::fromString(package.kind));
 	task->set("version", Json::fromString(package.version));
 	task->set("game", Json::fromString(!face.title.empty() || package.kind == "addon" ? face.title : package.title));
-	if(!face.cover.empty())
-	{
-		Json cover = Json::makeObject();
-		cover.set("id", Json::fromString(face.id));
-		cover.set("cover", Json::fromString(face.cover));
-		task->set("cover", cover);
-	}
+	wearCover(face, task);
 	task->set("bytes", Json::fromInt(package.size));
 	task->set("etaSeconds", Json::fromInt(row.value(QStringLiteral("etaSeconds")).toLongLong()));
 	// A pause does not stop the job under way: that one is not said to be paused.
@@ -887,6 +999,7 @@ void WebRemoteController::refreshSnapshot()
 		task.set("title", fromString(one.value(QStringLiteral("title")).toString()));
 		task.set("titleId", fromString(one.value(QStringLiteral("serial")).toString().remove(QLatin1Char('-'))));
 		task.set("kind", fromString(one.value(QStringLiteral("platform")).toString()));
+		wearCover(shared_->library.face(task["titleId"].toString()), &task);
 		task.set("state", converting ? Json::fromString("converting") : stopped ? fromString(state) : Json::fromString("pending"));
 		task.set("percent", Json::fromDouble(one.value(QStringLiteral("percent")).toDouble()));
 		task.set("speedText", fromString(one.value(QStringLiteral("speedText")).toString()));

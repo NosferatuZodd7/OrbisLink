@@ -1029,10 +1029,13 @@ QSet<QString> ShelfController::installedOnConsole(FtpClient *ftp)
 	return ids;
 }
 
-void ShelfController::findCover(ShelfItem *item, const std::atomic<bool> *cancel)
+// What the collection gave for a serial, also when the shelf shows another picture for it.
+const std::string kFromCollection = "collection ";
+
+bool ShelfController::findCover(ShelfItem *item, const std::atomic<bool> *cancel)
 {
 	if(!item->pictureFile.empty() || !item->picture.empty())
-		return;
+		return true;
 	// 1. One the app already has for this game.
 	for(const std::string &id : { item->titleId, item->serial })
 	{
@@ -1041,22 +1044,27 @@ void ShelfController::findCover(ShelfItem *item, const std::atomic<bool> *cancel
 		{
 			item->pictureFile = file;
 			item->pictureFrom = "app";
-			return;
+			return true;
 		}
 	}
 	// 4. The cover collection, by the disc's serial (the same one the
 	// converter takes a PS2 game's cover from).
-	if(!cancel || item->serial.empty() || (item->platform != "ps1" && item->platform != "ps2"))
-		return;
+	return !cancel || download(item, cancel);
+}
+
+bool ShelfController::download(ShelfItem *item, const std::atomic<bool> *cancel)
+{
+	if(item->serial.empty() || (item->platform != "ps1" && item->platform != "ps2"))
+		return true;
 	const QString serial = QString::fromStdString(item->serial);
 	{
 		std::lock_guard<std::mutex> lock(consoleMutex_);
 		if(noCover_.contains(serial))
-			return;
+			return true;
 	}
 	// The documentation screenshots fetch no cover art (covers carry logos).
 	if(qEnvironmentVariableIsSet("ORBISLINK_NO_COVER_DOWNLOADS"))
-		return;
+		return true;
 	HttpClient http(15000);
 	HttpClient::FetchOptions options;
 	options.headers = { "User-Agent: OrbisLink" };
@@ -1074,16 +1082,43 @@ void ShelfController::findCover(ShelfItem *item, const std::atomic<bool> *cancel
 			std::lock_guard<std::mutex> lock(consoleMutex_);
 			noCover_.insert(serial);
 		}
-		return;
+		return reply.transportOk;
 	}
 	const std::string file = cache_->keep(std::vector<uint8_t>(body.begin(), body.end()),
 		static_cast<uint8_t>(body[0]) == 0x89 ? ".png" : ".jpg");
 	if(file.empty())
-		return;
-	cache_->remember(item->serial, file);
-	cache_->remember(item->titleId, file);
+		return true;
+	for(const std::string &id : { item->serial, item->titleId })
+		if(cache_->pictureFor(id).empty())
+			cache_->remember(id, file);
+	cache_->remember(kFromCollection + item->serial, file);
 	item->pictureFile = file;
 	item->pictureFrom = "collection";
+	return true;
+}
+
+bool ShelfController::coverFile(const std::string &platform, const std::string &titleId, const std::atomic<bool> *cancel,
+	std::string *file)
+{
+	ShelfItem item;
+	item.platform = platform;
+	item.titleId = titleId;
+	if((platform == "ps1" || platform == "ps2") && titleId.size() > 4)
+		item.serial = titleId.substr(0, 4) + "-" + titleId.substr(4); // as the collection names it
+	// Only what the app keeps: one known where it is, beside a game, may be in a folder that phones were not given.
+	for(const std::string &id : { item.titleId, item.serial, kFromCollection + item.serial })
+		if(const std::string known = cache_->pictureFor(id); cache_->keeps(known))
+		{
+			*file = known;
+			return true;
+		}
+	if(!cancel)
+		return true;
+	const bool asked = download(&item, cancel);
+	*file = item.pictureFile;
+	if(!file->empty())
+		cache_->save();
+	return asked;
 }
 
 QVariantMap ShelfController::cardFor(const ShelfItem &item, const Source &from, const QSet<QString> &installed,

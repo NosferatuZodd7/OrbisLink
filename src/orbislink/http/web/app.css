@@ -134,7 +134,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015
 .game .task-meta .yes { display: inline-flex; align-items: center; gap: 6px; color: #A9EFCF; }
 .yes::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px -1px var(--ok); }
 .cover { position: relative; display: block; width: 54px; height: 54px; border-radius: 13px; overflow: hidden; background: #0B0919 radial-gradient(circle, #35305C 1.4px, transparent 1.9px) 50% / 6px 6px; }
-.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; } /* a box's front is taller: its name is near the top */
 .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 /* A disc without a picture. */
 .cover.disc::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle, #0B0919 0 4px, #EEF0FF 4.6px 6px, #6F62B8 6.6px 12px, #9C86FF 12.6px 13.4px, #5B4FA0 14px 20px, #9C86FF 20.6px); }

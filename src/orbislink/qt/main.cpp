@@ -432,6 +432,8 @@ int main(int argc, char **argv)
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
+	webRemote->setCoverFinder([shelf = shelf.get()](const std::string &platform, const std::string &titleId,
+		const std::atomic<bool> *cancel, std::string *file) { return shelf->coverFile(platform, titleId, cancel, file); });
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
