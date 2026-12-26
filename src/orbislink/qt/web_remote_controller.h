@@ -77,7 +77,7 @@ public:
 	Q_INVOKABLE void setIncomingDirectory(const QString &path);
 	// Where the picture of a thing without one is found, by its platform and title ID: asked on
 	// the thread that reads the folders. `file` stays empty when there is none; false when it
-	// could not be looked for now.
+	// could not be looked for now. Without `cancel`, only what this PC has already.
 	using CoverFinder = std::function<bool(const std::string &platform, const std::string &titleId,
 		const std::atomic<bool> *cancel, std::string *file)>;
 	void setCoverFinder(CoverFinder finder);
@@ -108,7 +108,7 @@ private:
 	void work();
 	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
 	void stopReading(); // the console's FTP is given back at once
-	void findCovers(); // of what has none; something else to be read goes first
+	void findCovers(bool online); // of what has none; something else to be read goes first
 
 	AppController *app_;
 	GamesController *games_;
@@ -130,12 +130,13 @@ private:
 	bool ending_ = false;
 	bool scan_ = false;
 	bool read_ = false;
-	bool covers_ = false;
+	bool covers_ = false; // those that are not on this PC
+	bool session_ = false; // no covers are brought during one
 	CoverFinder coverFinder_;
 	std::string readConsole_; // which one, and how to reach it
 	FtpClient::Config readFrom_;
 	FtpClient *readClient_ = nullptr; // the one reading now
-	std::atomic<bool> cancelScan_ { false }, cancelRead_ { false };
+	std::atomic<bool> cancelScan_ { false }, cancelRead_ { false }, stopCovers_ { false };
 	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
 	// On the interface thread.
 	QElapsedTimer scanAge_, readAge_; // since each was last asked for

@@ -1221,7 +1221,7 @@
 		shelf.read = key;
 		shelf.items = data.items.map(fromPc); shelf.unread = (data.notWhole || []).some((one) => one.why === 'unreadable'); shelf.games = gather(shelf.items);
 		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
-		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); }
+		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); else if (now.art && coverOf(now.art) !== $('game').wears) dress(now); }
 		showLibrary();
 	}
 	// What the PC says of a thing, in the words of this page: a disc by its console, why it does not go there, how its game stands.
@@ -1284,10 +1284,13 @@
 	// The game's own sheet: what there is of it, ticked what the console lacks.
 	let basket = []; // what goes when the button is pressed, there or in the bar
 	const boxes = new Map();
+	function dress(game) {
+		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(game.lead) && !game.art); $('game').wears = game.art ? coverOf(game.art) : '';
+		if (game.art) { const img = el('img'); img.alt = ''; img.src = $('game').wears; cover.append(img); }
+	}
 	function openGame(game) {
 		const { lead, games, updates, dlc, reach } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0];
-		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(lead) && !game.art);
-		if (game.art) { const img = el('img'); img.alt = ''; img.src = coverOf(game.art); cover.append(img); }
+		dress(game);
 		put($('game-name'), game.title); boxes.clear();
 		// An update or a DLC is of no use without the game: they are chosen with it, and left with it.
 		const tie = (item, on) => { if (reach || !boxes.has(games[0])) return; if (item === games[0]) { if (!on) for (const box of boxes.values()) box.checked = false; } else if (on) boxes.get(games[0]).checked = true; };
@@ -1387,10 +1390,11 @@
 		drawHead();
 		$('search').placeholder = say(pc ? 'searchPc' : 'searchConsole'); $('search').setAttribute('aria-label', $('search').placeholder);
 		$('app').classList.toggle('searching', searching);
-		const now = shelf.read + '/' + shelf.place;
+		const now = shelf.read + '/' + shelf.place, focused = library !== now && ([...shelf.drawn].find(([, li]) => li.contains(document.activeElement)) || [])[0];
 		if (library !== now) { library = now; shelf.worn = new Map([...shelf.drawn.values()].filter((li) => li.img).map((li) => [li.art, li.img])); for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
 		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
+		const again = focused && shelf.drawn.get(focused); if (again && again.row) again.row.focus({ preventScroll: true });
 		// Why there is nothing, and the one thing to do.
 		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? !folders ? 'noFolders' : reading ? 'reading' : shelf.unread ? 'unreadable' : 'noGames' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;

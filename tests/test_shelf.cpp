@@ -387,6 +387,8 @@ ORBISLINK_TEST(tells_the_folders_that_lead_to_games)
 		cache.save();
 	}
 	ShelfCache again(cacheDir);
+	CHECK(again.keeps(again.keep({ 0xFF, 0xD8, 0xFF }, ".jpg")));
+	CHECK(!again.keeps((folder.path / "Any.jpg").u8string()) && !again.keeps(std::string())); // known where it is
 	bool found = true;
 	CHECK(again.findLeadsToGames("leads|pc|/Docs|1", &found));
 	CHECK(!found);

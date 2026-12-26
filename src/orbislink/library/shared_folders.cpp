@@ -396,6 +396,9 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 		}
 		if(unreadable || tooMany)
 			notWhole[folder] = unreadable ? Seen::Unreadable : Seen::TooMany;
+		// Cue sheets first: the reader then knows their tracks.
+		std::stable_partition(files.begin(), files.end(),
+			[](const std::string &file) { return toLower(fs::u8path(file).extension().u8string()) == ".cue"; });
 		for(const std::string &file : files)
 		{
 			if(cancel && cancel->load())

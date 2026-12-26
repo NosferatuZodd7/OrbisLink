@@ -170,7 +170,7 @@ public:
 	// when it arrives.
 	Q_INVOKABLE QString cover(const QString &platform, const QString &serial);
 	// The same for another thread, which waits for the collection: `file` stays empty when
-	// there is none. False when the collection could not be asked now.
+	// there is none. False when the collection could not be asked now. No `cancel`: only what is kept already.
 	bool coverFile(const std::string &platform, const std::string &titleId, const std::atomic<bool> *cancel,
 		std::string *file);
 
@@ -317,6 +317,7 @@ private:
 	// Step 1 and 4: a picture the app has for it, or a cover collection's.
 	// False when the collection did not answer.
 	bool findCover(library::ShelfItem *item, const std::atomic<bool> *cancel);
+	bool download(library::ShelfItem *item, const std::atomic<bool> *cancel);
 	FtpClient::Config ftpConfig() const;
 	bool consoleUsable() const;
 

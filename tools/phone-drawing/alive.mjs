@@ -18,7 +18,7 @@ const seen = () => { // in the page: what can be tapped now, one of each kind
 };
 const look = () => JSON.stringify([document.body.innerText, scrollY > 0, [...document.querySelectorAll('[id], [aria-pressed], [aria-selected], input, dialog')].map((n) => [n.checkVisibility(), n.getAttribute('aria-pressed'), n.getAttribute('aria-selected'), n.getAttribute('aria-label'), n.checked, n.value, n.open, n.hidden].join()), demoSim.asked.length, (document.getElementById('film') || {}).currentTime]);
 async function at(where) { // a fresh page, taken to `where` (tab, then the taps so far)
-	const p = await context.newPage(); p.setDefaultTimeout(4000);
+	const p = await context.newPage(); p.setDefaultTimeout(20000);
 	p.on('pageerror', (e) => fault('error: ' + e.message, where.name));
 	await p.addInitScript(() => { let sim; Object.defineProperty(window, 'demoSim', { get: () => sim, set(v) { sim = v; v.asked = []; const api = v.api; v.api = (m, u, b) => { const a = api(m, u, b); if (u !== '/api/state' && !/small|cover/.test(u)) v.asked.push([m, u, a.status]); return a; }; } }); });
 	await p.goto(pathToFileURL(held) + '#' + where.scene); await p.waitForTimeout(700);

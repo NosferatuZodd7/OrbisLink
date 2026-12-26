@@ -20,10 +20,13 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <future>
+#include <thread>
 
 using namespace orbislink;
 using namespace orbislink::test;
@@ -336,6 +339,76 @@ ORBISLINK_TEST(a_disc_gets_the_cover_found_for_it)
 	CHECK_EQ(coverOf("Bare.bin"), std::string());
 	CHECK(asked.load() >= 2);
 	rig.page.reset(); // before what the finder uses goes
+}
+#endif
+
+#ifdef ORBISLINK_HAS_FPKG
+// What this PC has is worn also with no network, where the first that it lacks ends the asking; and nothing is asked during a session.
+ORBISLINK_TEST(covers_already_here_need_no_network_and_the_others_wait_for_a_session)
+{
+	Rig rig;
+	rig.write("kept.jpg", { 0xFF, 0xD8, 0xFF, 'c' });
+	std::atomic<int> online { 0 };
+	std::atomic<bool> cut { false };
+	rig.app.playing = true;
+	rig.page->setCoverFinder([&](const std::string &, const std::string &titleId, const std::atomic<bool> *cancel, std::string *file) {
+		if(!cancel && titleId == "SLUS20946")
+			*file = (rig.dir / "kept.jpg").u8string();
+		if(cancel && titleId.compare(0, 4, "CUSA") != 0 && ++online == 1) // the network hangs
+		{
+			for(int i = 0; i < 2000 && !cancel->load(); ++i)
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			cut = cancel->load();
+		}
+		return !cancel;
+	});
+	rig.write("games/A.bin", orbislink_test::disc(orbislink_test::kPs1Cnf)); // before the other one, and not here
+	rig.write("games/B.bin", orbislink_test::disc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\n"));
+	const std::string folder = (rig.dir / "games").generic_u8string();
+	rig.page->removeSharedFolder(QString::fromStdString(folder));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+	const auto coverOf = [&](const std::string &name) {
+		const Json items = rig.ask("GET", "/api/library").json()["items"];
+		for(size_t i = 0; i < items.size(); ++i)
+			if(items.at(i)["name"].toString() == name)
+				return items.at(i)["cover"].toString();
+		return std::string("not there");
+	};
+	const auto turnUntil = [&](const std::function<bool()> &done, int most) {
+		QElapsedTimer waited;
+		for(waited.start(); !done() && waited.elapsed() < most; Rig::turn(50))
+			rig.ask("GET", "/api/state");
+		return done();
+	};
+	CHECK(turnUntil([&]() { return coverOf("B.bin").size() == 16; }, 10000));
+	CHECK(!turnUntil([&]() { return online.load() > 0; }, 1500));
+	rig.app.playing = false;
+	CHECK(turnUntil([&]() { return online.load() == 1; }, 10000));
+	rig.app.playing = true; // the one under way ends at once
+	CHECK(turnUntil([&]() { return cut.load(); }, 5000));
+	rig.page.reset();
+}
+
+// The tracks of a sheet are known by it, for as long as it is there.
+ORBISLINK_TEST(a_track_is_listed_once_its_cue_sheet_is_gone)
+{
+	Rig rig;
+	const std::string sheet = "FILE \"Kept.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n";
+	rig.write("games/Kept.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/Kept.cue", std::vector<uint8_t>(sheet.begin(), sheet.end()));
+	const std::string folder = (rig.dir / "games").generic_u8string();
+	const auto again = [&](const std::string &name) {
+		rig.page->removeSharedFolder(QString::fromStdString(folder));
+		rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+		QElapsedTimer waited;
+		for(waited.start(); rig.idOf(name).empty() && waited.elapsed() < 10000; Rig::turn(50))
+			rig.ask("GET", "/api/state");
+		return !rig.idOf(name).empty();
+	};
+	CHECK(again("Kept.cue"));
+	CHECK(rig.idOf("Kept.bin").empty());
+	fs::remove(rig.dir / "games/Kept.cue");
+	CHECK(again("Kept.bin"));
 }
 #endif
 
