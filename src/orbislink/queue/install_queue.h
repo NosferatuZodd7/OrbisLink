@@ -70,6 +70,9 @@ struct QueueTask
 	// The PC's file as it was when it began to go up (size and date): another
 	// try goes on from what is there only while it is the same.
 	std::string sending;
+	// All of it is on the console, in this place, and about to be renamed into its
+	// own: when the answer never came, what is there and no longer here is ours.
+	std::string placing;
 	// File to delete from the console when this task succeeds. Only set
 	// by "upload and install" with "delete afterwards" enabled.
 	std::string cleanupRemotePath;
@@ -131,6 +134,8 @@ public:
 		LocalHttpServer *httpServer = nullptr;
 		IInstallerBackend *installer = nullptr;
 		FtpClient *ftp = nullptr;
+		// Asked before each task starts (net/who_answers.h); false, with why: it waits, and is asked about again.
+		std::function<bool(std::string *why)> mayChange;
 	};
 
 	struct Tuning
@@ -179,6 +184,13 @@ public:
 	// by itself once the installer is back.
 	bool waitingForService() const { return waitingForService_.load(); }
 	std::string pauseReason() const;
+	// One of its tasks is under way, and not just waiting for its turn.
+	bool working() const;
+	bool running() const { return running_.load(); }
+	// The same, and what is left to do on the console once one ended: taking off it what a cancelled one sent.
+	bool atWork() const { return atWork_.load(); }
+	// Whether an install is under way; with `hold`, none begins after it until this is called without.
+	bool holdInstalls(bool hold);
 
 	bool cancel(const std::string &id);
 	// `clearForeignTask`: the person said the console's task that refused it
@@ -200,16 +212,17 @@ public:
 	// Decision when the title already exists on the console; reinstall by default.
 	void setExistingPolicyResolver(std::function<ExistingPolicy(const QueueTask &)> resolver);
 
-	bool save(const std::string &path) const;
-	bool load(const std::string &path);
-
-	// Serialisation exposed for tests.
-	std::string toJson() const;
+	// As kept while the app is closed (saved_queues.h). `served`: for another queue, in place of this one, that goes on giving the
+	// console the files it was told of.
+	std::string toJson(bool served = false) const;
 	bool fromJson(const std::string &text);
 
 private:
 	void workerLoop();
+	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
 	bool takeNextTask(QueueTask *task);
+	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
+	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
@@ -230,6 +243,8 @@ private:
 	static bool installerAway(const InstallerResult &result);
 	// What the card says while the queue waits for it.
 	std::string waitingReason(const InstallerResult &result) const;
+	// False: it was cancelled meanwhile, and is finished.
+	bool requeue(QueueTask *again, const std::string &reason);
 	void requeueForServiceLoss(QueueTask task, const std::string &reason);
 	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);
@@ -247,11 +262,15 @@ private:
 	std::function<ExistingPolicy(const QueueTask &)> existingPolicy_;
 
 	std::atomic<bool> running_ { false };
+	std::atomic<bool> stopping_ { false };
+	std::atomic<bool> atWork_ { false };
+	bool installing_ = false, holdInstalls_ = false; // under mutex_
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> cancelCurrent_ { false };
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;
+	std::mutex startStopMutex_; // whoever stops it as another is doing so waits for the end too
 	std::thread worker_;
 	// Folders of the console no rename reaches from the staging one (another
 	// disk mounted there): what goes to them waits beside its place instead.

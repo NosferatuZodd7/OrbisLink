@@ -207,6 +207,27 @@ ORBISLINK_TEST(what_installs_nothing_is_tried_again_with_the_console_off)
 	CHECK(rig.app.did == QStringList({ "retry c1" }));
 }
 
+ORBISLINK_TEST(jobs_of_another_console_say_nothing_of_this_one)
+{
+	Rig rig;
+	const std::string console = rig.console();
+	const auto job = [](const char *id, const char *state) {
+		return QVariantMap { { "taskId", id }, { "state", state }, { "install", true }, { "kind", "game" }, { "titleId", "CUSA00001" } };
+	};
+	rig.app.tasks.list = { job("w1", "pending"), job("f1", "error") };
+	rig.app.ofAnotherConsole = { "w1", "f1" };
+	Rig::turn(1200);
+	const Json failed = rig.ask("GET", "/api/state").json()["app"]["history"].items().at(0);
+	CHECK_EQ(failed["id"].toString(), std::string("f1"));
+	CHECK(!failed["again"].toBool(true));
+	const RawResponse again = rig.ask("POST", "/api/queue", R"({"action":"retry","console":")" + console + R"(","ids":["f1"]})");
+	CHECK(again.status == 409 && again.json()["error"].toString() == kOther);
+	// The same game is not in this one's queue.
+	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, rig.idOf("game.pkg"))).status, 202);
+	Rig::turn(50);
+	CHECK(rig.app.did == QStringList({ "install game.pkg" }));
+}
+
 ORBISLINK_TEST(what_the_settings_take_away_is_gone_at_once)
 {
 	Rig rig;

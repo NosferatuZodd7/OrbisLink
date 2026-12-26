@@ -305,7 +305,8 @@ bool probeHelper(const std::string &host, uint16_t port, int timeoutMs, Hello *h
 	return checkHello(greeting, hello, error);
 }
 
-bool startHelper(const std::string &host, const std::string &elfPath, int waitMs, const std::function<bool()> &cancel,
+bool startHelper(const std::string &host, const std::string &elfPath, int waitMs,
+	const std::function<bool(std::string *why)> &mayChange, const std::function<bool()> &cancel,
 	const std::function<void(const std::string &line)> &onLine, bool *started, std::string *error)
 {
 	if(started)
@@ -336,6 +337,7 @@ bool startHelper(const std::string &host, const std::string &elfPath, int waitMs
 	// Long enough for the loader to say what went wrong; it goes on running
 	// the payload after the connection closes.
 	send.listenMs = 3000;
+	send.mayChange = mayChange;
 	send.cancel = &stop;
 	// Cancelling is seen while the loader is quiet too, not only when it
 	// prints a line.

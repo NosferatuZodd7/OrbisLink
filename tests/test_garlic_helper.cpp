@@ -436,7 +436,7 @@ ORBISLINK_TEST(the_helper_is_checked_in_memory)
 	// the helper's port of this address).
 	std::string error;
 	bool started = true;
-	CHECK(!garlic::startHelper("127.0.0.1", elf.string(), 100, {}, {}, &started, &error));
+	CHECK(!garlic::startHelper("127.0.0.1", elf.string(), 100, {}, {}, {}, &started, &error));
 	CHECK(!started);
 	CHECK(error.find("not the expected file") != std::string::npos);
 }

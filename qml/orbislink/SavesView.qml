@@ -657,10 +657,17 @@ Item {
             }
             Tag {
                 visible: !parent.busy && root.area === "vault" && root.online && root.unsaved === 0
-                         && root.onConsole > 0
+                         && root.onConsole > 0 && saves.unread === 0
                 tone: "ok"
                 iconName: "check"
                 text: qsTr("All backed up")
+            }
+            Tag {
+                visible: !parent.busy && root.area === "vault" && root.online && saves.unread > 0
+                maximumWidth: Math.min(Theme.listRowWidth, parent.width)
+                tone: "warn"
+                iconName: "warning"
+                text: qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
             }
             Tag {
                 visible: !parent.busy && root.area === "vault" && root.openGame.length > 0
@@ -1181,6 +1188,8 @@ Item {
                 visible: root.shown.length === 0 && !saves.busy && parent.height > Theme.space10 * 2
                 kind: "empty"
                 title: root.narrowed ? qsTr("Nothing here")
+                     : root.online && saves.unread > 0
+                       ? qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
                      : root.online ? qsTr("No saves on the console or on the PC")
                      : qsTr("No saves on this PC yet")
                 text: root.narrowed ? qsTr("No save of this kind for the owner shown.")
@@ -1762,6 +1771,10 @@ Item {
                              + "arrived whole.")
                       : qsTr("Each goes to the user with its PSID there, replacing that console's copy with the "
                              + "latest backup, and is checked to have arrived whole.")
+            }
+            NoteLine {
+                text: qsTr("If the PC does not have the console's copy yet, that one is kept first, with the earlier "
+                           + "backups.")
             }
             // A PS5 game's save: only over the same save there, game closed.
             NoteLine {

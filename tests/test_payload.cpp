@@ -666,6 +666,26 @@ ORBISLINK_TEST(says_when_no_loader_answers)
 	CHECK(!result.error.empty());
 }
 
+ORBISLINK_TEST(sends_nothing_to_another_console)
+{
+	const std::vector<uint8_t> elf = fakeElf(64);
+	FakeLoader loader(elf.size(), "");
+	CHECK(loader.start());
+	bool may = false;
+	PayloadSender::Options options;
+	options.mayChange = [&may](std::string *why) {
+		*why = may ? "" : "another one";
+		return may;
+	};
+	PayloadSender::Result result = PayloadSender::send("127.0.0.1", loader.port(), elf, options);
+	CHECK(!result.sent);
+	CHECK_EQ(result.error, std::string("another one"));
+	may = true;
+	CHECK(PayloadSender::send("127.0.0.1", loader.port(), elf, options).sent);
+	loader.join();
+	CHECK_EQ(loader.received().size(), elf.size()); // it answers only once: the first never reached it
+}
+
 ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 {
 	using namespace payloads;

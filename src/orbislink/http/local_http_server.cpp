@@ -324,8 +324,7 @@ bool LocalHttpServer::start(const Config &config, std::string *error)
 	running_.store(true);
 	acceptThread_ = std::thread(&LocalHttpServer::acceptLoop, this, sock);
 
-	logInfo("Local HTTP server at http://" + config_.bindAddress + ":" + std::to_string(boundPort_)
-		+ (config_.allowedClient.empty() ? "" : " (restricted to " + config_.allowedClient + ")"));
+	logInfo("Local HTTP server at http://" + config_.bindAddress + ":" + std::to_string(boundPort_));
 	if(error)
 		error->clear();
 	return true;
@@ -376,13 +375,8 @@ std::string LocalHttpServer::bindAddress() const
 	return config_.bindAddress;
 }
 
-std::string LocalHttpServer::allowedClient() const
-{
-	std::lock_guard<std::mutex> lock(mutex_);
-	return config_.allowedClient;
-}
-
-std::string LocalHttpServer::registerFile(const std::string &path, const std::string &displayName)
+std::string LocalHttpServer::registerFile(const std::string &path, const std::string &displayName,
+	const std::string &client)
 {
 	const int64_t size = fileSize(path);
 	if(size < 0)
@@ -396,10 +390,12 @@ std::string LocalHttpServer::registerFile(const std::string &path, const std::st
 	stats.name = sanitizeFileName(displayName.empty() ? path : displayName);
 	stats.path = path;
 	stats.size = size;
+	stats.client = client;
 
 	std::lock_guard<std::mutex> lock(mutex_);
 	files_[stats.token] = stats;
-	logDebug("File registered on the HTTP server: " + stats.name + " (" + humanBytes(size) + ")");
+	logDebug("File registered on the HTTP server: " + stats.name + " (" + humanBytes(size) + ")"
+		+ (client.empty() ? "" : " for " + client));
 	return stats.token;
 }
 
@@ -502,19 +498,6 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 	if(!readRequest(client, &request))
 		return;
 
-	bool allowLoopback = true;
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		allowLoopback = config_.allowLoopback;
-	}
-	const std::string allowed = allowedClient();
-	if(!allowed.empty() && peerAddress != allowed && !(allowLoopback && peerAddress == "127.0.0.1"))
-	{
-		logWarning("HTTP request refused from " + peerAddress + " (only " + allowed + " is accepted).");
-		sendSimpleStatus(client, 403);
-		return;
-	}
-
 	const bool isHead = iequals(request.method, "HEAD");
 	if(!isHead && !iequals(request.method, "GET"))
 	{
@@ -542,6 +525,13 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 	{
 		logDebug("404 for " + path + " from " + peerAddress);
 		sendSimpleStatus(client, 404);
+		return;
+	}
+	// Only now: a file has one console, and the wrong token says nothing about any.
+	if(!stats.client.empty() && peerAddress != stats.client && !(config_.allowLoopback && peerAddress == "127.0.0.1"))
+	{
+		logWarning("HTTP request for " + stats.name + " refused from " + peerAddress + " (it is for " + stats.client + ").");
+		sendSimpleStatus(client, 403);
 		return;
 	}
 

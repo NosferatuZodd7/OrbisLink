@@ -466,6 +466,16 @@ Item {
                         }
                     }
 
+                    // The first reading broke: nothing of the console is known.
+                    StyledButton {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: Theme.space10
+                        visible: payloads.scanned && !payloads.busy && payloads.folders.length === 0
+                        iconName: "refresh"
+                        text: qsTr("Read the console again")
+                        onClicked: payloads.refresh()
+                    }
+
                     // Each folder: a card with its head, what switching on
                     // means there, and its files.
                     Repeater {
@@ -602,6 +612,8 @@ Item {
                                                                                   : qsTr("Click to start it by itself")
                                                             ToolTip.delay: Theme.tooltipDelay
                                                             onToggled: payloads.setAutoStart(fileRow.file.path, checked)
+                                                            // A click ends the binding, and a list that did not change makes no new rows.
+                                                            onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.file.autoStart)
                                                         }
                                                         ElideText {
                                                             width: Theme.space12 + Theme.space6
@@ -886,10 +898,10 @@ Item {
 
             // A tool from its author's release that could not be checked.
             Text {
+                textFormat: Text.PlainText
                 visible: payloads.catalogNote.length > 0 && !payloads.catalogLoading
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 text: payloads.catalogNote

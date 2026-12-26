@@ -83,6 +83,12 @@ struct ConsoleEntry
 		novaNotices = novaNoticesAsked = novaDiskSpaceRuns = false;
 		novaDiskSpace.reset();
 	}
+	// Its own ports; 0: the general ones (Settings).
+	uint16_t ftpPort = 0;
+	uint16_t installerPort = 0;
+	// Made by this app, at random, and never changed: what its jobs are kept
+	// under. The only name of the console that may leave this PC.
+	std::string id;
 };
 
 // A place on the games page's shelf: a folder of this PC (a drive's root
@@ -374,7 +380,13 @@ bool knownTheme(const std::string &theme);
 // Makes sure the console in use is in the list (at the front, if it is not)
 // and that the list has no empty or repeated addresses. This is what carries
 // over settings from before the list existed, which only had one console.
+// Each gets an identifier here, if it has none of its own.
 void normaliseConsoles(Settings &settings);
+
+// The settings as the console at `address` needs them: its name, and its ports in `ftpPort` and `installerPort`.
+Settings settingsFor(Settings settings, const std::string &address);
+// Its own ports; one that is the same as the general one follows it.
+void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPort, uint16_t installerPort);
 
 // The provider chosen for the console in use: its id, or "auto".
 std::string activeProviderChoice(const Settings &settings);
@@ -420,7 +432,8 @@ public:
 	// %APPDATA%/OrbisLink no Windows, ~/.config/orbislink no resto.
 	static std::string defaultDirectory();
 	static std::string defaultSettingsPath();
-	static std::string defaultQueuePath();
+	static std::string defaultQueuesPath();
+	static std::string defaultQueuePath(); // the versions before queues.json
 	static std::string defaultLogPath();
 	static bool ensureDirectory(const std::string &path);
 

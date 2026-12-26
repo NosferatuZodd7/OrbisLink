@@ -129,12 +129,12 @@ Item {
     }
 
     Text {
+        textFormat: Text.PlainText
         visible: placeholder.label.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Math.round(placeholder.size * 0.08)
         text: placeholder.label
-        textFormat: Text.PlainText
         color: placeholder.disc ? Theme.mix(placeholder.tint, Theme.textPrimary, placeholder.art.labelMix) : Theme.textSecondary
         font: Theme.typeMonoSmall
     }

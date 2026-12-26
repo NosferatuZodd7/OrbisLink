@@ -1380,10 +1380,10 @@ Item {
                 spacing: Theme.space1
                 // One name, whole; or the first few, a line each.
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: confirmDelete.single
                     text: confirmDelete.single ? confirmDelete.targets[0].name : ""
-                    textFormat: Text.PlainText
                     color: Theme.textPrimary
                     font: Theme.typeBodyStrong
                     wrapMode: Text.WrapAnywhere

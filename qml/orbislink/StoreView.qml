@@ -1154,6 +1154,7 @@ Item {
             Layout.fillWidth: true
         }
         Text {
+            textFormat: Text.PlainText
             // The catalog's words, else the store's few lines.
             readonly property string words: appInfo.app.description !== undefined && appInfo.app.description.length > 0
                                             ? appInfo.app.description
@@ -1161,7 +1162,6 @@ Item {
             visible: words.length > 0
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            textFormat: Text.PlainText
             text: words
             color: Theme.textPrimary
             font: Theme.typeBody
@@ -1249,9 +1249,9 @@ Item {
                 text: qsTr("What's new")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
                 text: appInfo.app.releaseNotes !== undefined
                       ? appInfo.app.releaseNotes + (appInfo.app.releaseNotesTruncated ? " …" : "") : ""
                 color: Theme.textSecondary

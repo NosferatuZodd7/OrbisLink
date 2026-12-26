@@ -658,7 +658,6 @@ ApplicationWindow {
                                 }
                                 ElideText {
                                     Layout.fillWidth: true
-                                    textFormat: Text.PlainText
                                     text: app.statusMessage
                                     color: Theme.textSecondary
                                     font: Theme.typeCaption
@@ -752,8 +751,8 @@ ApplicationWindow {
                                 Layout.alignment: Qt.AlignTop
                                 visible: transferPanel.taskActive > 0 || app.queuePaused
                                 chip: true
-                                iconName: app.queuePaused ? "play" : "pause"
-                                Accessible.name: app.queuePaused ? qsTr("Resume the queue") : qsTr("Pause the queue")
+                                iconName: transferPanel.paused ? "play" : "pause"
+                                Accessible.name: transferPanel.paused ? qsTr("Resume the queue") : qsTr("Pause the queue")
                                 ToolTip.visible: hovered
                                 ToolTip.delay: Theme.tooltipDelay
                                 ToolTip.text: Accessible.name
@@ -1159,10 +1158,10 @@ ApplicationWindow {
                 implicitHeight: label.implicitHeight
                 Text {
                     id: label
+                    textFormat: Text.PlainText
                     width: parent.width
                     text: parent.control.text
                     // Tooltips repeat console text (names cut short): never markup.
-                    textFormat: Text.PlainText
                     color: Theme.textPrimary
                     font: Theme.typeCaption
                     wrapMode: Text.WordWrap

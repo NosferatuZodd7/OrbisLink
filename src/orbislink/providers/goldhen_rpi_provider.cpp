@@ -12,6 +12,7 @@
 #include "orbislink/common/tr.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/installer/error_codes.h"
+#include "orbislink/net/curl_global.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/providers/console_provider.h"
 
@@ -188,6 +189,8 @@ private:
 		{
 			if(attempt > 0)
 			{
+				if(thisThreadsWorkIsOver())
+					break;
 				const int delayMs = target_.backoffBaseMs * (1 << (attempt - 1)); // 1 s, 2 s, 4 s
 				logWarning("Remote installer not answering (" + response.error + "); retrying in "
 					+ std::to_string(delayMs) + " ms.");

@@ -334,7 +334,8 @@ constexpr size_t kIdleHandles = 2;
 
 void *FtpClient::takeHandle()
 {
-	ensureCurlGlobal();
+	if(over())
+		return nullptr; // a connection for each question left would take its time, and be of no use
 	CURL *handle = nullptr;
 	std::vector<CURL *> stale;
 	{
@@ -354,14 +355,13 @@ void *FtpClient::takeHandle()
 		}
 	}
 	for(CURL *old : stale)
-		curl_easy_cleanup(old);
+		endCurl(old);
 	if(handle)
 	{
-		// Every option back to its default; the open connection stays.
-		curl_easy_reset(handle);
+		resetCurl(handle);
 		return handle;
 	}
-	return curl_easy_init();
+	return newCurl();
 }
 
 void FtpClient::giveBack(void *handle, bool reusable)
@@ -379,7 +379,7 @@ void FtpClient::giveBack(void *handle, bool reusable)
 		}
 	}
 	// After a failure the connection may be in any state: not kept.
-	curl_easy_cleanup(static_cast<CURL *>(handle));
+	endCurl(static_cast<CURL *>(handle));
 }
 
 void FtpClient::dropIdleHandles()
@@ -390,7 +390,7 @@ void FtpClient::dropIdleHandles()
 		idle.swap(idle_);
 	}
 	for(const auto &entry : idle)
-		curl_easy_cleanup(static_cast<CURL *>(entry.first));
+		endCurl(static_cast<CURL *>(entry.first));
 }
 
 FtpClient::Config FtpClient::config() const
@@ -405,6 +405,16 @@ void FtpClient::stop()
 {
 	stopped_.store(true);
 	cancel();
+}
+
+bool FtpClient::over() const { return stopped_.load() || thisThreadsWorkIsOver(); }
+
+FtpResult FtpClient::notStarted() const
+{
+	FtpResult result = FtpResult::failure(over() ? QT_TRANSLATE_NOOP("Messages", "Operation cancelled.")
+												 : "could not initialise libcurl");
+	result.cancelled = over();
+	return result;
 }
 
 std::vector<std::string> FtpClient::shortcutPaths()
@@ -561,9 +571,11 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 			logWarning("FTP: " + what + " failed (" + result.message + "); retrying in "
 				+ std::to_string(delayMs) + " ms.");
 			std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
+			if(const Config now = config(); now.connectionLost)
+				now.connectionLost();
 		}
 		result = operation();
-		result.cancelled = result.cancelled || (!result.ok && stopped_.load());
+		result.cancelled = result.cancelled || (!result.ok && over());
 		if(result.ok || result.cancelled || result.final)
 			break;
 	}
@@ -583,7 +595,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 
 static int stopWhenAsked(void *stopped, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
 {
-	return static_cast<const std::atomic<bool> *>(stopped)->load() ? 1 : 0;
+	return static_cast<const std::atomic<bool> *>(stopped)->load() || thisThreadsWorkIsOver() ? 1 : 0;
 }
 
 void applyCommonOptions(CURL *curl, const FtpClient::Config &cfg, char *errorBuffer, const std::atomic<bool> *stopped)
@@ -611,8 +623,7 @@ bool FtpClient::probe(std::string *detail)
 	const Config cfg = config();
 	// ConsoleManager confirms the "220" with a TCP probe; here the anonymous
 	// login is confirmed with a PWD.
-	ensureCurlGlobal();
-	CURL *curl = curl_easy_init();
+	CURL *curl = newCurl();
 	if(!curl)
 		return false;
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
@@ -624,8 +635,8 @@ bool FtpClient::probe(std::string *detail)
 	curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, appendToString);
 	curl_easy_setopt(curl, CURLOPT_HEADERDATA, &response);
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);
-	const CURLcode code = curl_easy_perform(curl);
-	curl_easy_cleanup(curl);
+	const CURLcode code = runCurl(curl, [this] { return over(); });
+	endCurl(curl);
 	if(detail)
 		*detail = code == CURLE_OK ? trim(response) : curlMessage(code, errorBuffer);
 	return code == CURLE_OK;
@@ -641,7 +652,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 		const bool machine = !mlsdBroken_.load() && hasFeature("MLSD");
 		CURL *curl = static_cast<CURL *>(takeHandle());
 		if(!curl)
-			return FtpResult::failure("could not initialise libcurl");
+			return notStarted();
 
 		char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 		std::string listing;
@@ -658,7 +669,7 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 		if(machine)
 			curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, "MLSD");
 
-		const CURLcode code = curl_easy_perform(curl);
+		const CURLcode code = runCurl(curl, [this] { return over(); });
 		const long reply = lastReply(curl);
 		giveBack(curl, code == CURLE_OK);
 		if(code != CURLE_OK)
@@ -704,7 +715,7 @@ bool FtpClient::isDirectory(const std::string &remotePath)
 	// file refuses.
 	curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);
-	const CURLcode code = curl_easy_perform(curl);
+	const CURLcode code = runCurl(curl, [this] { return over(); });
 	giveBack(curl, code == CURLE_OK);
 	return code == CURLE_OK;
 }
@@ -742,6 +753,8 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 	const std::string what = "upload " + baseName(localPath);
 	FtpResult result;
 	int failuresWithoutHeadway = 0;
+	// Tries in a row that left no more there than the one before: what was handed over is not what arrived (a full console).
+	int nothingMoreThere = 0;
 	bool appendWorks = true;
 	int sizeMismatches = 0;
 	// Going on from what the console has is only right once those bytes are
@@ -757,6 +770,8 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 			logWarning("FTP: " + what + " failed (" + result.message + "); retrying in "
 				+ std::to_string(delayMs) + " ms.");
 			std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
+			if(const Config now = config(); now.connectionLost)
+				now.connectionLost();
 			if(cancelledSince(generation))
 			{
 				result.cancelled = true;
@@ -765,9 +780,20 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 				break;
 			}
 			int64_t remote = -1;
+			const int64_t before = alreadyThere;
 			alreadyThere = 0;
-			if(remoteIsOurs && appendWorks && querySize(path, &remote).ok && remote > 0 && remote < localSize)
-				alreadyThere = remote;
+			bool told = remoteIsOurs; // beginning again from nothing is no more there; no answer says nothing of it
+			if(remoteIsOurs && appendWorks)
+			{
+				const FtpResult asked = querySize(path, &remote);
+				told = asked.ok || asked.refused;
+				if(asked.ok && remote > 0 && remote < localSize)
+					alreadyThere = remote;
+			}
+			if(told)
+				nothingMoreThere = alreadyThere <= before ? nothingMoreThere + 1 : 0;
+			if(nothingMoreThere >= std::max(1, config().maxRetries))
+				break;
 			if(alreadyThere > 0)
 				logInfo("FTP: " + what + " goes on from " + std::to_string(alreadyThere) + " bytes.");
 		}
@@ -780,7 +806,14 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 			// closed early can still end in a "226 Transfer complete". A
 			// server that does not say (no SIZE) is taken at its word.
 			int64_t remote = -1;
-			if(!querySize(path, &remote).ok || remote < 0 || remote == localSize)
+			const bool told = querySize(path, &remote).ok;
+			if(over()) // cut short, that says nothing of the server
+			{
+				result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Operation cancelled."));
+				result.cancelled = true;
+				break;
+			}
+			if(!told || remote < 0 || remote == localSize)
 			{
 				if(progress)
 					progress(localSize, localSize);
@@ -831,7 +864,7 @@ FtpResult FtpClient::querySize(const std::string &path, int64_t *size)
 	const Config cfg = config();
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
 	curl_easy_setopt(curl, CURLOPT_URL, urlFor(path).c_str());
@@ -841,7 +874,7 @@ FtpResult FtpClient::querySize(const std::string &path, int64_t *size)
 	curl_easy_setopt(curl, CURLOPT_HEADERDATA, &headers);
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendToString);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &headers);
-	const CURLcode code = curl_easy_perform(curl);
+	const CURLcode code = runCurl(curl, [this] { return over(); });
 	curl_off_t remote = -1;
 	if(code == CURLE_OK)
 		curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &remote);
@@ -858,6 +891,8 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 {
 	Slot slot(this);
 	const Config cfg = config();
+	if(std::string why; cfg.mayChange && !cfg.mayChange(&why))
+		return FtpResult::failure(why);
 	// u8path: the path is UTF-8, and on Windows a narrow string would be
 	// read in the ANSI code page.
 	std::ifstream input(std::filesystem::u8path(localPath), std::ios::binary);
@@ -868,7 +903,7 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	ProgressState state;
@@ -903,7 +938,10 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 	if(from > 0)
 		curl_easy_setopt(curl, CURLOPT_APPEND, 1L);
 
-	const CURLcode code = curl_easy_perform(curl);
+	const CURLcode code = runCurl(curl, [&] {
+		state.cancelled = state.cancelled || cancelGeneration_.load() != generation;
+		return state.cancelled || over();
+	});
 	long response = 0;
 	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
 	giveBack(curl, code == CURLE_OK);
@@ -988,6 +1026,8 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 			logWarning("FTP: " + what + " failed (" + result.message + "); retrying in "
 				+ std::to_string(delayMs) + " ms.");
 			std::this_thread::sleep_for(std::chrono::milliseconds(delayMs));
+			if(const Config now = config(); now.connectionLost)
+				now.connectionLost();
 			if(cancelledSince(generation))
 			{
 				result.cancelled = true;
@@ -1000,6 +1040,12 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 			from = restWorks ? std::max<int64_t>(0, fileSize(localPath)) : 0;
 			if(from > 0)
 				logInfo("FTP: " + what + " goes on from " + std::to_string(from) + " bytes.");
+		}
+		// The rest of what is here comes from the same console, or from none; so does all of it, after a lost connection.
+		if(std::string why; (from > 0 || attempt > 0) && config().mayChange && !config().mayChange(&why))
+		{
+			result = FtpResult::failure(why);
+			break;
 		}
 		int64_t reached = from;
 		bool restRefused = false;
@@ -1041,7 +1087,7 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	DownloadState state;
@@ -1066,7 +1112,10 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 	if(from > 0)
 		curl_easy_setopt(curl, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(from));
 
-	const CURLcode code = curl_easy_perform(curl);
+	const CURLcode code = runCurl(curl, [&] {
+		state.cancelled = state.cancelled || cancelGeneration_.load() != generation;
+		return state.cancelled || over();
+	});
 	giveBack(curl, code == CURLE_OK);
 	output.close();
 	if(state.cancelled)
@@ -1104,7 +1153,7 @@ bool FtpClient::freeSpace(const std::string &remoteDir, int64_t *bytes)
 	curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, appendToString);
 	curl_easy_setopt(curl, CURLOPT_HEADERDATA, &replies);
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT, 10L);
-	const CURLcode code = curl_easy_perform(curl);
+	const CURLcode code = runCurl(curl, [this] { return over(); });
 	curl_slist_free_all(commands);
 	giveBack(curl, code == CURLE_OK);
 	if(code != CURLE_OK)
@@ -1168,7 +1217,7 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		bytes->clear();
 		CURL *curl = static_cast<CURL *>(takeHandle());
 		if(!curl)
-			return FtpResult::failure("could not initialise libcurl");
+			return notStarted();
 		char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 		RangeState state;
 		state.bytes = bytes;
@@ -1181,7 +1230,7 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		curl_easy_setopt(curl, CURLOPT_RANGE, range.c_str());
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, appendRange);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, &state);
-		const CURLcode code = curl_easy_perform(curl);
+		const CURLcode code = runCurl(curl, [this] { return over(); });
 		const long reply = lastReply(curl);
 		giveBack(curl, code == CURLE_OK);
 		// Stopped on purpose once it had everything.
@@ -1301,9 +1350,11 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 	}
 
 	const Config cfg = config();
+	if(std::string why; cfg.mayChange && !cfg.mayChange(&why))
+		return FtpResult::failure(why);
 	CURL *curl = static_cast<CURL *>(takeHandle());
 	if(!curl)
-		return FtpResult::failure("could not initialise libcurl");
+		return notStarted();
 
 	char errorBuffer[CURL_ERROR_SIZE] = { 0 };
 	struct curl_slist *list = nullptr;
@@ -1318,7 +1369,7 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 	curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, appendToString);
 	curl_easy_setopt(curl, CURLOPT_HEADERDATA, &answers);
 
-	const CURLcode code = curl_easy_perform(curl);
+	const CURLcode code = runCurl(curl, [this] { return over(); });
 	curl_slist_free_all(list);
 	giveBack(curl, code == CURLE_OK);
 	if(replies)
@@ -1576,6 +1627,15 @@ int lastAside(const std::vector<FtpEntry> &entries, const std::string &path)
 			last = std::max(last, number);
 	}
 	return last;
+}
+
+std::string FtpClient::keptAside(const std::string &path)
+{
+	const std::string of = normalizeRemotePath(path);
+	std::vector<FtpEntry> entries;
+	list(parentFolder(of), &entries);
+	const int last = lastAside(entries, of);
+	return last > 0 ? asideOf(of, last) : std::string();
 }
 
 FtpResult FtpClient::renameOver(const std::string &fromPath, const std::string &toPath)

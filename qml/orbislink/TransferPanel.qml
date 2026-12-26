@@ -353,8 +353,10 @@ Item {
     }
 
     // The pause and resume of the queue's packages (the pane's header has it).
+    // Waiting for the installer is not a pause: that one can still be asked for.
+    readonly property bool paused: app.queuePaused && !app.waitingForInstaller
     function togglePause() {
-        if (app.queuePaused)
+        if (paused)
             app.resumeQueue()
         else
             app.pauseQueue()
@@ -656,7 +658,7 @@ Item {
                                     meta: installerWait ? qsTr("Waiting for the installer") : (r.stateLabel || "")
                                     tone: r.state === "completed" ? "ok" : r.state === "error" ? "error"
                                         : installerWait ? "warn" : ""
-                                    facts: [r.titleId, r.category, r.sizeText,
+                                    facts: [r.console, r.titleId, r.category, r.sizeText,
                                             r.firmware ? qsTr("FW %1").arg(r.firmware) : ""].filter(function (part) {
                                         return part && part.length > 0
                                     }).join(" · ")

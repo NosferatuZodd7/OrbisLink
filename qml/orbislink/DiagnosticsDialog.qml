@@ -121,6 +121,7 @@ GlassDialog {
     footer: GlassDialog.Footer {
         // The console's log: what is kept, or what the last export did.
         leading: Text {
+            textFormat: Text.PlainText
             visible: dialog.tab === 1
             Layout.fillWidth: true
             text: dialog.klogNote.length > 0 ? dialog.klogNote : klogPanel.footNote.length > 0 ? klogPanel.footNote : (klog.droppedLines > 0
@@ -128,7 +129,6 @@ GlassDialog {
                          .arg(klog.lineCount).arg(klog.maxLines).arg(klog.droppedLines)
                    : qsTr("%1 lines kept (the newest %2)").arg(klog.lineCount).arg(klog.maxLines))
                   + (klog.hasSelection ? "  ·  " + qsTr("Ctrl+C copies the selected lines") : "")
-            textFormat: Text.PlainText
             color: dialog.klogNoteError ? Theme.errorText : Theme.textSecondary
             font: Theme.typeCaption
             wrapMode: Text.WordWrap
@@ -306,9 +306,9 @@ GlassDialog {
                         ScrollBar.vertical: ScrollBar { }
 
                         delegate: Text {
+                            textFormat: Text.PlainText
                             width: items.width - Theme.space3
                             text: model.message
-                            textFormat: Text.PlainText
                             color: dialog.levelColor(model.level)
                             font: Theme.typeMonoSmall
                             wrapMode: Text.WrapAnywhere
@@ -339,7 +339,6 @@ GlassDialog {
                     ElideText {
                         Layout.fillWidth: true
                         text: app.logFilePath()
-                        textFormat: Text.PlainText
                         color: Theme.textSecondary
                         font: Theme.typeMonoSmall
                         elide: Text.ElideMiddle

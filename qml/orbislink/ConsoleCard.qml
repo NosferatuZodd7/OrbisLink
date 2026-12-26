@@ -280,8 +280,8 @@ Item {
             leftPadding: Theme.space3
             rightPadding: Theme.space3
             contentItem: Text {
-                text: useTip.text
                 textFormat: Text.PlainText
+                text: useTip.text
                 color: Theme.textPrimary
                 font: Theme.typeCaption
             }

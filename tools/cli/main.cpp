@@ -104,7 +104,7 @@ Commands:
                                        provider offers (docs/PROVIDERS.md).
   safety --host <ip>                   Reads nexHEN's config.ini over FTP (read only) and lists
                                        the services it leaves open, flagging the risky ones.
-  serve --host <ip> <file.pkg>         Serves a pkg and prints the URL (does not install).
+  serve --host <ip> <file.pkg>         Serves a pkg and prints the URL (does not install); also answers this same PC.
   install --host <ip> <file...>        Direct install: serves and installs through the queue.
                                        With --ftp it uploads over FTP instead of installing;
                                        add --install-after-upload to do both.
@@ -452,7 +452,7 @@ int commandServe(const Options &options)
 	LocalHttpServer::Config config;
 	config.bindAddress = bindAddressFor(options, settings.consoleAddress);
 	config.port = settings.httpPort;
-	config.allowedClient = settings.restrictToConsoleIp ? settings.consoleAddress : std::string();
+	config.allowLoopback = true;
 	std::string error;
 	if(!server.start(config, &error))
 	{
@@ -461,7 +461,8 @@ int commandServe(const Options &options)
 	}
 	for(const std::string &path : options.positional)
 	{
-		const std::string token = server.registerFile(path, baseName(path));
+		const std::string token = server.registerFile(path, baseName(path),
+			settings.restrictToConsoleIp ? settings.consoleAddress : std::string());
 		if(token.empty())
 		{
 			std::cerr << "File not accessible: " << path << "\n";
@@ -489,7 +490,6 @@ int commandInstall(const Options &options)
 	LocalHttpServer::Config httpConfig;
 	httpConfig.bindAddress = bindAddressFor(options, settings.consoleAddress);
 	httpConfig.port = settings.httpPort;
-	httpConfig.allowedClient = settings.restrictToConsoleIp ? settings.consoleAddress : std::string();
 	std::string error;
 	if(!server.start(httpConfig, &error))
 	{

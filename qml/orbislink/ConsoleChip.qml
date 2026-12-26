@@ -121,11 +121,11 @@ Item {
             Layout.maximumWidth: chip.nameRoom
             spacing: 0
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.maximumWidth: chip.nameRoom
                 text: app.consoleName
                 // A name from the console list: never markup.
-                textFormat: Text.PlainText
                 color: Theme.textPrimary
                 font: Theme.typeBodyStrong
                 elide: Text.ElideRight

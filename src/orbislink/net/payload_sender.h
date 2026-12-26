@@ -19,6 +19,8 @@ public:
 	struct Options
 	{
 		int connectTimeoutMs = 3000;
+		// Optional, asked first: false sends nothing, and says why (net/who_answers.h).
+		std::function<bool(std::string *why)> mayChange;
 		// How long to keep reading after the payload went out (0: not at all).
 		int listenMs = 0;
 		// Each line the payload prints, as it arrives. Returning false stops

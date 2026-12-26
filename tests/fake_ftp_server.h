@@ -49,6 +49,7 @@ public:
 		std::function<bool(const std::string &line)> unanswered;
 		bool saysDone = false;     // when full, 226 all the same
 		int64_t fullAfter = -1;    // once this many bytes were taken: 552
+		bool takesTheRest = false; // when full, still reads what comes, and drops it
 		int blockDelayMs = 0;      // a pause after each block received
 		int64_t dropEvery = -1;    // each STOR/APPE: the data connection cut after this many bytes (426)
 		bool busyAfterDrop = false; // the first SIZE after such a cut: 421, and the connection closed
@@ -542,7 +543,8 @@ private:
 					if(fullNow)
 					{
 						full = true;
-						break;
+						if(!faults_.takesTheRest)
+							break;
 					}
 					if(faults_.dropEvery >= 0 && thisTime >= faults_.dropEvery)
 					{

@@ -131,12 +131,14 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/shared_folders.cpp
 	src/orbislink/library/shelf.cpp
 	src/orbislink/library/title_groups.cpp
+	src/orbislink/net/curl_global.cpp
 	src/orbislink/net/http_client.cpp
 	src/orbislink/net/klog_client.cpp
 	src/orbislink/net/console_locator.cpp
 	src/orbislink/net/lan_scan.cpp
 	src/orbislink/net/link_rate.cpp
 	src/orbislink/net/net_utils.cpp
+	src/orbislink/net/who_answers.cpp
 	src/orbislink/net/payload_sender.cpp
 	src/orbislink/nova/nova_credentials.cpp
 	src/orbislink/payloads/payload_catalog.cpp
@@ -155,6 +157,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/providers/prospero_provider.cpp
 	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/queue/saved_queues.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp
 	src/orbislink/saves/save_platform.cpp
@@ -365,7 +368,8 @@ endif()
 if(ORBISLINK_BUILD_GUI)
 	# Sql (its SQLite driver) edits a copy of the PS4's list of saves when a
 	# save it lost is put back.
-	set(ORBISLINK_QT_COMPONENTS Core Gui Qml Quick QuickControls2 Sql)
+	# Network: a second window asks the first one to come to the front.
+	set(ORBISLINK_QT_COMPONENTS Core Gui Network Qml Quick QuickControls2 Sql)
 	if(ORBISLINK_ENABLE_STREAM)
 		# The Remote Play video goes through QML's VideoOutput: Qt converts
 		# the YUV on the GPU, instead of us doing it on the CPU.
@@ -405,6 +409,8 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/confirm_selftest.cpp
 			src/orbislink/qt/design_selftest.cpp
 			src/orbislink/qt/layout_report.cpp
+			src/orbislink/qt/consoles_selftest.cpp
+			src/orbislink/qt/one_window.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
 			src/orbislink/qt/window_chrome.cpp
@@ -429,7 +435,7 @@ if(ORBISLINK_BUILD_GUI)
 		target_compile_definitions(orbislink-gui PRIVATE
 			ORBISLINK_VERSION_STRING="${ORBISLINK_VERSION_NAME}")
 		target_link_libraries(orbislink-gui PRIVATE
-			orbislink_core Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
+			orbislink_core Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 		if(TARGET orbislink_fpkg)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_fpkg)
 		endif()

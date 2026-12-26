@@ -97,6 +97,8 @@ public:
 		std::function<HttpResponse(const std::string &url, size_t maxBytes, const std::atomic<bool> *cancel)> download;
 		// Instead of the PC's clock (ms), for the tests.
 		std::function<qint64()> now = nullptr;
+		// AppController::mayChangeAt; nothing is asked without it.
+		std::function<std::function<bool(std::string *why)>(const std::string &address)> mayChangeAt = nullptr;
 	};
 	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;

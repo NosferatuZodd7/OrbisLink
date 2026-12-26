@@ -535,7 +535,6 @@ FocusScope {
                     Layout.alignment: Qt.AlignVCenter
                     Layout.rightMargin: Theme.space1
                     text: shelf.crumbs.length > 0 ? shelf.crumbs[shelf.crumbs.length - 1].title : shelf.title
-                    textFormat: Text.PlainText
                     color: Theme.textPrimary
                     font: Theme.typeBodyStrong
                     Accessible.role: Accessible.Heading
@@ -716,8 +715,8 @@ FocusScope {
                             y: Theme.space10 - Theme.space3 - height
                             spacing: Theme.space2
                             Text {
-                                text: view.sectionLabel(row.header)
                                 textFormat: Text.PlainText
+                                text: view.sectionLabel(row.header)
                                 color: Theme.textPrimary
                                 font: Theme.typeGroupLabel
                                 Accessible.role: Accessible.Heading
@@ -1103,7 +1102,6 @@ FocusScope {
                     visible: view.inspecting
                     Layout.fillWidth: true
                     text: details.card.card === "folder" ? qsTr("Folder") : view.kindText(details.card)
-                    textFormat: Text.PlainText
                     color: Theme.textSecondary
                     font: Theme.typeCaption
                 }
@@ -1111,7 +1109,6 @@ FocusScope {
                     visible: view.inspecting
                     Layout.fillWidth: true
                     text: details.card.title || details.card.name || ""
-                    textFormat: Text.PlainText
                     color: Theme.textPrimary
                     font: Theme.typeCardTitle
                     Accessible.role: Accessible.Heading
@@ -1170,7 +1167,6 @@ FocusScope {
                 anchors.rightMargin: Theme.space3
                 anchors.verticalCenter: parent.verticalCenter
                 text: details.card.path || ""
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeMonoSmall
                 elide: Text.ElideMiddle
@@ -1183,9 +1179,9 @@ FocusScope {
             Layout.fillWidth: true
             spacing: 0
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: details.noteOpen ? details.note : details.noteShort
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 lineHeightMode: Text.FixedHeight
@@ -1216,11 +1212,11 @@ FocusScope {
                 color: games.packwright.length > 0 ? Theme.ok : Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: games.packwright.length > 0 ? qsTr("Packwright: %1").arg(games.packwright)
                                                   : qsTr("Packwright is not installed: it makes the PS5 packages "
                                                          + "and images (free, from github.com/itsmemac/Packwright).")
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 // Words whole; a long path breaks where it must.
@@ -1245,9 +1241,9 @@ FocusScope {
                 color: Theme.warn
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: details.packageWarning
-                textFormat: Text.PlainText
                 color: Theme.warnText
                 font: Theme.typeCaption
                 wrapMode: Text.WordWrap
@@ -1335,9 +1331,9 @@ FocusScope {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: qsTr("More can be done with it once a console's FTP answers.")
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 wrapMode: Text.WordWrap
@@ -1504,9 +1500,9 @@ FocusScope {
         contentItem: GlassDialog.Body {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeBody
                 lineHeightMode: Text.FixedHeight
@@ -1678,14 +1674,12 @@ FocusScope {
                         Layout.fillWidth: true
                         text: copyDialog.cards.length === 1 ? (copyDialog.first.title || "")
                                                             : qsTr("%n game(s)", "", copyDialog.cards.length)
-                        textFormat: Text.PlainText
                         font: Theme.typeBodyStrong
                     }
                     ElideText {
                         Layout.fillWidth: true
                         text: copyDialog.cards.length === 1 ? (copyDialog.first.partsText || "")
                                                             : qsTr("%n file(s)", "", copyDialog.plan.files || 0)
-                        textFormat: Text.PlainText
                         color: Theme.textSecondary
                         font: Theme.typeCaption
                     }
@@ -1735,17 +1729,16 @@ FocusScope {
                         ElideText {
                             Layout.fillWidth: true
                             text: shelf.copyFolder
-                            textFormat: Text.PlainText
                             font: Theme.typeMonoSmall
                             elide: Text.ElideMiddle
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: (copyDialog.plan.freeText || "").length > 0
                                   ? qsTr("%1 to copy  ·  %2 free").arg(copyDialog.plan.sizeText || "")
                                                                   .arg(copyDialog.plan.freeText)
                                   : qsTr("%1 to copy").arg(copyDialog.plan.sizeText || "")
-                            textFormat: Text.PlainText
                             color: copyDialog.plan.enough === false ? Theme.errorText : Theme.textSecondary
                             font: Theme.typeCaption
                             wrapMode: Text.WordWrap
@@ -1765,12 +1758,12 @@ FocusScope {
                 text: qsTr("Not enough room on that drive: free some space or choose another folder.")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: qsTr("Each game in a folder of its own, its files named after it. One game at a time, as fast as "
                            + "the network goes; a copy stopped goes on from where it was the next time. A fake package "
                            + "installs again on any console with a homebrew enabler; a game from the PlayStation Store "
                            + "or a disc stays tied to its licence.")
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 lineHeightMode: Text.FixedHeight
@@ -1823,9 +1816,9 @@ FocusScope {
         contentItem: ColumnLayout {
             spacing: Theme.space3
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeBody
                 lineHeightMode: Text.FixedHeight
@@ -1840,9 +1833,9 @@ FocusScope {
                 Layout.rightMargin: Theme.rowPadding
                 spacing: 0
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: qsTr("Place")
-                    textFormat: Text.PlainText
                     color: Theme.textSecondary
                     font: Theme.typeGroupLabel
                 }
@@ -1853,7 +1846,6 @@ FocusScope {
                         Layout.preferredWidth: places.columnWidth
                         horizontalAlignment: Text.AlignHCenter
                         text: modelData
-                        textFormat: Text.PlainText
                         color: Theme.textSecondary
                         font: Theme.typeGroupLabel
                     }
@@ -1943,7 +1935,6 @@ FocusScope {
                                     verticalAlignment: Text.AlignVCenter
                                     text: placeRow.modelData.path
                                           + (placeRow.modelData.available ? "" : "  ·  " + qsTr("not found"))
-                                    textFormat: Text.PlainText
                                     color: placeRow.modelData.available ? Theme.textSecondary : Theme.warnText
                                     font: Theme.typeMonoSmall
                                     elide: Text.ElideMiddle

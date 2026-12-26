@@ -87,6 +87,7 @@ Restart restart(const FtpClient::Config &config, const std::string &address, con
 		return Restart::Failed;
 	}
 	PayloadSender::Options options;
+	options.mayChange = config.mayChange;
 	options.listenMs = 1500;
 	options.cancel = cancel;
 	const PayloadSender::Result sent = PayloadSender::send(address, payloads::loaderPort(payloads::Kind::Ps5, "ShadowMountPlus.elf"), bytes, options);

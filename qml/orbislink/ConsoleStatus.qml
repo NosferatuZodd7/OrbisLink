@@ -290,30 +290,30 @@ Column {
                 }
                 Text {
                     id: value
+                    textFormat: Text.PlainText
                     width: Math.min(Math.ceil(oneLine.advanceWidth) + 1, values.width)
                     wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
                     text: line.modelData.value
                     color: line.service ? panel.stateTone(line.modelData.state) : Theme.textPrimary
                     font: line.service ? Theme.typeBodyStrong : Theme.typeBody
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: (line.modelData.detail || "").length > 0
                     width: Math.min(Math.ceil(implicitWidth), values.width)
                     height: Math.max(Theme.lineBody, implicitHeight)
                     verticalAlignment: Text.AlignVCenter
                     wrapMode: Text.Wrap
-                    textFormat: Text.PlainText
                     text: line.modelData.detail || ""
                     color: Theme.textSecondary
                     font: Theme.typeMonoSmall
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 width: values.width
                 visible: text.length > 0
                 wrapMode: Text.Wrap
-                textFormat: Text.PlainText
                 text: line.modelData.note
                 color: Theme.textSecondary
                 font: line.modelData.mono === true ? Theme.typeMonoSmall : Theme.typeCaption
@@ -441,9 +441,9 @@ Column {
                 spacing: Theme.space1
                 visible: advice.built === true
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
                     text: {
                         var a = adviceBlock.advice
                         if ((a.error || "").length > 0)
@@ -461,10 +461,10 @@ Column {
                     font: Theme.typeBody
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: adviceBlock.advice.warn === true
                     wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
                     Accessible.role: Accessible.AlertMessage
                     Accessible.name: text
                     text: adviceBlock.advice.namesLatest
@@ -501,10 +501,10 @@ Column {
                     width: parent.width
                     spacing: Theme.space1
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         visible: safetyBlock.safety.state === "done" || safetyBlock.safety.state === "reading"
                         wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
                         text: safetyBlock.safety.state === "reading" ? qsTr("Reading its settings…")
                               : qsTr("Activator: %1").arg((safetyBlock.safety.activator || "")
                                     + ((safetyBlock.safety.version || "").length > 0 ? " " + safetyBlock.safety.version
@@ -527,10 +527,10 @@ Column {
                         font: Theme.typeBodyStrong
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         visible: (safetyBlock.safety.note || "").length > 0
                         wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
                         text: safetyBlock.safety.note || ""
                         color: Theme.textSecondary
                         font: Theme.typeCaption
@@ -538,10 +538,10 @@ Column {
                     Repeater {
                         model: safetyBlock.safety.services || []
                         delegate: Text {
+                            textFormat: Text.PlainText
                             required property var modelData
                             width: safetyColumn.width
                             wrapMode: Text.WordWrap
-                            textFormat: Text.PlainText
                             text: (modelData.warn ? "⚠ " : modelData.enabled ? "● " : "○ ")
                                   + modelData.name + " (" + modelData.port + "): "
                                   + (modelData.alwaysOn ? qsTr("always on") : modelData.enabled ? qsTr("on") : qsTr("off"))
@@ -556,10 +556,10 @@ Column {
                     }
                     // ShadowMountPlus (PS5, console environment builds): what its API answered.
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         visible: !!safetyBlock.safety.shadowMount
                         wrapMode: Text.WordWrap
-                        textFormat: Text.PlainText
                         text: safetyBlock.safety.shadowMount
                               ? safetyBlock.safety.shadowMount.text + "  ·  " + qsTr("Experimental") : ""
                         color: Theme.textPrimary

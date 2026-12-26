@@ -235,6 +235,7 @@ GlassDialog {
             nameField.text = fresh.consoleName
             addressField.text = fresh.consoleAddress
             ftpPortField.text = fresh.ftpPort
+            installerPortField.text = fresh.installerPort
             dialog.consoleIsPs5 = fresh.consoleIsPs5 === true
             // The console the list chose is not an edit of this dialog's.
             dialog.loaded = Object.assign({}, dialog.loaded, {
@@ -456,20 +457,20 @@ GlassDialog {
                                    : Math.max(0, setting.width - (slot.implicitWidth > 0 ? slot.width + Theme.space4 : 0))
             spacing: 2
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: setting.label
                 color: setting.enabled ? setting.labelColor : Theme.textDisabled
                 font: Theme.typeBodyStrong
                 // A file's name on the console may be one long word, or look like markup.
-                textFormat: Text.PlainText
                 wrapMode: Text.Wrap
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: text.length > 0
                 text: setting.description
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 // A folder's path has no spaces to break at.

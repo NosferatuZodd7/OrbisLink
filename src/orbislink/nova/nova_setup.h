@@ -77,6 +77,7 @@ struct NovaSetupTarget
 	int connectTimeoutMs = 3000;
 	int bridgeWaitMs = 20000; // for NOVA to answer once the ELF is in
 	int codeWaitMs = 10000;   // for the pairing code on the loader connection
+	std::function<bool(std::string *why)> mayChange; // optional; PayloadSender::Options
 };
 
 struct NovaSetupDeps
@@ -95,7 +96,8 @@ struct NovaSetupDeps
 };
 
 // The real one: the console's FTP server (the jailbreak's).
-NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort);
+NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort,
+	std::function<bool(std::string *why)> mayChange = nullptr); // FtpClient::Config
 
 // The paths NOVA-HEN keeps on the console.
 constexpr const char *kNovaConfigPath = "/data/nova/config.json";

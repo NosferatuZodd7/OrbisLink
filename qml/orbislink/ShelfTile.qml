@@ -98,7 +98,6 @@ Item {
         ElideText {
             width: parent.width
             text: tile.title
-            textFormat: Text.PlainText
             color: Theme.textPrimary
             font: Theme.typeBodyStrong
         }
@@ -113,16 +112,15 @@ Item {
                 anchors.right: trailing.left
                 anchors.rightMargin: trailing.text.length > 0 ? Theme.space2 : 0
                 text: tile.meta
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeCaption
             }
             Text {
                 id: trailing
+                textFormat: Text.PlainText
                 anchors.right: parent.right
                 anchors.baseline: metaText.baseline
                 text: tile.metaTrailing
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeMonoSmall
             }
@@ -132,7 +130,6 @@ Item {
             visible: tile.subtitle.length > 0
             width: parent.width
             text: tile.subtitle
-            textFormat: Text.PlainText
             color: Theme.textSecondary
             font: tile.subtitleMono ? Theme.typeMonoSmall : Theme.typeCaption
             elide: Text.ElideMiddle
@@ -170,7 +167,6 @@ Item {
             y: Math.round((Theme.space6 - height) / 2)
             width: fact.labelWidth
             text: fact.label
-            textFormat: Text.PlainText
             color: Theme.textSecondary
             font: Theme.typeBody
         }
@@ -182,7 +178,6 @@ Item {
             anchors.baseline: factLabel.baseline
             // A count stays with what it counts ("1 add-on") over two lines.
             text: fact.mono ? fact.value : fact.value.replace(/(\d) /g, "$1\u00a0")
-            textFormat: Text.PlainText
             font: fact.mono ? Theme.typeMono : Theme.typeBody
             wrapMode: fact.mono ? Text.NoWrap : Text.WordWrap
             maximumLineCount: fact.mono ? 1 : 2
@@ -257,7 +252,6 @@ Item {
             width: bar.stacked ? bar.width - 2 * Theme.space4
                                : bar.width - Theme.space4 - Theme.space3 - bar.actionsWidth - Theme.space2
             text: bar.text
-            textFormat: Text.PlainText
             color: bar.hint ? Theme.textSecondary : Theme.textPrimary
             font: bar.hint ? Theme.typeBody : Theme.typeBodyStrong
             wrapMode: bar.hint ? Text.WordWrap : Text.NoWrap

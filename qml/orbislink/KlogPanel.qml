@@ -95,16 +95,15 @@ ColumnLayout {
                     ElideText {
                         Layout.fillWidth: true
                         text: klog.status
-                        textFormat: Text.PlainText
                         font: Theme.typeBodyStrong
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.leftMargin: stateDot.implicitWidth + Theme.space3
                     visible: text.length > 0
                     text: klog.hint
-                    textFormat: Text.PlainText
                     color: Theme.textSecondary
                     font: Theme.typeCaption
                     wrapMode: Text.WordWrap
@@ -328,12 +327,12 @@ ColumnLayout {
                      : "transparent"
                 Text {
                     id: line
+                    textFormat: Text.PlainText
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.leftMargin: Theme.space1
                     anchors.rightMargin: Theme.space1
                     text: row.text.length > 0 ? row.text : " "
-                    textFormat: Text.PlainText
                     color: row.selected ? Theme.selectionText : Theme.textPrimary
                     font: Theme.typeMonoSmall
                     wrapMode: Text.WrapAnywhere

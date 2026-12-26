@@ -125,20 +125,20 @@ GlassDialog {
             text: dialog.ready ? nova.message : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.ready && !dialog.explaining && !nova.messageIsError && text.length > 0
             wrapMode: Text.Wrap
             // Can carry the Bridge's own words.
-            textFormat: Text.PlainText
             color: Theme.textPrimary
             font: Theme.typeBody
             text: dialog.ready ? nova.message : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.paired && nova.sessionAddress === dialog.address
             wrapMode: Text.WordWrap
-            textFormat: Text.PlainText
             color: Theme.textPrimary
             font: Theme.typeBody
             text: visible ? qsTr("The console granted: %1").arg(nova.grantedScopes.join(", ")) : ""

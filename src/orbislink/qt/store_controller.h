@@ -243,7 +243,7 @@ private:
 	void installPackage(const QString &titleId, const StoreSource &source, const store::HbStoreApp &app);
 	// Takes an installed package off the console before its new version is
 	// queued; an empty answer means it is gone or was never there.
-	QString removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId, const QString &name, bool *gone);
+	QString removeInstalledPackage(IInstallerBackend &installer, const std::string &titleId, const QString &name);
 	// What can or cannot go from a store to the console apps go to.
 	QVariantMap sourceFor(const StoreSource &source, const store::StoreApp *folder,
 		const store::HbStoreApp *package) const;
@@ -304,8 +304,6 @@ private:
 	QVariantMap nextDetail_;
 	QString working_;
 	bool willSend_ = false;
-	// Another console was chosen since the work under way began (the worker reads it).
-	std::atomic<bool> elsewhere_ { false };
 	QString stage_;
 	double progress_ = 0.0;
 	QString speedText_;

@@ -70,10 +70,10 @@ Item {
         visible: root.heading
         spacing: Theme.space2
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - Theme.iconInline - Theme.space2)
             text: app.consoleName
-            textFormat: Text.PlainText
             color: Theme.textPrimary
             font: Theme.typeCardTitle
             elide: Text.ElideRight

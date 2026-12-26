@@ -77,6 +77,11 @@ public:
 		int maxRetries = 3;          // automatic reconnection
 		int maxConnections = 1;      // up to 2
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
+		// Asked before each command and each file sent, and before a file read goes on from what is here already
+		// (net/who_answers.h); false, with why: nothing goes. Other reading is not asked about.
+		std::function<bool(std::string *why)> mayChange;
+		// The connection was lost, and is about to be made again: whoever answered may not be who answers now.
+		std::function<void()> connectionLost;
 	};
 
 	explicit FtpClient(Config config);
@@ -113,6 +118,8 @@ public:
 	FtpResult remoteSize(const std::string &remotePath, int64_t *size);
 	// Whether a file is there, asked of itself: false only when the server refuses to read it too, as some do not do SIZE.
 	bool isThere(const std::string &remotePath);
+	// Whether a listing shows that the path, or a folder on its way, is not there.
+	bool isMissing(const std::string &path);
 	// The room left on the disk `remoteDir` is on (AVBL), from a server that
 	// says; false when it does not (the consoles' servers mostly do not):
 	// it is not asked again then.
@@ -163,6 +170,8 @@ public:
 	// never touched, not even with the file missing: a person may have deleted it.
 	// Never over a folder.
 	FtpResult renameOver(const std::string &fromPath, const std::string &toPath);
+	// The last copy of `path` that renameOver() left aside there; empty when there is none, or no answer.
+	std::string keptAside(const std::string &path);
 	// Puts a small file on the console without ever writing into the one that is
 	// there: up as <name>.orbislink-<installation>-new, then renamed over it.
 	FtpResult replaceFile(const std::string &localPath, const std::string &remotePath);
@@ -202,8 +211,6 @@ public:
 private:
 	struct Slot;
 	FtpResult withRetries(const std::string &what, const std::function<FtpResult()> &operation);
-	// Whether a listing shows that the path, or a folder on its way, is not there.
-	bool isMissing(const std::string &path);
 	// One SIZE, without retries: remoteSize() and the upload's own retries use it.
 	FtpResult querySize(const std::string &path, int64_t *size);
 	FtpResult uploadOnce(const std::string &localPath, const std::string &path,
@@ -216,6 +223,10 @@ private:
 	FtpResult runCommands(const std::vector<std::string> &commands, std::string *replies = nullptr);
 	// DELE or RMD of `path`, and the server's own words to it.
 	FtpResult tryRemoval(const std::string &verb, const std::string &path, std::string *said);
+	// Whether this client, or the thread that asks, was stopped for good.
+	bool over() const;
+	// What an operation without a connection answers.
+	FtpResult notStarted() const;
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle();
 	void giveBack(void *handle, bool reusable);

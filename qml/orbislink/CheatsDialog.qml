@@ -227,10 +227,10 @@ GlassDialog {
                             width: parent.width
                             spacing: Theme.space2
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 leftPadding: Theme.rowPadding
                                 text: otherRow.modelData.name
-                                textFormat: Text.PlainText
                                 color: Theme.textPrimary
                                 font: Theme.typeCaption
                                 elide: Text.ElideMiddle
@@ -312,6 +312,7 @@ GlassDialog {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: fileCard.modelData.readable
@@ -319,7 +320,6 @@ GlassDialog {
                                   : fileCard.modelData.format === "MC4"
                                     ? qsTr("An MC4 file is encrypted: its cheats show in the console's menu.")
                                     : qsTr("Its cheats could not be read.")
-                            textFormat: Text.PlainText
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                             wrapMode: Text.WordWrap
@@ -327,9 +327,9 @@ GlassDialog {
                             elide: Text.ElideRight
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: fileCard.modelData.author.length > 0
                             text: qsTr("by %1").arg(fileCard.modelData.author)
-                            textFormat: Text.PlainText
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                         }
@@ -385,29 +385,29 @@ GlassDialog {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 0
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: patchRow.modelData.name
-                            textFormat: Text.PlainText
                             color: Theme.textPrimary
                             font: Theme.typeBodyStrong
                             wrapMode: Text.WordWrap
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: patchRow.modelData.note.length > 0
                             text: patchRow.modelData.note
-                            textFormat: Text.PlainText
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                             wrapMode: Text.WordWrap
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: [patchRow.modelData.author ? qsTr("by %1").arg(patchRow.modelData.author) : "",
                                    patchRow.modelData.appVersion.indexOf(".") > 0 ? "" : qsTr("every version")]
                                   .filter(function (part) { return part.length > 0 }).join(" · ")
                             visible: text.length > 0
-                            textFormat: Text.PlainText
                             color: Theme.textSecondary
                             font: Theme.typeCaption
                         }

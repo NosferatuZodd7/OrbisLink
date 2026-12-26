@@ -130,7 +130,6 @@ GlassDialog {
                 elide: dialog.elfFile.length > 0 ? Text.ElideMiddle : Text.ElideNone
                 wrapMode: dialog.elfFile.length > 0 ? Text.NoWrap : Text.WordWrap
                 maximumLineCount: dialog.elfFile.length > 0 ? 1 : 3
-                textFormat: Text.PlainText
                 color: dialog.elfFile.length > 0 ? Theme.textPrimary : Theme.textSecondary
                 font: dialog.elfFile.length > 0 ? Theme.typeMono : Theme.typeBody
                 text: dialog.elfFile.length > 0 ? dialog.elfName : qsTr("NOVA's newest version")
@@ -184,10 +183,10 @@ GlassDialog {
             text: dialog.ready ? nova.message : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: dialog.started && dialog.ready && !nova.messageIsError && text.length > 0
             wrapMode: Text.Wrap
-            textFormat: Text.PlainText
             color: Theme.textPrimary
             font: Theme.typeBody
             text: dialog.ready ? nova.message : ""

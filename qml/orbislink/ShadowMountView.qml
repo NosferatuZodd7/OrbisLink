@@ -284,18 +284,18 @@ Item {
                 width: parent.width - 2 * parent.padding
                 spacing: Theme.space2
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
                     color: Theme.textPrimary
                     font: Theme.typeBodyStrong
                     text: root.job.ours ? qsTr("Moving %1 to %2").arg(root.job.name).arg(root.job.to)
                                         : root.elsewhereText(root.job)
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    textFormat: Text.PlainText
                     color: Theme.textSecondary
                     font: Theme.typeCaption
                     text: root.job.stateText + (root.job.total > 0
@@ -358,10 +358,10 @@ Item {
             }
         }
         Text {
+            textFormat: Text.PlainText
             visible: shadowMount.message.length > 0
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            textFormat: Text.PlainText
             text: shadowMount.message
             color: shadowMount.messageError ? Theme.warnText : Theme.textSecondary
             font: Theme.typeCaption
@@ -551,16 +551,15 @@ Item {
                                 ElideText {
                                     width: parent.width
                                     elide: Text.ElideMiddle
-                                    textFormat: Text.PlainText
                                     color: Theme.textSecondary
                                     font: Theme.typeMonoSmall
                                     text: game.modelData.path
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: game.reasons.length > 0
                                     width: parent.width
                                     wrapMode: Text.WordWrap
-                                    textFormat: Text.PlainText
                                     color: Theme.textSecondary
                                     font: Theme.typeCaption
                                     text: game.reasons.join("\n")
@@ -624,9 +623,9 @@ Item {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 wrapMode: Text.WrapAnywhere
-                                textFormat: Text.PlainText
                                 color: root.picked.length === 0 ? Theme.textSecondary : Theme.textPrimary
                                 font: root.picked.length === 0 ? Theme.typeCaption : Theme.typeMonoSmall
                                 text: root.picked.length === 0 ? qsTr("Nothing chosen yet.")
@@ -772,10 +771,10 @@ Item {
                                     height: Math.max(label.implicitHeight, value.implicitHeight) + 2 * factColumn.pad
                                     Text {
                                         id: label
+                                        textFormat: Text.PlainText
                                         y: factColumn.pad
                                         width: factColumn.labelWidth
                                         wrapMode: Text.WordWrap
-                                        textFormat: Text.PlainText
                                         text: fact.modelData[0]
                                         color: Theme.textSecondary
                                         font: Theme.typeBody
@@ -784,11 +783,11 @@ Item {
                                     }
                                     Text {
                                         id: value
+                                        textFormat: Text.PlainText
                                         x: factColumn.labelWidth + Theme.space4
                                         y: factColumn.pad
                                         width: parent.width - x
                                         wrapMode: Text.WordWrap
-                                        textFormat: Text.PlainText
                                         text: fact.modelData[1]
                                         color: Theme.textPrimary
                                         font: Theme.typeBody

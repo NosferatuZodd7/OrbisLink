@@ -60,6 +60,10 @@ public:
 	bool scanned() const { return scanned_; }
 	bool busy() const { return busy_; }
 
+	// The copies not finished when the app closes, kept for the next time
+	// (copies.json beside the settings) and shown then, stopped, to go on.
+	void saveUnfinishedCopies();
+
 	// Reads the folders again.
 	Q_INVOKABLE void refresh();
 	// Deletes files of the console, one after the other, as one job.
@@ -94,7 +98,9 @@ public:
 	// queue, a conversion that sends here, a Remote Play session), checked
 	// again every 15 s. A paused queue is not waited for: its card (`id`)
 	// says where the copy is, to install from there.
-	void goOnTo(const QString &id, const QString &title, const QString &target, const QStringList &paths, int waited);
+	// That console is `console`, wherever it is by then; the one at `asked` when that is not known.
+	void goOnTo(const QString &id, const QString &title, const QString &asked, const std::string &console,
+		const QStringList &paths, int waited);
 	// Files and folders of the console (from the file list) to `folder` on
 	// this PC (empty: the desktop), each one card in the installs panel, on
 	// the same way as the copies above: [{ path, name, isDirectory, size }].
@@ -145,10 +151,13 @@ private:
 		QString remoteFolder;
 		// The console the copy is then installed on (empty: none).
 		QString thenInstallOn;
+		std::string thenConsole; // which one that is, whatever address it has by then
 		// The console copied from (its address), kept so a copy tried again
 		// or carried on after a restart reads the same one, whichever is in
 		// use by then.
 		QString source;
+		std::string sourceConsole;
+		bool sourceGone = false; // that one is no longer in the list: another may have its address
 		FtpClient::Config config;
 		std::shared_ptr<std::atomic<bool>> cancel;
 	};
@@ -157,9 +166,8 @@ private:
 	QVariantMap copyCard(const CopyJob &job, const QString &itemKind, qint64 total) const;
 	void copyLoop();
 	void runCopy(const CopyJob &job);
-	// The copies not finished when the app closes, kept for the next time
-	// (copies.json beside the settings) and shown then, stopped, to go on.
-	void saveUnfinishedCopies() const;
+	// Which console is at `address`, the first time; after that, where that one is now. False: it is no longer in the list.
+	bool locate(QString *address, std::string *console) const;
 	void loadUnfinishedCopies();
 
 	AppController *app_;
@@ -193,9 +201,11 @@ private:
 		bool rescan = false;
 		QVariantMap item;
 		QString kind;
-		std::string address; // the console it was asked for
+		std::string address; // the console it was asked for, and which one that was
+		std::string console;
 	};
 	QMap<QString, ActionRecipe> actionRecipes_;
+	bool savedForGood_ = false;
 };
 
 } // namespace orbislink

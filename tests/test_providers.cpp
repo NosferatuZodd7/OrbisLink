@@ -9,8 +9,10 @@
 #include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "orbislink/common/json.h"
+#include "orbislink/common/util.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/installer/error_codes.h"
+#include "orbislink/net/curl_global.h"
 #include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/nova_rules.h"
 #include "orbislink/providers/provider_router.h"
@@ -228,6 +230,23 @@ ORBISLINK_TEST(rpi_install_sends_the_expected_body)
 	CHECK_EQ(sent["packages"].at(0).toString(), std::string("http://192.0.2.10:8765/f/abc/game.pkg"));
 	CHECK(rpi.followsTasks());
 	CHECK(!rpi.installsFromConsole());
+}
+
+// Three tries, some seconds between them: not once the queue is to stop, or its install cancelled.
+ORBISLINK_TEST(rpi_is_not_asked_again_by_work_that_is_over)
+{
+	ProviderTarget target = targetAt(closedPort());
+	target.maxAttempts = 3;
+	target.backoffBaseMs = 1000;
+	auto provider = makeGoldHenRpiProvider(target);
+	const std::atomic<bool> over { true };
+	endThisThreadsWorkWhen(&over);
+	const int64_t before = monotonicMillis();
+	const InstallerResult result = provider->installer()->stopTask(1);
+	const int64_t took = monotonicMillis() - before;
+	endThisThreadsWorkWhen(nullptr);
+	CHECK(result.kind == ErrorKind::Unreachable);
+	CHECK(took < 3000); // on Windows, a closed port takes two to say so
 }
 
 ORBISLINK_TEST(rpi_console_errors_are_described)

@@ -108,7 +108,7 @@ QString listUnchanged(const FtpResult &listed)
 }
 
 // A small text file on the console; a missing one reads as empty.
-bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
+FtpResult readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 {
 	text->clear();
 	const QString local = scratchFile(QStringLiteral("read.txt"));
@@ -119,7 +119,7 @@ bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 		text->assign(bytes.constData(), static_cast<size_t>(bytes.size()));
 	}
 	QFile::remove(local);
-	return got.ok;
+	return got;
 }
 
 FtpResult writeRemoteText(FtpClient &ftp, const std::string &path, const std::string &text)
@@ -342,17 +342,27 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 	worker_ = std::thread([this, config, kind, shown, job, rescan]() {
 		FtpClient ftp(config);
 		bool error = false;
-		const QString message = job ? job(ftp, &error) : QString();
+		QString message = job ? job(ftp, &error) : QString();
 
 		// What each folder holds now, read here and handed over whole.
 		QVariantList folders;
 		QVariantList configs;
+		std::string broken;
+		// No answer is not a file or a folder that is missing.
+		const auto unanswered = [&ftp, &broken](const FtpResult &read, const std::string &path) {
+			if(!read.ok && !read.refused && !ftp.isMissing(path))
+				broken = read.message;
+			return !broken.empty();
+		};
 		if(rescan)
 		{
 			for(const Folder &folder : payloads::folders(kind))
 			{
 				std::vector<FtpEntry> entries;
-				const bool exists = ftp.list(folder.path, &entries).ok;
+				const FtpResult read = ftp.list(folder.path, &entries);
+				if(unanswered(read, folder.path))
+					break;
+				const bool exists = read.ok;
 				// A folder per payload (PLDMGR): what is in each, with its
 				// ".json" left out but read: the name and version it says.
 				QHash<QString, QPair<QString, QString>> details;
@@ -364,7 +374,12 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 						if(!entry.isDirectory || entry.name == "." || entry.name == "..")
 							continue;
 						std::vector<FtpEntry> files;
-						if(!ftp.list(entry.path, &files).ok)
+						if(!broken.empty())
+							break;
+						const FtpResult looked = ftp.list(entry.path, &files);
+						if(unanswered(looked, entry.path))
+							break;
+						if(!looked.ok)
 							continue;
 						QSet<QString> sidecars;
 						for(const FtpEntry &file : files)
@@ -380,7 +395,10 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 							std::string json;
 							std::string name;
 							std::string version;
-							if(readRemoteText(ftp, file.path + ".json", &json))
+							const FtpResult got = readRemoteText(ftp, file.path + ".json", &json);
+							if(unanswered(got, file.path + ".json"))
+								break;
+							if(got.ok)
 								readDetails(json, &name, &version);
 							details.insert(QString::fromStdString(file.path),
 								{ QString::fromStdString(name), QString::fromStdString(version) });
@@ -389,8 +407,10 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 					entries = inside;
 				}
 				std::string list;
-				if(exists && !folder.configPath.empty())
-					readRemoteText(ftp, folder.configPath, &list);
+				if(broken.empty() && exists && !folder.configPath.empty())
+					unanswered(readRemoteText(ftp, folder.configPath, &list), folder.configPath);
+				if(!broken.empty())
+					break;
 				QSet<QString> markers;
 				for(const FtpEntry &entry : entries)
 					if(!entry.isDirectory && endsWith(entry.name, ".auto_start"))
@@ -438,26 +458,42 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 				item[QStringLiteral("files")] = files;
 				folders << item;
 			}
-			for(const std::string &path : configFiles(kind))
+			for(const std::string &path : broken.empty() ? configFiles(kind) : std::vector<std::string>())
 			{
 				int64_t size = -1;
 				QVariantMap item;
 				item[QStringLiteral("path")] = QString::fromStdString(path);
 				item[QStringLiteral("name")] = QString::fromStdString(nameOf(path));
-				item[QStringLiteral("exists")] = ftp.remoteSize(path, &size).ok;
+				const FtpResult measured = ftp.remoteSize(path, &size);
+				if(unanswered(measured, path))
+					break;
+				item[QStringLiteral("exists")] = measured.ok;
 				configs << item;
 			}
 		}
 
-		QMetaObject::invokeMethod(this, [this, message, error, rescan, folders, configs, shown]() {
+		if(!broken.empty())
+		{
+			// After a job that went well too: the list shown is the one before it.
+			if(job && message.isEmpty())
+				message = tr("Done.");
+			message += (message.isEmpty() ? QString() : QStringLiteral(" "))
+				+ tr("The payloads' folders could not be read: %1").arg(translateMessage(broken));
+			error = true;
+		}
+		const bool whole = broken.empty();
+		QMetaObject::invokeMethod(this, [this, message, error, rescan, whole, folders, configs, shown]() {
 			busy_ = false;
 			status_.clear();
 			// Another console was picked meanwhile: this reading is not its.
 			if(rescan && shown == target())
 			{
-				folders_ = folders;
-				configs_ = configs;
-				scanned_ = true;
+				if(whole)
+				{
+					folders_ = folders;
+					configs_ = configs;
+				}
+				scanned_ = true; // else the page would ask again and again
 				describeFiles();
 				emit foldersChanged();
 			}
@@ -690,9 +726,10 @@ void PayloadsController::clearOutput()
 }
 
 QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, int port,
-	const std::string &host, const std::atomic<bool> *cancel, bool *error)
+	const FtpClient &console, const std::atomic<bool> *cancel, bool *error)
 {
 	PayloadSender::Options options;
+	options.mayChange = console.config().mayChange;
 	// Long enough for a payload to say it started; the loader goes on
 	// running it after the connection closes.
 	options.listenMs = 5000;
@@ -702,7 +739,7 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 		QMetaObject::invokeMethod(this, [this, text]() { appendOutput({ text }); }, Qt::QueuedConnection);
 		return true;
 	};
-	const PayloadSender::Result sent = PayloadSender::send(host, static_cast<uint16_t>(port), payload, options);
+	const PayloadSender::Result sent = PayloadSender::send(console.config().host, static_cast<uint16_t>(port), payload, options);
 	if(!sent.sent)
 	{
 		*error = true;
@@ -720,7 +757,7 @@ void PayloadsController::sendFromConsole(const QString &path, int port)
 	const std::string remote = path.toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, name, chosen, host, remote, cancel](FtpClient &ftp, bool *error) {
+	run(tr("Sending %1…").arg(name), [this, name, chosen, remote, cancel](FtpClient &ftp, bool *error) {
 		const QString local = scratchFile(name);
 		const FtpResult got = ftp.download(remote, local.toStdString());
 		const std::vector<uint8_t> payload = got.ok ? bytesOf(readLocal(local)) : std::vector<uint8_t>();
@@ -730,7 +767,7 @@ void PayloadsController::sendFromConsole(const QString &path, int port)
 			*error = true;
 			return tr("Could not read %1 from the console: %2").arg(name, translateMessage(got.message));
 		}
-		return deliver(payload, name, chosen, host, cancel.get(), error);
+		return deliver(payload, name, chosen, ftp, cancel.get(), error);
 	}, false);
 }
 
@@ -742,14 +779,14 @@ void PayloadsController::sendFromPc(const QString &file, int port)
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, local, name, chosen, host, cancel](FtpClient &, bool *error) {
+	run(tr("Sending %1…").arg(name), [this, local, name, chosen, cancel](FtpClient &ftp, bool *error) {
 		const std::vector<uint8_t> payload = bytesOf(readLocal(local));
 		if(payload.empty())
 		{
 			*error = true;
 			return tr("Could not read %1 on this PC.").arg(name);
 		}
-		return deliver(payload, name, chosen, host, cancel.get(), error);
+		return deliver(payload, name, chosen, ftp, cancel.get(), error);
 	}, false);
 }
 
@@ -1175,7 +1212,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(file, QString::fromStdString(host)).arg(port) });
-	run(tr("Sending %1…").arg(file), [this, payload, name, file, port, host, cancel](FtpClient &, bool *error) {
+	run(tr("Sending %1…").arg(file), [this, payload, name, file, port, cancel](FtpClient &ftp, bool *error) {
 		std::vector<uint8_t> bytes;
 		QString why;
 		if(!fetchPayload(payload, cancel.get(), &bytes, &why))
@@ -1184,7 +1221,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 			return tr("%1 could not be downloaded: %2").arg(name, why);
 		}
 		keepPin(payload);
-		return deliver(bytes, file, port, host, cancel.get(), error);
+		return deliver(bytes, file, port, ftp, cancel.get(), error);
 	}, false);
 }
 

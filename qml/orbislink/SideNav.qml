@@ -55,9 +55,9 @@ Plate {
         leftPadding: Theme.space3
         rightPadding: Theme.space3
         contentItem: Text {
+            textFormat: Text.PlainText
             text: tip.text
             // Console text can be in it: never markup.
-            textFormat: Text.PlainText
             color: Theme.textPrimary
             font: Theme.typeCaption
             wrapMode: Text.WordWrap

@@ -74,10 +74,10 @@ GlassDialog {
         spacing: Theme.space4
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: qsTr("The .pkg files in %1 and its folders, renamed from what each package says about itself. "
                        + "Nothing changes until you press Organise.").arg(dialog.folderName)
-            textFormat: Text.PlainText
             color: Theme.textSecondary
             font: Theme.typeBody
             lineHeightMode: Text.FixedHeight
@@ -93,9 +93,9 @@ GlassDialog {
             columnSpacing: Theme.space3
             rowSpacing: Theme.space2
             Text {
+                textFormat: Text.PlainText
                 Layout.preferredWidth: Theme.space12
                 text: qsTr("Name")
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeBodyStrong
             }
@@ -130,10 +130,10 @@ GlassDialog {
             }
             Item { implicitWidth: 1 }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.space4
                 text: "{TITLE}  {TITLE_ID}  {VERSION}  {CATEGORY}  {REGION}  {CONTENT_ID}  {FIRMWARE}  {TYPE}"
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeMonoSmall
                 wrapMode: Text.WrapAnywhere
@@ -201,7 +201,6 @@ GlassDialog {
                         ElideText {
                             width: parent.width
                             text: stepRow.modelData.from
-                            textFormat: Text.PlainText
                             color: Theme.textSecondary
                             font: Theme.typeMonoSmall
                             elide: Text.ElideMiddle
@@ -213,7 +212,6 @@ GlassDialog {
                                   ? qsTr("The same package as %1 — left as it is").arg(stepRow.modelData.sameAs)
                                   : stepRow.modelData.changes ? "→ " + stepRow.modelData.to
                                   : qsTr("Already named this way")
-                            textFormat: Text.PlainText
                             color: stepRow.modelData.duplicate ? Theme.warnText
                                    : stepRow.modelData.changes ? Theme.textPrimary : Theme.textSecondary
                             font: renamed ? Theme.typeMono : Theme.typeCaption
@@ -223,10 +221,10 @@ GlassDialog {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 visible: dialog.planned && dialog.steps.length === 0
                 text: qsTr("No packages in this folder.")
-                textFormat: Text.PlainText
                 color: Theme.textSecondary
                 font: Theme.typeBody
             }
@@ -250,12 +248,12 @@ GlassDialog {
 
     footer: GlassDialog.Footer {
         leading: Text {
+            textFormat: Text.PlainText
             text: shelf.organizing && dialog.total > 0
                   ? qsTr("Renaming %1 of %2…").arg(dialog.done).arg(dialog.total)
                   : !dialog.planned ? qsTr("Reading the packages…")
                   : (qsTr("%n to rename", "", dialog.changes)
                      + (dialog.duplicates > 0 ? "  ·  " + qsTr("%n copies", "", dialog.duplicates) : ""))
-            textFormat: Text.PlainText
             color: Theme.textSecondary
             font: Theme.typeCaption
             wrapMode: Text.WordWrap

@@ -2,6 +2,7 @@
 #include "orbislink/net/http_client.h"
 
 #include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
 #include "orbislink/net/curl_global.h"
 
 #include <curl/curl.h>
@@ -34,12 +35,6 @@ size_t cappedWrite(char *data, size_t size, size_t count, void *userdata)
 	return bytes;
 }
 
-int cancelProgress(void *userdata, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
-{
-	const auto *cancel = static_cast<const std::atomic<bool> *>(userdata);
-	return cancel->load() ? 1 : 0;
-}
-
 // The path of a URL, for the log: the console's address stays out of it.
 std::string pathOf(const std::string &url)
 {
@@ -51,11 +46,10 @@ std::string pathOf(const std::string &url)
 HttpResponse perform(const std::string &url, const std::string *body,
 	const std::string &contentType, int timeoutMs, const HttpClient::RequestOptions &options)
 {
-	ensureCurlGlobal();
 	HttpResponse response;
 	CappedBody capped { &response.body, options.maxBytes, false };
 
-	CURL *curl = curl_easy_init();
+	CURL *curl = newCurl();
 	if(!curl)
 	{
 		response.error = "could not initialise libcurl";
@@ -79,19 +73,19 @@ HttpResponse perform(const std::string &url, const std::string *body,
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, "OrbisLink/0.1");
 	// A console's address only: a redirect elsewhere is an answer, not followed.
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
-	if(options.cancel)
-	{
-		curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, cancelProgress);
-		curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<std::atomic<bool> *>(options.cancel));
-		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-	}
 	if(body)
 	{
 		curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body->c_str());
 		curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(body->size()));
 	}
 
-	const CURLcode code = curl_easy_perform(curl);
+	const int64_t takenByMs = monotonicMillis() + 3000;
+	const CURLcode code = runCurl(curl, [&] {
+		curl_off_t connected = 0;
+		return (options.cancel && options.cancel->load())
+			|| (thisThreadsWorkIsOver() && monotonicMillis() > takenByMs
+				&& curl_easy_getinfo(curl, CURLINFO_CONNECT_TIME_T, &connected) == CURLE_OK && connected == 0);
+	});
 	if(code == CURLE_OK)
 	{
 		response.transportOk = true;
@@ -102,7 +96,7 @@ HttpResponse perform(const std::string &url, const std::string *body,
 		response.tooLarge = true;
 		response.error = "response too large";
 	}
-	else if(options.cancel && options.cancel->load())
+	else if(code == CURLE_ABORTED_BY_CALLBACK)
 	{
 		response.cancelled = true;
 		response.error = "cancelled";
@@ -111,7 +105,7 @@ HttpResponse perform(const std::string &url, const std::string *body,
 		response.error = curl_easy_strerror(code);
 
 	curl_slist_free_all(headers);
-	curl_easy_cleanup(curl);
+	endCurl(curl);
 	return response;
 }
 
@@ -196,22 +190,15 @@ int downloadProgress(void *userdata, curl_off_t total, curl_off_t done, curl_off
 	return 0;
 }
 
-int fetchProgress(void *userdata, curl_off_t, curl_off_t, curl_off_t, curl_off_t)
-{
-	const auto *cancel = static_cast<const std::atomic<bool> *>(userdata);
-	return cancel->load() ? 1 : 0; // non-zero aborts the transfer
-}
-
 } // namespace
 
 HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &options) const
 {
 	logDebug("HTTP GET (external) " + url);
-	ensureCurlGlobal();
 	HttpResponse response;
 	CappedBody capped { &response.body, options.maxBytes, false };
 
-	CURL *curl = curl_easy_init();
+	CURL *curl = newCurl();
 	if(!curl)
 	{
 		response.error = "could not initialise libcurl";
@@ -237,12 +224,6 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 	// internet, unlike the rest of the client.
 	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
 	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
-	if(options.cancel)
-	{
-		curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, fetchProgress);
-		curl_easy_setopt(curl, CURLOPT_XFERINFODATA, const_cast<std::atomic<bool> *>(options.cancel));
-		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-	}
 
 	CURLcode code = CURLE_OK;
 	if(options.httpsRedirectsOnly)
@@ -252,7 +233,7 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 		code = curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTPS));
 #endif
 	if(code == CURLE_OK)
-		code = curl_easy_perform(curl);
+		code = runCurl(curl, [&] { return options.cancel && options.cancel->load(); });
 	response.unreachable = code == CURLE_COULDNT_RESOLVE_PROXY || code == CURLE_COULDNT_RESOLVE_HOST
 		|| code == CURLE_COULDNT_CONNECT || (code == CURLE_OPERATION_TIMEDOUT && response.body.empty());
 	if(code == CURLE_OK)
@@ -270,7 +251,7 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 
 	if(headers)
 		curl_slist_free_all(headers);
-	curl_easy_cleanup(curl);
+	endCurl(curl);
 	return response;
 }
 
@@ -285,7 +266,6 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 	const std::function<bool(int64_t done, int64_t total)> &progress, const DownloadOptions &options) const
 {
 	logInfo("Downloading " + url + " to " + destinationPath);
-	ensureCurlGlobal();
 	DownloadResult result;
 
 	DownloadState state;
@@ -308,7 +288,7 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 		return result;
 	}
 
-	CURL *curl = curl_easy_init();
+	CURL *curl = newCurl();
 	if(!curl)
 	{
 		std::fclose(state.file);
@@ -339,10 +319,11 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 	if(state.from > 0)
 		curl_easy_setopt(curl, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(state.from));
 
-	const CURLcode code = curl_easy_perform(curl);
+	// Before the answer the progress function may not be called: asked here.
+	const CURLcode code = runCurl(curl, [&] { return !state.answerSeen && downloadProgress(&state, 0, 0, 0, 0) != 0; });
 	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &result.status);
 	curl_slist_free_all(headers);
-	curl_easy_cleanup(curl);
+	endCurl(curl);
 	if(state.file)
 		std::fclose(state.file);
 
