@@ -12,6 +12,7 @@
 #include "orbislink/update/sha256.h"
 
 #ifdef ORBISLINK_HAS_FPKG
+#include "orbislink/fpkg/classic_converter.h"
 #include "orbislink/fpkg/disc_scanner.h"
 #endif
 
@@ -93,7 +94,7 @@ library::SharedFolders::DiscReader discReader()
 				return false;
 		}
 		const fpkg::DiscInfo disc = fpkg::inspectDisc(path);
-		if(disc.platform.empty() || !disc.problem.empty()) // the PC would refuse it
+		if(!fpkg::whyNotConverted(disc).empty()) // the PC would refuse it
 			return false;
 		if(disc.listedPath != path) // a track: its cue sheet is the one listed
 			return false;
