@@ -239,9 +239,15 @@ bool tcpProbe(const std::string &host, uint16_t port, int timeoutMs, std::string
 			continue;
 		setSocketNonBlocking(sock, true);
 		const int rc = connect(sock, it->ai_addr, static_cast<int>(it->ai_addrlen));
+		// Refused on the spot (no route): Linux then calls it writable, with no error left to read.
+#ifdef _WIN32
+		const bool going = rc != 0 && WSAGetLastError() == WSAEWOULDBLOCK;
+#else
+		const bool going = rc != 0 && (errno == EINPROGRESS || errno == EINTR);
+#endif
 		if(rc == 0)
 			connected = true;
-		else
+		else if(going)
 		{
 			fd_set writeSet;
 			FD_ZERO(&writeSet);

@@ -186,6 +186,11 @@ ORBISLINK_TEST(fails_with_nobody_on_the_other_side)
 	CHECK(!result.anyOk());
 }
 
+ORBISLINK_TEST(an_address_with_no_way_to_it_is_not_open)
+{
+	CHECK(!tcpProbe("224.0.0.1", 2121, 300)); // no connection goes to many at once: refused without a packet
+}
+
 ORBISLINK_TEST(finds_ftp_on_another_port_when_the_set_one_is_closed)
 {
 	FakeService ftp("220 etaHEN FTP\r\n");

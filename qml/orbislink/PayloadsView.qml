@@ -365,7 +365,7 @@ Item {
                 text: qsTr("Send from this PC…")
                 // The page's one solid button, except where a state view or
                 // an update waiting in the library is what stands out.
-                primary: root.online && !root.library
+                primary: root.online && !root.library && !root.unknownKind
                 enabled: !payloads.busy && payloads.target.length > 0
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Run a payload from this PC on the console now, without copying it there")
@@ -1024,6 +1024,8 @@ Item {
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                // Under all the notes above, some rows still: the page scrolls.
+                Layout.minimumHeight: Math.min(3, libraryList.count) * Theme.rowHeightTwoLine + 2 * Theme.space1
 
                 // Reading the list: the shape of the rows about to come.
                 Column {

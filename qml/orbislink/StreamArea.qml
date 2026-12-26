@@ -349,36 +349,43 @@ Item {
         }
         // Starting again with another picture: what is happening, on the
         // black. The last picture stays until its session has closed: it is
-        // darkened, or a bright one would hide the text.
+        // darkened, or a bright one would hide the text. Laid out as the note
+        // above: its Cancel under the bar would end the other session.
         Rectangle {
             anchors.fill: parent
             visible: restartNote.visible
             color: Theme.stageScrimMid
             radius: root.layout === "pip" && stage.number === 2 ? Theme.radiusRow : 0
         }
-        Column {
+        GridLayout {
             id: restartNote
-            anchors.centerIn: parent
+            readonly property real room: parent.height - (stage.place.y + stage.place.height > root.barTop ? root.barRoom : 0)
+            readonly property bool low: room < 3 * Theme.controlHeight + 4 * Theme.space3
+            x: Math.round((parent.width - width) / 2)
+            y: Math.round((room - height) / 2)
             width: Math.min(420, parent.width - 2 * Theme.space3)
             visible: stage.ctrl !== null && stage.ctrl.restarting
-            spacing: parent.height < 160 ? Theme.space1 : Theme.space3
+            columns: low ? 3 : 1
+            columnSpacing: Theme.space2
+            rowSpacing: Theme.space3
             Spinner {
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignCenter
                 look: Theme.stageLook
             }
             Text {
                 textFormat: Text.PlainText
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+                Layout.fillWidth: true
+                horizontalAlignment: restartNote.low ? Text.AlignLeft : Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: stage.ctrl ? stage.ctrl.sessionDetail : ""
                 color: Theme.onStage
-                font: Theme.typeBodyStrong
+                font: restartNote.low ? Theme.typeCaption : Theme.typeBodyStrong
             }
             StyledButton {
-                anchors.horizontalCenter: parent.horizontalCenter
+                Layout.alignment: Qt.AlignCenter
                 visible: stage.ctrl !== null && stage.ctrl.returning
                 look: Theme.stageLook
+                chip: restartNote.low
                 text: qsTr("Cancel")
                 onClicked: stage.ctrl.stopStream()
                 // Back in the game: the keys go to it again, and not to a
@@ -955,6 +962,7 @@ Item {
     // it comes back when the mouse nears the foot.
     Rectangle {
         id: streamToolbar
+        objectName: "streamToolbar"
         // Over both pictures.
         z: 3
         anchors.bottom: videoStage.bottom
