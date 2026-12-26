@@ -13,6 +13,7 @@
 
 #ifdef ORBISLINK_HAS_FPKG
 #include "orbislink/fpkg/classic_converter.h"
+#include "orbislink/fpkg/cue_sheet.h"
 #include "orbislink/fpkg/disc_scanner.h"
 #endif
 
@@ -78,12 +79,13 @@ library::SharedFolders::DiscReader discReader()
 #ifdef ORBISLINK_HAS_FPKG
 	namespace fs = std::filesystem;
 	const auto same = [](const std::string &path) { return fs::u8path(path).lexically_normal().make_preferred().u8string(); };
-	// The files of each cue sheet read, with its date: a disc of 20 tracks is not looked at 20 times more. scan() reads the
+	// The files each cue sheet stands for, with its date: a disc of 20 tracks is not looked at 20 times more. scan() reads the
 	// sheets first; another thread may ask about one file.
 	struct Tracks
 	{
 		std::mutex mutex;
-		std::map<std::string, std::pair<fs::path, fs::file_time_type>> sheet;
+		std::map<std::string, std::pair<fs::path, fs::file_time_type>> sheet; // by file
+		std::map<std::string, std::vector<std::string>> files; // by sheet, as it was last read
 	};
 	return [same, tracks = std::make_shared<Tracks>()](const std::string &path, library::SharedItem *item) {
 		std::error_code ec;
@@ -94,18 +96,34 @@ library::SharedFolders::DiscReader discReader()
 				return false;
 		}
 		const fpkg::DiscInfo disc = fpkg::inspectDisc(path);
-		if(!fpkg::whyNotConverted(disc).empty()) // the PC would refuse it
-			return false;
 		if(disc.listedPath != path) // a track: its cue sheet is the one listed
 			return false;
-		if(disc.path != path || !disc.parts.empty())
-			if(const auto written = fs::last_write_time(fs::u8path(path), ec); !ec)
-			{
-				std::lock_guard<std::mutex> lock(tracks->mutex);
-				tracks->sheet[same(disc.path)] = { fs::u8path(path), written };
-				for(const fpkg::DiscPart &part : disc.parts)
-					tracks->sheet[same(part.path)] = { fs::u8path(path), written };
-			}
+		const bool taken = fpkg::whyNotConverted(disc).empty(); // else the PC would refuse it
+		if(const fs::path sheet = fs::u8path(path); toLower(sheet.extension().u8string()) == ".cue")
+		{
+			const auto written = fs::last_write_time(sheet, ec);
+			std::vector<std::string> files = fpkg::cueFilePaths(path);
+			if(!taken) // what it names in other folders is listed by itself
+				files.erase(std::remove_if(files.begin(), files.end(), [&sheet, &same](const std::string &file) {
+					return same(fs::u8path(file).parent_path().u8string()) != same(sheet.parent_path().u8string());
+				}), files.end());
+			else
+				files.push_back(disc.path);
+			std::lock_guard<std::mutex> lock(tracks->mutex);
+			std::vector<std::string> &known = tracks->files[path];
+			for(const std::string &file : known)
+				if(const auto of = tracks->sheet.find(file); of != tracks->sheet.end() && of->second.first == sheet)
+					tracks->sheet.erase(of);
+			known.clear();
+			for(const std::string &file : files)
+				if(!ec && same(file) != same(path))
+				{
+					known.push_back(same(file));
+					tracks->sheet[known.back()] = { sheet, written };
+				}
+		}
+		if(!taken)
+			return false;
 		item->path = disc.path;
 		item->title = disc.title;
 		item->titleId = disc.titleId;
@@ -488,6 +506,12 @@ void WebRemoteController::setCoverFinder(CoverFinder finder)
 	coverFinder_ = std::move(finder);
 }
 
+bool WebRemoteController::phoneLooks() const
+{
+	const int64_t asked = askedAtMs_.load();
+	return asked > 0 && monotonicMillis() - asked < kLookingMs;
+}
+
 void WebRemoteController::findCovers(bool online)
 {
 	CoverFinder finder;
@@ -528,6 +552,8 @@ void WebRemoteController::findCovers(bool online)
 		[](const library::SharedItem &a, const library::SharedItem &b) { return toLower(a.title) < toLower(b.title); });
 	for(const library::SharedItem &item : missing)
 	{
+		if(!phoneLooks())
+			break; // nobody waits for the rest: with the next scan
 		std::string file;
 		const bool asked = !stopCovers_.load() && finder(item.platform, item.titleId, &stopCovers_, &file);
 		if(!file.empty())
@@ -654,7 +680,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	const bool inTheWay = app_->streaming() || copying || installing;
 	if(reading_ && (app_->streaming() || copying))
 		stopReading();
-	const bool looking = server_.running() && monotonicMillis() - askedAtMs_.load() < kLookingMs && askedAtMs_.load() > 0;
+	const bool looking = server_.running() && phoneLooks();
 	const bool opened = looking && !looking_;
 	looking_ = looking;
 	shared_->library.setJobs(jobs, looking && !inTheWay);
@@ -794,6 +820,7 @@ void WebRemoteController::restart()
 {
 	server_.stop();
 	snapshotTimer_.stop();
+	askedAtMs_.store(0); // nobody looks until one asks again
 	error_.clear();
 	if(enabled())
 	{

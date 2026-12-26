@@ -1221,7 +1221,7 @@
 		shelf.read = key;
 		shelf.items = data.items.map(fromPc); shelf.unread = (data.notWhole || []).some((one) => one.why === 'unreadable'); shelf.games = gather(shelf.items);
 		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
-		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); else if (now.art && coverOf(now.art) !== $('game').wears) dress(now); }
+		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); else if (now.art && coverOf(now.art) !== $('game').wears) dressSheet(now); }
 		showLibrary();
 	}
 	// What the PC says of a thing, in the words of this page: a disc by its console, why it does not go there, how its game stands.
@@ -1284,13 +1284,13 @@
 	// The game's own sheet: what there is of it, ticked what the console lacks.
 	let basket = []; // what goes when the button is pressed, there or in the bar
 	const boxes = new Map();
-	function dress(game) {
+	function dressSheet(game) {
 		const cover = document.querySelector('#game .cover'); cover.replaceChildren(); cover.classList.toggle('disc', isDisc(game.lead) && !game.art); $('game').wears = game.art ? coverOf(game.art) : '';
 		if (game.art) { const img = el('img'); img.alt = ''; img.src = $('game').wears; cover.append(img); }
 	}
 	function openGame(game) {
-		const { lead, games, updates, dlc, reach } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0];
-		dress(game);
+		const { lead, games, updates, dlc, reach } = game, alone = games.length + updates.length + dlc.length === 1, plainly = alone && free(lead) && lead === games[0], choice = reach || games.length ? dlc.filter(free) : [];
+		dressSheet(game);
 		put($('game-name'), game.title); boxes.clear();
 		// An update or a DLC is of no use without the game: they are chosen with it, and left with it.
 		const tie = (item, on) => { if (reach || !boxes.has(games[0])) return; if (item === games[0]) { if (!on) for (const box of boxes.values()) box.checked = false; } else if (on) boxes.get(games[0]).checked = true; };
@@ -1308,8 +1308,8 @@
 		if (updates.length > 1) { const more = el('details', 'older'); more.append(el('summary', '', say('olderOnes')), ...updates.slice(1).map((item) => line(item, kindOf(item)))); nodes.push(more); }
 		if (dlc.length) {
 			const head = el('div', 'told'), all = $('game').all = el('button', 'button plain'); all.type = 'button'; head.append(el('h3', '', say('addon')));
-			if (dlc.filter(free).length > 1) head.append(all); else $('game').all = null;
-			all.addEventListener('click', () => { const on = !dlc.filter(free).every((item) => boxes.get(item).checked); for (const item of dlc.filter(free)) boxes.get(item).checked = on; if (on) tie(dlc[0], true); tally(); });
+			if (choice.length > 1) head.append(all); else $('game').all = null;
+			all.addEventListener('click', () => { const on = !choice.every((item) => boxes.get(item).checked); for (const item of choice) boxes.get(item).checked = on; if (on) tie(dlc[0], true); tally(); });
 			nodes.push(head, ...dlc.map((item) => line(item, item.title.startsWith(game.title) ? item.title.slice(game.title.length).replace(/^[\s:–—-]+/, '') || item.title : item.title)));
 		} else $('game').all = null;
 		$('game-list').replaceChildren(...(plainly || game.away ? [] : nodes)); $('game-list').hidden = plainly || game.away;
@@ -1329,7 +1329,7 @@
 			basket = plainly ? [lead] : [...boxes].filter(([, box]) => box.checked).map(([item]) => item);
 			const disc = basket.some((item) => item.way === 'convert'), total = basket.reduce((sum, item) => sum + item.bytes, 0), size = bytes(total), stop = open ? blocked(total) : '';
 			$('game-facts').replaceChildren(...spans([(game.away || isDisc(lead)) && kindOf(lead), !open || plainly ? bytes(game.all.reduce((sum, item) => sum + item.bytes, 0) || lead.bytes) : basket.length ? say('toGo', { n: size }) : say('nothingPicked')]));
-			if ($('game').all) put($('game').all, say(dlc.filter(free).every((item) => boxes.get(item).checked) ? 'none' : 'every'));
+			if ($('game').all) put($('game').all, say(choice.every((item) => boxes.get(item).checked) ? 'none' : 'every'));
 			$('game-go').disabled = !basket.length || !!stop; $('game-several').disabled = !game.others().length; $('game-several').hidden = !afar || !game.afar;
 			put($('game-go'), say(disc ? 'convertInstall' : 'installOn', { n: unitName() }));
 			$('game-first').hidden = !disc && !stop; if (stop) put($('game-first'), stop); else if (disc) put($('game-first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));

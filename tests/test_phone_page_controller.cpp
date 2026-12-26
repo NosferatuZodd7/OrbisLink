@@ -407,8 +407,44 @@ ORBISLINK_TEST(a_track_is_listed_once_its_cue_sheet_is_gone)
 	};
 	CHECK(again("Kept.cue"));
 	CHECK(rig.idOf("Kept.bin").empty());
+	// The file called like the sheet, until the one it names is there.
+	const std::string other = "FILE \"Old.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n";
+	rig.write("games/New.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/New.cue", std::vector<uint8_t>(other.begin(), other.end()));
+	CHECK(again("New.cue"));
+	CHECK(rig.idOf("New.bin").empty());
+	rig.write("games/Old.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	CHECK(again("New.bin"));
+	CHECK(!rig.idOf("New.cue").empty());
+	CHECK(rig.idOf("Old.bin").empty());
 	fs::remove(rig.dir / "games/Kept.cue");
 	CHECK(again("Kept.bin"));
+}
+
+ORBISLINK_TEST(no_cover_is_asked_for_once_the_page_is_off)
+{
+	Rig rig;
+	std::atomic<int> online { 0 };
+	rig.page->setCoverFinder([&](const std::string &, const std::string &, const std::atomic<bool> *cancel, std::string *) {
+		if(cancel)
+			++online;
+		std::this_thread::sleep_for(std::chrono::milliseconds(cancel ? 100 : 0));
+		return true;
+	});
+	for(int i = 0; i < 40; ++i)
+		rig.write("games/Disc " + std::to_string(i) + ".bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	const std::string folder = (rig.dir / "games").generic_u8string();
+	rig.page->removeSharedFolder(QString::fromStdString(folder));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+	QElapsedTimer waited;
+	for(waited.start(); online.load() < 2 && waited.elapsed() < 10000; Rig::turn(50))
+		rig.ask("GET", "/api/state");
+	CHECK(online.load() >= 2);
+	rig.page->setEnabled(false);
+	const int then = online.load();
+	Rig::turn(1500);
+	CHECK(online.load() <= then + 1); // the one under way
+	rig.page.reset();
 }
 #endif
 

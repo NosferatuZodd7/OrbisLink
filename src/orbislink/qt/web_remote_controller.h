@@ -108,6 +108,7 @@ private:
 	void work();
 	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
 	void stopReading(); // the console's FTP is given back at once
+	bool phoneLooks() const; // or did until a moment ago
 	void findCovers(bool online); // of what has none; something else to be read goes first
 
 	AppController *app_;
