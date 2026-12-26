@@ -1105,20 +1105,34 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 	QQmlEngine *engine = qmlEngine(window);
 	QQmlIncubationController *rows = engine ? engine->incubationController() : nullptr;
 	// Then a frame, so what has just changed (a speed, a count) is laid out,
-	// and the walk before anything else changes.
+	// and the walk there and then: once the frame is being drawn (in a thread
+	// of its own, with a graphics card) the app goes on and rows come that no
+	// frame has laid out yet. A frame that began new rows is not measured.
 	auto pass = [&walk, rows, window]() {
-		if(rows && rows->incubatingObjectCount() > 0)
+		bool walked = false;
+		for(int tries = 0; tries < 10 && !walked; ++tries)
 		{
-			for(int n = 0; n < 100 && rows->incubatingObjectCount() > 0; ++n)
-				settle(20);
-			settle(120); // and a frame that lays them out
+			if(rows && rows->incubatingObjectCount() > 0)
+			{
+				for(int n = 0; n < 100 && rows->incubatingObjectCount() > 0; ++n)
+					settle(20);
+				settle(120); // and a frame that lays them out
+			}
+			QEventLoop frame;
+			QObject::connect(window, &QQuickWindow::afterAnimating, &frame, [&]() {
+				if(!walked && (!rows || rows->incubatingObjectCount() == 0))
+				{
+					walk.pass();
+					walked = true;
+				}
+				frame.quit();
+			});
+			QTimer::singleShot(500, &frame, &QEventLoop::quit);
+			window->update();
+			frame.exec();
 		}
-		QEventLoop frame;
-		QObject::connect(window, &QQuickWindow::frameSwapped, &frame, &QEventLoop::quit);
-		QTimer::singleShot(500, &frame, &QEventLoop::quit);
-		window->update();
-		frame.exec();
-		walk.pass();
+		if(!walked) // no frame at all, or a list that never rests
+			walk.pass();
 	};
 	pass();
 
@@ -2244,6 +2258,12 @@ struct RuleCase
 };
 
 const RuleCase kRuleCases[] = {
+	{"overlap:", 1, "one button over another; what changes once the frame is laid out, before the next is, does not count",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		StyledButton { x: 20; y: 50; text: "Example" })",
+		R"(StyledButton { x: 20; y: 20; text: "Example" }
+		StyledButton { id: moved; x: 20; y: 200; text: "Example" }
+		onFrameSwapped: { moved.y = 50; Qt.callLater(function () { moved.y = 200 }) })"},
 	{"bar:", 1, "a page's scroll bar put by hand at the window's top, not the list's",
 		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
 			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: 0; height: list.height; policy: ScrollBar.AlwaysOn } })",
