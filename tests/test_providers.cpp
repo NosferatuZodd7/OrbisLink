@@ -1327,6 +1327,7 @@ ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 	CHECK_EQ(installer(dpi, true), std::string("etahen"));
 	CHECK_EQ(installer(dpi, false), std::string());
 	CHECK_EQ(installer(dpi, true, 404), std::string());
+	CHECK_EQ(installer("<html><head><title>OnionHEN Package Installer</title></head><body>DPIv2</body></html>", true), std::string());
 	CHECK_EQ(installer("<html></html>", true), std::string());
 }
 

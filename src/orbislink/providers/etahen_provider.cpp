@@ -48,7 +48,9 @@ public:
 		const HttpResponse page = client.get(endpoint() + "/");
 		if(detail)
 			*detail = page.transportOk ? "HTTP " + std::to_string(page.status) : page.error;
-		return page.transportOk && page.status == 200 && page.body.find("DPIv2") != std::string::npos;
+		// OnionHEN's plugin has a page there too, but takes files only, not addresses.
+		return page.transportOk && page.status == 200 && page.body.find("DPIv2") != std::string::npos
+			&& page.body.find("OnionHEN") == std::string::npos;
 	}
 
 	InstallerResult installDirect(const std::vector<std::string> &packageUrls, InstallTaskHandle *handle) override
