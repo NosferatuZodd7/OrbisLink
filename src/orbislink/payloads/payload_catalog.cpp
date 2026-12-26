@@ -599,7 +599,8 @@ bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJso
 std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask, bool *allAsked,
 	const std::vector<CatalogPayload> &before)
 {
-	// Where to begin: after the last one that was answered, or a slow GitHub would always leave the same ones out.
+	// Where to begin: with the first one left out, or a slow GitHub would always leave the same ones out. One that is
+	// not answered even as the first gives its turn to the next.
 	static size_t from = 0;
 	const size_t count = list->size();
 	std::vector<std::string> notTaken(count);
@@ -674,14 +675,14 @@ std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list,
 	// Kept only where GitHub said nothing: elsewhere the author may have taken that release down.
 	std::vector<CatalogPayload> kept = *list;
 	keepNewer(&kept, before);
-	size_t reached = 1;
+	size_t reached = count;
 	for(size_t n = 0; n < count; ++n)
 	{
 		const size_t i = (from + n) % count;
 		if(answered[i])
-			reached = n + 1;
-		else
-			(*list)[i] = kept[i];
+			continue;
+		reached = std::min(reached, std::max<size_t>(n, 1));
+		(*list)[i] = kept[i];
 	}
 	from += reached;
 	notTaken.erase(std::remove(notTaken.begin(), notTaken.end(), std::string()), notTaken.end());

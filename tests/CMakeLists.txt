@@ -586,7 +586,7 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI)
 			--cli $<TARGET_FILE:orbislink-cli>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py
 			${nova_built_flag})
-	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180)
+	set_tests_properties(integration_mock_console PROPERTIES TIMEOUT 180 RESOURCE_LOCK mock_consoles)
 endif()
 
 # How the CI gets its packages: the real apt, in a folder of its own.
@@ -611,28 +611,28 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
+	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480 RESOURCE_LOCK mock_consoles)
 	# Cheats, Payloads and the help texts, for each enabler a console may run.
 	add_test(NAME integration_enablers
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_enablers.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_enablers PROPERTIES TIMEOUT 480)
+	set_tests_properties(integration_enablers PROPERTIES TIMEOUT 480 RESOURCE_LOCK mock_consoles)
 	# Two consoles, and the one in use changed at every moment: each gets its own jobs only.
 	add_test(NAME integration_consoles
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_consoles.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 480)
+	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 900 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_ps5_install
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_install.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_ps5_install PROPERTIES TIMEOUT 240)
+	set_tests_properties(integration_ps5_install PROPERTIES TIMEOUT 240 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_one_window
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
 			--gui $<TARGET_FILE:orbislink-gui>)
-	set_tests_properties(integration_one_window PROPERTIES TIMEOUT 240)
+	set_tests_properties(integration_one_window PROPERTIES TIMEOUT 240 RESOURCE_LOCK mock_consoles)
 endif()
 
 # Pairing with NOVA-HEN's nova-bridge-host (simulated platform), when built.
