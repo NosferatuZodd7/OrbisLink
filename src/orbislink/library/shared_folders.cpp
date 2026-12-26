@@ -153,7 +153,13 @@ std::string coverVersion(const std::string &salt, int64_t size, int64_t modified
 	return sha256Hex(salt + "/" + std::to_string(size) + "/" + std::to_string(modified)).substr(0, 16);
 }
 
-// The .pkg, .iso and .cue files of `folder`, the ones nearest to it first;
+// What is read as a disc: the formats the PC converts.
+bool isDiscImage(const std::string &extension)
+{
+	return extension == ".iso" || extension == ".bin" || extension == ".img" || extension == ".cue";
+}
+
+// The packages and disc images of `folder`, the ones nearest to it first;
 // `pictures` gets the images on the way, by pictureKey(), and `unreadable` and
 // `tooMany` say what kept it from seeing them all.
 std::vector<std::string> collect(const std::string &folder, size_t mostEntries, const std::atomic<bool> *cancel,
@@ -189,7 +195,7 @@ std::vector<std::string> collect(const std::string &folder, size_t mostEntries, 
 			try
 			{
 				const std::string extension = toLower(path.extension().u8string());
-				if(extension == ".pkg" || extension == ".iso" || extension == ".cue")
+				if(extension == ".pkg" || isDiscImage(extension))
 					found.push_back(path.u8string());
 				else if(extension == ".png" || extension == ".jpg" || extension == ".jpeg")
 					(*pictures)[pictureKey(path.parent_path(), toLower(path.filename().u8string()))] = path.u8string();

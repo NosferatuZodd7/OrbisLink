@@ -78,6 +78,8 @@ library::SharedFolders::DiscReader discReader()
 		const fpkg::DiscInfo disc = fpkg::inspectDisc(path);
 		if(disc.platform.empty() || !disc.problem.empty()) // the PC would refuse it
 			return false;
+		if(disc.listedPath != path) // a track: its cue sheet is the one listed
+			return false;
 		item->path = disc.path;
 		item->title = disc.title;
 		item->titleId = disc.titleId;

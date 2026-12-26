@@ -46,8 +46,9 @@ bool inspectFile(const std::string &path, SharedItem *item);
 class SharedFolders
 {
 public:
-	// What a PS1 or PS2 disc (.iso, .cue) says of itself: fills title, titleId
-	// and platform, and `path` with the file to convert. False when it is none.
+	// What a PS1 or PS2 disc (.iso, .bin, .img, .cue) says of itself: fills title,
+	// titleId and platform, and `path` with the file to convert. False when it is none,
+	// or when it is a track of a .cue beside it: that one stands for the disc.
 	// It opens what a .cue names, so it must refuse one that names an absolute
 	// path or another computer before that.
 	using DiscReader = std::function<bool(const std::string &path, SharedItem *item)>;

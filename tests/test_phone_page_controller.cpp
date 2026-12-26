@@ -271,6 +271,13 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 	rig.write("games/Game.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
 	rig.write("games/Whole.cue", { track.begin(), track.end() });
 	rig.write("games/Cut.cue", { cut.begin(), cut.end() });
+	// A disc without its sheet is a disc; one of two files, with its sheet, is one entry.
+	rig.write("games/Loose.bin", orbislink_test::disc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\n"));
+	const std::string two = "FILE \"Two (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"Two (Track 2).bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	rig.write("games/Two (Track 1).bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/Two (Track 2).bin", orbislink_test::noise(size_t(20) * 2352, 2));
+	rig.write("games/Two.cue", { two.begin(), two.end() });
 	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
 	rig.page->removeSharedFolder(QString::fromStdString(folder));
 	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
@@ -279,6 +286,10 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 		rig.ask("GET", "/api/state");
 	CHECK(!rig.idOf("Whole.cue").empty());
 	CHECK(rig.idOf("Cut.cue").empty());
+	CHECK(!rig.idOf("Loose.bin").empty());
+	CHECK(!rig.idOf("Two.cue").empty());
+	for(const char *track : { "Game.bin", "Two (Track 1).bin", "Two (Track 2).bin" })
+		CHECK(rig.idOf(track).empty());
 }
 #endif
 

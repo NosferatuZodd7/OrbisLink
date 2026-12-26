@@ -157,6 +157,9 @@ ORBISLINK_TEST(lists_each_kind)
 	ps5.sfoEntries = { { "TITLE", "Example PS5 Game" } };
 	write(temp.path / "five.pkg", buildPs5Pkg(ps5, false));
 	write(temp.path / "disc.iso", "DISC");
+	write(temp.path / "raw.BIN", "DISC raw"); // a disc without its .cue
+	write(temp.path / "raw.img", "DISC image");
+	write(temp.path / "bios.bin", "no disc");
 	write(temp.path / "other.iso", "nothing known");
 	write(temp.path / "broken.pkg", std::vector<uint8_t>(8192, 0x11));
 	write(temp.path / "empty.pkg", "");
@@ -168,7 +171,7 @@ ORBISLINK_TEST(lists_each_kind)
 	CHECK(shared.items().empty()); // nothing chosen, nothing shared
 	shared.setFolders({ "", "  ", temp.path.u8string() });
 	CHECK(shared.scan());
-	CHECK(lists(shared, { "addon.pkg", "disc.iso", "five.pkg", "game.pkg", "odd.pkg", "theme.pkg", "update.PKG" }));
+	CHECK(lists(shared, { "addon.pkg", "disc.iso", "five.pkg", "game.pkg", "odd.pkg", "raw.BIN", "raw.img", "theme.pkg", "update.PKG" }));
 
 	const SharedItem game = named(shared, "game.pkg");
 	CHECK_EQ(game.title, "Example Game");
@@ -389,7 +392,7 @@ ORBISLINK_TEST(a_cue_sheet_keeps_to_its_folder)
 		return;
 	CHECK(refused(shared, swapped));
 	CHECK(shared.scan());
-	CHECK(shared.items().empty());
+	CHECK(lists(shared, { "disc.bin" })); // no sheet in the folder names it any more
 }
 
 ORBISLINK_TEST(links_are_never_followed)
