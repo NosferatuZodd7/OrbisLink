@@ -517,6 +517,7 @@ int main(int argc, char **argv)
 		controller->setStreamBusy(any);
 	};
 	auto followConsoleInUse = [&controller, &stream]() {
+		stream->setConsoleInUse(controller->consoleAddress());
 		if(!stream->holdsConsole())
 			stream->setAddress(controller->consoleAddress());
 		// Held: the indicator in the top bar says what Remote Play knows of

@@ -56,7 +56,6 @@ struct StreamSession::Impl
 	std::atomic<uint64_t> frames { 0 };
 	std::atomic<uint64_t> samples { 0 };
 	ChiakiControllerState controller {};
-	bool controllerInitialised = false;
 
 	ChiakiOpusDecoder audioDecoder {};
 	bool audioReady = false;
@@ -568,11 +567,6 @@ int StreamSession::startTouch(uint16_t x, uint16_t y)
 	std::lock_guard<std::mutex> lock(impl_->mutex);
 	if(!impl_->active.load())
 		return -1;
-	if(!impl_->controllerInitialised)
-	{
-		chiaki_controller_state_set_idle(&impl_->controller);
-		impl_->controllerInitialised = true;
-	}
 	const int8_t id = chiaki_controller_state_start_touch(&impl_->controller, x, touchY(*impl_, y));
 	if(id >= 0)
 		chiaki_session_set_controller_state(&impl_->session, &impl_->controller);
@@ -664,6 +658,12 @@ bool StreamSession::start(const Config &config, std::string *error)
 	// the first since the application opened.
 	impl_->frames.store(0);
 	impl_->samples.store(0);
+	{
+		// Nothing held down, as chiaki's own session starts: not what the
+		// last one ended with.
+		std::lock_guard<std::mutex> lock(impl_->mutex);
+		chiaki_controller_state_set_idle(&impl_->controller);
+	}
 
 	StreamTrace::instance().begin(config.address);
 	StreamStep prepareStep("prepare session",
@@ -1014,8 +1014,6 @@ void StreamSession::sendController(const ControllerState &state)
 	// Start from the current state so the touchpad touches, which live in
 	// the same packet as the buttons, are not wiped.
 	ChiakiControllerState fresh = impl_->controller;
-	if(!impl_->controllerInitialised)
-		chiaki_controller_state_set_idle(&fresh);
 	fresh.buttons = state.buttons;
 	fresh.l2_state = state.l2;
 	fresh.r2_state = state.r2;
@@ -1025,10 +1023,9 @@ void StreamSession::sendController(const ControllerState &state)
 	fresh.right_y = state.rightY;
 
 	// Repeating the same state is extra traffic for nothing.
-	if(impl_->controllerInitialised && chiaki_controller_state_equals(&impl_->controller, &fresh))
+	if(chiaki_controller_state_equals(&impl_->controller, &fresh))
 		return;
 	impl_->controller = fresh;
-	impl_->controllerInitialised = true;
 	chiaki_session_set_controller_state(&impl_->session, &fresh);
 }
 

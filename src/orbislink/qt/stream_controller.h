@@ -88,6 +88,8 @@ class StreamController : public QObject
 	Q_PROPERTY(bool restarting READ restarting NOTIFY sessionChanged)
 	// Of those, the ones after the connection was lost: they can take a minute, so there is a way out.
 	Q_PROPERTY(bool returning READ returning NOTIFY sessionChanged)
+	// The session in course came back that way: nobody asked for it just now.
+	Q_PROPERTY(bool cameBack READ cameBack NOTIFY sessionChanged)
 	// Two sessions at once: only one takes the controller, the keyboard and
 	// the microphone — the one picked on screen. True when alone.
 	Q_PROPERTY(bool inputActive READ inputActive WRITE setInputActive NOTIFY inputActiveChanged)
@@ -184,6 +186,10 @@ public:
 	int requestedFps() const { return fps_; }
 	bool restarting() const;
 	bool returning() const { return returning_; }
+	bool cameBack() const { return cameBack_; }
+	// The console chosen for the pages. A session keeps its own when another
+	// is chosen, but one that was lost does not come back after that.
+	void setConsoleInUse(const QString &address);
 	bool inputActive() const { return inputActive_; }
 	void setInputActive(bool active);
 	double netDownload() const { return netDownload_; }
@@ -413,7 +419,10 @@ private:
 	QString locatingFor_;
 	qint64 lastFrameCount_ = 0;
 	int measuredFps_ = 0;
-	void handleSessionState(SessionState state, const QString &message);
+	void handleSessionState(SessionState state, QString message);
+	// Ending because the person asked, or, with a reason to tell, given up.
+	bool ending_ = false;
+	QString endingWhy_;
 	void updateHeld();
 	QString heldAddress_;
 	bool demo_ = false;
@@ -427,13 +436,17 @@ private:
 	void watchForSilence(); // once a second
 	void comeBack();
 	void lookBeforeReturning(quint64 generation);
-	void giveUpReturning(const QString &why);
+	void giveUpReturning(const HostInfo &info, const QString &why);
+	QString consoleInUse_;
 	bool returning_ = false;
 	bool cameBack_ = false; // the session in course started that way
 	uint64_t samplesSeen_ = 0;
 	int silentSeconds_ = 0;
-	qint64 connectedAtMs_ = 0;
+	qint64 silentSinceMs_ = 0; // by the clock on the wall, as the next one; the others not
+	qint64 lastLookMs_ = 0;
 	qint64 returnUntilMs_ = 0;
+	int returns_ = 0;
+	qint64 returnsSinceMs_ = 0;
 	void stopSession();
 	void stopFinished();
 	quint64 restartGeneration_ = 0;

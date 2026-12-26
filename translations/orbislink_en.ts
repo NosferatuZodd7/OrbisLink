@@ -4256,77 +4256,77 @@
         <translation>This console only offers Remote Play: it has neither FTP nor the remote installer running (a jailbreak adds them).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="190"/>
+        <location filename="../qml/orbislink/Main.qml" line="191"/>
         <source>Games</source>
         <translation>Games</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="191"/>
+        <location filename="../qml/orbislink/Main.qml" line="192"/>
         <source>Homebrew store</source>
         <translation>Homebrew store</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="192"/>
+        <location filename="../qml/orbislink/Main.qml" line="193"/>
         <source>Save vault</source>
         <translation>Save vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="193"/>
+        <location filename="../qml/orbislink/Main.qml" line="194"/>
         <source>Trophy vault</source>
         <translation>Trophy vault</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="194"/>
+        <location filename="../qml/orbislink/Main.qml" line="195"/>
         <source>Payloads</source>
         <translation>Payloads</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="195"/>
+        <location filename="../qml/orbislink/Main.qml" line="196"/>
         <source>ShadowMountPlus</source>
         <translation>ShadowMountPlus</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="557"/>
+        <location filename="../qml/orbislink/Main.qml" line="558"/>
         <source>Transfers</source>
         <translation>Transfers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="569"/>
+        <location filename="../qml/orbislink/Main.qml" line="570"/>
         <source>Hide the transfers (F9)</source>
         <translation>Hide the transfers (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="593"/>
+        <location filename="../qml/orbislink/Main.qml" line="594"/>
         <source>Queue (%1)</source>
         <translation>Queue (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="594"/>
+        <location filename="../qml/orbislink/Main.qml" line="595"/>
         <source>Queue</source>
         <translation>Queue</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="596"/>
+        <location filename="../qml/orbislink/Main.qml" line="597"/>
         <source>Files (FTP)</source>
         <translation>Files (FTP)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="763"/>
+        <location filename="../qml/orbislink/Main.qml" line="764"/>
         <source>The console already has a task for this, and this app did not start it. It may be another device&apos;s, whose install would stop, or one left by an older OrbisLink.</source>
         <translation>The console already has a task for this, and this app did not start it. It may be another device&apos;s, whose install would stop, or one left by an older OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="765"/>
+        <location filename="../qml/orbislink/Main.qml" line="766"/>
         <source>Remove and install</source>
         <translation>Remove and install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="776"/>
+        <location filename="../qml/orbislink/Main.qml" line="777"/>
         <source>Remove the console&apos;s task for %1?</source>
         <translation>Remove the console&apos;s task for %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="507"/>
+        <location filename="../qml/orbislink/Main.qml" line="508"/>
         <source>Local HTTP: %1</source>
         <translation>Local HTTP: %1</translation>
     </message>
@@ -5205,7 +5205,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/stream/registration.cpp" line="157"/>
-        <location filename="../src/orbislink/stream/session.cpp" line="652"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="646"/>
         <source>The console&apos;s address is missing.</source>
         <translation>The console&apos;s address is missing.</translation>
     </message>
@@ -5215,73 +5215,73 @@
         <translation>The PIN shown by the console under Add Device is missing.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="126"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="125"/>
         <location filename="../src/orbislink/stream/session.cpp" line="909"/>
         <source>Session ended.</source>
         <translation>Session ended.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="128"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="127"/>
         <source>The console refused the connection. Check that Remote Play is enabled.</source>
         <translation>The console refused the connection. Check that Remote Play is enabled.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="131"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="130"/>
         <source>The console is already being used by another Remote Play session.</source>
         <translation>The console is already being used by another Remote Play session.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="134"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="133"/>
         <source>Remote Play crashed on the console. Restart the console.</source>
         <translation>Remote Play crashed on the console. Restart the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="137"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="136"/>
         <source>The console&apos;s Remote Play version is not compatible.</source>
         <translation>The console&apos;s Remote Play version is not compatible.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="139"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="138"/>
         <source>Could not connect to the console&apos;s control channel.</source>
         <translation>Could not connect to the console&apos;s control channel.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="141"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="140"/>
         <source>The console refused the control channel. Register the PC again.</source>
         <translation>The console refused the control channel. Register the PC again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="144"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="143"/>
         <source>The console ended the session.</source>
         <translation>The console ended the session.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="146"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="145"/>
         <source>The console shut down.</source>
         <translation>The console shut down.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="148"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="147"/>
         <source>Registration through PSN failed.</source>
         <translation>Registration through PSN failed.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="155"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="154"/>
         <source>The session ended for an unknown reason.</source>
         <translation>The session ended for an unknown reason.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="349"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="348"/>
         <source>Connected to the console.</source>
         <translation>Connected to the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="642"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="636"/>
         <source>A session is already running. End it before starting another.</source>
         <translation>A session is already running. End it before starting another.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="658"/>
+        <location filename="../src/orbislink/stream/session.cpp" line="652"/>
         <source>The console has not been registered yet. Click its box to register it.</source>
         <translation>The console has not been registered yet. Click its box to register it.</translation>
     </message>
@@ -12434,117 +12434,117 @@
 <context>
     <name>StreamArea</name>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="675"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="692"/>
         <source>This package was built without chiaki-ng. Everything else — installing pkg files and FTP — still works.</source>
         <translation>This package was built without chiaki-ng. Everything else — installing pkg files and FTP — still works.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="683"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="700"/>
         <source>Check the IP in the settings, and that the console is on the same network.</source>
         <translation>Check the IP in the settings, and that the console is on the same network.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="687"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="704"/>
         <source>On the PS5: Settings → System → Remote Play → Link Device. An 8-digit PIN appears.</source>
         <translation>On the PS5: Settings → System → Remote Play → Link Device. An 8-digit PIN appears.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="689"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="706"/>
         <source>On the console: Settings → Remote Play Connection Settings → Add Device. An 8-digit PIN appears.</source>
         <translation>On the console: Settings → Remote Play Connection Settings → Add Device. An 8-digit PIN appears.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="692"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="709"/>
         <source>Running: %1</source>
         <translation>Running: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="848"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="865"/>
         <source>%1×%2</source>
         <translation>%1×%2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="850"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="867"/>
         <source> · %1 fps</source>
         <translation> · %1 fps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="959"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="976"/>
         <source>(PS4 Pro)</source>
         <translation>(PS4 Pro)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1005"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1022"/>
         <source>Controller: %1. Click for the keyboard map.</source>
         <translation>Controller: %1. Click for the keyboard map.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1006"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1023"/>
         <source>No controller connected. Click for the keyboard map.</source>
         <translation>No controller connected. Click for the keyboard map.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1035"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1052"/>
         <source>Sound</source>
         <translation>Sound</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1036"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1053"/>
         <source>No sound</source>
         <translation>No sound</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1037"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1054"/>
         <source>Sound: off</source>
         <translation>Sound: off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1038"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1055"/>
         <source>Sound: on</source>
         <translation>Sound: on</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1053"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1070"/>
         <source>This PC has no active sound output.</source>
         <translation>This PC has no active sound output.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1055"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1072"/>
         <source>The sound card refused the stream — see Ctrl+L.</source>
         <translation>The sound card refused the stream — see Ctrl+L.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1057"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1074"/>
         <source>Coming out of %1</source>
         <translation>Coming out of %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1058"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1075"/>
         <source>No sound has arrived from the console yet.</source>
         <translation>No sound has arrived from the console yet.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1292"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1309"/>
         <source>Keyboard map</source>
         <translation>Keyboard map</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1317"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1334"/>
         <source>Go back to the default keys and controller buttons</source>
         <translation>Go back to the default keys and controller buttons</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1433"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1450"/>
         <source>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</source>
         <translation>Press a key or a controller button and both light up. Hover over a key to see which button it presses.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1444"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1461"/>
         <source>Controller buttons changed: %1</source>
         <translation>Controller buttons changed: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="860"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="877"/>
         <source>graphics card</source>
         <translation>graphics card</translation>
     </message>
@@ -12569,47 +12569,47 @@
         <translation>Connecting to %1…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="263"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="279"/>
         <source>The console is not streaming this screen</source>
         <translation>The console is not streaming this screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="272"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="288"/>
         <source>Video apps such as YouTube or Netflix are not sent over Remote Play. Close the app or press the PS button for the home screen; the picture comes back by itself.</source>
         <translation>Video apps such as YouTube or Netflix are not sent over Remote Play. Close the app or press the PS button for the home screen; the picture comes back by itself.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="295"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="312"/>
         <source>played</source>
         <translation>played</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="385"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="402"/>
         <source>Side by side</source>
         <translation>Side by side</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="385"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="402"/>
         <source>One over the other</source>
         <translation>One over the other</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="386"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="403"/>
         <source>One small over the other</source>
         <translation>One small over the other</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="398"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="415"/>
         <source>Play the other one</source>
         <translation>Play the other one</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="488"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="505"/>
         <source>Add the first console to begin.</source>
         <translation>Add the first console to begin.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StreamArea.qml" line="489"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="506"/>
         <source>%n console(s)</source>
         <translation>
             <numerusform>%n console</numerusform>
@@ -12617,27 +12617,27 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="491"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="508"/>
         <source>%1 in use</source>
         <translation>%1 in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="495"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="512"/>
         <source>firmware %1</source>
         <translation>firmware %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="499"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="516"/>
         <source>Dashboard</source>
         <translation>Dashboard</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="500"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="517"/>
         <source>Your consoles</source>
         <translation>Your consoles</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/StreamArea.qml" line="508"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="525"/>
         <source>%n in the queue</source>
         <translation>
             <numerusform>%n in the queue</numerusform>
@@ -12645,254 +12645,254 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="680"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="697"/>
         <source>This console does not answer the network search, but takes a direct connection: Remote Play connects all the same.</source>
         <translation>This console does not answer the network search, but takes a direct connection: Remote Play connects all the same.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="860"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="877"/>
         <source>processor</source>
         <translation>processor</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="875"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="892"/>
         <source>Remote Play on a second console at the same time</source>
         <translation>Remote Play on a second console at the same time</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="883"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="900"/>
         <source>The two pictures: side by side, one over the other, or one small over the other</source>
         <translation>The two pictures: side by side, one over the other, or one small over the other</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="913"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="930"/>
         <source>%1p · %2</source>
         <translation>%1p · %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="935"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="952"/>
         <source>The picture asked of the console. Click for another: the session starts again with it.</source>
         <translation>The picture asked of the console. Click for another: the session starts again with it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="950"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="967"/>
         <source>Resolution</source>
         <translation>Resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="967"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="984"/>
         <source>Frames per second</source>
         <translation>Frames per second</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="973"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="990"/>
         <source>%1 fps</source>
         <translation>%1 fps</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="989"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1006"/>
         <source>Download: %1</source>
         <translation>Download: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="990"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1007"/>
         <source>(picture: %1)</source>
         <translation>(picture: %1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="991"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1008"/>
         <source>Upload: %1</source>
         <translation>Upload: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="992"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1009"/>
         <source>Ping: %1</source>
         <translation>Ping: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="992"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1009"/>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="994"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1011"/>
         <source>This PC&apos;s connection (%1), everything it carries.</source>
         <translation>This PC&apos;s connection (%1), everything it carries.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="995"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1012"/>
         <source>This PC&apos;s connection.</source>
         <translation>This PC&apos;s connection.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1068"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1085"/>
         <source>Send your microphone to the console</source>
         <translation>Send your microphone to the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1069"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1086"/>
         <source>Capturing from %1. Click to mute, or right-click to turn it off.</source>
         <translation>Capturing from %1. Click to mute, or right-click to turn it off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1106"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1123"/>
         <source>Fill</source>
         <translation>Fill</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1124"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1141"/>
         <source>Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.</source>
         <translation>Picture shape: 16:9 as the console sends it, 4:3 for PS1/PS2 games, or Fill to stretch it to the window. Click to change.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1131"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1148"/>
         <source>Screenshot (F12): saved as PNG in %1</source>
         <translation>Screenshot (F12): saved as PNG in %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1175"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1192"/>
         <source>Record</source>
         <translation>Record</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1199"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1216"/>
         <source>Waiting for the console&apos;s next full picture to start the file…</source>
         <translation>Waiting for the console&apos;s next full picture to start the file…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1200"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1217"/>
         <source>Recording to %1. Click or press F10 to stop.</source>
         <translation>Recording to %1. Click or press F10 to stop.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1201"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1218"/>
         <source>Record the stream (F10) into %1. The file keeps the stream&apos;s own quality, with no re-encoding: set it with the resolution and bitrate. Right-click opens the folder.</source>
         <translation>Record the stream (F10) into %1. The file keeps the stream&apos;s own quality, with no re-encoding: set it with the resolution and bitrate. Right-click opens the folder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1209"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1226"/>
         <source>Transfers over the picture (F9)</source>
         <translation>Transfers over the picture (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1209"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1226"/>
         <source>Transfers (F9)</source>
         <translation>Transfers (F9)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1214"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
         <source>Leave full screen</source>
         <translation>Leave full screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1214"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
         <source>Full screen</source>
         <translation>Full screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="732"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1225"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="749"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1242"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1248"/>
         <source>End the session</source>
         <translation>End the session</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1291"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1519"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1658"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1308"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1536"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1675"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1307"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1324"/>
         <source>Done</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1307"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1324"/>
         <source>Change keys</source>
         <translation>Change keys</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1314"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1331"/>
         <source>Reset</source>
         <translation>Reset</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1355"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1372"/>
         <source>Controller connected: %1. The keyboard works too:</source>
         <translation>Controller connected: %1. The keyboard works too:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1357"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1374"/>
         <source>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</source>
         <translation>No controller connected — plug one in over USB and it is picked up on its own. Meanwhile, the keyboard:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1428"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1445"/>
         <source>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</source>
         <translation>Keyboard: click a key, then press the new one. Controller: click a button on the drawing, then press it on your controller. Taken already? The two swap.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1431"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1448"/>
         <source>Click the key you want to change, then press the new key. If it already does something, the two swap.</source>
         <translation>Click the key you want to change, then press the new key. If it already does something, the two swap.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1659"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1676"/>
         <source>Console PIN</source>
         <translation>Console PIN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1738"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1755"/>
         <source>Register this PC on that console first, from its card, then connect a second session.</source>
         <translation>Register this PC on that console first, from its card, then connect a second session.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="211"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="238"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1541"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1674"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="251"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1558"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1691"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1679"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1696"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1697"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1714"/>
         <source>The console refused that PIN. Type the right one: it replaces the one saved for this console.</source>
         <translation>The console refused that PIN. Type the right one: it replaces the one saved for this console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1700"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1717"/>
         <source>The console is asking for the login PIN of %1.</source>
         <translation>The console is asking for the login PIN of %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1701"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1718"/>
         <source>The console is asking for the account&apos;s login PIN.</source>
         <translation>The console is asking for the account&apos;s login PIN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1219"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1236"/>
         <source>Put the console in rest mode</source>
         <translation>Put the console in rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1520"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1537"/>
         <source>Put the console in rest mode?</source>
         <translation>Put the console in rest mode?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1527"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1544"/>
         <source>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</source>
         <translation>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1546"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1563"/>
         <source>Rest mode</source>
         <translation>Rest mode</translation>
     </message>
@@ -14071,48 +14071,48 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Could not load the interface (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="657"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="658"/>
         <source>The interface was never created.</source>
         <translation>The interface was never created.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="710"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="711"/>
         <source>Drag and drop</source>
         <translation>Drag and drop</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="720"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="721"/>
         <source>It was already in software mode.</source>
         <translation>It was already in software mode.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="721"/>
-        <location filename="../src/orbislink/qt/main.cpp" line="741"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="722"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="742"/>
         <source>Try the &quot;OrbisLink (compatibility mode)&quot; shortcut, or run it with the --software option.</source>
         <translation>Try the &quot;OrbisLink (compatibility mode)&quot; shortcut, or run it with the --software option.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="724"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="725"/>
         <source>OrbisLink — graphics error</source>
         <translation>OrbisLink — graphics error</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="738"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="739"/>
         <source>Windows refused to create the window.</source>
         <translation>Windows refused to create the window.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="739"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="740"/>
         <source>The window was created but nothing was ever drawn.</source>
         <translation>The window was created but nothing was ever drawn.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="744"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="745"/>
         <source>OrbisLink could not open</source>
         <translation>OrbisLink could not open</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/main.cpp" line="956"/>
+        <location filename="../src/orbislink/qt/main.cpp" line="957"/>
         <source>OrbisLink ended with an error</source>
         <translation>OrbisLink ended with an error</translation>
     </message>
@@ -18388,230 +18388,234 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
 <context>
     <name>orbislink::StreamController</name>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="112"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="193"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="200"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="354"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="419"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="462"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="988"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1233"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1272"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1277"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1283"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1323"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1347"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1640"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="124"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="205"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="212"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="392"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="539"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1065"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1310"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1349"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1354"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1360"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1402"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1426"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1721"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="113"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="125"/>
         <source>The console is showing something it does not stream, such as a video app (YouTube, Netflix…). Close it or go back to the home screen and the picture comes back.</source>
         <translation>The console is showing something it does not stream, such as a video app (YouTube, Netflix…). Close it or go back to the home screen and the picture comes back.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="146"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="158"/>
         <source>Sound</source>
         <translation>Sound</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="147"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="159"/>
         <source>%1 The video carries on; you will not hear the game.</source>
         <translation>%1 The video carries on; you will not hear the game.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="190"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="202"/>
         <source>%1×%2</source>
         <translation>%1×%2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="194"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="206"/>
         <source>You asked for 1080p and the console is sending %1. Remote Play on a PS4 that is not a Pro does not go above 720p, and the request is downgraded automatically.</source>
         <translation>You asked for 1080p and the console is sending %1. Remote Play on a PS4 that is not a Pro does not go above 720p, and the request is downgraded automatically.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="201"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="213"/>
         <source>You asked for %1p and the console is sending %2.</source>
         <translation>You asked for %1p and the console is sending %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="419"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="481"/>
         <source>The connection to the console keeps being lost. Check this PC&apos;s network and the console&apos;s.</source>
         <translation>The connection to the console keeps being lost. Check this PC&apos;s network and the console&apos;s.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="426"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="488"/>
         <source>The connection was lost. Going back to the game…</source>
         <translation>The connection was lost. Going back to the game…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="439"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="511"/>
+        <source>The connection was lost some time ago, perhaps while this PC was asleep. Connect again to go on playing.</source>
+        <translation>The connection was lost some time ago, perhaps while this PC was asleep. Connect again to go on playing.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="514"/>
         <source>The connection was lost, and the console is in rest mode now.</source>
         <translation>The connection was lost, and the console is in rest mode now.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="444"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="519"/>
         <source>The connection was lost, and the console did not answer for a minute.</source>
         <translation>The connection was lost, and the console did not answer for a minute.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="708"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="785"/>
         <source>Space</source>
         <translation>Space</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="931"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="964"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="972"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="977"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1008"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1041"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1049"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1054"/>
         <source>Search</source>
         <translation>Search</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="932"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1278"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1348"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1009"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1355"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1427"/>
         <source>The console IP address is missing. Set it in the settings.</source>
         <translation>The console IP address is missing. Set it in the settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="965"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1042"/>
         <source>The console at %1 did not answer. Is it on, on the same network, and with Remote Play enabled?</source>
         <translation>The console at %1 did not answer. Is it on, on the same network, and with Remote Play enabled?</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="973"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1050"/>
         <source>%1 found, in rest mode. Click its box to wake it.</source>
         <translation>%1 found, in rest mode. Click its box to wake it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="978"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1055"/>
         <source>%1 found and ready.</source>
         <translation>%1 found and ready.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="989"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1066"/>
         <source>Register the console first: without the registration key it ignores the request.</source>
         <translation>Register the console first: without the registration key it ignores the request.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="999"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1076"/>
         <source>Request sent. The console takes a few seconds to wake up.</source>
         <translation>Request sent. The console takes a few seconds to wake up.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1003"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1080"/>
         <source>Wake the console</source>
         <translation>Wake the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1060"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1114"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1127"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1169"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1175"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1184"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1137"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1191"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1204"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1246"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1252"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1261"/>
         <source>Registration</source>
         <translation>Registration</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1060"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1137"/>
         <source>Set the console&apos;s IP address first.</source>
         <translation>Set the console&apos;s IP address first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1128"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1205"/>
         <source>The console answered but did not report its system version. Click its box to search again.</source>
         <translation>The console answered but did not report its system version. Click its box to search again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1170"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1247"/>
         <source>Console registered. The Account ID is saved — next time you only need the PIN.</source>
         <translation>Console registered. The Account ID is saved — next time you only need the PIN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1233"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1310"/>
         <source>Registration removed from this PC.</source>
         <translation>Registration removed from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1248"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1325"/>
         <source>The console is still closing the last session — trying again…</source>
         <translation>The console is still closing the last session — trying again…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1272"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1349"/>
         <source>The session is already running.</source>
         <translation>The session is already running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1284"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1361"/>
         <source>Register the console first: click its box and follow the steps.</source>
         <translation>Register the console first: click its box and follow the steps.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1290"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1369"/>
         <source>Connecting to %1…</source>
         <translation>Connecting to %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1437"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1471"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1516"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1550"/>
         <source>Connect</source>
         <translation>Connect</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1437"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1516"/>
         <source>The console answered but did not say whether it is ready. Try again in a moment.</source>
         <translation>The console answered but did not say whether it is ready. Try again in a moment.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1472"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1551"/>
         <source>The console did not wake up. Check in its settings that it can be turned on over the network (Stay Connected to the Internet / Enable Turning On from Network).</source>
         <translation>The console did not wake up. Check in its settings that it can be turned on over the network (Stay Connected to the Internet / Enable Turning On from Network).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="469"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1698"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="546"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1779"/>
         <source>Starting again at %1p, %2 fps…</source>
         <translation>Starting again at %1p, %2 fps…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1641"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1722"/>
         <source>Register this PC on that console first, from its card, then connect a second session.</source>
         <translation>Register this PC on that console first, from its card, then connect a second session.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1800"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1812"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1821"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1825"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1881"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1893"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1902"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1906"/>
         <source>Microphone</source>
         <translation>Microphone</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1800"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1881"/>
         <source>Start Remote Play first.</source>
         <translation>Start Remote Play first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1813"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1894"/>
         <source>The console did not accept the microphone: %1</source>
         <translation>The console did not accept the microphone: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1826"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1907"/>
         <source>Talking to the console (%1).</source>
         <translation>Talking to the console (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1553"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1634"/>
         <source>Rest mode</source>
         <translation>Rest mode</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1553"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1634"/>
         <source>There is no connected session to send the request through.</source>
         <translation>There is no connected session to send the request through.</translation>
     </message>
