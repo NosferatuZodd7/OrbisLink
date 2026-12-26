@@ -3639,7 +3639,7 @@
 <context>
     <name>GameDialog</name>
     <message numerus="yes">
-        <location filename="../qml/orbislink/GameDialog.qml" line="104"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="105"/>
         <source>%n game(s) selected</source>
         <translation>
             <numerusform>%n jogo selecionado</numerusform>
@@ -3647,38 +3647,38 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="152"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="163"/>
         <source>Platform</source>
         <translation>Plataforma</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="153"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="164"/>
         <source>Serial</source>
         <translation>Série</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="153"/>
-        <location filename="../qml/orbislink/GameDialog.qml" line="415"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="164"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="426"/>
         <source>not found</source>
         <translation>não encontrado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="155"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="166"/>
         <source>Region</source>
         <translation>Região</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="156"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="167"/>
         <source>File</source>
         <translation>Ficheiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="157"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="168"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/GameDialog.qml" line="158"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="169"/>
         <source>%n discs</source>
         <translation>
             <numerusform>%n disco</numerusform>
@@ -3686,37 +3686,37 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="159"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="170"/>
         <source>Folder</source>
         <translation>Pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="197"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="208"/>
         <source>Name on the console</source>
         <translation>Nome na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="232"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="243"/>
         <source>Packages are saved in</source>
         <translation>Os pacotes são guardados em</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="238"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="249"/>
         <source>no folder chosen yet</source>
         <translation>ainda não foi escolhida uma pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="246"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="257"/>
         <source>Change…</source>
         <translation>Alterar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="281"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="292"/>
         <source>This game was converted before: %1 is in the folder.</source>
         <translation>Este jogo já foi convertido: %1 está na pasta.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/GameDialog.qml" line="283"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="294"/>
         <source>%n of these games were converted before; their packages are in the folder.</source>
         <translation>
             <numerusform>%n destes jogos já foi convertido; o pacote está na pasta.</numerusform>
@@ -3724,158 +3724,158 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="292"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="303"/>
         <source>Use the existing package (send and install only)</source>
         <translation>Usar o pacote existente (só enviar e instalar)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="298"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="309"/>
         <source>Convert again</source>
         <translation>Converter de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="367"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="378"/>
         <source>Sends to %1 (%2)%3.</source>
         <translation>Envia para %1 (%2)%3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="370"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="381"/>
         <source>Not connected to %1: sending and installing need its FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
         <translation>Sem ligação a %1: enviar e instalar precisam do FTP dela (um desbloqueio como o GoldHEN). Converter funciona sem consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="372"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="383"/>
         <source>No console yet: sending and installing need one with FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
         <translation>Ainda não há consola: enviar e instalar precisam de uma com FTP (um desbloqueio como o GoldHEN). Converter funciona sem consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="377"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="388"/>
         <source>Look again</source>
         <translation>Procurar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="400"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="411"/>
         <source>On the console:</source>
         <translation>Na consola:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="406"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="417"/>
         <source>Its memory</source>
         <translation>Memória interna</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="407"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="418"/>
         <source>USB drive</source>
         <translation>Disco USB</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="408"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="419"/>
         <source>Extended storage</source>
         <translation>Armazenamento expandido</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="418"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="429"/>
         <source>Nothing shows on it: plug it in (an empty drive works too). Goes to %1</source>
         <translation>Não aparece nada lá: liga-o (um disco vazio também serve). Vai para %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="420"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="431"/>
         <source>Goes to %1</source>
         <translation>Vai para %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="440"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="451"/>
         <source>The first conversion also downloads the emulator files (about 109 MB, only once). </source>
         <translation>A primeira conversão também descarrega os ficheiros do emulador (cerca de 109 MB, só uma vez). </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="442"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="453"/>
         <source>The console has no FTP right now (it needs a jailbreak: GoldHEN, etaHEN or nexHEN). Convert only, and install the package later.</source>
         <translation>A consola não tem FTP neste momento (precisa de jailbreak: GoldHEN, etaHEN ou nexHEN). Converte apenas, e instala o pacote mais tarde.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="447"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="458"/>
         <source>Convert and install: the package is made here, sent to %1 on the console and installed.</source>
         <translation>Converter e instalar: o pacote é feito aqui, enviado para %1 na consola e instalado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="454"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="465"/>
         <source>The console&apos;s installer is not answering: that last step waits in the queue until it does.</source>
         <translation>O instalador da consola não responde: esse último passo espera na fila até responder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="481"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="493"/>
         <source>Send disc file</source>
         <translation>Enviar ficheiro do disco</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="485"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="497"/>
         <source>The disc image as it is, over FTP, to the folder the file list is in</source>
         <translation>A imagem do disco tal como está, por FTP, para a pasta aberta na lista de ficheiros</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="102"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="103"/>
         <source>PS1/PS2 converter</source>
         <translation>Conversor PS1/PS2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="103"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="104"/>
         <source>PS2 disc</source>
         <translation>Disco PS2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="103"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="104"/>
         <source>PS1 disc</source>
         <translation>Disco PS1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="331"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="342"/>
         <source>The serial of this disc could not be read, so it cannot be converted.</source>
         <translation>Não foi possível ler o número de série deste disco, por isso não pode ser convertido.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="332"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="343"/>
         <source>The disc file can still be sent as it is.</source>
         <translation>O ficheiro do disco pode ser enviado tal como está.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="445"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="456"/>
         <source>Send and install: the package already in the folder goes to %1 on the console and is installed, without converting the disc again.</source>
         <translation>Enviar e instalar: o pacote que já está na pasta vai para %1 na consola e é instalado, sem converter o disco outra vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="451"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="462"/>
         <source>The PS5 installs it from there; the copy stays until you delete it.</source>
         <translation>A PS5 instala-o a partir daí; a cópia fica até a apagares.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="452"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="463"/>
         <source>The copy there is deleted once installed.</source>
         <translation>A cópia lá é apagada depois de instalada.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="486"/>
-        <location filename="../qml/orbislink/GameDialog.qml" line="504"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="498"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="516"/>
         <source>The console has no FTP right now</source>
         <translation>A consola não tem FTP neste momento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="492"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="504"/>
         <source>Convert only</source>
         <translation>Só converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="499"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="511"/>
         <source>Convert and install</source>
         <translation>Converter e instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="499"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="511"/>
         <source>Send and install</source>
         <translation>Enviar e instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="512"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="524"/>
         <source>Where to save the packages</source>
         <translation>Onde guardar os pacotes</translation>
     </message>
