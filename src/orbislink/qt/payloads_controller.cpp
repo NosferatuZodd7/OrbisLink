@@ -15,6 +15,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QLocale>
 #include <QMetaObject>
 #include <QPair>
 #include <QSaveFile>
@@ -783,6 +784,7 @@ void PayloadsController::refreshCatalog()
 		if(reply.transportOk && reply.status == 200)
 			list = parseCatalog(reply.body, &why);
 		bool offline = false;
+		const qint64 madeAt = reply.modified;
 		QString error;
 		if(!list.empty())
 		{
@@ -806,13 +808,39 @@ void PayloadsController::refreshCatalog()
 			error = tr("The payload list could not be read: %1").arg(reason);
 			logWarning("Payloads: the payload list could not be read: " + reason.toStdString());
 		}
+		QStringList notes;
+		HttpClient github(15000);
+		if(!offline && !list.empty())
+		{
+			// Shown while its payloads' authors are asked.
+			QMetaObject::invokeMethod(this, [this, list, madeAt]() {
+				catalogList_ = list;
+				catalogOffline_ = false;
+				catalogMadeAt_ = madeAt;
+				publishCatalog();
+			}, Qt::QueuedConnection);
+			bool allAsked = true;
+			const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, [&](const std::string &url, bool follow) {
+				HttpClient::FetchOptions author = options;
+				author.followRedirects = follow;
+				author.httpsRedirectsOnly = true;
+				author.maxBytes = 4u << 20;
+				return github.fetch(url, author);
+			}, &allAsked);
+			if(!allAsked)
+				notes << tr("GitHub did not say what is newer than this list: refresh it later.");
+			QStringList names;
+			for(const std::string &name : notTaken)
+				names << QString::fromStdString(name);
+			if(!names.isEmpty())
+				notes << tr("Newer at their authors, but not checked, so not offered until the list has them: %1.")
+							 .arg(names.join(QStringLiteral(", ")));
+		}
 		// The bypass tools are never taken from the community list: each from
 		// its author's own latest release, offered only with a SHA-256 to
 		// check it against (its release's checksums file, else GitHub's digest
 		// of the file, else one pinned here).
-		QStringList notes;
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
-		HttpClient github(15000);
 		for(const OfficialTool *tool : kOfficialTools)
 		{
 			if(cancel->load())
@@ -847,8 +875,9 @@ void PayloadsController::refreshCatalog()
 #endif
 		if(cancel->load())
 			return;
-		QMetaObject::invokeMethod(this, [this, list, offline, error, notes]() {
+		QMetaObject::invokeMethod(this, [this, list, offline, error, notes, madeAt]() {
 			catalogList_ = list;
+			catalogMadeAt_ = offline ? -1 : madeAt;
 			catalogLoading_ = false;
 			catalogOffline_ = offline;
 			catalogError_ = error;
@@ -859,6 +888,11 @@ void PayloadsController::refreshCatalog()
 			emit foldersChanged();
 		}, Qt::QueuedConnection);
 	});
+}
+
+QString PayloadsController::catalogDate() const
+{
+	return catalogMadeAt_ > 0 ? QLocale().toString(QDateTime::fromSecsSinceEpoch(catalogMadeAt_), QLocale::ShortFormat) : QString();
 }
 
 const CatalogPayload *PayloadsController::catalogEntry(const QString &name) const
@@ -996,6 +1030,7 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("category")] = QString::fromStdString(payload.category);
 		item[QStringLiteral("description")] = QString::fromStdString(payload.description);
 		item[QStringLiteral("lastUpdate")] = QString::fromStdString(payload.lastUpdate);
+		item[QStringLiteral("newerThanList")] = payload.newerThanList;
 		item[QStringLiteral("source")] = QString::fromStdString(payload.source);
 		item[QStringLiteral("filename")] = QString::fromStdString(payload.filename);
 		item[QStringLiteral("port")] = loaderPort(kind, payload.filename);

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/net/http_client.h"
+
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -30,6 +33,7 @@ struct CatalogPayload
 	std::string origin;
 	std::string licence;
 	std::string tag; // its release's tag, as published
+	bool newerThanList = false; // from its author's release: the list has an older one (below)
 };
 
 // The list as published; entries without a name, file or address are
@@ -45,6 +49,19 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 // entry's name, file and addresses, whatever the case and separators; only
 // "lapse" must stand as a word of its own.
 bool barredFromList(const CatalogPayload &payload);
+
+// ── The list is made once a day: what came out since is taken from its author.
+
+// `listed` as its author's latest release (GitHub's API) has it: the same file, from the same repository, with the
+// SHA-256 GitHub gives of it. False (with why) when the release is not newer, or its file cannot be told or checked.
+bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJson, CatalogPayload *out, std::string *why);
+
+// Asks each entry's author (GitHub) for their latest release, and puts the newer ones in the list. Only those with
+// another version than the list's cost a request to GitHub's API, which answers 60 an hour. Back: "name version" of
+// what is newer at its author's and was not taken. `allAsked` is false when GitHub was out of reach or refused.
+using AskAuthor = std::function<HttpResponse(const std::string &url, bool followRedirects)>;
+std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask,
+	bool *allAsked = nullptr);
 
 // A tool taken from its author's own GitHub release, never from the list.
 struct OfficialTool

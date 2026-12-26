@@ -7567,6 +7567,16 @@
         <source>Add a file from the folder</source>
         <translation>Add a file from the folder</translation>
     </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>The list is made once a day (this one: %1); what is newer comes from its author.</source>
+        <translation>The list is made once a day (this one: %1); what is newer comes from its author.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>from its author, newer than the list</source>
+        <translation>from its author, newer than the list</translation>
+    </message>
 </context>
 <context>
     <name>PrepareSaveDialog</name>
@@ -16878,6 +16888,15 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1291"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 is in %3.</translation>
+    </message>
+    <message>
+        <source>GitHub did not say what is newer than this list: refresh it later.</source>
+        <translation>GitHub did not say what is newer than this list: refresh it later.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1"/>
+        <source>Newer at their authors, but not checked, so not offered until the list has them: %1.</source>
+        <translation>Newer at their authors, but not checked, so not offered until the list has them: %1.</translation>
     </message>
 </context>
 <context>

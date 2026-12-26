@@ -64,6 +64,8 @@ class PayloadsController : public QObject
 	Q_PROPERTY(QString catalogError READ catalogError NOTIFY catalogChanged)
 	// The list shown is the last one kept: the site did not answer.
 	Q_PROPERTY(bool catalogOffline READ catalogOffline NOTIFY catalogChanged)
+	// When the list shown was made ("" when that is not known).
+	Q_PROPERTY(QString catalogDate READ catalogDate NOTIFY catalogChanged)
 
 public:
 	explicit PayloadsController(AppController *app, QObject *parent = nullptr);
@@ -84,6 +86,7 @@ public:
 	bool catalogLoading() const { return catalogLoading_; }
 	QString catalogError() const { return catalogError_; }
 	bool catalogOffline() const { return catalogOffline_; }
+	QString catalogDate() const;
 	QString catalogNote() const { return catalogNote_; }
 
 	Q_INVOKABLE void refresh();
@@ -195,6 +198,7 @@ private:
 	QVariantList catalog_;
 	bool catalogLoading_ = false;
 	bool catalogOffline_ = false;
+	qint64 catalogMadeAt_ = -1;
 	QString catalogError_;
 	QString catalogNote_;
 	std::thread catalogThread_;

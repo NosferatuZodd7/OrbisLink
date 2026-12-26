@@ -7567,6 +7567,16 @@
         <source>Add a file from the folder</source>
         <translation>Juntar um ficheiro da pasta</translation>
     </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>The list is made once a day (this one: %1); what is newer comes from its author.</source>
+        <translation>A lista é feita uma vez por dia (esta: %1); o que for mais recente vem do autor.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>from its author, newer than the list</source>
+        <translation>do autor, mais recente do que a lista</translation>
+    </message>
 </context>
 <context>
     <name>PrepareSaveDialog</name>
@@ -16878,6 +16888,15 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1291"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 está em %3.</translation>
+    </message>
+    <message>
+        <source>GitHub did not say what is newer than this list: refresh it later.</source>
+        <translation>O GitHub não disse o que há de mais recente do que esta lista: atualiza-a mais tarde.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1"/>
+        <source>Newer at their authors, but not checked, so not offered until the list has them: %1.</source>
+        <translation>Mais recentes nos autores, mas por verificar, por isso só aparecem quando a lista os tiver: %1.</translation>
     </message>
 </context>
 <context>

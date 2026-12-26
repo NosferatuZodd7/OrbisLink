@@ -974,6 +974,9 @@ Item {
                         : qsTr("The payloads PLK's Payload Manager lists, each one checked against its "
                                + "SHA-256. ▶ runs one now; installing puts it in a folder on the console, "
                                + "in place of an older copy there.")
+                          + (payloads.catalogDate.length > 0
+                             ? " " + qsTr("The list is made once a day (this one: %1); what is newer comes from its author.")
+                                     .arg(payloads.catalogDate) : "")
             }
 
             // A tool from its author's release that could not be checked.
@@ -1176,6 +1179,12 @@ Item {
                                         text: payloadCard.modelData.lastUpdate
                                         color: Theme.textSecondary
                                         font.family: Theme.fontMono
+                                        font.pixelSize: 11
+                                    }
+                                    Text {
+                                        visible: payloadCard.modelData.newerThanList === true
+                                        text: qsTr("from its author, newer than the list")
+                                        color: Theme.textSecondary
                                         font.pixelSize: 11
                                     }
                                     Text {

@@ -477,6 +477,95 @@ ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_exploits_or_loaders)
 	CHECK(names == std::vector<std::string>({ "ftpsrv", "ShadowMountPlus", "Lapy-JB-Daemon", "collapse-tool" }));
 }
 
+ORBISLINK_TEST(what_is_newer_than_the_list_comes_from_its_author)
+{
+	using namespace payloads;
+	const std::string hash(64, 'b');
+	const auto entry = [](const std::string &name, const std::string &tag, const std::string &file) {
+		CatalogPayload payload;
+		payload.name = name;
+		payload.version = tag;
+		payload.filename = name + "_" + tag + ".elf";
+		payload.url = "https://example.org/" + payload.filename;
+		payload.sourceDirect = "https://github.com/someone/" + name + "/releases/download/" + tag + "/" + file;
+		payload.lastUpdate = "2026-11-29";
+		return payload;
+	};
+	const auto release = [&hash](const std::string &name, const std::string &tag, const std::vector<std::string> &files,
+							 const std::string &date = "2026-12-25", const std::string &digest = "sha256:") {
+		std::string assets;
+		for(const std::string &file : files)
+			assets += std::string(assets.empty() ? "" : ",") + R"({"name":")" + file + R"(","digest":")" + digest + hash
+				+ R"(","browser_download_url":"https://github.com/someone/)" + name + "/releases/download/" + tag + "/" + file + "\"}";
+		return R"({"tag_name":")" + tag + R"(","published_at":")" + date + R"(T14:40:00Z","assets":[)" + assets + "]}";
+	};
+	const CatalogPayload listed = entry("ps5debug-NG", "1.3.3", "ps5debug-NG_v1.3.3.elf");
+	const std::vector<std::string> files { "SHA256SUMS", "ps5debug-NG_v1.3.4.elf", "ps5debug-NG_v1.3.4.elf.sig" };
+	CatalogPayload newer;
+	std::string why;
+	CHECK(newerFromAuthor(listed, release("ps5debug-NG", "1.3.4", files), &newer, &why));
+	CHECK_EQ(newer.version, std::string("1.3.4"));
+	CHECK_EQ(newer.filename, std::string("ps5debug-NG_1.3.4.elf"));
+	CHECK_EQ(newer.url, std::string("https://github.com/someone/ps5debug-NG/releases/download/1.3.4/ps5debug-NG_v1.3.4.elf"));
+	CHECK_EQ(newer.checksum, hash);
+	CHECK_EQ(newer.lastUpdate, std::string("2026-12-25"));
+	CHECK(newer.newerThanList && newer.origin.empty());
+
+	// Not newer, not the same file, two that could be it, not checked, elsewhere: the list's stays.
+	for(const std::string &bad : { release("ps5debug-NG", "v1.3.3", { "ps5debug-NG_v1.3.3.elf" }),
+			release("ps5debug-NG", "1.3.2", { "ps5debug-NG_v1.3.2.elf" }, "2026-09-23"),
+			release("ps5debug-NG", "1.3.4", { "ps5debug-NG-ps4_v1.3.4.elf" }),
+			release("ps5debug-NG", "1.3.4", { "ps5debug-NG_v1.3.4.elf", "PS5debug-NG_v1.3.4.elf" }),
+			release("ps5debug-NG", "1.3.4", files, "2026-12-25", "md5:"), release("other", "1.3.4", files),
+			release("ps5debug-NG", "../1.3.4", files), std::string("{}"), std::string("not json") })
+		CHECK(!newerFromAuthor(listed, bad, &newer, &why));
+	// The list unpacks it; and what the list is never used for is not taken either.
+	CHECK(!newerFromAuthor(entry("smp", "1.7", "smp_1.7.zip"), release("smp", "1.8", { "smp_1.8.zip" }), &newer, &why));
+	CHECK(!newerFromAuthor(entry("tool", "1.0", "tool.elf"), release("tool", "1.1-fakelib", { "tool.elf" }), &newer, &why));
+
+	std::vector<CatalogPayload> list { listed, entry("same", "v2", "same.elf"), entry("smp", "1.7", "smp_1.7.zip") };
+	list.push_back(entry("elsewhere", "1.0", "a.elf"));
+	list.back().sourceDirect = "https://example.org/a.elf";
+	std::atomic<int> api { 0 };
+	const auto ask = [&](const std::string &url, bool follow) {
+		HttpResponse reply;
+		reply.transportOk = true;
+		reply.status = follow ? 200 : 302;
+		const bool debug = url.find("/ps5debug-NG/") != std::string::npos, same = url.find("/same/") != std::string::npos;
+		if(!follow)
+			reply.redirect = url.substr(0, url.rfind('/')) + "/tag/" + (debug ? "1.3.4" : same ? "V2" : "1.8");
+		else
+		{
+			++api;
+			CHECK_EQ(url.compare(0, 37, "https://api.github.com/repos/someone/"), 0);
+			reply.body = debug ? release("ps5debug-NG", "1.3.4", files) : release("smp", "1.8", { "smp_1.8.zip" });
+		}
+		return reply;
+	};
+	bool allAsked = false;
+	const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, ask, &allAsked);
+	CHECK(notTaken == std::vector<std::string>({ "smp 1.8" }));
+	CHECK(allAsked);
+	CHECK_EQ(api.load(), 2);
+	CHECK_EQ(list[0].version, std::string("1.3.4"));
+	CHECK_EQ(list[1].version, std::string("v2"));
+	CHECK_EQ(list[2].version, std::string("1.7"));
+
+	// GitHub asks to be left alone: nobody else is asked, and the list stays as it is.
+	std::vector<CatalogPayload> many(30, listed);
+	std::atomic<int> asked { 0 };
+	CHECK(takeNewerFromAuthors(&many, [&](const std::string &, bool) {
+		++asked;
+		HttpResponse reply;
+		reply.transportOk = true;
+		reply.status = 429;
+		return reply;
+	}, &allAsked).empty());
+	CHECK(!allAsked);
+	CHECK(asked.load() <= 4);
+	CHECK_EQ(many[0].version, std::string("1.3.3"));
+}
+
 ORBISLINK_TEST(sends_the_whole_payload_and_reads_what_it_prints)
 {
 	const std::vector<uint8_t> elf = fakeElf(200000);

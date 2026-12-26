@@ -1443,8 +1443,13 @@ The community's PS5 payloads: the list PLK's Payload Manager reads
 (itsPLK/ps5-payloads-mirror), each payload's latest release mirrored, with
 its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
-one is shown and said so. A payload is downloaded once to this PC and used
-only if its SHA-256 matches the list. The list is never used for kstuff (in
+one is shown and said so. It is made once a day, and the page says when: each
+payload's author (GitHub) is then asked for their latest release, and one that
+is newer is offered in place of the list's, from the author, marked so. Its
+file must be the same one (its name but for the version, in the same
+repository) and come with GitHub's SHA-256; else the page names it and the
+list's stays. A payload is downloaded once to this PC and used only if its
+SHA-256 matches. The list is never used for kstuff (in
 any form), Titan Core, firmware-library loaders, exploits, the hypervisor
 exploit, or the Linux and Windows loaders: entries with those names are
 dropped when it is read.

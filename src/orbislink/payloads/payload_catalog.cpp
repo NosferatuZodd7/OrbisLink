@@ -2,12 +2,15 @@
 #include "orbislink/payloads/payload_catalog.h"
 
 #include "orbislink/common/json.h"
+#include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/version.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <thread>
 
 namespace orbislink {
 namespace payloads {
@@ -412,6 +415,142 @@ bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>>
 		return false;
 	}
 	return true;
+}
+
+namespace {
+
+// "https://github.com/<owner>/<repository>" and the tag, from the address of a file of a release there.
+bool releaseOfFile(const std::string &url, std::string *repository, std::string *tag)
+{
+	static const std::string site = "https://github.com/", mark = "/releases/download/";
+	const size_t at = url.find(mark);
+	if(url.compare(0, site.size(), site) != 0 || at == std::string::npos)
+		return false;
+	const size_t end = url.find('/', at + mark.size());
+	*repository = url.substr(0, at);
+	*tag = url.substr(at + mark.size(), end - at - mark.size());
+	return end != std::string::npos && std::count(repository->begin(), repository->end(), '/') == 4;
+}
+
+// A release file's name without the version in it, to know it again in the next one.
+std::string nameWithoutVersion(const std::string &file, const std::string &tag)
+{
+	std::string name = toLower(file);
+	const std::string version = versionOfTag(tag);
+	const size_t at = version.empty() ? std::string::npos : name.rfind(version);
+	return at == std::string::npos ? name : name.erase(at, version.size());
+}
+
+std::string extensionOf(const std::string &file)
+{
+	const size_t dot = file.rfind('.');
+	return dot == std::string::npos ? std::string() : toLower(file.substr(dot));
+}
+
+} // namespace
+
+bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJson, CatalogPayload *out, std::string *why)
+{
+	std::string repository, listedTag;
+	const auto no = [why](const std::string &reason) {
+		if(why)
+			*why = reason;
+		return false;
+	};
+	if(!releaseOfFile(listed.sourceDirect, &repository, &listedTag))
+		return no("its author's address is not known");
+	const Json release = Json::parse(releaseJson);
+	const std::string tag = release["tag_name"].toString();
+	const std::string date = release["published_at"].toString().substr(0, 10);
+	// An older one is what is left when the one listed was taken down.
+	if(versionOfTag(tag).empty() || versionOfTag(tag) == versionOfTag(listedTag) || date < listed.lastUpdate)
+		return no("not newer than the list's");
+	const std::string listedFile = listed.sourceDirect.substr(listed.sourceDirect.rfind('/') + 1);
+	const Json *file = nullptr;
+	for(const Json &asset : release["assets"].items())
+		if(nameWithoutVersion(asset["name"].toString(), tag) == nameWithoutVersion(listedFile, listedTag))
+		{
+			if(file)
+				return no("more than one of its files could be it");
+			file = &asset;
+		}
+	if(!file)
+		return no("none of its files is named as " + listedFile);
+	const std::string name = (*file)["name"].toString();
+	// The list's own is unpacked from an archive.
+	if(extensionOf(name) != extensionOf(listed.filename))
+		return no(name + " is an archive");
+	const std::string url = (*file)["browser_download_url"].toString();
+	const OfficialTool tool { listed.name.c_str(), repository.c_str(), "", "", "", "", "", "" };
+	if(!fromItsRepository(tool, tag, name, url))
+		return no(name + " is not at " + repository + "/releases/download/" + tag + "/");
+	const std::string digest = (*file)["digest"].toString();
+	const std::string checksum = digest.compare(0, 7, "sha256:") == 0 ? hexSha256(digest.substr(7)) : std::string();
+	if(checksum.empty())
+		return no("GitHub gives no SHA-256 of " + name);
+	CatalogPayload newer = listed;
+	newer.url = newer.sourceDirect = url;
+	newer.version = tag;
+	newer.lastUpdate = date;
+	newer.checksum = checksum;
+	newer.newerThanList = true;
+	const size_t at = listed.version.empty() ? std::string::npos : listed.filename.rfind(listed.version);
+	if(at != std::string::npos)
+		newer.filename.replace(at, listed.version.size(), tag);
+	if(barredFromList(newer))
+		return no("it is not one OrbisLink offers");
+	*out = newer;
+	return true;
+}
+
+std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask, bool *allAsked)
+{
+	std::vector<std::string> notTaken(list->size());
+	std::atomic<size_t> next { 0 };
+	std::atomic<bool> stop { false }; // GitHub is out of reach, or asks to be left alone
+	const auto work = [&]() {
+		for(size_t i = next++; i < list->size() && !stop; i = next++)
+		{
+			CatalogPayload &payload = (*list)[i];
+			std::string repository, listedTag;
+			if(!releaseOfFile(payload.sourceDirect, &repository, &listedTag))
+				continue;
+			// Its page of the latest release is sent on to ".../releases/tag/<tag>".
+			const HttpResponse latest = ask(repository + "/releases/latest", false);
+			if(!latest.transportOk || latest.status == 429 || latest.status == 403)
+			{
+				stop = true;
+				logInfo("Payloads: GitHub did not say the latest releases (" + (latest.transportOk
+					? "HTTP " + std::to_string(latest.status) : latest.error) + ").");
+				break;
+			}
+			static const std::string mark = "/releases/tag/";
+			const size_t at = latest.redirect.find(mark);
+			const std::string tag = at == std::string::npos ? std::string() : latest.redirect.substr(at + mark.size());
+			if(tag.empty() || versionOfTag(tag) == versionOfTag(listedTag))
+				continue;
+			const HttpResponse release = ask("https://api.github.com/repos/" + repository.substr(19) + "/releases/latest", true);
+			std::string why = "GitHub's API: " + (release.transportOk ? "HTTP " + std::to_string(release.status) : release.error);
+			CatalogPayload newer;
+			if(release.transportOk && release.status == 200 && newerFromAuthor(payload, release.body, &newer, &why))
+			{
+				payload = newer;
+				why = "taken from its author's release, SHA-256 known";
+			}
+			else if(why != "not newer than the list's")
+				notTaken[i] = payload.name + " " + tag;
+			logInfo("Payloads: " + payload.name + " " + tag + " is not in the list yet: " + why + ".");
+		}
+	};
+	std::vector<std::thread> workers;
+	for(int i = 0; i < 4; ++i)
+		workers.emplace_back(work);
+	for(std::thread &worker : workers)
+		worker.join();
+	if(allAsked)
+		*allAsked = !stop;
+	notTaken.erase(std::remove(notTaken.begin(), notTaken.end(), std::string()), notTaken.end());
+	return notTaken;
 }
 
 void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload)
