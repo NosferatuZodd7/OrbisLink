@@ -400,18 +400,19 @@ void WebRemoteController::work()
 {
 	for(;;)
 	{
-		bool scan = false, read = false;
+		bool scan = false, read = false, covers = false;
 		std::string console;
 		std::unique_ptr<FtpClient> ftp;
 		{
 			std::unique_lock<std::mutex> lock(workMutex_);
-			workWake_.wait(lock, [this]() { return ending_ || scan_ || read_; });
+			workWake_.wait(lock, [this]() { return ending_ || scan_ || read_ || covers_; });
 			if(ending_)
 				return;
 			scan = std::exchange(scan_, false);
 			if(scan)
 				cancelScan_.store(false);
 			read = std::exchange(read_, false);
+			covers = std::exchange(covers_, false);
 			console = readConsole_;
 			if(read)
 			{
@@ -447,7 +448,59 @@ void WebRemoteController::work()
 			}, Qt::QueuedConnection);
 		}
 		shared_->library.refresh();
+		if(covers)
+			findCovers(); // last: it waits for the network
 	}
+}
+
+void WebRemoteController::setCoverFinder(CoverFinder finder)
+{
+	std::lock_guard<std::mutex> lock(workMutex_);
+	coverFinder_ = std::move(finder);
+}
+
+void WebRemoteController::findCovers()
+{
+	CoverFinder finder;
+	{
+		std::lock_guard<std::mutex> lock(workMutex_);
+		finder = coverFinder_;
+	}
+	if(!finder)
+		return;
+	std::vector<std::pair<std::string, std::string>> found;
+	auto told = std::chrono::steady_clock::now();
+	// A few at a time: with each telling the phones read the list again.
+	const auto tell = [&]() {
+		if(found.empty())
+			return;
+		shared_->folders.setCovers(found);
+		shared_->library.refresh();
+		found.clear();
+		told = std::chrono::steady_clock::now();
+	};
+	for(const library::SharedItem &item : shared_->folders.items())
+	{
+		if(!item.cover.empty() || item.titleId.empty())
+			continue;
+		bool wanted = false;
+		{
+			std::lock_guard<std::mutex> lock(workMutex_);
+			wanted = scan_ || read_;
+			covers_ = covers_ || wanted; // the rest after that
+		}
+		if(wanted || cancelScan_.load())
+			break;
+		std::string file;
+		const bool asked = finder(item.platform, item.titleId, &cancelScan_, &file);
+		if(!file.empty())
+			found.emplace_back(item.id, file);
+		if(!asked)
+			break; // no network: with the next scan
+		if(std::chrono::steady_clock::now() - told > std::chrono::seconds(2))
+			tell();
+	}
+	tell();
 }
 
 std::string WebRemoteController::consoleId() const
@@ -582,6 +635,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(scan)
 		{
 			scan_ = true;
+			covers_ = !app_->streaming();
 		}
 		if(read)
 		{

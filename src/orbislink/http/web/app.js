@@ -1200,7 +1200,7 @@
 	// ---- The library -------------------------------------------------------------
 	// The list comes once and again only when its number (rev) in the state changes. Of a thousand rows only the ones near the
 	// window exist; every row is --row high, so the place of each is known without drawing it. Search never asks the PC.
-	const shelf = { place: 'pc', items: [], games: [], shown: [], drawn: new Map(), read: '', reading: false, picked: new Map() };
+	const shelf = { place: 'pc', items: [], games: [], shown: [], drawn: new Map(), worn: new Map(), read: '', reading: false, picked: new Map() };
 	let searching = false;
 	const plain = (text) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 	const RANK = { game: 0, ps1: 0, ps2: 0, update: 1, addon: 2 };
@@ -1265,7 +1265,8 @@
 		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
 		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.append(cover, words);
 		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
-		if (game.art) li.want = { cover, url: coverOf(game.art) };
+		// The same picture as before the list was made again is put back, not loaded nor faded in once more.
+		if (game.art) { const url = li.art = coverOf(game.art); if (shelf.worn.has(url)) cover.append(li.img = shelf.worn.get(url)); else li.want = { cover, url }; }
 		row.addEventListener('click', () => {
 			if (!choosing) { openGame(game); return; }
 			if (!game.lacks.length) return;
@@ -1374,7 +1375,7 @@
 			if (!li.want) continue;
 			const { cover, url } = li.want, img = el('img'); li.want = null; ++covering;
 			img.alt = ''; img.decoding = 'async';
-			img.onload = () => { --covering; cover.append(img); move(img, { fade: 0 }, 300); feed(); };
+			img.onload = () => { --covering; cover.append(li.img = img); move(img, { fade: 0 }, 300); feed(); };
 			img.onerror = () => { --covering; feed(); };
 			img.src = url;
 		}
@@ -1387,7 +1388,7 @@
 		$('search').placeholder = say(pc ? 'searchPc' : 'searchConsole'); $('search').setAttribute('aria-label', $('search').placeholder);
 		$('app').classList.toggle('searching', searching);
 		const now = shelf.read + '/' + shelf.place;
-		if (library !== now) { library = now; for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
+		if (library !== now) { library = now; shelf.worn = new Map([...shelf.drawn.values()].filter((li) => li.img).map((li) => [li.art, li.img])); for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
 		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
 		sift(); drawGames();
 		// Why there is nothing, and the one thing to do.

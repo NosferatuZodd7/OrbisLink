@@ -14,6 +14,7 @@
 #include <QVariantList>
 
 #include <atomic>
+#include <functional>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -74,6 +75,12 @@ public:
 	// Every paired phone has to pair again.
 	Q_INVOKABLE void disconnectDevices();
 	Q_INVOKABLE void setIncomingDirectory(const QString &path);
+	// Where the picture of a thing without one is found, by its platform and title ID: asked on
+	// the thread that reads the folders. `file` stays empty when there is none; false when it
+	// could not be looked for now.
+	using CoverFinder = std::function<bool(const std::string &platform, const std::string &titleId,
+		const std::atomic<bool> *cancel, std::string *file)>;
+	void setCoverFinder(CoverFinder finder);
 	Q_INVOKABLE void setMaxUploadGiB(int gib);
 	void setLibraryAllowed(bool on);
 	Q_INVOKABLE void openIncomingFolder() const;
@@ -101,6 +108,7 @@ private:
 	void work();
 	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
 	void stopReading(); // the console's FTP is given back at once
+	void findCovers(); // of what has none; something else to be read goes first
 
 	AppController *app_;
 	GamesController *games_;
@@ -122,6 +130,8 @@ private:
 	bool ending_ = false;
 	bool scan_ = false;
 	bool read_ = false;
+	bool covers_ = false;
+	CoverFinder coverFinder_;
 	std::string readConsole_; // which one, and how to reach it
 	FtpClient::Config readFrom_;
 	FtpClient *readClient_ = nullptr; // the one reading now

@@ -301,6 +301,44 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 }
 #endif
 
+#ifdef ORBISLINK_HAS_FPKG
+// A disc without a picture gets the one found for it; what has none is asked for by its platform and title ID.
+ORBISLINK_TEST(a_disc_gets_the_cover_found_for_it)
+{
+	Rig rig;
+	rig.write("kept.jpg", { 0xFF, 0xD8, 0xFF, 'c' });
+	std::atomic<int> asked { 0 };
+	rig.page->setCoverFinder([&](const std::string &platform, const std::string &titleId, const std::atomic<bool> *, std::string *file) {
+		++asked;
+		if(platform == "ps2" && titleId == "SLUS20946")
+			*file = (rig.dir / "kept.jpg").u8string();
+		return true;
+	});
+	rig.write("games/Loose.bin", orbislink_test::disc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\n"));
+	rig.write("games/Bare.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
+	rig.page->removeSharedFolder(QString::fromStdString(folder));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+	const auto coverOf = [&](const std::string &name) {
+		const Json items = rig.ask("GET", "/api/library").json()["items"];
+		for(size_t i = 0; i < items.size(); ++i)
+			if(items.at(i)["name"].toString() == name)
+				return items.at(i)["cover"].toString();
+		return std::string("not there");
+	};
+	QElapsedTimer waited;
+	for(waited.start(); coverOf("Loose.bin").size() != 16 && waited.elapsed() < 10000; Rig::turn(50))
+		rig.ask("GET", "/api/state");
+	const std::string version = coverOf("Loose.bin");
+	const RawResponse picture = rig.ask("GET", "/api/library/cover?id=" + rig.idOf("Loose.bin") + "&v=" + version);
+	CHECK_EQ(picture.status, 200);
+	CHECK_EQ(picture.body, std::string("\xFF\xD8\xFF" "c"));
+	CHECK_EQ(coverOf("Bare.bin"), std::string());
+	CHECK(asked.load() >= 2);
+	rig.page.reset(); // before what the finder uses goes
+}
+#endif
+
 ORBISLINK_TEST(a_session_keeps_no_file_from_the_phone)
 {
 	Rig rig;

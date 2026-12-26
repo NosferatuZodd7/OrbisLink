@@ -422,29 +422,60 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 	found.erase(std::remove_if(found.begin(), found.end(),
 		[&images](const Entry &entry) { return images.count(entry.real) != 0; }), found.end());
 
-	const std::lock_guard<std::mutex> lock(mutex_);
-	// Folders may have been taken away meanwhile.
-	found.erase(std::remove_if(found.begin(), found.end(),
-		[this](const Entry &entry) { return !chosen(entry.item.folder); }), found.end());
 	auto sameFile = [](const Entry &entry) {
 		return std::make_tuple(entry.real, entry.listedSize, entry.listedModified, entry.realPath, entry.item.size,
 			entry.item.modified);
 	};
-	std::map<decltype(sameFile(Entry())), std::string> ids;
-	for(const Entry &entry : entries_)
-		ids[sameFile(entry)] = entry.item.id;
+	std::map<decltype(sameFile(Entry())), std::pair<std::string, std::string>> known; // identifier, kept picture
+	{
+		const std::lock_guard<std::mutex> lock(mutex_);
+		for(const Entry &entry : entries_)
+			known[sameFile(entry)] = { entry.item.id, entry.kept };
+	}
 	for(Entry &entry : found)
 	{
-		std::string &id = ids[sameFile(entry)];
+		auto &[id, kept] = known[sameFile(entry)];
 		if(id.empty())
 			id = randomToken();
 		entry.item.id = id;
+		if(entry.item.cover.empty())
+		{
+			entry.item.cover = keptCover(kept);
+			entry.kept = entry.item.cover.empty() ? std::string() : kept;
+		}
 	}
+
+	const std::lock_guard<std::mutex> lock(mutex_);
+	// Folders may have been taken away meanwhile.
+	found.erase(std::remove_if(found.begin(), found.end(),
+		[this](const Entry &entry) { return !chosen(entry.item.folder); }), found.end());
 	entries_ = std::move(found);
 	notWhole_ = std::move(notWhole);
 	looked_ = std::set<std::string>(folders.begin(), folders.end());
 	relist();
 	return true;
+}
+
+std::string SharedFolders::keptCover(const std::string &file) const
+{
+	int64_t size = 0, modified = 0;
+	if(file.empty() || !lookAt(fs::u8path(file).parent_path().u8string(), file, &size, &modified, nullptr) || size <= 0
+		|| size > kMostCoverBytes)
+		return {};
+	return coverVersion(salt_, size, modified);
+}
+
+void SharedFolders::setCovers(const std::vector<std::pair<std::string, std::string>> &covers)
+{
+	std::map<std::string, std::pair<std::string, std::string>> fit; // of each identifier, the file and its version
+	for(const auto &[id, file] : covers)
+		if(const std::string version = keptCover(file); !version.empty())
+			fit[id] = { file, version };
+	const std::lock_guard<std::mutex> lock(mutex_);
+	for(Entry &entry : entries_)
+		if(const auto one = fit.find(entry.item.id); one != fit.end() && entry.item.cover.empty())
+			std::tie(entry.kept, entry.item.cover) = one->second;
+	relist();
 }
 
 std::map<std::string, SharedFolders::Seen> SharedFolders::notWhole() const
@@ -564,10 +595,12 @@ bool SharedFolders::cover(const std::string &id, std::string *bytes, std::string
 	}
 	try
 	{
-		const bool own = entry.picture.empty();
-		const std::string &file = own ? entry.listed : entry.picture;
+		const bool own = entry.picture.empty() && entry.kept.empty();
+		const std::string &file = own ? entry.listed : !entry.picture.empty() ? entry.picture : entry.kept;
+		// The app's own picture is in no chosen folder.
+		const std::string folder = entry.kept.empty() ? entry.item.folder : fs::u8path(file).parent_path().u8string();
 		int64_t size = 0, modified = 0;
-		if(!lookAt(entry.item.folder, file, &size, &modified, nullptr))
+		if(!lookAt(folder, file, &size, &modified, nullptr))
 			return false;
 		*version = coverVersion(salt_, size, modified);
 		if(own)
@@ -590,7 +623,7 @@ bool SharedFolders::cover(const std::string &id, std::string *bytes, std::string
 		}
 		// Still that file: written or put in its place meanwhile, what was read is not it.
 		int64_t after = 0, changed = 0;
-		return lookAt(entry.item.folder, file, &after, &changed, nullptr) && after == size && changed == modified;
+		return lookAt(folder, file, &after, &changed, nullptr) && after == size && changed == modified;
 	}
 	catch(const std::exception &)
 	{
