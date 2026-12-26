@@ -690,6 +690,9 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	post->installer->adopt(status.providers);
 	if(status.canUseFtp() && status.ftpPort != 0)
 		adoptFtpPort(*post, status.ftpPort);
+	if(status.nexHenPort != 0) // later: it may put another post in this one's place
+		QMetaObject::invokeMethod(this, [this, number, port = status.nexHenPort]() { adoptInstallerPort(number, port); },
+			Qt::QueuedConnection);
 	if(post->console != console_)
 	{
 		if(whatItWaitsForIsBack(*post->queue, status))
@@ -1520,18 +1523,47 @@ uint16_t AppController::activeInstallerPort() const
 	return settingsFor(settings_, settings_.consoleAddress).installerPort;
 }
 
+bool AppController::answersForItsConsole(const ConsolePost &post) const
+{
+	if(addressOf(post.entry.id) != post.entry.address)
+		return false;
+	// Another console that has its address by now: not this one's port.
+	const std::string answers = who_->lastAnswer(post.entry.address);
+	for(const ConsoleEntry &console : settings_.consoles)
+		if(console.id == post.entry.id && !answers.empty() && !console.hostId.empty() && normaliseHardwareId(console.hostId) != answers)
+			return false;
+	return true;
+}
+
+void AppController::adoptInstallerPort(uint64_t number, uint16_t port)
+{
+	const ConsolePost *const post = postNumber(number);
+	if(!post || post->gone || !answersForItsConsole(*post) || !consoleIsPs5(post->entry.address))
+		return;
+	const std::string address = post->entry.address;
+	const Settings its = settingsFor(settings_, address);
+	const uint16_t before = its.installerPort;
+	if(before == port || before != post->installerPort) // typed since
+		return;
+	setPortsFor(settings_, address, its.ftpPort, port);
+	store_.save(settings_);
+	qInfo("Installer: using port %u from now on (nexHEN's package server is there, nothing on %u)",
+		static_cast<unsigned>(port), static_cast<unsigned>(before));
+	setStatusMessage(tr("nexHEN's installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.")
+						 .arg(port)
+						 .arg(before));
+	settle();
+	emit settingsChanged();
+}
+
 void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
 {
 	const Settings its = settingsFor(settings_, post.entry.address);
 	const uint16_t before = its.ftpPort;
-	if(port == before || addressOf(post.entry.id) != post.entry.address)
+	if(port == before || !answersForItsConsole(post))
 		return;
-	// Another console that has its address by now: not this one's port.
-	const std::string answers = who_->lastAnswer(post.entry.address);
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.id == post.entry.id && ((!answers.empty() && !console.hostId.empty()
-				&& normaliseHardwareId(console.hostId) != answers)
-			|| console.ftpPort != post.entry.ftpPort)) // typed since: it is used once its install ends (settle)
+		if(console.id == post.entry.id && console.ftpPort != post.entry.ftpPort) // typed since: it is used once its install ends (settle)
 			return;
 	setPortsFor(settings_, post.entry.address, port, its.installerPort);
 	for(const ConsoleEntry &console : settings_.consoles)

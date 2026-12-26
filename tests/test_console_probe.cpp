@@ -8,9 +8,12 @@
 #include "orbislink/net/lan_scan.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/net/socket_compat.h"
+#include "fake_ftp_server.h"
+#include "fake_http_server.h"
 #include "test_support.h"
 
 #include <atomic>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -404,6 +407,73 @@ ORBISLINK_TEST(only_a_ps5_is_asked_on_9090)
 	target.ps5 = false;
 	target.installerPort = 12801;
 	CHECK_EQ(target.askedPort(), 12801);
+}
+
+// On a PS5 nexHEN installs on 9090: found there when nothing answers on the set port. A PS4 takes payloads on
+// that port, so there, and on a console not known to be a PS5, nobody knocks.
+ORBISLINK_TEST(nexhen_is_found_on_its_ps5_port_and_no_other_console_is_asked_there)
+{
+	using orbislink::test::FakeHttpServer;
+	orbislink::test::FakeFtpServer ftp, both;
+	CHECK(ftp.start() && both.start());
+	ftp.makeFolder("/data/nexHEN");
+	both.makeFolder("/data/nexHEN");
+	both.makeFolder("/data/etaHEN");
+	FakeHttpServer packages, other;
+	std::atomic<int> knocks { 0 }, others { 0 };
+	packages.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		++knocks;
+		FakeHttpServer::Answer answer;
+		answer.body = path == "/state" ? R"({"deleteAfter":false,"items":[]})" : "{}";
+		return answer;
+	});
+	other.setHandler([&](const std::string &, const std::string &, const std::string &) {
+		++others;
+		return FakeHttpServer::Answer();
+	});
+	CHECK(packages.start() && other.start());
+	const uint16_t silent = orbislink::test::closedPort();
+	const auto manager = [&](const std::string &type, uint16_t ftpPort, uint16_t installerPort, uint16_t nexHenPort) {
+		Settings settings;
+		ConsoleEntry console;
+		console.address = settings.consoleAddress = "127.0.0.1";
+		console.type = type;
+		settings.ftpPort = ftpPort;
+		settings.installerPort = installerPort;
+		settings.consoles = { console };
+		auto made = std::make_unique<ConsoleManager>(settings);
+		made->setNovaPort(0);
+		made->setNexHenPort(nexHenPort);
+		return made;
+	};
+	for(const char *type : { "ps4", "" })
+	{
+		const ConsoleStatus status = manager(type, ftp.port(), silent, packages.port())->checkNow();
+		CHECK_EQ(status.jailbreak.name, std::string("nexHEN"));
+		CHECK(!status.canInstallDirectly());
+		CHECK_EQ(status.nexHenPort, static_cast<uint16_t>(0));
+	}
+	// etaHEN's folder beside it: it is not known whose port that would be.
+	CHECK_EQ(manager("ps5", both.port(), silent, packages.port())->checkNow().nexHenPort, static_cast<uint16_t>(0));
+	CHECK_EQ(knocks.load(), 0);
+
+	const auto ps5 = manager("ps5", ftp.port(), silent, packages.port());
+	const ConsoleStatus found = ps5->checkNow();
+	CHECK(found.canInstallDirectly());
+	CHECK_EQ(found.nexHenPort, packages.port());
+	CHECK_EQ(found.jailbreak.installer, std::string("nexhen"));
+	CHECK_EQ(ps5->settings().installerPort, packages.port());
+	CHECK(ps5->checkNow().canInstallDirectly());
+
+	// What is there and is not nexHEN is asked once; nothing is when the set port answers.
+	const auto wrong = manager("ps5", ftp.port(), silent, other.port());
+	CHECK_EQ(wrong->checkNow().nexHenPort, static_cast<uint16_t>(0));
+	const int once = others.load();
+	CHECK(once > 0);
+	wrong->checkNow();
+	CHECK(manager("ps5", ftp.port(), packages.port(), other.port())->checkNow().canInstallDirectly());
+	CHECK_EQ(others.load(), once);
+	CHECK_EQ(wrong->settings().installerPort, silent);
 }
 
 TEST_MAIN()

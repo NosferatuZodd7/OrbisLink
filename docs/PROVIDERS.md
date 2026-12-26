@@ -232,10 +232,15 @@ Refusals the adapter words for the user:
 - an unknown POST route → 404 `not found`;
 - a request whose `Origin` header is not `http://<Host>` → 403. OrbisLink sends no `Origin`.
 
-The PS5 port is not knocked on by itself. On a PS5, 9090 can also be etaHEN's
-optional DPI v1, a raw JSON socket that shows a notification on the console
-for every connection. So a PS5 with nexHEN needs the installer port set to
-9090, as before; the console panel says so.
+On a PS5 its port is found by itself, in one case only: nothing answers on the
+set installer port, and nexHEN is what `/data` or FTP's greeting names. Then
+9090 is asked, and kept for that console when nexHEN's queue is there. On a PS5
+9090 can also be etaHEN's optional DPI v1, a raw JSON socket that shows a
+notification on the console for every connection: so with etaHEN's folder there
+too it is not asked (the console panel says which port to set), and what answers
+there without being nexHEN is not asked again until FTP comes back. A PS4, or a
+console not known to be a PS5, is never asked on 9090: a payload loader listens
+there.
 
 Not used:
 

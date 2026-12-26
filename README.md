@@ -186,7 +186,7 @@ place, change permissions, delete on the console.*
 | PS4 — GoldHEN FTP server | 2121 | comes with GoldHEN, on by default |
 | PS4 — Remote Package Installer (flatz) | 12800 | install it and **keep the app open and in the foreground** while commands are sent |
 | PS5 — nexHEN FTP server | 2121 | comes with nexHEN, on by default |
-| PS5 — nexHEN package server | 9090 | comes with nexHEN; set the installer port to 9090 |
+| PS5 — nexHEN package server | 9090 | comes with nexHEN; found by itself on a PS5 when the set port is silent |
 | PS5 — OnionHEN's FTP plugin | 1337 | put its plugin `FTPS00001.elf` in `/data/OnionHEN/plugins`; packages go through Prospero Manager |
 | PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
 | PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself); the official 0.23 stops at firmware 14.23 |

@@ -5,8 +5,9 @@
 // install, GET /state lists the queue, POST /pause, /resume, /cancel, /retry
 // and /remove (?id=) and /clear act on it; any other GET is refused with 405
 // and an unknown POST with 404 "not found". It listens on the PS4's 12800 and
-// the PS5's 9090; only the installer port is asked (on a PS5, 9090 can be
-// etaHEN's DPI v1, which shows a notification for every connection). Its
+// the PS5's 9090; only the installer port is asked here (on a PS5,
+// 9090 can be etaHEN's DPI v1, which shows a notification for every connection:
+// ConsoleManager::checkNow says when it is looked for). Its
 // version is read from its own log over FTP (/data/nexHEN/logs). Only the
 // package server, its log files and its kernel log are used: never its IPC
 // (9028), shell, debugger or RPC. Tested against fixtures and the fake

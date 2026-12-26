@@ -670,7 +670,8 @@ window says it in steps, for the console in use and the jailbreak it runs
   the foreground while installs are sent (in the background it does not
   answer); with nexHEN, its package server on.
 - **PS5**: **in Payloads, press ▶ on Prospero Manager**, or turn on etaHEN's
-  DPI v2 or nexHEN's package server (installer port 9090). OnionHEN has no
+  DPI v2 or nexHEN's package server (port 9090, which the app finds by itself on a
+  console known to be a PS5, when nothing answers on the set port). OnionHEN has no
   installer this app can use: send the package to `/data/pkg` and install it from
   its Toolbox. The window has **Open Payloads**, and tells how to have it every
   time: Prospero Manager's switch in Payloads (its page's autoload list, when

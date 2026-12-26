@@ -139,14 +139,14 @@ files.
 
 | Step | PS4 | PS5 | Status |
 |---|---|---|---|
-| Detect nexHEN (`/state` answers with a queue in its shape) | 12800 | 9090 (set the installer port by hand: see below) | done, fixtures and mock console only (`src/orbislink/providers/`) |
+| Detect nexHEN (`/state` answers with a queue in its shape) | 12800 | 9090 (found by itself: see below) | done, fixtures and mock console only (`src/orbislink/providers/`) |
 | Install over `/api/install` + `/state` progress | yes | yes (same API) | done, fixtures and mock console only (`nexhen_provider.cpp`) |
 | klog on 3232, FTP on 2121, ELF loader on 9021 | reuse existing clients | same | existing code paths |
 | Its own provider adapter: install, install from a path on the console, progress, kernel log — nothing else (no IPC 9028, shell, debugger or RPC) | yes | yes | done, fixtures and mock console only ([PROVIDERS.md](PROVIDERS.md)) |
 | Its queue's commands per item (pause, resume, cancel, retry, remove, clear), followed by item id; its version from its log over FTP | yes | yes | done, fixtures and mock console only |
 | Validation on a console | needed | needed (never tested on PS5) | pending hardware |
 
-The PS5's 9090 is not looked at by itself: on a PS5 the same port can be
+The PS5's 9090 is looked at by itself only on a PS5 where nexHEN alone is
+named and nothing answers on the set installer port: the same port can be
 etaHEN's optional DPI v1, a raw JSON socket that shows a notification on the
-console for every connection it takes. The installer port setting points at
-it instead.
+console for every connection it takes. Never on a PS4.

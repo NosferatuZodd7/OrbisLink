@@ -108,6 +108,9 @@ struct ConsoleStatus
 	// The port FTP answered on (0 while it does not answer). When the set
 	// port is silent and FTP turns up on another, this is that other port.
 	uint16_t ftpPort = 0;
+	// Where nexHEN's package server was found, when the set installer port is
+	// silent (0 otherwise). Only on a PS5: see checkNow.
+	uint16_t nexHenPort = 0;
 	// What each port said the last time FTP was looked for beyond the set
 	// port (empty until that happened).
 	std::vector<PortAnswer> ftpSearch;
@@ -197,8 +200,6 @@ public:
 	void setRemotePlayState(RemotePlayState state, const std::string &detail = std::string());
 	void setListener(std::function<void(const ConsoleStatus &)> listener);
 
-	// When this app's own FTP client last got an answer (a transfer
-	// keeping the server busy): also keeps a silent port counted as FTP.
 	// Where the NOVA Bridge is asked for (its default port; tests use another).
 	void setNovaPort(uint16_t port)
 	{
@@ -206,6 +207,15 @@ public:
 		novaPort_ = port;
 	}
 
+	// Where nexHEN's package server is looked for on a PS5 (tests use another).
+	void setNexHenPort(uint16_t port)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		nexHenPort_ = port;
+	}
+
+	// When this app's own FTP client last got an answer (a transfer
+	// keeping the server busy): also keeps a silent port counted as FTP.
 	void setFtpAnsweredAt(std::function<int64_t()> answeredAt)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -228,6 +238,10 @@ private:
 	// open with nothing behind it.
 	int64_t lastFtpGreetingMs_ = -1;
 	std::string lastFtpGreeting_;
+	// The console whose nexHenPort_ is open to something else: it is not asked
+	// again until its FTP comes back.
+	std::string notNexHen_;
+	uint16_t nexHenPort_ = 9090;
 	std::function<int64_t()> ftpAnsweredAt_;
 	uint16_t novaPort_ = kNovaBridgePort;
 	// The NOVA Bridge is asked at most once a minute, and again when the

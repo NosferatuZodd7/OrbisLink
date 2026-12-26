@@ -876,6 +876,10 @@ private:
 	// Its FTP answered on another port than the one saved: that one is kept
 	// in the settings and used from now on.
 	void adoptFtpPort(ConsolePost &post, uint16_t port);
+	// nexHEN's on a PS5: its package server was found there, with nothing on the set port.
+	void adoptInstallerPort(uint64_t post, uint16_t port);
+	// The ports found by this post are still its console's to keep.
+	bool answersForItsConsole(const ConsolePost &post) const;
 	static bool unfinished(const InstallQueue &queue);
 	static bool takingOff(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;

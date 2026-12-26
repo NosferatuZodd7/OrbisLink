@@ -464,7 +464,7 @@ the permanent answer, not a stand-in for a NOVA event.
   events).
 - Replacing the local interface with NOVA-SDK's header, and the NOVA adapter
   with the SDK's `NovaProvider`, at the SDK's v1 freeze.
-- nexHEN's package server on a PS5's port 9090 is not looked for by itself,
-  on purpose: the same port can be etaHEN's optional DPI v1, which shows a
-  notification on the console for every connection. The installer port
-  setting points at it ([PROVIDERS.md](PROVIDERS.md)).
+- nexHEN's package server on a PS5's port 9090 is looked for by itself only
+  where nexHEN alone is named and the set installer port is silent: the same
+  port can be etaHEN's optional DPI v1, which shows a notification on the
+  console for every connection ([PROVIDERS.md](PROVIDERS.md)).

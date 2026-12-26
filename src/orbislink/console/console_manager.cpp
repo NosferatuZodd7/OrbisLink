@@ -475,6 +475,38 @@ ConsoleStatus ConsoleManager::checkNow()
 		}
 		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
 			activeProviderChoice(cfg));
+		// nexHEN's folder alone in a PS5's /data, and nothing on the set
+		// installer port: its package server is looked for where it listens on
+		// a PS5. Never on another console: a PS4 takes payloads on 9090. On a
+		// PS5 it may also be etaHEN's DPI v1, which shows a notification for
+		// each connection: one that is not nexHEN's is asked only once.
+		uint16_t nexHenPort = 0;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(!probe.ftpOk || notNexHen_ != cfg.consoleAddress)
+				notNexHen_.clear();
+			if(probe.ftpOk && notNexHen_.empty())
+				nexHenPort = nexHenPort_;
+		}
+		result.nexHenPort = 0;
+		if(nexHenPort != 0 && nexHenPort != cfg.installerPort && activeConsoleIsPs5(cfg) && probe.jailbreak.name == "nexHEN"
+			&& probe.jailbreak.installer.empty() && askPorts(cfg.consoleAddress, { nexHenPort }, 1000).front().open)
+		{
+			ProbeResult there = probe;
+			detectProviders(there, cfg.consoleAddress, nexHenPort, 2000, true, known, activeProviderChoice(cfg));
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(there.jailbreak.installer == "nexhen")
+			{
+				probe = there;
+				result.nexHenPort = nexHenPort;
+				if(settings_.consoleAddress == cfg.consoleAddress && settings_.installerPort == cfg.installerPort)
+					settings_.installerPort = nexHenPort;
+				logInfo("nexHEN's package server answers on port " + std::to_string(nexHenPort) + ", not on "
+					+ std::to_string(cfg.installerPort));
+			}
+			else
+				notNexHen_ = cfg.consoleAddress;
+		}
 		result.providers = probe.providers;
 		result.jailbreak = probe.jailbreak;
 		result.installer.state =
@@ -493,6 +525,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		status_.ftpSearchAtMs = result.ftpSearchAtMs;
 		status_.providers = result.providers;
 		status_.jailbreak = result.jailbreak;
+		status_.nexHenPort = result.nexHenPort;
 		status_.nova = result.nova;
 		result = status_;
 	}
