@@ -1102,7 +1102,7 @@ settings** (**Change…**, below); where packages are saved (**Change…**).
 |---|---|---|
 | **Convert only** | Makes the package in the output folder. | Nothing (no console). |
 | **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and the copy stays until you delete it. The package stays in the output folder. | FTP of the console in use; the installer for the last step (the queue waits for it). |
-| **Send and install** | Shown instead when the package was made before and *Use the existing package* is chosen: skips the conversion. | Same as above. |
+| **Send and install** | Shown instead when the package was made before, as it would be made now, and *Use the existing package* is chosen: skips the conversion. One made with other settings, or by a version that made it differently, is not offered. | Same as above. |
 | **Send disc file** | Sends the disc image itself over FTP. | FTP. |
 
 **On the console:** where the package goes — **Its memory**
@@ -1118,8 +1118,9 @@ off, and **Convert only** still works.
 ### Game settings
 
 What one game needs of its emulator, everything on *Automatic* until you say
-otherwise. Kept by the game's serial, and used the next time it is converted;
-a package made before keeps what it was made with (choose *Convert again*).
+otherwise. Kept by the game's serial as soon as it is chosen (the lines, when
+the window closes), and used the next time it is converted; a package made
+before keeps what it was made with.
 
 | Setting | Does | For |
 |---|---|---|
@@ -1178,7 +1179,8 @@ The discs of one game — same name, *(Disc 1)*, *(Disc 2)*… or a `.m3u` that
 lists them — show as one card and go into one package (up to 4 for a PS1 game,
 5 for a PS2 one). With a gap in the numbers, or any doubt, each stays on its
 own; *All the discs in one package*, in the game's settings, makes one a disc
-when turned off.
+when turned off. The package of one disc says which in its file name
+(`Name-Disc-1_SLUS12345.pkg`).
 
 A PS1 disc that does not say its serial (some of the first ones) takes it from
 its file's name, `SLUS-12345 Name.bin`.
