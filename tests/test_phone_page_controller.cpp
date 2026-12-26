@@ -396,7 +396,7 @@ ORBISLINK_TEST(a_track_is_listed_once_its_cue_sheet_is_gone)
 	const std::string sheet = "FILE \"Kept.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n";
 	rig.write("games/Kept.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
 	rig.write("games/Kept.cue", std::vector<uint8_t>(sheet.begin(), sheet.end()));
-	const std::string folder = (rig.dir / "games").generic_u8string();
+	std::string folder = (rig.dir / "games").generic_u8string();
 	const auto again = [&](const std::string &name) {
 		rig.page->removeSharedFolder(QString::fromStdString(folder));
 		rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
@@ -419,6 +419,15 @@ ORBISLINK_TEST(a_track_is_listed_once_its_cue_sheet_is_gone)
 	CHECK(rig.idOf("Old.bin").empty());
 	fs::remove(rig.dir / "games/Kept.cue");
 	CHECK(again("Kept.bin"));
+	// Its sheet in a folder that is no longer shared.
+	const std::string below = "FILE \"discs/Low.bin\" BINARY\r\n  TRACK 01 MODE2/2352\r\n    INDEX 01 00:00:00\r\n";
+	fs::create_directories(rig.dir / "games/discs");
+	rig.write("games/discs/Low.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/Low.cue", std::vector<uint8_t>(below.begin(), below.end()));
+	CHECK(again("Low.cue"));
+	CHECK(rig.idOf("Low.bin").empty());
+	folder += "/discs";
+	CHECK(again("Low.bin"));
 }
 
 ORBISLINK_TEST(no_cover_is_asked_for_once_the_page_is_off)

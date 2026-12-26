@@ -117,7 +117,9 @@ private:
 	// Shared: a file may still be read from the disk after this object is gone.
 	struct Shared
 	{
-		explicit Shared(library::SharedFolders::DiscReader discs) : folders(std::move(discs)) {}
+		using Afresh = std::shared_ptr<std::atomic<bool>>;
+		explicit Shared(library::SharedFolders::DiscReader (*reader)(const Afresh &)) : folders(reader(afresh)) {}
+		const Afresh afresh = std::make_shared<std::atomic<bool>>(false); // set as a scan begins
 		library::SharedFolders folders;
 		library::PhoneLibrary library { folders };
 		std::atomic<bool> ftpAvailable { false };
