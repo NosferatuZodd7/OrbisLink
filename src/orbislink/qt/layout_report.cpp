@@ -1235,7 +1235,7 @@ struct PaneSurface
 // The first disc of the converter that is so.
 #define FIND_DISC(what) "var disc = games.games.find(g => " what "); "
 // The window of a game's settings, inside GameDialog.
-#define DISC_SETTINGS "Array.from(classic.resources).find(d => d.objectName === 'classicSettings')"
+#define DISC_SETTINGS "Array.from(classic.resources).find(d => d.eyebrow !== undefined)"
 // The consoles --pages makes up, by their place in the list.
 #define PS5_CONSOLE "app.consoles[1].address"
 #define SILENT_CONSOLE "app.consoles[2].address"
@@ -1708,7 +1708,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"problem: qsTranslate('Messages', 'the cue sheet cannot be followed: a track has no start (INDEX 01)') })])",
 		"gameDialog.opened && !gameDialog.allConvertible", "gameDialog.close()", true},
 	{"discs-dropped", "", "", "games.findDiscs(['%1/discos/PS2', '%1/discos/PS1', '%1/discos/PS2/Imagem estragada.iso'], false)",
-		"discDropDialog.opened && discDropDialog.usable > 3 && discDropDialog.usable < discDropDialog.discs.length", "discDropDialog.close()", true},
+		"discDropDialog.opened && discDropDialog.usable > 3 && discDropDialog.discs.some(d => d.problem.length > 0)", "discDropDialog.close()", true},
 	{"converter-failed", "GamesView", "", "root.tab = 1; games.convert(games.games.slice(0, 3).map(g => g.path), false)",
 		"root.tab === 1 && Object.keys(games.progress).length > 1 && games.assetsState === 'error'", "root.tab = 0", false},
 	// The captures: none read, a PS4's, a PS5's, one shown whole, their removal.
@@ -1774,7 +1774,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"payloads-ps5", "PayloadsView", "", "root.tab = 0; payloads.setTarget(" PS5_CONSOLE ")",
 		"root.ps5 && payloads.online && !payloads.busy && payloads.folders.some(f => f.files.length > 1)", "", false},
 	{"payload-file", "PayloadsView", "",
-		"fileMenu.ask({ name: 'exemplo.elf', path: '/data/etaHEN/payloads/exemplo.elf', sendable: true, port: 9021, source: 'https://example.com/exemplo' }, consoleChip)",
+		"fileMenu.ask({ name: 'exemplo.elf', path: '/data/etaHEN/payloads/exemplo.elf', sendable: true, port: 9021, source: 'https://example.com/exemplo' }, consoleChip, false)",
 		"fileMenu.opened", "fileMenu.close()", true},
 	{"payload-consoles", "PayloadsView", "", "consoleChip.clicked()", "consoleMenu.opened", "consoleMenu.close()", true},
 	{"payload-rename", "PayloadsView", "", "renameDialog.ask({ name: 'exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf', path: '/data/exemplo.elf' })",
