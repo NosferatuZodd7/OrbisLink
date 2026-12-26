@@ -43,6 +43,15 @@ bool lookUp(FtpClient &ftp, const std::string &path, FtpEntry *found)
 	return false;
 }
 
+// The drive of a PS5 that `path` is on, by its first folders; empty when they do not say.
+std::string ps5DriveOf(const std::string &path)
+{
+	const std::string top = path.substr(0, path.find('/', 1));
+	if(top == "/data" || top == "/user")
+		return "internal";
+	return startsWith(path, "/mnt/usb") || startsWith(path, "/mnt/ext") ? path.substr(0, path.find('/', 5)) : std::string();
+}
+
 struct Item
 {
 	std::string relative; // "" for the top
@@ -194,7 +203,7 @@ FtpResult itemsOf(FtpClient &ftp, const std::string &from, std::vector<Item> *it
 } // namespace
 
 FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::string &toPath,
-	const std::string &scratchDir, const FtpProgressCallback &progress, bool *throughPc)
+	const std::string &scratchDir, const FtpProgressCallback &progress, bool *throughPc, FtpClient *stored)
 {
 	if(throughPc)
 		*throughPc = false;
@@ -214,24 +223,34 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
 			"There is already something with that name there")) + ": " + to);
 
-	const FtpResult renamed = ftp.rename(from, to);
-	if(renamed.ok || renamed.cancelled)
-		return renamed;
+	const std::string drive = stored ? ps5DriveOf(from) : std::string(), other = stored ? ps5DriveOf(to) : std::string();
+	std::string why = "another drive of a PS5";
+	if(drive.empty() || other.empty() || drive == other)
+	{
+		const FtpResult renamed = ftp.rename(from, to);
+		if(renamed.ok || renamed.cancelled)
+			return renamed;
+		// Not renamed: most likely another disk. Through this PC, then — if it is
+		// still there to copy.
+		if(!lookUp(ftp, from, nullptr))
+			return renamed;
+		why = renamed.message;
+	}
 
-	// Not renamed: most likely another disk. Through this PC, then — if it is
-	// still there to copy.
+	// The sizes are read by the client that copies: a server that decrypts says others.
+	FtpClient &copier = stored ? *stored : ftp;
+	if(const FtpResult ready = copier.ready(progress); !ready.ok)
+		return ready;
 	std::vector<Item> items;
-	if(!lookUp(ftp, from, nullptr))
-		return renamed;
-	const FtpResult listed = itemsOf(ftp, from, &items, Links::Asked);
+	const FtpResult listed = itemsOf(copier, from, &items, Links::Asked);
 	if(!listed.ok)
 		return listed;
 
-	logInfo("FTP: " + from + " cannot be renamed to " + to + " (" + renamed.message
+	logInfo("FTP: " + from + " cannot be renamed to " + to + " (" + why
 		+ "); copying it through this PC.");
 	if(throughPc)
 		*throughPc = true;
-	const FtpResult copied = copyThroughPc(ftp, from, to, items, scratchDir, progress);
+	const FtpResult copied = copyThroughPc(copier, from, to, items, scratchDir, progress);
 	if(!copied.ok)
 		return copied;
 
@@ -284,6 +303,8 @@ FtpResult copyOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 	const std::string to = normalizeRemotePath(toPath);
 	if(from == to || startsWith(to, from + "/"))
 		return FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "A folder cannot be copied into itself."));
+	if(const FtpResult ready = ftp.ready(progress); !ready.ok)
+		return ready;
 	if(lookUp(ftp, to, nullptr))
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
 			"There is already something with that name there")) + ": " + to);

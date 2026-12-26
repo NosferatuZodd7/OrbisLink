@@ -966,7 +966,9 @@ void LibraryController::download(const QVariantList &items, const QString &folde
 			// one with its name is left alone.
 			const QString local = QDir(folder).filePath(name);
 			const QFileInfo there(local);
-			const bool same = there.isFile() && there.size() == file.size && !taken.contains(nameKey(local));
+			const bool own = there.isFile() && !taken.contains(nameKey(local)), same = own && there.size() == file.size;
+			if(own && !same)
+				file.there = local;
 			file.local = same ? local : freeLocalName(local, &taken);
 			taken.insert(nameKey(file.local));
 			job.files << file;
@@ -988,7 +990,7 @@ void LibraryController::enqueueCopy(CopyJob job)
 	if(!job.thenInstallOn.isEmpty())
 		locate(&job.thenInstallOn, &job.thenConsole);
 	copyRecipes_[job.id] = job;
-	job.config = app_->ftpClientConfigFor(job.source.toStdString());
+	job.config = app_->ftpCopyConfigFor(job.source.toStdString());
 	job.cancel = std::make_shared<std::atomic<bool>>(false);
 	{
 		std::lock_guard<std::mutex> lock(copyMutex_);
@@ -1231,6 +1233,12 @@ void LibraryController::runCopy(const CopyJob &recipe)
 	}
 
 	FtpClient ftp(job.config);
+	if(const FtpResult ready = ftp.ready([&](int64_t, int64_t) { return !job.cancel->load() && !cancel_.load(); }); !ready.ok)
+	{
+		finish(ready.cancelled ? QStringLiteral("cancelled") : QStringLiteral("error"),
+			ready.cancelled ? tr("Cancelled before it started.") : translateMessage(ready.message));
+		return;
+	}
 	// A folder of the console: what is in it, each file to its place here.
 	if(!job.remoteFolder.isEmpty())
 	{
@@ -1258,6 +1266,21 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		}
 	}
 
+	if(job.config.asStored)
+	{
+		// The Files page may have listed a program with its decrypted size, and a part of one kept by an earlier version is of
+		// that: it does not go on from there.
+		for(CopyItem &file : job.files)
+		{
+			int64_t size = -1;
+			if(job.remoteFolder.isEmpty() && ftp.remoteSize(file.remote.toStdString(), &size).ok && size >= 0)
+				file.size = size;
+			if(!file.there.isEmpty() && QFileInfo(file.there).size() == file.size)
+				file.local = file.there;
+			if(const QString part = file.local + QStringLiteral(".part"); isProgramFile(part.toStdString()))
+				QFile::remove(part);
+		}
+	}
 	qint64 total = 0;
 	for(const CopyItem &file : job.files)
 		total += file.size;
@@ -1296,7 +1319,7 @@ void LibraryController::runCopy(const CopyJob &recipe)
 	shown.start();
 	for(int i = 0; i < job.files.size(); ++i)
 	{
-		const CopyItem &file = job.files[i];
+		CopyItem &file = job.files[i];
 		const QString what = file.what == QLatin1String("file") ? QFileInfo(file.local).fileName()
 			: file.what == QLatin1String("update") ? tr("the update")
 			: file.what == QLatin1String("addon") ? tr("an add-on") : tr("the game");
@@ -1376,7 +1399,11 @@ void LibraryController::runCopy(const CopyJob &recipe)
 				"again.").arg(QFileInfo(file.remote).fileName()));
 			return;
 		}
-		QFile::remove(file.local);
+		// Asked for in the Files page, what has its name here now is not its own: the size listed may have been another.
+		if(QSet<QString> none; file.what == QLatin1String("file") && job.remoteFolder.isEmpty())
+			file.local = freeLocalName(file.local, &none);
+		else
+			QFile::remove(file.local);
 		if(!QFile::rename(part, file.local))
 		{
 			finish(QStringLiteral("error"), tr("Could not name the copy %1.").arg(QDir::toNativeSeparators(file.local)));

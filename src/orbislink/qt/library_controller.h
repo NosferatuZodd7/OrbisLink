@@ -82,8 +82,11 @@ public:
 		QString remote;
 		QString local;
 		qint64 size = 0;
-		// "game", "update", "addon"
+		// "game", "update", "addon"; "file" of the Files page
 		QString what;
+		// The one here already of its name, of another size than the one listed: the same after all if the console, asked
+		// again (FtpClient::Config::asStored), says that size.
+		QString there;
 	};
 	// Copies a title's files from the console into `folder`, as they are:
 	// one card in the installs panel, one title at a time, each at the

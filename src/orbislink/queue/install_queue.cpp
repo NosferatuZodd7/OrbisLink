@@ -1480,8 +1480,17 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		&& deps_.installer->taskProgress(before, &was).ok && !was.errorText.empty())
 		started = InstallerResult::failure(kNotListed); // it failed, and the person says to ask for it again
 	const bool again = started.ok;
+	// A copy sent there that is not all of it: an upload is believed when the server says no sizes, and what is there may have
+	// changed since. This PC gives the package instead, while it has it.
+	const int64_t whole = task.localPath == task.remotePath ? -1 : fileSize(task.localPath) >= 0 ? fileSize(task.localPath)
+		: task.consoleTask.empty() ? task.totalBytes : -1;
+	const bool cut = !again && !task.installedFromConsole && deps_.installer->installsFromConsole() && deps_.ftp && whole > 0
+		&& sizeThere(*deps_.ftp, task.remotePath) != whole;
 	if(again)
 		handle.taskId = before;
+	else if(cut)
+		started = InstallerResult::failure(QT_TRANSLATE_NOOP("Messages", "The copy on the console is not all there, or its size "
+			"could not be read, so it was not installed. Send it again."));
 	else if(!task.installedFromConsole)
 		started = startInstall(task, task.remotePath, &handle);
 	else if(!installerAway(started)) // it may have ended, and the list been emptied since (nexHEN's is, as the console restarts)
@@ -1720,6 +1729,21 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			deps_.ftp->makeDirectory(path.substr(0, slash));
 	};
 	const bool inFolder = !task.stagedFolder.empty() && !task.finalFolder.empty();
+	// Who asks a PS5 for sizes where a program is among them: its server may say the decrypted one, and a program that arrived
+	// whole would be taken for one that did not (FtpClient::Config::asStored).
+	std::unique_ptr<FtpClient> exact;
+	const auto sizes = [&]() -> FtpClient & {
+		if(!deps_.installer || !deps_.installer->installsFromConsole())
+			return *deps_.ftp;
+		if(!exact)
+		{
+			FtpClient::Config config = deps_.ftp->config();
+			config.asStored = true;
+			exact = std::make_unique<FtpClient>(config);
+		}
+		return exact->ready().ok ? *exact : *deps_.ftp;
+	};
+	const bool program = isProgramFile(task.localPath);
 	// The folder's last file to arrive puts it in place, and the app may have closed, or the answer been lost, right after:
 	// it was whole on the console, it is no longer where it was staged, and one of its name is there.
 	bool placed = false;
@@ -1764,7 +1788,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		makeFolders(task.stagedFolder); // the one it was in, to be able to tell
 		const std::optional<bool> waits = nameTaken(*deps_.ftp, task.stagedFolder), there = nameTaken(*deps_.ftp, task.finalFolder);
 		int64_t files = 0, bytes = 0;
-		if(!waits || !there || (!*waits && *there && !countFiles(*deps_.ftp, task.finalFolder, &files, &bytes)))
+		if(!waits || !there || (!*waits && *there && !countFiles(sizes(), task.finalFolder, &files, &bytes)))
 			return fail(unseen);
 		// Someone else's of that name does not add up to this one.
 		placed = !*waits && *there && files == task.folderFiles && bytes == task.folderBytes;
@@ -1829,7 +1853,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		{
 			// The same for a file: what is there has its size too.
 			sent = !stamp.empty() && task.sending == stamp && !task.placing.empty()
-				&& sizeThere(*deps_.ftp, task.remotePath) == fileSize(task.localPath)
+				&& sizeThere(program ? sizes() : *deps_.ftp, task.remotePath) == fileSize(task.localPath)
 				&& nameTaken(*deps_.ftp, task.placing) == false;
 			if(!passing && !beside)
 				dropJobFolder(*deps_.ftp, staging);
@@ -1889,7 +1913,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 			task.sending.clear(); // until its first byte is there, what is there is another file's
 		task.placing.clear();
 		updateTask(task);
-		return deps_.ftp->upload(task.localPath, staging.empty() ? task.remotePath : staging, [&](int64_t done, int64_t total) {
+		FtpClient &to = program ? sizes() : *deps_.ftp;
+		return to.upload(task.localPath, staging.empty() ? task.remotePath : staging, [&](int64_t done, int64_t total) {
 			if(!running_.load() || cancelCurrent_.load())
 				return false;
 			task.doneBytes = done;
@@ -1979,7 +2004,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		{
 			int64_t files = 0;
 			int64_t bytes = 0;
-			if(!countFiles(*deps_.ftp, task.stagedFolder, &files, &bytes) || files != task.folderFiles
+			if(!countFiles(sizes(), task.stagedFolder, &files, &bytes) || files != task.folderFiles
 				|| bytes != task.folderBytes)
 				return fail(std::string(QT_TRANSLATE_NOOP("Messages", "The folder was not put in place: what is on the "
 					"console does not add up to what was sent. Try again sends what is missing; what arrived is in")) + ": "

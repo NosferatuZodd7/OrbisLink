@@ -332,6 +332,8 @@ public:
 	// The same for any saved console (its address): the one in use as
 	// above, another on its own address and its kind's FTP port.
 	FtpClient::Config ftpClientConfigFor(const std::string &address) const;
+	// The same to copy files out of it: a PS5's as they are on its disk (Config::asStored).
+	FtpClient::Config ftpCopyConfigFor(const std::string &address) const;
 	// Whether that console's FTP answers: the services say for the one in
 	// use, the last probe for the others.
 	bool ftpAnswers(const std::string &address) const;
@@ -994,9 +996,10 @@ private:
 	QString lastRemotePlayDetail_;
 
 	void startDownload(const QString &remotePath, const QString &name, const QString &localPath,
-		bool forDrag);
+		bool forDrag, qint64 listedSize);
 	static QString dragCacheDirectory();
-	static QString cachePathFor(const QString &remotePath);
+	QString cachePathFor(const QString &remotePath) const;
+	QHash<QString, qint64> dragListedSize_; // of a PS5: the size listed as each came whole
 	static QString uniqueLocalPath(const QString &wanted);
 
 	bool downloadActive_ = false;
