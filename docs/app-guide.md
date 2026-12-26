@@ -302,7 +302,9 @@ back to the game…*, with **Cancel**. It tries for up to a minute, since the
 console takes a moment to close the session that was lost. Full screen stays;
 a recording ends there and is kept, and the microphone comes back off. A
 console that went to rest mode is not woken, and one that is showing something
-it does not stream (YouTube, a film) is not a lost connection. **Esc** cancels
+it does not stream (YouTube, a film) is not a lost connection. A console that
+says it no longer accepts this PC's registration, or its Remote Play version, is
+not asked again. **Esc** cancels
 too (in full screen, the first one leaves full screen); a controller does not.
 With one session, choosing another console meanwhile also ends it. When the
 minute is over, when the connection is lost more than 5 times in 10 minutes, or

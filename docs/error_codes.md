@@ -95,18 +95,24 @@ Until there is a source, these codes are shown as
 code, the exact context (endpoint, action) and the source of the confirmation
 here before adding it to the table in `error_codes.cpp`.
 
-## Remote Play registration
+## Remote Play registration and session
 
-When the console refuses a registration, it sends an `RP-Application-Reason`
-header. The app turns it into a sentence:
+When the console refuses a registration or a session, it sends an
+`RP-Application-Reason` header. The app turns it into a sentence:
 
 | Code | Meaning |
 |---|---|
-| `0x80108b02` | The console did not recognise the Account ID (wrong account, or bytes in the wrong order). |
-| `0x80108b09` | The console rejected the PIN (expired or mistyped). |
+| `0x80108b02` | The console did not recognise the Account ID (wrong account, or bytes in the wrong order). For a session: the account this PC is registered with. |
+| `0x80108b09` | The console rejected the PIN (expired or mistyped). For a session: it does not accept this PC's registration. |
 | `0x80108b10` | Remote Play is already in use by another device. |
 | `0x80108b11` | Incompatible Remote Play version. |
 | `0x80108b15` | The console's Remote Play crashed. |
+
+The meanings are chiaki's. Any other code is shown as a number, and a refusal
+without one as *The console answered, but did not…*. When nothing answers, the
+app says so instead of blaming the PIN; when the console is there but refuses
+the registration's search (its Link Device or Add Device screen is not open), or
+takes the connection and gives no complete answer, it says that.
 
 ## Errors on OrbisLink's side
 
