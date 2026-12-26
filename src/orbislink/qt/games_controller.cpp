@@ -13,6 +13,7 @@
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/archive_tool.h"
 #include "orbislink/qt/translate_message.h"
+#include "orbislink/queue/install_queue.h"
 #include "orbislink/settings/settings_store.h"
 #include "orbislink/update/sha256.h"
 
