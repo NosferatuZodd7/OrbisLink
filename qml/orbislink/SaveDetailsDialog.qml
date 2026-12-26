@@ -83,6 +83,7 @@ Dialog {
         implicitHeight: Math.max(infoLabel.implicitHeight, infoValue.implicitHeight) + 8
         Text {
             id: infoLabel
+            textFormat: Text.PlainText
             y: 4
             width: Math.min(180, info.width * 0.36)
             wrapMode: Text.WordWrap
@@ -92,6 +93,7 @@ Dialog {
         }
         Text {
             id: infoValue
+            textFormat: Text.PlainText
             y: 4
             x: infoLabel.width + 12
             width: info.width - x
@@ -156,6 +158,7 @@ Dialog {
                 spacing: 10
                 Spinner { size: 20 }
                 Text {
+                    textFormat: Text.PlainText
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Reading the save's files…")
                     color: Theme.textSecondary
@@ -163,6 +166,7 @@ Dialog {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: dialog.ready && (dialog.d.error || "").length > 0
                 width: body.width
                 wrapMode: Text.WordWrap
@@ -185,6 +189,7 @@ Dialog {
                         tone: dialog.ready && dialog.d.detection ? dialog.verdictTone(dialog.d.detection.platform) : "neutral"
                     }
                     Text {
+                        textFormat: Text.PlainText
                         anchors.left: verdict.right
                         anchors.leftMargin: 10
                         anchors.right: parent.right
@@ -197,6 +202,7 @@ Dialog {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     bottomPadding: 6
                     wrapMode: Text.WordWrap
@@ -206,6 +212,7 @@ Dialog {
                     font.weight: Font.DemiBold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: dialog.ready && dialog.d.readFrom === ""
                     width: parent.width
                     bottomPadding: 6
@@ -216,6 +223,7 @@ Dialog {
                     font.pixelSize: 12
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: dialog.ready && dialog.d.readFrom !== "" && dialog.d.hasParamSfo !== true
                     width: parent.width
                     bottomPadding: 6
@@ -251,6 +259,7 @@ Dialog {
                             width: parent.width - 90
                             spacing: 1
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
                                 elide: Text.ElideRight
                                 text: parent.parent.modelData.source + "  ·  "
@@ -260,6 +269,7 @@ Dialog {
                                 font.weight: Font.DemiBold
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 width: parent.width
                                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                                 text: parent.parent.modelData.detail

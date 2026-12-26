@@ -372,6 +372,7 @@ Item {
                                             : Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             text: tag.modelData
                             color: tag.here ? Theme.ink : Theme.text
@@ -668,6 +669,7 @@ Item {
                                         Layout.fillWidth: true
                                         spacing: 5
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             text: model.name
                                             color: model.isDirectory ? Theme.ink : Theme.text
@@ -686,6 +688,7 @@ Item {
                                     // When it last changed, as the console says (its
                                     // own clock), read into one form: "2026-11-17 22:13".
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         visible: (model.modified || "").length > 0
                                         text: model.modified || ""
@@ -801,6 +804,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             text: row.deleting ? qsTr("deleting…")
                                 : row.preparing ? qsTr("getting it…")
                                 : row.arriving ? (row.upload.sending ? Math.floor(row.upload.percent) + "%" : qsTr("waiting"))
@@ -875,6 +879,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
@@ -886,6 +891,7 @@ Item {
                         font.weight: parent.failed ? Font.DemiBold : Font.Normal
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: parent.failed
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
@@ -944,6 +950,7 @@ Item {
                 }
                 Text {
                     id: noticeText
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     width: parent.width - 20
                     horizontalAlignment: Text.AlignHCenter
@@ -962,6 +969,7 @@ Item {
         // What the folder holds, and the room left on its disk when the
         // console's server says.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: 6
             Layout.rightMargin: 6
@@ -996,6 +1004,7 @@ Item {
             visible: app.downloadActive
 
             Text {
+                textFormat: Text.PlainText
                 text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
                     : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
                     : qsTr("Downloading %1").arg(app.downloadName)
@@ -1019,6 +1028,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 text: Math.round(app.downloadProgress * 100) + "%"
                 color: Theme.ink
                 font.family: Theme.fontMono
@@ -1055,6 +1065,7 @@ Item {
                 spacing: 0
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: qsTr("%n selected", "", root.pickedCount)
                     color: Theme.ink
@@ -1252,6 +1263,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 2
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: rowMenu.targetName
                         color: Theme.ink
@@ -1261,6 +1273,7 @@ Item {
                         elide: Text.ElideMiddle
                     }
                     Text {
+                        textFormat: Text.PlainText
                         text: rowMenu.targetIsDirectory ? qsTr("folder") : rowMenu.targetSizeText
                         color: Theme.textSecondary
                         font.family: rowMenu.targetIsDirectory ? Theme.fontSans : Theme.fontMono
@@ -1603,6 +1616,7 @@ Item {
                 Layout.bottomMargin: 8
                 spacing: 6
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     // One name, or the first few.
                     text: {
@@ -1618,6 +1632,7 @@ Item {
                     elide: Text.ElideMiddle
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: confirmDelete.anyFolder
                         ? (confirmDelete.single
@@ -1770,6 +1785,7 @@ Item {
             dialog: serverConfirm
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             wrapMode: Text.WordWrap
@@ -1877,6 +1893,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1924,6 +1941,7 @@ Item {
                     onAccepted: if (permissionsDialog.valid) applyButton.clicked()
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: permissionsDialog.lettersOf(modeField.text.trim())
                     color: Theme.textSecondary
@@ -1939,6 +1957,7 @@ Item {
                 text: qsTr("Also everything inside the folders")
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -2084,6 +2103,7 @@ Item {
                 anchors.rightMargin: Theme.dialogMargin
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: textEditor.saving ? qsTr("Saving on the console…")

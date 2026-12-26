@@ -498,8 +498,8 @@ Item {
         onClicked: paused ? app.resumeQueue() : app.pauseQueue()
         enabled: app.queue.count > 0
         // The widest of the two labels sets the width.
-        Text { id: pauseWidth; visible: false; text: qsTr("Pause"); font: pause.font }
-        Text { id: resumeWidth; visible: false; text: qsTr("Resume"); font: pause.font }
+        Text { textFormat: Text.PlainText; id: pauseWidth; visible: false; text: qsTr("Pause"); font: pause.font }
+        Text { textFormat: Text.PlainText; id: resumeWidth; visible: false; text: qsTr("Resume"); font: pause.font }
     }
 
     // A figure of the readout: its name in small capitals, its value in mono.
@@ -514,6 +514,7 @@ Item {
         }
         Text {
             id: figureValue
+            textFormat: Text.PlainText
             width: parent.width
             color: Theme.ink
             font.family: Theme.fontMono
@@ -556,6 +557,7 @@ Item {
                     color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                 }
                 Text {
+                    textFormat: Text.PlainText
                     objectName: "queueNotice"
                     Layout.fillWidth: true
                     text: !app.waitingForInstaller
@@ -645,6 +647,7 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: modelData.label || ""
                                 color: Theme.ink
@@ -658,6 +661,7 @@ Item {
                                     : st === "waiting" ? "neutral" : "accent"
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 text: (modelData.percent || 0).toFixed(1) + "%"
                                 color: Theme.text
                                 font.family: Theme.fontMono
@@ -695,6 +699,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: (modelData.message || "").length > 0
                             text: modelData.message || ""
@@ -794,6 +799,7 @@ Item {
                                         border.color: Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Theme.glassEdge
                                         Text {
                                             id: countText
+                                            textFormat: Text.PlainText
                                             anchors.centerIn: parent
                                             text: entry.section === "running" ? root.runningCount
                                                 : entry.section === "waiting" ? root.waitingCount : root.finishedCount
@@ -876,6 +882,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 spacing: 3
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     Layout.fillWidth: true
                                                     text: r.title || ""
                                                     color: Theme.ink
@@ -912,6 +919,7 @@ Item {
                                                 color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 Layout.fillWidth: true
                                                 text: r.warning ? r.warning : ""
                                                 color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
@@ -935,6 +943,7 @@ Item {
                                                 color: Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 Layout.fillWidth: true
                                                 text: r.note ? r.note : ""
                                                 color: Theme.textSecondary
@@ -961,12 +970,14 @@ Item {
                                                 tone: stateTone
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: (r.percent || 0).toFixed(1) + "%"
                                                 color: Theme.text
                                                 font.family: Theme.fontMono
                                                 font.pixelSize: Theme.fontCaption
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 visible: r.active === true && (r.speedText || "").length > 0
                                                 text: r.speedText || ""
                                                 color: Theme.textSecondary
@@ -982,6 +993,7 @@ Item {
                                                 color: Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 Layout.fillWidth: true
                                                 Layout.leftMargin: -4
                                                 visible: r.active === true
@@ -1023,6 +1035,7 @@ Item {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             Layout.fillWidth: true
                                             text: r.message || ""
                                             color: r.state === "error" ? (Theme.light ? Qt.darker(Theme.error, 1.3) : Theme.error)
@@ -1073,6 +1086,7 @@ Item {
                                                 Layout.fillWidth: true
                                                 spacing: 3
                                                 Text {
+                                                    textFormat: Text.PlainText
                                                     Layout.fillWidth: true
                                                     text: c.title || ""
                                                     color: Theme.ink
@@ -1084,6 +1098,7 @@ Item {
                                                     Layout.fillWidth: true
                                                     spacing: 6
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         text: c.platform === "ps2" ? "PS2" : c.platform === "ps1" ? "PS1"
                                                             : c.platform === "ps5" ? "PS5" : "PS4"
                                                         color: Theme.textSecondary
@@ -1091,6 +1106,7 @@ Item {
                                                         font.pixelSize: Theme.fontCaption
                                                     }
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         Layout.fillWidth: true
                                                         text: j.text || ""
                                                         color: j.stage === "error"
@@ -1164,6 +1180,7 @@ Item {
                                                         bead: step.current
                                                     }
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         Layout.fillWidth: true
                                                         // The step under way says how far it is.
                                                         text: step.current && step.percent > 0 && step.percent < 100
@@ -1193,6 +1210,7 @@ Item {
                                                 color: Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 Layout.fillWidth: true
                                                 text: parent.note
                                                 color: Theme.textSecondary
@@ -1212,6 +1230,7 @@ Item {
                                                 color: Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: j.speed || ""
                                                 color: Theme.text
                                                 font.family: Theme.fontMono
@@ -1225,6 +1244,7 @@ Item {
                                                 color: Theme.textSecondary
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 visible: (j.eta || "").length > 0
                                                 text: qsTr("%1 left").arg(j.eta || "")
                                                 color: Theme.textSecondary
@@ -1234,6 +1254,7 @@ Item {
                                         }
 
                                         Text {
+                                            textFormat: Text.PlainText
                                             visible: (j.message || "").length > 0
                                             Layout.fillWidth: true
                                             text: j.message || ""
@@ -1243,6 +1264,7 @@ Item {
                                         }
                                         // What became of the package made.
                                         Text {
+                                            textFormat: Text.PlainText
                                             visible: (c.note || "").length > 0
                                             Layout.fillWidth: true
                                             text: c.note || ""
@@ -1341,6 +1363,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         text: qsTr("The queue is empty")
@@ -1350,6 +1373,7 @@ Item {
                         font.weight: Font.Bold
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
@@ -1391,6 +1415,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     Layout.alignment: Qt.AlignBaseline
                     text: Math.floor(root.fraction * 100) + "%"
                     color: Theme.ink
@@ -1404,6 +1429,7 @@ Item {
                     Layout.alignment: Qt.AlignVCenter
                     spacing: 2
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: qsTr("%n job(s) to go", "", root.runningCount + root.waitingCount)
                         color: Theme.text
@@ -1412,6 +1438,7 @@ Item {
                         elide: Text.ElideRight
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: root.secondsLeft > 0 ? qsTr("about %1 left").arg(app.queue.durationText(root.secondsLeft))
                                                    : qsTr("working out the time…")

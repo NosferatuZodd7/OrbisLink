@@ -124,6 +124,7 @@ Item {
         width: tile.artSize
         spacing: 3
         Text {
+            textFormat: Text.PlainText
             width: parent.width
             text: tile.title
             color: tile.selected ? Theme.ink : Theme.alpha(Theme.ink, 0.92)
@@ -136,6 +137,7 @@ Item {
             lineHeight: 1.04
         }
         Text {
+            textFormat: Text.PlainText
             visible: tile.subtitle.length > 0
             width: parent.width
             text: tile.subtitle
@@ -180,6 +182,7 @@ Item {
             opacity: Theme.light ? 0.30 : 0.40
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: empty.heading.length > 0
             horizontalAlignment: Text.AlignHCenter
@@ -192,6 +195,7 @@ Item {
             font.letterSpacing: -0.2
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: empty.line.length > 0
             horizontalAlignment: Text.AlignHCenter
@@ -247,6 +251,7 @@ Item {
                 text: head.eyebrow
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: head.title
                 color: Theme.ink
@@ -284,6 +289,7 @@ Item {
         implicitHeight: 32
         Text {
             id: factLabel
+            textFormat: Text.PlainText
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: fact.label
@@ -291,6 +297,7 @@ Item {
             font.pixelSize: 12
         }
         Text {
+            textFormat: Text.PlainText
             anchors.right: parent.right
             anchors.left: factLabel.right
             anchors.leftMargin: 16

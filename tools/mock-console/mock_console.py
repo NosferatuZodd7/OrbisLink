@@ -891,6 +891,7 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
                 task["paused"] = True
             elif path in ("/api/resume_task", "/api/start_task"):
                 task["paused"] = False
+            print(f"Installer: {path[5:]} {task['title']}", flush=True)
             self._reply('{ "status": "success" }')
         elif path == "/api/find_task":
             self._reply('{ "status": "success", "task_id": 1 }')

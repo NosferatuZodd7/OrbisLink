@@ -85,6 +85,7 @@ Plate {
                 color: Theme.accent
                 Text {
                     id: n
+                    textFormat: Text.PlainText
                     anchors.centerIn: parent
                     text: bar.transfers
                     color: Theme.textOnAccent

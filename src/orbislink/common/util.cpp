@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/util.h"
 
+#include "orbislink/common/log.h"
+
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <chrono>
 #include <cstdio>
+#include <ctime>
 #include <random>
-#include <sstream>
+#include <set>
 #include <filesystem>
-#include <fstream>
+#include <mutex>
+#include <thread>
+#include <utility>
 #include <sys/stat.h>
 
-#ifndef _WIN32
+#ifdef _WIN32
+#include <io.h>
+#else
 #include <fcntl.h>
 #include <unistd.h>
 #endif
@@ -36,6 +44,74 @@ bool statPath(const std::string &path, struct _stat64 *st)
 	}
 }
 #endif
+
+// An antivirus or a backup lets go of a file within about a second.
+constexpr int kHeldTries = 20;
+constexpr std::chrono::milliseconds kHeldWait(50);
+
+std::mutex keptMutex;
+// There, but not read in this run: never written over.
+std::set<std::string> unreadPaths;
+std::vector<DamagedFile> damagedFiles;
+
+// Replaces `to` in one step: POSIX rename does, and libstdc++ and MSVC use
+// MoveFileEx with MOVEFILE_REPLACE_EXISTING on Windows.
+bool renameRetrying(const std::filesystem::path &from, const std::filesystem::path &to)
+{
+	std::error_code ec;
+	std::filesystem::rename(from, to, ec);
+#ifdef _WIN32
+	// Windows does not replace a file marked read-only, as POSIX does.
+	if(std::error_code ignored; ec)
+		std::filesystem::permissions(to, std::filesystem::perms::owner_write, std::filesystem::perm_options::add, ignored);
+	for(int tries = 1; ec && tries < kHeldTries; ++tries)
+	{
+		std::this_thread::sleep_for(kHeldWait);
+		std::filesystem::rename(from, to, ec);
+	}
+#endif
+	return !ec;
+}
+
+// Read at last: nothing to tell of it any more.
+void forgetUnread(const std::string &path)
+{
+	if(unreadPaths.erase(path) != 0)
+		damagedFiles.erase(std::remove_if(damagedFiles.begin(), damagedFiles.end(),
+							   [&path](const DamagedFile &file) { return file.held && file.name == baseName(path); }),
+			damagedFiles.end());
+}
+
+FileRead readRetrying(const std::string &path, std::string *text, int tries)
+{
+	for(int i = 0; i < tries; ++i)
+	{
+		if(i > 0)
+			std::this_thread::sleep_for(kHeldWait);
+		errno = 0;
+#ifdef _WIN32
+		std::FILE *file = _wfopen(std::filesystem::u8path(path).c_str(), L"rb");
+#else
+		std::FILE *file = std::fopen(path.c_str(), "rb");
+#endif
+		if(!file)
+		{
+			if(errno == ENOENT)
+				return FileRead::NotThere;
+			continue;
+		}
+		text->clear();
+		char block[16384];
+		size_t got = 0;
+		while((got = std::fread(block, 1, sizeof(block), file)) > 0)
+			text->append(block, got);
+		const bool whole = std::ferror(file) == 0;
+		std::fclose(file);
+		if(whole)
+			return FileRead::Ok;
+	}
+	return FileRead::Unreadable;
+}
 
 } // namespace
 
@@ -280,59 +356,127 @@ bool directoryExists(const std::string &path)
 #endif
 }
 
+std::string localTimeText(const char *format)
+{
+	const std::time_t now = std::time(nullptr);
+	std::tm parts {};
+#ifdef _WIN32
+	localtime_s(&parts, &now);
+#else
+	localtime_r(&now, &parts);
+#endif
+	char text[64];
+	return std::string(text, std::strftime(text, sizeof(text), format, &parts));
+}
+
 bool writeFileReplacing(const std::string &path, const std::string &content, bool ownerOnly)
 {
 	namespace fs = std::filesystem;
+	const std::lock_guard<std::mutex> lock(keptMutex);
+	if(unreadPaths.count(path) != 0)
+	{
+		logError("Not saved: " + path + " is there but could not be read, and is not written over.");
+		return false;
+	}
 	const fs::path target = fs::u8path(path);
+	// A name of its own: another OrbisLink open now may be writing the same file.
 	fs::path temporary = target;
-	temporary += ".tmp";
+	temporary += "." + randomToken(4) + ".tmp";
 	std::error_code ec;
-#ifndef _WIN32
-	if(ownerOnly)
-	{
-		// A file of its own, made 0600 (O_EXCL: not one left behind with
-		// wider permissions, which someone may still hold open).
-		fs::remove(temporary, ec);
-		const int fd = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
-		if(fd < 0)
-			return false;
-		::close(fd);
-	}
-#else
-	(void)ownerOnly;
-#endif
-	{
-		std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-		if(!file)
-			return false;
-		file << content;
-		file.flush();
-		file.close();
-		if(!file)
-		{
-			fs::remove(temporary, ec);
-			return false;
-		}
-	}
-	// Replaces the old file in one step: POSIX rename does, and libstdc++
-	// and MSVC use MoveFileEx with MOVEFILE_REPLACE_EXISTING on Windows.
-	fs::rename(temporary, target, ec);
 #ifdef _WIN32
-	if(ec)
-	{
-		// Should a runtime refuse to replace, the old file goes first.
-		std::error_code ignored;
-		fs::remove(target, ignored);
-		ec.clear();
-		fs::rename(temporary, target, ec);
-	}
+	(void)ownerOnly;
+	std::FILE *file = _wfopen(temporary.c_str(), L"wb");
+#else
+	// Secrets: made 0600 (O_EXCL: not one that is there with wider
+	// permissions, which someone may still hold open).
+	const int fd = ::open(temporary.c_str(), O_WRONLY | O_CREAT | O_CLOEXEC | O_EXCL, ownerOnly ? 0600 : 0666);
+	std::FILE *file = fd < 0 ? nullptr : ::fdopen(fd, "wb");
 #endif
-	if(ec)
+	if(!file)
+		return false;
+	bool written = std::fwrite(content.data(), 1, content.size(), file) == content.size() && std::fflush(file) == 0;
+	// On the disk before the rename: a power cut could otherwise keep the new
+	// name with none of the bytes.
+#ifdef _WIN32
+	written = written && _commit(_fileno(file)) == 0;
+#else
+	written = written && ::fsync(::fileno(file)) == 0;
+#endif
+	written = std::fclose(file) == 0 && written;
+	if(!written || !renameRetrying(temporary, target))
 	{
 		fs::remove(temporary, ec);
 		return false;
 	}
 	return true;
+}
+
+FileRead readWholeFile(const std::string &path, std::string *text)
+{
+	return readRetrying(path, text, kHeldTries);
+}
+
+FileRead readKeptFile(const std::string &path, const std::function<bool(const std::string &)> &parses)
+{
+	namespace fs = std::filesystem;
+	const std::lock_guard<std::mutex> lock(keptMutex);
+	std::string text;
+	// Waited for once: the window must not stop at every read of it after that.
+	const int tries = unreadPaths.count(path) != 0 ? 1 : kHeldTries;
+	FileRead read = readRetrying(path, &text, tries);
+	bool good = read == FileRead::Ok && parses(text);
+	if(read == FileRead::Ok && !good)
+	{
+		// Once more: another OrbisLink that starts now may have put a good one in its place.
+		std::this_thread::sleep_for(kHeldWait);
+		read = readRetrying(path, &text, tries);
+		good = read == FileRead::Ok && parses(text);
+	}
+	if(read == FileRead::Unreadable)
+	{
+		if(unreadPaths.insert(path).second)
+			logWarning("Could not open " + path + "; it is left as it is.");
+		return read;
+	}
+	if(read == FileRead::NotThere || good)
+	{
+		forgetUnread(path);
+		return read;
+	}
+	const std::string first = path + ".damaged-" + localTimeText("%Y%m%d-%H%M%S");
+	std::string aside = first;
+	std::error_code ignored;
+	for(int i = 2; fs::exists(fs::u8path(aside), ignored); ++i)
+		aside = first + "-" + std::to_string(i);
+	if(!renameRetrying(fs::u8path(path), fs::u8path(aside)))
+	{
+		if(!fs::exists(fs::u8path(path), ignored) && !ignored)
+			return FileRead::NotThere; // another OrbisLink set it aside first
+		if(unreadPaths.insert(path).second)
+			logWarning("Damaged, and could not be set aside: " + path + "; it is left as it is.");
+		return FileRead::Unreadable;
+	}
+	forgetUnread(path);
+	logWarning("Damaged: " + path + "; kept as " + baseName(aside));
+	damagedFiles.push_back({ baseName(path), baseName(aside), std::string(), false });
+	return FileRead::Damaged;
+}
+
+void noteCopyUsed(const std::string &path, const std::string &day, bool held)
+{
+	const std::lock_guard<std::mutex> lock(keptMutex);
+	auto file = std::find_if(damagedFiles.begin(), damagedFiles.end(),
+		[&path](const DamagedFile &one) { return one.name == baseName(path); });
+	if(file == damagedFiles.end())
+		file = damagedFiles.insert(file, { baseName(path), std::string(), std::string(), false });
+	file->copyDay = day;
+	file->held = held;
+}
+
+std::vector<DamagedFile> takeDamagedFiles()
+{
+	const std::lock_guard<std::mutex> lock(keptMutex);
+	return std::exchange(damagedFiles, {});
 }
 
 std::string humanBytes(int64_t bytes)

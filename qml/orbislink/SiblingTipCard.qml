@@ -72,6 +72,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 1
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     text: "OrbisLink TV"
                     color: Theme.ink
@@ -81,6 +82,7 @@ Item {
                     elide: Text.ElideRight
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     visible: tip.width >= 480
                     text: qsTr("Remote Play on your TV")
@@ -185,6 +187,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: qsTr("OrbisLink TV brings Remote Play to Android TV: play your PS4 or PS5 on the "
                                        + "TV with the remote or a gamepad. It is free and open source.")
@@ -194,6 +197,7 @@ Item {
                             wrapMode: Text.WordWrap
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: qsTr("To install it, download the APK from the releases page and install it "
                                        + "on the TV.")
@@ -234,6 +238,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.preferredWidth: 135
                             horizontalAlignment: Text.AlignHCenter
                             text: qsTr("Scan to open the releases page")

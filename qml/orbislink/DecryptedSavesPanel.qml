@@ -80,6 +80,7 @@ Item {
                     text: qsTr("Decrypted saves")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.text
@@ -91,6 +92,7 @@ Item {
                                + "use…” has a jailbroken PS5 do it.")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
@@ -202,6 +204,7 @@ Item {
                         spacing: 8
                         Text {
                             id: cardTitle
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, parent.width - platformBadge.width - 8)
                             elide: Text.ElideRight
@@ -223,6 +226,7 @@ Item {
                         }
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         elide: Text.ElideMiddle
                         text: [card.item.name, card.item.titleId, card.item.saveDirectory, card.item.size]
@@ -242,6 +246,7 @@ Item {
                             color: card.item.accountName.length > 0 ? Theme.accent : Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(implicitWidth, parent.width - 17)
                             elide: Text.ElideRight
@@ -254,6 +259,7 @@ Item {
                     }
                     // A folder that is not a decrypted save, or what to know.
                     Text {
+                        textFormat: Text.PlainText
                         visible: text.length > 0
                         width: parent.width
                         wrapMode: Text.WordWrap
@@ -358,6 +364,7 @@ Item {
             visible: panel.items.length === 0 && !saves.decryptedBusy && parent.height > 90
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -368,6 +375,7 @@ Item {
                 font.weight: Font.Bold
             }
             Text {
+                textFormat: Text.PlainText
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -439,6 +447,7 @@ Item {
             rightPadding: Theme.dialogMargin
             topPadding: 4
             Text {
+                textFormat: Text.PlainText
                 width: nameDialog.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -455,6 +464,7 @@ Item {
                 Keys.onEnterPressed: nameDialog.accept()
             }
             Text {
+                textFormat: Text.PlainText
                 width: nameDialog.width - Theme.dialogMargin * 2
                 height: Math.max(implicitHeight, 16)
                 wrapMode: Text.WordWrap
@@ -508,6 +518,7 @@ Item {
             rightPadding: Theme.dialogMargin
             topPadding: 4
             Text {
+                textFormat: Text.PlainText
                 width: deleteDialog.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -618,6 +629,7 @@ Item {
                 topPadding: 4
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
@@ -650,6 +662,7 @@ Item {
                             color: parent.current ? Theme.accent : Theme.textSecondary
                         }
                         Text {
+                            textFormat: Text.PlainText
                             x: 37
                             anchors.verticalCenter: parent.verticalCenter
                             width: parent.width - 37 - accountNumber.width - 24
@@ -661,6 +674,7 @@ Item {
                         }
                         Text {
                             id: accountNumber
+                            textFormat: Text.PlainText
                             anchors.right: parent.right
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
@@ -694,6 +708,7 @@ Item {
                         color: parent.current ? Theme.accent : Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         x: 37
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 49
@@ -727,6 +742,7 @@ Item {
                     Accessible.name: qsTr("New folder")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: text.length > 0
                     width: resignBody.width
                     wrapMode: Text.WordWrap
@@ -740,6 +756,7 @@ Item {
                     text: qsTr("Options")
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: !resignDialog.hasParams
                     width: resignBody.width
                     wrapMode: Text.WordWrap
@@ -766,6 +783,7 @@ Item {
                         Accessible.name: qsTr("Console user id")
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary
@@ -797,6 +815,7 @@ Item {
                         text: qsTr("Copy the title ID inside PARAMS over its second copy")
                     }
                     Text {
+                        textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary
@@ -878,6 +897,7 @@ Item {
                 }
                 Text {
                     id: notice
+                    textFormat: Text.PlainText
                     x: 36
                     y: 12
                     width: parent.width - 48
@@ -889,6 +909,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: !resultDialog.ok
                 width: resultDialog.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
@@ -897,6 +918,7 @@ Item {
                 font.pixelSize: 13
             }
             Text {
+                textFormat: Text.PlainText
                 width: resultDialog.width - Theme.dialogMargin * 2
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
@@ -908,6 +930,7 @@ Item {
                             .arg(resultDialog.outcome.source || "")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: resultDialog.ok
                 width: resultDialog.width - Theme.dialogMargin * 2
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere

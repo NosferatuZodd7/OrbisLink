@@ -286,6 +286,7 @@ Plate {
             text: qsTr("Status of the console in use")
         }
         Text {
+            textFormat: Text.PlainText
             width: body.width
             bottomPadding: 4
             wrapMode: Text.WordWrap
@@ -316,6 +317,7 @@ Plate {
                 }
                 Text {
                     id: labelText
+                    textFormat: Text.PlainText
                     x: 17
                     width: 110
                     text: line.modelData.label
@@ -435,6 +437,7 @@ Plate {
             }
         }
         Text {
+            textFormat: Text.PlainText
             width: body.width
             wrapMode: Text.WordWrap
             text: app.consoleEnvBuilt
@@ -468,6 +471,7 @@ Plate {
                     font.pixelSize: Theme.fontSmall
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: (safetyBlock.safety.warnings || 0) > 0
                     wrapMode: Text.WordWrap
@@ -535,6 +539,7 @@ Plate {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     width: parent.width
                     visible: !!safetyBlock.safety.shadowMount && safetyBlock.safety.shadowMount.lan === true
                     wrapMode: Text.WordWrap

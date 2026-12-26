@@ -238,6 +238,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
@@ -328,6 +329,7 @@ Item {
             // The first time a store's downloads are counted: the order
             // forms as they come.
             Text {
+                textFormat: Text.PlainText
                 visible: store.countsTotal > 0 && !store.loading
                 Layout.maximumWidth: 320
                 elide: Text.ElideRight
@@ -371,6 +373,7 @@ Item {
                     color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     color: Theme.text
@@ -648,6 +651,7 @@ Item {
                             anchors.bottomMargin: 12
                             spacing: 3
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 maximumLineCount: 2
@@ -661,6 +665,7 @@ Item {
                                 font.letterSpacing: -0.2
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 visible: text.length > 0
                                 elide: Text.ElideRight
@@ -676,6 +681,7 @@ Item {
                                 spacing: 10
                                 clip: true
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: text.length > 0
                                     width: Math.min(implicitWidth, 90)
                                     elide: Text.ElideRight
@@ -685,6 +691,7 @@ Item {
                                     font.pixelSize: 11
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     visible: text.length > 0
                                     text: cell.modelData.size || ""
                                     color: Theme.textSecondary
@@ -702,6 +709,7 @@ Item {
                                         color: Theme.textSecondary
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: cell.modelData.downloads !== undefined ? root.shortCount(cell.modelData.downloads) : ""
                                         color: Theme.textSecondary
@@ -718,6 +726,7 @@ Item {
                             Item { Layout.fillHeight: true }
                             // Why it cannot be installed from here, when it cannot.
                             Text {
+                                textFormat: Text.PlainText
                                 visible: cell.state_ === "other" && !cell.busy
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -756,6 +765,7 @@ Item {
                             }
                             // How far, and how fast; the stage when there is nothing to count.
                             Text {
+                                textFormat: Text.PlainText
                                 visible: cell.busy
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
@@ -783,6 +793,7 @@ Item {
                         color: Theme.textSecondary
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: store.localFolder
                         color: Theme.text
@@ -865,6 +876,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 3
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: localRow.modelData.name || localRow.modelData.file
                                     color: Theme.ink
@@ -874,6 +886,7 @@ Item {
                                     elide: Text.ElideRight
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: localRow.usable
                                           ? [localRow.modelData.titleId, localRow.modelData.version,
@@ -952,6 +965,7 @@ Item {
                     opacity: Theme.light ? 0.35 : 0.45
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
@@ -1004,6 +1018,7 @@ Item {
                 color: Theme.textSecondary
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 // Two lines at most, so the catalogue keeps the room; the
@@ -1173,6 +1188,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: [detailDialog.listed.author, detailDialog.listed.version,
@@ -1195,6 +1211,7 @@ Item {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 visible: parent.downloads >= 0
                                 text: qsTr("Downloaded %1 times").arg(Number(parent.downloads).toLocaleString(Qt.locale(), "f", 0))
                                 color: Theme.textSecondary
@@ -1202,6 +1219,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: detailDialog.listed.updated !== undefined && detailDialog.listed.updated.length > 0
                             text: qsTr("Updated %1").arg(detailDialog.listed.updated)
@@ -1211,6 +1229,7 @@ Item {
                             font.pixelSize: 12
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: detailDialog.listed.installed === true
                             text: detailDialog.listed.update
@@ -1231,6 +1250,7 @@ Item {
                             onClicked: store.checkHomeScreen(detailDialog.listed.titleId)
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             visible: detailDialog.app.prerelease === true
                             text: qsTr("A pre-release: it may not be finished.")
@@ -1264,6 +1284,7 @@ Item {
                         anchors.margins: 12
                         spacing: 6
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             text: detailDialog.verdictText(detailDialog.check)
@@ -1271,6 +1292,7 @@ Item {
                             font.pixelSize: 12
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: detailDialog.check.lines !== undefined && detailDialog.check.lines.length > 0
                             Layout.fillWidth: true
                             wrapMode: Text.WrapAnywhere
@@ -1287,6 +1309,7 @@ Item {
                     size: 28
                 }
                 Text {
+                    textFormat: Text.PlainText
                     visible: detailDialog.app.error !== undefined && detailDialog.app.error.length > 0
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
@@ -1323,6 +1346,7 @@ Item {
                     Layout.rightMargin: Theme.dialogMargin
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("In the stores")
                         color: Theme.text
                         font.pixelSize: 13
@@ -1344,6 +1368,7 @@ Item {
                                 border.color: Theme.alpha(Theme.textSecondary, 0.25)
                                 Text {
                                     id: sourceTag
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     text: parent.parent.modelData.storeName
                                     color: Theme.textSecondary
@@ -1352,6 +1377,7 @@ Item {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: [root.formatLabel(parent.modelData.format), parent.modelData.version,
@@ -1374,6 +1400,7 @@ Item {
                     Layout.rightMargin: Theme.dialogMargin
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("On the console")
                         color: Theme.text
                         font.pixelSize: 13
@@ -1413,6 +1440,7 @@ Item {
                                 color: Theme.textSecondary
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
                                 text: parent.modelData
@@ -1430,6 +1458,7 @@ Item {
                     Layout.rightMargin: Theme.dialogMargin
                     spacing: 4
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("What's new")
                         color: Theme.text
                         font.pixelSize: 13
@@ -1510,6 +1539,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 10
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideRight
                             text: root.stageText(store.stage)
@@ -1518,6 +1548,7 @@ Item {
                             font.pixelSize: 12
                         }
                         Text {
+                            textFormat: Text.PlainText
                             text: root.progressLine()
                             color: Theme.text
                             font.pixelSize: 12
@@ -1613,6 +1644,7 @@ Item {
             dialog: replaceDialog
         }
         contentItem: Text {
+            textFormat: Text.PlainText
             leftPadding: Theme.dialogMargin
             rightPadding: Theme.dialogMargin
             wrapMode: Text.WordWrap
@@ -1671,6 +1703,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1717,12 +1750,14 @@ Item {
                             Layout.fillWidth: true
                             spacing: 1
                             Text {
+                                textFormat: Text.PlainText
                                 text: choice.modelData.storeName
                                 color: Theme.text
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 text: [root.formatLabel(choice.modelData.format), choice.modelData.version,
@@ -1800,6 +1835,7 @@ Item {
                 width: storesScroll.availableWidth
                 spacing: 10
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
                     Layout.rightMargin: Theme.dialogMargin
@@ -1840,6 +1876,7 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: storeRow.modelData.name
@@ -1848,6 +1885,7 @@ Item {
                                     font.weight: Font.DemiBold
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     text: [storeRow.modelData.address,
@@ -1860,6 +1898,7 @@ Item {
                                     font.pixelSize: 11
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     visible: storeRow.modelData.enabled && storeRow.modelData.error.length > 0
                                     wrapMode: Text.WordWrap
@@ -1901,6 +1940,7 @@ Item {
                 }
                 // Adding one.
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
                     Layout.rightMargin: Theme.dialogMargin
@@ -1911,6 +1951,7 @@ Item {
                     font.weight: Font.DemiBold
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
                     Layout.rightMargin: Theme.dialogMargin
@@ -1956,6 +1997,7 @@ Item {
                     }
                 }
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.leftMargin: Theme.dialogMargin
                     Layout.rightMargin: Theme.dialogMargin
@@ -2008,6 +2050,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -2027,6 +2070,7 @@ Item {
                 onTextEdited: catalogDialog.invalid = false
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin

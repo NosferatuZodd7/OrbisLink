@@ -69,6 +69,7 @@ Item {
         visible: root.heading
         spacing: 6
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - 22)
             text: app.consoleName

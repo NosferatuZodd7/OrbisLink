@@ -1227,6 +1227,11 @@ ORBISLINK_TEST(installs_held_back_do_not_begin)
 	InstallQueue queue(deps, settings, fastTuning());
 	const std::string one = queue.enqueueOne(first.path, TransferMode::DirectInstall);
 	const std::string two = queue.enqueueOne(second.path, TransferMode::DirectInstall);
+	// Without FTP here an upload ends at once: whether each has had its turn is what is seen.
+	const auto upload = [&](bool installs) {
+		return queue.enqueue({ second.path }, TransferMode::FtpUpload, nullptr, nullptr, [installs](QueueTask &sent) { sent.installAfter = installs; }).front();
+	};
+	const std::string update = upload(true), copy = upload(false);
 	CHECK(!queue.holdInstalls(false) && !queue.atWork());
 	queue.start();
 	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
@@ -1237,9 +1242,22 @@ ORBISLINK_TEST(installs_held_back_do_not_begin)
 	std::this_thread::sleep_for(std::chrono::milliseconds(700));
 	CHECK(!queue.holdInstalls(true) && !queue.atWork());
 	CHECK_EQ(installer.installCalls.load(), 1);
-	CHECK(queue.task(two, &task) && task.state == TaskState::Pending);
+	CHECK(queue.task(two, &task) && task.state == TaskState::Pending && task.message.find("the settings changed") != std::string::npos);
+	// What installs once sent waits its turn behind it; what is only copied does not.
+	CHECK(queue.task(update, &task) && task.state == TaskState::Pending);
+	CHECK(queue.task(copy, &task) && task.state == TaskState::Error);
+	CHECK(queue.task(update, &task) && task.message.find("the settings changed") != std::string::npos);
+	CHECK(queue.toJson().find("the settings changed") != std::string::npos);
+	{
+		InstallQueue again({}, {}); // the next time the app opens, nothing is held
+		CHECK(again.fromJson(queue.toJson()) && again.task(update, &task) && task.message.empty());
+	}
+	queue.pause();
 	queue.holdInstalls(false);
+	CHECK(queue.task(update, &task) && task.message.empty()); // nor said to wait for that once it does not
+	queue.resume();
 	CHECK(waitFor([&]() { return queue.task(two, &task) && task.state == TaskState::Completed; }));
+	CHECK(waitFor([&]() { return queue.task(update, &task) && task.state == TaskState::Error; }));
 	queue.stop();
 	server.stop();
 }
