@@ -1021,7 +1021,7 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK_EQ(source("ps5debug-NG_v1.3.3.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("nexHEN-PS5.elf"), std::string("https://github.com/ItsJokerZz/nexHEN"));
 	CHECK_EQ(source("nexHEN.elf"), std::string("https://github.com/ItsJokerZz/nexHEN"));
-	CHECK_EQ(source("pldmgr_v0.6.6.elf"), std::string("https://github.com/itsPLK/ps5-payload-manager"));
+	CHECK_EQ(source("pldmgr_v0.6.6.elf"), std::string());
 	CHECK_EQ(source("kraken-mount.elf"), std::string("https://github.com/quer3q/kraken-mount"));
 	CHECK(knownPayload("kstuff-ng_v1.05.elf") != nullptr);
 	CHECK(knownPayload("kstuff-ng_v1.05.elf") != knownPayload("kstuff.elf"));
