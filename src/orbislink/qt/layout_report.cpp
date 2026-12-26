@@ -4,6 +4,7 @@
 #include <QAccessible>
 #include <QColor>
 #include <QCoreApplication>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QFontMetricsF>
@@ -1100,26 +1101,24 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 	walk.top = root ? root : window->contentItem();
 	walk.notice = withNotice ? nullptr : window->findChild<QQuickItem *>(QStringLiteral("toast"));
 	// A list builds the rows past its edge in the frames' spare time (more
-	// as it scrolls): a row half built is in the tree, not drawn, its
-	// properties unset and its parts at its corner. Each pass waits for them.
+	// as it scrolls, all again when it is filled anew): a row half built is in
+	// the tree, not drawn, its properties unset and its parts at its corner.
 	QQmlEngine *engine = qmlEngine(window);
 	QQmlIncubationController *rows = engine ? engine->incubationController() : nullptr;
-	// Then a frame, so what has just changed (a speed, a count) is laid out,
-	// and the walk there and then: once the frame is being drawn (in a thread
-	// of its own, with a graphics card) the app goes on and rows come that no
-	// frame has laid out yet. A frame that began new rows is not measured.
-	auto pass = [&walk, rows, window]() {
-		bool walked = false;
-		for(int tries = 0; tries < 10 && !walked; ++tries)
+	// So the walk is done in a frame with none of those, there and then, as
+	// soon as it is laid out: once it is being drawn (in a thread of its own,
+	// with a graphics card) the app goes on, and rows come that no frame has
+	// laid out yet.
+	bool rests = true;
+	auto pass = [&walk, &rests, rows, window]() {
+		bool walked = false, drawn = false;
+		QElapsedTimer waiting;
+		waiting.start();
+		while(!walked && (drawn ? waiting.elapsed() < 10000 : !waiting.hasExpired(500)))
 		{
-			if(rows && rows->incubatingObjectCount() > 0)
-			{
-				for(int n = 0; n < 100 && rows->incubatingObjectCount() > 0; ++n)
-					settle(20);
-				settle(120); // and a frame that lays them out
-			}
 			QEventLoop frame;
 			QObject::connect(window, &QQuickWindow::afterAnimating, &frame, [&]() {
+				drawn = true;
 				if(!walked && (!rows || rows->incubatingObjectCount() == 0))
 				{
 					walk.pass();
@@ -1130,11 +1129,20 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 			QTimer::singleShot(500, &frame, &QEventLoop::quit);
 			window->update();
 			frame.exec();
+			if(!walked)
+				settle(5); // for the rows still to come
 		}
-		if(!walked) // no frame at all, or a list that never rests
+		if(!walked && drawn)
+		{
+			walk.add(QStringLiteral("rest: a list is filled over and over, and the window could not be measured"));
+			rests = false;
+		}
+		else if(!walked) // not drawn at all: nothing changes meanwhile
 			walk.pass();
 	};
 	pass();
+	if(!rests)
+		return walk.lines;
 
 	// Out of view: each list or page larger than its view, scrolled down (then
 	// sideways) a view at a time (at most 12) and measured again, then put back.
@@ -1177,6 +1185,8 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 				view->setProperty(axis.position, std::round(at));
 				settle(120);
 				pass();
+				if(!rests)
+					return walk.lines;
 				if(!view || at >= end)
 					break;
 			}
@@ -1586,9 +1596,9 @@ const PaneSurface kPaneSurfaces[] = {
 		"toast.timeout = 0; toast.show(qsTranslate('StreamArea', 'Register this PC on that console first, from its card, then connect a second session.'), true)",
 		"toast.opacity === 1 && (streamToolbar.shown = true)", "toast.hide(); toast.timeout = 5000", false},
 	{"session-second", "StreamArea", "", "", "secondMenu.visible || (secondButton.visible ? (secondButton.clicked(), false) : streamToolbar.level >= secondButton.foldAt)", "secondMenu.close()", true},
-	{"session-lost", "StreamArea", "", "stage1.ctrl = { streaming: true, restarting: false, sessionDetail: '', cantDisplay: true, connectStage: '', address: stream.address }",
+	{"session-lost", "StreamArea", "", "stage1.ctrl = { streaming: true, restarting: false, returning: false, sessionDetail: '', cantDisplay: true, connectStage: '', address: stream.address }",
 		"stage1.ctrl.cantDisplay && (streamToolbar.shown = true)", "", false},
-	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
+	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, returning: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
 		"cantDisplay: false, connectStage: '', address: stream.address }", "stage1.ctrl.restarting", "stage1.ctrl = Qt.binding(function () { return root.built ? stream : null })", false},
 	{"rest-mode", "StreamArea", "", "restDialog.ask(stream)", "restDialog.opened", "restDialog.close()", true},
 	{"settings-session", "", "", "window.openSettings(0)", "window.anyStreaming && settingsDialog.opened", "settingsDialog.close()", true},
@@ -1598,7 +1608,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"over-trophies", "", "", "window.showSection('trophies')", "window.overSection === 'trophies' && " AT_TOP, "", false},
 	{"over-nova", "", "", "window.showSection('nova')", "window.overSection === 'nova' && " AT_TOP, "", false},
 	{"over-payloads", "", "", "window.showSection('payloads')", "window.overSection === 'payloads' && " AT_TOP, "window.closeSection()", false},
-	{"session-connecting", "StreamArea", "", "stream2.connectTo(app.consoles[1].address); stage2.ctrl = { streaming: false, restarting: false, sessionDetail: '', cantDisplay: false, connectStage: 'waking', address: app.consoles[1].address }",
+	{"session-connecting", "StreamArea", "", "stream2.connectTo(app.consoles[1].address); stage2.ctrl = { streaming: false, restarting: false, returning: false, sessionDetail: '', cantDisplay: false, connectStage: 'waking', address: app.consoles[1].address }",
 		"root.both && (app.streamLayout = 'stacked') && (streamToolbar.shown = true)", "stage2.ctrl = Qt.binding(function () { return root.has2 ? stream2 : null })", false},
 	{"session-two", "StreamArea", "", "app.streamLayout = 'side'", "root.both && stream2.streaming && (streamToolbar.shown = true)"
 		// The ring on the one played shows on the stage.
@@ -1810,6 +1820,9 @@ const PaneSurface kPaneSurfaces[] = {
 	{"payload-pc", "PayloadsView", "", "pcPayloadDialog.file = ''; pcPayloadDialog.open()", "pcPayloadDialog.opened", "", true},
 	{"payload-pc-file", "PayloadsView", "", "pcPayloadDialog.file = 'file:///home/exemplo/Transferências/exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf'",
 		"pcPayloadDialog.opened", "pcPayloadDialog.close()", true},
+	{"payload-firmware", "PayloadsView", "", "firmwareDialog.heading = 'Exemplo exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf?'; "
+		"firmwareDialog.body = 'Um texto de exemplo tão comprido como o da pergunta: conhece o firmware até 14.22 e esta consola tem o 14.42.'; firmwareDialog.open()",
+		"firmwareDialog.opened", "firmwareDialog.close()", true},
 	{"payload-consent", "PayloadsView", "",
 		"fetchConsent.ask({ name: 'kstuff-lite', version: '1.0', tag: 'v1.0', origin: 'github.com/exemplo/kstuff-lite', licence: '' }, '')",
 		"fetchConsent.opened", "fetchConsent.close()", true},
@@ -2269,6 +2282,13 @@ const RuleCase kRuleCases[] = {
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
 		StyledButton { id: moved; x: 20; y: 200; text: "Example" }
 		onFrameSwapped: { moved.y = 50; Qt.callLater(function () { moved.y = 200 }) })"},
+	{"overlap:", 1, "rows over each other in a list filled anew all the time; one still being built is no row yet",
+		R"(ListView { id: list; x: 20; y: 20; width: 300; height: 200; spacing: -20; cacheBuffer: 300; model: 30
+			delegate: ListRow { width: 290; title: "Example"; StyledButton { chip: true; text: "Example" } }
+			Timer { interval: 200; repeat: true; running: true; onTriggered: list.model = list.model === 30 ? 25 : 30 } })",
+		R"(ListView { id: list; x: 20; y: 20; width: 300; height: 200; spacing: 0; cacheBuffer: 300; model: 30
+			delegate: ListRow { width: 290; title: "Example"; StyledButton { chip: true; text: "Example" } }
+			Timer { interval: 200; repeat: true; running: true; onTriggered: list.model = list.model === 30 ? 25 : 30 } })"},
 	{"bar:", 1, "a page's scroll bar put by hand at the window's top, not the list's",
 		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
 			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: 0; height: list.height; policy: ScrollBar.AlwaysOn } })",

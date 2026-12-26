@@ -171,7 +171,8 @@ Item {
             return qsTr("Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin "
                         + "in this folder.")
         case "autoloader":
-            return qsTr("Switched on: it is in autoload.txt and starts after the jailbreak, in that order.")
+            return qsTr("Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB "
+                        + "drive, or one made for the app you start from, comes before this one.")
         case "pldmgr":
             return qsTr("PLK's Payload Manager. Switched on: it is in its autoload list and starts when the "
                         + "Payload Manager loads, in that order.")
@@ -223,6 +224,11 @@ Item {
         function onReplaceAsked(name, folderId, there, version) {
             replaceDialog.payload = { name: name, folderId: folderId, there: there, version: version }
             replaceDialog.open()
+        }
+        function onFirmwareAsked(name, question) {
+            firmwareDialog.heading = qsTr("Send %1?").arg(name)
+            firmwareDialog.body = question
+            firmwareDialog.open()
         }
         function onFoldersChanged() { root.readUnread() }
         function onBusyChanged() {
@@ -430,8 +436,15 @@ Item {
             text: payloads.loaderAdvice === "nexhen"
                   ? qsTr("Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: "
                          + "turn it on, then try again.")
+                  : payloads.ps5Firmware >= 0x1423
+                  ? qsTr("The console is running Payload Manager, but its ELF loader does not accept this PC. "
+                         + "Start the payload from Payload Manager's page, or load nexHEN there and turn on its "
+                         + "ELF Loader. The official elfldr 0.28 does not know this firmware.")
                   : qsTr("The console is running Payload Manager, but its ELF loader does not accept this PC. "
                          + "In Payload Manager, start elfldr, then try again.")
+                    + (payloads.ps5Firmware > 0 ? "" : " " + qsTr("From firmware 14.23 on, the official elfldr "
+                         + "0.28 does not start: start the payload from Payload Manager's page, or load nexHEN "
+                         + "there and turn on its ELF Loader."))
             StyledButton {
                 visible: payloads.loaderAdvice === "manager"
                 chip: true
@@ -1161,6 +1174,14 @@ Item {
                                     Accessible.description: ToolTip.text
                                     HoverHandler { id: installedHover }
                                 }
+                                Tag {
+                                    visible: (payloadRow.payload.newestFirmware || 0) > 0
+                                             && payloads.ps5Firmware > payloadRow.payload.newestFirmware
+                                    maximumWidth: Theme.placeCard
+                                    tone: "warn"
+                                    iconName: "warning"
+                                    text: qsTr("May not work on this console's firmware")
+                                }
                                 // New versions without asking again, once agreed to.
                                 StyledCheck {
                                     objectName: "autoUpdateSwitch"
@@ -1374,6 +1395,14 @@ Item {
               + qsTr("The one on the console may be the newer of the two, and it is deleted.")
         confirmText: qsTr("Replace")
         onConfirmed: (value) => payloads.installFromCatalog(value.name, value.folderId, value.there, value.version)
+    }
+
+    // Before a payload that does not know this PS5's firmware: nothing was sent yet.
+    ConfirmDialog {
+        id: firmwareDialog
+        objectName: "firmwareDialog"
+        confirmText: qsTr("Send anyway")
+        onConfirmed: payloads.sendAnyway()
     }
 
     // The steps of the autoload list being put in order.

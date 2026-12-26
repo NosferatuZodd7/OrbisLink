@@ -339,6 +339,8 @@ public:
 	// The same for any saved console (its address): the one in use as
 	// above, another on its own address and its kind's FTP port.
 	FtpClient::Config ftpClientConfigFor(const std::string &address) const;
+	// The same to copy files out of it: a PS5's as they are on its disk (Config::asStored).
+	FtpClient::Config ftpCopyConfigFor(const std::string &address) const;
 	// Whether that console's FTP answers: the services say for the one in
 	// use, the last probe for the others.
 	bool ftpAnswers(const std::string &address) const;
@@ -526,7 +528,7 @@ public:
 
 	// One-off check of an address not saved yet: the settings dialog calls
 	// this while the IP is typed, without touching the settings in effect.
-	// FTP is looked for on the other usual ports too (9090 only with `ps5`).
+	// FTP is looked for on the other usual ports too (2120 only with `ps5`).
 	Q_INVOKABLE void probeConsole(const QString &address, int ftpPort, int installerPort, bool ps5 = false);
 
 	// Diagnostics: the live log in the window, and the report in a file
@@ -887,6 +889,10 @@ private:
 	// Its FTP answered on another port than the one saved: that one is kept
 	// in the settings and used from now on.
 	void adoptFtpPort(ConsolePost &post, uint16_t port);
+	// nexHEN's on a PS5: its package server was found there, with nothing on the set port.
+	void adoptInstallerPort(uint64_t post, uint16_t port);
+	// The ports found by this post are still its console's to keep.
+	bool answersForItsConsole(const ConsolePost &post) const;
 	static bool unfinished(const InstallQueue &queue);
 	static bool takingOff(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
@@ -1018,9 +1024,10 @@ private:
 	QString lastRemotePlayDetail_;
 
 	void startDownload(const QString &remotePath, const QString &name, const QString &localPath,
-		bool forDrag);
+		bool forDrag, qint64 listedSize);
 	static QString dragCacheDirectory();
-	static QString cachePathFor(const QString &remotePath);
+	QString cachePathFor(const QString &remotePath) const;
+	QHash<QString, qint64> dragListedSize_; // of a PS5: the size listed as each came whole
 	static QString uniqueLocalPath(const QString &wanted);
 
 	bool downloadActive_ = false;

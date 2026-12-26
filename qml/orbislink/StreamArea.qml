@@ -1651,6 +1651,10 @@ Item {
         }
         body: qsTr("The session ends and the console enters rest mode, like choosing it in its power menu. "
                    + "Anything unsaved in the game is lost. Wake it again from its card.")
+              + (payload && payload.consolePs5
+                 ? "\n\n" + qsTr("Close the game completely first: going to the home screen is not enough. With a game "
+                                 + "from a fake package open or suspended, the PS5 may crash when it wakes and lose "
+                                 + "the jailbreak.") : "")
         confirmText: qsTr("Rest mode")
         confirmIcon: "moon"
         // The session the request goes through (the focused one with two).

@@ -3,6 +3,7 @@
 
 #include "orbislink/net/http_client.h"
 
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <optional>
@@ -34,6 +35,9 @@ struct CatalogPayload
 	std::string origin;
 	std::string licence;
 	std::string tag; // its release's tag, as published
+	// The newest PS5 firmware it is for, as its author gives it (0x1360 is
+	// 13.60); 0 when that is not known.
+	uint16_t newestFirmware = 0;
 	bool newerThanList = false; // from its author's release: the list has an older one (below)
 };
 
@@ -92,6 +96,7 @@ struct OfficialTool
 	// no SHA-256; where it does, the two must agree.
 	const char *pinnedTag;
 	const char *pinnedSums;
+	uint16_t newestFirmware = 0; // CatalogPayload's
 };
 
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
@@ -106,7 +111,7 @@ constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/T
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases?per_page=1", "GPL-3.0",
 	"Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). "
 	"Experimental.",
-	"", "" };
+	"", "", 0x1360 };
 // kstuff-lite (EchoStretch/kstuff-lite): the kernel patches that let PS5 fake
 // packages run. Its repository has no licence file (checked at v1.11). Like
 // Titan Core, offered only when its release gives a SHA-256 (a checksums
@@ -114,8 +119,9 @@ constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/T
 constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite",
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases/latest",
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases?per_page=1", "",
-	"Kernel patches that let PS5 fake packages (fPKG) run. Experimental.",
-	"", "" };
+	"Kernel patches that let PS5 fake packages (fPKG) run. Not for firmware 14.10 or newer (checked at v1.11). Do not "
+	"load it together with another kstuff. Experimental.",
+	"", "", 0x1400 };
 // etaHEN (etaHEN/etaHEN, GPL-3.0 as its README says): its releases hold a
 // .bin ("etaHEN-2.5B.bin", tag "2.5B").
 constexpr OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN",
@@ -188,8 +194,8 @@ struct AutoloadStep
 	int delayMs = 0;
 };
 std::vector<AutoloadStep> autoloadSteps(const std::string &text);
-// Written back: "!<ms>" before each that waits, one name per line. Comment
-// lines are kept at the top.
+// Written back: "!<ms>" before each that waits, one name per line. Comments
+// and instructions to the autoloader ("@sync") are kept at the top.
 std::string autoloadText(const std::vector<AutoloadStep> &steps, const std::string &previous);
 
 } // namespace payloads

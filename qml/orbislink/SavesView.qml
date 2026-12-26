@@ -1182,10 +1182,9 @@ Item {
 
             // Nothing to show: why, and the way on. Offline, the banner
             // above says why; this says what the PC holds.
-            StateView {
-                anchors.centerIn: parent
-                anchors.horizontalCenterOffset: -root.lane / 2
-                width: Math.min(parent.width - root.lane - 2 * Theme.space4, Theme.stateViewWidth)
+            StateRoom {
+                anchors.fill: parent
+                anchors.rightMargin: root.lane
                 visible: root.shown.length === 0 && !saves.busy && parent.height > Theme.space10 * 2
                 kind: "empty"
                 title: root.narrowed ? qsTr("Nothing here")

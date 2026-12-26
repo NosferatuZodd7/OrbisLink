@@ -6,7 +6,8 @@ One PS4 whose /data keeps the folders of GoldHEN and nexHEN, and restarts with
 one, the other and none: the name, the version, the installer and the kernel
 log follow, and nothing of the one before stays. A second console, not in use,
 does the same, with its FTP port open but silent. Then a PS5 where nothing
-answers: how to turn an installer on names each jailbreak's way. Reads what the controller publishes to the pages
+answers: how to turn an installer on names each jailbreak's way; and one with nexHEN, whose installer is
+found on 9090 and kept for it, but not asked on a PS4 that has its address by then. Reads what the controller publishes to the pages
 (orbislink-gui --selftest-jailbreak).
 """
 
@@ -23,6 +24,7 @@ import tempfile
 import threading
 import time
 
+from run_consoles import App
 from run_integration import child_env, free_port, make_test_pkg
 
 ADDRESS = "127.0.0.1"
@@ -188,6 +190,61 @@ def main() -> int:
             window.wait("the queue, in a window of the default size, and Settings give the same ways",
                         lambda seen: seen["ways"] and seen["queue"].endswith("\n" + seen["ways"])
                         and seen["probe"].endswith("\n" + seen["ways"]), 40)
+            window.process.kill()
+            window.process.wait()
+            stop()
+            try:
+                with socket.create_server((OTHER, 9090)):
+                    pass
+            except OSError:
+                two = False  # taken here: the unit test asks another port
+            if two:
+                os.remove(os.path.join(home, "config", "orbislink", "queue.json"))
+                os.makedirs(os.path.join(home, "ps5", "data", "nexHEN"))
+                settings({"id": "00000001", "name": "Quarto PS5", "address": OTHER, "type": "ps5"})
+                kept = os.path.join(home, "config", "orbislink", "settings.json")
+                with open(kept, encoding="utf-8") as saved:
+                    text = saved.read().replace(f'"console_address": "{ADDRESS}"', f'"console_address": "{OTHER}"')
+                with open(kept, "w", encoding="utf-8") as out:
+                    out.write(text)
+                mock("ftp", "--host", OTHER, "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
+                     "--ftp-greeting", FTPSRV)
+                mock("api", "--host", OTHER, "--ftp-port", "0", "--api-port", "9090", "--root", api_root, "--nexhen")
+                window = Window(arguments.gui, home)
+                window.wait("a PS5 with nexHEN: its installer is found by itself",
+                            lambda seen: seen["jailbreaks"].get(OTHER) == "nexHEN" and seen["installer"] == "nexhen", 40)
+                end = time.monotonic() + 20
+                port = 0
+                while port != 9090 and time.monotonic() < end:
+                    time.sleep(0.2)
+                    with open(kept, encoding="utf-8") as saved:
+                        one = json.load(saved)
+                    port = one["consoles"][0].get("installer_port")
+                assert port == 9090 and one["installer_port"] == int(api), one
+                print("[ok]   its port is kept for that console only", flush=True)
+                window.process.kill()
+                window.process.wait()
+                stop("api")
+                one["consoles"][0]["host_id"] = "02005E10000A"
+                one["consoles"].append({"id": "00000002", "name": "PS4 Sala", "address": ADDRESS, "type": "ps4",
+                                        "host_id": "02005E10000B"})
+                with open(kept, "w", encoding="utf-8") as out:
+                    json.dump(one, out)
+                with open(os.path.join(home, "config", "orbislink", "who-answers.json"), "w", encoding="utf-8") as out:
+                    json.dump({OTHER: "02005E10000B"}, out)
+                with socket.create_server((OTHER, 9090)) as loader:
+                    app = App(arguments.gui, home)
+                    try:
+                        app.wait("another console answers there", lambda seen: seen["ftp"] and "nother" in seen["said"], 40)
+                        app.ask("check")
+                        loader.settimeout(5)
+                        try:
+                            loader.accept()
+                            raise AssertionError("a PS4's payload loader was asked for nexHEN's queue")
+                        except socket.timeout:
+                            print("[ok]   a PS4 that has that PS5's address by now is not asked on 9090", flush=True)
+                    finally:
+                        app.kill()
         finally:
             window.process.kill()
             window.process.wait()

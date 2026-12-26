@@ -349,7 +349,7 @@ def main() -> int:
     nex = subprocess.Popen(
         [sys.executable, arguments.mock, "--ftp-port", str(free_port()), "--api-port", str(free_port()),
          "--root", nex_root, "--print-ports", "--nexhen", "--nova-port", "0",
-         "--ftp-greeting", "220-Welcome to ftpsrv.elf running on pid 77"],
+         "--ftp-greeting", "220-Welcome to ftpsrv.elf running on pid 77", "--ftp-decrypts"],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
         encoding="utf-8", errors="replace", env=child_env())
     try:
@@ -382,6 +382,18 @@ def main() -> int:
                      "an install through nexHEN's package server finishes")
         runner.check("invalid literal" not in install.stdout + install.stderr,
                      "and no JSON parse error reaches the user")
+        # Its FTP server sends programs decrypted: a PS5's are copied as they are on its disk.
+        program = b"\x54\x14\xf5\xee" + b"a program" * 1000
+        for name in ("one", "two"):
+            with open(os.path.join(nex_root, "data", name + ".prx"), "wb") as out:
+                out.write(program)
+        got = os.path.join(workspace, "got.prx")
+        runner.run("ftp-get", *common, "--ps5", "/data/one.prx", got)
+        runner.run("ftp-mv", *common, "--ps5", "/data/one.prx", "/mnt/usb0/one.prx")
+        runner.run("ftp-mv", *common, "/data/two.prx", "/mnt/usb0/two.prx")
+        moved = [open(os.path.join(nex_root, "mnt", "usb0", name + ".prx"), "rb").read() == program for name in ("one", "two")]
+        runner.check(moved == [True, False] and open(got, "rb").read() == program,
+                     "a PS5's program is copied as it is on its disk; one of a console not said to be a PS5, as before")
         downloads = os.path.join(nex_root, "data", "downloads")
         received = [os.path.join(downloads, name) for name in os.listdir(downloads)]
         runner.check(len(received) == 1 and digest(received[0]) == pkg_digest,

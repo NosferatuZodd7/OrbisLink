@@ -17,6 +17,7 @@ import json
 import os
 import queue
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
@@ -33,6 +34,52 @@ NEW = ELF + b"new"
 # Every item of the window under one, for the expressions that look at what is drawn.
 ITEMS = ("(function all(item, found) { found.push(item); for (var i = 0; i < item.children.length; ++i)"
          " all(item.children[i], found); return found })(window.contentItem, [])")
+# The same with what is over the page, the dialogs: from the top, which is further up in Qt 6.10 than in 6.4.
+OVER = ITEMS.replace("window.contentItem", "(function top(item) { return item.parent ? top(item.parent) : item })(window.contentItem)")
+
+
+# The firmwares the ps5-payload-sdk's list had at 7.61 (payloads/payload_firmware.h).
+LISTED = [int(version, 16) for version in
+          """0100 0101 0102 0105 0110 0111 0112 0113 0114 0200 0220 0225 0226 0230 0250 0270 0300 0310 0320 0321 0400 0402 0403
+          0450 0451 0500 0502 0510 0550 0600 0602 0650 0700 0701 0720 0740 0760 0761""".split()]
+
+
+def payload_up_to(newest: int) -> bytes:
+    """A program that starts as the kit's do: its firmware compared with each of a list, and the end on any other."""
+    listed = [*LISTED, newest]
+    code = b""
+    for index, version in enumerate(listed):
+        code += b"\x3d" + struct.pack("<I", version << 16) + b"\x0f\x84" + struct.pack("<I", (len(listed) - index - 1) * 11 + 5)
+    code += b"\xe9" + struct.pack("<I", 3) + b"\x31\xc0\xc3" + b"\xf4\xc3" + bytes(16)
+    head = b"\x7fELF\x02\x01\x01".ljust(18, b"\0") + struct.pack("<HIQQQIHHHHHH", 0x3E, 1, 0, 64, 0, 0, 64, 56, 1, 0, 0, 0)
+    return head + struct.pack("<IIQQQQQQ", 1, 5, 120, 0, 0, len(code), len(code), 1) + code
+
+
+class Loader:
+    """The console's ELF loader: keeps what it is sent, and starts one that knows the console's firmware, which takes a while."""
+
+    def __init__(self, opens: int, knows: bytes) -> None:
+        self.taken: list[bytes] = []
+        self.opens, self.knows, self.running = opens, knows, None
+        self.server = socket.create_server(("127.0.0.1", 0))
+        self.port = self.server.getsockname()[1]
+        threading.Thread(target=self._serve, daemon=True).start()
+
+    def _serve(self) -> None:
+        while True:
+            client = self.server.accept()[0]
+            client.settimeout(1)
+            taken = b""
+            try:
+                while part := client.recv(65536):
+                    taken += part
+            except TimeoutError:
+                pass
+            self.taken.append(taken)
+            client.close()
+            if taken == self.knows:
+                time.sleep(6)
+                self.running = socket.create_server(("127.0.0.1", self.opens))
 
 
 class Cut:
@@ -77,7 +124,7 @@ class Console:
     """The app with one console, and that console."""
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
-                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (),
+                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
                  others: dict[str, str] = {}) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
@@ -94,7 +141,8 @@ class Console:
             self.turn_on(*flags)
         config = os.path.join(home, "config", "orbislink")
         os.makedirs(config)
-        console = {"name": "Console", "address": "127.0.0.1", "ftp_port": outer if cut else self.ftp, "installer_port": self.api}
+        console = {"name": "Console", "address": "127.0.0.1", "ftp_port": outer if cut else self.ftp, "installer_port": self.api,
+                   "firmware": firmware}
         with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
             json.dump({"check_for_updates": False, "first_run_done": True, "stable_channel_defaulted": True, "language": "en",
                        "console_name": "Console", "console_address": "127.0.0.1", "http_port": free_port(),
@@ -180,9 +228,13 @@ class Console:
 
     def job(self, call: str, on: str) -> str:
         """Does it once the page is free, as its buttons ask, waits for its end and gives what was said of it."""
-        self.until(on + ".busy", lambda busy: not busy, 60)
+        # Asked for in the same breath as "is it free": what is asked of a page that began to read meanwhile is not done.
+        end = time.monotonic() + 60
         self.said.clear()
-        self.ask(call)
+        while not self.ask(f"{on}.busy ? false : [{call}, true]"):
+            assert time.monotonic() < end, f"{on} stays busy"
+            time.sleep(0.1)
+            self.said.clear()
         self.until(on + ".busy", lambda busy: not busy, 60)
         return " ".join(entry["said"] for entry in self.said)
 
@@ -420,7 +472,45 @@ def a_name_that_payload_manager_keeps_for_itself(start) -> None:
             f"/data/pldmgr/payloads/{path}" for path in ("a/a.elf", "local_/local_v1.0.elf")}, card
 
 
+def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
+    old, new = payload_up_to(0x1422), payload_up_to(0x1442)
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    for kind in ("ps5", "ps4"):
+        # Of the ports the app knows a payload opens, one that nothing else uses here.
+        loader = Loader(8082, new)
+        with start({}, kind=kind, firmware=0x1442) as console:
+            console.until("payloads.ps5Firmware", lambda seen: seen == (0x1442 if kind == "ps5" else 0))
+            assert console.ask("klog.klogsrvTooOld") == (kind == "ps5")
+            path = os.path.join(console.folder.name, "garlic-savemgr_v1.elf")
+
+            def send(content: bytes) -> str:
+                with open(path, "wb") as out:
+                    out.write(content)
+                # While the page reads the folders: it goes right after.
+                return console.job(f"[payloads.refresh(), payloads.sendFromPc('{path}', {loader.port})]", "payloads")
+
+            if kind == "ps4":  # sent as ever, and nothing asked of the console afterwards
+                said = send(old)
+                assert loader.taken == [old] and "garlic-savemgr_v1.elf sent to the console." in said, said
+                continue
+            send(old)
+            console.until(f"!!({button} && {button}.visible)", bool)
+            asked = console.ask("payloads.output").pop()
+            assert "up to 14.22" in asked and "has 14.42" in asked and not loader.taken, (asked, loader.taken)
+            # Also when the page began to read the folders meanwhile.
+            console.until("payloads.online", bool)
+            said = console.job(f"[payloads.refresh(), {button}.clicked()]", "payloads")
+            assert loader.taken == [old] and "seems not to have started" in said and "14.42" in said, said
+            said = send(new)
+            assert loader.taken == [old, new] and "started on the console (port 8082)" in said, said
+            loader.running.close()
+            # A list that is not there says nothing, and neither does the app.
+            said = send(ELF)
+            assert loader.taken[2:] == [ELF] and "seems not to have started" in said, said
+
+
 TESTS = [
+    a_payload_that_does_not_know_the_firmware_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,
     cheats_nexhen_has_elsewhere_are_listed_and_deleted,

@@ -50,6 +50,7 @@ struct ClassicOptions
 	Bytes icon;              // icon0.png, 512×512; empty keeps the emulator's
 	Bytes background;        // pic0.png / pic1.png, 1920×1080; may be empty
 	int64_t now = 0;         // seconds since 1970 (the package's dates)
+	std::string maker;       // PkgRequest's
 	// The game's settings; empty or false leaves each to the app, which knows
 	// what some games need (classic_settings.h).
 	bool knownSettings = true; // PS2: the ones the app has for this game

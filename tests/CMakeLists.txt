@@ -168,7 +168,8 @@ if(TARGET test_stream_video AND ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6
 	endforeach()
 	add_test(NAME test_stream_return COMMAND test_stream_return)
 	# The same on screen, with sessions stood in for.
-	add_executable(test_stream_stage test_stream_stage.cpp ${CMAKE_SOURCE_DIR}/qml/orbislink/orbislink.qrc)
+	add_executable(test_stream_stage test_stream_stage.cpp ${CMAKE_SOURCE_DIR}/qml/orbislink/orbislink.qrc
+		${CMAKE_SOURCE_DIR}/third-party/figtree/fonts.qrc)
 	set_target_properties(test_stream_stage PROPERTIES AUTORCC ON)
 	target_link_libraries(test_stream_stage PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_stream_stage PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -330,6 +331,9 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Sql)
 	target_link_libraries(test_saves_controller PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Sql)
 	target_include_directories(test_saves_controller BEFORE PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/saves_page ${CMAKE_CURRENT_SOURCE_DIR})
+	# The save helper's file is one and no other: the test gives its own answers about it.
+	target_compile_definitions(test_saves_controller PRIVATE helperFileValid=testHelperFileValid
+		readHelperBytes=testReadHelperBytes newestFirmware=testNewestFirmware)
 	add_test(NAME test_saves_controller COMMAND test_saves_controller)
 endif()
 
@@ -698,7 +702,7 @@ if(TARGET orbislink-gui)
 		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
 		queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
-		payload-add-step payload-pc payload-pc-file payload-consent saves-offline saves-reading saves
+		payload-add-step payload-pc payload-pc-file payload-firmware payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
 		save-details-gone save-link save-send save-send-offline save-resign save-resigned saves-kept
 		save-delete trophies-ps5 smp-not-ps5 smp-silent smp smp-move smp-move-confirm smp-uninstall
@@ -1069,6 +1073,11 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_library_games PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
+	add_test(NAME integration_ps5_programs
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_programs.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_ps5_programs PROPERTIES TIMEOUT 120 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_one_window
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
 			--gui $<TARGET_FILE:orbislink-gui>)
