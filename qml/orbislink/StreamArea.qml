@@ -218,21 +218,43 @@ Item {
                 }
             }
         }
-        // Starting again with another picture: what is happening, on the black.
+        // Starting again with another picture: what is happening, on the
+        // black. The last picture stays until its session has closed: it is
+        // darkened, or a bright one would hide the text.
+        Rectangle {
+            anchors.fill: parent
+            visible: restartNote.visible
+            color: "#000000"
+            opacity: 0.6
+            radius: root.layout === "pip" && stage.number === 2 ? 10 : 0
+        }
         Column {
+            id: restartNote
             anchors.centerIn: parent
+            width: Math.min(420, parent.width - 24)
             visible: stage.ctrl !== null && stage.ctrl.restarting
-            spacing: 12
+            spacing: parent.height < 160 ? 6 : 12
             Spinner {
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text {
                 textFormat: Text.PlainText
-                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
                 text: stage.ctrl ? stage.ctrl.sessionDetail : ""
                 color: Theme.onStage
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
+            }
+            StyledButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: stage.ctrl !== null && stage.ctrl.returning
+                text: qsTr("Cancel")
+                onClicked: stage.ctrl.stopStream()
+                // Back in the game: the keys go to it again, and not to a
+                // button that is no longer there.
+                onVisibleChanged: if (!visible && activeFocus) Qt.callLater(root.focusPicture)
             }
         }
         // The console is showing something it does not stream (YouTube, a
@@ -275,7 +297,8 @@ Item {
         // With two: its console's name in a corner, and a ring on the one
         // played.
         Rectangle {
-            visible: root.both
+            // Not over the way out of the small one while it starts again.
+            visible: root.both && !(restartNote.visible && root.layout === "pip" && stage.number === 2)
             // At the foot: the bar takes the top.
             anchors.left: parent.left
             anchors.bottom: parent.bottom
