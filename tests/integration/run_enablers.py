@@ -291,11 +291,10 @@ def the_drop_window_holds_its_text(start) -> None:
     with start({}, on=False, options=("--demo-overlay",)) as console:
         console.until("app.ftpState", lambda state: state in ("unavailable", "not-applicable"))
         time.sleep(0.5)
-        # The text's column in each of the two targets, whole inside it.
+        # What each of the two targets says, whole inside it.
         tall = console.ask(ITEMS + '.filter(function(item) { return item.objectName === "ftpZone" || item.objectName === "installZone" })'
-                           ".map(function(zone) { var column = zone.children[1].children[1];"
-                           " return [zone.height, column.height] })")
-        assert len(tall) == 2 and all(0 < text < zone for zone, text in tall), tall
+                           ".map(function(zone) { return [zone.height, zone.contentTop, zone.contentHeight] })")
+        assert len(tall) == 2 and all(0 <= top and 0 < text and top + text <= zone for zone, top, text in tall), tall
 
 
 def the_payloads_head_stays_in_the_window(start) -> None:
@@ -386,7 +385,8 @@ def what_the_console_says_is_shown_as_text(start) -> None:
         for part in ("<b>bold", "<img"):
             formats = console.until(texts % part, bool)
             assert set(formats) == {0}, (part, formats)  # Text.PlainText
-        right = console.ask(ITEMS + '.filter(function(item) { return item.visible && item.iconName === "download" })'
+        # The files' own buttons: Run and "⋯".
+        right = console.ask(ITEMS + '.filter(function(item) { return item.visible && ["play", "more"].indexOf(item.iconName) >= 0 })'
                             ".map(function(item) { return item.mapToItem(null, item.width, 0).x })")
         assert right and max(right) < console.ask("window.width"), right
         # The library's cards name the version too.
