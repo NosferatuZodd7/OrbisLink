@@ -627,6 +627,45 @@ ORBISLINK_TEST(a_cover_is_the_image_beside_it_or_the_packages_own)
 	CHECK(!shared.cover(before.id, &bytes, &version));
 }
 
+ORBISLINK_TEST(a_picture_the_app_keeps_covers_what_has_none)
+{
+	TempFolder temp("kept");
+	const std::string jpeg = "\xFF\xD8\xFF kept", beside = "\xFF\xD8\xFF beside";
+	write(temp.path / "games/disc.iso", "DISC");
+	write(temp.path / "games/own.pkg", package("Own Icon"));
+	write(temp.path / "cache/kept.jpg", jpeg); // in no chosen folder
+	write(temp.path / "cache/big.jpg", jpeg + std::string(SharedFolders::kMostCoverBytes, 'x'));
+	SharedFolders shared(readDisc);
+	shared.setFolders({ temp.dir("games") });
+	CHECK(shared.scan());
+	const std::string id = named(shared, "disc.iso").id, own = named(shared, "own.pkg").cover, rev = shared.listing()["rev"].toString();
+	shared.setCovers({ { id, temp.dir("cache/big.jpg") }, { id + "x", temp.dir("cache/kept.jpg") }, { id, temp.dir("cache/none.jpg") } });
+	CHECK_EQ(named(shared, "disc.iso").cover, std::string());
+	CHECK_EQ(shared.listing()["rev"].toString(), rev);
+	shared.setCovers({ { id, temp.dir("cache/kept.jpg") }, { named(shared, "own.pkg").id, temp.dir("cache/kept.jpg") } });
+	CHECK(shared.listing()["rev"].toString() != rev); // the phones read it again
+	CHECK_EQ(named(shared, "own.pkg").cover, own);
+	const std::string kept = named(shared, "disc.iso").cover;
+	std::string bytes, version;
+	CHECK(shared.cover(id, &bytes, &version));
+	CHECK(bytes == jpeg);
+	CHECK_EQ(version, kept);
+	CHECK(shared.scan()); // it stays
+	CHECK_EQ(named(shared, "disc.iso").cover, kept);
+	write(temp.path / "games/disc.jpg", beside); // one of its own goes first
+	CHECK(shared.scan());
+	CHECK(shared.cover(id, &bytes, &version));
+	CHECK(bytes == beside);
+	fs::remove(temp.path / "games/disc.jpg");
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "disc.iso").cover, std::string());
+	shared.setCovers({ { id, temp.dir("cache/kept.jpg") } });
+	fs::remove(temp.path / "cache/kept.jpg"); // the cache emptied: it has none, and is looked for again
+	CHECK(!shared.cover(id, &bytes, &version));
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "disc.iso").cover, std::string());
+}
+
 ORBISLINK_TEST(a_picture_too_big_is_no_cover)
 {
 	TempFolder temp("bigcover");

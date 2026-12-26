@@ -492,7 +492,8 @@ std::string cueNaming(const std::string &image)
 		try
 		{
 			const std::string name = it->path().filename().u8string();
-			if(extensionOf(name) != ".cue")
+			std::error_code none;
+			if(extensionOf(name) != ".cue" || !it->is_regular_file(none)) // a pipe would be waited for
 				continue;
 			const std::string sheet = lower(stemOf(name));
 			cues.emplace_back(sheet == stem ? 0 : stem.compare(0, sheet.size(), sheet) == 0 ? 1 : 2,

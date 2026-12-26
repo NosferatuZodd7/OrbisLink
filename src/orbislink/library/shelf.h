@@ -264,6 +264,8 @@ public:
 	void remember(const std::string &id, const std::string &file);
 	// Writes a picture's bytes to the cache and returns its file.
 	std::string keep(const std::vector<uint8_t> &bytes, const std::string &ext);
+	// Whether that file is one of them: a picture may also be known where it is, beside a game.
+	bool keeps(const std::string &file) const;
 	// Folder previews, by a key of the folder (its path and date).
 	bool findPreview(const std::string &key, FolderPreview *preview) const;
 	void storePreview(const std::string &key, FolderPreview *preview);

@@ -1096,6 +1096,9 @@ A card's picture, the first found of:
 4. for a PS1/PS2 disc, the cover collection by its serial (the same xlenore collections the converter and emulators use);
 5. none: a disc drawn in its place — a CD for PS1, a DVD for PS2, a Blu-ray for the rest — or a folder, payload or archive sign.
 
+The phone page shows the same pictures: the PC looks for them, a moment after
+the shared folders were read, and the phone asks only the PC.
+
 Pictures and what each file is are kept (in the app's cache folder, by the
 file's path, size and date), so a folder opened again shows at once and only
 what changed is read again. A folder is shown as soon as it is listed, and

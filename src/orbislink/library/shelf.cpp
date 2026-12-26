@@ -950,6 +950,7 @@ std::string ShelfCache::keep(const std::vector<uint8_t> &bytes, const std::strin
 		return std::string();
 	const std::string name = sha256Hex(std::string(bytes.begin(), bytes.end())).substr(0, 32) + (ext.empty() ? ".png" : ext);
 	const fs::path file = fs::u8path(folder_) / "img" / name;
+	std::lock_guard<std::mutex> lock(mutex_); // the phone page's thread keeps some too
 	std::error_code ec;
 	if(!fs::exists(file, ec))
 	{
@@ -981,6 +982,11 @@ void ShelfCache::store(const std::string &key, ShelfItem *item)
 			byId_[upper(item->serial)] = item->pictureFile;
 	}
 	dirty_ = true;
+}
+
+bool ShelfCache::keeps(const std::string &file) const
+{
+	return !file.empty() && fs::u8path(file).parent_path() == fs::u8path(folder_) / "img";
 }
 
 std::string ShelfCache::pictureFor(const std::string &id) const

@@ -103,7 +103,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015
 .pick input:checked, .tick:checked, .chosen-row .tick { border-color: var(--violet); background-color: var(--violet); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230B0919' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
 /* The line over every list: its name, and one thing to do. It stays while the list goes under it. */
-.head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 0 calc(-1 * var(--side)); padding: 2px var(--side) 6px; }
+.head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin: 0 calc(-1 * var(--side)); padding: 2px var(--side) 6px; }
 .head.stuck { top: calc(44px + env(safe-area-inset-top)); background: #15112F; box-shadow: 0 1px 0 var(--line), 0 12px 24px rgba(8, 6, 20, .6); }
 .head h2 { flex: 1; min-width: 0; }
 #choose { min-height: 48px; }
@@ -134,7 +134,7 @@ h2 { font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -.015
 .game .task-meta .yes { display: inline-flex; align-items: center; gap: 6px; color: #A9EFCF; }
 .yes::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px -1px var(--ok); }
 .cover { position: relative; display: block; width: 54px; height: 54px; border-radius: 13px; overflow: hidden; background: #0B0919 radial-gradient(circle, #35305C 1.4px, transparent 1.9px) 50% / 6px 6px; }
-.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 36%; } /* a box's front is taller: its name is near the top */
 .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
 /* A disc without a picture. */
 .cover.disc::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle, #0B0919 0 4px, #EEF0FF 4.6px 6px, #6F62B8 6.6px 12px, #9C86FF 12.6px 13.4px, #5B4FA0 14px 20px, #9C86FF 20.6px); }

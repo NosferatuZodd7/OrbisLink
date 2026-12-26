@@ -203,7 +203,7 @@ const KnownPayload kKnown[] = {
 	{ "kraken-mount|krakenmount", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kraken Mount: mounts game folders, images and packages, each with a home-screen "
 		"tile. Do not run it beside ShadowMountPlus."), "https://github.com/quer3q/kraken-mount" },
 	{ "pldmgr|payload-manager|ps5-payload-manager", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Payload Manager: keeps payloads on the PS5, runs them and starts "
-		"the chosen ones by itself, from its page on port 8084."), "https://github.com/itsPLK/ps5-payload-manager" },
+		"the chosen ones by itself, from its page on port 8084."), "" },
 	// Ctn's original; ps5debug-NG has an entry of its own below.
 	{ "ps5debug", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A debugger for PS5 cheat tools."), "" },
 	// ps5-payload-dev/klogsrv README: /dev/klog to TCP 3232, PS4 and PS5.
