@@ -6,6 +6,7 @@
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/net/console_locator.h"
 #include "orbislink/net/who_answers.h"
+#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/provider_router.h"
 #include "orbislink/qt/ftp_model.h"
 #include "orbislink/qt/lifeline.h"
@@ -167,7 +168,8 @@ class AppController : public QObject
 	Q_PROPERTY(QString stableUpdateVersion READ stableUpdateVersion NOTIFY updateChanged)
 	// nexHEN's own queue on the console in use (its package server), as
 	// maps { id, label, target, state, percent, message }: read while the
-	// installs panel shows it (refreshNexHenQueue).
+	// installs panel shows it (refreshNexHenQueue). On a PS5 without what
+	// a card of this app's tells (toldByItsCard).
 	Q_PROPERTY(QVariantList nexHenQueue READ nexHenQueue NOTIFY nexHenQueueChanged)
 	Q_PROPERTY(bool nexHenPresent READ nexHenPresent NOTIFY statusChanged)
 	// The console's health and safety, from its activator's own settings,
@@ -776,6 +778,8 @@ private:
 	bool ftpReady(const QString &operation);
 	void resumeWhenInstallerIsBack();
 	void refreshQueueModel();
+	// Whether one of `jobs` follows that item of the PS5 in use, or ended as it did.
+	bool toldByItsCard(const provider::NexHenItem &item, const std::vector<QueueTask> &jobs);
 	void setFtpBusy(bool busy);
 	static QStringList collectPkgFiles(const QStringList &paths);
 	// .iso, .bin, .img or .cue: a disc image the PS1/PS2 converter may take.
@@ -885,6 +889,7 @@ private:
 	QueueModel queueModel_;
 	FtpModel ftpModel_;
 	QString statusMessage_;
+	QString queuedMessage_; // said of files put in the queue: no longer true once nothing is on its way
 	QString ftpPath_ = QStringLiteral("/data/pkg/");
 	bool ftpBusy_ = false;
 	QString ftpListError_;
@@ -912,6 +917,7 @@ private:
 	// Until when each other console's is kept without asking again (epoch, ms).
 	QHash<QString, qint64> jailbreakKeptUntil_;
 	QVariantList nexHenQueue_;
+	std::set<std::string> nexHenTold_; // the ended items a card told, which may be cleared or tried again since
 	QVariantMap consoleSafety_;
 	QString shadowMountSilentAt_;
 	bool shadowMountStarting_ = false;

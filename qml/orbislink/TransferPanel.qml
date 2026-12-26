@@ -596,7 +596,7 @@ Item {
         }
 
         // nexHEN's own queue on the console (its package server): what it
-        // lists, from this PC or anywhere else, with its own commands.
+        // lists, with its own commands. On a PS5, only what others gave it.
         // Read every 2 s while the panel shows and nexHEN answers.
         Timer {
             running: root.visible && app.nexHenPresent
@@ -624,7 +624,7 @@ Item {
                     Layout.fillWidth: true
                     Eyebrow {
                         Layout.fillWidth: true
-                        text: qsTr("nexHEN's queue on the console")
+                        text: qsTr("nexHEN's queue")
                         color: Theme.textSecondary
                     }
                     StyledButton {

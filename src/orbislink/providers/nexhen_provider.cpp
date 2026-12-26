@@ -249,7 +249,7 @@ public:
 		if(!asked.ok)
 			return asked;
 		for(const NexHenItem &item : state.items)
-			if(item.id == taskId && item.target == uri && (item.state != "error" || leftToTheConsole(item)))
+			if(item.id == taskId && item.target == uri && (target_.ps5 || item.state != "error" || leftToTheConsole(item)))
 			{
 				remember(taskId, uri);
 				return InstallerResult::success();
@@ -260,15 +260,6 @@ public:
 	bool installsFromConsole() const override { return target_.ps5; }
 
 private:
-	// A PS5's console that took it while nexHEN no longer knows how it goes: "done" with words ("Handed to console - …"), or an
-	// error of its watching, not of the install.
-	static bool leftToTheConsole(const NexHenItem &item)
-	{
-		return item.state == "done" ? !item.msg.empty()
-			: item.state == "error" && (item.msg == "No install progress reported" || item.msg == "Lost track of install"
-				|| item.msg == "Update not confirmed - check Downloads");
-	}
-
 	// Its numbers begin again at 1 when it restarts: on a PS5, one is this app's only with what it was given for.
 	void remember(int taskId, const std::string &uri)
 	{
@@ -473,6 +464,13 @@ InstallerResult nexHenQueueAction(const ProviderTarget &target, const std::strin
 		logWarning("nexHEN: " + route + " -> " + (response.transportOk ? "HTTP " + std::to_string(response.status)
 																	  : response.error));
 	return result;
+}
+
+bool leftToTheConsole(const NexHenItem &item)
+{
+	return item.state == "done" ? !item.msg.empty()
+		: item.state == "error" && (item.msg == "No install progress reported" || item.msg == "Lost track of install"
+			|| item.msg == "Update not confirmed - check Downloads");
 }
 
 std::string nexHenVersionInLog(const std::string &text)

@@ -656,11 +656,14 @@ ORBISLINK_TEST(a_number_of_nexhen_on_a_ps5_is_ours_only_with_what_it_was_given_f
 	CHECK(!nexHen.stopTask(1).ok);
 	CHECK(acted.empty());
 
-	// The app opened again: only that number, for that path, not failed.
+	// The app opened again: only that number, for that path; one that failed says why.
 	const auto later = makeNexHenProvider(targetAt(server.port(), true));
 	CHECK(!later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
 	say("/data/pkg/ours.pkg", "error");
-	CHECK(!later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->taskProgress(1, &progress).ok);
+	CHECK(!progress.errorText.empty());
+	CHECK(!makeNexHenProvider(targetAt(server.port()))->installer()->followAgain(1, "/data/pkg/ours.pkg").ok); // a PS4's, not
 	say("/data/pkg/ours.pkg", "done");
 	CHECK(!later->installer()->followAgain(2, "/data/pkg/ours.pkg").ok);
 	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
