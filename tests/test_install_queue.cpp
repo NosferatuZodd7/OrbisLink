@@ -2254,10 +2254,13 @@ ORBISLINK_TEST(an_upload_that_gets_further_each_time_is_not_given_up_on)
 	const std::string id = queue.enqueueOne(local, TransferMode::FtpUpload);
 	queue.start();
 	QueueTask task;
-	for(int64_t rest = 1; rest <= 6; ++rest)
+	for(int rest = 0; rest < 6; ++rest)
 	{
-		CHECK(waitFor([&]() { return queue.task(id, &task) && task.doneBytes > (rest * 3) << 20; }));
+		const int64_t had = console.received();
+		CHECK(waitFor([&]() { return console.received() >= had + (512 << 10); }));
 		console.stop();
+		if(rest == 5)
+			console.setFaults({}); // and the rest of it at once
 		CHECK(waitFor([&]() { return queue.waitingForFtp(); }));
 		CHECK(console.start());
 		at.port = console.port();
