@@ -25,6 +25,7 @@
 #include <QVariantMap>
 #include <atomic>
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <future>
 #include <set>
@@ -784,6 +785,15 @@ private:
 		const std::set<std::string> &replaced = {});
 	// Lists the folder the files go to and, for those already there, asks first.
 	void checkUploadConflicts(const QStringList &files, const QString &directory);
+	struct UploadQuestion
+	{
+		QStringList files;
+		std::string console;
+		QString directory;
+		std::map<std::string, int64_t> there = {}; // the names in that folder when it had to wait, and their sizes
+	};
+	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
+	void askNextQuestion();
 	// The folder an upload goes to and its name there.
 	std::pair<QString, QString> uploadLandsAt(const QueueTask &task) const;
 	// What the pages show for that console's jailbreak; nullptr: nothing.
@@ -806,8 +816,19 @@ private:
 		std::shared_ptr<provider::ProviderRouter> installer;
 		std::shared_ptr<FtpClient> ftp;
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
+		uint16_t installerPort = 0; // what the installer was made with
+		bool ps5 = false;
 	};
 	std::map<std::string, ConsolePost> posts_; // by the console's identifier
+	// Each post as the settings have it now, and stopped once a console not in use has nothing left to do. No install is
+	// stopped for it: true when one is waited for, and this is called again by itself.
+	bool settle();
+	QTimer settleAgain_;
+	// Its work is still at another address than the one typed for it: when it says itself that it has the new one, and no
+	// longer the old, what it was at waits for nothing there.
+	void goWhereTyped(const std::string &console);
+	bool asSettings(const ConsolePost &post, const ConsoleEntry &console) const;
+	std::string served_; // the settings the file server was started with
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
 	void endChecks(const std::shared_ptr<ConsoleManager> &console);
 	std::vector<std::future<void>> ending_;
@@ -829,7 +850,7 @@ private:
 	void takeStatus(uint64_t number, const ConsoleStatus &status);
 	// Its FTP answered on another port than the one saved: that one is kept
 	// in the settings and used from now on.
-	void adoptFtpPort(const ConsolePost &post, uint16_t port);
+	void adoptFtpPort(ConsolePost &post, uint16_t port);
 	static bool unfinished(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
@@ -909,10 +930,9 @@ private:
 	QStringList streamingAddresses_;
 	std::vector<std::pair<QStringList, LocateDone>> locateWaiters_;
 	std::function<std::vector<Sighting>()> networkSearch_;
-	// The FTP drop waiting for an answer about the names already taken.
-	QStringList pendingUploads_;
-	std::string pendingUploadConsole_;
-	QString pendingUploadDirectory_;
+	// The FTP drops waiting for an answer about the names already taken: the first is asked now, and the others are
+	// looked at again when their turn comes, since what goes before them takes names too.
+	std::deque<UploadQuestion> uploadQuestions_;
 	// The queue was waiting for the installer at its last change.
 	bool wasWaiting_ = false;
 	// Only the most recent check matters: earlier ones are discarded when

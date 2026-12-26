@@ -34,8 +34,10 @@ Dialog {
     }
 
     // Records the answer for the file on screen (and, with "the same for the
-    // rest", for all the others); when there is nothing left, sends them.
+    // rest", for all the others); when there is nothing left, closes.
     function answer(action) {
+        if (current >= conflicts.length) // pressed again as it closes
+            return
         var chosen = decisions.slice()
         var last = applyAll.checked ? conflicts.length : current + 1
         for (var i = current; i < last; ++i) {
@@ -49,23 +51,18 @@ Dialog {
         }
         decisions = chosen
         current = last
-        if (current >= conflicts.length) {
-            app.resolveUploadConflicts(decisions)
+        if (current >= conflicts.length)
             close()
-        } else {
+        else
             loadName()
-        }
     }
 
-    // Closing with the ✕ or Esc before answering: the files still without
-    // an answer are skipped (the ones already answered go as decided).
+    // Sends what was answered. Closed with the ✕ or Esc before the end, the files still without an answer are skipped.
     onClosed: {
-        if (current < conflicts.length) {
-            var chosen = decisions.slice()
-            for (var i = current; i < conflicts.length; ++i)
-                chosen.push({ index: conflicts[i].index, action: "skip", name: "" })
-            app.resolveUploadConflicts(chosen)
-        }
+        var chosen = decisions.slice()
+        for (var i = current; i < conflicts.length; ++i)
+            chosen.push({ index: conflicts[i].index, action: "skip", name: "" })
+        app.resolveUploadConflicts(chosen)
     }
 
     parent: Overlay.overlay

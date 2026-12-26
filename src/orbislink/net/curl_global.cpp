@@ -88,4 +88,17 @@ CURLcode runCurl(CURL *curl, const std::function<bool()> &over)
 	return code;
 }
 
+static thread_local const std::atomic<bool> *threadOver = nullptr, *threadAlsoOver = nullptr;
+
+void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver)
+{
+	threadOver = over;
+	threadAlsoOver = orOver;
+}
+
+bool thisThreadsWorkIsOver()
+{
+	return (threadOver && threadOver->load()) || (threadAlsoOver && threadAlsoOver->load());
+}
+
 } // namespace orbislink

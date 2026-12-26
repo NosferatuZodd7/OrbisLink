@@ -1354,7 +1354,10 @@ void LibraryController::runCopy(const CopyJob &recipe)
 				translateMessage(got.message)));
 			return;
 		}
-		if(file.size > 0 && QFileInfo(part).size() != file.size)
+		// It may have changed since it was listed: then it is what the console says now, if all of it came now.
+		int64_t now = -1;
+		if(file.size > 0 && QFileInfo(part).size() != file.size
+			&& (resume || !ftp.remoteSize(file.remote.toStdString(), &now).ok || now != QFileInfo(part).size()))
 		{
 			logWarning("Library: " + file.remote.toStdString() + " is not of the size the console said.");
 			QFile::remove(part);

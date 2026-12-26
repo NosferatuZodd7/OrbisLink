@@ -186,6 +186,11 @@ public:
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
 	bool working() const;
+	bool running() const { return running_.load(); }
+	// The same, and what is left to do on the console once one ended: taking off it what a cancelled one sent.
+	bool atWork() const { return atWork_.load(); }
+	// Whether an install is under way; with `hold`, none begins after it until this is called without.
+	bool holdInstalls(bool hold);
 
 	bool cancel(const std::string &id);
 	// `clearForeignTask`: the person said the console's task that refused it
@@ -216,6 +221,7 @@ private:
 	void workerLoop();
 	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
 	bool takeNextTask(QueueTask *task);
+	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
@@ -257,11 +263,14 @@ private:
 
 	std::atomic<bool> running_ { false };
 	std::atomic<bool> stopping_ { false };
+	std::atomic<bool> atWork_ { false };
+	bool installing_ = false, holdInstalls_ = false; // under mutex_
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
 	std::atomic<bool> cancelCurrent_ { false };
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;
+	std::mutex startStopMutex_; // whoever stops it as another is doing so waits for the end too
 	std::thread worker_;
 	// Folders of the console no rename reaches from the staging one (another
 	// disk mounted there): what goes to them waits beside its place instead.

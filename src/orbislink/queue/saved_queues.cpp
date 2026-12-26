@@ -23,9 +23,16 @@ Json readJson(const std::string &path)
 	if(!file)
 		return Json();
 	std::string error;
-	const Json root = Json::parse(std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>()), &error);
-	if(!root.isObject())
-		logWarning("Unreadable saved queue: " + path + " " + error);
+	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	const Json root = Json::parse(text, &error);
+	if(!root.isObject() && !text.empty())
+	{
+		// Out of the way of the one written next, for whoever wants to see what it had.
+		file.close();
+		std::error_code ignored;
+		std::filesystem::rename(std::filesystem::u8path(path), std::filesystem::u8path(path + ".damaged"), ignored);
+		logWarning("Unreadable saved queue: " + path + " " + error + " (kept as .damaged)");
+	}
 	return root;
 }
 
@@ -37,7 +44,7 @@ int sameConsole(const ConsoleEntry &saved, const ConsoleEntry &console)
 		return normaliseHardwareId(saved.hostId) == normaliseHardwareId(console.hostId) ? 0 : -1;
 	if(!saved.mac.empty() && !console.mac.empty())
 		return normaliseHardwareId(saved.mac) == normaliseHardwareId(console.mac) ? 1 : -1;
-	return saved.hostId.empty() && saved.address == console.address ? 2 : -1;
+	return saved.hostId.empty() && saved.mac.empty() && saved.address == console.address ? 2 : -1;
 }
 
 bool ended(const Json &task)

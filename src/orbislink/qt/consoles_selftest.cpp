@@ -9,10 +9,13 @@
 #include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPointer>
 #include <QTimer>
+#include <QWindow>
 #include <cstdio>
 #include <iostream>
 #include <memory>
@@ -39,6 +42,18 @@ std::string whoAnswers(const std::string &address)
 		if(one.address == address)
 			return one.id;
 	return std::string();
+}
+
+// The window that asks about names already on the console.
+static QObject *uploadQuestion()
+{
+	static QPointer<QObject> dialog;
+	const auto windows = QGuiApplication::allWindows();
+	for(const QWindow *window : windows)
+		for(QObject *child : dialog ? QObjectList() : window->findChildren<QObject *>())
+			if(QByteArray(child->metaObject()->className()).startsWith("UploadConflictDialog"))
+				dialog = child;
+	return dialog;
 }
 
 void run(AppController &controller, LibraryController &library, StoreController &store)
@@ -75,12 +90,19 @@ void run(AppController &controller, LibraryController &library, StoreController 
 		const QVariantList apps = store.apps();
 		for(const QVariant &app : apps)
 			offered.insert(app.toMap().value(QStringLiteral("titleId")).toString(), app.toMap().value(QStringLiteral("installedVersion")).toString());
+		const QObject *const question = uploadQuestion();
+		const QString asked = question && question->property("opened").toBool()
+			? question->property("item").toMap().value(QStringLiteral("suggestion")).toString() : QString();
 		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("saved"), saved }, { QStringLiteral("handled"), *handled },
 			{ QStringLiteral("inUse"), controller.consoleAddress() }, { QStringLiteral("ftp"), controller.canUseFtp() },
-			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.workLeft() },
+			{ QStringLiteral("installer"), controller.canInstallDirectly() },
+			// A question still closing has not sent its answers yet.
+			{ QStringLiteral("busy"), controller.workLeft() || (question && question->property("visible").toBool()) },
 			{ QStringLiteral("block"), controller.consoleSwitchBlock() }, { QStringLiteral("paused"), controller.queuePaused() },
 			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files },
-			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said } }).toJson(QJsonDocument::Compact);
+			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },
+			{ QStringLiteral("asked"), asked },
+			{ QStringLiteral("status"), controller.statusMessage() } }).toJson(QJsonDocument::Compact);
 		if(line == last)
 			return;
 		last = line;
@@ -97,6 +119,8 @@ void run(AppController &controller, LibraryController &library, StoreController 
 				const QString command = text.section(QLatin1Char(' '), 0, 0), what = text.section(QLatin1Char(' '), 1);
 				if(command == QLatin1String("list"))
 					controller.ftpRefresh();
+				else if(command == QLatin1String("check"))
+					controller.checkServices(false);
 				else if(command == QLatin1String("use"))
 					controller.selectConsole(what);
 				else if(command == QLatin1String("send") || command == QLatin1String("install"))
@@ -111,6 +135,10 @@ void run(AppController &controller, LibraryController &library, StoreController 
 						else if(console.address == address.toStdString())
 							controller.installOn(console.id, file);
 				}
+				else if(command == QLatin1String("cancel"))
+					controller.cancelTask(taskOf(what));
+				else if(command == QLatin1String("answer")) // to the question about a name already there
+					QMetaObject::invokeMethod(uploadQuestion(), "answer", Q_ARG(QVariant, what));
 				else if(command == QLatin1String("pause"))
 					controller.pauseQueue();
 				else if(command == QLatin1String("resume"))
@@ -131,12 +159,9 @@ void run(AppController &controller, LibraryController &library, StoreController 
 					controller.updateConsole(from, name, to);
 					controller.rememberConsoleType(to, false, QString::fromStdString(whoAnswers(to.toStdString()))); // as the main page does
 				}
-				else if(command == QLatin1String("type")) // another address in the settings, for the console in use
-					controller.applySettings({ { QStringLiteral("consoleAddress"), what } });
-				else if(command == QLatin1String("theme"))
-					controller.applySettings({ { QStringLiteral("theme"), what } });
-				else if(command == QLatin1String("room")) // a setting of the queue's own: every one is made again
-					controller.applySettings({ { QStringLiteral("ftpMaxConnections"), what.toInt() } });
+				else if(command == QLatin1String("set")) // "<one of the settings> <its value>", or nothing: saved as they are
+					controller.applySettings(what.isEmpty() ? QVariantMap()
+						: QVariantMap { { what.section(QLatin1Char(' '), 0, 0), what.section(QLatin1Char(' '), 1) } });
 				else if(command == QLatin1String("copy"))
 				{
 					const QString file = what.section(QLatin1Char(' '), 2, 2), folder = what.section(QLatin1Char(' '), 3);

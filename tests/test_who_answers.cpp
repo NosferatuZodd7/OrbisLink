@@ -103,12 +103,19 @@ ORBISLINK_TEST(a_console_that_moved_is_not_changed_where_it_was)
 	CHECK(net.goes("a", kThere) && net.goes("b", kHere));
 	CHECK(!net.goes("a", kHere) && !net.goes("b", kThere));
 	CHECK(net.told.empty()); // it is known: nothing to look for
+	std::string why;
+	CHECK(!net.who.mayChange("a", kHere, &why) && why.find("another address by now") != std::string::npos);
+	// Unless only the list changed: it says itself that it is still there. Silent, or never known, it does not.
+	net.who.know({ { "a", { "192.0.2.77", "02005e10000a", "" } }, { "b", { "192.0.2.78", "", "" } } });
+	CHECK(net.goes("a", kThere) && !net.goes("a", kHere) && !net.goes("b", kHere));
+	net.ids.clear();
+	CHECK(!net.goes("a", kThere));
 
 	// The same, while it is being asked.
 	WhoAnswers *asked = nullptr;
-	WhoAnswers who([&asked](const std::string &) {
+	WhoAnswers who([&asked, first = true](const std::string &address) mutable {
 		asked->know({ { "a", { kThere, "02005e10000a", "" } } });
-		return "02005e10000a";
+		return std::exchange(first, false) || address == kThere ? "02005e10000a" : "02005e10000b";
 	}, [] { return int64_t(1); }, [] { return std::map<std::string, std::string>(); });
 	asked = &who;
 	who.know({ { "a", { kHere, "02005e10000a", "" } } });
@@ -248,6 +255,18 @@ ORBISLINK_TEST(silent_consoles_that_changed_places_are_told_by_their_adapters)
 	CHECK(net.who.listed("b"));
 	net.who.know({ { "a", { kHere, "", a } } });
 	CHECK(!net.who.listed("b"));
+
+	// So it is of two that said who they are, and went quiet before they changed places.
+	Network quiet;
+	quiet.ids = { { kHere, "02005e10000a" }, { kThere, "02005e10000b" } };
+	quiet.macs = { { kHere, a }, { kThere, b } };
+	quiet.who.know({ { "a", { kHere, "02005e10000a", a } }, { "b", { kThere, "02005e10000b", b } } });
+	CHECK(quiet.goes() && quiet.goes("b", kThere));
+	quiet.now += 5000;
+	quiet.ids.clear();
+	CHECK(quiet.goes() && quiet.goes("b", kThere));
+	quiet.macs = { { kHere, b }, { kThere, a } };
+	CHECK(!quiet.goes() && !quiet.goes("b", kThere));
 }
 
 // Two ask at once: the one that hears nothing does not undo what the other heard.

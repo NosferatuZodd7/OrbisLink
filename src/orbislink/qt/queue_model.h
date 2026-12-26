@@ -126,7 +126,7 @@ private:
 		bool canMoveDown = false;
 		bool operator==(const Row &o) const
 		{
-			return id == o.id && title == o.title && titleId == o.titleId && category == o.category
+			return id == o.id && title == o.title && titleId == o.titleId && console == o.console && category == o.category
 				&& kind == o.kind && version == o.version && label == o.label && etaSeconds == o.etaSeconds
 				&& state == o.state && stateLabel == o.stateLabel && percent == o.percent
 				&& sizeText == o.sizeText && speedText == o.speedText && etaText == o.etaText

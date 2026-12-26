@@ -186,9 +186,6 @@ public:
 	// Ends whatever this client is doing, listings too, and all that is asked
 	// of it after: for one made for a single errand.
 	void stop();
-	// Whatever the calling thread asks of any client ends once `*over`, or `*orOver`, is true:
-	// for a worker that shares its client with others, whose work goes on.
-	static void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver = nullptr);
 
 	// Protected areas (§5.5): read-only unless "Advanced mode" is on.
 	static bool isProtectedPath(const std::string &remotePath);
