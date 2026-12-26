@@ -434,6 +434,7 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 	});
 	connect(consoleLibrary_, &LibraryController::finished, this, &ShelfController::notice);
 
+	elsewhere_.setMaxThreadCount(1);
 	worker_ = std::thread([this]() { workLoop(); });
 	seedLocations();
 	checkVolumes();
@@ -452,6 +453,12 @@ ShelfController::~ShelfController()
 		later_.clear();
 	}
 	jobsWake_.notify_all();
+	{
+		std::lock_guard<std::mutex> lock(elsewhereMutex_);
+		if(elsewhereFtp_)
+			elsewhereFtp_->stop();
+	}
+	elsewhere_.waitForDone();
 	if(worker_.joinable())
 		worker_.join();
 	cache_->save();
@@ -2356,7 +2363,11 @@ void ShelfController::refresh()
 		if(place_.sourceId == kConsoleLibrary)
 			consoleLibrary_->refresh();
 		else
+		{
 			loadPlace();
+			if(record_)
+				record_->readAgain(); // or a game taken off on the console stays "Installed"
+		}
 		return;
 	}
 	sourcesCancel_->store(true);
@@ -2601,7 +2612,22 @@ QStringList chosenOf(const QVariantMap &card)
 	return paths;
 }
 
+// Else the update of a game whose file went away meanwhile would go without it.
+bool stillThere(const QStringList &paths)
+{
+	return std::all_of(paths.begin(), paths.end(), [](const QString &path) { return QFile(path).open(QIODevice::ReadOnly); });
+}
+
 } // namespace
+
+bool ShelfController::changedMeanwhile(const QStringList &paths)
+{
+	if(stillThere(paths))
+		return false;
+	emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
+	refresh();
+	return true;
+}
 
 std::vector<size_t> ShelfController::take(const std::vector<library::InstallPackage> &packages)
 {
@@ -2620,9 +2646,12 @@ void ShelfController::retryTask(const QString &taskId)
 {
 	const std::string why = record_ ? record_->whyNotAgain(taskId) : std::string();
 	if(why.empty())
+	{
 		app_->retryTask(taskId);
-	else
-		emit notice(tr("Nothing was sent: %1").arg(translateMessage(why)), true);
+		return;
+	}
+	emit notice(tr("Nothing was sent: %1").arg(translateMessage(why)), true);
+	record_->readAgain(); // it may be out of date: right at the next try
 }
 
 void ShelfController::installPieces(const QString &key, const QStringList &paths)
@@ -2644,6 +2673,8 @@ void ShelfController::installPieces(const QString &key, const QStringList &paths
 		emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
 		return;
 	}
+	if(changedMeanwhile(asked))
+		return;
 	QStringList goes;
 	for(const size_t place : take(packages))
 		goes << asked[static_cast<int>(place)];
@@ -2679,10 +2710,21 @@ void ShelfController::installElsewhere(const QString &key, const QString &consol
 	FtpClient::Config config = app_->ftpClientConfigFor(there->address);
 	config.maxRetries = 1;
 	emit notice(tr("Reading what %1 has…").arg(name), false);
-	post(true, [this, paths, packages, id, name, config, platform = there->type, cancel = coversCancel_]() {
+	// Not on the shelf's worker: a console that says nothing would hold up what is opened meanwhile.
+	elsewhere_.start([this, paths, packages, id, name, config, platform = there->type, cancel = coversCancel_]() {
 		FtpClient ftp(config);
+		{
+			std::lock_guard<std::mutex> lock(elsewhereMutex_);
+			if(cancel->load())
+				return;
+			elsewhereFtp_ = &ftp;
+		}
 		int64_t freeBytes = -1;
 		const auto titles = library::readWholeConsole(ftp, cancel.get(), &freeBytes);
+		{
+			std::lock_guard<std::mutex> lock(elsewhereMutex_);
+			elsewhereFtp_ = nullptr;
+		}
 		onUi([this, paths, packages, id, name, platform, titles, freeBytes]() {
 			if(!titles)
 			{
@@ -2698,9 +2740,14 @@ void ShelfController::installElsewhere(const QString &key, const QString &consol
 					&& app_->consoleOf(row.value(QStringLiteral("taskId")).toString()) == id)
 					target.queued.push_back(packageOfJob(row));
 			const library::InstallPlan plan = library::whatGoes(packages, target);
-			int sent = 0;
+			QStringList goes;
 			for(const size_t place : plan.goes)
-				sent += app_->installOn(id, paths[static_cast<int>(place)]) ? 1 : 0;
+				goes << paths[static_cast<int>(place)];
+			if(changedMeanwhile(goes))
+				return;
+			int sent = 0;
+			for(const QString &path : std::as_const(goes))
+				sent += app_->installOn(id, path) ? 1 : 0;
 			if(plan.goes.empty())
 				emit notice(tr("Nothing was sent to %1: %2").arg(name, translateMessage(library::refusalText(plan.nothing))), true);
 			else if(sent > 0)
@@ -2753,6 +2800,8 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 			}
 		if(action == QLatin1String("reveal"))
 			QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(paths.value(0)).absolutePath()));
+		else if(changedMeanwhile(paths))
+			return;
 		else if(!app_->settings().installAfterUpload) // else it is one more way to install
 			app_->addPaths(paths, 1);
 		else
@@ -2925,10 +2974,10 @@ void ShelfController::actMany(const QStringList &keys, const QString &action)
 	{
 		const QVariantMap card = cardByKey(key);
 		const QString step = card.isEmpty() ? QString() : batchStep(card, action);
-		if(step.isEmpty())
+		const QVariantList pieces = card.value(QStringLiteral("pieces")).toList();
+		if(step.isEmpty() || (!pieces.isEmpty() && !stillThere(chosenOf(card))))
 			continue;
 		++done;
-		const QVariantList pieces = card.value(QStringLiteral("pieces")).toList();
 		if(!pieces.isEmpty() && (step == QLatin1String("install") || step == QLatin1String("installPending")))
 			for(const QVariant &entry : pieces)
 			{

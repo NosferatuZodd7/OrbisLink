@@ -294,6 +294,15 @@ ORBISLINK_TEST(the_window_keeps_the_record_with_the_page_off)
 	rig.app.tasks.list.clear();
 	Rig::turn(1200);
 	CHECK_EQ(told, 2);
+	// Asked for as the page was left, and over with nobody looking: it is on its way there, not to install again.
+	game.titleId = "CUSA00004";
+	QVariantMap job { { "taskId", "w2" }, { "state", "pending" }, { "install", true }, { "kind", "game" }, { "titleId", "CUSA00004" } };
+	rig.app.tasks.list = { job };
+	emit rig.app.tasks.countChanged();
+	job["state"] = "completed";
+	rig.app.tasks.list = { job };
+	rig.page->setWindowLooks(true);
+	CHECK_EQ(rig.page->refusalOf(game), std::string("queued"));
 }
 
 ORBISLINK_TEST(what_the_settings_take_away_is_gone_at_once)

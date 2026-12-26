@@ -14,6 +14,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QSet>
+#include <QThreadPool>
 #include <QString>
 #include <QTimer>
 #include <QUrl>
@@ -335,6 +336,7 @@ private:
 	bool consoleOpen() const; // something of the console in use answers, and its record is here
 	// Asks for these to be installed: the places of those that go, in the order that installs; what is said is said here.
 	std::vector<size_t> take(const std::vector<library::InstallPackage> &packages);
+	bool changedMeanwhile(const QStringList &paths); // one of these is gone: says so, and reads the list again
 	bool matches(const QVariantMap &card) const;
 	void updateCards(const QVariantList &cards);
 
@@ -388,6 +390,9 @@ private:
 	QSet<QString> staleSources_;
 
 	std::thread worker_;
+	QThreadPool elsewhere_; // reads another console before something goes there
+	std::mutex elsewhereMutex_;
+	FtpClient *elsewhereFtp_ = nullptr; // the one reading now
 	std::mutex jobsMutex_;
 	std::condition_variable jobsWake_;
 	std::deque<std::function<void()>> urgent_;

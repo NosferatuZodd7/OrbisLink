@@ -23,6 +23,8 @@ class QueueModel : public QObject
 public:
 	QVariantList list;
 	QVariantList rows() const { return list; }
+signals:
+	void countChanged();
 };
 
 class AppController : public QObject

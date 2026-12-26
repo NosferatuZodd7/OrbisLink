@@ -341,6 +341,8 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 
 	snapshotTimer_.setInterval(500);
 	connect(&snapshotTimer_, &QTimer::timeout, this, &WebRemoteController::turn);
+	// A job is seen as it comes in, also with nobody looking: else, once over, it would say nothing of the console.
+	connect(app_->queue(), &QueueModel::countChanged, this, [this]() { refreshLibrary(app_->queue()->rows()); });
 	followSettings();
 	connect(app_, &AppController::settingsChanged, this, &WebRemoteController::followSettings);
 	// Another console may be on another network: the server follows it.
@@ -464,6 +466,8 @@ void WebRemoteController::setWindowLooks(bool looks)
 {
 	if(looks == windowLooks_)
 		return;
+	if(looks)
+		turn(); // what ended with nobody looking has not had the time to be read
 	windowLooks_ = looks;
 	if(looks)
 	{
@@ -509,6 +513,13 @@ std::string WebRemoteController::whyNotAgain(const QString &taskId)
 	followSettings();
 	refreshLibrary(app_->queue()->rows());
 	return shared_->library.whyNotAgain(taskId.toStdString());
+}
+
+void WebRemoteController::readAgain()
+{
+	readNow_ = readSoon_ = true;
+	readAge_.invalidate();
+	turn();
 }
 
 library::PhoneLibrary::Taken WebRemoteController::take(const std::vector<library::InstallPackage> &packages)
@@ -707,7 +718,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		if(ended)
 			workWake_.notify_all();
 	}
-	if(!looking && !soon)
+	if(!looking && !soon && !readNow_)
 		return;
 	if(soon)
 		scanSoon_ = false;
@@ -716,7 +727,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	if(!waited)
 		readWaitMs_ = kArrivalsMs;
 	// Never read yet: the window does it for its own list (consoleRead).
-	const bool read = looking && !reading_ && !inTheWay && !console_.empty() && app_->canUseFtp()
+	const bool read = (looking || readNow_) && !reading_ && !inTheWay && !console_.empty() && app_->canUseFtp()
 		&& (readAge_.isValid() ? readAge_.elapsed() > (waited ? readWaitMs_ : kReadAgainMs) : phone || waited);
 	if(!scan && !read)
 		return;
@@ -743,7 +754,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	if(read)
 	{
 		reading_ = true;
-		readSoon_ = false;
+		readSoon_ = readNow_ = false;
 		// Longer each time it does not settle what is waited for.
 		readWaitMs_ = std::min(readWaitMs_ * 2, kReadAgainMs);
 		readAge_.start();

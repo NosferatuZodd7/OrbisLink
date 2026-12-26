@@ -14,6 +14,7 @@ import functools
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -205,6 +206,25 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
         ask("(app.cancelTask(app.queue.rows[1].taskId), 0)")
         library.cards(lambda now: now["CUSA00002"]["state"] == "missing")
 
+        # A game's file that went since the list was made: its add-ons do not go without it.
+        console.said.clear()
+        os.rename(os.path.join(folder, "vulcan-1.00.pkg"), os.path.join(folder, "vulcan.away"))
+        ask("(shelf.act('game:CUSA00001', 'install'), 0)")
+        assert not [row for row in ask(QUEUE) if row[0] == "CUSA00001"], ask(QUEUE)
+        assert any("The list changed meanwhile" in entry["said"] for entry in console.said), console.said
+        os.rename(os.path.join(folder, "vulcan.away"), os.path.join(folder, "vulcan-1.00.pkg"))
+        ask("(shelf.refresh(), 0)")
+        library.cards(lambda now: now.get("CUSA00001", {}).get("lacks") == 4 and len(now) == 5)
+
+        # Asked for as the page is left, and over with nobody looking: back on it, it is not offered again.
+        until("app.queue.rows.filter(function (row) { return row.active }).length", lambda active: active == 0)
+        ask("(shelf.act('game:CUSA00005', 'install'), window.view = 'queue', 0)")
+        until(QUEUE, lambda now: any(row[0] == "CUSA00005" and row[4] == "completed" for row in now))
+        ask("(function () { window.view = 'games'; return 0 })()")
+        for _ in range(10):
+            assert ask(CARDS)["CUSA00005"][0]["state"] in ("queued", "complete"), ask(CARDS)["CUSA00005"]
+            time.sleep(0.1)
+
         # Whole on this one, wanted on another: that one is read first, and the one in use stays. Twice is once.
         other = ask("app.consoles[1].id")
         there = f"{QUEUE}.filter(function (row) {{ return row[5] === 'Other' }})"
@@ -221,6 +241,15 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
             until("1", lambda _: any(entry["said"].startswith("Nothing was sent to Other") for entry in console.said))
             assert len(ask(there)) == 2 and ask("app.consoleAddress") == "127.0.0.1"
 
+            # In a place of the console in use, what was chosen is let go of when another is used: it is not that one's.
+            library.open("console-installed")
+            library.cards(lambda now: len(now) == 3)
+            assert ask(f"{VIEW}.selectKey('installed:CUSA00006')") and ask(f"{VIEW}.chosenKey") == "installed:CUSA00006"
+            ask("(app.selectConsole('127.0.0.2'), 0)")
+            until(f"{VIEW}.chosenKey", lambda key: key == "")
+            ask("(app.selectConsole('127.0.0.1'), 0)")
+            until("app.ftpState", lambda state: state == "available")
+
         # What the console has, with what this PC has for it in the same list.
         library.open("console-installed")
         cards = library.cards(lambda now: len(now) == 3)
@@ -229,8 +258,15 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
         goal = library.panel("installed:CUSA00006")
         assert goal["state"] == "Installed" and goal["rows"] == [["game", "Installed", False]] and not goal["button"], goal
 
-        # The console gone: nothing can be sent, and it says so.
+        # Taken off on the console itself: reading the list again says so.
         library.open(place)
+        library.cards(lambda now: now["CUSA00003"]["state"] == "complete")
+        for path in ("app/CUSA00003", "patch/CUSA00003", "../system_data/priv/appmeta/CUSA00003"):
+            shutil.rmtree(os.path.normpath(os.path.join(console.data, "..", "user", path)))
+        ask("(shelf.refresh(), 0)")
+        library.cards(lambda now: now["CUSA00003"]["state"] == "new")
+
+        # The console gone: nothing can be sent, and it says so.
         console.turn_off()
         until("app.ftpState", lambda state: state != "available")
         off = until(f"[{PANEL}.open]", lambda now: now is False or now == [False])

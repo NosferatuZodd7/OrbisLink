@@ -100,6 +100,7 @@ public:
 	std::vector<library::GameParts> gamesOf(const std::vector<library::NamedPackage> &packages);
 	std::string refusalOf(const library::InstallPackage &package); // refusalCode(), and "nogame"
 	std::string whyNotAgain(const QString &taskId); // a job of the queue, tried again: "" when it may
+	void readAgain(); // what the console has, as soon as it can be, whoever looks
 	library::PhoneLibrary::Taken take(const std::vector<library::InstallPackage> &packages);
 	int64_t room() const { return shared_->library.room(); }
 
@@ -166,6 +167,7 @@ private:
 	bool reading_ = false;
 	bool scanSoon_ = false; // the folders are others, or a phone has come back
 	bool readSoon_ = false; // something may have changed on the console
+	bool readNow_ = false;  // asked for: also with nobody looking
 	qint64 readWaitMs_ = 0; // before it is read again for that
 	std::string idSalt_;
 	WebRemoteServer server_;

@@ -177,16 +177,27 @@ void PhoneLibrary::setInstalled(const std::string &console, std::shared_ptr<cons
 void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chrono::steady_clock::time_point now)
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
-	std::vector<InstallPackage> queued;
+	std::vector<InstallPackage> queued, settled;
 	std::set<std::string> open, known;
 	std::map<std::string, std::string> openOrder; // of each title
 	failed_.clear();
 	for(const Job &job : jobs)
 		if(job.state == Job::State::Open && !job.package.titleId.empty() && orders_.count(job.id))
 			openOrder.emplace(toLower(job.package.titleId), orders_[job.id]);
+	const auto promised = [this](const InstallPackage &package) {
+		InstallTarget it;
+		it.queued = { package };
+		return std::any_of(coming_.begin(), coming_.end(), [&it](const Coming &one) {
+			return !one.arrived && refusalOf(one.package, it) == Refusal::Queued;
+		});
+	};
 	for(const Job &job : jobs)
 	{
 		known.insert(job.id);
+		// What was asked for a moment ago, over before it was seen open.
+		const bool quick = !orders_.count(job.id) && job.state != Job::State::Open && promised(job.package);
+		if(quick)
+			settled.push_back(job.package);
 		if(!orders_.count(job.id))
 		{
 			// New: with what is open of its game, or that came at the same time. One
@@ -202,7 +213,7 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chr
 		}
 		else if(job.state == Job::State::Failed)
 			failed_[job.id] = job;
-		else if(open_.count(job.id))
+		else if(quick || open_.count(job.id))
 			coming_.push_back({ job.package, now + kArrives, true });
 	}
 	for(auto it = orders_.begin(); it != orders_.end();)
@@ -214,15 +225,17 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chr
 	if(says != queuedSays_)
 		++changes_;
 	queuedSays_ = std::move(says);
-	InstallTarget there;
+	InstallTarget there, over;
 	there.queued = queued_;
+	over.queued = std::move(settled);
 	for(Coming &one : coming_)
 		if(one.arrived && !readable)
 			one.until = now + kArrives;
 	const size_t before = coming_.size();
 	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&](const Coming &one) {
 		// A job of the same thing stands for it: what was copied there is then installed.
-		return one.until <= now || refusalOf(one.package, there) == Refusal::Queued;
+		return one.until <= now || refusalOf(one.package, there) == Refusal::Queued
+			|| (!one.arrived && refusalOf(one.package, over) == Refusal::Queued);
 	}), coming_.end());
 	if(coming_.size() != before)
 		++changes_;
