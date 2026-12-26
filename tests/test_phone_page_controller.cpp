@@ -278,6 +278,12 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 	rig.write("games/Two (Track 1).bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
 	rig.write("games/Two (Track 2).bin", orbislink_test::noise(size_t(20) * 2352, 2));
 	rig.write("games/Two.cue", { two.begin(), two.end() });
+	// Files given another name, and what is written in the sheet not: the disc is there all the same, once.
+	const std::string old = "FILE \"Old Name.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
+	for(const char *name : { "games/Both.bin", "games/Image.bin" })
+		rig.write(name, orbislink_test::disc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\n"));
+	for(const char *name : { "games/Both.cue", "games/Sheet.cue" })
+		rig.write(name, { old.begin(), old.end() });
 	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
 	rig.page->removeSharedFolder(QString::fromStdString(folder));
 	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
@@ -288,7 +294,9 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 	CHECK(rig.idOf("Cut.cue").empty());
 	CHECK(!rig.idOf("Loose.bin").empty());
 	CHECK(!rig.idOf("Two.cue").empty());
-	for(const char *track : { "Game.bin", "Two (Track 1).bin", "Two (Track 2).bin" })
+	CHECK(!rig.idOf("Both.cue").empty());
+	CHECK(!rig.idOf("Image.bin").empty());
+	for(const char *track : { "Game.bin", "Two (Track 1).bin", "Two (Track 2).bin", "Both.bin", "Sheet.cue" })
 		CHECK(rig.idOf(track).empty());
 }
 #endif
