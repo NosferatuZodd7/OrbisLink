@@ -312,6 +312,7 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		+ (ps2 ? "0000001" : "PS1FPKG");
 
 	PkgRequest req;
+	req.maker = options.maker;
 	req.contentId = contentId;
 	req.volumeTime = options.now;
 	req.creationDate = utcDate(options.now);

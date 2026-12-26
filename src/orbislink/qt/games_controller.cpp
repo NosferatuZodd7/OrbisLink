@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/games_controller.h"
 
+#include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
@@ -329,12 +330,13 @@ void keepMade(const QString &path, const QJsonObject &of)
 }
 #endif
 
-// What a crash left of a package half made. Never while one is being made.
+// What a crash left of a package half made, by this app and not by another that keeps its packages in that folder too. Never while one is being made.
 void dropHalfMade(const QString &folder)
 {
 	if(folder.isEmpty())
 		return;
-	for(const QFileInfo &file : QDir(folder).entryInfoList({ QStringLiteral("*.pkg.building") }, QDir::Files))
+	for(const QFileInfo &file : QDir(folder).entryInfoList({ QStringLiteral("*.pkg.building"), // the versions before
+			QStringLiteral("*.pkg.%1.building").arg(QString::fromStdString(installationId())) }, QDir::Files))
 		QFile::remove(file.filePath());
 }
 
@@ -2115,6 +2117,7 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	options.title = job->title.toStdString();
 	options.outputDir = job->outputFolder.toStdString();
 	options.now = QDateTime::currentSecsSinceEpoch();
+	options.maker = installationId();
 	// Another dump of the game made in this session keeps its package.
 	{
 		const QString name = packageName(job->title, job->disc);
@@ -2332,6 +2335,7 @@ bool GamesController::runPack(const std::shared_ptr<Job> &job, const std::functi
 	output.mkpath(QStringLiteral("."));
 	fpkg::PkgRequest request;
 	request.contentId = plan.contentId;
+	request.maker = installationId();
 	if(plan.passcode.size() == 32)
 		request.passcode = plan.passcode;
 	request.volumeTime = QDateTime::currentSecsSinceEpoch();

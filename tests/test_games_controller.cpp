@@ -4,6 +4,7 @@
 // written down in tests/games_controller: which packages made before are
 // offered, what each disc becomes, and what is left in the output folder.
 // Every disc and emulator here is made up.
+#include "orbislink/common/installation.h"
 #include "orbislink/common/util.h"
 #include "orbislink/fpkg/param_sfo.h"
 #include "orbislink/qt/app_controller.h"
@@ -243,7 +244,8 @@ ORBISLINK_TEST(a_package_left_half_made_goes)
 	const std::string disc = (rig.dir / "games" / "Plain.iso").generic_u8string();
 	const auto crashed = [&]() {
 		rig.games.reset();
-		rig.write("out/Plain_SLUS30002.pkg.building", { 1, 2, 3 });
+		rig.write("out/Plain_SLUS30002.pkg.building", { 1, 2, 3 }); // as the versions before named it
+		rig.write("out/Plain_SLUS30002.pkg." + installationId() + ".building", { 1, 2, 3 });
 		std::ofstream(fs::u8path(SettingsStore::defaultDirectory()) / "conversions.json")
 			<< R"([{"title":"Plain","platform":"ps2","titleId":"SLUS30002","path":")" << disc << R"(","listedPath":")" << disc << "\"}]";
 		rig.open();
@@ -255,6 +257,13 @@ ORBISLINK_TEST(a_package_left_half_made_goes)
 	crashed();
 	rig.games->clearFinishedConversions();
 	CHECK(rig.output().empty());
+	// One that another OrbisLink is making there stays.
+	const std::string others = "Plain_SLUS30002.pkg.0a0a0a0a.building";
+	rig.write("out/" + others, { 1, 2, 3 });
+	crashed();
+	rig.games->clearFinishedConversions();
+	CHECK(rig.output() == Names({ others }));
+	fs::remove(rig.dir / "out" / others);
 	// Under another name: it is not the one written over.
 	crashed();
 	rig.convert("Plain");

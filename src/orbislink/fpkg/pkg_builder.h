@@ -59,6 +59,8 @@ struct PkgRequest
 	// its packages work as they are: leave it off for converted discs. The app
 	// leaves it off for folders too: no console was tried with it yet.
 	bool systemFolders = false;
+	// In the name the package has until it is whole: one that another OrbisLink makes in that folder is told apart.
+	std::string maker;
 	// Must include sce_sys/param.sfo.
 	std::vector<PkgSource> files;
 };
