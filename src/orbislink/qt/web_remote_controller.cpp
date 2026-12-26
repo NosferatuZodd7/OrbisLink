@@ -2,6 +2,7 @@
 #include "orbislink/qt/web_remote_controller.h"
 
 #include "orbislink/common/log.h"
+#include "orbislink/common/qr_code.h"
 #include "orbislink/common/util.h"
 #include "orbislink/library/shelf.h"
 #include "orbislink/net/net_utils.h"
@@ -15,10 +16,12 @@
 #include "orbislink/fpkg/disc_scanner.h"
 #endif
 
+#include <QBuffer>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QMetaObject>
 #include <QPointer>
 #include <QStandardPaths>
@@ -337,10 +340,10 @@ WebRemoteController::WebRemoteController(AppController *app, GamesController *ga
 	followSettings();
 	connect(app_, &AppController::settingsChanged, this, &WebRemoteController::followSettings);
 	// Another console may be on another network: the server follows it.
-	connect(app_, &AppController::settingsChanged, this, [this]() {
-		if(enabled() && running() && chooseBindAddress() != boundFor_)
-			restart();
-	});
+	connect(app_, &AppController::settingsChanged, this, &WebRemoteController::followAddress);
+	// And this PC may get another address, or its first one, at any moment.
+	addressTimer_.setInterval(2000);
+	connect(&addressTimer_, &QTimer::timeout, this, &WebRemoteController::followAddress);
 	// Something may have been taken off the console, by whoever in this app.
 	const auto changed = [this]() {
 		readSoon_ = true;
@@ -640,6 +643,25 @@ QString WebRemoteController::url() const
 	return running() ? QString::fromStdString(server_.url()) : QString();
 }
 
+QString WebRemoteController::urlCode() const
+{
+	const auto modules = qrCode(url().toStdString());
+	if(!running() || address_.empty() || address_ == "127.0.0.1" || modules.empty())
+		return QString();
+	constexpr int kQuiet = 4; // modules, by the standard
+	const int size = static_cast<int>(modules.size());
+	QImage image(size + 2 * kQuiet, size + 2 * kQuiet, QImage::Format_Grayscale8);
+	image.fill(Qt::white);
+	for(int y = 0; y < size; ++y)
+		for(int x = 0; x < size; ++x)
+			if(modules[y][x])
+				image.setPixelColor(x + kQuiet, y + kQuiet, Qt::black);
+	QBuffer png;
+	png.open(QIODevice::WriteOnly);
+	image.save(&png, "PNG");
+	return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(png.data().toBase64());
+}
+
 QString WebRemoteController::pairingCode() const
 {
 	return running() ? QString::fromStdString(server_.pairingCode()) : QString();
@@ -673,24 +695,43 @@ std::string WebRemoteController::chooseBindAddress() const
 	catch(...)
 	{
 	}
-	return address.empty() ? std::string("127.0.0.1") : address;
+	return address;
+}
+
+void WebRemoteController::followAddress()
+{
+	if(!addressTimer_.isActive())
+		return; // the page is off
+	const std::string address = chooseBindAddress();
+	if(address == address_)
+		return;
+	if(!address.empty() && address != boundFor_)
+	{
+		restart();
+		return;
+	}
+	// Off the network, or back on it with the same address: the server stays,
+	// so that a Wi-Fi that fails for a moment does not make the phones pair again.
+	address_ = address;
+	emit changed();
 }
 
 void WebRemoteController::restart()
 {
 	server_.stop();
 	snapshotTimer_.stop();
+	addressTimer_.stop();
 	error_.clear();
 	if(enabled())
 	{
+		addressTimer_.start();
 		WebRemoteServer::Config config;
-		config.bindAddress = chooseBindAddress();
+		config.bindAddress = address_ = boundFor_ = chooseBindAddress(); // empty: this PC only
 		config.port = app_->settings().webRemotePort;
 		config.incomingDirectory = QDir::toNativeSeparators(incomingDirectory()).toStdString();
 		// In 64-bit bytes, from at most 1 TiB (the settings keep it there too).
 		config.maxUploadBytes =
 			std::clamp<int64_t>(app_->settings().webMaxUploadMiB, 1, kMaxUploadMiB) * int64_t(1024) * 1024;
-		boundFor_ = config.bindAddress;
 		refreshSnapshot();
 		std::string message;
 		if(server_.start(config, &message))

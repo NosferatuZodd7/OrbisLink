@@ -110,6 +110,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp
 	src/orbislink/common/pcm_convert.cpp
+	src/orbislink/common/qr_code.cpp
 	src/orbislink/common/util.cpp
 	src/orbislink/console/activator_safety.cpp
 	src/orbislink/console/compat_table.cpp

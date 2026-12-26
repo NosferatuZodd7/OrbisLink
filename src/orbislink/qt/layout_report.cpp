@@ -7,6 +7,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFontMetricsF>
+#include <QImage>
 #include <QJSValue>
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
@@ -23,6 +24,7 @@
 #include <QSet>
 #include <QTextLayout>
 #include <QTimer>
+#include <QtMath>
 #include <algorithm>
 #include <functional>
 #include <cmath>
@@ -421,6 +423,41 @@ struct Walk
 		auto off = [](qreal v) { return std::abs(v - std::round(v)) > 0.01; };
 		if(window->effectiveDevicePixelRatio() == 1 && (off(rect.x()) || off(rect.y())))
 			add(QStringLiteral("snap: %1 at %2 is between pixels").arg(name, rectText(rect)));
+	}
+
+	// As a phone's camera needs it, on the window's own picture: a whole number of
+	// pixels for each module, nothing between black and white, white around it.
+	void qrCode(const QQuickItem *item)
+	{
+		for(const QQuickItem *at = item; at; at = at->parentItem())
+			if(at->opacity() < 1)
+				return; // its window still fades in: it is seen again as the page is scrolled
+		const qreal scale = window->effectiveDevicePixelRatio(), module = item->width() * scale / real(item, "implicitWidth");
+		if(std::abs(module - std::round(module)) > 0.01)
+			add(QStringLiteral("code: %1 pixels for each module of a QR code").arg(module));
+		const QImage picture = window->grabWindow();
+		const QRectF rect = sceneRect(item), shows = visiblePart(item->parentItem(), QRectF(0, 0, window->width(), window->height()), top);
+		const auto pixels = [&](const QRectF &part) {
+			const QRectF seen = part.intersected(shows);
+			return QRect(QPoint(qCeil(seen.left() * scale), qCeil(seen.top() * scale)),
+				QPoint(qFloor(seen.right() * scale) - 1, qFloor(seen.bottom() * scale) - 1)).intersected(picture.rect());
+		};
+		const QRect code = pixels(rect), beside = pixels(rect.adjusted(-2, 20, 2, -20)); // clear of its tile's round corners
+		const QRect around = code.united(beside);
+		bool grey = false, dark = false;
+		for(int y = around.top(); y <= around.bottom(); ++y)
+			for(int x = around.left(); x <= around.right(); ++x)
+			{
+				const QRgb colour = picture.pixel(x, y) & 0xFFFFFF;
+				if(code.contains(x, y))
+					grey = grey || (colour != 0 && colour != 0xFFFFFF);
+				else if(beside.contains(x, y))
+					dark = dark || colour != 0xFFFFFF;
+			}
+		if(grey)
+			add(QStringLiteral("code: grey in a QR code"));
+		if(dark)
+			add(QStringLiteral("code: a QR code not on white"));
 	}
 
 	void control(QQuickItem *item, const QString &type)
@@ -836,6 +873,8 @@ struct Walk
 					add(QStringLiteral("line: the line at %1 is on the edge of %2 at %3").arg(rectText(line), boxName(box), rectText(card)));
 		if(self && inherits(item, "QQuickRowLayout"))
 			rowPlaces(item);
+		if(self && item->objectName() == QLatin1String("qrCode"))
+			qrCode(item);
 		if(self && !typeAmong(item, {QStringLiteral("QueueRail")}).isEmpty())
 			jobsCounted(item);
 		// The sidebar as it stands: every item whole, or out of sight.
@@ -1527,6 +1566,17 @@ const PaneSurface kPaneSurfaces[] = {
 		"webRemote.addSharedFolder('/usr/share'); webRemote.addSharedFolder('/usr/bin'); window.openSettings(0); settingsDialog.section = 2; "
 		"var page = phoneGroup; while (page.contentY === undefined) page = page.parent; page.contentY = page.contentHeight - page.height",
 		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.sharedFolders.length === 2", "", true},
+	// The page turned on: its address with the QR code, and the pairing code.
+	{"settings-phone-on", "", "settingsDialog.contentItem",
+		"webRemote.setEnabled(true); window.openSettings(0); settingsDialog.section = 2",
+		"var page = phoneGroup; while (page.contentY === undefined) page = page.parent; "
+		"page.contentY = Math.min(phoneGroup.mapToItem(page.contentItem, 0, 0).y, page.contentHeight - page.height); "
+		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.running && urlCode.width > 0", "", true},
+	// The same with an address that is this PC's alone, as with no network: no code, and why.
+	{"settings-phone-alone", "", "settingsDialog.contentItem",
+		"window.title = webRemote.url.split(/[/:]+/)[1]; app.applySettings({ httpBindAddress: '127.0.0.1' })",
+		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.running && !urlCode.visible",
+		"app.applySettings({ httpBindAddress: window.title }); window.title = 'OrbisLink'; webRemote.setEnabled(false)", true},
 	{"settings-play", "", "", "window.openSettings(3)", "settingsDialog.opened && settingsDialog.section === 3", "", true},
 	// Chosen once the window is open, as with the mouse: its page is first shown then.
 	{"settings-look", "", "", "window.openSettings(0)", "settingsDialog.opened && (settingsDialog.section = 4) === 4", "", true},
@@ -2243,7 +2293,15 @@ struct RuleCase
 	const char *correct;
 };
 
+// Something like a QR code: 10 modules a side, two of them its light border.
+#define SMALL_CODE "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKAQAAAAClSfIQAAAAFUlEQVR42mP4f4ABiK4eYHiFSoLFAftzELq2Cl8qAAAAAElFTkSuQmCC"
+
 const RuleCase kRuleCases[] = {
+	{"code:", 3, "a QR code of 3.3 pixels a module, smoothed, on black",
+		R"(Rectangle { x: 20; y: 20; width: 90; height: 90; color: "black"
+			Image { objectName: "qrCode"; anchors.centerIn: parent; width: implicitWidth * 3.3; height: width; source: ")" SMALL_CODE R"(" } })",
+		R"(Rectangle { x: 20; y: 20; width: 90; height: 90; color: "white"
+			Image { objectName: "qrCode"; anchors.centerIn: parent; width: implicitWidth * 3; height: width; smooth: false; source: ")" SMALL_CODE R"(" } })"},
 	{"bar:", 1, "a page's scroll bar put by hand at the window's top, not the list's",
 		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
 			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: 0; height: list.height; policy: ScrollBar.AlwaysOn } })",

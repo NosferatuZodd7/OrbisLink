@@ -73,6 +73,9 @@ std::vector<LocalInterface> localInterfaces()
 		{
 			if(!unicast->Address.lpSockaddr || unicast->Address.lpSockaddr->sa_family != AF_INET)
 				continue;
+			// Still being checked against the network: nothing can listen on it yet.
+			if(unicast->DadState == IpDadStateTentative)
+				continue;
 			auto *sin = reinterpret_cast<sockaddr_in *>(unicast->Address.lpSockaddr);
 			LocalInterface iface;
 			iface.name = adapter->AdapterName ? adapter->AdapterName : "";

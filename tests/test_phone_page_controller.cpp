@@ -5,17 +5,20 @@
 // console it named and with what is allowed, also when that changes meanwhile.
 
 #include "orbislink/common/util.h"
+#include "orbislink/net/net_utils.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/games_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/web_remote_controller.h"
 #include "disc_image.h"
+#include "qr_decode.h"
 #include "raw_http.h"
 #include "test_fixtures.h"
 #include "test_support.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QThread>
 #include <QUrl>
 
@@ -302,6 +305,65 @@ ORBISLINK_TEST(a_session_keeps_no_file_from_the_phone)
 		rig.ask("GET", "/api/state");
 	CHECK(!rig.idOf("first.pkg").empty());
 	CHECK(!rig.ask("GET", "/api/state").json()["library"]["reading"].toBool());
+}
+
+ORBISLINK_TEST(the_qr_code_opens_the_address_shown)
+{
+	Rig rig;
+	const auto read = [&rig]() {
+		const QString prefix = QStringLiteral("data:image/png;base64,"), source = rig.page->urlCode();
+		CHECK(source.startsWith(prefix));
+		const QImage image = QImage::fromData(QByteArray::fromBase64(source.mid(prefix.size()).toLatin1()));
+		const int size = image.width() - 8;
+		CHECK(size > 0 && image.height() == image.width());
+		std::vector<std::vector<bool>> modules(size, std::vector<bool>(size));
+		for(int y = -4; y < size + 4; ++y)
+			for(int x = -4; x < size + 4; ++x)
+			{
+				const int light = image.pixelColor(x + 4, y + 4).lightness();
+				CHECK(light == 0 || light == 255);
+				if(y >= 0 && y < size && x >= 0 && x < size)
+					modules[y][x] = light == 0;
+				else
+					CHECK_EQ(light, 255); // the quiet zone
+			}
+		return QString::fromStdString(orbislink_test::decodeQr(modules));
+	};
+	const auto on = [&rig](const char *address) { return QUrl(rig.page->url()).host() == QLatin1String(address); };
+	// 127.0.0.1 on a phone is the phone itself.
+	CHECK(on("127.0.0.1") && rig.page->urlCode().isEmpty());
+	int told = 0;
+	QObject::connect(rig.page.get(), &WebRemoteController::changed, [&told]() { ++told; });
+	rig.app.updateSettings([](Settings &settings) { settings.httpBindAddress = "127.0.0.2"; });
+	CHECK(told > 0 && on("127.0.0.2"));
+	CHECK(read() == rig.page->url());
+	// Another address of the PC's, which nobody tells the page of.
+	const auto wait = [&told]() {
+		QElapsedTimer waited;
+		for(told = 0, waited.start(); told == 0 && waited.elapsed() < 10000;)
+			Rig::turn(50);
+		CHECK(told > 0);
+	};
+	rig.app.saved.httpBindAddress = "127.0.0.3";
+	wait();
+	CHECK(on("127.0.0.3") && read() == rig.page->url());
+	// Off the network the page stays for the phones that come back, but there is no
+	// code; on a machine with a network it is that address the page goes to.
+	const std::string own = localAddressForConsole(rig.app.saved.consoleAddress);
+	const QString code = rig.page->pairingCode();
+	rig.app.saved.httpBindAddress.clear();
+	wait();
+	if(own.empty())
+	{
+		CHECK(on("127.0.0.3") && rig.page->urlCode().isEmpty());
+		rig.app.saved.httpBindAddress = "127.0.0.3";
+		wait();
+		CHECK(rig.page->pairingCode() == code && read() == rig.page->url());
+	}
+	else if(rig.page->running())
+		CHECK(on(own.c_str()) && read() == rig.page->url());
+	rig.page->setEnabled(false);
+	CHECK(rig.page->urlCode().isEmpty());
 }
 
 int main(int argc, char **argv)

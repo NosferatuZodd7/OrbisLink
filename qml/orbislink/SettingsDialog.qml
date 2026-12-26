@@ -985,6 +985,7 @@ GlassDialog {
                     SettingsGroup {
                         id: phoneGroup
                         readonly property bool ready: typeof webRemote !== "undefined" && webRemote !== null
+                        readonly property string code: ready ? webRemote.urlCode : ""
                         SettingRow {
                             label: qsTr("Open the queue on a phone on this network")
                             description: qsTr("A web page on its own port, only for devices on the local network. "
@@ -1010,18 +1011,45 @@ GlassDialog {
                         SettingRow {
                             visible: phoneGroup.ready && webRemote.running
                             label: qsTr("Address")
-                            description: qsTr("Open it in the phone's browser.")
+                            description: phoneGroup.code.length > 0
+                                         ? qsTr("Open it in the phone's browser, or point the phone's camera at the code.")
+                                         : qsTr("No phone can open this address now. Check this PC's network connection.")
                             controlWidth: 0
-                            Text {
-                                textFormat: Text.PlainText
-                                text: phoneGroup.ready ? webRemote.url : ""
-                                color: Theme.textPrimary
-                                font: Theme.typeMono
+                            ColumnLayout {
+                                spacing: Theme.space2
+                                Text {
+                                    textFormat: Text.PlainText
+                                    Layout.alignment: Qt.AlignRight
+                                    text: phoneGroup.ready ? webRemote.url : ""
+                                    color: Theme.textPrimary
+                                    font: Theme.typeMono
+                                }
+                                StyledButton {
+                                    Layout.alignment: Qt.AlignRight
+                                    text: qsTr("Copy")
+                                    iconName: "copy"
+                                    onClicked: app.copyToClipboard(webRemote.url)
+                                }
                             }
-                            StyledButton {
-                                text: qsTr("Copy")
-                                iconName: "copy"
-                                onClicked: app.copyToClipboard(webRemote.url)
+                            Rectangle {
+                                visible: phoneGroup.code.length > 0
+                                implicitWidth: urlCode.width + 2 * Theme.space1
+                                implicitHeight: urlCode.height + 2 * Theme.space1
+                                radius: Theme.radiusRow
+                                color: Theme.qrTile
+                                Image {
+                                    id: urlCode
+                                    // A whole number of the screen's pixels for each module.
+                                    readonly property real module: Math.round(5 * Theme.dpr) / Theme.dpr
+                                    anchors.centerIn: parent
+                                    width: implicitWidth * module
+                                    height: implicitHeight * module
+                                    objectName: "qrCode"
+                                    source: phoneGroup.code
+                                    smooth: false
+                                    Accessible.role: Accessible.Graphic
+                                    Accessible.name: qsTr("QR code that opens %1").arg(phoneGroup.ready ? webRemote.url : "")
+                                }
                             }
                         }
                         SettingRow {

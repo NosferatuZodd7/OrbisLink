@@ -27,6 +27,7 @@ set(ORBISLINK_TESTS
 	test_console_locator
 	test_update
 	test_pcm_convert
+	test_qr_code
 	test_save_vault
 	test_stored_zip
 	test_garlic_helper
@@ -257,7 +258,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 		phone_page/orbislink/qt/library_controller.h
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/web_remote_controller.cpp)
 	set_target_properties(test_phone_page_controller PROPERTIES AUTOMOC ON)
-	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Core)
+	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Gui)
 	if(TARGET orbislink_fpkg)
 		target_link_libraries(test_phone_page_controller PRIVATE orbislink_fpkg)
 	endif()
@@ -605,7 +606,7 @@ if(TARGET orbislink-gui)
 		login-pin-wrong launch launch-connecting keys keys-editing tv-details tv-notice tv-send tv-code tv-confirm
 		wizard-1 wizard-1-fail wizard-2 wizard-3 update update-downloading update-error
 		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
-		settings-phone settings-play+ settings-look settings-colour settings-testing settings-stable
+		settings-phone settings-phone-on settings-phone-alone settings-play+ settings-look settings-colour settings-testing settings-stable
 		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind notice-over-window
 		session notice-session session-second session-lost session-again rest-mode settings-session
 		over-games over-store over-saves over-trophies over-payloads
