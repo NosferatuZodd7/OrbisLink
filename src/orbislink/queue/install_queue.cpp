@@ -555,6 +555,7 @@ std::vector<std::string> InstallQueue::enqueue(const std::vector<std::string> &p
 
 void InstallQueue::start()
 {
+	std::lock_guard<std::mutex> lock(startStopMutex_);
 	if(running_.exchange(true))
 		return;
 	stopping_.store(false);
@@ -563,6 +564,7 @@ void InstallQueue::start()
 
 void InstallQueue::stop()
 {
+	std::lock_guard<std::mutex> lock(startStopMutex_);
 	if(!running_.exchange(false))
 		return;
 	stopping_.store(true);

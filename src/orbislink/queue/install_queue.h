@@ -270,6 +270,7 @@ private:
 	std::atomic<bool> cancelCurrent_ { false };
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;
+	std::mutex startStopMutex_; // whoever stops it as another is doing so waits for the end too
 	std::thread worker_;
 	// Folders of the console no rename reaches from the staging one (another
 	// disk mounted there): what goes to them waits beside its place instead.
