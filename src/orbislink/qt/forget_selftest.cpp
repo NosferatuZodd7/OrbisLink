@@ -396,6 +396,13 @@ void run(QQmlApplicationEngine &engine)
 	// With another in use, its job still keeps it.
 	add("192.0.2.28", true);
 	say(QStringLiteral("And with another in use: %1").arg(evaluate("app.staysInList('192.0.2.27')").toString()));
+	// Two in a row, and work came for the first meanwhile: why it stays is not lost under the second's notice.
+	add("192.0.2.29", false);
+	evaluate("streamArea.forget('192.0.2.28', 'First')");
+	QMetaObject::invokeMethod(app, "addPaths", Q_ARG(QStringList, QStringList(package.fileName())), Q_ARG(int, 0), Q_ARG(QString, QString()));
+	settle();
+	evaluate("streamArea.forget('192.0.2.29', 'Second')");
+	say(QStringLiteral("Forget two in a row: %1").arg(toast->property("text").toString()));
 }
 
 } // namespace orbislink::forgetselftest

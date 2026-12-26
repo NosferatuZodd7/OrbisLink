@@ -79,11 +79,11 @@ Item {
     property string forgetting: "" // its id: another console may have its address by then
     property string forgetText: ""
     function forget(address, name) {
-        commitForget(true)
+        var before = commitForget(true) // why the one forgotten just before stays, if it does: said with this one's
         if (keepsForget(address))
             return
         forgetting = app.consoles.find(one => one.address === address).id
-        forgetText = qsTr("%1 was forgotten.").arg(name)
+        forgetText = (before ? before + " " : "") + qsTr("%1 was forgotten.").arg(name)
         toast.actionText = qsTr("Undo")
         toast.show(forgetText, "info")
     }
@@ -96,12 +96,16 @@ Item {
     // Not under an open window or menu, which may be about that console: once it closes.
     function commitForget(atOnce) {
         if (forgetting.length === 0 || (atOnce !== true && app.windowOpen()))
-            return
+            return ""
         var its = app.consoles.find(one => one.id === forgetting)
         forgetting = ""
         toast.actionText = ""
-        if (its && !keepsForget(its.address))
+        var why = its ? app.staysInList(its.address) : ""
+        if (why.length > 0)
+            toast.show(why, "warn")
+        else if (its)
             app.removeConsole(its.address)
+        return why
     }
     // Nothing tells that a menu closed.
     Timer {
