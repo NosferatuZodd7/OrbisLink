@@ -126,7 +126,7 @@ The pane on the left, from the top:
 | **Consoles** (▶ **Remote Play** while a session runs, with a green dot) | The home page: every console, and the picture during a session. | Opens it; during a session, closes the page shown over the picture. |
 | **Games** · **Homebrew store** · **Save vault** · **Payloads** | The pages; the open one sits on a pill of brighter glass. The store only in builds with it. **Save vault** and **Payloads** carry a small *no FTP* when the console in use has been checked and its FTP does not answer (no jailbreak, or its FTP off); folded, a grey dot. | Opens the page — over the picture while Remote Play plays (the same item again closes it). |
 | **Transfers** | How many cards the queue has. | Shows / hides the transfers (F9). They open once the console's FTP or remote installer has answered — never while they are still being checked — or while something is in the queue. |
-| **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L), or a report to share with addresses, MAC addresses, ids and names taken out. A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload, GoldHEN's or nexHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
+| **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L), or a report to share with addresses, MAC addresses, ids and names taken out. A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload, GoldHEN's or nexHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings; on a PS5 known to have firmware 14.00 or newer, the page names nexHEN's only, since klogsrv 0.9 stops at 13.60): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
 | ☾ ◐ ☀ 🌐 ✨ | Only one is lit. | Dark, glass, light or Orbit (the palette in use, Graphite the first time): the plain appearance (custom colours step aside, kept for ✨). ✨ Custom: the saved look chosen in Settings → Personalisation (or the colours set aside); with none yet, opens that page. |
 | ⚙ **Settings** | | Settings (Ctrl+,). |
 | ‹ | | Folds the navigation to its icons (› opens it again). |
@@ -154,7 +154,7 @@ Across the top of the page:
 | Does not answer | Faded, "not connected" ("looking…" while checking). | |
 | None saved | "No console yet" — a click opens the consoles page. | |
 
-When FTP is silent on its port, 1337, 2121 and 21 (and 9090 on a PS5) are
+When FTP is silent on its port, 1337, 2121 and 21 (and 2120, zftpd's, and 9090 on a PS5) are
 asked once a minute; if one greets as FTP the app keeps that port and says so
 in the status line.
 
@@ -293,7 +293,7 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | 📷 | A screenshot of the picture (F12): a PNG at the stream's full size, in the captures folder (Settings → Remote Play; *Pictures/OrbisLink* when empty). Right-click opens the folder. |
 | ● Record | Records the stream (F10) into an MKV file in the same folder, exactly as it arrives (H.264 picture and Opus sound, nothing re-encoded): its quality is the resolution and bitrate asked for. Red with the time while recording; the dot blinks while it waits for the console's next full picture to start the file. Stops by itself when the session ends, when less than 1 GB is left on the disk or when the file cannot be written, the file finished either way. With two sessions, F10 and F12 act on the picture played. |
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
-| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. |
+| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. |
 | **End the session** | Disconnects. |
 
 **When the connection is lost.** After 8 seconds with neither picture nor
@@ -632,8 +632,10 @@ starts a PS5 fake package on that firmware: up to 11.60, kstuff (kstuff-lite,
 kstuff-ng, or the one the jailbreak loads); from 12.00 to 13.60, kstuff-ng 1.00
 or newer, or Titan Core, not both; from 14.00 to 14.42 it is experimental and
 needs a kstuff made for 14.x, loaded again after every restart (the one inside
-nexHEN and the official kstuff-ng stop at 13.60). Above 14.42 the app knows of
-no method (checked December 2026).
+nexHEN and the official kstuff-ng stop at 13.60), and bought PS5 games may
+refuse to start (CE-100096-6) while it is loaded. From 12.00 on, the card also
+says to wait for kstuff's *FPKG patch installed successfully* before anything
+else. Above 14.42 the app knows of no method (checked December 2026).
 A package made here by Packwright (below) shows the same on its conversion
 card.
 
@@ -667,7 +669,9 @@ FTP*) opens the same kind of window. The jailbreak has to be loaded again after
 the console restarts, with its FTP server on: GoldHEN's and nexHEN's are by
 default; etaHEN's is turned on with `FTP=1` in its `config.ini`; OnionHEN's is a
 plugin, `FTPS00001.elf` (port 1337). On a PS5 the ftpsrv payload works too (with
-the payload loader, or **Send from this PC…** in Payloads). The window, the
+the payload loader, or **Send from this PC…** in Payloads); on one known to have
+firmware 14.40 or newer, zftpd (1.7.3 or newer, port 2120) or drakmor's ftpsrv
+(1.16.1-ng or newer) instead, since the official ftpsrv 0.23 stops at 14.23. The window, the
 pages and the FTP indicator say the way of the jailbreak found, or each one's
 when it is not known which. OrbisLink does nothing on the console by itself
 here: it only says what to do.
@@ -1198,9 +1202,9 @@ that a package cannot carry. The game is converted all the same.
 
 | You have | What happens | From |
 |---|---|---|
-| A PS4 package (`.pkg`, fake-signed) | Installed by the installer: Remote Package Installer on a PS4, etaHEN's DPI v2 on a PS5 (PS4 packages on a PS5 need etaHEN with kstuff). | This PC (*Install directly*), or a copy on the console: its memory, a USB drive, the extended storage (PS5: **Install on the console** in the Files tab, or *Send and install*). |
+| A PS4 package (`.pkg`, fake-signed) | Installed by the installer: Remote Package Installer on a PS4, nexHEN's package server, etaHEN's DPI v2 or Prospero Manager on a PS5 (PS4 packages on a PS5 need kstuff loaded; on 14.x some PS4 games start and others do not). | This PC (*Install directly*), or a copy on the console: its memory, a USB drive, the extended storage (PS5: **Install on the console** in the Files tab, or *Send and install*). |
 | A PS1/PS2 disc (`.iso`, `.bin/.cue`, `.img`) | Converted here into a PS4 package, then as above. The image itself is not installable; *Send disc file* only copies it. | Same. |
-| A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60), kstuff-ng 1.00 or newer or Titan Core (12.00–13.60), or, experimental, a kstuff made for 14.x (14.00–14.42). | This PC, or a copy on the console, as above. |
+| A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (nexHEN's package server, 9090, etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60), kstuff-ng 1.00 or newer or Titan Core (12.00–13.60), or, experimental, a kstuff made for 14.x (14.00–14.42). | This PC, or a copy on the console, as above. |
 | A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by Packwright (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
 | A homebrew app from the store | Its folder goes to `/data/homebrew`; ShadowMountPlus registers it. | The Homebrew store page. |
 
@@ -1438,7 +1442,9 @@ jailbroken PS5, downloaded only when the user agrees (GPL-3.0, see
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)). *Prepare for use…*
 on a decrypted save has that PS5 encrypt a copy re-signed for an account,
 keeps the result in the vault ("Encrypted by" names the PS5) and can send it
-to a console afterwards.
+to a console afterwards. The helper knows firmware up to 14.22 (read from its
+file): on a PS5 known to have a newer one it is not sent, and the message says
+so and names garlic-savemgr v2.0.8-sdk-src, used on the console (port 8082).
 
 ## Homebrew store
 
@@ -1522,13 +1528,13 @@ PS4 or a PS5, the page says so and shows none.
 | PS5 | `/data/etaHEN/payloads`, `/data/etaHEN/plugins` | etaHEN's payloads (`.elf`) and plugins (`.plugin`). | Starts when etaHEN loads: a `<name>.auto_start` file sits next to it, which is how etaHEN marks it. |
 | PS5 | `/data/OnionHEN/payloads`, `/data/OnionHEN/plugins` | OnionHEN's payloads and plugins (`.elf`). | Starts when OnionHEN loads: the same `<name>.auto_start` mark (its guide says every plugin in its folder starts anyway). |
 | PS5 | `/data/nexHEN/payloads`, `/data/nexHEN/plugins` | nexHEN's payloads (`.elf`, `.self`) and plugins (`.prx`, `.sprx`, `.elf`, `.self`). | No switch here: nexHEN reads no mark, and its own toolbox says what starts. After a rename, an update or a delete, look there too: the page says so. |
-| PS5 | `/data/ps5_autoloader` | The autoloader's files. | Listed in its `autoload.txt` (one file name per line, in order; `!<ms>` lines wait between them). Switching one off takes its wait out with it. |
+| PS5 | `/data/ps5_autoloader` | The autoloader's files. | Listed in its `autoload.txt` (one file name per line, in order; `!<ms>` lines wait between them). Lines that start with `@` are instructions to the autoloader: not listed, and kept as they are. Switching one off takes its wait out with it. A list on a USB drive, or one made for the app you start from, comes before this one. |
 | PS5 | `/data/pldmgr/payloads` | PLK's Payload Manager (PLDMGR). It keeps each payload in a slot of its own (`repo/<id>@<hash>/`, `local/<key>/`, with a `meta.json`) and asks other programs not to write there: shown only, to run or download, with **Open Payload Manager** (its page, port 8084) for the rest. Its `autoload.txt` and settings file are then not in the list of settings files. An older one, with no slots: a folder per payload, a `.json` of its details beside each file (added files get a folder of their own; deleting or renaming takes the `.json` along). | In slots: marked when its autoload list names it, not changed from here. Older: listed in `/data/pldmgr/autoload.txt`, the autoloader's format; it starts when the Payload Manager loads. |
 
 | Item | Does |
 |---|---|
 | Console chip (header) | The console shown; with several, a click lists them (those without FTP say so). |
-| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — elfldr or the jailbreak's own loader —, `.bin` to the exploit's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. When 9021 does not answer, the page says what to do: with nexHEN, to turn on ELF Loader in its toolbox; else, when Payload Manager answers on the console (`/api/v1/info`, port 8084), that its loader does not accept this PC, with a button that opens its page. |
+| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — elfldr or the jailbreak's own loader —, `.bin` to the exploit's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. When 9021 does not answer, the page says what to do: with nexHEN, to turn on ELF Loader in its toolbox; else, when Payload Manager answers on the console (`/api/v1/info`, port 8084), that its loader does not accept this PC, with a button that opens its page (from firmware 14.23 on: start the payload from there, or load nexHEN, since elfldr 0.28 does not know that firmware). What happens after a send to a PS5 is [below](#sending-a-payload-to-a-ps5). |
 | ⟳ | Reads the console again. |
 | **Add…** (each folder) | Copies files from this PC into it; a folder the console does not have yet is made. |
 | Switch (each file) | Whether it starts by itself, as the table above says. |
@@ -1536,7 +1542,7 @@ PS4 or a PS5, the page says so and shows none.
 | ⬇ · ✎ · 🗑 | Downloads it to this PC's downloads folder · renames it (its auto-start follows: the marker, its line in `autoload.txt` or `plugins.ini`) · deletes it, with its auto-start, after asking. |
 | **Settings files** · **Edit** | `/data/GoldHEN/plugins.ini` (PS4); on a PS5 `config.ini` of the enabler found (and nexHEN's `payloads.ini` and `plugins.ini`), another enabler's when it is there, `/data/ps5_autoloader/autoload.txt`, and an older Payload Manager's `/data/pldmgr/autoload.txt` and `/data/pldmgr/pldmgr_config.txt`; opened as text (one that cannot be read is not opened, and says why); **Save on the console** writes it back (a file not there yet is made). |
 | **What the console answered** | What a payload sent prints, as the PS5's ELF loader passes it back (GoldHEN's BinLoader says nothing); **Clear** empties it. |
-| **Order and waits…** (the autoloader, an older PLDMGR) | The autoload list as steps: ↑ ↓ change the order, *wait … ms* is the pause before that one (`!<ms>` in the file; 1000 is one second), ✕ takes it out of the list, **Add a file from the folder** puts one at the end. **Save on the console** writes the list back; comment lines in it stay at the top. |
+| **Order and waits…** (the autoloader, an older PLDMGR) | The autoload list as steps: ↑ ↓ change the order, *wait … ms* is the pause before that one (`!<ms>` in the file; 1000 is one second), ✕ takes it out of the list, **Add a file from the folder** puts one at the end. **Save on the console** writes the list back; comment and `@` lines in it stay at the top. |
 
 A PLDMGR payload's version, from its `meta.json` or `.json`, shows beside its name. Under
 each file, what it does: the payload library's description when it is one of
@@ -1576,6 +1582,25 @@ Windows loaders: entries with those names are dropped when it is read.
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
 | **Install…** · **Update…** · **Install again…** | Puts it in a payload folder shown for the console that takes its kind of file: the enabler's, the autoloader's, or an older PLDMGR's (there, in a folder of its name with the same `.json` PLDMGR writes). A PLDMGR that keeps slots installs from its own page. An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). One that may be newer is replaced only after a question that shows both versions. Needs FTP. |
 
+#### Sending a payload to a PS5
+
+The same for ▶ in a console's folder, ▶ in the library and **Send from this
+PC…**. A PS4, or a console whose kind is not known, is sent the file as ever.
+
+- **Before.** Most PS5 payloads hold the list of firmwares they start on (the
+  ps5-payload-sdk's start code refuses any other, with no message). When the
+  app finds that list and the PS5's firmware is newer than all of it, it asks
+  first: *This file knows firmware up to 14.22 and this PS5 has 14.42: it will
+  probably not start.* **Send anyway** sends it. It says nothing when it finds
+  no such list (a payload without the kit, a packed one, or one whose check was
+  changed by hand) or does not know the firmware. The firmware is the one the
+  PS5 last gave to the network search while it was the console in use.
+- **After.** For the payloads whose port the app knows (ftpsrv 2121, zftpd
+  2120, klogsrv 3232, garlic-savemgr 8082, Payload Manager 8084; told by the
+  file's name), and only if that port was closed just before, it asks the port
+  for ten seconds and says whether the payload started, or that it seems not to
+  have. For the others it says that it cannot see it.
+
 #### Titan Core and kstuff-lite (testing builds)
 
 Built with `ORBISLINK_WITH_PAYLOAD_FETCH` (the testing builds turn it on; the
@@ -1588,6 +1613,10 @@ installer):
 |---|---|
 | **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
+
+Each has a newest firmware (Titan Core 13.60, kstuff-lite 14.00, checked at
+v1.11): on a PS5 known to have a newer one, its row says that it may not work
+there. kstuff-lite is not to be loaded together with another kstuff.
 
 Both are checked the same way. The SHA-256 the file must have comes from, in
 this order: a checksums file (`SHA256SUMS`) in the same release; else the

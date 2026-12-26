@@ -96,6 +96,11 @@ uint16_t loaderPort(Kind kind, const std::string &fileName);
 // Whether the console can be sent the file to run now.
 bool sendable(Kind kind, const std::string &fileName);
 
+// The port a PS5 payload opens itself once it runs, by its file's name
+// ("ftpsrv_v0.23.elf": 2121), so the app can tell whether it started; 0 for
+// one that opens none, or none that is known.
+uint16_t ownPort(const std::string &fileName);
+
 std::string lowerExtension(const std::string &fileName);
 
 // What a payload or plugin is called whatever its version and type:
@@ -123,7 +128,8 @@ const KnownPayload *knownPayload(const std::string &fileName);
 
 // ── autoload.txt (PS5 autoloader)
 
-// The file names it starts, in order.
+// The file names it starts, in order: neither the comments nor the
+// instructions ("@sync"), which every change below leaves as they are.
 std::vector<std::string> autoloadEntries(const std::string &text);
 bool autoloadListed(const std::string &text, const std::string &name);
 // Adds the name at the end, or takes it out together with the "!<ms>" wait

@@ -55,7 +55,10 @@ std::vector<uint16_t> ftpPortCandidates(uint16_t preferred, bool ps5)
 	add(ps5 ? 2121 : 1337);
 	add(21);
 	if(ps5)
+	{
+		add(2120);
 		add(9090);
+	}
 	return ports;
 }
 
@@ -99,6 +102,7 @@ std::string knownPortUse(uint16_t port, bool ps5)
 	{
 		case 21: return "the standard FTP port";
 		case 1337: return ps5 ? "etaHEN's FTP (FTP=1 in config.ini), or OnionHEN's FTP plugin" : "FTP payloads";
+		case 2120: return ps5 ? "zftpd's FTP" : std::string();
 		case 2121: return ps5 ? "nexHEN's FTP, or the ftpsrv payload's" : "GoldHEN's or nexHEN's FTP";
 		case 9090: return ps5 ? "nexHEN's package server, or etaHEN's DPI v1 (DPI=1); not FTP" : "GoldHEN's or nexHEN's payload loader";
 		case 12800: return ps5 ? "etaHEN's DPI v2 installer, or OnionHEN's DPI v2 plugin" : "Remote Package Installer, or nexHEN's package server";

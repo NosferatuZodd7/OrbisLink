@@ -99,7 +99,9 @@ Code: `src/orbislink/saves/garlic_helper.{h,cpp}`,
 2. **The helper on the PS5.** `startHelper` first asks port 9023 for a
    greeting. If nothing greets, the checked ELF is sent to the PS5's ELF
    loader on 9021 (`PayloadSender`) and the greeting is awaited (up to 30 s
-   from the controller). Only PS5 consoles are offered.
+   from the controller). Only PS5 consoles are offered. When the PS5's
+   firmware is known and newer than those the file itself lists (up to 14.22,
+   `payloads/payload_firmware`), the ELF is not sent and the message says why.
 3. **One job.** Each message is a 4-byte big-endian length followed by that
    much JSON (at most 64 KiB):
    - helper → `hello` (`protocol` must be `garlic-local-v1`; `platform`,

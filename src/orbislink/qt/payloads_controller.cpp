@@ -4,7 +4,10 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/net/http_client.h"
+#include "orbislink/net/net_utils.h"
 #include "orbislink/net/payload_sender.h"
+#include "orbislink/payloads/payload_firmware.h"
+#include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/update/sha256.h"
@@ -25,8 +28,10 @@
 #include <QUrl>
 
 #include <algorithm>
+#include <chrono>
 #include <iterator>
 #include <optional>
+#include <utility>
 
 namespace orbislink {
 
@@ -231,6 +236,7 @@ PayloadsController::PayloadsController(AppController *app, QObject *parent) : QO
 	connect(app_, &AppController::settingsChanged, this, &PayloadsController::consolesChanged);
 	connect(app_, &AppController::statusChanged, this, &PayloadsController::consolesChanged);
 	connect(app_, &AppController::ftpReachableChanged, this, &PayloadsController::consolesChanged);
+	connect(app_, &AppController::consoleFirmwareChanged, this, &PayloadsController::consolesChanged);
 	connect(this, &PayloadsController::consolesChanged, this, &PayloadsController::followTarget);
 	listedFor_ = target();
 	listedKind_ = kind();
@@ -303,6 +309,8 @@ QString PayloadsController::kind() const
 	const QString told = app_->kindFromJailbreak(address);
 	return told.isEmpty() && !app_->jailbreaks().contains(address) ? QStringLiteral("ps4") : told;
 }
+
+int PayloadsController::ps5Firmware() const { return ps5FirmwareOf(app_->settings(), target().toStdString()); }
 
 QString PayloadsController::enabler() const
 {
@@ -856,9 +864,32 @@ void PayloadsController::clearOutput()
 	emit outputChanged();
 }
 
-QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, int port,
+PayloadsController::Loader PayloadsController::loaderAt(int port) const
+{
+	return { port, consoleKind() == Kind::Ps5, static_cast<uint16_t>(ps5Firmware()), false };
+}
+
+QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 	const FtpClient &console, const std::atomic<bool> *cancel, bool *error)
 {
+	const int port = loader.port;
+	const uint16_t knows = loader.ps5 ? newestFirmware(payload) : 0;
+	const QString firmware = QString::fromStdString(firmwareText(loader.firmware));
+	if(!loader.anyway && knows != 0 && loader.firmware > knows)
+	{
+		const QString question = tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
+									 .arg(QString::fromStdString(firmwareText(knows)), firmware);
+		QMetaObject::invokeMethod(this, [this, question, unsent = Unsent { payload, name, port,
+															 QString::fromStdString(console.config().host) }]() {
+			unsent_ = unsent;
+			appendOutput({ question });
+			emit firmwareAsked(unsent.name, question);
+		}, Qt::QueuedConnection);
+		return QString();
+	}
+	// A port of its own, closed until now, tells whether it started.
+	const uint16_t own = loader.ps5 ? ownPort(name.toStdString()) : 0;
+	const bool wasClosed = own != 0 && !tcpProbe(console.config().host, own, 1500);
 	PayloadSender::Options options;
 	options.mayChange = console.config().mayChange;
 	// Long enough for a payload to say it started; the loader goes on
@@ -895,7 +926,51 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 		return tr("%1 did not go: %2 (port %3)").arg(name, translateMessage(sent.error)).arg(port);
 	}
 	logInfo("Payloads: " + name.toStdString() + " sent to port " + std::to_string(port) + ".");
-	return tr("%1 sent to the console.").arg(name);
+	if(!loader.ps5)
+		return tr("%1 sent to the console.").arg(name);
+	// Payload Manager can take several seconds to open its port.
+	QElapsedTimer waiting;
+	waiting.start();
+	while(wasClosed && !cancel->load() && !waiting.hasExpired(10000))
+	{
+		if(tcpProbe(console.config().host, own, 1000))
+			return tr("%1 started on the console (port %2).").arg(name).arg(own);
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+	}
+	if(!wasClosed || cancel->load())
+		return tr("%1 was sent. This app cannot see whether it started.").arg(name);
+	*error = true;
+	logWarning("Payloads: " + name.toStdString() + " may not have started: port " + std::to_string(own) + " stays closed.");
+	const QString closed = tr("%1 was sent, but it seems not to have started: nothing answers on its port, %2.").arg(name).arg(own);
+	if(knows != 0 && loader.firmware != 0 && loader.firmware <= knows)
+		return closed; // not for its firmware
+	return closed + QLatin1Char(' ')
+		+ (firmware.isEmpty() ? tr("This version may not know this PS5's firmware: look for a newer one.")
+							  : tr("This version may not know this PS5's firmware (%1): look for a newer one.").arg(firmware));
+}
+
+void PayloadsController::sendAnyway()
+{
+	if(unsent_.payload.empty())
+		return;
+	// The page may have begun to read the folders while the question was open.
+	if(busy_)
+	{
+		connect(this, &PayloadsController::busyChanged, this, &PayloadsController::sendAnyway, Qt::SingleShotConnection);
+		return;
+	}
+	const Unsent unsent = std::exchange(unsent_, {});
+	if(unsent.address != target())
+	{
+		emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(unsent.name), true);
+		return;
+	}
+	Loader loader = loaderAt(unsent.port);
+	loader.anyway = true;
+	appendOutput({ tr("→ %1 to %2:%3").arg(unsent.name, unsent.address).arg(unsent.port) });
+	run(tr("Sending %1…").arg(unsent.name), [this, unsent, loader, cancel = cancel_](FtpClient &ftp, bool *error) {
+		return deliver(unsent.payload, unsent.name, loader, ftp, cancel.get(), error);
+	}, false);
 }
 
 void PayloadsController::sendFromConsole(const QString &path, int port)
@@ -906,7 +981,7 @@ void PayloadsController::sendFromConsole(const QString &path, int port)
 	const std::string remote = path.toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, name, chosen, remote, cancel](FtpClient &ftp, bool *error) {
+	run(tr("Sending %1…").arg(name), [this, name, loader = loaderAt(chosen), remote, cancel](FtpClient &ftp, bool *error) {
 		const QString local = scratchFile(name);
 		const FtpResult got = ftp.download(remote, local.toStdString());
 		const std::vector<uint8_t> payload = got.ok ? bytesOf(readLocal(local)) : std::vector<uint8_t>();
@@ -916,7 +991,7 @@ void PayloadsController::sendFromConsole(const QString &path, int port)
 			*error = true;
 			return tr("Could not read %1 from the console: %2").arg(name, translateMessage(got.message));
 		}
-		return deliver(payload, name, chosen, ftp, cancel.get(), error);
+		return deliver(payload, name, loader, ftp, cancel.get(), error);
 	}, false);
 }
 
@@ -928,14 +1003,14 @@ void PayloadsController::sendFromPc(const QString &file, int port)
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, local, name, chosen, cancel](FtpClient &ftp, bool *error) {
+	run(tr("Sending %1…").arg(name), [this, local, name, loader = loaderAt(chosen), cancel](FtpClient &ftp, bool *error) {
 		const std::vector<uint8_t> payload = bytesOf(readLocal(local));
 		if(payload.empty())
 		{
 			*error = true;
 			return tr("Could not read %1 on this PC.").arg(name);
 		}
-		return deliver(payload, name, chosen, ftp, cancel.get(), error);
+		return deliver(payload, name, loader, ftp, cancel.get(), error);
 	}, false);
 }
 
@@ -1250,6 +1325,7 @@ void PayloadsController::publishCatalog()
 			item[QStringLiteral("licence")] = QString::fromStdString(payload.licence);
 			item[QStringLiteral("agreed")] = !agreedTag.empty();
 			item[QStringLiteral("autoUpdate")] = autoUpdate;
+			item[QStringLiteral("newestFirmware")] = payload.newestFirmware;
 			item[QStringLiteral("tag")] = QString::fromStdString(payload.tag);
 			item[QStringLiteral("askFirst")] = !fetchAgreed(agreedTag, autoUpdate, payload.tag);
 		}
@@ -1415,7 +1491,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
 	appendOutput({ tr("→ %1 to %2:%3").arg(file, QString::fromStdString(host)).arg(port) });
-	run(tr("Sending %1…").arg(file), [this, payload, name, file, port, cancel](FtpClient &ftp, bool *error) {
+	run(tr("Sending %1…").arg(file), [this, payload, name, file, loader = loaderAt(port), cancel](FtpClient &ftp, bool *error) {
 		std::vector<uint8_t> bytes;
 		QString why;
 		if(!fetchPayload(payload, cancel.get(), &bytes, &why))
@@ -1424,7 +1500,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 			return tr("%1 could not be downloaded: %2").arg(name, why);
 		}
 		keepPin(payload);
-		return deliver(bytes, file, port, ftp, cancel.get(), error);
+		return deliver(bytes, file, loader, ftp, cancel.get(), error);
 	}, false);
 }
 

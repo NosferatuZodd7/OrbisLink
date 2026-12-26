@@ -36,6 +36,8 @@ class PayloadsController : public QObject
 	// is ("ps4"/"ps5") and whether its FTP answers.
 	Q_PROPERTY(QString target READ target NOTIFY consolesChanged)
 	Q_PROPERTY(QString targetName READ targetName NOTIFY consolesChanged)
+	// Its firmware (0x1442 is 14.42) when it is a PS5 that reported it; else 0.
+	Q_PROPERTY(int ps5Firmware READ ps5Firmware NOTIFY consolesChanged)
 	// "ps4" or "ps5"; "" when only a jailbreak that runs on both is known:
 	// no folder is read then.
 	Q_PROPERTY(QString kind READ kind NOTIFY consolesChanged)
@@ -69,7 +71,8 @@ class PayloadsController : public QObject
 	// installedVersion, update (a copy is older), copies: [{ folder, path,
 	// name, version, autoStart }] }]. A tool taken from its author's own
 	// release (ORBISLINK_WITH_PAYLOAD_FETCH) also has origin, licence,
-	// askFirst (not agreed to this version yet), agreed and autoUpdate.
+	// askFirst (not agreed to this version yet), agreed, autoUpdate and
+	// newestFirmware (the newest PS5 firmware it is for, 0 when not known).
 	Q_PROPERTY(QVariantList catalog READ catalog NOTIFY catalogChanged)
 	// Why a tool taken from its author's release is not offered ("" for none).
 	Q_PROPERTY(QString catalogNote READ catalogNote NOTIFY catalogChanged)
@@ -88,6 +91,7 @@ public:
 	QString target() const;
 	QString targetName() const;
 	QString kind() const;
+	int ps5Firmware() const;
 	bool online() const;
 	QString enabler() const;
 	QVariantList folders() const;
@@ -122,6 +126,8 @@ public:
 	// or file:// URL), to the loader port given (0: the usual one for it).
 	Q_INVOKABLE void sendFromConsole(const QString &path, int port);
 	Q_INVOKABLE void sendFromPc(const QString &file, int port);
+	// The payload firmwareAsked() was about, all the same.
+	Q_INVOKABLE void sendAnyway();
 	// The loader port a file usually goes to on the console shown.
 	Q_INVOKABLE int portFor(const QString &fileName) const;
 	Q_INVOKABLE void clearOutput();
@@ -161,6 +167,9 @@ signals:
 	// Installing `version` would delete `there` (what is in that folder now),
 	// which is not known to be older.
 	void replaceAsked(const QString &name, const QString &folderId, const QString &there, const QString &version);
+	// Nothing was sent: the payload says itself which firmwares it starts on,
+	// and the console's is newer.
+	void firmwareAsked(const QString &name, const QString &question);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
 	void finished(const QString &message, bool error);
@@ -173,8 +182,17 @@ private:
 	// run when Payload Manager keeps that path itself.
 	void run(const QString &what, Job job, bool rescan, const std::string &changes = std::string());
 	void appendOutput(const QStringList &lines);
+	// Where a payload goes, read on this thread for the worker.
+	struct Loader
+	{
+		int port = 0;
+		bool ps5 = false;
+		uint16_t firmware = 0; // a PS5's, 0 when not known
+		bool anyway = false;   // asked already
+	};
+	Loader loaderAt(int port) const;
 	// On the worker: the payload to the loader, its words into the output.
-	QString deliver(const std::vector<uint8_t> &payload, const QString &name, int port,
+	QString deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 		const FtpClient &console, const std::atomic<bool> *cancel, bool *error);
 	payloads::Kind consoleKind() const;
 	FtpClient::Config ftpConfig() const;
@@ -193,6 +211,15 @@ private:
 	QString status_;
 	QStringList output_;
 	QString loaderAdvice_;
+	// What firmwareAsked() was about.
+	struct Unsent
+	{
+		std::vector<uint8_t> payload;
+		QString name;
+		int port = 0;
+		QString address;
+	};
+	Unsent unsent_;
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
 

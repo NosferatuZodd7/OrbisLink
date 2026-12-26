@@ -169,7 +169,7 @@ std::vector<AutoloadStep> autoloadSteps(const std::string &text)
 			end = text.size();
 		const std::string line = trim(text.substr(start, end - start));
 		start = end + 1;
-		if(line.empty() || line[0] == '#' || line[0] == ';')
+		if(line.empty() || line[0] == '#' || line[0] == ';' || line[0] == '@')
 			continue;
 		if(line[0] == '!')
 		{
@@ -198,7 +198,7 @@ std::string autoloadText(const std::vector<AutoloadStep> &steps, const std::stri
 			end = previous.size();
 		const std::string line = trim(previous.substr(start, end - start));
 		start = end + 1;
-		if(!line.empty() && (line[0] == '#' || line[0] == ';'))
+		if(!line.empty() && (line[0] == '#' || line[0] == ';' || line[0] == '@'))
 			out += line + eol;
 	}
 	for(const AutoloadStep &step : steps)
@@ -370,6 +370,7 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	payload.source = release["html_url"].toString(std::string(tool.repository) + "/releases");
 	payload.sourceDirect = url;
 	payload.description = tool.description;
+	payload.newestFirmware = tool.newestFirmware;
 	payload.lastUpdate = release["published_at"].toString().substr(0, 10);
 	std::string version = tag;
 	if(!version.empty() && (version.front() == 'v' || version.front() == 'V'))

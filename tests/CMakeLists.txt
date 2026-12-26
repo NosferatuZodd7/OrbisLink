@@ -321,6 +321,9 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Sql)
 	target_link_libraries(test_saves_controller PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Sql)
 	target_include_directories(test_saves_controller BEFORE PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/saves_page ${CMAKE_CURRENT_SOURCE_DIR})
+	# The save helper's file is one and no other: the test gives its own answers about it.
+	target_compile_definitions(test_saves_controller PRIVATE helperFileValid=testHelperFileValid
+		readHelperBytes=testReadHelperBytes newestFirmware=testNewestFirmware)
 	add_test(NAME test_saves_controller COMMAND test_saves_controller)
 endif()
 

@@ -777,6 +777,14 @@ Settings settingsFor(Settings settings, const std::string &address)
 	return settings;
 }
 
+uint16_t ps5FirmwareOf(const Settings &settings, const std::string &address)
+{
+	for(const ConsoleEntry &console : settings.consoles)
+		if(console.address == address && console.type == "ps5")
+			return static_cast<uint16_t>(console.firmware);
+	return 0;
+}
+
 void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPort, uint16_t installerPort)
 {
 	for(ConsoleEntry &console : settings.consoles)

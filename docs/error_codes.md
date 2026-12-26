@@ -74,6 +74,7 @@ No source names these. They are described by what they came with on real console
 |---|---|---|
 | `0x80B21104` | PS5 14.42 with nexHEN v1.50: the console read the package's start and refused it, right after taking another made the same way. The drive had 5 GB free; the same package installed once there was more room. ps5upload's reports say the same, or a package that console does not take. | The PS5 did not take this package, most often for lack of room: free some and try again; if there is room, it is the package. |
 | `0x80B2150F` | The same console: a package on its own disk (`/data/...`), asked for by its path. OrbisLink then serves it from the PC. | The PS5 refused to install the package from where it is. |
+| `0x80B21121` | Not seen here: only one author, ps5upload's, gives this cause. | The PS5 may need a network connection to install this package: check it in Settings, Network on the console. |
 
 nexHEN's list only says "Install failed to start": the code is read from its log (`/data/nexHEN/logs/daemon.txt`) over FTP.
 
@@ -113,7 +114,7 @@ These do not come from the console; they are produced locally:
 
 | Situation | Message |
 |---|---|
-| FTP port closed | FTP is not running on the console: nothing answered on 2121, 1337, 21 (then how to turn it on, for the jailbreak it runs). |
+| FTP port closed | FTP is not running on the console: nothing answered on 2121, 1337, 21 and, on a PS5, 2120 (then how to turn it on, for the jailbreak it runs). |
 | Port 12800 closed | Remote installer unavailable. Open Remote Package Installer on the console. |
 | Task created but 0 bytes served after 20 s (not counted while nexHEN's list has it waiting or paused) | The console could not download from the PC. Check the Windows firewall and that both are on the same network. |
 | Install taken with no task to follow (etaHEN's DPI v2, nexHEN when its queue cannot be read) but 0 bytes served after 20 s | The console's installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall. |

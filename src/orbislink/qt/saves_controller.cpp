@@ -3,6 +3,9 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/net/net_utils.h"
+#include "orbislink/payloads/payload_firmware.h"
+#include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/save_database.h"
 #include "orbislink/qt/translate_message.h"
@@ -508,6 +511,7 @@ SavesController::Console SavesController::consoleAt(const QString &address) cons
 	// the file browser, does not apply to it.
 	config.advancedMode = true;
 	console.config = config;
+	console.ps5Firmware = ps5FirmwareOf(settings, console.address.toStdString());
 	return console;
 }
 
@@ -1328,12 +1332,27 @@ QString SavesController::startHelperOn(const Console &ps5, const QString &helper
 		}, Qt::QueuedConnection);
 	}
 
-	// Running on the PS5: sent to its ELF loader when it does not answer.
+	// A firmware it does not know: it would end at once, with no message. One
+	// that runs already is used whatever this file says (its greeting may take
+	// a moment: startHelper waits for it).
 	setProgress(tr("Starting the save helper on %1…").arg(ps5.name), 0.02);
+	const std::string host = ps5.address.toStdString();
+	std::vector<uint8_t> file;
+	const uint16_t knows = garlic::readHelperBytes(helper.toStdString(), &file) ? payloads::newestFirmware(file) : 0;
+	const QString upTo = QString::fromStdString(firmwareText(knows));
+	if(knows != 0 && ps5.ps5Firmware > knows
+		&& !tcpProbe(host, garlic::kHelperPort, 3000) && !stop())
+		return tr("This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. "
+				  "For now, use garlic-savemgr v2.0.8-sdk-src on the console (its page is on port 8082).")
+			.arg(upTo, QString::fromStdString(firmwareText(ps5.ps5Firmware)));
+
+	// Running on the PS5: sent to its ELF loader when it does not answer.
 	bool started = false;
-	if(!garlic::startHelper(ps5.address.toStdString(), helper.toStdString(), 30000, ps5.config.mayChange, stop,
+	if(!garlic::startHelper(host, helper.toStdString(), 30000, ps5.config.mayChange, stop,
 		   [&say](const std::string &line) { say(QString::fromStdString(line)); }, &started, &why))
-		return translateMessage(why);
+		return translateMessage(why) + (started && !stop() && knows != 0 && ps5.ps5Firmware == 0
+				? QLatin1Char(' ') + tr("It knows firmware up to %1: on a newer one it does not start.").arg(upTo)
+				: QString());
 	say(started ? tr("The save helper started on %1.").arg(ps5.name)
 				: tr("The save helper was already running on %1.").arg(ps5.name));
 	return QString();

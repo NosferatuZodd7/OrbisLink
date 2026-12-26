@@ -4,8 +4,11 @@
 // when the automatic backup counts as done, what it leaves alone, and what
 // the page is told.
 #include "fake_ftp_server.h"
+#include "orbislink/net/socket_compat.h"
+#include "orbislink/payloads/payload_firmware.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/saves_controller.h"
+#include "orbislink/saves/garlic_helper.h"
 #include "test_support.h"
 
 #include <QDateTime>
@@ -20,12 +23,21 @@
 #include <QQmlEngine>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QTimer>
 
+#include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <memory>
+#include <thread>
 
 using namespace orbislink;
+
+// Under other names here (tests/CMakeLists.txt): any file is the save helper, one that knows up to 14.22.
+bool garlic::helperFileValid(const std::string &) { return true; }
+bool garlic::readHelperBytes(const std::string &, std::vector<uint8_t> *) { return true; }
+uint16_t payloads::newestFirmware(const std::vector<uint8_t> &) { return 0x1422; }
 
 namespace {
 
@@ -127,7 +139,86 @@ struct Rig
 	}
 };
 
+// A save helper that runs on `address`, busy with another job until it `greets`.
+struct BusyHelper
+{
+	socket_t listener = ORBISLINK_INVALID_SOCKET;
+	bool listens = false;
+	std::atomic<bool> greets { false };
+	std::atomic<bool> stop { false };
+	std::thread thread;
+
+	explicit BusyHelper(const char *address)
+	{
+		initSocketsOnce();
+		listener = socket(AF_INET, SOCK_STREAM, 0);
+		int yes = 1;
+		setsockopt(listener, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&yes), sizeof(yes));
+		sockaddr_in at {};
+		at.sin_family = AF_INET;
+		at.sin_port = htons(garlic::kHelperPort);
+		inet_pton(AF_INET, address, &at.sin_addr);
+		listens = bind(listener, reinterpret_cast<sockaddr *>(&at), sizeof(at)) == 0 && listen(listener, 8) == 0;
+		thread = std::thread([this]() {
+			while(!greets && !stop)
+				QThread::msleep(50);
+			const std::string hello = R"({"type":"hello","protocol":"garlic-local-v1","platform":"ps5"})";
+			const std::string message = std::string(3, '\0') + static_cast<char>(hello.size()) + hello;
+			while(listens && !stop)
+			{
+				const socket_t client = accept(listener, nullptr, nullptr);
+				if(client == ORBISLINK_INVALID_SOCKET)
+					return;
+				::send(client, message.data(), static_cast<int>(message.size()), test::kFtpSendFlags);
+				closeSocketHandle(client);
+			}
+		});
+	}
+	~BusyHelper()
+	{
+		stop = true;
+		if(listens)
+			closeSocketHandle(connectTcp("127.0.0.77", garlic::kHelperPort, 1000)); // out of accept()
+		thread.join();
+		closeSocketHandle(listener);
+	}
+};
+
 } // namespace
+
+ORBISLINK_TEST(a_save_helper_that_runs_already_is_used_on_any_firmware)
+{
+	// An address of its own: other tests need that port closed on 127.0.0.1.
+	const char *const address = "127.0.0.77";
+	auto helper = std::make_unique<BusyHelper>(address);
+	if(!helper->listens)
+	{
+		std::printf("        not run: %s:%u cannot be listened on here\n", address, unsigned(garlic::kHelperPort));
+		return;
+	}
+	Rig rig;
+	ConsoleEntry ps5;
+	ps5.address = address;
+	ps5.type = "ps5";
+	ps5.firmware = 0x1442;
+	rig.app.saved.consoles = { ps5 };
+	rig.app.saved.saveHelperFile = "helper.elf";
+	const QString account = QString::fromLatin1(QByteArray::fromHex("95b0d7418e2c6a3f").toBase64());
+	const auto resign = [&]() { rig.saves->resign({}, account, QLatin1String(address), false); };
+	resign();
+	rig.saves->cancelResign();
+	rig.wait();
+	CHECK(rig.said == QStringLiteral("Cancelled."));
+	resign();
+	QTimer::singleShot(4000, rig.saves.get(), [&helper]() { helper->greets = true; });
+	rig.wait();
+	CHECK(rig.saves->resignLog().join(QLatin1Char(' ')).contains(QStringLiteral("already running")) && !rig.error);
+	// Not there: not sent either.
+	helper.reset();
+	resign();
+	rig.wait();
+	CHECK(rig.error && rig.said.contains(QStringLiteral("up to 14.22")) && rig.said.contains(QStringLiteral("has 14.42")));
+}
 
 ORBISLINK_TEST(a_time_in_the_future_does_not_stop_the_automatic_backup)
 {

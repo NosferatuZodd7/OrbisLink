@@ -259,15 +259,12 @@ ORBISLINK_TEST(ftp_port_candidates_start_with_the_set_port)
 	CHECK(ps4[1] == 1337);
 	CHECK(ps4[2] == 21);
 
-	// A PS5 tries 9090 as well; a PS4 never knocks on its payload loader.
+	// A PS5 tries zftpd's 2120, and 9090, as well; a PS4 never knocks on its payload loader.
 	const std::vector<uint16_t> ps5 = ftpPortCandidates(1337, true);
-	CHECK(ps5.size() == 4);
-	CHECK(ps5[0] == 1337);
-	CHECK(ps5[1] == 2121);
-	CHECK(ps5[3] == 9090);
+	CHECK(ps5 == (std::vector<uint16_t> { 1337, 2121, 21, 2120, 9090 }));
 
 	const std::vector<uint16_t> custom = ftpPortCandidates(5000, true);
-	CHECK(custom.size() == 5);
+	CHECK(custom.size() == 6);
 	CHECK(custom[0] == 5000);
 
 	CHECK(knownPortUse(9090, true).find("DPI v1") != std::string::npos);
@@ -276,6 +273,8 @@ ORBISLINK_TEST(ftp_port_candidates_start_with_the_set_port)
 	CHECK(knownPortUse(1337, true).find("OnionHEN") != std::string::npos);
 	CHECK(knownPortUse(2121, true).find("nexHEN") != std::string::npos);
 	CHECK(knownPortUse(12800, true).find("etaHEN") != std::string::npos);
+	CHECK(knownPortUse(2120, true).find("zftpd") != std::string::npos);
+	CHECK(knownPortUse(2120, false).empty());
 	CHECK(knownPortUse(4444, true).empty());
 }
 

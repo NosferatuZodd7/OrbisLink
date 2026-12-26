@@ -369,6 +369,9 @@ void normaliseConsoles(Settings &settings);
 
 // The settings as the console at `address` needs them: its name, and its ports in `ftpPort` and `installerPort`.
 Settings settingsFor(Settings settings, const std::string &address);
+// The firmware last reported by the console at `address` (0x1442 is 14.42) when
+// it is known to be a PS5; else 0.
+uint16_t ps5FirmwareOf(const Settings &settings, const std::string &address);
 // Its own ports; one that is the same as the general one follows it.
 void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPort, uint16_t installerPort);
 

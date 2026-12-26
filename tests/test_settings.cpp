@@ -1209,6 +1209,14 @@ ORBISLINK_TEST(each_console_has_an_identifier_and_ports_of_its_own)
 	CHECK_EQ(ports("192.0.2.11"), std::string("1337 12800"));
 	CHECK_EQ(settingsFor(settings, "192.0.2.11").consoleName, std::string("Quarto PS5"));
 
+	// The firmware kept is a PS5's only when the console is known to be one.
+	for(ConsoleEntry &console : settings.consoles)
+		console.firmware = 0x1442;
+	CHECK_EQ(ps5FirmwareOf(settings, "192.0.2.10"), 0);
+	CHECK_EQ(ps5FirmwareOf(settings, "192.0.2.11"), 0x1442);
+	CHECK_EQ(ps5FirmwareOf(settings, "192.0.2.12"), 0);
+	CHECK_EQ(ps5FirmwareOf(settings, "192.0.2.13"), 0);
+
 	// One console's port is nobody else's, and one that is the general one again follows it.
 	setPortsFor(settings, "192.0.2.11", 2121, 9090);
 	setPortsFor(settings, "192.0.2.10", 2021, 12800);

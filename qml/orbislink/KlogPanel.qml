@@ -357,6 +357,8 @@ ColumnLayout {
                       ? qsTr("No line holds \"%1\".").arg(klog.search)
                       : klog.state === "connected"
                         ? qsTr("Connected. Waiting for the console to write something.")
+                        : klog.klogsrvTooOld
+                          ? qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console: on this PS5's firmware, nexHEN's (the klogsrv 0.9 payload stops at 13.60).")
                         : qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN's, nexHEN's or etaHEN's).")
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSmall

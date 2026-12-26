@@ -714,6 +714,14 @@ ORBISLINK_TEST(nexhen_follows_an_install_by_its_id)
 	CHECK(progress.reportedPercent > 37.4 && progress.reportedPercent < 37.6);
 	CHECK(!progress.finished());
 
+	// v1.50 says the speed too: the rest reads the same.
+	server.prefer("state_installing_v150");
+	progress = TaskProgress();
+	CHECK(nexHen.taskProgress(7, &progress).ok);
+	CHECK(progress.reportedPercent > 37.4 && progress.reportedPercent < 37.6);
+	CHECK(!progress.finished());
+	CHECK(contains(provider->versionsChecked(), "v1.50"));
+
 	server.prefer("state_id_only");
 	progress = TaskProgress();
 	CHECK(nexHen.taskProgress(7, &progress).ok);
