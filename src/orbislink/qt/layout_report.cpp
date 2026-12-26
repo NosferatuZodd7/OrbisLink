@@ -1815,6 +1815,9 @@ const PaneSurface kPaneSurfaces[] = {
 	{"payload-pc", "PayloadsView", "", "pcPayloadDialog.file = ''; pcPayloadDialog.open()", "pcPayloadDialog.opened", "", true},
 	{"payload-pc-file", "PayloadsView", "", "pcPayloadDialog.file = 'file:///home/exemplo/Transferências/exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf'",
 		"pcPayloadDialog.opened", "pcPayloadDialog.close()", true},
+	{"payload-firmware", "PayloadsView", "", "firmwareDialog.heading = 'Exemplo exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf?'; "
+		"firmwareDialog.body = 'Um texto de exemplo tão comprido como o da pergunta: conhece o firmware até 14.22 e esta consola tem o 14.42.'; firmwareDialog.open()",
+		"firmwareDialog.opened", "firmwareDialog.close()", true},
 	{"payload-consent", "PayloadsView", "",
 		"fetchConsent.ask({ name: 'kstuff-lite', version: '1.0', tag: 'v1.0', origin: 'github.com/exemplo/kstuff-lite', licence: '' }, '')",
 		"fetchConsent.opened", "fetchConsent.close()", true},

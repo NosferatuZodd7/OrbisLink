@@ -91,6 +91,8 @@ const std::map<uint32_t, const char *> &knownErrors()
 		{ 0x80B21104u, QT_TRANSLATE_NOOP("Messages", "The PS5 did not take this package, most often because it has too little "
 			"room: free some in Settings, Storage on the console, and try again. If there is room, the package itself is one "
 			"it does not take.") },
+		{ 0x80B21121u, QT_TRANSLATE_NOOP("Messages", "The PS5 may need a network connection to install this package: check it in "
+			"Settings, Network on the console.") },
 		{ 0x80B2150Fu, QT_TRANSLATE_NOOP("Messages", "The PS5 refused to install the package from where it is.") },
 	};
 	return table;

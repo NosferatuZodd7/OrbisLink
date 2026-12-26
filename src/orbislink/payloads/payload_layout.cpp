@@ -69,10 +69,11 @@ bool isDelay(const std::string &line)
 	return std::all_of(t.begin() + 1, t.end(), [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
 }
 
+// Not a payload: a comment, or an instruction to the autoloader ("@sync").
 bool isComment(const std::string &line)
 {
 	const std::string t = trim(line);
-	return t.empty() || t[0] == '#' || t[0] == ';';
+	return t.empty() || t[0] == '#' || t[0] == ';' || t[0] == '@';
 }
 
 // A plugins.ini line: the path and its value ("" when the line has none,
@@ -319,6 +320,26 @@ bool sendable(Kind kind, const std::string &fileName)
 	if(kind == Kind::Ps4)
 		return ext == ".bin" || ext == ".elf";
 	return ext == ".elf" || ext == ".bin" || ext == ".self" || ext == ".lua" || ext == ".js" || ext == ".jar";
+}
+
+uint16_t ownPort(const std::string &fileName)
+{
+	// What their authors' READMEs give (December 2026).
+	static const struct { const char *name; uint16_t port; } kPorts[] = { { "ftpsrv", 2121 }, { "zftpd", 2120 },
+		{ "klogsrv", 3232 }, { "garlic-savemgr", 8082 }, { "pldmgr", 8084 },
+		{ "payload-manager", 8084 }, { "ps5-payload-manager", 8084 } };
+	std::string name = fileName;
+	std::transform(name.begin(), name.end(), name.begin(),
+		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+	for(const auto &known : kPorts)
+	{
+		const std::string key = known.name;
+		// The whole name, then a version, a maker or the extension.
+		if(name.compare(0, key.size(), key) == 0
+			&& (name.size() == key.size() || !std::isalnum(static_cast<unsigned char>(name[key.size()]))))
+			return known.port;
+	}
+	return 0;
 }
 
 std::vector<std::string> autoloadEntries(const std::string &text)

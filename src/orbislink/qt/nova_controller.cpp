@@ -9,6 +9,7 @@
 #include "orbislink/nova/nova_panel.h"
 #include "orbislink/nova/nova_release.h"
 #include "orbislink/nova/nova_setup.h"
+#include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/providers/nova_probe.h"
 #endif
 
@@ -139,7 +140,7 @@ QString oldPairingStays()
 
 // Connect NOVA's outcomes, in plain words (the detail goes to the log only).
 // `pairedStays`: this PC was pairing again, and what it has still works.
-QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedStays = false)
+QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedStays = false, uint16_t ps5Firmware = 0)
 {
 	switch(result.error)
 	{
@@ -211,6 +212,11 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedS
 		return NovaController::tr("Port %1 is closed or the console is not answering. Check that the jailbreak's "
 								  "ELF loader is running (nexHEN: port 9021).").arg(loaderPort);
 	case NovaSetupError::WrongLoader:
+		if(ps5Firmware >= 0x1423)
+			return NovaController::tr("The console took the file but NOVA did not start. This version of NOVA may not "
+									  "know firmware %1: wait for a newer one. Or what listens on port %2 is not an ELF "
+									  "loader: use your jailbreak's (nexHEN: port 9021).")
+				.arg(QString::fromStdString(firmwareText(ps5Firmware))).arg(loaderPort);
 		return NovaController::tr("The console took the file but NOVA did not start. What listens on port %1 may "
 								  "not be an ELF loader: use your jailbreak's ELF loader (nexHEN: port 9021).")
 			.arg(loaderPort);
@@ -723,7 +729,8 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 				failed_ = consoleId + QLatin1Char('|') + address;
 				failure_ = result.error == NovaSetupError::LanOff ? Failure::LanOff : Failure::Setup;
 			}
-			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort, again)
+			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort, again,
+								 ps5FirmwareOf(host_.settings(), address.toStdString()))
 					: result.kept ? tr("GitHub could not be reached, so NOVA was connected with the version kept on this "
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
 								  : success,

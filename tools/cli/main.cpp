@@ -127,7 +127,8 @@ Common options:
   --ftp-port <n>        (default 2121)
   --installer-port <n>  (default 12800)
   --ps5                 The console is a PS5 (etaHEN and Prospero Manager are looked for
-                        only on a PS5)
+                        only on a PS5; ftp-get and ftp-mv have its programs sent as they
+                        are on its disk)
   --provider <id>       For "services" and "install": auto (default) tries each console
                         provider in turn; nova, goldhen, nexhen, etahen, prospero or
                         generic uses that one only
@@ -601,6 +602,10 @@ int commandFtp(const std::string &command, const Options &options)
 		return 2;
 	}
 	FtpClient client(ftpConfigFrom(settings));
+	// What copies files out of it: a PS5's as they are on its disk.
+	FtpClient::Config copies = client.config();
+	copies.asStored = options.has("ps5");
+	FtpClient stored(copies);
 
 	if(command == "ftp-ls")
 	{
@@ -657,7 +662,7 @@ int commandFtp(const std::string &command, const Options &options)
 			std::cerr << "Usage: ftp-get --host <ip> <remote> <local>\n";
 			return 2;
 		}
-		const FtpResult result = client.download(options.positional[0], options.positional[1],
+		const FtpResult result = stored.download(options.positional[0], options.positional[1],
 			[](int64_t done, int64_t total) {
 				if(total > 0)
 					std::cout << "\r" << progressBar(100.0 * static_cast<double>(done) / static_cast<double>(total)) << std::flush;
@@ -682,7 +687,7 @@ int commandFtp(const std::string &command, const Options &options)
 		bool throughPc = false;
 		const std::string scratch = (std::filesystem::temp_directory_path() / "orbislink-cli-move").u8string();
 		const FtpResult result = moveOnConsole(client, options.positional[0], options.positional[1], scratch,
-			nullptr, &throughPc);
+			nullptr, &throughPc, options.has("ps5") ? &stored : nullptr);
 		if(!result.ok)
 		{
 			std::cerr << "FTP: " << result.message << "\n";

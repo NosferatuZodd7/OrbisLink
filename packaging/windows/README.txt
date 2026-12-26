@@ -24,8 +24,8 @@ PS5:
 1. For Remote Play, nothing beyond enabling Remote Play.
 2. For FTP and installing: a jailbroken PS5 with an FTP server and an
    installer. One of these:
-   - nexHEN: FTP on port 2121, installer on port 9090 (set the installer
-     port in the settings to 9090);
+   - nexHEN: FTP on port 2121, installer on port 9090 (OrbisLink finds
+     both by itself);
    - etaHEN, with FTP=1 (port 1337) and DPI_v2=1 (port 12800) in its
      config.ini;
    - OnionHEN, with its FTP plugin (port 1337) and Prospero Manager

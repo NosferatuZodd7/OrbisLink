@@ -4,7 +4,9 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
+#include "orbislink/net/http_client.h"
 #include "orbislink/net/net_utils.h"
+#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/provider_router.h"
 
 #include <algorithm>
@@ -55,7 +57,7 @@ std::vector<uint16_t> ftpPortCandidates(uint16_t preferred, bool ps5)
 	add(ps5 ? 2121 : 1337);
 	add(21);
 	if(ps5)
-		add(9090);
+		add(2120);
 	return ports;
 }
 
@@ -99,6 +101,7 @@ std::string knownPortUse(uint16_t port, bool ps5)
 	{
 		case 21: return "the standard FTP port";
 		case 1337: return ps5 ? "etaHEN's FTP (FTP=1 in config.ini), or OnionHEN's FTP plugin" : "FTP payloads";
+		case 2120: return ps5 ? "zftpd's FTP" : std::string();
 		case 2121: return ps5 ? "nexHEN's FTP, or the ftpsrv payload's" : "GoldHEN's or nexHEN's FTP";
 		case 9090: return ps5 ? "nexHEN's package server, or etaHEN's DPI v1 (DPI=1); not FTP" : "GoldHEN's or nexHEN's payload loader";
 		case 12800: return ps5 ? "etaHEN's DPI v2 installer, or OnionHEN's DPI v2 plugin" : "Remote Package Installer, or nexHEN's package server";
@@ -469,8 +472,55 @@ ConsoleStatus ConsoleManager::checkNow()
 				lastFtpGreeting_.clear();
 			known.ftpGreeting = lastFtpGreeting_;
 		}
-		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
-			activeProviderChoice(cfg));
+		// nexHEN's package server is on 9090 on a PS5. Never asked there on
+		// another console: a PS4 takes payloads on it. On a PS5 it may also be
+		// etaHEN's DPI v1, which shows a notification for each connection. So
+		// it is asked where nothing answers on the set port and nexHEN's is
+		// the only folder in /data; and, as the set port (it may be kept from
+		// another day), where it is not etaHEN that runs.
+		const bool ps5 = activeConsoleIsPs5(cfg);
+		uint16_t nexHenPort = 0;
+		int64_t againMs = 0;
+		std::function<bool()> mayAsk;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(!probe.ftpOk || nexHen_.address != cfg.consoleAddress)
+				nexHen_ = NexHenAsked { cfg.consoleAddress };
+			nexHenPort = nexHenPort_;
+			againMs = nexHen_.againMs;
+			mayAsk = mayAskNexHen_;
+		}
+		const bool isSet = ps5 && cfg.installerPort == nexHenPort;
+		const bool goesOn = isSet && result.jailbreak.installer == "nexhen" && (!mayAsk || mayAsk());
+		detectProviders(probe, cfg.consoleAddress, isSet && !goesOn ? Settings().installerPort : cfg.installerPort, 2000, ps5,
+			known, activeProviderChoice(cfg));
+		const provider::Jailbreak &runs = probe.jailbreak;
+		const bool mayBeThere = isSet ? runs.name != "etaHEN" || runs.by == provider::JailbreakBy::Port // others' FTP is on 1337 too
+									  : probe.ftpOk && runs.name == "nexHEN";
+		result.nexHenPort = 0;
+		if(ps5 && !goesOn && mayBeThere && runs.installer.empty() && now >= againMs && (!mayAsk || mayAsk())
+			&& askPorts(cfg.consoleAddress, { nexHenPort }, 1000).front().open)
+		{
+			const HttpResponse said = HttpClient(3000).get("http://" + cfg.consoleAddress + ":" + std::to_string(nexHenPort) + "/state");
+			const bool found = said.transportOk && said.status == 200 && provider::parseNexHenQueue(said.body, nullptr);
+			if(found)
+				detectProviders(probe, cfg.consoleAddress, nexHenPort, 2000, true, known, activeProviderChoice(cfg));
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(found)
+				nexHen_.answered = true;
+			else if(!said.unreachable)
+				nexHen_.againMs = INT64_MAX;
+			else if(!nexHen_.answered) // it may be busy, or not nexHEN's
+				nexHen_.againMs = now + nexHenSilentMs_;
+			if(found && !isSet)
+			{
+				result.nexHenPort = nexHenPort;
+				if(settings_.consoleAddress == cfg.consoleAddress && settings_.installerPort == cfg.installerPort)
+					settings_.installerPort = nexHenPort;
+				logInfo("nexHEN's package server answers on port " + std::to_string(nexHenPort) + ", not on "
+					+ std::to_string(cfg.installerPort));
+			}
+		}
 		result.providers = probe.providers;
 		result.jailbreak = probe.jailbreak;
 		result.installer.state =
@@ -489,6 +539,7 @@ ConsoleStatus ConsoleManager::checkNow()
 		status_.ftpSearchAtMs = result.ftpSearchAtMs;
 		status_.providers = result.providers;
 		status_.jailbreak = result.jailbreak;
+		status_.nexHenPort = result.nexHenPort;
 		status_.nova = result.nova;
 		result = status_;
 	}

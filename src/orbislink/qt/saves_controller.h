@@ -236,6 +236,7 @@ private:
 		QString name;
 		QString type; // "ps4", "ps5" or ""
 		FtpClient::Config config;
+		uint16_t ps5Firmware = 0; // 0: not known, or not a PS5
 	};
 	using Job = std::function<QString(SaveRemote &, SaveVault &, std::vector<SaveInfo> &, bool *error)>;
 	// Each console's last automatic backup (its address → when, ms since the

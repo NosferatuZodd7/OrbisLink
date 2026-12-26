@@ -74,7 +74,8 @@ constexpr qint64 kReadAgainMs = 10 * 60 * 1000;
 // After something got there, or was taken off it: not at each package of many.
 constexpr qint64 kArrivalsMs = 20 * 1000;
 
-library::SharedFolders::DiscReader discReader()
+// `afresh`: a scan begins, and what the one before knew of the cue sheets is forgotten.
+library::SharedFolders::DiscReader discReader(const std::shared_ptr<std::atomic<bool>> &afresh)
 {
 #ifdef ORBISLINK_HAS_FPKG
 	namespace fs = std::filesystem;
@@ -85,12 +86,13 @@ library::SharedFolders::DiscReader discReader()
 	{
 		std::mutex mutex;
 		std::map<std::string, std::pair<fs::path, fs::file_time_type>> sheet; // by file
-		std::map<std::string, std::vector<std::string>> files; // by sheet, as it was last read
 	};
-	return [same, tracks = std::make_shared<Tracks>()](const std::string &path, library::SharedItem *item) {
+	return [same, afresh, tracks = std::make_shared<Tracks>()](const std::string &path, library::SharedItem *item) {
 		std::error_code ec;
 		{
 			std::lock_guard<std::mutex> lock(tracks->mutex);
+			if(afresh->exchange(false))
+				tracks->sheet.clear();
 			const auto of = tracks->sheet.find(same(path));
 			if(of != tracks->sheet.end() && fs::last_write_time(of->second.first, ec) == of->second.second && !ec)
 				return false;
@@ -110,17 +112,9 @@ library::SharedFolders::DiscReader discReader()
 			else
 				files.push_back(disc.path);
 			std::lock_guard<std::mutex> lock(tracks->mutex);
-			std::vector<std::string> &known = tracks->files[path];
-			for(const std::string &file : known)
-				if(const auto of = tracks->sheet.find(file); of != tracks->sheet.end() && of->second.first == sheet)
-					tracks->sheet.erase(of);
-			known.clear();
 			for(const std::string &file : files)
 				if(!ec && same(file) != same(path))
-				{
-					known.push_back(same(file));
-					tracks->sheet[known.back()] = { sheet, written };
-				}
+					tracks->sheet[same(file)] = { sheet, written };
 		}
 		if(!taken)
 			return false;
@@ -131,6 +125,7 @@ library::SharedFolders::DiscReader discReader()
 		return true;
 	};
 #else
+	(void)afresh;
 	return {};
 #endif
 }
@@ -190,7 +185,7 @@ Json fromString(const QString &text) { return Json::fromString(text.toStdString(
 } // namespace
 
 WebRemoteController::WebRemoteController(AppController *app, GamesController *games, LibraryController *library, QObject *parent)
-	: QObject(parent), app_(app), games_(games), library_(library), shared_(std::make_shared<Shared>(discReader())), idSalt_(randomToken()),
+	: QObject(parent), app_(app), games_(games), library_(library), shared_(std::make_shared<Shared>(&discReader)), idSalt_(randomToken()),
 	  snapshot_(Json::makeObject())
 {
 	server_.setAssets(loadAssets());
@@ -471,6 +466,7 @@ void WebRemoteController::work()
 		// First: a moment, where reading a console may take minutes.
 		if(scan)
 		{
+			shared_->afresh->store(true);
 			shared_->folders.scan(&cancelScan_);
 			shared_->library.refresh();
 		}

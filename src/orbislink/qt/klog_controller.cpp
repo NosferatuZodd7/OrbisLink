@@ -266,6 +266,7 @@ KlogController::KlogController(AppController *app, QObject *parent)
 		else
 			emit stateChanged(); // the address shown
 	});
+	connect(app_, &AppController::consoleFirmwareChanged, this, &KlogController::stateChanged);
 }
 
 KlogController::~KlogController()
@@ -278,6 +279,12 @@ KlogController::~KlogController()
 QString KlogController::address() const
 {
 	return active_ ? connectedAddress_ : app_->consoleAddress();
+}
+
+bool KlogController::klogsrvTooOld() const
+{
+	// klogsrv 0.9, its newest release in December 2026, stops at 13.60.
+	return ps5FirmwareOf(app_->settings(), address().toStdString()) >= 0x1400;
 }
 
 void KlogController::setPort(int port)
@@ -379,7 +386,10 @@ void KlogController::onState(unsigned generation, KlogClient::State state, KlogC
 		{
 		case KlogClient::Reason::Refused:
 			status_ = tr("Refused: nothing listens on port %1. Trying again in %2 s.").arg(port_).arg(seconds);
-			hint_ = tr("A klog server must be running on the console: the klogsrv payload, GoldHEN's or "
+			hint_ = klogsrvTooOld()
+				? tr("A klog server must be running on the console. On this PS5's firmware, use nexHEN's (port %1): the "
+					 "klogsrv 0.9 payload stops at 13.60.").arg(kKlogDefaultPort)
+				: tr("A klog server must be running on the console: the klogsrv payload, GoldHEN's or "
 					   "nexHEN's klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).")
 						.arg(kKlogDefaultPort)
 						.arg(kKlogEtaHenPort);

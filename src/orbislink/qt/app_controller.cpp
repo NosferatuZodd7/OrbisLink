@@ -562,6 +562,7 @@ void AppController::makePost(const SavedQueue &saved)
 		return who->mayChange(id, address, why);
 	};
 	ftpConfig.connectionLost = [who = who_, address = its.consoleAddress]() { who->askAgain(address); };
+	post.console->setMayAskNexHen([may = ftpConfig.mayChange]() { return may(nullptr); });
 	post.ftp = std::make_shared<FtpClient>(ftpConfig);
 	// A transfer of this app keeping the console's FTP busy is not taken
 	// for an FTP that stopped answering.
@@ -693,6 +694,9 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	post->installer->adopt(status.providers);
 	if(status.canUseFtp() && status.ftpPort != 0)
 		adoptFtpPort(*post, status.ftpPort);
+	if(status.nexHenPort != 0) // later: it may put another post in this one's place
+		QMetaObject::invokeMethod(this, [this, number, port = status.nexHenPort]() { adoptInstallerPort(number, port); },
+			Qt::QueuedConnection);
 	if(post->console != console_)
 	{
 		if(whatItWaitsForIsBack(*post->queue, status))
@@ -1557,18 +1561,47 @@ uint16_t AppController::activeInstallerPort() const
 	return settingsFor(settings_, settings_.consoleAddress).installerPort;
 }
 
+bool AppController::answersForItsConsole(const ConsolePost &post) const
+{
+	if(addressOf(post.entry.id) != post.entry.address)
+		return false;
+	// Another console that has its address by now: not this one's port.
+	const std::string answers = who_->lastAnswer(post.entry.address);
+	for(const ConsoleEntry &console : settings_.consoles)
+		if(console.id == post.entry.id && !answers.empty() && !console.hostId.empty() && normaliseHardwareId(console.hostId) != answers)
+			return false;
+	return true;
+}
+
+void AppController::adoptInstallerPort(uint64_t number, uint16_t port)
+{
+	const ConsolePost *const post = postNumber(number);
+	if(!post || post->gone || !answersForItsConsole(*post) || !consoleIsPs5(post->entry.address))
+		return;
+	const std::string address = post->entry.address;
+	const Settings its = settingsFor(settings_, address);
+	const uint16_t before = its.installerPort;
+	if(before == port || before != post->installerPort) // typed since
+		return;
+	setPortsFor(settings_, address, its.ftpPort, port);
+	store_.save(settings_);
+	qInfo("Installer: using port %u from now on (nexHEN's package server is there, nothing on %u)",
+		static_cast<unsigned>(port), static_cast<unsigned>(before));
+	setStatusMessage(tr("nexHEN's installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.")
+						 .arg(port)
+						 .arg(before));
+	settle();
+	emit settingsChanged();
+}
+
 void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
 {
 	const Settings its = settingsFor(settings_, post.entry.address);
 	const uint16_t before = its.ftpPort;
-	if(port == before || addressOf(post.entry.id) != post.entry.address)
+	if(port == before || !answersForItsConsole(post))
 		return;
-	// Another console that has its address by now: not this one's port.
-	const std::string answers = who_->lastAnswer(post.entry.address);
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.id == post.entry.id && ((!answers.empty() && !console.hostId.empty()
-				&& normaliseHardwareId(console.hostId) != answers)
-			|| console.ftpPort != post.entry.ftpPort)) // typed since: it is used once its install ends (settle)
+		if(console.id == post.entry.id && console.ftpPort != post.entry.ftpPort) // typed since: it is used once its install ends (settle)
 			return;
 	setPortsFor(settings_, post.entry.address, port, its.installerPort);
 	for(const ConsoleEntry &console : settings_.consoles)
@@ -1694,7 +1727,12 @@ QString AppController::ftpWays() const
 		ways << tr("• In etaHEN, turn on its FTP (FTP=1 in config.ini).");
 	if(anyPs5 || name == "OnionHEN")
 		ways << tr("• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).");
-	if(anyPs5 || name == "etaHEN")
+	// The official ftpsrv does not start there, though it is the one the community list has.
+	if((anyPs5 || name == "etaHEN") && ps5FirmwareOf(settings_, settings_.consoleAddress) >= 0x1440)
+		ways << tr("• Load zftpd 1.7.3 or newer (port 2120), or drakmor's ftpsrv 1.16.1-ng or newer (port 2121), with your "
+				   "payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at "
+				   "firmware 14.23.");
+	else if(anyPs5 || name == "etaHEN")
 		ways << tr("• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send "
 				   "from this PC…");
 	return ways.join(QLatin1Char('\n'));
@@ -1726,7 +1764,7 @@ QString AppController::ftpHelpText() const
 	return tr("OrbisLink reaches the console's files over FTP, and nothing answers. Check this:\n"
 			  "• The jailbreak is loaded: after the console restarts, it has to be run again.") + QLatin1Char('\n')
 		+ ftpWays() + QLatin1Char('\n') + tr("OrbisLink finds it by itself on the usual ports (%1).")
-			.arg(activeTakenForPs5() ? QStringLiteral("1337, 2121, 21") : QStringLiteral("2121, 1337, 21"));
+			.arg(activeTakenForPs5() ? QStringLiteral("1337, 2121, 21, 2120") : QStringLiteral("2121, 1337, 21"));
 }
 
 QString AppController::installerState() const
@@ -1873,6 +1911,13 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 	config.port = settingsFor(settings_, address).ftpPort;
 	config.mayChange = mayChangeAt(address);
 	config.connectionLost = [who = who_, address]() { who->askAgain(address); };
+	return config;
+}
+
+FtpClient::Config AppController::ftpCopyConfigFor(const std::string &address) const
+{
+	FtpClient::Config config = ftpClientConfigFor(address);
+	config.asStored = consoleIsPs5(address);
 	return config;
 }
 
@@ -2700,8 +2745,6 @@ void AppController::reportConsoleFirmware(const QString &address, const QString 
 	if(version == 0 || version == consoleFirmware_)
 		return;
 	consoleFirmware_ = version;
-	emit consoleFirmwareChanged();
-	refreshPackageWarnings();
 	// Kept with the console: it shows next time too, even when the console
 	// does not answer the search then.
 	for(ConsoleEntry &console : settings_.consoles)
@@ -2710,6 +2753,8 @@ void AppController::reportConsoleFirmware(const QString &address, const QString 
 			console.firmware = version;
 			store_.save(settings_);
 		}
+	emit consoleFirmwareChanged();
+	refreshPackageWarnings();
 }
 
 QStringList AppController::directConsoles() const
@@ -2782,6 +2827,8 @@ QString AppController::packageWarning(bool official, int requiredFirmware, const
 QString AppController::ps5StartHint(uint16_t version) const
 {
 	const QString firmware = QString::fromStdString(firmwareText(version));
+	const QString ready = QLatin1Char(' ') + tr("After loading kstuff, wait for its message that starts with \"FPKG patch "
+		"installed successfully\" before you send anything else or open a game (about 20 seconds on 14.x).");
 	if(version == 0)
 		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng "
 			"1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff "
@@ -2791,10 +2838,11 @@ QString AppController::ps5StartHint(uint16_t version) const
 			"enabler loads).").arg(firmware);
 	if(version <= 0x1360)
 		return tr("On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the "
-			"console: one of them, not both.").arg(firmware);
+			"console: one of them, not both.").arg(firmware) + ready;
 	if(version <= 0x1442)
 		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official "
-			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware);
+			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware) + ready + QLatin1Char(' ')
+			+ tr("Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.");
 	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")
 		.arg(firmware);
 }
@@ -3352,10 +3400,13 @@ void AppController::installFromConsole(const QString &remotePath)
 				+ QString::fromLatin1(QByteArray(reinterpret_cast<const char *>(info.iconPng.data()),
 					static_cast<int>(info.iconPng.size())).toBase64());
 		life->post([this, info, icon, remotePath, name, console]() {
-			if(!info.valid)
+			// Cut short: a copy to the console that stopped, or is still going on.
+			const bool cut = info.valid && activeIsPs5() && info.declaredSize > static_cast<uint64_t>(info.fileSize);
+			if(!info.valid || cut)
 			{
 				const QString message = tr("%1 was not installed: %2").arg(name,
-					translateMessage(info.error.empty() ? std::string("Could not read the file.") : info.error));
+					cut ? tr("it is not all there: its copy to the console may have stopped, or still be going on.")
+						: translateMessage(info.error.empty() ? std::string("Could not read the file.") : info.error));
 				setStatusMessage(message);
 				emit notify(tr("Install"), message, true);
 				return;
@@ -4397,7 +4448,10 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 	const std::string scratch = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
 									.filePath(QStringLiteral("moving"))
 									.toStdString();
-	std::thread([this, life = lifeline_, ftp = ftp_, cancel = downloadCancel_, moves, scratch, copy]() {
+	std::shared_ptr<FtpClient> stored;
+	if(const FtpClient::Config config = ftpCopyConfigFor(settings_.consoleAddress); config.asStored)
+		stored = std::make_shared<FtpClient>(config);
+	std::thread([this, life = lifeline_, ftp = ftp_, stored, cancel = downloadCancel_, moves, scratch, copy]() {
 		bool shown = false;
 		bool cancelled = false;
 		int moved = 0;
@@ -4436,8 +4490,8 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 				}
 				return true;
 			};
-			const FtpResult result = copy ? copyOnConsole(*ftp, from, to, scratch, progress)
-										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc);
+			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress)
+										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get());
 			if(result.cancelled || cancel->load())
 			{
 				cancelled = true;
@@ -4682,15 +4736,17 @@ QString AppController::dragCacheDirectory()
 	return QDir(base).filePath(QStringLiteral("cache/ftp"));
 }
 
-QString AppController::cachePathFor(const QString &remotePath)
+QString AppController::cachePathFor(const QString &remotePath) const
 {
 	const QString name = QString::fromStdString(baseName(remotePath.toStdString()));
 	if(name.isEmpty())
 		return {};
 	// One subfolder per remote path: two files with the same name in
 	// different folders on the console cannot share the local copy.
-	const QString parent = QString::fromStdString(
+	QString parent = QString::fromStdString(
 		normalizeRemotePath(remotePath.toStdString() + "/.."));
+	if(activeIsPs5())
+		parent += QStringLiteral("\nas stored"); // an earlier version kept its programs decrypted: not those
 	const QByteArray digest =
 		QCryptographicHash::hash(parent.toUtf8(), QCryptographicHash::Sha1).toHex().left(10);
 	return QDir(QDir(dragCacheDirectory()).filePath(QString::fromLatin1(digest))).filePath(name);
@@ -4703,8 +4759,9 @@ QString AppController::cachedFileUrl(const QString &remotePath, qint64 size) con
 		return {};
 	const QFileInfo info(cached);
 	// Only usable if complete: a different size is an interrupted transfer
-	// and must not be handed to the file manager.
-	if(!info.exists() || (size > 0 && info.size() != size))
+	// and must not be handed to the file manager. Unless it came whole when that
+	// size was listed: a PS5's program may be listed with its decrypted one.
+	if(!info.exists() || (size > 0 && info.size() != size && dragListedSize_.value(cached, -1) != size))
 		return {};
 	return QUrl::fromLocalFile(info.absoluteFilePath()).toString();
 }
@@ -4776,11 +4833,11 @@ void AppController::ftpPrepareForDrag(const QString &remotePath, const QString &
 	if(target.isEmpty())
 		return;
 	QDir().mkpath(QFileInfo(target).path());
-	startDownload(remotePath, name, target, true);
+	startDownload(remotePath, name, target, true, activeIsPs5() ? size : -1);
 }
 
 void AppController::startDownload(const QString &remotePath, const QString &name,
-	const QString &localPath, bool forDrag)
+	const QString &localPath, bool forDrag, qint64 listedSize)
 {
 	if(downloadActive_)
 	{
@@ -4807,7 +4864,10 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 
 	const std::string remote = remotePath.toStdString();
 	const std::string local = localPath.toStdString();
-	std::thread([this, life = lifeline_, ftp = ftp_, cancel = downloadCancel_, remote, local, remotePath, localPath, name, forDrag]() {
+	std::shared_ptr<FtpClient> from = ftp_;
+	if(const FtpClient::Config config = ftpCopyConfigFor(settings_.consoleAddress); config.asStored)
+		from = std::make_shared<FtpClient>(config);
+	std::thread([this, life = lifeline_, ftp = from, cancel = downloadCancel_, remote, local, remotePath, localPath, name, forDrag, listedSize]() {
 		int64_t lastReported = -1;
 		const FtpResult result = ftp->download(
 			remote, local,
@@ -4834,7 +4894,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 		const bool cancelled = result.cancelled || cancel->load();
 		const QString message = translateMessage(result.message);
 		life->post(
-			[this, ok, cancelled, message, name, remotePath, localPath, forDrag]() {
+			[this, ok, cancelled, message, name, remotePath, localPath, forDrag, listedSize]() {
 				downloadActive_ = false;
 				downloadProgress_ = ok ? 1.0 : 0.0;
 				emit downloadChanged();
@@ -4854,6 +4914,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 				}
 				if(forDrag)
 				{
+					dragListedSize_[localPath] = listedSize;
 					setStatusMessage(tr("%1 is ready to drag.").arg(name));
 					emit dragFileReady(remotePath, QUrl::fromLocalFile(localPath).toString());
 				}

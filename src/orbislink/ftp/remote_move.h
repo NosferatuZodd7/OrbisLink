@@ -21,12 +21,20 @@ namespace orbislink {
 // overwritten: when `to` is taken, the move is refused. `progress` counts
 // each byte twice (down, then up); returning false cancels, and the original
 // stays as it was. `throughPc` says which way it went.
+//
+// `stored`: a client of its own for the copy, with Config::asStored, given for
+// a console known to be a PS5 and for no other. Its server may send programs
+// decrypted: when that cannot be turned off, nothing is copied nor deleted.
+// With it, from one drive of the PS5 to another it is copied at once: a
+// rename between two may crash the console.
 FtpResult moveOnConsole(FtpClient &ftp, const std::string &from, const std::string &to,
-	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr, bool *throughPc = nullptr);
+	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr, bool *throughPc = nullptr,
+	FtpClient *stored = nullptr);
 
 // Copies a file or folder of the console to `to` (its full new path),
 // through this PC as a move between disks is (the consoles' servers have no
-// copy command). The original is not touched; nothing is overwritten.
+// copy command). The original is not touched; nothing is overwritten. Of a
+// PS5, `ftp` is one with Config::asStored.
 FtpResult copyOnConsole(FtpClient &ftp, const std::string &from, const std::string &to,
 	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr);
 

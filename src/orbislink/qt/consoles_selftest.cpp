@@ -70,7 +70,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 				return model->data(model->index(row, 0), QueueModel::TaskIdRole).toString();
 		return QString();
 	};
-	const auto print = [&controller, &store, handled, said, last = QByteArray()]() mutable {
+	const auto print = [&controller, &library, &store, handled, said, last = QByteArray()]() mutable {
 		QueueModel *const model = controller.queue();
 		const QVariantList rows = model->rows();
 		QJsonArray jobs;
@@ -94,6 +94,10 @@ void run(AppController &controller, LibraryController &library, StoreController 
 		const QVariantList listed = controller.nexHenQueue();
 		for(const QVariant &item : listed)
 			nexHen.append(item.toMap().value(QStringLiteral("target")).toString());
+		QJsonArray copies; // to this PC
+		const QVariantList cards = library.jobs();
+		for(const QVariant &card : cards)
+			copies.append(card.toMap().value(QStringLiteral("state")).toString());
 		const QObject *const question = uploadQuestion();
 		const QString asked = question && question->property("opened").toBool()
 			? question->property("item").toMap().value(QStringLiteral("suggestion")).toString() : QString();
@@ -107,6 +111,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },
 			{ QStringLiteral("asked"), asked },
 			{ QStringLiteral("askedFor"), question ? question->property("whose").toString() : QString() },
+			{ QStringLiteral("copies"), copies },
 			{ QStringLiteral("status"), controller.statusMessage() } }).toJson(QJsonDocument::Compact);
 		if(line == last)
 			return;
@@ -179,6 +184,14 @@ void run(AppController &controller, LibraryController &library, StoreController 
 						{ { file, folder + QLatin1Char('/') + name, what.section(QLatin1Char(' '), 1, 1).toLongLong(), QStringLiteral("game") } },
 						what.section(QLatin1Char(' '), 0, 0));
 				}
+				else if(command == QLatin1String("download")) // as the Files page: "<the size it lists> <folder here> <file of the console>"
+					library.download({ QVariantMap { { QStringLiteral("path"), what.section(QLatin1Char(' '), 2) },
+						{ QStringLiteral("size"), what.section(QLatin1Char(' '), 0, 0).toDouble() } } }, what.section(QLatin1Char(' '), 1, 1));
+				else if(command == QLatin1String("drag")) // "<the size it lists> <file of the console>"
+					controller.ftpPrepareForDrag(what.section(QLatin1Char(' '), 1), QFileInfo(what).fileName(),
+						what.section(QLatin1Char(' '), 0, 0).toLongLong());
+				else if(command == QLatin1String("carry")) // "<folder of the console> <what to move there>"
+					controller.ftpMove(what.section(QLatin1Char(' '), 1), what.section(QLatin1Char(' '), 0, 0));
 				else if(command == QLatin1String("go-on"))
 				{
 					const QVariantList jobs = library.jobs();
