@@ -112,18 +112,21 @@ void choose(QQmlApplicationEngine &engine, QQuickWindow *window)
 	settle(1000);
 	say(QStringLiteral("Read again without it: %1, then %2, %3").arg(meanwhile, shown(),
 		evaluate(QStringLiteral("view.chosenKey === details.card.key && detailsBody.enabled ? 'the one chosen now' : 'not chosen'")).toString()));
-	// What was chosen on a console is not looked for on the next one; what is on this PC is.
-	const QString away = evaluate(QStringLiteral("(function () { var here = app.consoleAddress, kept = view.chosenKey, "
-		"other = app.consoles.filter(function (c) { return !c.active })[0].address; app.selectConsole(other); "
-		"var pc = view.chosenKey === kept; view.current = 2; details.card = { where: 'console' }; app.selectConsole(here); "
-		"return (pc ? 'kept' : 'lost') + ' on this PC, ' + (view.chosenKey === '' && view.current === 0 ? 'left' : 'kept') + ' on a console' })()")).toString();
+	// What was chosen on this PC stays chosen as another console is used.
+	const QString change = QStringLiteral("app.selectConsole(app.consoles.filter(function (c) { return !c.active })[0].address)");
+	const QString onPc = evaluate(QStringLiteral("(function () { var kept = view.chosenKey; %1; return view.chosenKey === kept ? 'kept' : 'lost' })()").arg(change)).toString();
 	settle(1000);
-	say(QStringLiteral("Another console, and the choice is %1").arg(away));
 	// Back to the places: on the one left.
 	evaluate(QStringLiteral("view.goBack()"));
 	settle(1000);
 	say(QStringLiteral("Back to the places: %1").arg(QLatin1String(evaluate(QStringLiteral("shelf.card(view.current).id === shelf.locations[shelf.locations.length - 1].id")).toBool()
 		? "on the one left" : "on another")));
+	// So does a place; what a search found does not. The panel shows neither, and may still have what was there before.
+	const QString onPlace = evaluate(QStringLiteral("(function () { var at = view.current; details.card = { where: 'console' }; %1; "
+		"return at > 0 && view.current === at ? 'kept' : 'lost' })()").arg(change)).toString();
+	const QString found = evaluate(QStringLiteral("(function () { shelf.query = 'elf'; view.chosenKey = 'one'; view.current = 1; details.card = { where: 'pc' }; %1; "
+		"var left = view.chosenKey === '' && view.current === 0; shelf.query = ''; return left ? 'left' : 'kept' })()").arg(change)).toString();
+	say(QStringLiteral("Another console, and the choice is %1 on this PC, %2 on a place, %3 in a search").arg(onPc, onPlace, found));
 	evaluate(QStringLiteral("window.view = 'home'"));
 	settle();
 }

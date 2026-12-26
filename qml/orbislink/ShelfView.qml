@@ -142,16 +142,8 @@ FocusScope {
         picked = ({})
         pickAnchor = -1
     }
-    // The same key is another thing on another console.
     readonly property string consoleAddress: app.consoleAddress
-    onConsoleAddressChanged: {
-        stopPicking()
-        if (details.card.where !== "pc" && details.card.card !== "source") {
-            chosenKey = ""
-            awaited = false
-            current = 0
-        }
-    }
+    onConsoleAddressChanged: stopPicking()
     // The cards for some keys, as they are shown.
     function cardsFor(keys) {
         var out = []

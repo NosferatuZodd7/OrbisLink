@@ -787,12 +787,15 @@ void ShelfController::forgetConsole()
 	sourceLooks_.clear();
 	searchIndex_.clear();
 	const Source *current = source(place_.sourceId);
-	if(current && current->where == QLatin1String("console"))
+	const bool its = current && current->where == QLatin1String("console");
+	if(its)
 	{
 		placeCancel_->store(true);
 		++placeGeneration_;
 		all_.clear();
 	}
+	if(its || level() == QLatin1String("search"))
+		emit placeOpened(); // the other console's: the same key is another thing there
 	showCards();
 	if(consoleUsable())
 		scanConsoleDrives();
