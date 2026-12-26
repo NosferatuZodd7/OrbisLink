@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <set>
 
 namespace orbislink {
 
@@ -330,6 +331,12 @@ bool installs(const QueueTask &task, const Settings &settings)
 {
 	return task.mode != TransferMode::FtpUpload
 		|| (!task.copyOnly && (task.installAfter || settings.installAfterUpload) && fileExtensionLower(task.localPath) == ".pkg");
+}
+
+// An update or a DLC: no use without its game.
+bool isExtra(const QueueTask &task)
+{
+	return task.category == PkgCategory::Patch || task.category == PkgCategory::DeltaPatch || task.category == PkgCategory::Dlc;
 }
 
 // It ended, and the game is on the console all the same.
@@ -744,12 +751,25 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
+			// Put in the queue again by hand while its game was out of it: after the game.
+			const auto waits = [&](const QueueTask &other) {
+				return isExtra(other) && other.titleId == task.titleId && other.state == TaskState::Pending && other.id != currentId_
+					&& installs(other, settings_);
+			};
+			if(task.category == PkgCategory::Game && !task.titleId.empty() && installs(task, settings_))
+				std::stable_partition(tasks_.begin(), tasks_.end(), [&waits](const QueueTask &other) { return !waits(other); });
 			const auto goesToo = [&task](const QueueTask &other) {
 				return (missingFromFolder(other) && other.stagedFolder == task.stagedFolder) || other.gameTask == task.id;
 			};
 			for(auto it = history_.rbegin(); it != history_.rend(); ++it)
 				if(goesToo(*it))
 				{
+					// The one that waits stands for it.
+					if(it->gameTask == task.id && std::any_of(tasks_.begin(), tasks_.end(), [&](const QueueTask &other) {
+						   return waits(other) && (other.localPath == it->localPath || (!it->contentId.empty() && other.contentId == it->contentId
+							   && other.category == it->category));
+					   }))
+						continue;
 					QueueTask again = *it;
 					again.state = TaskState::Pending;
 					again.message.clear();
@@ -946,8 +966,7 @@ std::vector<QueueTask> InstallQueue::endWithGame(const QueueTask &game)
 		return ended;
 	for(auto it = tasks_.begin(); it != tasks_.end();)
 	{
-		const bool extra = it->category == PkgCategory::Patch || it->category == PkgCategory::DeltaPatch || it->category == PkgCategory::Dlc;
-		if(!extra || it->titleId != game.titleId || it->state != TaskState::Pending || it->id == currentId_ || !installs(*it, settings_))
+		if(!isExtra(*it) || it->titleId != game.titleId || it->state != TaskState::Pending || it->id == currentId_ || !installs(*it, settings_))
 		{
 			++it;
 			continue;
@@ -968,16 +987,23 @@ void InstallQueue::trimHistory()
 {
 	if(history_.size() <= tuning_.historyLimit)
 		return;
-	std::vector<std::string> folders; // the newest ones to recover
+	// What goes back as one: a folder's files, and a game with what ended with it.
+	std::set<std::string> games;
+	for(const QueueTask &task : history_)
+		games.insert(task.gameTask);
+	games.erase(std::string());
+	std::vector<std::string> groups; // the newest ones to recover
 	size_t seen = 0;
 	history_.erase(std::remove_if(history_.begin(), history_.end(),
 					   [&](const QueueTask &task) {
-						   bool needed = missingFromFolder(task);
-						   if(needed && std::find(folders.begin(), folders.end(), task.stagedFolder) == folders.end())
+						   const std::string group = missingFromFolder(task) ? task.stagedFolder
+							   : !task.gameTask.empty() ? task.gameTask : games.count(task.id) ? task.id : std::string();
+						   bool needed = !group.empty();
+						   if(needed && std::find(groups.begin(), groups.end(), group) == groups.end())
 						   {
-							   needed = folders.size() < tuning_.recoverableFolders;
+							   needed = groups.size() < tuning_.recoverableFolders;
 							   if(needed)
-								   folders.push_back(task.stagedFolder);
+								   groups.push_back(group);
 						   }
 						   return ++seen > tuning_.historyLimit && !needed;
 					   }),

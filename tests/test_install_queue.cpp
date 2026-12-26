@@ -1037,6 +1037,32 @@ ORBISLINK_TEST(a_game_that_does_not_go_in_takes_its_update_and_dlc)
 		CHECK_EQ(states(later, ids), std::string("xpxe"));
 	}
 	{
+		// Its update put in again by hand meanwhile: once, and after the game.
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::vector<std::string> ids = queue.enqueue({ game.path, patch.path, dlc.path }, TransferMode::DirectInstall);
+		CHECK(queue.cancel(ids[0]));
+		const std::string again = queue.enqueueOne(patch.path, TransferMode::DirectInstall);
+		CHECK(queue.retry(ids[0]));
+		const auto now = queue.tasks();
+		CHECK(now.size() == 3 && now[0].id == ids[0] && now[1].id == again && now[2].id == ids[2]);
+		CHECK(queue.history().empty());
+	}
+	{
+		// More of them than the history holds: the game stays, to be tried again with them all.
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		InstallQueue::Tuning tuning = fastTuning();
+		tuning.historyLimit = 1;
+		InstallQueue queue(deps, settings, tuning);
+		const std::vector<std::string> ids = queue.enqueue({ game.path, patch.path, dlc.path }, TransferMode::DirectInstall);
+		CHECK(queue.cancel(ids[0]));
+		CHECK_EQ(states(queue, ids), std::string("xxx"));
+		CHECK(queue.retry(ids[0]));
+		CHECK_EQ(states(queue, ids), std::string("ppp"));
+	}
+	{
 		// The game was there already: what is for it goes on.
 		FakeInstaller installer;
 		installer.duplicatedTimes.store(1);

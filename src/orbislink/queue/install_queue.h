@@ -149,8 +149,8 @@ public:
 		int progressPollMs = 1000;  // §5.4: polling de 1 s
 		int stallTimeoutMs = 20000; // §7: what each wait for the console is counted in
 		size_t historyLimit = 100;  // §5.7: history of the last 100 tasks
-		// Folders whose files that did not arrive stay past that limit, for
-		// Retry to send them all; older ones are let go.
+		// Folders whose files that did not arrive stay past that limit, and games
+		// with what ended with them, for Retry to send them all; older ones are let go.
 		size_t recoverableFolders = 5;
 	};
 
