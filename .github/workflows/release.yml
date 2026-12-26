@@ -693,7 +693,7 @@ jobs:
             **New in this build, the PS5 with nexHEN and OnionHEN:** the app
             finds out which jailbreak runs and follows it: its folders in
             *Payloads*, its cheats, its help. Packages install through nexHEN's
-            own server (Settings → *Installer port*, 9090 on a PS5). A package
+            own server, whose port on a PS5 the app finds by itself. A package
             sent to a PS5 is *Installed* only once the console says so; when it
             goes on by itself, the card says to follow it there. nexHEN's queue
             lists only what others gave it.
@@ -701,12 +701,31 @@ jobs:
             a real PS5.
             *(pt) A PS5 com nexHEN e OnionHEN: a app descobre que jailbreak
             está a correr e segue-o: as pastas dele em «Payloads», os cheats e a
-            ajuda. Os pacotes instalam-se pelo servidor do próprio nexHEN
-            (Definições → «Porta do instalador», 9090 numa PS5). Um pacote enviado
+            ajuda. Os pacotes instalam-se pelo servidor do próprio nexHEN, e
+            numa PS5 a app encontra sozinha a porta dele. Um pacote enviado
             para uma PS5 só fica «Instalado» quando a consola o diz; quando ela
             continua sozinha, o cartão manda segui-lo lá. A fila do nexHEN
             mostra só o que outros lhe deram. Numa PS4 não muda nada.
             Experimentado com consolas simuladas, ainda não numa PS5 real.*
+
+            **New in this build, a PS5 is copied from and sent to with more care:** the
+            console's programs (`eboot.bin`, `.prx`) are copied as they are on its disk,
+            where its FTP server may send them decrypted. Moving something to another
+            drive never deletes what did not arrive whole, and a package that is not all
+            there is not installed. Most payloads hold the list of firmwares they start
+            on: when this PS5's is newer, the app asks before sending. For some, like
+            ftpsrv, it then says whether they started. Only where the console is known
+            to be a PS5: a PS4 is sent everything as before. Tried with simulated
+            consoles, not yet on a real one.
+            *(pt) Mais cuidado ao copiar de uma PS5 e ao enviar para ela: os programas
+            da consola (`eboot.bin`, `.prx`) são copiados como estão no disco dela,
+            quando o servidor FTP os podia enviar decifrados. Mover algo para outro
+            disco nunca apaga o que não chegou inteiro, e um pacote que não está
+            completo não se instala. A maioria dos payloads traz a lista de firmwares em
+            que arranca: se o desta PS5 for mais recente, a app pergunta antes de
+            enviar. Em alguns, como o ftpsrv, diz depois se arrancaram. Só quando se
+            sabe que a consola é uma PS5: a uma PS4 vai tudo como antes. Experimentado
+            com consolas simuladas, ainda não numa real.*
 
             **New in this build, the PS1 and PS2 converter:** each game has its
             own settings: picture, shape, a wider view, emulator, controller.
