@@ -136,6 +136,28 @@ ORBISLINK_TEST(the_stage_of_a_lost_connection)
 	CHECK(small.contains(place(texts.first())) && small.contains(place(buttons.first())));
 	CHECK(shown(all, QStringLiteral("Living room PS5"), "QQuickText").isEmpty());
 
+	// Its Cancel never under the bar, where a click ends the other session.
+	auto *bar = window->findChild<QQuickItem *>(QStringLiteral("streamToolbar"));
+	CHECK(bar);
+	for(const char *layout : { "pip", "stacked", "side" }) // (the smallest: 220 x 124)
+		for(const QSize size : { QSize(664, 560), QSize(900, 480), QSize(900, 560), QSize(1064, 800), QSize(1600, 900) })
+		{
+			app->setProperty("streamLayout", layout);
+			window->resize(size);
+			settle();
+			QQuickItem *button = shown(all, QStringLiteral("Cancel"), "StyledButton").first(), *text = shown(all, said, "QQuickText").first();
+			const QRectF note = place(button).united(place(text)), stage = place(text->parentItem()->parentItem());
+			if(!stage.contains(note) || note.intersects(place(bar)) || place(button).intersects(place(text)))
+				std::printf("%s %dx%d: button %g,%g %gx%g text %g,%g %gx%g stage %g,%g %gx%g bar %g,%g %gx%g\n", layout, size.width(), size.height(),
+					place(button).x(), place(button).y(), place(button).width(), place(button).height(), place(text).x(), place(text).y(),
+					place(text).width(), place(text).height(), stage.x(), stage.y(), stage.width(), stage.height(), place(bar).x(), place(bar).y(),
+					place(bar).width(), place(bar).height());
+			CHECK(stage.contains(note) && !note.intersects(place(bar)) && !place(button).intersects(place(text)));
+		}
+	app->setProperty("streamLayout", "pip");
+	window->resize(900, 560);
+	settle();
+
 	// One alone: the pointer hides over the game, and shows while there is a button to find.
 	stream2->setProperty("sessionAddress", QString());
 	set(stream2.data(), false, false);
