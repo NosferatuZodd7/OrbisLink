@@ -92,7 +92,10 @@ def relay_to(server: socket.socket, console: tuple[str, int]) -> None:
             pass
 
     while True:
-        client = server.accept()[0]
+        try:
+            client = server.accept()[0]
+        except OSError:  # closed
+            return
         try:
             there = socket.create_connection(console, 5)
         except OSError:
@@ -406,6 +409,25 @@ def main() -> int:
             app.wait("and on its own", ready)
             print("[ok]   an address or an FTP port typed during an install: a cancel still reaches it, and the port stays", flush=True)
 
+            # One that has another address by now, typed as it is noticed: what it was installing does not wait at the old one.
+            installing("away")
+            before, gone = CONSOLES["A"], mocks["A"]
+            gone.send_signal(signal.SIGSTOP)  # nobody there: silence, and not a refusal
+            CONSOLES["A"] = "127.0.0.6"
+            turn_on("A", CONSOLES["A"])
+            who_answers()
+            app.ask(f"move {before} {CONSOLES['A']}")
+            app.wait("it installs where it is now", lambda seen: ready(seen) and states(seen).get("A-away") == "completed")
+            for process in (gone, mocks["A"]):
+                process.kill()
+                process.wait()
+            CONSOLES["A"] = before
+            turn_on("A", before)
+            who_answers()
+            app.ask(f"move 127.0.0.6 {before}")
+            app.wait("and back", ready)
+            print("[ok]   an address typed for a console that is there already is used at once", flush=True)
+
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
             app.wait("it answers", ready)
@@ -457,6 +479,18 @@ def main() -> int:
             app.ask("answer rename")
             app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
             assert {first, second} <= on_disk("A"), f"{first} and {second} are not both there"
+            # Its turn comes with the console off: it is asked all the same, from what was seen before.
+            for path in again:
+                app.ask("send " + path)
+            app.wait("it asks about one", lambda seen: seen["asked"])
+            first = app.seen["asked"]
+            mocks["A"].kill()
+            mocks["A"].wait()
+            app.ask("answer skip")
+            app.wait("then about the other", lambda seen: seen["asked"] not in ("", first))
+            turn_on("A", CONSOLES["A"])
+            app.ask("answer skip")
+            app.wait("nothing else is asked, and it answers again", lambda seen: not seen["asked"] and not seen["busy"] and ready(seen))
             print("[ok]   two questions about names already there: neither takes the other's place", flush=True)
 
             # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
@@ -906,6 +940,24 @@ def main() -> int:
             nothing_strayed("the store")
             print("[ok]   an update from a store takes nothing off a console that is not as it was", flush=True)
 
+            # A question that waited, for a console no longer in the list by then: it is not asked.
+            for letter in "AB":
+                app.use(letter)
+                app.wait("it answers", ready)
+                app.ask("send " + package(letter, "asked", 1))
+                app.wait("it is there", lambda seen: f"{letter}-asked.pkg" in on_disk(letter) and not seen["busy"])
+            for letter in "AB":
+                app.use(letter)
+                app.ask("send " + package(letter, "asked", 1))
+                app.wait("it asks about the first", lambda seen: seen["asked"] == "A-asked-1.pkg")
+            app.wait("and the other is looked at", lambda seen: "already on the console" in seen["status"])
+            app.use("A")
+            app.ask("forget " + CONSOLES["B"])
+            app.ask("answer skip")
+            app.wait("it says why", lambda seen: "no longer in the list" in seen["said"] or seen["asked"].startswith("B-"))
+            assert not app.seen["asked"], "asked about a console that is not in the list"
+            print("[ok]   a question that waited is not asked once its console left the list", flush=True)
+
             # A console learned to be another type has another usual FTP port: the one that answers is still found, and kept.
             app.quit()
             relay = socket.create_server((CONSOLES["A"], 1337))
@@ -924,11 +976,27 @@ def main() -> int:
                 with open(os.path.join(config, "settings.json"), encoding="utf-8") as saved:
                     return next(console.get("ftp_port", 0) for console in json.load(saved)["consoles"] if console["address"] == CONSOLES["A"])
 
-            until = time.monotonic() + 20
-            while port_kept() != 1337:
-                assert time.monotonic() < until, "the port that answers was not kept"
-                app.ask("check")
-                time.sleep(1)
+            def is_kept(port: int) -> None:
+                until = time.monotonic() + 20
+                while port_kept() != port:
+                    assert time.monotonic() < until, f"the port that answers was not kept: {port_kept()}, and not {port}"
+                    app.ask("check")
+                    time.sleep(1)
+
+            is_kept(1337)
+            # Nor is one taken for typed because the settings, saved with something else, leave out a port that is the usual one.
+            app.quit()
+            kept["consoles"][0].update(ftp_port=1337)
+            with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
+                json.dump(kept, out)
+            app = App(arguments.gui, home)
+            app.wait("its FTP answers", lambda seen: seen["ftp"])
+            app.ask("set checkAlreadyInstalled true")
+            is_kept(0)
+            relay.shutdown(socket.SHUT_RDWR)
+            relay = socket.create_server((CONSOLES["A"], 2121))
+            threading.Thread(target=relay_to, args=(relay, (CONSOLES["A"], ports["A"][0])), daemon=True).start()
+            is_kept(2121)
             print("[ok]   a console of another type than it was saved with keeps the FTP port that answers", flush=True)
         except Exception:
             with open(os.path.join(config, "orbislink.log"), encoding="utf-8", errors="replace") as log:

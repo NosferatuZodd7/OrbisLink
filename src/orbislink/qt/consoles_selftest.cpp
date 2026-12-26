@@ -95,7 +95,9 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			? question->property("item").toMap().value(QStringLiteral("suggestion")).toString() : QString();
 		const QByteArray line = QJsonDocument(QJsonObject { { QStringLiteral("saved"), saved }, { QStringLiteral("handled"), *handled },
 			{ QStringLiteral("inUse"), controller.consoleAddress() }, { QStringLiteral("ftp"), controller.canUseFtp() },
-			{ QStringLiteral("installer"), controller.canInstallDirectly() }, { QStringLiteral("busy"), controller.workLeft() },
+			{ QStringLiteral("installer"), controller.canInstallDirectly() },
+			// A question still closing has not sent its answers yet.
+			{ QStringLiteral("busy"), controller.workLeft() || (question && question->property("visible").toBool()) },
 			{ QStringLiteral("block"), controller.consoleSwitchBlock() }, { QStringLiteral("paused"), controller.queuePaused() },
 			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files },
 			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },

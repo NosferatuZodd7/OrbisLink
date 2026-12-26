@@ -790,6 +790,7 @@ private:
 		QStringList files;
 		std::string console;
 		QString directory;
+		QVariantList conflicts = {}; // as they were when it had to wait
 	};
 	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
 	void askNextQuestion();
@@ -823,6 +824,9 @@ private:
 	// stopped for it: true when one is waited for, and this is called again by itself.
 	bool settle();
 	QTimer settleAgain_;
+	// It had `from` until its address was typed: when it says itself that it has the new one, and nobody has the old, what it
+	// was at waits for nothing there.
+	void goWhereTyped(const std::string &console, const std::string &from);
 	bool asSettings(const ConsolePost &post, const ConsoleEntry &console) const;
 	std::string served_; // the settings the file server was started with
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.

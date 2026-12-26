@@ -304,6 +304,10 @@ bool AppController::settle()
 		const auto entry = std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
 			[&id = id](const ConsoleEntry &console) { return console.id == id; });
 		const bool changed = !post.gone && entry != settings_.consoles.end() && !asSettings(post, *entry);
+		if(changed)
+			post.entry.name = entry->name;
+		else if(entry != settings_.consoles.end())
+			post.entry = *entry;
 		// An upload goes on from where it was, in the new post; an install would begin anew.
 		if(post.queue->holdInstalls(changed || serve) && (changed || serve))
 			waits = true;
@@ -325,6 +329,24 @@ bool AppController::settle()
 	if(again || waits)
 		settleAgain_.start();
 	return waits;
+}
+
+void AppController::goWhereTyped(const std::string &console, const std::string &from)
+{
+	const auto entry = std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
+		[&console](const ConsoleEntry &one) { return one.id == console; });
+	if(entry == settings_.consoles.end() || entry->address == from || entry->hostId.empty() || !askWho)
+		return;
+	std::thread([this, life = lifeline_, ask = askWho, typed = *entry, from]() {
+		if(normaliseHardwareId(ask(typed.address)) != normaliseHardwareId(typed.hostId) || !ask(from).empty())
+			return;
+		life->post([this, typed]() {
+			const auto its = posts_.find(typed.id);
+			for(const ConsoleEntry &now : settings_.consoles)
+				if(now.id == typed.id && now.address == typed.address && its != posts_.end() && !asSettings(its->second, now))
+					return movePost(now);
+		});
+	}).detach();
 }
 
 void AppController::workIfAny(const std::string &console)
@@ -395,7 +417,6 @@ void AppController::movePost(const ConsoleEntry &console)
 		return;
 	const bool inUse = its->second.queue == queue_;
 	its->second.queue->stop();
-	endChecks(its->second.console);
 	const std::string jobs = its->second.queue->toJson(true);
 	makePost({ console, false, jobs });
 	if(inUse)
@@ -406,6 +427,12 @@ void AppController::movePost(const ConsoleEntry &console)
 
 void AppController::makePost(const SavedQueue &saved)
 {
+	// The one before may still be running, with all its work done: it uses what goes with it.
+	if(const auto before = posts_.find(saved.console.id); before != posts_.end())
+	{
+		before->second.queue->stop();
+		endChecks(before->second.console);
+	}
 	const Settings its = settingsFor(settings_, saved.console.address);
 	knowConsoles(); // before its queue starts
 	ConsolePost post;
@@ -1003,15 +1030,15 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		settings_.consoleAddress = target->address;
 	}
 	store_.save(settings_);
-	if(moved)
-		settle();
-	else if(anotherConsole)
+	if(anotherConsole && !moved)
 		movePost(*target);
-	if(const auto its = posts_.find(target->id); its != posts_.end())
-		its->second.entry.name = target->name;
+	const bool later = settle() && moved;
+	if(later)
+		goWhereTyped(target->id, from);
 	emit settingsChanged();
 	emit statusChanged();
-	setStatusMessage(tr("Console %1 saved.").arg(QString::fromStdString(target->name)));
+	setStatusMessage(later ? tr("Settings saved. What changed in the connection is used once the install under way ends.")
+		: tr("Console %1 saved.").arg(QString::fromStdString(target->name)));
 	return true;
 }
 
@@ -3188,7 +3215,7 @@ void AppController::askNextQuestion()
 void AppController::askAboutNames(const UploadQuestion &question, bool next)
 {
 	const auto post = posts_.find(question.console);
-	if(next && post == posts_.end())
+	if(next && !question.console.empty() && addressOf(question.console).empty())
 	{
 		enqueueFiles(question.console, question.files, TransferMode::FtpUpload, {}, question.directory); // it says why not
 		askNextQuestion();
@@ -3199,14 +3226,17 @@ void AppController::askAboutNames(const UploadQuestion &question, bool next)
 		const FtpResult result = ftp->list(question.directory.toStdString(), &entries);
 		life->post(
 			[this, question, entries, result, next]() {
-				const auto &[files, console, into] = question;
+				const auto &[files, console, into, before] = question;
+				if(!result.ok && next)
+				{
+					emit uploadConflicts(before); // the queue looks again before anything is written
+					return;
+				}
 				// Without a listing there is nothing to compare with: the files
 				// go as they always did (the upload itself will report a problem).
 				if(!result.ok)
 				{
 					enqueueFiles(console, files, TransferMode::FtpUpload, {}, into);
-					if(next)
-						askNextQuestion();
 					return;
 				}
 				std::set<std::string> taken;
@@ -3262,7 +3292,7 @@ void AppController::askAboutNames(const UploadQuestion &question, bool next)
 				setStatusMessage(tr("%n file(s) already on the console.", "",
 					static_cast<int>(conflicts.size())));
 				if(!next)
-					uploadQuestions_.push_back(question);
+					uploadQuestions_.push_back({ files, console, into, conflicts });
 				if(next || uploadQuestions_.size() == 1)
 					emit uploadConflicts(conflicts);
 			});
@@ -3273,7 +3303,7 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 {
 	if(uploadQuestions_.empty())
 		return;
-	const auto [files, console, directory] = uploadQuestions_.front();
+	const auto [files, console, directory, asked] = uploadQuestions_.front();
 	std::map<int, QVariantMap> byIndex;
 	for(const QVariant &value : decisions)
 	{
@@ -5481,6 +5511,8 @@ void AppController::applySettings(const QVariantMap &values)
 		if(const std::string address = post.queue->settings().consoleAddress; address == addressOf(id))
 			post.queue->setSettings(settingsFor(settings_, address));
 	const bool waits = settle();
+	if(waits && another.empty())
+		goWhereTyped(consoleInUse(), oldAddress);
 	emit settingsChanged();
 	if(!another.empty())
 		selectConsole(QString::fromStdString(another));
