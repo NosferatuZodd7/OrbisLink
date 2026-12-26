@@ -335,9 +335,12 @@ void dropHalfMade(const QString &folder)
 {
 	if(folder.isEmpty())
 		return;
-	for(const QFileInfo &file : QDir(folder).entryInfoList({ QStringLiteral("*.pkg.building"), // the versions before
-			QStringLiteral("*.pkg.%1.building").arg(QString::fromStdString(installationId())) }, QDir::Files))
-		QFile::remove(file.filePath());
+	const QString mine = QStringLiteral(".pkg.%1.building").arg(QString::fromStdString(installationId()));
+	// The versions before and orbislink-fpkg do not say whose it is: one still written to is being made.
+	const QDateTime anHourAgo = QDateTime::currentDateTime().addSecs(-3600);
+	for(const QFileInfo &file : QDir(folder).entryInfoList({ QStringLiteral("*.pkg.building"), QLatin1Char('*') + mine }, QDir::Files))
+		if(file.fileName().endsWith(mine) || file.lastModified() < anHourAgo)
+			QFile::remove(file.filePath());
 }
 
 } // namespace

@@ -7,7 +7,7 @@ one, the other and none: the name, the version, the installer and the kernel
 log follow, and nothing of the one before stays. A second console, not in use,
 does the same, with its FTP port open but silent. Then a PS5 where nothing
 answers: how to turn an installer on names each jailbreak's way; and one with nexHEN, whose installer is
-found on 9090 and kept for it. Reads what the controller publishes to the pages
+found on 9090 and kept for it, but not asked on a PS4 that has its address by then. Reads what the controller publishes to the pages
 (orbislink-gui --selftest-jailbreak).
 """
 
@@ -24,6 +24,7 @@ import tempfile
 import threading
 import time
 
+from run_consoles import App
 from run_integration import child_env, free_port, make_test_pkg
 
 ADDRESS = "127.0.0.1"
@@ -221,6 +222,29 @@ def main() -> int:
                     port = one["consoles"][0].get("installer_port")
                 assert port == 9090 and one["installer_port"] == int(api), one
                 print("[ok]   its port is kept for that console only", flush=True)
+                window.process.kill()
+                window.process.wait()
+                stop("api")
+                one["consoles"][0]["host_id"] = "02005E10000A"
+                one["consoles"].append({"id": "00000002", "name": "PS4 Sala", "address": ADDRESS, "type": "ps4",
+                                        "host_id": "02005E10000B"})
+                with open(kept, "w", encoding="utf-8") as out:
+                    json.dump(one, out)
+                with open(os.path.join(home, "config", "orbislink", "who-answers.json"), "w", encoding="utf-8") as out:
+                    json.dump({OTHER: "02005E10000B"}, out)
+                with socket.create_server((OTHER, 9090)) as loader:
+                    app = App(arguments.gui, home)
+                    try:
+                        app.wait("another console answers there", lambda seen: seen["ftp"] and "nother" in seen["said"], 40)
+                        app.ask("check")
+                        loader.settimeout(5)
+                        try:
+                            loader.accept()
+                            raise AssertionError("a PS4's payload loader was asked for nexHEN's queue")
+                        except socket.timeout:
+                            print("[ok]   a PS4 that has that PS5's address by now is not asked on 9090", flush=True)
+                    finally:
+                        app.kill()
         finally:
             window.process.kill()
             window.process.wait()

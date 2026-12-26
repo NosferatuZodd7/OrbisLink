@@ -242,9 +242,13 @@ ORBISLINK_TEST(a_package_left_half_made_goes)
 	Rig rig;
 	rig.ps2("Plain.iso", "SLUS_300.02");
 	const std::string disc = (rig.dir / "games" / "Plain.iso").generic_u8string();
+	const auto old = [&rig](const std::string &name) { // as the versions before named it
+		rig.write("out/" + name, { 1, 2, 3 });
+		fs::last_write_time(rig.dir / "out" / name, fs::file_time_type::clock::now() - std::chrono::hours(2));
+	};
 	const auto crashed = [&]() {
 		rig.games.reset();
-		rig.write("out/Plain_SLUS30002.pkg.building", { 1, 2, 3 }); // as the versions before named it
+		old("Plain_SLUS30002.pkg.building");
 		rig.write("out/Plain_SLUS30002.pkg." + installationId() + ".building", { 1, 2, 3 });
 		std::ofstream(fs::u8path(SettingsStore::defaultDirectory()) / "conversions.json")
 			<< R"([{"title":"Plain","platform":"ps2","titleId":"SLUS30002","path":")" << disc << R"(","listedPath":")" << disc << "\"}]";
@@ -257,20 +261,40 @@ ORBISLINK_TEST(a_package_left_half_made_goes)
 	crashed();
 	rig.games->clearFinishedConversions();
 	CHECK(rig.output().empty());
-	// One that another OrbisLink is making there stays.
-	const std::string others = "Plain_SLUS30002.pkg.0a0a0a0a.building";
-	rig.write("out/" + others, { 1, 2, 3 });
+	// One that another OrbisLink is making there stays, of a version before too.
+	const Names others { "Other.pkg.building", "Plain_SLUS30002.pkg.0a0a0a0a.building" };
+	for(const std::string &name : others)
+		rig.write("out/" + name, { 1, 2, 3 });
 	crashed();
 	rig.games->clearFinishedConversions();
-	CHECK(rig.output() == Names({ others }));
-	fs::remove(rig.dir / "out" / others);
+	CHECK(rig.output() == others);
+	for(const std::string &name : others)
+		fs::remove(rig.dir / "out" / name);
 	// Under another name: it is not the one written over.
 	crashed();
 	rig.convert("Plain");
 	fs::rename(rig.dir / "out/Plain_SLUS30002.pkg", rig.dir / "out/Other.pkg");
-	rig.write("out/Other.pkg.building", { 1, 2, 3 });
+	old("Other.pkg.building");
 	rig.convert("Plain");
 	CHECK(rig.output() == Names({ "Other.pkg", "Plain_SLUS30002.pkg" }));
+}
+
+// What is being made says by its name which OrbisLink makes it: with a folder in that name's place, it cannot be.
+ORBISLINK_TEST(a_package_being_made_carries_this_installations_name)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.write("app/eboot.bin", { 1, 2, 3 });
+	rig.write("app/sce_sys/param.sfo", Rig::sfo("gd"));
+	const std::string end = ".pkg." + installationId() + ".building";
+	const Names taken { "Example-App_TEST00001" + end, "Plain_SLUS30002" + end };
+	for(const std::string &name : taken)
+		rig.write("out/" + name + "/file", { 1 });
+	rig.open();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, false, { "Plain" }, false);
+	rig.games->packFolder(QString::fromStdString((rig.dir / "app").u8string()), false);
+	Rig::until([&rig]() { return rig.games->conversions().size() == 2 && !rig.games->converting(); });
+	CHECK(rig.output() == taken);
 }
 
 // The app died as a conversion ended, before the queue its package went to was kept.

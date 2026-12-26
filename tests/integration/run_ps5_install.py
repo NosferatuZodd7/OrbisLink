@@ -73,6 +73,17 @@ def main() -> int:
                 urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{ports['api_port']}/api/install",
                                                               json.dumps({"target": target}).encode()), timeout=10).close()
 
+            def listed(what: str, targets: list) -> None:
+                """nexHEN's list, asked for every 2 s as the window does: a read before the console is known again is empty."""
+                end = time.monotonic() + 40
+                while True:
+                    app.ask("nexhen")
+                    try:
+                        return app.wait(what, lambda seen: seen["nexHen"] == targets, 2)
+                    except AssertionError:
+                        if time.monotonic() > end:
+                            raise
+
             app = None
             try:
                 ports = json.loads(heard("\n", 20).splitlines()[0])
@@ -104,9 +115,8 @@ def main() -> int:
                         app.wait("it ends", lambda seen: all(job["state"] != "installing" for job in seen["jobs"]))
                         mock.send_signal(signal.SIGCONT)
                         app.ask("check")
-                        app.ask("nexhen")
                         # The console goes on, and only there can it be stopped.
-                        app.wait("nexHEN's list has it", lambda seen: seen["nexHen"] == [given()])
+                        listed("nexHEN's list has it", [given()])
                     else:
                         app.quit()
                         assert os.path.exists(package), "the package went with the app"
@@ -129,8 +139,7 @@ def main() -> int:
                     others = [OTHER, given()]  # the same path too, when another asks for it
                     for target in others:
                         another_asks(target)
-                    app.ask("nexhen")
-                    app.wait("only the others' are in nexHEN's list", lambda seen: seen["nexHen"] == others)
+                    listed("only the others' are in nexHEN's list", others)
                     app.ask("install-there " + OTHER)
                     app.wait("another ends", lambda seen: len(seen["jobs"]) == 3 and not seen["busy"])
                     time.sleep(2.5)  # it is read every 2 s
@@ -147,12 +156,10 @@ def main() -> int:
                     app = App(arguments.gui, home)
                     app.wait("it answers again", lambda seen: seen["installer"])
                     another_asks(OTHER)
-                    app.ask("nexhen")
-                    app.wait("only the other's is in nexHEN's list", lambda seen: seen["nexHen"] == [OTHER])
+                    listed("only the other's is in nexHEN's list", [OTHER])
                 if paths == "fail":
                     another_asks(OTHER)
-                    app.ask("nexhen")
-                    app.wait("what the card tells is not in nexHEN's list", lambda seen: seen["nexHen"] == [OTHER])
+                    listed("what the card tells is not in nexHEN's list", [OTHER])
                 assert "queued" not in app.seen["status"], app.seen["status"]
                 app.quit()
                 app = None

@@ -443,7 +443,7 @@ ORBISLINK_TEST(nexhen_is_found_on_its_ps5_port_and_no_other_console_is_asked_the
 		settings.consoles = { console };
 		auto made = std::make_unique<ConsoleManager>(settings);
 		made->setNovaPort(0);
-		made->setNexHenPort(nexHenPort);
+		made->setNexHenPort(nexHenPort, 0);
 		return made;
 	};
 	for(const char *type : { "ps4", "" })
@@ -474,6 +474,61 @@ ORBISLINK_TEST(nexhen_is_found_on_its_ps5_port_and_no_other_console_is_asked_the
 	CHECK(manager("ps5", ftp.port(), packages.port(), other.port())->checkNow().canInstallDirectly());
 	CHECK_EQ(others.load(), once);
 	CHECK_EQ(wrong->settings().installerPort, silent);
+
+	// Found on another day, it is the set port: asked while nexHEN may run, and not while etaHEN does.
+	CHECK(manager("ps5", both.port(), packages.port(), packages.port())->checkNow().canInstallDirectly());
+	FakeService etaHen("220 etaHEN FTP\r\n");
+	orbislink::test::FakeFtpServer etaHenAlone;
+	CHECK(etaHen.start() && etaHenAlone.start());
+	etaHenAlone.makeFolder("/data/etaHEN");
+	const int before = packages.connections();
+	for(const uint16_t ftpPort : { etaHen.port(), etaHenAlone.port() })
+		CHECK_EQ(manager("ps5", ftpPort, packages.port(), packages.port())->checkNow().jailbreak.name, std::string("etaHEN"));
+	// Nor where another console has that PS5's address by now.
+	for(const uint16_t set : { silent, packages.port() })
+	{
+		const auto moved = manager("ps5", ftp.port(), set, packages.port());
+		moved->setMayAskNexHen([]() { return false; });
+		CHECK(!moved->checkNow().canInstallDirectly());
+	}
+	CHECK_EQ(packages.connections(), before);
+}
+
+// Busy for a moment is not something else on that port.
+ORBISLINK_TEST(a_nexhen_slow_to_answer_is_asked_again)
+{
+	orbislink::test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	ftp.makeFolder("/data/nexHEN");
+	orbislink::test::FakeHttpServer packages;
+	std::atomic<bool> slow { true };
+	packages.setHandler([&slow](const std::string &, const std::string &, const std::string &) {
+		if(slow)
+			std::this_thread::sleep_for(std::chrono::milliseconds(3500));
+		orbislink::test::FakeHttpServer::Answer answer;
+		answer.body = R"({"deleteAfter":false,"items":[]})";
+		return answer;
+	});
+	CHECK(packages.start());
+	Settings settings;
+	ConsoleEntry console;
+	console.address = settings.consoleAddress = "127.0.0.1";
+	console.type = "ps5";
+	settings.ftpPort = ftp.port();
+	settings.installerPort = orbislink::test::closedPort();
+	settings.consoles = { console };
+	ConsoleManager later(settings), soon(settings);
+	for(ConsoleManager *const manager : { &later, &soon })
+	{
+		manager->setNovaPort(0);
+		manager->setNexHenPort(packages.port(), manager == &soon ? 60 * 1000 : 0);
+		slow = true;
+		CHECK(!manager->checkNow().canInstallDirectly());
+		slow = false;
+		const int asked = packages.connections();
+		CHECK_EQ(manager->checkNow().canInstallDirectly(), manager == &later);
+		CHECK_EQ(packages.connections() > asked, manager == &later); // it may be another's, which shows each connection on the television
+	}
 }
 
 TEST_MAIN()

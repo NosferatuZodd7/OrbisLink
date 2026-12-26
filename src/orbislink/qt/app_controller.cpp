@@ -560,6 +560,7 @@ void AppController::makePost(const SavedQueue &saved)
 		return who->mayChange(id, address, why);
 	};
 	ftpConfig.connectionLost = [who = who_, address = its.consoleAddress]() { who->askAgain(address); };
+	post.console->setMayAskNexHen([may = ftpConfig.mayChange]() { return may(nullptr); });
 	post.ftp = std::make_shared<FtpClient>(ftpConfig);
 	// A transfer of this app keeping the console's FTP busy is not taken
 	// for an FTP that stopped answering.

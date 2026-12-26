@@ -207,11 +207,22 @@ public:
 		novaPort_ = port;
 	}
 
-	// Where nexHEN's package server is looked for on a PS5 (tests use another).
-	void setNexHenPort(uint16_t port)
+	// Where nexHEN's package server is looked for on a PS5, and how long until
+	// one that takes the connection and says nothing is asked again (tests use
+	// others).
+	void setNexHenPort(uint16_t port, int64_t silentMs)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		nexHenPort_ = port;
+		nexHenSilentMs_ = silentMs;
+	}
+
+	// Whether the console saved at that address is the one there now, asked
+	// from the checking thread before anything connects to that port.
+	void setMayAskNexHen(std::function<bool()> mayAsk)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		mayAskNexHen_ = std::move(mayAsk);
 	}
 
 	// When this app's own FTP client last got an answer (a transfer
@@ -238,10 +249,18 @@ private:
 	// open with nothing behind it.
 	int64_t lastFtpGreetingMs_ = -1;
 	std::string lastFtpGreeting_;
-	// The console whose nexHenPort_ is open to something else: it is not asked
-	// again until its FTP comes back.
-	std::string notNexHen_;
+	// What nexHenPort_ said, until FTP stops: a console that restarts may run
+	// something else.
+	struct NexHenAsked
+	{
+		std::string address;
+		bool answered = false; // as nexHEN's
+		int64_t againMs = 0;   // not asked before; INT64_MAX once something else answered
+	};
+	NexHenAsked nexHen_;
 	uint16_t nexHenPort_ = 9090;
+	int64_t nexHenSilentMs_ = 60 * 1000;
+	std::function<bool()> mayAskNexHen_;
 	std::function<int64_t()> ftpAnsweredAt_;
 	uint16_t novaPort_ = kNovaBridgePort;
 	// The NOVA Bridge is asked at most once a minute, and again when the

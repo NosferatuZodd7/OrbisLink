@@ -233,14 +233,25 @@ Refusals the adapter words for the user:
 - a request whose `Origin` header is not `http://<Host>` → 403. OrbisLink sends no `Origin`.
 
 On a PS5 its port is found by itself, in one case only: nothing answers on the
-set installer port, and nexHEN is what `/data` or FTP's greeting names. Then
-9090 is asked, and kept for that console when nexHEN's queue is there. On a PS5
-9090 can also be etaHEN's optional DPI v1, a raw JSON socket that shows a
-notification on the console for every connection: so with etaHEN's folder there
-too it is not asked (the console panel says which port to set), and what answers
-there without being nexHEN is not asked again until FTP comes back. A PS4, or a
-console not known to be a PS5, is never asked on 9090: a payload loader listens
-there.
+set installer port, and nexHEN's is the only jailbreak's folder in `/data`
+(FTP's greeting never names nexHEN). Then 9090 is asked, and kept for that
+console when nexHEN's queue is there. On a PS5 9090 can also be etaHEN's
+optional DPI v1, a raw JSON socket that shows a notification on the console for
+every connection. So:
+
+- with etaHEN's folder there too it is not asked (the console panel says which
+  port to set);
+- once 9090 is the set port, found or typed, it is not asked while etaHEN is
+  what runs (12800 and FTP tell; an FTP on 1337 with a greeting that names
+  nobody does not), and the port stays for when nexHEN is back;
+- what answers there without being nexHEN is not asked again until FTP comes
+  back; what takes the connection and says nothing is asked again a minute
+  later, or at the next check if nexHEN has answered there since FTP came back.
+
+A PS4, or a console not known to be a PS5, is never asked on 9090: a payload
+loader listens there. Nor is a PS5's address where another console of the list,
+or one that is not that PS5, says that it is (`WhoAnswers`). A console that does
+not say who it is (Remote Play off) is taken for the one saved.
 
 Not used:
 

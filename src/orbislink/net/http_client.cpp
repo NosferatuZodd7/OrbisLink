@@ -86,6 +86,7 @@ HttpResponse perform(const std::string &url, const std::string *body,
 			|| (thisThreadsWorkIsOver() && monotonicMillis() > takenByMs
 				&& curl_easy_getinfo(curl, CURLINFO_CONNECT_TIME_T, &connected) == CURLE_OK && connected == 0);
 	});
+	response.unreachable = code == CURLE_COULDNT_CONNECT || code == CURLE_OPERATION_TIMEDOUT;
 	if(code == CURLE_OK)
 	{
 		response.transportOk = true;

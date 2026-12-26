@@ -4,7 +4,9 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
+#include "orbislink/net/http_client.h"
 #include "orbislink/net/net_utils.h"
+#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/provider_router.h"
 
 #include <algorithm>
@@ -473,39 +475,54 @@ ConsoleStatus ConsoleManager::checkNow()
 				lastFtpGreeting_.clear();
 			known.ftpGreeting = lastFtpGreeting_;
 		}
-		detectProviders(probe, cfg.consoleAddress, cfg.installerPort, 2000, activeConsoleIsPs5(cfg), known,
-			activeProviderChoice(cfg));
-		// nexHEN's folder alone in a PS5's /data, and nothing on the set
-		// installer port: its package server is looked for where it listens on
-		// a PS5. Never on another console: a PS4 takes payloads on 9090. On a
-		// PS5 it may also be etaHEN's DPI v1, which shows a notification for
-		// each connection: one that is not nexHEN's is asked only once.
+		// nexHEN's package server is on 9090 on a PS5. Never asked there on
+		// another console: a PS4 takes payloads on it. On a PS5 it may also be
+		// etaHEN's DPI v1, which shows a notification for each connection. So
+		// it is asked where nothing answers on the set port and nexHEN's is
+		// the only folder in /data; and, as the set port (it may be kept from
+		// another day), where it is not etaHEN that runs.
+		const bool ps5 = activeConsoleIsPs5(cfg);
 		uint16_t nexHenPort = 0;
+		int64_t againMs = 0;
+		std::function<bool()> mayAsk;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
-			if(!probe.ftpOk || notNexHen_ != cfg.consoleAddress)
-				notNexHen_.clear();
-			if(probe.ftpOk && notNexHen_.empty())
-				nexHenPort = nexHenPort_;
+			if(!probe.ftpOk || nexHen_.address != cfg.consoleAddress)
+				nexHen_ = NexHenAsked { cfg.consoleAddress };
+			nexHenPort = nexHenPort_;
+			againMs = nexHen_.againMs;
+			mayAsk = mayAskNexHen_;
 		}
+		const bool isSet = ps5 && cfg.installerPort == nexHenPort;
+		const bool goesOn = isSet && result.jailbreak.installer == "nexhen" && (!mayAsk || mayAsk());
+		detectProviders(probe, cfg.consoleAddress, isSet && !goesOn ? Settings().installerPort : cfg.installerPort, 2000, ps5,
+			known, activeProviderChoice(cfg));
+		const provider::Jailbreak &runs = probe.jailbreak;
+		const bool mayBeThere = isSet ? runs.name != "etaHEN" || runs.by == provider::JailbreakBy::Port // others' FTP is on 1337 too
+									  : probe.ftpOk && runs.name == "nexHEN";
 		result.nexHenPort = 0;
-		if(nexHenPort != 0 && nexHenPort != cfg.installerPort && activeConsoleIsPs5(cfg) && probe.jailbreak.name == "nexHEN"
-			&& probe.jailbreak.installer.empty() && askPorts(cfg.consoleAddress, { nexHenPort }, 1000).front().open)
+		if(ps5 && !goesOn && mayBeThere && runs.installer.empty() && now >= againMs && (!mayAsk || mayAsk())
+			&& askPorts(cfg.consoleAddress, { nexHenPort }, 1000).front().open)
 		{
-			ProbeResult there = probe;
-			detectProviders(there, cfg.consoleAddress, nexHenPort, 2000, true, known, activeProviderChoice(cfg));
+			const HttpResponse said = HttpClient(3000).get("http://" + cfg.consoleAddress + ":" + std::to_string(nexHenPort) + "/state");
+			const bool found = said.transportOk && said.status == 200 && provider::parseNexHenQueue(said.body, nullptr);
+			if(found)
+				detectProviders(probe, cfg.consoleAddress, nexHenPort, 2000, true, known, activeProviderChoice(cfg));
 			std::lock_guard<std::mutex> lock(mutex_);
-			if(there.jailbreak.installer == "nexhen")
+			if(found)
+				nexHen_.answered = true;
+			else if(!said.unreachable)
+				nexHen_.againMs = INT64_MAX;
+			else if(!nexHen_.answered) // it may be busy, or not nexHEN's
+				nexHen_.againMs = now + nexHenSilentMs_;
+			if(found && !isSet)
 			{
-				probe = there;
 				result.nexHenPort = nexHenPort;
 				if(settings_.consoleAddress == cfg.consoleAddress && settings_.installerPort == cfg.installerPort)
 					settings_.installerPort = nexHenPort;
 				logInfo("nexHEN's package server answers on port " + std::to_string(nexHenPort) + ", not on "
 					+ std::to_string(cfg.installerPort));
 			}
-			else
-				notNexHen_ = cfg.consoleAddress;
 		}
 		result.providers = probe.providers;
 		result.jailbreak = probe.jailbreak;
