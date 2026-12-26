@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/library/activity.h"
+#include "orbislink/common/installation.h"
+#include "orbislink/common/json.h"
+#include "orbislink/common/util.h"
+
+#include <algorithm>
+#include <initializer_list>
+
+namespace orbislink::library {
+
+const char *const kActivityFolder = "/data/orbislink/activity";
+
+namespace {
+
+constexpr int kFormat = 1;
+constexpr size_t kJobs = 24, kHistory = 20, kWriteBytes = 32 * 1024;
+constexpr size_t kTitleChars = 120, kPaths = 2, kPathChars = 255;
+constexpr int64_t kMaxCount = (int64_t(1) << 53) - 1; // what every JSON reader keeps whole
+
+bool oneOf(const std::string &text, std::initializer_list<const char *> known)
+{
+	return std::any_of(known.begin(), known.end(), [&text](const char *one) { return text == one; });
+}
+
+bool isOperation(const std::string &op)
+{
+	return oneOf(op, { "install_on_console", "install_pkg", "copy_to_console", "copy_to", "convert", "uninstall", "uninstall_update",
+		"delete_pkg", "store_app", "store_app_remove", "store_pkg", "store_tool", "cheat_put", "cheat_remove", "patch_on", "patch_off",
+		"payload_run", "payload_boot_on", "payload_boot_off", "capture_delete", "nova_connect", "nova_update", "nova_remove",
+		"leftover_delete", "aside_restore" });
+}
+
+bool isHex(const std::string &text, size_t length)
+{
+	return text.size() == length && text.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
+
+bool isCode(const std::string &text)
+{
+	return text.size() <= 40 && text.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
+}
+
+bool isTitleId(const std::string &text)
+{
+	return text.empty() || (text.size() == 9 && text.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") == std::string::npos);
+}
+
+bool isPath(const std::string &path)
+{
+	return startsWith(path, "/") && path == shownText(path, kPathChars) && path == normalizeRemotePath(path);
+}
+
+bool makesSense(const ActivityJob &job, bool ended)
+{
+	return isHex(job.id, 16) && isOperation(job.op) && oneOf(job.from, { "pc", "tv", "phone-pc", "phone-tv" })
+		&& (ended ? oneOf(job.state, { "done", "failed", "cancelled", "unconfirmed" })
+			: oneOf(job.state, { "waiting", "paused", "sending", "installing", "handed", "removing", "asking" }))
+		&& isCode(job.why) && job.title == shownText(job.title, kTitleChars) && isTitleId(job.titleId)
+		&& job.percent >= -1 && job.percent <= 100 && job.bytes >= -1 && job.bytes <= kMaxCount
+		&& job.paths.size() <= kPaths && std::all_of(job.paths.begin(), job.paths.end(), isPath)
+		&& (job.target.empty() || isHex(job.target, 16));
+}
+
+Json toJson(const ActivityJob &job)
+{
+	Json one = Json::makeObject();
+	one.set("id", Json::fromString(job.id));
+	one.set("op", Json::fromString(job.op));
+	one.set("from", Json::fromString(job.from));
+	one.set("state", Json::fromString(job.state));
+	if(!job.why.empty())
+		one.set("why", Json::fromString(job.why));
+	one.set("title", Json::fromString(job.title));
+	one.set("titleId", Json::fromString(job.titleId));
+	one.set("percent", Json::fromInt(job.percent));
+	one.set("bytes", Json::fromInt(job.bytes));
+	Json paths = Json::makeArray();
+	for(const std::string &path : job.paths)
+		paths.push(Json::fromString(path));
+	one.set("paths", paths);
+	one.set("target", Json::fromString(job.target));
+	return one;
+}
+
+bool fromJson(const Json &one, bool ended, ActivityJob *job)
+{
+	for(const char *text : { "id", "op", "from", "state", "title", "titleId", "target" })
+		if(!one[text].isString())
+			return false;
+	if(one["percent"].type() != Json::Type::Int || one["bytes"].type() != Json::Type::Int || !one["paths"].isArray()
+		|| one["paths"].size() > kPaths || (one.contains("why") && !one["why"].isString()))
+		return false;
+	job->id = one["id"].toString();
+	job->op = one["op"].toString();
+	job->from = one["from"].toString();
+	job->state = one["state"].toString();
+	job->why = one["why"].toString();
+	job->title = one["title"].toString();
+	job->titleId = one["titleId"].toString();
+	job->bytes = one["bytes"].toInt();
+	const int64_t percent = one["percent"].toInt();
+	job->percent = percent < -1 || percent > 100 ? 101 : static_cast<int>(percent);
+	for(const Json &path : one["paths"].items())
+		job->paths.push_back(path.toString()); // what is no text is empty, and no path
+	job->target = one["target"].toString();
+	return makesSense(*job, ended);
+}
+
+std::string dump(const Activity &activity)
+{
+	Json file = Json::makeObject();
+	file.set("format", Json::fromInt(kFormat));
+	file.set("by", Json::fromString(activity.by));
+	file.set("run", Json::fromString(activity.run));
+	file.set("count", Json::fromInt(activity.count));
+	file.set("more", Json::fromInt(activity.more));
+	Json jobs = Json::makeArray(), history = Json::makeArray();
+	for(const ActivityJob &job : activity.jobs)
+		jobs.push(toJson(job));
+	for(const ActivityJob &job : activity.history)
+		history.push(toJson(job));
+	file.set("jobs", jobs);
+	file.set("history", history);
+	return file.dump();
+}
+
+} // namespace
+
+std::string writeActivity(Activity activity)
+{
+	for(auto *list : { &activity.jobs, &activity.history })
+		for(ActivityJob &job : *list)
+		{
+			job.title = shownText(job.title, kTitleChars);
+			const size_t before = job.paths.size();
+			job.paths.erase(std::remove_if(job.paths.begin(), job.paths.end(), [](const std::string &path) { return !isPath(path); }), job.paths.end());
+			if(job.paths.size() > kPaths)
+				job.paths.resize(kPaths);
+			if(list == &activity.jobs)
+				activity.more += static_cast<int64_t>(before - job.paths.size());
+		}
+	if(activity.history.size() > kHistory)
+		activity.history.resize(kHistory);
+	// The last of those that are not running, or the last.
+	const auto dropJob = [&activity]() {
+		const auto still = std::find_if(activity.jobs.rbegin(), activity.jobs.rend(), [](const ActivityJob &job) { return !job.running(); });
+		activity.jobs.erase(still == activity.jobs.rend() ? activity.jobs.end() - 1 : std::next(still).base());
+		++activity.more;
+	};
+	while(activity.jobs.size() > kJobs)
+		dropJob();
+	std::string text = dump(activity);
+	while(text.size() > kWriteBytes && (!activity.history.empty() || !activity.jobs.empty()))
+	{
+		if(!activity.history.empty())
+			activity.history.pop_back();
+		else
+			dropJob();
+		text = dump(activity);
+	}
+	return text;
+}
+
+ActivityRead readActivity(const std::string &text, const std::string &by, Activity *activity)
+{
+	*activity = Activity();
+	if(text.size() > kActivityReadBytes)
+		return ActivityRead::Damaged;
+	const Json file = Json::parse(text);
+	if(!file.isObject() || file["format"].type() != Json::Type::Int || file["format"].toInt() < kFormat)
+		return ActivityRead::Damaged;
+	if(file["format"].toInt() > kFormat)
+		return ActivityRead::Newer;
+	const int64_t count = file["count"].toInt(-1), more = file["more"].toInt(-1);
+	if(file["by"].toString() != by || !isInstallationId(by) || !isHex(file["run"].toString(), 8) || file["count"].type() != Json::Type::Int
+		|| count < 0 || count > kMaxCount || file["more"].type() != Json::Type::Int || more < 0 || more > kMaxCount
+		|| !file["jobs"].isArray() || !file["history"].isArray())
+		return ActivityRead::Damaged;
+	activity->by = by;
+	activity->run = file["run"].toString();
+	activity->count = count;
+	activity->more = more;
+	for(const Json &one : file["jobs"].items())
+	{
+		ActivityJob job;
+		if(activity->jobs.size() < kJobs && fromJson(one, false, &job))
+			activity->jobs.push_back(std::move(job));
+		else
+			++activity->more;
+	}
+	for(const Json &one : file["history"].items())
+	{
+		ActivityJob job;
+		if(activity->history.size() < kHistory && fromJson(one, true, &job))
+			activity->history.push_back(std::move(job));
+	}
+	return ActivityRead::Good;
+}
+
+std::string activityOf(const std::string &fileName)
+{
+	const std::string by = fileName.substr(0, 8);
+	return fileName == by + ".json" && isInstallationId(by) ? by : std::string();
+}
+
+bool activityTouches(const ActivityJob &job, const std::string &titleId, const std::vector<std::string> &paths)
+{
+	if(!titleId.empty() && job.titleId == titleId)
+		return true;
+	const auto holds = [](const std::string &folder, const std::string &path) { return path == folder || startsWith(path, folder + "/"); };
+	return std::any_of(paths.begin(), paths.end(), [&](const std::string &mine) {
+		return std::any_of(job.paths.begin(), job.paths.end(), [&](const std::string &its) { return holds(mine, its) || holds(its, mine); });
+	});
+}
+
+void ActivityNews::read(const Activity &activity, int64_t nowMs)
+{
+	const auto found = last_.find(activity.by);
+	if(found != last_.end() && found->second.run == activity.run && activity.count <= found->second.count)
+	{
+		++found->second.same;
+		return;
+	}
+	last_[activity.by] = { activity.run, activity.count, nowMs, 0 };
+}
+
+bool ActivityNews::silent(const std::string &by, int64_t nowMs) const
+{
+	const auto found = last_.find(by);
+	return found != last_.end() && found->second.same >= 2 && nowMs - found->second.roseMs >= 40 * 1000;
+}
+
+} // namespace orbislink::library
