@@ -829,6 +829,7 @@ Item {
                         font.pixelSize: 12
                     }
                     Text {
+                        textFormat: Text.PlainText
                         visible: !saves.busy && saves.unread > 0 && root.online
                                  && root.counts.changed + root.counts.console > 0
                         Layout.fillWidth: true
