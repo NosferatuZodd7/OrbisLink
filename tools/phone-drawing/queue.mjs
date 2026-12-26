@@ -5,7 +5,9 @@ const file = path.resolve(process.argv[2]), held = path.join(path.dirname(file),
 fs.writeFileSync(held, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;background:#fff;color:#000}</style></head><body>' + fs.readFileSync(file, 'utf8') + '</body></html>');
 const browser = await openBrowser(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' }); let faults = 0;
 const check = (what, fine, got = '') => { if (!fine) { ++faults; console.log('FAULT', what, got); } };
-const run = async (scene, steps) => { const p = await context.newPage(); p.setDefaultTimeout(4000); p.on('pageerror', (e) => check(scene + ' error', false, e.message)); await p.goto(pathToFileURL(held) + '#' + scene); await p.waitForTimeout(900); try { await steps(p, (ms = 1300) => p.waitForTimeout(ms)); } catch (e) { check(scene + ' stopped', false, e.message.split('\n').slice(0, 3).join(' ')); } await p.close(); };
+// Four at a time: with all of them at once a slow computer took longer to answer a tap than the tap waits.
+let free = 4; const line = [];
+const run = async (scene, steps) => { if (free) --free; else await new Promise((go) => line.push(go)); const p = await context.newPage(); p.setDefaultTimeout(20000); p.on('pageerror', (e) => check(scene + ' error', false, e.message)); await p.goto(pathToFileURL(held) + '#' + scene); await p.waitForTimeout(900); try { await steps(p, (ms = 1300) => p.waitForTimeout(ms)); } catch (e) { check(scene + ' stopped', false, e.message.split('\n').slice(0, 3).join(' ')); } await p.close(); if (line.length) line.shift()(); else ++free; };
 const jobs = (p) => p.evaluate(() => demoSim.api('GET', '/api/state').data.app.queue.map((t) => t.title + '@' + (t.console || '')));
 await Promise.all([
 	run('busy', async (p, wait) => {
