@@ -52,4 +52,8 @@ InstallerResult nexHenQueueAction(const ProviderTarget &target, const std::strin
 // or "".
 std::string nexHenVersionInLog(const std::string &text);
 
+// The console's code for the last install of `target` that did not start, as its log has it (its queue only says "Install
+// failed to start"); 0 when there is none.
+uint32_t nexHenRefusalInLog(const std::string &text, const std::string &target);
+
 } // namespace orbislink::provider

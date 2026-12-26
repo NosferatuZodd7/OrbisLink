@@ -562,7 +562,8 @@ the time left of the step under way while it moves bytes (from the console,
 the emulator files, the image, the upload, the install). It turns green
 once it is done: the package made, sent, or installed; once the console has
 the package (installed, or sent when it was not to be installed) it is
-deleted from the output folder, and the card says so — unless Settings →
+deleted from the output folder, and the card says so, also when OrbisLink was
+closed half way and opened again — unless Settings →
 Games keeps them (*Keep the packages the converter makes*). Only the
 converter's own packages, in its output folder, are ever deleted;
 closing it takes its finished queue tasks along. A package sent and then
@@ -735,8 +736,25 @@ Dragging files or folders over the window shows two zones:
 
 On a PS5, a package sent with *install after sending* (and a converted game's
 **Send and install**) is installed from where it was put, by its path on the
-console — nothing is sent twice. If the console's installer does not take a
-path, it is installed from this PC instead.
+console — nothing is sent twice. nexHEN's queue is followed to the end, and the
+card says *Installed* once the console does. If the console's installer
+does not take a path, or refuses it before it begins, the package is installed
+from this PC instead; one that began and then failed is not begun again.
+
+Sometimes the console goes on by itself: nexHEN stops following an install
+that takes long, and etaHEN never says how one ends. The card then says *The
+console is installing it: follow it in its notifications.*, never *Installed*,
+and the copy it installs from stays there, as the console may still be reading
+it. Delete it once the game is on the home screen (it is listed in Settings →
+Storage, as given to the console to install). A converted package then leaves
+the output folder, as the console has that copy; one the console took from this
+PC instead stays there until you delete it.
+
+✕ stops the install on the console; when the console cannot be told, the card
+says that it goes on. Closing OrbisLink does not stop it: opened again, it
+follows the same install when nexHEN still lists it. When it does not (the
+console was restarted, say), the install may have ended, so it is not asked for
+again by itself: see on the console, and press *Try again* if it is not there.
 
 If a file with the same name is already on the console: **Replace**,
 **Keep both** (new name) or **Skip**.

@@ -1529,7 +1529,7 @@ Item {
                                 : c.kind === "pack" ? qsTr("Packed — sending next") : qsTr("Converted — sending next"); break
         case "sending":
             text = t.waiting ? qsTr("Waiting to send") : qsTr("Sending to the console… %1%").arg(pct(t.percent)); break
-        case "sent": text = qsTr("On the console"); break
+        case "sent": text = t.goesOn ? qsTr("The console is installing it") : qsTr("On the console"); break
         case "installing":
             text = t.waiting ? qsTr("Waiting to install") : qsTr("Installing… %1%").arg(pct(t.percent)); break
         case "installed": text = qsTr("Installed"); break
@@ -1582,7 +1582,7 @@ Item {
                  text: text, steps: steps, finished: finished, done: done,
                  speed: speed, eta: eta, speedIcon: speedIcon,
                  taskId: t.taskId || "",
-                 message: c.message && c.message.length > 0 ? c.message : (stage === "error" ? (t.message || "") : "") }
+                 message: c.message && c.message.length > 0 ? c.message : (stage === "error" || t.goesOn || (stage === "cancelled" && t.fromConsole) ? (t.message || "") : "") }
     }
 
     ArchivePasswordDialog { id: archivePassword }

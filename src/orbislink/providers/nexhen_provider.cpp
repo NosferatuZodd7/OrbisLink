@@ -17,11 +17,13 @@
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/installer/error_codes.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/providers/console_provider.h"
 #include "orbislink/providers/nexhen_queue.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <regex>
@@ -62,6 +64,48 @@ InstallerResult queueIn(const HttpResponse &response, NexHenQueue *queue)
 	return InstallerResult::success();
 }
 
+std::mutex logsMutex;
+std::map<std::string, uint16_t> logsAt; // by console: the FTP port its logs are read through
+
+FtpClient logsOf(const std::string &host, uint16_t ftpPort)
+{
+	FtpClient::Config config;
+	config.host = host;
+	config.port = ftpPort;
+	config.connectTimeoutSeconds = 3;
+	config.idleTimeoutSeconds = 5;
+	config.maxRetries = 0;
+	return FtpClient(config);
+}
+
+constexpr int64_t kLogPart = 64 * 1024;
+
+std::string logPart(FtpClient &ftp, const char *path, int64_t from, int64_t size)
+{
+	std::vector<uint8_t> bytes;
+	return ftp.read(path, from, static_cast<size_t>(std::min(kLogPart, size - from)), &bytes).ok
+		? std::string(bytes.begin(), bytes.end()) : std::string();
+}
+
+// Why an install did not start, from the end of its log over FTP: 0 when that is not known.
+uint32_t refusalOverFtp(const std::string &host, const std::string &target)
+{
+	uint16_t port = 0;
+	{
+		std::lock_guard<std::mutex> lock(logsMutex);
+		if(const auto found = logsAt.find(host); found != logsAt.end())
+			port = found->second;
+	}
+	if(port == 0 || target.empty())
+		return 0;
+	FtpClient ftp = logsOf(host, port);
+	const char *const path = "/data/nexHEN/logs/daemon.txt";
+	int64_t size = -1;
+	if(!ftp.remoteSize(path, &size).ok || size <= 0)
+		return 0;
+	return nexHenRefusalInLog(logPart(ftp, path, std::max<int64_t>(0, size - kLogPart), size), target);
+}
+
 // The version in its log files over FTP, read once while its package server
 // goes on answering: a restarted or updated nexHEN writes a new line there.
 std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answers)
@@ -79,13 +123,7 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answe
 			return std::string();
 		}
 	}
-	FtpClient::Config config;
-	config.host = host;
-	config.port = ftpPort;
-	config.connectTimeoutSeconds = 3;
-	config.idleTimeoutSeconds = 5;
-	config.maxRetries = 0;
-	FtpClient ftp(config);
+	FtpClient ftp = logsOf(host, ftpPort);
 	std::string version;
 	// The daemon's log (and the PS4's bootstrapper's): the first lines after
 	// a boot, and the end for a daemon started again since.
@@ -94,14 +132,9 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answe
 		int64_t size = -1;
 		if(!ftp.remoteSize(path, &size).ok || size <= 0)
 			continue;
-		constexpr int64_t kPart = 64 * 1024;
 		std::string text;
-		for(const int64_t from : { int64_t(0), std::max<int64_t>(0, size - kPart) })
-		{
-			std::vector<uint8_t> bytes;
-			if(ftp.read(path, from, static_cast<size_t>(std::min(kPart, size - from)), &bytes).ok)
-				text.append(bytes.begin(), bytes.end()).push_back('\n');
-		}
+		for(const int64_t from : { int64_t(0), std::max<int64_t>(0, size - kLogPart) })
+			text += logPart(ftp, path, from, size) + '\n';
 		version = nexHenVersionInLog(text);
 		if(!version.empty())
 			break;
@@ -173,15 +206,28 @@ public:
 		// a percentage.
 		progress->lengthTotal = progress->length = item->size;
 		progress->transferredTotal = progress->transferred = item->sent;
+		if(target_.ps5)
+		{
+			progress->handedOver = leftToTheConsole(*item);
+			progress->notStarted = item->state == "error" && item->msg == "Install failed to start";
+			if(item->state != "done") // downloaded is not installed yet
+				progress->transferredTotal = progress->transferred = std::min(item->sent, std::max<int64_t>(0, item->size - 1));
+		}
 		// Finished when it says so, whatever the figures say before.
 		progress->reportedPercent = item->state == "done" ? 100 : std::clamp(item->pct, 0.0, 99.9);
 		progress->waiting = item->state == "waiting" || item->state == "paused";
 		if(item->state == "done")
 			progress->transferredTotal = progress->transferred = item->size;
-		else if(item->state == "error")
-			progress->errorText = item->msg.empty()
+		else if(item->state == "error" && !progress->handedOver)
+		{
+			// Its own words, unless the console's code says more.
+			if(item->msg == "Install failed to start")
+				progress->errorResult = static_cast<int>(refusalOverFtp(target_.host, item->target));
+			progress->errorText = progress->errorResult != 0 ? describeConsoleError(static_cast<uint32_t>(progress->errorResult))
+				: item->msg.empty()
 				? std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN could not install the package."))
 				: std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN could not install the package")) + ": " + item->msg;
+		}
 		return InstallerResult::success();
 	}
 
@@ -190,29 +236,68 @@ public:
 	InstallerResult stopTask(int taskId) override { return act("cancel", taskId); }
 	InstallerResult pauseTask(int taskId) override { return act("pause", taskId); }
 	InstallerResult resumeTask(int taskId) override { return act("resume", taskId); }
-	InstallerResult unregisterTask(int taskId) override { return act("remove", taskId); }
+	// On a PS5 its /cancel takes the item off by itself; a /remove before it acted on it would leave the console installing.
+	InstallerResult unregisterTask(int taskId) override
+	{
+		return target_.ps5 ? InstallerResult::success() : act("remove", taskId);
+	}
+
+	InstallerResult followAgain(int taskId, const std::string &uri) override
+	{
+		NexHenQueue state;
+		const InstallerResult asked = queue(target_.timeoutMs, &state);
+		if(!asked.ok)
+			return asked;
+		for(const NexHenItem &item : state.items)
+			if(item.id == taskId && item.target == uri && (item.state != "error" || leftToTheConsole(item)))
+			{
+				remember(taskId, uri);
+				return InstallerResult::success();
+			}
+		return IInstallerBackend::followAgain(taskId, uri);
+	}
 
 	bool installsFromConsole() const override { return target_.ps5; }
 
 private:
+	// A PS5's console that took it while nexHEN no longer knows how it goes: "done" with words ("Handed to console - …"), or an
+	// error of its watching, not of the install.
+	static bool leftToTheConsole(const NexHenItem &item)
+	{
+		return item.state == "done" ? !item.msg.empty()
+			: item.state == "error" && (item.msg == "No install progress reported" || item.msg == "Lost track of install"
+				|| item.msg == "Update not confirmed - check Downloads");
+	}
+
+	// Its numbers begin again at 1 when it restarts: on a PS5, one is this app's only with what it was given for.
+	void remember(int taskId, const std::string &uri)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(target_.ps5 && taskId >= 0)
+			given_[taskId] = uri;
+	}
+
+	std::string givenFor(int taskId) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto found = given_.find(taskId);
+		return taskId < 0 ? installing_ : found != given_.end() ? found->second : std::string();
+	}
+
 	// The item `taskId`; with none (-1), the one it was last asked to install.
 	const NexHenItem *find(const NexHenQueue &state, int taskId) const
 	{
-		std::string target;
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			target = installing_;
-		}
+		const std::string target = givenFor(taskId);
 		const NexHenItem *found = nullptr;
 		for(const NexHenItem &item : state.items)
-			if(taskId >= 0 ? item.id == taskId : item.target == target)
+			if((taskId < 0 || item.id == taskId) && (item.target == target || (taskId >= 0 && target.empty())))
 				found = &item; // the newest of that target
 		return found;
 	}
 
 	InstallerResult act(const std::string &action, int taskId)
 	{
-		if(taskId < 0)
+		if(taskId < 0 || !givenFor(taskId).empty())
 		{
 			NexHenQueue state;
 			const InstallerResult asked = queue(target_.timeoutMs, &state);
@@ -247,6 +332,7 @@ private:
 			NexHenQueue state;
 			const NexHenItem *item = queue(target_.timeoutMs, &state).ok ? find(state, -1) : nullptr;
 			*id = item ? item->id : -1;
+			remember(*id, target);
 			result.ok = true;
 			return result;
 		}
@@ -263,6 +349,7 @@ private:
 	ProviderTarget target_;
 	mutable std::mutex mutex_;
 	std::string installing_; // what it was last asked to install, until its id is known
+	std::map<int, std::string> given_; // on a PS5, what each number was given for
 };
 
 class NexHenProvider : public ConsoleProvider
@@ -292,7 +379,13 @@ public:
 		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
 									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
+		{
+			{
+				std::lock_guard<std::mutex> lock(logsMutex);
+				logsAt[target_.host] = facts.ftpPort;
+			}
 			report.version = versionOverFtp(target_.host, facts.ftpPort, answered);
+		}
 		for(Capability capability : { Capability::Install, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];
@@ -390,6 +483,14 @@ std::string nexHenVersionInLog(const std::string &text)
 	for(auto it = std::sregex_iterator(text.begin(), text.end(), line); it != std::sregex_iterator(); ++it)
 		version = (*it)[1].str() + " build " + (*it)[2].str();
 	return version;
+}
+
+uint32_t nexHenRefusalInLog(const std::string &text, const std::string &target)
+{
+	// "[PKG] InstallByPackage failed for <target>: 0x80B21104"
+	const std::string words = "InstallByPackage failed for " + target + ": 0x";
+	const size_t at = text.rfind(words);
+	return at == std::string::npos ? 0 : static_cast<uint32_t>(std::strtoul(text.c_str() + at + words.size(), nullptr, 16));
 }
 
 std::unique_ptr<ConsoleProvider> makeNexHenProvider(const ProviderTarget &target)

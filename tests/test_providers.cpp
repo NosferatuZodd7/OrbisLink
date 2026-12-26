@@ -565,6 +565,115 @@ ORBISLINK_TEST(nexhen_says_which_installs_wait)
 	}
 }
 
+ORBISLINK_TEST(a_path_is_not_asked_for_once_cancelled_as_the_installer_was_looked_for)
+{
+	FakeHttpServer server;
+	std::atomic<bool> cancelled { false };
+	std::atomic<int> asked { 0 };
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		cancelled = true; // while the console is looked at
+		asked += path == "/api/install" ? 1 : 0;
+		return FakeHttpServer::Answer { 200, path == "/api/install" ? R"({"status":"success"})" : R"({"items":[]})", "application/json", false };
+	});
+	CHECK(server.start());
+	std::vector<std::unique_ptr<ConsoleProvider>> providers;
+	providers.push_back(makeNexHenProvider(targetAt(server.port(), true)));
+	ProviderRouter router(std::move(providers), true);
+	InstallTaskHandle handle;
+	endThisThreadsWorkWhen(&cancelled);
+	const InstallerResult refused = router.installDirect({ "/data/pkg/a.pkg" }, &handle);
+	endThisThreadsWorkWhen(nullptr);
+	CHECK(cancelled);
+	CHECK(!refused.ok);
+	CHECK_EQ(asked.load(), 0);
+	CHECK(router.installDirect({ "/data/pkg/a.pkg" }, &handle).ok);
+	CHECK_EQ(asked.load(), 1);
+}
+
+// What nexHEN v1.50 says on a PS5 of an install that it no longer follows, by its source.
+ORBISLINK_TEST(nexhen_on_a_ps5_says_done_and_error_of_installs_that_go_on)
+{
+	struct { const char *state, *msg; bool goesOn, notStarted, finished; } const cases[] = {
+		{ "done", "", false, false, true },
+		{ "done", "Handed to console - watch Downloads for progress", true, false, false },
+		{ "error", "No install progress reported", true, false, false },
+		{ "error", "Lost track of install", true, false, false },
+		{ "error", "Update not confirmed - check Downloads", true, false, false },
+		{ "error", "Install failed to start", false, true, false },
+		{ "error", "Conflicts with installed title (0x80990088)", false, false, false },
+		{ "installing", "", false, false, false }, // all of it downloaded, and not installed yet
+	};
+	for(const auto &one : cases)
+		for(const bool ps5 : { true, false })
+		{
+			FakeHttpServer server;
+			server.setHandler([&one](const std::string &, const std::string &, const std::string &) {
+				return FakeHttpServer::Answer { 200, std::string(R"({"items":[{"id":7,"target":"/data/pkg/a.pkg","sent":90,"size":90,"state":")")
+					+ one.state + R"(","msg":")" + one.msg + R"("}]})", "application/json", false };
+			});
+			CHECK(server.start());
+			TaskProgress progress;
+			CHECK(makeNexHenProvider(targetAt(server.port(), ps5))->installer()->taskProgress(7, &progress).ok);
+			CHECK_EQ(progress.handedOver, ps5 && one.goesOn);
+			CHECK_EQ(progress.notStarted, ps5 && one.notStarted);
+			CHECK_EQ(progress.errorText.empty(), std::string(one.state) != "error" || progress.handedOver);
+			if(ps5)
+				CHECK_EQ(progress.finished(), one.finished);
+		}
+}
+
+ORBISLINK_TEST(a_number_of_nexhen_on_a_ps5_is_ours_only_with_what_it_was_given_for)
+{
+	FakeHttpServer server;
+	std::mutex mutex;
+	std::string listed = "/data/pkg/ours.pkg", state = "installing";
+	std::vector<std::string> acted;
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		if(path == "/api/install")
+			return FakeHttpServer::Answer { 200, R"({"status":"success"})", "application/json", false };
+		if(path != "/state")
+			acted.push_back(path);
+		return FakeHttpServer::Answer { 200, R"({"items":[{"id":1,"target":")" + listed + R"(","state":")" + state + R"("}]})",
+			"application/json", false };
+	});
+	CHECK(server.start());
+	const auto say = [&](const std::string &what, const std::string &how) {
+		std::lock_guard<std::mutex> lock(mutex);
+		listed = what;
+		state = how;
+	};
+	const auto provider = makeNexHenProvider(targetAt(server.port(), true));
+	IInstallerBackend &nexHen = *provider->installer();
+	InstallTaskHandle handle;
+	CHECK(nexHen.installDirect({ "/data/pkg/ours.pkg" }, &handle).ok);
+	CHECK_EQ(handle.taskId, 1);
+	TaskProgress progress;
+	CHECK(nexHen.taskProgress(1, &progress).ok);
+	// It restarted, and its first number is another device's install now.
+	say("/data/pkg/other.pkg", "done");
+	CHECK(!nexHen.taskProgress(1, &progress).ok);
+	CHECK(!nexHen.stopTask(1).ok);
+	CHECK(acted.empty());
+
+	// The app opened again: only that number, for that path, not failed.
+	const auto later = makeNexHenProvider(targetAt(server.port(), true));
+	CHECK(!later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	say("/data/pkg/ours.pkg", "error");
+	CHECK(!later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	say("/data/pkg/ours.pkg", "done");
+	CHECK(!later->installer()->followAgain(2, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
+	CHECK(later->installer()->taskProgress(1, &progress).ok);
+	CHECK(progress.finished());
+
+	// Told to cancel, it is not told to forget it before it did.
+	CHECK(later->installer()->stopTask(1).ok);
+	CHECK(later->installer()->unregisterTask(1).ok);
+	CHECK_EQ(acted.size(), static_cast<size_t>(1));
+	CHECK_EQ(acted.at(0), std::string("/cancel?id=1"));
+}
+
 ORBISLINK_TEST(nexhen_queue_in_another_shape_is_another_provider)
 {
 	FakeHttpServer server;
@@ -736,6 +845,11 @@ ORBISLINK_TEST(nexhen_version_is_read_from_its_log_lines)
 		std::string("v1.10 build 75"));
 	CHECK(nexHenVersionInLog("[PKG] Queued /data/pkg/game.pkg\n").empty());
 	CHECK(nexHenVersionInLog("").empty());
+
+	const std::string log = "[PKG] InstallByPackage failed for http://192.0.2.10:8765/f/abc/game.pkg: 0x80B2150F\n"
+		"[PKG] InstallByPackage failed for http://192.0.2.10:8765/f/abc/game.pkg: 0x80B21104\n[PKG] Queued /data/a.pkg\n";
+	CHECK_EQ(nexHenRefusalInLog(log, "http://192.0.2.10:8765/f/abc/game.pkg"), 0x80B21104u);
+	CHECK_EQ(nexHenRefusalInLog(log, "/data/a.pkg"), 0u);
 }
 
 ORBISLINK_TEST(nexhen_version_is_read_once_while_it_answers)

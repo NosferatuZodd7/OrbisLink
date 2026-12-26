@@ -2,8 +2,10 @@
 #include "orbislink/common/util.h"
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/installer/error_codes.h"
+#include "orbislink/library/console_leftovers.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/queue/install_queue.h"
+#include "fake_ftp_server.h"
 #include "test_fixtures.h"
 #include "test_support.h"
 
@@ -49,9 +51,20 @@ public:
 	std::atomic<bool> percentOnly { false };
 	std::atomic<bool> waiting { false }; // its turn has not come: nothing moves
 	std::function<void()> whenAsked;     // as it is asked how an install goes (set before start)
+	std::function<void()> cancels;       // cancels the install as it is about to be asked for (set before start)
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
+	// Like nexHEN v1.50 on a PS5: a path is queued, and refused once its turn comes.
+	std::atomic<bool> refusesPaths { false };
+	std::atomic<bool> goneFromList { false };
+	// Like nexHEN on a PS5: the console goes on by itself; and what it still lists after the app was closed.
+	std::atomic<bool> handsOver { false };
+	std::string stillLists;
+	InstallerResult followAgain(int number, const std::string &uri) override
+	{
+		return number == task && uri == stillLists ? InstallerResult::success() : InstallerResult::failure("not listed");
+	}
 	bool installsFromConsole() const override { return ps5.load(); }
 	std::string name() const override { return "Test installer"; }
 	std::string endpoint() const override { return "http://fake"; }
@@ -66,6 +79,11 @@ public:
 	{
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
+		if(cancels)
+		{
+			cancels();
+			return InstallerResult::failure("cancelled");
+		}
 		if(duplicatedTimes.load() > 0)
 		{
 			--duplicatedTimes;
@@ -114,6 +132,8 @@ public:
 			whenAsked();
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
+		if(goneFromList)
+			return InstallerResult::failure("no longer listed");
 		const int64_t total = totalBytes.load();
 		int64_t done = waiting ? 0 : transferred.load() + stepBytes.load();
 		if(done > total)
@@ -128,6 +148,13 @@ public:
 			progress->restSecTotal = done >= total ? 0 : 5;
 			progress->errorText = errorText;
 			progress->waiting = waiting;
+			progress->handedOver = handsOver;
+			if(refusesPaths && !lastUrls.empty() && lastUrls.front().front() == '/')
+			{
+				progress->errorText = "Install failed to start";
+				progress->notStarted = true;
+				progress->transferredTotal = progress->transferred = 0;
+			}
 			if(percentOnly)
 			{
 				progress->lengthTotal = progress->length = progress->transferredTotal = progress->transferred = 0;
@@ -1346,6 +1373,304 @@ ORBISLINK_TEST(a_console_install_followed_by_a_percentage_or_failing_in_words)
 		}
 	}
 	removeTempFile(local);
+}
+
+ORBISLINK_TEST(a_package_sent_to_a_ps5_is_installed_only_once_the_console_says_so)
+{
+	const std::string local = writeTempFile("sent-game.pkg", buildPkg(gameOptions("CUSA00021", "Sent And Installed")));
+	const int64_t size = fileSize(local);
+	enum { Installs, RefusesPaths, RefusesAll, TakenOffItsList };
+	for(const int how : { Installs, RefusesPaths, RefusesAll, TakenOffItsList })
+	{
+		FakeInstaller installer;
+		installer.ps5.store(true);
+		installer.totalBytes.store(size);
+		installer.refusesPaths.store(how == RefusesPaths || how == RefusesAll);
+		if(how == RefusesAll)
+			installer.errorText = "Conflicts with installed title";
+		if(how == TakenOffItsList)
+			installer.goneFromList.store(true);
+		LocalHttpServer server;
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		CHECK(server.start(config, nullptr));
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		deps.httpServer = &server;
+		InstallQueue queue(deps, Settings {}, fastTuning());
+		const auto ids = queue.enqueue({ local }, TransferMode::ConsoleInstall, nullptr, nullptr, [](QueueTask &task) {
+			task.remotePath = "/data/orbislink/staging/game.pkg";
+		});
+		CHECK_EQ(ids.size(), static_cast<size_t>(1));
+		queue.start();
+		QueueTask task;
+		CHECK(waitFor([&]() { return queue.task(ids[0], &task) && task.isTerminal(); }));
+		queue.stop();
+		server.stop();
+		CHECK_EQ(task.installed(), how == Installs || how == RefusesPaths);
+		CHECK(task.state == (task.installed() ? TaskState::Completed : TaskState::Error));
+		const bool fromThePc = how == RefusesPaths || how == RefusesAll;
+		CHECK_EQ(installer.installCalls.load(), fromThePc ? 2 : 1);
+		CHECK_EQ(installer.lastUrls.at(0).find("http://") == 0, fromThePc);
+		if(how == RefusesAll)
+			CHECK_EQ(task.message, installer.errorText);
+		if(how == TakenOffItsList)
+			CHECK_EQ(task.message, std::string("no longer listed"));
+	}
+	removeTempFile(local);
+}
+
+namespace {
+
+// A PS5 with a package just sent to it, to be installed from there and then deleted.
+struct SentToPs5
+{
+	const std::string there = "/data/orbislink/staging/own/job/game.pkg";
+	std::string local = writeTempFile("ps5-sent.pkg", buildPkg(gameOptions("CUSA00021", "Sent To A PS5")));
+	FakeInstaller installer;
+	LocalHttpServer server;
+	test::FakeFtpServer console;
+	std::unique_ptr<FtpClient> ftp;
+	std::unique_ptr<InstallQueue> queue;
+	std::string id;
+
+	SentToPs5()
+	{
+		installer.ps5 = true;
+		installer.totalBytes = fileSize(local);
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		CHECK(server.start(config, nullptr));
+		CHECK(console.start());
+		console.makeFolder("/data/orbislink/staging/own/job");
+		console.putFile(there, "copy");
+		FtpClient::Config at;
+		at.host = "127.0.0.1";
+		at.port = console.port();
+		ftp = std::make_unique<FtpClient>(at);
+		open();
+		const auto ids = queue->enqueue({ local }, TransferMode::ConsoleInstall, nullptr, nullptr, [this](QueueTask &task) {
+			task.remotePath = task.cleanupRemotePath = there;
+		});
+		CHECK_EQ(ids.size(), static_cast<size_t>(1));
+		id = ids.at(0);
+	}
+	~SentToPs5()
+	{
+		queue->stop();
+		server.stop();
+		removeTempFile(local);
+	}
+	void open()
+	{
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		deps.httpServer = &server;
+		deps.ftp = ftp.get();
+		queue = std::make_unique<InstallQueue>(deps, Settings {}, fastTuning());
+	}
+	QueueTask now() const
+	{
+		QueueTask task;
+		CHECK(queue->task(id, &task));
+		return task;
+	}
+	bool ends() const { return waitFor([this]() { return now().isTerminal(); }); }
+	bool copyKept() { return !console.file(there).empty(); }
+	library::LeftoverWork::Job leftover() const { return library::leftoverJob(queue->history(), "job"); }
+};
+
+const char *const kGoesOn = "The console is installing it: follow it in its notifications.";
+using Leftover = library::LeftoverWork::Job;
+
+} // namespace
+
+ORBISLINK_TEST(a_copy_on_a_ps5_goes_only_once_the_console_says_the_install_ended)
+{
+	enum { Ends, HandedOver, HandedOverFromThePc, GoneFromTheListFromThePc, CopyOfAnEarlierInstall, NothingFollowsIt };
+	for(const int how : { Ends, HandedOver, HandedOverFromThePc, GoneFromTheListFromThePc, CopyOfAnEarlierInstall, NothingFollowsIt })
+	{
+		SentToPs5 ps5;
+		const bool fromThePc = how == HandedOverFromThePc || how == GoneFromTheListFromThePc;
+		ps5.installer.refusesPaths = fromThePc;
+		ps5.installer.handsOver = how == HandedOver;
+		ps5.installer.onlyStarts = how == CopyOfAnEarlierInstall || how == NothingFollowsIt;
+		ps5.console.makeFolder("/user/app/CUSA00021");
+		if(how == CopyOfAnEarlierInstall)
+			ps5.console.putFile("/user/app/CUSA00021/app.pkg", std::string(static_cast<size_t>(fileSize(ps5.local)), 'x'));
+		if(fromThePc)
+			ps5.installer.whenAsked = [&]() {
+				if(ps5.installer.lastUrls.at(0).front() == '/')
+					return;
+				CHECK_EQ(HttpClient(4000).get(ps5.installer.lastUrls.at(0)).status, 200);
+				(how == HandedOverFromThePc ? ps5.installer.handsOver : ps5.installer.goneFromList) = true;
+			};
+		ps5.queue->start();
+		if(how == NothingFollowsIt) // the console's own copy, whole: that does not say that it ended
+		{
+			CHECK(waitFor([&]() { return ps5.installer.installCalls == 1; }));
+			ps5.console.putFile("/user/app/CUSA00021/app.pkg", std::string(static_cast<size_t>(fileSize(ps5.local)), 'x'));
+		}
+		CHECK(ps5.ends());
+		CHECK(ps5.now().state == TaskState::Completed);
+		CHECK_EQ(ps5.now().installed(), how == Ends);
+		CHECK_EQ(ps5.copyKept(), how != Ends && !fromThePc); // served by this PC: nothing reads the copy
+		if(how != Ends)
+		{
+			CHECK_EQ(ps5.now().message, std::string(kGoesOn));
+			CHECK(ps5.leftover() == (fromThePc ? Leftover::Ended : Leftover::Handed));
+		}
+		if(how == CopyOfAnEarlierInstall)
+			CHECK_EQ(ps5.now().doneBytes, static_cast<int64_t>(0)); // nothing of this one was seen
+		CHECK_EQ(ps5.installer.installCalls.load(), fromThePc ? 2 : 1);
+	}
+}
+
+ORBISLINK_TEST(an_install_on_a_ps5_that_began_and_failed_is_not_begun_again_from_the_pc)
+{
+	SentToPs5 ps5;
+	ps5.installer.stepBytes = 0;
+	ps5.installer.errorText = "nexHEN could not install the package: example message";
+	ps5.queue->start();
+	CHECK(ps5.ends());
+	CHECK(ps5.now().state == TaskState::Error);
+	CHECK_EQ(ps5.installer.installCalls.load(), 1);
+	CHECK(ps5.copyKept());
+}
+
+ORBISLINK_TEST(a_cancelled_install_on_a_ps5_says_whether_the_console_was_told)
+{
+	enum { NotAsked, AboutToBeAsked, Told, CannotBeTold };
+	for(const int how : { NotAsked, AboutToBeAsked, Told, CannotBeTold })
+	{
+		SentToPs5 ps5;
+		ps5.installer.stepBytes = 0;
+		ps5.installer.onlyStarts = how == CannotBeTold;
+		if(how == NotAsked)
+			ps5.queue->pause("by the person");
+		if(how == AboutToBeAsked)
+			ps5.installer.cancels = [&ps5]() {
+				removeTempFile(ps5.local); // nor can it be installed from this PC
+				CHECK(ps5.queue->cancel(ps5.id));
+			};
+		ps5.queue->start();
+		if(how == Told || how == CannotBeTold)
+			CHECK(waitFor([&]() { return ps5.now().state == TaskState::Installing && ps5.now().installedFromConsole; }));
+		if(how != AboutToBeAsked)
+			CHECK(ps5.queue->cancel(ps5.id));
+		CHECK(ps5.ends());
+		CHECK(ps5.now().state == TaskState::Cancelled);
+		CHECK_EQ(ps5.now().message, std::string(how == CannotBeTold ? kGoesOn : "Cancelled by the user."));
+		CHECK_EQ(ps5.installer.stopCalls.load(), how == Told ? 1 : 0);
+		CHECK(ps5.leftover() == (how == CannotBeTold ? Leftover::Handed : Leftover::Ended));
+		CHECK(ps5.copyKept());
+	}
+}
+
+ORBISLINK_TEST(a_copy_sent_to_a_ps5_and_never_given_to_it_is_not_said_to_be)
+{
+	SentToPs5 ps5;
+	CHECK(ps5.queue->remove(ps5.id));
+	const std::string upload = ps5.queue->enqueueUploadTo(ps5.local, "/data/pkg/", true);
+	ps5.queue->setListener([&](const QueueTask &task) {
+		if(task.mode == TransferMode::ConsoleInstall && task.state == TaskState::Pending)
+			ps5.queue->pause("by the person"); // as the upload ends
+	});
+	ps5.queue->start();
+	CHECK(waitFor([&]() { return ps5.queue->tasks().size() == 1 && ps5.queue->tasks()[0].mode == TransferMode::ConsoleInstall; }));
+	ps5.id = ps5.queue->tasks()[0].id;
+	CHECK(!ps5.console.file(ps5.now().remotePath).empty());
+	CHECK(ps5.queue->cancel(ps5.id));
+	CHECK_EQ(ps5.installer.installCalls.load(), 0);
+	CHECK(library::leftoverJob(ps5.queue->history(), upload) == Leftover::Ended);
+}
+
+ORBISLINK_TEST(closing_the_app_leaves_a_ps5_that_took_all_of_it_from_the_pc_installing)
+{
+	for(const bool whole : { true, false })
+	{
+		SentToPs5 ps5;
+		ps5.installer.refusesPaths = true;
+		ps5.installer.stepBytes = 0;
+		std::atomic<bool> taken { false };
+		ps5.installer.whenAsked = [&]() {
+			if(ps5.installer.lastUrls.at(0).front() == '/' || taken)
+				return;
+			if(whole)
+				CHECK_EQ(HttpClient(4000).get(ps5.installer.lastUrls.at(0)).status, 200);
+			taken = true;
+		};
+		ps5.queue->start();
+		CHECK(waitFor([&]() { return taken.load(); }));
+		const int before = ps5.installer.stopCalls;
+		ps5.queue->stop();
+		CHECK_EQ(ps5.installer.stopCalls - before, whole ? 0 : 1);
+		CHECK_EQ(ps5.now().isTerminal(), whole);
+		if(whole)
+			CHECK_EQ(ps5.now().message, std::string(kGoesOn));
+		CHECK(ps5.copyKept());
+	}
+}
+
+ORBISLINK_TEST(closing_the_app_leaves_a_ps5_installing_and_it_is_followed_again)
+{
+	enum { StillListed, NotListed, CannotBeFollowed, CancelledBeforeItIs, ThereAlreadyAndCancelled };
+	for(const int how : { StillListed, NotListed, CannotBeFollowed, CancelledBeforeItIs, ThereAlreadyAndCancelled })
+	{
+		SentToPs5 ps5;
+		if(how == ThereAlreadyAndCancelled) // a package of the console's own, installed from the Files page
+		{
+			CHECK(ps5.queue->remove(ps5.id));
+			ps5.id = ps5.queue->enqueueConsoleInstall(ps5.there, PkgInspector().inspect(ps5.local));
+		}
+		ps5.installer.stepBytes = 0;
+		ps5.installer.onlyStarts = how == CannotBeFollowed;
+		ps5.queue->start();
+		CHECK(waitFor([&]() { return ps5.now().state == TaskState::Installing && ps5.now().installedFromConsole; }));
+		ps5.queue->stop();
+		CHECK_EQ(ps5.installer.stopCalls.load(), 0);
+		CHECK_EQ(ps5.installer.unregisterCalls.load(), 0);
+		const std::string saved = ps5.queue->toJson();
+		ps5.open();
+		CHECK(ps5.queue->fromJson(saved));
+		if(how == CannotBeFollowed) // over for this app, and never asked for twice
+		{
+			CHECK_EQ(ps5.now().message, std::string(kGoesOn));
+			CHECK(ps5.now().state == TaskState::Completed);
+			CHECK(ps5.leftover() == Leftover::Handed);
+			CHECK(ps5.queue->tasks().empty());
+			continue;
+		}
+		if(how == CancelledBeforeItIs || how == ThereAlreadyAndCancelled)
+		{
+			CHECK(ps5.queue->cancel(ps5.id));
+			CHECK_EQ(ps5.now().message, std::string(kGoesOn));
+			CHECK(ps5.leftover() == Leftover::Handed);
+			continue;
+		}
+		ps5.installer.stepBytes = 1 << 20;
+		if(how == StillListed)
+			ps5.installer.stillLists = ps5.there;
+		ps5.queue->start();
+		CHECK(ps5.ends());
+		if(how == NotListed) // it may have ended, and the console been restarted since: asked for again only by the person
+		{
+			CHECK(ps5.now().state == TaskState::Error);
+			CHECK(ps5.now().message.find("does not list this install") != std::string::npos);
+			CHECK_EQ(ps5.installer.installCalls.load(), 1);
+			CHECK(ps5.leftover() == Leftover::Handed);
+			CHECK(ps5.copyKept());
+			CHECK(ps5.queue->retry(ps5.id));
+			CHECK(ps5.ends());
+		}
+		CHECK(ps5.now().installed());
+		CHECK(!ps5.copyKept());
+		CHECK_EQ(ps5.installer.installCalls.load(), how == StillListed ? 1 : 2);
+	}
 }
 
 ORBISLINK_TEST(a_console_install_nothing_reports_on_ends_with_a_word)

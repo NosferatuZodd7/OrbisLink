@@ -2297,6 +2297,7 @@ void AppController::refreshQueueModel()
 		item[QStringLiteral("mode")] =
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		item[QStringLiteral("note")] = queueModel_.note(QString::fromStdString(task.id));
+		item[QStringLiteral("fromConsole")] = task.installedFromConsole;
 		transfers[key] = item;
 	}
 	if(transfers != transfers_)

@@ -252,16 +252,17 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks, const std::m
 
 	// A package sent over FTP and then installed: the install's card tells
 	// the whole story, the upload's would be a second card for the same game.
+	const auto where = [](const Row &row) { return row.console + QLatin1Char('\n') + row.localKey; };
 	QSet<QString> installed;
 	for(size_t i = 0; i < tasks.size(); ++i)
-		if(tasks[i].mode == TransferMode::DirectInstall)
-			installed.insert(rows[static_cast<int>(i)].localKey);
+		if(tasks[i].mode != TransferMode::FtpUpload)
+			installed.insert(where(rows[static_cast<int>(i)]));
 	for(size_t i = 0; i < tasks.size(); ++i)
 	{
 		Row &row = rows[static_cast<int>(i)];
-		row.superseded = tasks[i].mode != TransferMode::DirectInstall
+		row.superseded = tasks[i].mode == TransferMode::FtpUpload && !tasks[i].copyOnly
 			&& tasks[i].state == TaskState::Completed && !row.localKey.isEmpty()
-			&& installed.contains(row.localKey);
+			&& installed.contains(where(row));
 	}
 
 	// The same tasks in the same order (each progress tick): only the rows

@@ -198,7 +198,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_backdrop COMMAND test_backdrop)
 endif()
 
-# The Files tab's list: order, filter and dates.
+# The Files tab's list (order, filter and dates), and the queue's cards.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_executable(test_ftp_model
 		test_ftp_model.cpp
@@ -209,6 +209,14 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_ftp_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_ftp_model PRIVATE ORBISLINK_TRANSLATIONS="${CMAKE_SOURCE_DIR}/translations")
 	add_test(NAME test_ftp_model COMMAND test_ftp_model)
+	add_executable(test_queue_model
+		test_queue_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/queue_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/queue_model.h)
+	set_target_properties(test_queue_model PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_queue_model PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_queue_model PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_queue_model COMMAND test_queue_model)
 endif()
 
 # The Orbit background: the scene, its bounds, when it stops, and the still
@@ -550,6 +558,11 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_consoles PROPERTIES TIMEOUT 900 RESOURCE_LOCK mock_consoles)
+	add_test(NAME integration_ps5_install
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_install.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_ps5_install PROPERTIES TIMEOUT 240 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_one_window
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_one_window.py
 			--gui $<TARGET_FILE:orbislink-gui>)
