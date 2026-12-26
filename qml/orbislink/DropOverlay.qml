@@ -134,7 +134,8 @@ Item {
                     subtitle: qsTr("Copies to %1").arg(app.ftpPath)
                     glyph: "cloud-upload"
                     enabledZone: app.canUseFtp
-                    disabledReason: app.ftpHint
+                    // Only what is wrong: the ways to put it right do not fit here.
+                    disabledReason: app.ftpHint.split("\n")[0]
                     highlighted: root.zoneUnderPointer === 1
                 }
 
@@ -147,7 +148,7 @@ Item {
                     subtitle: qsTr("The console downloads from this PC and installs")
                     glyph: "download"
                     enabledZone: app.canInstallDirectly
-                    disabledReason: app.installerHint
+                    disabledReason: app.installerHint.split(/:?\n/)[0]
                     highlighted: root.zoneUnderPointer === 0
                 }
             }

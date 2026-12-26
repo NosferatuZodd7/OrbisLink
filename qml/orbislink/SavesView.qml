@@ -1611,7 +1611,9 @@ Item {
                     visible: text.length > 0 && emptySaves.room > 170
                     text: root.narrowed ? qsTr("No save of this kind for the owner shown.")
                         : root.online ? qsTr("Saves the console's users make show up here once it is read again.")
-                        : qsTr("Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.")
+                        : qsTr("Connect to a jailbroken console with its FTP on to see its saves.")
+                          + (emptySaves.room > 320 && saves.source === app.consoleAddress && saves.source.length > 0
+                             ? "\n" + app.ftpWays : "")
                     color: Theme.textSecondary
                     font.pixelSize: 13
                 }

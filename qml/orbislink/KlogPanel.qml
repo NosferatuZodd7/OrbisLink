@@ -2,7 +2,7 @@
 //
 // The console's own log (/dev/klog), live, in the log window: what the
 // system, the kernel and the payloads write on the console, read from a klog
-// server running there (klogsrv or GoldHEN on 3232, etaHEN on 9081). The
+// server running there (klogsrv, GoldHEN or nexHEN on 3232, etaHEN on 9081). The
 // lines come from `klog` (KlogController); this is only how they are shown.
 import QtQuick
 import QtQuick.Controls
@@ -125,7 +125,7 @@ ColumnLayout {
                 validator: IntValidator { bottom: 1; top: 65535 }
                 ToolTip.visible: portHover.hovered
                 ToolTip.delay: 600
-                ToolTip.text: qsTr("klogsrv and GoldHEN: %1 · etaHEN: %2").arg(klog.defaultPort).arg(klog.etaHenPort)
+                ToolTip.text: qsTr("klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2").arg(klog.defaultPort).arg(klog.etaHenPort)
                 HoverHandler { id: portHover }
                 onEditingFinished: {
                     if (acceptableInput)
@@ -138,7 +138,7 @@ ColumnLayout {
                 text: klog.port === klog.etaHenPort ? String(klog.defaultPort) : String(klog.etaHenPort)
                 ToolTip.visible: hovered
                 ToolTip.delay: 600
-                ToolTip.text: klog.port === klog.etaHenPort ? qsTr("Use klogsrv's and GoldHEN's port")
+                ToolTip.text: klog.port === klog.etaHenPort ? qsTr("Use klogsrv's, GoldHEN's and nexHEN's port")
                                                             : qsTr("Use etaHEN's port")
                 onClicked: klog.port = (klog.port === klog.etaHenPort ? klog.defaultPort : klog.etaHenPort)
             }
@@ -351,7 +351,7 @@ ColumnLayout {
                       ? qsTr("No line holds \"%1\".").arg(klog.search)
                       : klog.state === "connected"
                         ? qsTr("Connected. Waiting for the console to write something.")
-                        : qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN's or etaHEN's).")
+                        : qsTr("Connect to see the console's kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN's, nexHEN's or etaHEN's).")
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontSmall
             }

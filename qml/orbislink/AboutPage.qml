@@ -335,7 +335,7 @@ ColumnLayout {
                   version: "", url: "https://github.com/pearlxcore/PS4PKGTool" },
                 { name: "easy-ps2-fpkg · PS Classics fPKG Builder", what: qsTr("How PS1/PS2 packages are made"),
                   version: "PS Classics v1", url: "https://github.com/SvenGDK/PS-Classics-fPKG-Builder/releases/tag/v1" },
-                { name: "GoldHEN · etaHEN", what: qsTr("The consoles' homebrew enablers and their cheats"),
+                { name: "GoldHEN · etaHEN · OnionHEN", what: qsTr("The consoles' homebrew enablers and their cheats"),
                   version: "", url: "https://github.com/GoldHEN/GoldHEN" },
                 { name: "Apollo Save Tool (bucanero)", what: qsTr("param.sfo PARAMS patches and the keyset to firmware table, ported · GPL-3.0"),
                   version: "83e9912",

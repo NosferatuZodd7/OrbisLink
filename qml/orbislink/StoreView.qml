@@ -349,7 +349,9 @@ Item {
             // In a short window how to turn one on is behind a button: the
             // lines would leave no room for the apps.
             readonly property bool brief: root.height < 520
-            visible: store.consoles.length === 0 || needFtp || needInstaller
+            // It has a jailbreak, but one that runs on both.
+            readonly property bool needType: store.targetType === "" && app.jailbreaks[store.target] !== undefined
+            visible: store.consoles.length === 0 || needFtp || needType || needInstaller
             Layout.fillWidth: true
             implicitHeight: needRow.implicitHeight + 24
             radius: Theme.radius
@@ -378,9 +380,15 @@ Item {
                     text: store.consoles.length === 0
                           ? qsTr("These apps are for a jailbroken console. Add yours under Settings → Consoles to install them.")
                           : need.needFtp
-                          ? qsTr("%1's FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with "
-                                 + "kstuff and ShadowMountPlus running, to install app folders; packages wait "
-                                 + "in the queue for its installer.").arg(store.targetName)
+                          ? qsTr("%1's FTP is not answering. Turn it on, with kstuff and ShadowMountPlus running, "
+                                 + "to install app folders; packages wait in the queue for its installer.")
+                              .arg(store.targetName)
+                            + (need.brief || store.target !== app.consoleAddress ? "" : "\n" + app.ftpWays)
+                          : need.needType
+                          ? qsTr("It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. "
+                                 + "The app learns which once it finds the console on the network, turned on.")
+                              .arg(store.targetName)
+                            + (need.brief || !need.needInstaller ? "" : "\n" + app.installerWays)
                           : qsTr("%1's installer does not answer: packages wait in the queue until it does.").arg(store.targetName)
                             + (need.brief ? "" : "\n" + app.installerWays)
                 }

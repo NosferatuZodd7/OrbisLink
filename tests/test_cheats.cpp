@@ -219,6 +219,29 @@ ORBISLINK_TEST(the_consoles_folders_and_etahen_lists)
 	CHECK_EQ(cheatFolder(Console::GoldHen, Format::Json), std::string("/data/GoldHEN/cheats/json"));
 	CHECK_EQ(cheatFolder(Console::EtaHen, Format::Mc4), std::string("/data/etaHEN/cheats/mc4"));
 	CHECK_EQ(etaHenList(Format::Shn), std::string("/data/etaHEN/cheats/shn.txt"));
+	// By the enabler found: nexHEN and OnionHEN have one folder for every
+	// format, and a PS5 where it is not known which gets etaHEN's.
+	for(Format format : allFormats())
+	{
+		CHECK_EQ(cheatFolder(cheatConsole("ps5", "OnionHEN"), format), std::string("/data/OnionHEN/cheats"));
+		for(const char *type : { "ps5", "" })
+			CHECK_EQ(cheatFolder(cheatConsole(type, "nexHEN"), format), std::string("/data/nexHEN/cheats"));
+		for(const char *enabler : { "etaHEN", "" })
+			CHECK_EQ(cheatFolder(cheatConsole("ps5", enabler), format), "/data/etaHEN/cheats/" + formatName(format));
+		for(const char *enabler : { "GoldHEN", "nexHEN", "" })
+			CHECK_EQ(cheatFolder(cheatConsole("ps4", enabler), format), "/data/GoldHEN/cheats/" + formatName(format));
+		CHECK_EQ(cheatFolder(cheatConsole("", ""), format), "/data/GoldHEN/cheats/" + formatName(format));
+	}
+	// Not known which: OnionHEN's when it is there and etaHEN's is not.
+	CHECK(cheatConsole("ps5", "", { "nexHEN", "OnionHEN" }) == Console::OnionHen);
+	CHECK(cheatConsole("ps5", "", { "etaHEN", "OnionHEN" }) == Console::EtaHen);
+	CHECK(cheatConsole("ps5", "etaHEN", { "etaHEN", "OnionHEN" }) == Console::EtaHen);
+	// Where each looks for them.
+	CHECK_EQ(cheatFolders(Console::OnionHen).size(), size_t(1));
+	CHECK_EQ(cheatFolders(Console::EtaHen).size(), size_t(3));
+	CHECK_EQ(cheatFolders(Console::NexHen).size(), size_t(4));
+	CHECK_EQ(cheatFolders(Console::NexHen)[0], std::string("/data/nexHEN/cheats"));
+	CHECK_EQ(cheatFolders(Console::GoldHen)[2], std::string("/data/GoldHEN/cheats/mc4"));
 
 	std::string list = "CUSA00001_01.00.json=Other";
 	list = etaHenListAdd(list, "CUSA00207_01.09.json", "Bloodborne");

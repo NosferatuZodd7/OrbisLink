@@ -22,8 +22,14 @@ PS4:
 
 PS5:
 1. For Remote Play, nothing beyond enabling Remote Play.
-2. For FTP and installing: a jailbreak with etaHEN, with FTP=1 (port 1337)
-   and DPI_v2=1 (port 12800) in its config.ini.
+2. For FTP and installing: a jailbroken PS5 with an FTP server and an
+   installer. One of these:
+   - nexHEN: FTP on port 2121, installer on port 9090 (set the installer
+     port in the settings to 9090);
+   - etaHEN, with FTP=1 (port 1337) and DPI_v2=1 (port 12800) in its
+     config.ini;
+   - OnionHEN, with its FTP plugin (port 1337) and Prospero Manager
+     (port 7070).
 
 In both cases, the PC and the console on the same network.
 
@@ -137,7 +143,8 @@ INTENDED USE
 For your own consoles, with homebrew and copies of games you legally own.
 The app does not include, download, index or suggest sources of content,
 and it does not jailbreak anything: a PS4 must already be running GoldHEN,
-and a PS5 needs etaHEN for FTP and installing.
+and a PS5 a jailbreak with FTP and an installer, such as nexHEN, etaHEN or
+OnionHEN.
 
 LICENCE
 

@@ -453,7 +453,8 @@ ColumnLayout {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         text: qsTr("This console is not answering on FTP, so it starts with Remote Play. "
-                                   + "FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.")
+                                   + "FTP needs a jailbreak with its FTP server on.")
+                              + (row.modelData.active ? "\n" + app.ftpWays : "")
                         color: Theme.textSecondary
                         font.pixelSize: 11
                     }

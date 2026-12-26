@@ -410,11 +410,6 @@
         <translation>FTP only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="295"/>
-        <source>FTP only works on a console with an FTP server running (a jailbreak: GoldHEN on the PS4, etaHEN on the PS5). Without it, the console starts with Remote Play.</source>
-        <translation>FTP only works on a console with an FTP server running (a jailbreak: GoldHEN on the PS4, etaHEN on the PS5). Without it, the console starts with Remote Play.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/AddConsoleDialog.qml" line="92"/>
         <source>On the network</source>
         <translation>On the network</translation>
@@ -484,6 +479,11 @@
         <location filename="../qml/orbislink/AddConsoleDialog.qml" line="250"/>
         <source>IP address, e.g. 192.0.2.50</source>
         <translation>IP address, e.g. 192.0.2.50</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/AddConsoleDialog.qml" line="295"/>
+        <source>FTP only works on a console with a jailbreak and its FTP server running. Without it, the console starts with Remote Play.</source>
+        <translation>FTP only works on a console with a jailbreak and its FTP server running. Without it, the console starts with Remote Play.</translation>
     </message>
 </context>
 <context>
@@ -756,13 +756,13 @@
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="99"/>
-        <source>etaHEN (PS5)</source>
-        <translation>etaHEN (PS5)</translation>
+        <source>GoldHEN (PS4)</source>
+        <translation>GoldHEN (PS4)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="99"/>
-        <source>GoldHEN (PS4)</source>
-        <translation>GoldHEN (PS4)</translation>
+        <source>%1 (PS5)</source>
+        <translation>%1 (PS5)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="106"/>
@@ -885,6 +885,21 @@
         <location filename="../qml/orbislink/CheatsDialog.qml" line="461"/>
         <source>A patch applies when the game starts: turn it on here, then start the game. GoldHEN&apos;s own menu turns the same switches on and off.</source>
         <translation>A patch applies when the game starts: turn it on here, then start the game. GoldHEN&apos;s own menu turns the same switches on and off.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="464"/>
+        <source>OnionHEN reads new cheat files without starting again; its cheats open from the running game&apos;s Options menu on the home screen. They only work for the version of the game they say.</source>
+        <translation>OnionHEN reads new cheat files without starting again; its cheats open from the running game&apos;s Options menu on the home screen. They only work for the version of the game they say.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="467"/>
+        <source>nexHEN shows the cheat files in its folder under Cheats &amp; Patches; they only work for the version of the game they say.</source>
+        <translation>nexHEN shows the cheat files in its folder under Cheats &amp; Patches; they only work for the version of the game they say.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="470"/>
+        <source>On this firmware, some PS5 games are reported to refuse cheats.</source>
+        <translation>On this firmware, some PS5 games are reported to refuse cheats.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="464"/>
@@ -1351,8 +1366,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleManager.qml" line="455"/>
-        <source>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.</source>
-        <translation>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak: GoldHEN on the PS4, etaHEN on the PS5.</translation>
+        <source>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak with its FTP server on.</source>
+        <translation>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak with its FTP server on.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleManager.qml" line="462"/>
@@ -2727,23 +2742,23 @@
     </message>
     <message>
         <location filename="../qml/orbislink/FirstRunWizard.qml" line="476"/>
-        <source>On the console, three things:</source>
-        <translation>On the console, three things:</translation>
+        <source>On the console:</source>
+        <translation>On the console:</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FirstRunWizard.qml" line="496"/>
-        <source>GoldHEN loaded — it is what brings the FTP server (port 2121).</source>
-        <translation>GoldHEN loaded — it is what brings the FTP server (port 2121).</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="497"/>
-        <source>Remote Package Installer open, to install .pkg files from here.</source>
-        <translation>Remote Package Installer open, to install .pkg files from here.</translation>
+        <source>On a PS4: GoldHEN loaded, for its FTP server (port 2121), and Remote Package Installer open, to install .pkg files from here.</source>
+        <translation>On a PS4: GoldHEN loaded, for its FTP server (port 2121), and Remote Package Installer open, to install .pkg files from here.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FirstRunWizard.qml" line="498"/>
-        <source>Remote Play enabled under Settings → Remote Play Connection Settings.</source>
-        <translation>Remote Play enabled under Settings → Remote Play Connection Settings.</translation>
+        <source>On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager.</source>
+        <translation>On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="500"/>
+        <source>Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, Settings → System → Remote Play on a PS5.</source>
+        <translation>Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, Settings → System → Remote Play on a PS5.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FirstRunWizard.qml" line="563"/>
@@ -3566,16 +3581,6 @@
         <translation>Sends to %1 (%2)%3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="356"/>
-        <source>Not connected to %1: sending and installing need its FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
-        <translation>Not connected to %1: sending and installing need its FTP (a jailbreak such as GoldHEN). Converting works without a console.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="358"/>
-        <source>No console yet: sending and installing need one with FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
-        <translation>No console yet: sending and installing need one with FTP (a jailbreak such as GoldHEN). Converting works without a console.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="363"/>
         <source>Look again</source>
         <translation>Look again</translation>
@@ -3616,11 +3621,6 @@
         <translation>The first conversion also downloads the emulator files (about 109 MB, only once). </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="428"/>
-        <source>The console has no FTP right now (it needs a jailbreak: GoldHEN, etaHEN or nexHEN). Convert only, and install the package later.</source>
-        <translation>The console has no FTP right now (it needs a jailbreak: GoldHEN, etaHEN or nexHEN). Convert only, and install the package later.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="440"/>
         <source>The console&apos;s installer is not answering: that last step waits in the queue until it does.</source>
         <translation>The console&apos;s installer is not answering: that last step waits in the queue until it does.</translation>
@@ -3649,6 +3649,21 @@
         <location filename="../qml/orbislink/GameDialog.qml" line="102"/>
         <source>PS1 disc</source>
         <translation>PS1 disc</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameDialog.qml" line="356"/>
+        <source>Not connected to %1: sending and installing need its FTP. Converting works without a console.</source>
+        <translation>Not connected to %1: sending and installing need its FTP. Converting works without a console.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameDialog.qml" line="359"/>
+        <source>No console yet: sending and installing need a jailbroken one with its FTP on. Converting works without a console.</source>
+        <translation>No console yet: sending and installing need a jailbroken one with its FTP on. Converting works without a console.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameDialog.qml" line="429"/>
+        <source>The console has no FTP right now. Convert only, and install the package later.</source>
+        <translation>The console has no FTP right now. Convert only, and install the package later.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="431"/>
@@ -4128,13 +4143,13 @@
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="128"/>
-        <source>klogsrv and GoldHEN: %1 · etaHEN: %2</source>
-        <translation>klogsrv and GoldHEN: %1 · etaHEN: %2</translation>
+        <source>klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2</source>
+        <translation>klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="141"/>
-        <source>Use klogsrv&apos;s and GoldHEN&apos;s port</source>
-        <translation>Use klogsrv&apos;s and GoldHEN&apos;s port</translation>
+        <source>Use klogsrv&apos;s, GoldHEN&apos;s and nexHEN&apos;s port</source>
+        <translation>Use klogsrv&apos;s, GoldHEN&apos;s and nexHEN&apos;s port</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="142"/>
@@ -4215,8 +4230,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="354"/>
-        <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s or etaHEN&apos;s).</source>
-        <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s or etaHEN&apos;s).</translation>
+        <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s, nexHEN&apos;s or etaHEN&apos;s).</source>
+        <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s, nexHEN&apos;s or etaHEN&apos;s).</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="373"/>
@@ -4333,12 +4348,6 @@
 </context>
 <context>
     <name>Messages</name>
-    <message>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="256"/>
-        <location filename="../src/orbislink/console/console_manager.cpp" line="457"/>
-        <source>FTP unavailable — check that GoldHEN is loaded and FTP is enabled.</source>
-        <translation>FTP unavailable — check that GoldHEN is loaded and FTP is enabled.</translation>
-    </message>
     <message>
         <location filename="../src/orbislink/console/console_manager.cpp" line="259"/>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="205"/>
@@ -7042,6 +7051,11 @@
         <translation>Payload Manager (PLDMGR)</translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="139"/>
+        <source>This console runs %1, not %2: nothing here starts by itself until %2 loads.</source>
+        <translation>This console runs %1, not %2: nothing here starts by itself until %2 loads.</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="130"/>
         <source>goldhen.bin is GoldHEN itself: the loader starts it at every boot.</source>
         <translation>goldhen.bin is GoldHEN itself: the loader starts it at every boot.</translation>
@@ -7086,11 +7100,6 @@
         <location filename="../qml/orbislink/PayloadsView.qml" line="490"/>
         <source>Payloads</source>
         <translation>Payloads</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="285"/>
-        <source>PS5 · etaHEN and the autoloader</source>
-        <translation>PS5 · etaHEN and the autoloader</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="286"/>
@@ -7155,16 +7164,6 @@
         <location filename="../qml/orbislink/PayloadsView.qml" line="422"/>
         <source>No FTP to read the console with</source>
         <translation>No FTP to read the console with</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="438"/>
-        <source>%1&apos;s FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
-        <translation>%1&apos;s FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="441"/>
-        <source>The console&apos;s FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
-        <translation>The console&apos;s FTP is not answering. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="491"/>
@@ -7342,6 +7341,92 @@
         <translation>Its page, at its author&apos;s</translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="122"/>
+        <source>nexHEN payloads</source>
+        <translation>nexHEN payloads</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="123"/>
+        <source>nexHEN plugins</source>
+        <translation>nexHEN plugins</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="124"/>
+        <source>OnionHEN payloads</source>
+        <translation>OnionHEN payloads</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="125"/>
+        <source>OnionHEN plugins</source>
+        <translation>OnionHEN plugins</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="134"/>
+        <source>PLK&apos;s Payload Manager keeps these itself: add, update, remove and order them on its page. Marked here: the ones in its autoload list.</source>
+        <translation>PLK&apos;s Payload Manager keeps these itself: add, update, remove and order them on its page. Marked here: the ones in its autoload list.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="137"/>
+        <source>This console runs %1, not %2: these switches count only when %2 loads.</source>
+        <translation>This console runs %1, not %2: these switches count only when %2 loads.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="151"/>
+        <source>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. ▶ runs one now (port 9021).</source>
+        <translation>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. ▶ runs one now (port 9021).</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="154"/>
+        <source>Which ones load, and with which games, is set in nexHEN&apos;s toolbox.</source>
+        <translation>Which ones load, and with which games, is set in nexHEN&apos;s toolbox.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="156"/>
+        <source>Switched on: it starts every time OnionHEN loads. ▶ runs one now (port 9021).</source>
+        <translation>Switched on: it starts every time OnionHEN loads. ▶ runs one now (port 9021).</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="158"/>
+        <source>Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin in this folder.</source>
+        <translation>Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin in this folder.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="445"/>
+        <source>Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: turn it on, then try again.</source>
+        <translation>Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: turn it on, then try again.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="447"/>
+        <source>The console is running Payload Manager, but its ELF loader does not accept this PC. In Payload Manager, start elfldr, then try again.</source>
+        <translation>The console is running Payload Manager, but its ELF loader does not accept this PC. In Payload Manager, start elfldr, then try again.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="454"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="636"/>
+        <source>Open Payload Manager</source>
+        <translation>Open Payload Manager</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="483"/>
+        <source>A PS4 or a PS5?</source>
+        <translation>A PS4 or a PS5?</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="499"/>
+        <source>It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns which once it finds the console on the network, turned on.</source>
+        <translation>It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns which once it finds the console on the network, turned on.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="502"/>
+        <source>%1&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
+        <translation>%1&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="504"/>
+        <source>The console&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
+        <translation>The console&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="1201"/>
         <source>From %1 · licence: %2</source>
         <translation>From %1 · licence: %2</translation>
@@ -7463,9 +7548,14 @@
         <translation>Run a payload from this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1435"/>
-        <source>ELF payloads go to the ELF loader (port 9021, etaHEN&apos;s or elfldr); .bin to the exploit&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
-        <translation>ELF payloads go to the ELF loader (port 9021, etaHEN&apos;s or elfldr); .bin to the exploit&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1521"/>
+        <source>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the exploit&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
+        <translation>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the exploit&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1524"/>
+        <source>The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.</source>
+        <translation>The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="1437"/>
@@ -7505,6 +7595,11 @@
         <location filename="../qml/orbislink/PayloadsView.qml" line="1565"/>
         <source>Delete %1 from the console?</source>
         <translation>Delete %1 from the console?</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1667"/>
+        <source>It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox too. Download it first if you have no other copy.</source>
+        <translation>It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox too. Download it first if you have no other copy.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="1578"/>
@@ -8550,6 +8645,11 @@
         <translation>Saves the console&apos;s users make show up here once it is read again.</translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1614"/>
+        <source>Connect to a jailbroken console with its FTP on to see its saves.</source>
+        <translation>Connect to a jailbroken console with its FTP on to see its saves.</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1630"/>
         <source>Show all</source>
         <translation>Show all</translation>
@@ -8854,11 +8954,6 @@
         <translation>Nothing here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1614"/>
-        <source>Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.</source>
-        <translation>Connect to a console with FTP (GoldHEN, etaHEN) to see its saves.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1799"/>
         <location filename="../qml/orbislink/SavesView.qml" line="2130"/>
         <location filename="../qml/orbislink/SavesView.qml" line="2583"/>
@@ -9044,6 +9139,11 @@
         <location filename="../qml/orbislink/SettingsDialog.qml" line="1891"/>
         <source>Storage</source>
         <translation>Storage</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="718"/>
+        <source>nexHEN on a PS5: 9090</source>
+        <translation>nexHEN on a PS5: 9090</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="874"/>
@@ -10790,11 +10890,6 @@
         <translation>The package the console installed it from, with its update and add-ons, copied over FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="222"/>
-        <source>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for etaHEN</source>
-        <translation>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for etaHEN</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="223"/>
         <source>Cheat files and game patches for GoldHEN</source>
         <translation>Cheat files and game patches for GoldHEN</translation>
@@ -11193,6 +11288,11 @@
         <location filename="../qml/orbislink/ShelfView.qml" line="1071"/>
         <source>Title ID</source>
         <translation>Title ID</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="222"/>
+        <source>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for this PS5</source>
+        <translation>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for this PS5</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="714"/>
@@ -11851,11 +11951,6 @@
         <translation>These apps are for a jailbroken console. Add yours under Settings → Consoles to install them.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="381"/>
-        <source>%1&apos;s FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</source>
-        <translation>%1&apos;s FTP is not answering. Turn on FTP in etaHEN (FTP=1 in config.ini), with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/StoreView.qml" line="961"/>
         <source>Reading the catalog…</source>
         <translation>Reading the catalog…</translation>
@@ -11972,6 +12067,16 @@
         <location filename="../qml/orbislink/StoreView.qml" line="303"/>
         <source>Sources</source>
         <translation>Sources</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="383"/>
+        <source>%1&apos;s FTP is not answering. Turn it on, with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</source>
+        <translation>%1&apos;s FTP is not answering. Turn it on, with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="388"/>
+        <source>It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. The app learns which once it finds the console on the network, turned on.</source>
+        <translation>It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. The app learns which once it finds the console on the network, turned on.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="384"/>
@@ -14191,28 +14296,6 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>I have not asked the console yet. Click its box to search.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1523"/>
-        <source>OrbisLink reaches the PS4&apos;s files over GoldHEN&apos;s FTP server, and nothing answers. Check this:
-• GoldHEN is loaded: after the console restarts, the jailbreak has to be run again.
-• Its FTP server is on (it is by default): in GoldHEN&apos;s settings, the server settings.
-OrbisLink finds it by itself on the usual ports (2121, 1337, 21).</source>
-        <translation>OrbisLink reaches the PS4&apos;s files over GoldHEN&apos;s FTP server, and nothing answers. Check this:
-• GoldHEN is loaded: after the console restarts, the jailbreak has to be run again.
-• Its FTP server is on (it is by default): in GoldHEN&apos;s settings, the server settings.
-OrbisLink finds it by itself on the usual ports (2121, 1337, 21).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1527"/>
-        <source>OrbisLink reaches the PS5&apos;s files over FTP, and nothing answers. Do one of these:
-• Load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…
-• In etaHEN, turn on its FTP (FTP=1 in config.ini).
-OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</source>
-        <translation>OrbisLink reaches the PS5&apos;s files over FTP, and nothing answers. Do one of these:
-• Load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…
-• In etaHEN, turn on its FTP (FTP=1 in config.ini).
-OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1570"/>
         <source>stopped</source>
         <translation>stopped</translation>
@@ -14248,11 +14331,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="883"/>
         <source>Transfers under way: choose another once they are done.</source>
         <translation>Transfers under way: choose another once they are done.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1459"/>
-        <source>FTP is not running on the console: load the ftpsrv payload (with your payload loader, or Payloads → Send from this PC…), or turn on etaHEN&apos;s FTP (FTP=1 in config.ini). Nothing answered on %1.</source>
-        <translation>FTP is not running on the console: load the ftpsrv payload (with your payload loader, or Payloads → Send from this PC…), or turn on etaHEN&apos;s FTP (FTP=1 in config.ini). Nothing answered on %1.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1476"/>
@@ -14306,16 +14384,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>Needs firmware %1, and this PS4 runs %2: it installs, but does not start. Look for a version backported to %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2540"/>
-        <source>Installed: on firmware %1 it starts with kstuff loaded (etaHEN or kstuff-lite).</source>
-        <translation>Installed: on firmware %1 it starts with kstuff loaded (etaHEN or kstuff-lite).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2544"/>
-        <source>On firmware %1 no public method starts a PS5 fake package yet.</source>
-        <translation>On firmware %1 no public method starts a PS5 fake package yet.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2576"/>
         <source>ShadowMountPlus: asking it to look…</source>
         <translation>ShadowMountPlus: asking it to look…</translation>
@@ -14354,16 +14422,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1547"/>
         <source>No installer is running on the console:</source>
         <translation>No installer is running on the console:</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2537"/>
-        <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with the Titan Core payload loaded on the console.</source>
-        <translation>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with the Titan Core payload loaded on the console.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2542"/>
-        <source>On firmware %1 it starts only with the Titan Core payload loaded on the console: it prepares the installed fake packages to start.</source>
-        <translation>On firmware %1 it starts only with the Titan Core payload loaded on the console: it prepares the installed fake packages to start.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2587"/>
@@ -14523,6 +14581,16 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>A conversion or a download is to be sent here: choose another once it is done.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1492"/>
+        <source>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</source>
+        <translation>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1533"/>
+        <source>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</source>
+        <translation>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3534"/>
         <source>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</source>
         <translation>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</translation>
@@ -14538,19 +14606,9 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>Paused by you.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3701"/>
-        <source>FTP is not connected. Check the console IP and that the GoldHEN FTP server is running.</source>
-        <translation>FTP is not connected. Check the console IP and that the GoldHEN FTP server is running.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3707"/>
         <source>FTP is busy with another operation. Wait for it to finish.</source>
         <translation>FTP is busy with another operation. Wait for it to finish.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3753"/>
-        <source>The console&apos;s FTP is not answering: start it on the console (GoldHEN, etaHEN or the ftpsrv payload) and try again.</source>
-        <translation>The console&apos;s FTP is not answering: start it on the console (GoldHEN, etaHEN or the ftpsrv payload) and try again.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3812"/>
@@ -14763,11 +14821,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>A transfer is already running (%1). Wait for it to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4504"/>
-        <source>FTP is not connected. Check the console IP and the GoldHEN FTP server.</source>
-        <translation>FTP is not connected. Check the console IP and the GoldHEN FTP server.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="4514"/>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="5196"/>
         <source>Downloading %1…</source>
@@ -14848,11 +14901,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>A jailbreak is active, but it is not known which: the Remote Package Installer answers, and it runs with GoldHEN and with others, nexHEN too.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1168"/>
-        <source>A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer this PC, and /data could not be read or has none of their folders.</source>
-        <translation>A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer this PC, and /data could not be read or has none of their folders.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1492"/>
         <source>• In Payloads, press ▶ on Prospero Manager (when it is on the console).</source>
         <translation>• In Payloads, press ▶ on Prospero Manager (when it is on the console).</translation>
@@ -14888,11 +14936,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>To install packages, the PS5 needs an installer running on it. Do one of these:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1511"/>
-        <source>The install waits in the queue and goes on by itself once one of them answers. To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak.</source>
-        <translation>The install waits in the queue and goes on by itself once one of them answers. To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2649"/>
         <source>ShadowMountPlus could not be started again: the log says why.</source>
         <translation>ShadowMountPlus could not be started again: the log says why.</translation>
@@ -14916,6 +14959,99 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="379"/>
         <source>This was for %1: choose that console first.</source>
         <translation>This was for %1: choose that console first.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1168"/>
+        <source>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</source>
+        <translation>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1455"/>
+        <source>FTP is not running on the console: nothing answered on %1.</source>
+        <translation>FTP is not running on the console: nothing answered on %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1504"/>
+        <source>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</source>
+        <translation>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1507"/>
+        <source>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</source>
+        <translation>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1509"/>
+        <source>• In etaHEN, turn on its FTP (FTP=1 in config.ini).</source>
+        <translation>• In etaHEN, turn on its FTP (FTP=1 in config.ini).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1511"/>
+        <source>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</source>
+        <translation>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1513"/>
+        <source>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</source>
+        <translation>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1524"/>
+        <source>The install waits in the queue and goes on by itself once one of them answers.</source>
+        <translation>The install waits in the queue and goes on by itself once one of them answers.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1529"/>
+        <source>nexHEN does not use the switches in Payloads: its own package server starts with it.</source>
+        <translation>nexHEN does not use the switches in Payloads: its own package server starts with it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1541"/>
+        <source>OrbisLink reaches the console&apos;s files over FTP, and nothing answers. Check this:
+• The jailbreak is loaded: after the console restarts, it has to be run again.</source>
+        <translation>OrbisLink reaches the console&apos;s files over FTP, and nothing answers. Check this:
+• The jailbreak is loaded: after the console restarts, it has to be run again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1543"/>
+        <source>OrbisLink finds it by itself on the usual ports (%1).</source>
+        <translation>OrbisLink finds it by itself on the usual ports (%1).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2550"/>
+        <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</source>
+        <translation>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2554"/>
+        <source>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</source>
+        <translation>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2557"/>
+        <source>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</source>
+        <translation>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2560"/>
+        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official kstuff-ng stop at 13.60. Load it again after every restart.</source>
+        <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official kstuff-ng stop at 13.60. Load it again after every restart.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2562"/>
+        <source>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</source>
+        <translation>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3720"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4521"/>
+        <source>FTP is not connected. Check the console IP and that its FTP server is running.</source>
+        <translation>FTP is not connected. Check the console IP and that its FTP server is running.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3770"/>
+        <source>The console&apos;s FTP is not answering: start it on the console and try again.</source>
+        <translation>The console&apos;s FTP is not answering: start it on the console and try again.</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3954"/>
@@ -15073,20 +15209,19 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>not known</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4929"/>
+        <source>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</source>
+        <translation>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4930"/>
+        <source>Settings this app can read: nexHEN&apos;s.</source>
+        <translation>Settings this app can read: nexHEN&apos;s.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="4917"/>
         <source>FTP is not answering: its settings cannot be read.</source>
         <translation>FTP is not answering: its settings cannot be read.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4919"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4984"/>
-        <source>Only nexHEN&apos;s and etaHEN&apos;s settings are read here for now.</source>
-        <translation>Only nexHEN&apos;s and etaHEN&apos;s settings are read here for now.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4920"/>
-        <source>Only nexHEN&apos;s settings are read here for now.</source>
-        <translation>Only nexHEN&apos;s settings are read here for now.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="4842"/>
@@ -15339,6 +15474,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>%1 could not be sent: %2</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="604"/>
+        <source>%1 is on the console, in its cheats folder: %2.</source>
+        <translation>%1 is on the console, in its cheats folder: %2.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="592"/>
         <source>%1 is on the console, but etaHEN&apos;s list of cheats could not be changed, so etaHEN does not show it yet: %2. Send it again.</source>
         <translation>%1 is on the console, but etaHEN&apos;s list of cheats could not be changed, so etaHEN does not show it yet: %2. Send it again.</translation>
@@ -15559,8 +15699,8 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/klog_controller.cpp" line="382"/>
-        <source>A klog server must be running on the console: the klogsrv payload or GoldHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</source>
-        <translation>A klog server must be running on the console: the klogsrv payload or GoldHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</translation>
+        <source>A klog server must be running on the console: the klogsrv payload, GoldHEN&apos;s or nexHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</source>
+        <translation>A klog server must be running on the console: the klogsrv payload, GoldHEN&apos;s or nexHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/klog_controller.cpp" line="388"/>
@@ -16440,6 +16580,21 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>Done, but the list of what starts by itself could not be changed: %1</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="115"/>
+        <source>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</source>
+        <translation>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="156"/>
+        <source>Payload Manager keeps its payloads and its list itself: change them on its page.</source>
+        <translation>Payload Manager keeps its payloads and its list itself: change them on its page.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="607"/>
+        <source>Not all of the console&apos;s payloads could be read, so the list was not changed: %1</source>
+        <translation>Not all of the console&apos;s payloads could be read, so the list was not changed: %1</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="475"/>
         <source>Reading the console&apos;s payloads…</source>
         <translation>Reading the console&apos;s payloads…</translation>
@@ -16486,6 +16641,11 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="569"/>
         <source>Could not rename %1: %2</source>
         <translation>Could not rename %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="749"/>
+        <source>%1 is now %2.</source>
+        <translation>%1 is now %2.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="597"/>
@@ -16733,14 +16893,34 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <translation>Takes the console out of its demo (kiosk) mode.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="192"/>
-        <source>etaHEN: the PS5&apos;s homebrew enabler (FTP, the package installer, cheats, plugins).</source>
-        <translation>etaHEN: the PS5&apos;s homebrew enabler (FTP, the package installer, cheats, plugins).</translation>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="193"/>
+        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). No public release since December 2025.</source>
+        <translation>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). No public release since December 2025.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="219"/>
+        <source>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</source>
+        <translation>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="223"/>
+        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 13.60.</source>
+        <translation>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 13.60.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="227"/>
+        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer).</source>
+        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="193"/>
         <source>Kernel patches that let fake packages (fPKG) run, and turn on the debug settings.</source>
         <translation>Kernel patches that let fake packages (fPKG) run, and turn on the debug settings.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="197"/>
+        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 13.60.</source>
+        <translation>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 13.60.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="194"/>
@@ -16751,6 +16931,16 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="195"/>
         <source>Mounts game images, and puts homebrew app folders on the home screen.</source>
         <translation>Mounts game images, and puts homebrew app folders on the home screen.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="202"/>
+        <source>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</source>
+        <translation>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="204"/>
+        <source>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</source>
+        <translation>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="197"/>
@@ -16781,16 +16971,6 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="206"/>
         <source>Activates a PSN account on the console offline.</source>
         <translation>Activates a PSN account on the console offline.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="209"/>
-        <source>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 13.60.</source>
-        <translation>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 13.60.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="213"/>
-        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; afterwards it takes payloads on port 9020.</source>
-        <translation>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; afterwards it takes payloads on port 9020.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="218"/>

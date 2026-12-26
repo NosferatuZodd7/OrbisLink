@@ -631,7 +631,8 @@ ORBISLINK_TEST(says_when_no_loader_answers)
 	options.connectTimeoutMs = 800;
 	const PayloadSender::Result result = PayloadSender::send("127.0.0.1", port, fakeElf(64), options);
 	CHECK(!result.sent);
-	CHECK(!result.error.empty());
+	// PayloadsController asks Payload Manager after this very message.
+	CHECK_EQ(result.error, std::string("The console's payload loader did not answer."));
 }
 
 ORBISLINK_TEST(sends_nothing_to_another_console)
@@ -662,13 +663,19 @@ ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 	CHECK_EQ(ps4[0].criticalFile, std::string("goldhen.bin"));
 	CHECK(ps4[2].autoStart == AutoStart::Ini);
 	const std::vector<Folder> ps5 = folders(Kind::Ps5);
+	CHECK_EQ(ps5.size(), size_t(8));
 	CHECK_EQ(ps5[0].path, std::string("/data/etaHEN/payloads"));
 	CHECK(ps5[0].autoStart == AutoStart::Marker);
-	CHECK_EQ(ps5[2].configPath, std::string("/data/ps5_autoloader/autoload.txt"));
-	// PLK's Payload Manager: a folder per payload, its own autoload list.
-	CHECK_EQ(ps5.size(), size_t(4));
-	CHECK(ps5[3].nested);
-	CHECK_EQ(ps5[3].configPath, std::string("/data/pldmgr/autoload.txt"));
+	// nexHEN reads no mark: no switch there. OnionHEN does.
+	CHECK_EQ(ps5[2].path, std::string("/data/nexHEN/payloads"));
+	CHECK_EQ(ps5[3].path, std::string("/data/nexHEN/plugins"));
+	CHECK(ps5[2].autoStart == AutoStart::None && ps5[3].autoStart == AutoStart::None);
+	CHECK_EQ(ps5[4].path, std::string("/data/OnionHEN/payloads"));
+	CHECK(ps5[4].autoStart == AutoStart::Marker);
+	CHECK_EQ(ps5[6].configPath, std::string("/data/ps5_autoloader/autoload.txt"));
+	// PLK's Payload Manager: its own autoload list.
+	CHECK(ps5[7].nested);
+	CHECK_EQ(ps5[7].configPath, std::string("/data/pldmgr/autoload.txt"));
 
 	CHECK_EQ(loaderPort(Kind::Ps4, "goldhen.bin"), 9090);
 	CHECK_EQ(loaderPort(Kind::Ps5, "kstuff.ELF"), 9021);
@@ -677,6 +684,77 @@ ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 	CHECK(sendable(Kind::Ps5, "ftpsrv.elf"));
 	CHECK(!sendable(Kind::Ps4, "game_patch.prx"));
 	CHECK(!sendable(Kind::Ps5, "config.ini"));
+}
+
+ORBISLINK_TEST(shows_the_folders_of_the_enabler_that_runs)
+{
+	using namespace payloads;
+	// The ids of the folders shown, with files in `filled` and `there` empty.
+	const auto shown = [](Kind kind, const std::string &running, const std::string &filled, const std::string &there) {
+		std::string ids;
+		for(const Folder &folder : folders(kind))
+			if(shownFor(folder.enabler, running, folder.id == filled || folder.id == there, folder.id == filled))
+				ids += folder.id + " ";
+		return ids;
+	};
+	CHECK_EQ(shown(Kind::Ps5, "etaHEN", "", ""), std::string("etahen-payloads etahen-plugins autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "nexHEN", "", ""), std::string("nexhen-payloads nexhen-plugins autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "OnionHEN", "", ""), std::string("onionhen-payloads onionhen-plugins autoloader pldmgr "));
+	// What another enabler left: only with files in it.
+	CHECK_EQ(shown(Kind::Ps5, "nexHEN", "etahen-payloads", ""),
+		std::string("etahen-payloads nexhen-payloads nexhen-plugins autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "nexHEN", "", "etahen-payloads"),
+		std::string("nexhen-payloads nexhen-plugins autoloader pldmgr "));
+	// Not known which runs: the folders that are there, empty or not.
+	CHECK_EQ(shown(Kind::Ps5, "", "", ""), std::string("autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "", "nexhen-plugins", "etahen-payloads"),
+		std::string("etahen-payloads nexhen-plugins autoloader pldmgr "));
+	// A PS4 shows its three, whatever runs.
+	for(const char *running : { "GoldHEN", "nexHEN", "" })
+		CHECK_EQ(shown(Kind::Ps4, running, "", ""), std::string("goldhen-payloads payload-library goldhen-plugins "));
+
+	// The settings files go by the same rule.
+	std::string files;
+	for(const ConfigFile &file : configFiles(Kind::Ps5))
+		if(shownFor(file.enabler, "nexHEN", false, false))
+			files += file.path + " ";
+	CHECK_EQ(files, std::string("/data/nexHEN/config.ini /data/nexHEN/payloads.ini /data/nexHEN/plugins.ini "
+		"/data/ps5_autoloader/autoload.txt /data/pldmgr/autoload.txt /data/pldmgr/pldmgr_config.txt "));
+}
+
+ORBISLINK_TEST(reads_payload_managers_slots)
+{
+	using namespace payloads;
+	CHECK(holdsSlots("repo"));
+	CHECK(holdsSlots("local"));
+	CHECK(!holdsSlots("kstuff-lite")); // a payload's folder, from before the slots
+
+	// One from its catalog; one sent to its page, which has no name or version.
+	const Slot repo = readSlot({ "meta.json", "old.elf", "ftpsrv_v0.21.elf" }, R"({
+		"schema": 2, "kind": "repo", "filename": "ftpsrv_v0.21.elf", "installed_at": "2026-12-26T00:00:00+0000",
+		"id": "ftpsrv", "name": "ftpsrv", "version": "v0.21" })");
+	CHECK_EQ(repo.file, std::string("ftpsrv_v0.21.elf"));
+	CHECK_EQ(repo.name, std::string("ftpsrv"));
+	CHECK_EQ(repo.version, std::string("v0.21"));
+	const Slot local = readSlot({ "meta.json", "mine.bin" }, R"({ "kind": "local", "filename": "mine.bin", "origin": "usb" })");
+	CHECK_EQ(local.file, std::string("mine.bin"));
+	CHECK(local.name.empty() && local.version.empty());
+	// No meta.json, a broken one, or one naming a file that is not there.
+	CHECK_EQ(readSlot({ ".meta-x", "notes.txt", "a.ELF" }, "").file, std::string("a.ELF"));
+	CHECK_EQ(readSlot({ "a.elf" }, "{ \"filename\": ").file, std::string("a.elf"));
+	CHECK_EQ(readSlot({ "a.elf" }, R"({ "filename": "../../x.elf" })").file, std::string("a.elf"));
+	CHECK(readSlot({ "meta.json" }, "").file.empty());
+
+	const std::string list = "!2000\nrepo/ftpsrv@1a2b3c4d\n/data/pldmgr/payloads/local/b/b.elf\nc.elf\n";
+	CHECK(slotListed(list, "repo/ftpsrv@1a2b3c4d", "/data/pldmgr/payloads/repo/ftpsrv@1a2b3c4d/ftpsrv.elf"));
+	CHECK(!slotListed(list, "repo/ftpsrv@99999999", "/data/pldmgr/payloads/repo/ftpsrv@99999999/ftpsrv.elf"));
+	CHECK(slotListed(list, "local/b", "/data/pldmgr/payloads/local/b/b.elf"));
+	CHECK(slotListed(list, "local/c", "/data/pldmgr/payloads/local/c/c.elf")); // a line from before the slots
+	CHECK(!slotListed(list, "local/d", "/data/pldmgr/payloads/local/d/d.elf"));
+
+	CHECK(isManagerInfo(R"({ "ok": true, "version": "0.6.6", "api": 1, "enabled": false })"));
+	CHECK(!isManagerInfo(R"({ "ok": false, "error": "not_found" })"));
+	CHECK(!isManagerInfo("<html></html>"));
 }
 
 ORBISLINK_TEST(keeps_the_autoloader_list_in_order)
@@ -816,6 +894,14 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK(source("HyperHEN_v0.9.5.elf").empty()); // described, never linked
 	CHECK_EQ(source("ps5debug-NG.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("ps5debug-NG_v1.3.3.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
+	CHECK_EQ(source("nexHEN-PS5.elf"), std::string("https://github.com/ItsJokerZz/nexHEN"));
+	CHECK_EQ(source("nexHEN.elf"), std::string("https://github.com/ItsJokerZz/nexHEN"));
+	CHECK_EQ(source("pldmgr_v0.6.6.elf"), std::string("https://github.com/itsPLK/ps5-payload-manager"));
+	CHECK_EQ(source("kraken-mount.elf"), std::string("https://github.com/quer3q/kraken-mount"));
+	CHECK(knownPayload("kstuff-ng_v1.05.elf") != nullptr);
+	CHECK(knownPayload("kstuff-ng_v1.05.elf") != knownPayload("kstuff.elf"));
+	// OnionHEN's own loader is not for a PC.
+	CHECK(std::string(knownPayload("OnionHEN.elf")->text).find("9020") == std::string::npos);
 	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));
 	CHECK_EQ(source("TITAN-CORE-v1.0.elf"), std::string("https://github.com/devchmod/TITAN-CORE"));
 	// Ctn's ps5debug is not ps5debug-NG, and the other way round.

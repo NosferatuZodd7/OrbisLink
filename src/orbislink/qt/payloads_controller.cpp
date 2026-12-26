@@ -108,8 +108,16 @@ QString listUnchanged(const FtpResult &listed)
 		.arg(translateMessage(listed.message));
 }
 
+// nexHEN names what it starts in lists only its toolbox writes: they keep the
+// old name of a file that has another now.
+QString nexHenListNote()
+{
+	return PayloadsController::tr("If nexHEN starts it by itself, choose it again in its toolbox: its list still has the "
+								  "old name.");
+}
+
 // A small text file on the console; a missing one reads as empty.
-bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
+FtpResult readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 {
 	text->clear();
 	const QString local = scratchFile(QStringLiteral("read.txt"));
@@ -120,7 +128,7 @@ bool readRemoteText(FtpClient &ftp, const std::string &path, std::string *text)
 		text->assign(bytes.constData(), static_cast<size_t>(bytes.size()));
 	}
 	QFile::remove(local);
-	return got.ok;
+	return got;
 }
 
 FtpResult writeRemoteText(FtpClient &ftp, const std::string &path, const std::string &text)
@@ -135,6 +143,27 @@ FtpResult writeRemoteText(FtpClient &ftp, const std::string &path, const std::st
 	const FtpResult sent = ftp.replaceFile(local.toStdString(), path);
 	QFile::remove(local);
 	return sent;
+}
+
+// Why `path` may not be changed from here: Payload Manager keeps its payloads
+// in slots, with checksums, and one wrong line stops its whole list. The
+// console is asked each time, as it may have moved to slots since the last
+// reading. "" when it may be changed.
+QString keptByManager(FtpClient &ftp, const std::string &path)
+{
+	for(const Folder &folder : folders(Kind::Ps5))
+	{
+		if(!folder.nested || !startsWith(path, parentOf(folder.path) + "/"))
+			continue;
+		std::vector<FtpEntry> entries;
+		const FtpResult listed = ftp.list(folder.path, &entries);
+		// `final`: no such folder, so no slots.
+		if(!listed.ok && !listed.final)
+			return translateMessage(listed.message);
+		if(std::any_of(entries.begin(), entries.end(), [](const FtpEntry &entry) { return holdsSlots(entry.name); }))
+			return PayloadsController::tr("Payload Manager keeps its payloads and its list itself: change them on its page.");
+	}
+	return QString();
 }
 
 QString autoStartName(AutoStart style)
@@ -179,7 +208,9 @@ std::string folderNameOf(const std::string &name)
 	for(char &c : out)
 		if(c == '/' || c == '\\' || c == ':')
 			c = '_';
-	return out == "." || out == ".." ? std::string("payload") : out;
+	if(out == "." || out == "..")
+		return "payload";
+	return holdsSlots(out) ? out + "_" : out; // that name would say it keeps slots
 }
 
 QString uniqueLocal(const QString &dir, const QString &name)
@@ -208,6 +239,8 @@ PayloadsController::PayloadsController(AppController *app, QObject *parent) : QO
 	connect(app_, &AppController::ftpReachableChanged, this, &PayloadsController::consolesChanged);
 	connect(this, &PayloadsController::consolesChanged, this, &PayloadsController::followTarget);
 	listedFor_ = target();
+	listedKind_ = kind();
+	listedRunning_ = enabler();
 	// What is installed, and which is older, follows each reading.
 	connect(this, &PayloadsController::foldersChanged, this, &PayloadsController::publishCatalog);
 }
@@ -263,22 +296,59 @@ QString PayloadsController::targetName() const
 
 Kind PayloadsController::consoleKind() const
 {
-	const QString address = target();
-	for(const ConsoleEntry &console : app_->settings().consoles)
-		if(QString::fromStdString(console.address) == address)
-		{
-			if(console.type == "ps5")
-				return Kind::Ps5;
-			if(console.type == "ps4")
-				return Kind::Ps4;
-		}
-	// Never answered Remote Play: the jailbreak it runs says which it is.
-	return app_->kindFromJailbreak(address) == QLatin1String("ps5") ? Kind::Ps5 : Kind::Ps4;
+	return kind() == QLatin1String("ps5") ? Kind::Ps5 : Kind::Ps4;
 }
 
 QString PayloadsController::kind() const
 {
-	return consoleKind() == Kind::Ps5 ? QStringLiteral("ps5") : QStringLiteral("ps4");
+	const QString address = target();
+	for(const ConsoleEntry &console : app_->settings().consoles)
+		if(QString::fromStdString(console.address) == address && !console.type.empty())
+			return QString::fromStdString(console.type);
+	// Never answered Remote Play: the jailbreak it runs says which it is.
+	const QString told = app_->kindFromJailbreak(address);
+	return told.isEmpty() && !app_->jailbreaks().contains(address) ? QStringLiteral("ps4") : told;
+}
+
+QString PayloadsController::enabler() const
+{
+	const QString name = app_->jailbreaks().value(target()).toString();
+	return name == QLatin1String("HEN") ? QString() : name; // one is there, not known which
+}
+
+QVariantList PayloadsController::folders() const
+{
+	const QString running = enabler();
+	QVariantList shown;
+	int own = 0;
+	for(const QVariant &f : folders_)
+	{
+		QVariantMap folder = f.toMap();
+		const QString whose = folder.value(QStringLiteral("enabler")).toString();
+		if(!shownFor(whose.toStdString(), running.toStdString(), folder.value(QStringLiteral("exists")).toBool(),
+			   !folder.value(QStringLiteral("files")).toList().isEmpty()))
+			continue;
+		folder[QStringLiteral("leftover")] = !whose.isEmpty() && !running.isEmpty() && whose != running;
+		if(!whose.isEmpty() && whose == running)
+			shown.insert(own++, folder);
+		else
+			shown << folder;
+	}
+	return shown;
+}
+
+QVariantList PayloadsController::configs() const
+{
+	const std::string running = enabler().toStdString();
+	QVariantList shown;
+	for(const QVariant &c : configs_)
+	{
+		const QVariantMap config = c.toMap();
+		const bool exists = config.value(QStringLiteral("exists")).toBool();
+		if(shownFor(config.value(QStringLiteral("enabler")).toString().toStdString(), running, exists, exists))
+			shown << config;
+	}
+	return shown;
 }
 
 bool PayloadsController::online() const { return app_->ftpAnswers(target().toStdString()); }
@@ -304,12 +374,25 @@ void PayloadsController::setTarget(const QString &address)
 // of changes, here or in the app. The page reads the new one.
 void PayloadsController::followTarget()
 {
-	if(target() == listedFor_)
+	const QString running = enabler();
+	if(target() == listedFor_ && kind() == listedKind_)
+	{
+		// The enabler was found, or another runs: other folders to show.
+		if(running != listedRunning_)
+		{
+			listedRunning_ = running;
+			emit foldersChanged();
+		}
 		return;
+	}
 	listedFor_ = target();
+	listedKind_ = kind();
+	listedRunning_ = running;
 	folders_.clear();
 	configs_.clear();
 	scanned_ = false;
+	loaderAdvice_.clear();
+	emit outputChanged();
 	emit foldersChanged();
 }
 
@@ -327,7 +410,7 @@ const Folder *PayloadsController::folderOf(const std::string &path, std::vector<
 	return nullptr;
 }
 
-void PayloadsController::run(const QString &what, Job job, bool rescan)
+void PayloadsController::run(const QString &what, Job job, bool rescan, const std::string &changes)
 {
 	if(busy_)
 		return;
@@ -340,24 +423,80 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 	const FtpClient::Config config = ftpConfig();
 	const Kind kind = consoleKind();
 	const QString shown = target();
-	worker_ = std::thread([this, config, kind, shown, job, rescan]() {
+	const QString shownKind = this->kind();
+	worker_ = std::thread([this, config, kind, shown, shownKind, job, rescan, changes]() {
 		FtpClient ftp(config);
-		bool error = false;
-		const QString message = job ? job(ftp, &error) : QString();
+		QString message = changes.empty() ? QString() : keptByManager(ftp, changes);
+		bool error = !message.isEmpty();
+		if(!error && job)
+			message = job(ftp, &error);
 
 		// What each folder holds now, read here and handed over whole.
 		QVariantList folders;
 		QVariantList configs;
+		FtpResult cut = FtpResult::success();
 		if(rescan)
 		{
+			// The first thing the console did not answer: a folder not read is not a folder that is not there.
+			const auto read = [&cut](const auto &ask) {
+				if(!cut.ok)
+					return false;
+				const FtpResult result = ask();
+				if(!result.ok && !result.final && !result.refused)
+					cut = result;
+				return result.ok;
+			};
+			const auto list = [&](const std::string &path, std::vector<FtpEntry> *entries) {
+				return read([&] { return ftp.list(path, entries); });
+			};
+			const auto readText = [&](const std::string &path, std::string *text) {
+				return read([&] { return readRemoteText(ftp, path, text); });
+			};
+			std::string kept; // Payload Manager's own folder, when it keeps slots
 			for(const Folder &folder : payloads::folders(kind))
 			{
 				std::vector<FtpEntry> entries;
-				const bool exists = ftp.list(folder.path, &entries).ok;
+				const bool exists = list(folder.path, &entries);
 				// A folder per payload (PLDMGR): what is in each, with its
 				// ".json" left out but read: the name and version it says.
 				QHash<QString, QPair<QString, QString>> details;
-				if(exists && folder.nested)
+				const bool inSlots = folder.nested && std::any_of(entries.begin(), entries.end(),
+					[](const FtpEntry &entry) { return holdsSlots(entry.name); });
+				if(inSlots)
+				{
+					kept = parentOf(folder.path) + "/";
+					std::vector<FtpEntry> inside;
+					for(const FtpEntry &group : entries)
+					{
+						std::vector<FtpEntry> found;
+						if(!holdsSlots(group.name) || !list(group.path, &found))
+							continue;
+						for(const FtpEntry &entry : found)
+						{
+							std::vector<FtpEntry> files;
+							// ".txn-…": one it is still writing.
+							if(!entry.isDirectory || entry.name[0] == '.' || !list(entry.path, &files))
+								continue;
+							std::vector<std::string> names;
+							for(const FtpEntry &file : files)
+								if(!file.isDirectory)
+									names.push_back(file.name);
+							std::string meta;
+							if(std::find(names.begin(), names.end(), "meta.json") != names.end())
+								readText(entry.path + "/meta.json", &meta);
+							const Slot slot = readSlot(names, meta);
+							for(const FtpEntry &file : files)
+								if(!file.isDirectory && file.name == slot.file)
+								{
+									inside.push_back(file);
+									details.insert(QString::fromStdString(file.path),
+										{ QString::fromStdString(slot.name), QString::fromStdString(slot.version) });
+								}
+						}
+					}
+					entries = inside;
+				}
+				else if(exists && folder.nested)
 				{
 					std::vector<FtpEntry> inside;
 					for(const FtpEntry &entry : entries)
@@ -365,7 +504,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 						if(!entry.isDirectory || entry.name == "." || entry.name == "..")
 							continue;
 						std::vector<FtpEntry> files;
-						if(!ftp.list(entry.path, &files).ok)
+						if(!list(entry.path, &files))
 							continue;
 						QSet<QString> sidecars;
 						for(const FtpEntry &file : files)
@@ -381,7 +520,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 							std::string json;
 							std::string name;
 							std::string version;
-							if(readRemoteText(ftp, file.path + ".json", &json))
+							if(readText(file.path + ".json", &json))
 								readDetails(json, &name, &version);
 							details.insert(QString::fromStdString(file.path),
 								{ QString::fromStdString(name), QString::fromStdString(version) });
@@ -389,9 +528,9 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 					}
 					entries = inside;
 				}
-				std::string list;
+				std::string starts;
 				if(exists && !folder.configPath.empty())
-					readRemoteText(ftp, folder.configPath, &list);
+					readText(folder.configPath, &starts);
 				QSet<QString> markers;
 				for(const FtpEntry &entry : entries)
 					if(!entry.isDirectory && endsWith(entry.name, ".auto_start"))
@@ -409,8 +548,12 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 						case AutoStart::Marker:
 							autoStart = markers.contains(QString::fromStdString(entry.name + ".auto_start"));
 							break;
-						case AutoStart::List: autoStart = autoloadListed(list, entry.name); break;
-						case AutoStart::Ini: autoStart = pluginEnabled(list, entry.path); break;
+						case AutoStart::List:
+							autoStart = inSlots
+								? slotListed(starts, parentOf(entry.path).substr(folder.path.size() + 1), entry.path)
+								: autoloadListed(starts, entry.name);
+							break;
+						case AutoStart::Ini: autoStart = pluginEnabled(starts, entry.path); break;
 						case AutoStart::None: break;
 					}
 					QVariantMap file;
@@ -437,24 +580,40 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 				item[QStringLiteral("autoStart")] = autoStartName(folder.autoStart);
 				item[QStringLiteral("configPath")] = QString::fromStdString(folder.configPath);
 				item[QStringLiteral("files")] = files;
+				QStringList extensions;
+				for(const std::string &extension : folder.extensions)
+					extensions << QString::fromStdString(extension);
+				item[QStringLiteral("extensions")] = extensions;
+				item[QStringLiteral("enabler")] = QString::fromStdString(folder.enabler);
+				item[QStringLiteral("readOnly")] = inSlots;
 				folders << item;
 			}
-			for(const std::string &path : configFiles(kind))
+			for(const ConfigFile &file : configFiles(kind))
 			{
+				if(!kept.empty() && startsWith(file.path, kept))
+					continue;
 				int64_t size = -1;
 				QVariantMap item;
-				item[QStringLiteral("path")] = QString::fromStdString(path);
-				item[QStringLiteral("name")] = QString::fromStdString(nameOf(path));
-				item[QStringLiteral("exists")] = ftp.remoteSize(path, &size).ok;
+				item[QStringLiteral("path")] = QString::fromStdString(file.path);
+				item[QStringLiteral("name")] = QString::fromStdString(nameOf(file.path));
+				item[QStringLiteral("enabler")] = QString::fromStdString(file.enabler);
+				item[QStringLiteral("exists")] = read([&] { return ftp.remoteSize(file.path, &size); });
 				configs << item;
+			}
+			if(!cut.ok)
+			{
+				error = true;
+				message = (message.isEmpty() ? QString() : message + QLatin1Char(' '))
+					+ tr("Not all of the console's payloads could be read, so the list was not changed: %1")
+						  .arg(translateMessage(cut.message));
 			}
 		}
 
-		QMetaObject::invokeMethod(this, [this, message, error, rescan, folders, configs, shown]() {
+		QMetaObject::invokeMethod(this, [this, message, error, whole = rescan && cut.ok, folders, configs, shown, shownKind]() {
 			busy_ = false;
 			status_.clear();
-			// Another console was picked meanwhile: this reading is not its.
-			if(rescan && shown == target())
+			// Another console was picked meanwhile, or this one turned out to be a PS5: this reading is not its.
+			if(whole && shown == target() && shownKind == this->kind())
 			{
 				folders_ = folders;
 				configs_ = configs;
@@ -471,7 +630,7 @@ void PayloadsController::run(const QString &what, Job job, bool rescan)
 
 void PayloadsController::refresh()
 {
-	if(target().isEmpty() || !online())
+	if(target().isEmpty() || !online() || kind().isEmpty())
 		return;
 	run(tr("Reading the console's payloads…"), nullptr, true);
 }
@@ -499,7 +658,7 @@ void PayloadsController::upload(const QString &folderId, const QStringList &file
 			std::string into = folder;
 			if(nested)
 			{
-				into = folder + "/" + QFileInfo(local).completeBaseName().toStdString();
+				into = folder + "/" + folderNameOf(QFileInfo(local).completeBaseName().toStdString());
 				ftp.makeDirectory(into);
 			}
 			const std::string remote = into + "/" + QFileInfo(local).fileName().toStdString();
@@ -513,14 +672,16 @@ void PayloadsController::upload(const QString &folderId, const QStringList &file
 		return problem.isEmpty()
 			? tr("%n file(s) sent to %1.", "", sent).arg(QString::fromStdString(folder))
 			: tr("Not everything went: %1").arg(problem);
-	}, true);
+	}, true, folder);
 }
 
 void PayloadsController::remove(const QString &path)
 {
 	std::vector<Folder> all = payloads::folders(consoleKind());
 	const Folder *folder = folderOf(path.toStdString(), all);
-	const Folder copy = folder ? *folder : Folder {};
+	if(!folder)
+		return; // not in a folder of this kind of console
+	const Folder copy = *folder;
 	const std::string remote = path.toStdString();
 	run(tr("Deleting…"), [copy, remote](FtpClient &ftp, bool *error) {
 		const FtpResult removed = ftp.removeFile(remote);
@@ -549,7 +710,7 @@ void PayloadsController::remove(const QString &path)
 				return listUnchanged(listed);
 			}
 		return tr("%1 deleted.").arg(QString::fromStdString(nameOf(remote)));
-	}, true);
+	}, true, remote);
 }
 
 void PayloadsController::rename(const QString &path, const QString &newName)
@@ -559,7 +720,9 @@ void PayloadsController::rename(const QString &path, const QString &newName)
 		return;
 	std::vector<Folder> all = payloads::folders(consoleKind());
 	const Folder *folder = folderOf(path.toStdString(), all);
-	const Folder copy = folder ? *folder : Folder {};
+	if(!folder)
+		return; // not in a folder of this kind of console
+	const Folder copy = *folder;
 	const std::string from = path.toStdString();
 	const std::string to = parentOf(from) + "/" + name.toStdString();
 	run(tr("Renaming…"), [copy, from, to](FtpClient &ftp, bool *error) {
@@ -583,8 +746,10 @@ void PayloadsController::rename(const QString &path, const QString &newName)
 				*error = true;
 				return listUnchanged(listed);
 			}
-		return QString();
-	}, true);
+		return copy.enabler == "nexHEN" ? tr("%1 is now %2.").arg(QString::fromStdString(nameOf(from)),
+											 QString::fromStdString(nameOf(to))) + QLatin1Char(' ') + nexHenListNote()
+										: QString();
+	}, true, from);
 }
 
 void PayloadsController::setAutoStart(const QString &path, bool on)
@@ -613,7 +778,7 @@ void PayloadsController::setAutoStart(const QString &path, bool on)
 				return QString();
 			*error = true;
 			return tr("Could not change it: %1").arg(translateMessage(result.message));
-		}, true);
+		}, true, remote);
 }
 
 void PayloadsController::download(const QString &path)
@@ -672,11 +837,12 @@ void PayloadsController::saveText(const QString &path, const QString &text)
 			return tr("%1 saved on the console.").arg(QFileInfo(path).fileName());
 		*error = true;
 		return tr("Could not save %1: %2").arg(QFileInfo(path).fileName(), translateMessage(sent.message));
-	}, true);
+	}, true, remote);
 }
 
 void PayloadsController::appendOutput(const QStringList &lines)
 {
+	loaderAdvice_.clear();
 	output_ << lines;
 	// The last few hundred lines are plenty to see what a payload said.
 	while(output_.size() > 400)
@@ -687,6 +853,7 @@ void PayloadsController::appendOutput(const QStringList &lines)
 void PayloadsController::clearOutput()
 {
 	output_.clear();
+	loaderAdvice_.clear();
 	emit outputChanged();
 }
 
@@ -708,6 +875,24 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	if(!sent.sent)
 	{
 		*error = true;
+		// The jailbreak may be there all the same, with an ELF loader that
+		// listens only inside the console: Payload Manager's page says so.
+		if(port == 9021 && sent.error == "The console's payload loader did not answer.")
+		{
+			const std::string host = console.config().host;
+			HttpClient::RequestOptions ask;
+			ask.maxBytes = 64u << 10;
+			ask.cancel = cancel;
+			const HttpResponse info = HttpClient(3000).get("http://" + host + ":8084/api/v1/info", ask);
+			const bool manager = info.transportOk && info.status == 200 && isManagerInfo(info.body);
+			QMetaObject::invokeMethod(this, [this, host, manager]() {
+				if(host != target().toStdString())
+					return;
+				loaderAdvice_ = enabler() == QLatin1String("nexHEN") ? QStringLiteral("nexhen")
+					: manager ? QStringLiteral("manager") : QString();
+				emit outputChanged();
+			}, Qt::QueuedConnection);
+		}
 		return tr("%1 did not go: %2 (port %3)").arg(name, translateMessage(sent.error)).arg(port);
 	}
 	logInfo("Payloads: " + name.toStdString() + " sent to port " + std::to_string(port) + ".");
@@ -931,6 +1116,7 @@ QVariantList PayloadsController::copiesOf(const CatalogPayload &payload) const
 			copy[QStringLiteral("name")] = fileName;
 			copy[QStringLiteral("version")] = version;
 			copy[QStringLiteral("autoStart")] = file.value(QStringLiteral("autoStart"));
+			copy[QStringLiteral("readOnly")] = folder.value(QStringLiteral("readOnly"));
 			copies << copy;
 		}
 	}
@@ -1017,7 +1203,8 @@ void PayloadsController::publishCatalog()
 		for(const QVariant &c : copies)
 		{
 			const QString version = c.toMap().value(QStringLiteral("version")).toString();
-			if(version.isEmpty())
+			// One in Payload Manager's slots is updated on its page, not from here.
+			if(version.isEmpty() || c.toMap().value(QStringLiteral("readOnly")).toBool())
 				continue;
 			if(installedVersion.isEmpty())
 				installedVersion = version;
@@ -1324,8 +1511,9 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 		return autoStart ? tr("%1 %2 is in %3, and still starts by itself.")
 							   .arg(name, QString::fromStdString(payload.version), QString::fromStdString(dir))
 						 : tr("%1 %2 is in %3.").arg(name, QString::fromStdString(payload.version),
-							   QString::fromStdString(dir));
-	}, true);
+							   QString::fromStdString(dir))
+				+ (into.enabler == "nexHEN" && !replaced.empty() ? QLatin1Char(' ') + nexHenListNote() : QString());
+	}, true, into.path);
 }
 
 QVariantList PayloadsController::autoloadSteps(const QString &text) const

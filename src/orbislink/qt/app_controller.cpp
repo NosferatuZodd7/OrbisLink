@@ -1165,8 +1165,8 @@ QVariantMap AppController::jailbreakNotes() const
 			note = tr("A jailbreak is active, but it is not known which: the Remote Package Installer answers, and it "
 					  "runs with GoldHEN and with others, nexHEN too.");
 		else if(it->folders.empty())
-			note = tr("A jailbreak is active, but it is not known which: GoldHEN, etaHEN and nexHEN did not answer "
-					  "this PC, and /data could not be read or has none of their folders.");
+			note = tr("A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did "
+					  "not answer this PC, and /data could not be read or has none of their folders.");
 		else
 		{
 			QStringList folders;
@@ -1186,11 +1186,7 @@ QVariantMap AppController::jailbreakNotes() const
 QString AppController::kindFromJailbreak(const QString &address) const
 {
 	const auto found = jailbreaks_.constFind(address);
-	if(found == jailbreaks_.cend())
-		return QString();
-	const std::vector<std::string> &folders = found->folders;
-	return found->name == "etaHEN" || std::find(folders.begin(), folders.end(), "etaHEN") != folders.end()
-		? QStringLiteral("ps5") : QStringLiteral("ps4");
+	return found == jailbreaks_.cend() ? QString() : QString::fromLatin1(found->kind());
 }
 
 void AppController::setJailbreak(const QString &address, const provider::Jailbreak *jailbreak)
@@ -1370,6 +1366,13 @@ std::string AppController::activeConsoleType() const
 	return std::string();
 }
 
+bool AppController::activeTakenForPs5() const
+{
+	const std::string type = activeConsoleType();
+	return type.empty() ? kindFromJailbreak(QString::fromStdString(settings_.consoleAddress)) == QLatin1String("ps5")
+						: type == "ps5";
+}
+
 uint16_t AppController::activeFtpPort() const
 {
 	return settingsFor(settings_, settings_.consoleAddress).ftpPort;
@@ -1449,26 +1452,20 @@ QString AppController::ftpState() const
 }
 QString AppController::ftpHint() const
 {
-	if(activeIsPs5() && status_.ftp.state != ServiceState::Available)
-	{
-		QStringList tried;
-		for(const PortAnswer &answer : status_.ftpSearch)
-			tried << QString::number(answer.port);
-		if(tried.isEmpty())
-			tried << QString::number(activeFtpPort());
-		return tr("FTP is not running on the console: load the ftpsrv payload (with your payload loader, or "
-			"Payloads → Send from this PC…), or turn on etaHEN's FTP (FTP=1 in config.ini). Nothing answered "
-			"on %1.")
-			.arg(tried.join(QStringLiteral(", ")));
-	}
-	return status_.ftp.state == ServiceState::Available
-		? QString::fromStdString(status_.ftp.detail)
-		: translateMessage(status_.ftp.hint);
+	if(status_.ftp.state == ServiceState::Available)
+		return QString::fromStdString(status_.ftp.detail);
+	QStringList tried;
+	for(const PortAnswer &answer : status_.ftpSearch)
+		tried << QString::number(answer.port);
+	if(tried.isEmpty())
+		tried << QString::number(activeFtpPort());
+	return tr("FTP is not running on the console: nothing answered on %1.").arg(tried.join(QStringLiteral(", ")))
+		+ QLatin1Char('\n') + ftpWays();
 }
 QString AppController::installerHelpKind() const
 {
 	// "installer": a PS5's, where Payloads can start it; "rpi": a PS4's app.
-	return activeIsPs5() ? QStringLiteral("installer") : QStringLiteral("rpi");
+	return activeTakenForPs5() ? QStringLiteral("installer") : QStringLiteral("rpi");
 }
 
 QString AppController::installerHelpTitle() const
@@ -1478,9 +1475,8 @@ QString AppController::installerHelpTitle() const
 
 QString AppController::installerWays() const
 {
-	const bool ps5 = activeIsPs5();
-	const auto found = jailbreaks_.constFind(QString::fromStdString(settings_.consoleAddress));
-	const std::string name = found == jailbreaks_.cend() ? std::string() : found->name;
+	const bool ps5 = activeTakenForPs5();
+	const std::string name = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).name;
 	QStringList ways;
 	if(activeInstallerPort() == 9090
 		&& std::any_of(settings_.consoles.begin(), settings_.consoles.end(), [this](const ConsoleEntry &console) {
@@ -1492,6 +1488,9 @@ QString AppController::installerWays() const
 		ways << tr("• In Payloads, press ▶ on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
 		ways << tr("• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).");
+	if(name == "OnionHEN" || (name.empty() && ps5))
+		ways << tr("• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it "
+				   "from its Toolbox.");
 	if(name == "GoldHEN" || (name.empty() && !ps5))
 		ways << tr("• With GoldHEN, open Remote Package Installer on the PS4 and keep it in the foreground: in the "
 				   "background it does not answer.");
@@ -1501,15 +1500,42 @@ QString AppController::installerWays() const
 	return ways.join(QLatin1Char('\n'));
 }
 
+QString AppController::ftpWays() const
+{
+	const std::string type = activeConsoleType();
+	const std::string name = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).name;
+	const bool anyPs4 = name.empty() && type != "ps5";
+	const bool anyPs5 = name.empty() && type != "ps4";
+	QStringList ways;
+	if(anyPs4 || name == "GoldHEN")
+		ways << tr("• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN's settings, the server "
+				   "settings.");
+	if(name.empty() || name == "nexHEN")
+		ways << tr("• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.");
+	if(anyPs5 || name == "etaHEN")
+		ways << tr("• In etaHEN, turn on its FTP (FTP=1 in config.ini).");
+	if(anyPs5 || name == "OnionHEN")
+		ways << tr("• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).");
+	if(anyPs5 || name == "etaHEN")
+		ways << tr("• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send "
+				   "from this PC…");
+	return ways.join(QLatin1Char('\n'));
+}
+
 QString AppController::installerHelpText() const
 {
-	if(!activeIsPs5())
+	if(!activeTakenForPs5())
 		return tr("To install packages, the PS4 needs an installer running on it:") + QLatin1Char('\n') + installerWays()
 			+ QLatin1Char('\n') + tr("The install waits in the queue and starts by itself once it answers.");
+	const std::string name = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).name;
+	QStringList after { tr("The install waits in the queue and goes on by itself once one of them answers.") };
+	if(name != "nexHEN")
+		after << tr("To have it every time, turn on Prospero Manager's switch in Payloads: it then starts with each "
+					"jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.");
+	if(name.empty() || name == "nexHEN")
+		after << tr("nexHEN does not use the switches in Payloads: its own package server starts with it.");
 	return tr("To install packages, the PS5 needs an installer running on it. Do one of these:") + QLatin1Char('\n')
-		+ installerWays() + QLatin1Char('\n')
-		+ tr("The install waits in the queue and goes on by itself once one of them answers. To have it every "
-			 "time, turn on Prospero Manager's switch in Payloads: it then starts with each jailbreak.");
+		+ installerWays() + QLatin1Char('\n') + after.join(QLatin1Char(' '));
 }
 
 QString AppController::ftpHelpTitle() const
@@ -1519,16 +1545,10 @@ QString AppController::ftpHelpTitle() const
 
 QString AppController::ftpHelpText() const
 {
-	if(!activeIsPs5())
-		return tr("OrbisLink reaches the PS4's files over GoldHEN's FTP server, and nothing answers. Check this:\n"
-			"• GoldHEN is loaded: after the console restarts, the jailbreak has to be run again.\n"
-			"• Its FTP server is on (it is by default): in GoldHEN's settings, the server settings.\n"
-			"OrbisLink finds it by itself on the usual ports (2121, 1337, 21).");
-	return tr("OrbisLink reaches the PS5's files over FTP, and nothing answers. Do one of these:\n"
-		"• Load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this "
-		"PC…\n"
-		"• In etaHEN, turn on its FTP (FTP=1 in config.ini).\n"
-		"OrbisLink finds it by itself on the usual ports (1337, 2121, 21).");
+	return tr("OrbisLink reaches the console's files over FTP, and nothing answers. Check this:\n"
+			  "• The jailbreak is loaded: after the console restarts, it has to be run again.") + QLatin1Char('\n')
+		+ ftpWays() + QLatin1Char('\n') + tr("OrbisLink finds it by itself on the usual ports (%1).")
+			.arg(activeTakenForPs5() ? QStringLiteral("1337, 2121, 21") : QStringLiteral("2121, 1337, 21"));
 }
 
 QString AppController::installerState() const
@@ -1543,7 +1563,7 @@ QString AppController::installerHint() const
 	bool told = false;
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
-	if(activeIsPs5() && status_.installer.state != ServiceState::Available && !told)
+	if(activeTakenForPs5() && status_.installer.state != ServiceState::Available && !told)
 		return tr("No installer is running on the console:") + QLatin1Char('\n') + installerWays();
 	return status_.installer.state == ServiceState::Available
 		? QString::fromStdString(status_.installer.detail)
@@ -2534,14 +2554,20 @@ QString AppController::ps5StartHint(uint16_t version) const
 {
 	const QString firmware = QString::fromStdString(firmwareText(version));
 	if(version == 0)
-		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with the "
-			"Titan Core payload loaded on the console.");
+		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng "
+			"1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff "
+			"made for 14.x.");
 	if(version <= 0x1160)
-		return tr("Installed: on firmware %1 it starts with kstuff loaded (etaHEN or kstuff-lite).").arg(firmware);
+		return tr("Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your "
+			"enabler loads).").arg(firmware);
 	if(version <= 0x1360)
-		return tr("On firmware %1 it starts only with the Titan Core payload loaded on the console: it prepares "
-			"the installed fake packages to start.").arg(firmware);
-	return tr("On firmware %1 no public method starts a PS5 fake package yet.").arg(firmware);
+		return tr("On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the "
+			"console: one of them, not both.").arg(firmware);
+	if(version <= 0x1442)
+		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official "
+			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware);
+	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")
+		.arg(firmware);
 }
 
 bool AppController::queueBusy() const { return queue_ && queue_->working(); }
@@ -3698,7 +3724,7 @@ bool AppController::ftpReady(const QString &operation)
 	if(!ftp_)
 	{
 		emit notify(operation,
-			tr("FTP is not connected. Check the console IP and that the GoldHEN FTP server is running."),
+			tr("FTP is not connected. Check the console IP and that its FTP server is running."),
 			true);
 		return false;
 	}
@@ -3710,8 +3736,6 @@ bool AppController::ftpReady(const QString &operation)
 	}
 	if(status_.ftp.state == ServiceState::Unavailable)
 	{
-		// What to do: GoldHEN's FTP on a PS4, a payload or an etaHEN
-		// setting on a PS5.
 		emit serviceHelp(QStringLiteral("ftp"), ftpHelpTitle(), ftpHelpText());
 		return false;
 	}
@@ -3750,8 +3774,8 @@ void AppController::refreshFtpListing(bool announce)
 	{
 		ftpModel_.clear();
 		setFtpListError(status_.ftp.state == ServiceState::Unavailable
-				? tr("The console's FTP is not answering: start it on the console (GoldHEN, etaHEN or the "
-					 "ftpsrv payload) and try again.")
+				? tr("The console's FTP is not answering: start it on the console and try again.") + QLatin1Char('\n')
+					+ ftpWays()
 				: QString());
 		return;
 	}
@@ -4501,7 +4525,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 	if(!ftp_)
 	{
 		emit notify(tr("Bring to the PC"),
-			tr("FTP is not connected. Check the console IP and the GoldHEN FTP server."),
+			tr("FTP is not connected. Check the console IP and that its FTP server is running."),
 			true);
 		return;
 	}
@@ -4909,6 +4933,8 @@ void AppController::checkConsoleSafety()
 		activatorFiles = { kNexHenConfigPath };
 	else if(consoleEnvBuilt() && activator == QLatin1String("etaHEN"))
 		activatorFiles = { kEtaHenConfigPath, kEtaHenPortConfigPath };
+	const QString readable = consoleEnvBuilt() ? tr("Settings this app can read: nexHEN's and etaHEN's.")
+											   : tr("Settings this app can read: nexHEN's.");
 	// ShadowMountPlus runs on a PS5; its API is asked even when FTP is down.
 	const bool askShadowMount = consoleEnvBuilt() && ps5;
 	if(!askShadowMount)
@@ -4916,8 +4942,7 @@ void AppController::checkConsoleSafety()
 		if(!ftpUp)
 			return finish(safety, tr("FTP is not answering: its settings cannot be read."));
 		if(activatorFiles.empty())
-			return finish(safety, consoleEnvBuilt() ? tr("Only nexHEN's and etaHEN's settings are read here for now.")
-													: tr("Only nexHEN's settings are read here for now."));
+			return finish(safety, readable);
 	}
 	safety[QStringLiteral("state")] = QStringLiteral("reading");
 	consoleSafety_ = safety;
@@ -4927,7 +4952,7 @@ void AppController::checkConsoleSafety()
 	config.connectTimeoutSeconds = 5;
 	const std::string host = settings_.consoleAddress;
 	std::thread([this, life = lifeline_, config, ps5, ftpUp, activatorFiles, askShadowMount, host, safety,
-					finish]() mutable {
+					readable, finish]() mutable {
 		// Read only, into memory.
 		FtpClient ftp(config);
 		std::vector<uint8_t> bytes;
@@ -4955,7 +4980,7 @@ void AppController::checkConsoleSafety()
 		(void)askShadowMount;
 		(void)host;
 #endif
-		life->post([this, bytes, ok = read.ok, ps5, safety, finish, why, readPath, activatorFiles, shadowMount,
+		life->post([this, bytes, ok = read.ok, ps5, safety, readable, finish, why, readPath, activatorFiles, shadowMount,
 					   shadowMountRed]() mutable {
 			QString note;
 			QVariantList list;
@@ -4980,13 +5005,11 @@ void AppController::checkConsoleSafety()
 				}
 				safety[QStringLiteral("read")] = ok;
 			}
-			else if(safety.value(QStringLiteral("activator")).toString() != QLatin1String("nexHEN"))
-				note = tr("Only nexHEN's and etaHEN's settings are read here for now.");
 			safety[QStringLiteral("services")] = list;
 			safety[QStringLiteral("warnings")] = warnings;
 			if(!shadowMount.isEmpty())
 				safety[QStringLiteral("shadowMount")] = shadowMount;
-			finish(safety, note);
+			finish(safety, note.isEmpty() ? readable : note + QLatin1Char(' ') + readable);
 		});
 	}).detach();
 }

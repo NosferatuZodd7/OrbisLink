@@ -113,7 +113,7 @@ These do not come from the console; they are produced locally:
 
 | Situation | Message |
 |---|---|
-| FTP port closed | FTP unavailable — check that GoldHEN is loaded and FTP is enabled. |
+| FTP port closed | FTP is not running on the console: nothing answered on 2121, 1337, 21 (then how to turn it on, for the jailbreak it runs). |
 | Port 12800 closed | Remote installer unavailable. Open Remote Package Installer on the console. |
 | Task created but 0 bytes served after 20 s (not counted while nexHEN's list has it waiting or paused) | The console could not download from the PC. Check the Windows firewall and that both are on the same network. |
 | Install taken with no task to follow (etaHEN's DPI v2, nexHEN when its queue cannot be read) but 0 bytes served after 20 s | The console's installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall. |

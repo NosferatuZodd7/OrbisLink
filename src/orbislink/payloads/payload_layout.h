@@ -20,15 +20,24 @@ namespace orbislink {
 //                            ID for one, each line "<path>=true|false".
 //   Payloads are sent to GoldHEN's BinLoader, port 9090.
 //
-// PS5 (etaHEN, and the autoloader that runs after the exploit)
+// PS5 (its enabler, and the autoloader that runs after the exploit)
 //   /data/etaHEN/payloads    ELF payloads; /data/etaHEN/plugins plugins.
 //                            A file starts with etaHEN when "<name>.auto_start"
 //                            sits next to it. Settings: /data/etaHEN/config.ini.
+//   /data/OnionHEN           the same two folders and mark, its own config.ini.
+//   /data/nexHEN             the same two folders, but it reads no mark: what
+//                            starts is in its payloads.ini and plugins.ini,
+//                            which its toolbox writes (only read here).
 //   /data/ps5_autoloader     ELFs and autoload.txt: one file name per line,
 //                            in order, "!<ms>" lines waiting between them.
-//   /data/pldmgr/payloads    PLK's Payload Manager (PLDMGR): a folder per
-//                            payload, "<file>.json" beside it; its own
-//                            /data/pldmgr/autoload.txt, the same format.
+//   /data/pldmgr/payloads    PLK's Payload Manager (PLDMGR), in slots of its
+//                            own: repo/<id>@<hash>/ and local/<key>/, each
+//                            with the payload and a meta.json. Its list,
+//                            /data/pldmgr/autoload.txt, names slots
+//                            ("repo/<id>@<hash>"). It asks other programs not
+//                            to write there, so it is only read. Older ones: a
+//                            folder per payload, "<file>.json" beside it, the
+//                            list the autoloader's format.
 //   ELF payloads go to the ELF loader on port 9021.
 namespace payloads {
 
@@ -58,14 +67,26 @@ struct Folder
 	std::string configPath;
 	// A file in it the jailbreak itself depends on.
 	std::string criticalFile;
-	// The files sit one level down, a folder each (PLDMGR).
+	// The files sit one level down, a folder each (PLDMGR, before its slots).
 	bool nested = false;
+	// Whose folder it is, as the app names it; "" for no enabler's.
+	std::string enabler = std::string();
 };
 
 std::vector<Folder> folders(Kind kind);
 
-// The settings files worth editing by hand on that console.
-std::vector<std::string> configFiles(Kind kind);
+// The settings files worth editing by hand on that console, and whose.
+struct ConfigFile
+{
+	std::string path;
+	std::string enabler;
+};
+std::vector<ConfigFile> configFiles(Kind kind);
+
+// Whether the page shows a folder (or a settings file) of `enabler` on a
+// console that runs `running` ("" when that is not known): its own, no
+// enabler's, and another's only when there is something in it.
+bool shownFor(const std::string &enabler, const std::string &running, bool exists, bool hasFiles);
 
 // The loader that takes a file like this one right now: PS4 GoldHEN's
 // BinLoader (9090); on a PS5, ELF/SELF to 9021, the exploit's .bin loader
@@ -109,6 +130,29 @@ bool autoloadListed(const std::string &text, const std::string &name);
 // right before it.
 std::string autoloadSet(const std::string &text, const std::string &name, bool listed);
 std::string autoloadRename(const std::string &text, const std::string &from, const std::string &to);
+
+// ── Payload Manager's slots (PLDMGR)
+
+// A folder that Payload Manager keeps slots in: with one in
+// /data/pldmgr/payloads, nothing there is changed from here.
+bool holdsSlots(const std::string &folderName);
+
+// What is in a slot: its payload's file ("" for none), and the name and
+// version its meta.json gives. `files` is what the slot's folder lists.
+struct Slot
+{
+	std::string file;
+	std::string name;
+	std::string version;
+};
+Slot readSlot(const std::vector<std::string> &files, const std::string &meta);
+
+// Whether its list starts the file at `path`, in the slot `key`: by the
+// slot, by the whole path or, from before the slots, by the file's name.
+bool slotListed(const std::string &text, const std::string &key, const std::string &path);
+
+// Whether a reply to GET /api/v1/info (port 8084) is Payload Manager's.
+bool isManagerInfo(const std::string &body);
 
 // ── plugins.ini (GoldHEN)
 

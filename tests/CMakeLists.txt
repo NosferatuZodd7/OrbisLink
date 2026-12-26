@@ -506,6 +506,12 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480)
+	# Cheats, Payloads and the help texts, for each enabler a console may run.
+	add_test(NAME integration_enablers
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_enablers.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_enablers PROPERTIES TIMEOUT 480)
 	# Two consoles, and the one in use changed at every moment: each gets its own jobs only.
 	add_test(NAME integration_consoles
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_consoles.py

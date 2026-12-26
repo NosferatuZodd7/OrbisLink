@@ -5,6 +5,7 @@
 #include "orbislink/providers/nova_probe.h"
 #include "orbislink/providers/provider_vocabulary.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -39,7 +40,7 @@ enum class JailbreakBy : uint8_t { Unknown, Api, Greeting, Port, RpiAndFolder, F
 // decides).
 struct Jailbreak
 {
-	std::string name;    // "GoldHEN", "etaHEN", "nexHEN"; "" when it is not known which
+	std::string name;    // "GoldHEN", "etaHEN", "nexHEN", "OnionHEN"; "" when it is not known which
 	std::string version; // its own, from its greeting; "" when it does not say it
 	JailbreakBy by = JailbreakBy::Unknown;
 	std::string installer; // the id of the provider whose installer answers; "" when none does
@@ -49,6 +50,18 @@ struct Jailbreak
 	bool answered() const
 	{
 		return by == JailbreakBy::Api || by == JailbreakBy::Greeting || by == JailbreakBy::Port;
+	}
+
+	// "ps4" or "ps5", for a console whose type is not known; "" for a nexHEN
+	// known only by its folder: it runs on both.
+	const char *kind() const
+	{
+		const auto seen = [this](const char *hen) {
+			return name == hen || std::find(folders.begin(), folders.end(), hen) != folders.end();
+		};
+		if(seen("etaHEN") || seen("OnionHEN"))
+			return "ps5";
+		return name == "nexHEN" && by == JailbreakBy::Folder ? "" : "ps4";
 	}
 
 	bool operator==(const Jailbreak &other) const
@@ -192,7 +205,7 @@ std::vector<ProviderListing> listConsoleProviders();
 
 // Asks the installers that tell the jailbreaks apart, side by side, and
 // decides (tellJailbreak); /data is listed over FTP, at most once a minute,
-// only when no answer names one. Fills `facts` for detect().
+// only when no answer names one, or only port 1337 does. Fills `facts` for detect().
 void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
 	ProviderFacts &facts);
 

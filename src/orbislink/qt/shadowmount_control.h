@@ -17,8 +17,8 @@ namespace shadowmount {
 bool ask(const std::string &address, const std::string &route, const std::string &body);
 // Started again, which scans everything at once: a new copy asks the one
 // running to stop and takes over ("[RESTART]" in its main.c). Its file from
-// the console (etaHEN's payloads or plugins, the autoloader, PLDMGR) to the
-// ELF loader. Without a copy there, the payload library's is downloaded only
+// the console (an enabler's payloads or plugins, the autoloader, PLDMGR) to
+// the ELF loader. Without a copy there, the payload library's is downloaded only
 // with `download` (the person agreed, having been told from where) and only
 // when the list pins its SHA-256. Blocks: on a worker. Only ever on a click
 // ("Start ShadowMountPlus again"): a silent API is never answered with a

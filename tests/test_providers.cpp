@@ -1084,6 +1084,70 @@ ORBISLINK_TEST(an_open_1337_without_a_greeting_is_not_etahen)
 	CHECK(tellJailbreak(signs).installer.empty());
 }
 
+// OnionHEN's FTP plugin listens on etaHEN's 1337, with a greeting that names
+// nobody: only the folders in /data tell them apart.
+ORBISLINK_TEST(onionhen_is_told_from_etahen_by_its_folder)
+{
+	const auto on1337 = [](const std::vector<std::string> &folders, const std::string &greeting = "220 Service is ready") {
+		return tellJailbreak({ true, false, false, false, greeting, 1337, folders });
+	};
+	const Jailbreak onion = on1337({ "OnionHEN" });
+	CHECK_EQ(onion.name, std::string("OnionHEN"));
+	CHECK(onion.by == JailbreakBy::Folder);
+	CHECK(!onion.answered());
+	const Jailbreak both = on1337({ "etaHEN", "OnionHEN" });
+	CHECK(both.name.empty());
+	CHECK(both.by == JailbreakBy::Unknown);
+	CHECK_EQ(both.folders.size(), static_cast<size_t>(2));
+	// Its own folder, or /data not read: etaHEN, by the port.
+	for(const std::vector<std::string> &folders : { std::vector<std::string> { "etaHEN" }, std::vector<std::string>() })
+	{
+		CHECK_EQ(on1337(folders).name, std::string("etaHEN"));
+		CHECK(on1337(folders).by == JailbreakBy::Port);
+	}
+	// What names itself needs no folder.
+	CHECK_EQ(on1337({ "etaHEN", "OnionHEN" }, "220 etaHEN v2.5B FTP").name, std::string("etaHEN"));
+	CHECK_EQ(tellJailbreak({ true, false, true, false, "220 Service is ready", 1337, { "OnionHEN" } }).name,
+		std::string("etaHEN"));
+}
+
+ORBISLINK_TEST(the_folder_of_onionhen_is_looked_for_in_data)
+{
+	test::FakeFtpServer ftp;
+	ftp.makeFolder("/data/OnionHEN/payloads");
+	CHECK(ftp.start());
+	const ProviderTarget target = targetAt(closedPort(), true);
+	ProviderFacts facts;
+	facts.ftpOk = true;
+	facts.ftpPort = ftp.port();
+	facts.ftpGreeting = "220 Service is ready";
+	findJailbreak(target, makeConsoleProviders(target), facts);
+	CHECK_EQ(facts.jailbreak.name, std::string("OnionHEN"));
+	CHECK(facts.jailbreak.by == JailbreakBy::Folder);
+	// It has no installer and no kernel log of its own here: FTP is plain FTP.
+	for(const auto &provider : makeConsoleProviders(target))
+		if(provider->id() != "prospero")
+			CHECK_EQ(provider->detect(facts).present, provider->id() == "generic");
+}
+
+// A console that never answered Remote Play: what runs on one of them says
+// which it is; nexHEN runs on both.
+ORBISLINK_TEST(the_jailbreak_tells_the_console_only_when_it_runs_on_one)
+{
+	const auto kind = [](bool nexHen, bool rpi, uint16_t ftp, const std::vector<std::string> &folders) {
+		return std::string(tellJailbreak({ false, nexHen, false, rpi, "220 FTP ready", ftp, folders }).kind());
+	};
+	CHECK_EQ(kind(false, false, 2121, { "nexHEN" }), std::string());
+	CHECK_EQ(kind(false, false, 1337, { "OnionHEN" }), std::string("ps5"));
+	CHECK_EQ(kind(false, false, 1337, { "etaHEN" }), std::string("ps5"));
+	CHECK_EQ(kind(false, false, 1337, { "etaHEN", "OnionHEN" }), std::string("ps5"));
+	CHECK_EQ(kind(false, false, 2121, { "GoldHEN" }), std::string("ps4"));
+	CHECK_EQ(kind(false, false, 2121, {}), std::string("ps4"));
+	// Not known to be a PS5, it is asked on the PS4's 12800: who answers there is on a PS4.
+	CHECK_EQ(kind(true, false, 2121, { "nexHEN" }), std::string("ps4"));
+	CHECK_EQ(kind(false, true, 2121, { "nexHEN" }), std::string("ps4"));
+}
+
 ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 {
 	std::mutex mutex;

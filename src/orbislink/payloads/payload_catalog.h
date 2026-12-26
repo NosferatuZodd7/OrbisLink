@@ -80,7 +80,8 @@ struct OfficialTool
 };
 
 // Titan Core (devchmod/TITAN-CORE, GPL-3.0): starts installed PS5 fake
-// packages on firmware 12.00–13.60, where kstuff alone does not.
+// packages on firmware 12.00–13.60. kstuff-ng 1.00 or newer does too: one or
+// the other, not both.
 constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE",
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases/latest",
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases?per_page=1", "GPL-3.0",

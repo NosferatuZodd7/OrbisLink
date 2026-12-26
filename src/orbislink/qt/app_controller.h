@@ -54,6 +54,8 @@ class AppController : public QObject
 	// How to turn an installer on, for the jailbreak the console in use runs,
 	// or for each one when it is not known which: a line each.
 	Q_PROPERTY(QString installerWays READ installerWays NOTIFY statusChanged)
+	// The same for its FTP server.
+	Q_PROPERTY(QString ftpWays READ ftpWays NOTIFY statusChanged)
 	Q_PROPERTY(QString installerHelpText READ installerHelpText NOTIFY statusChanged)
 	Q_PROPERTY(bool canInstallDirectly READ canInstallDirectly NOTIFY statusChanged)
 	// A PS5: a package already on it installs by its path there.
@@ -94,7 +96,7 @@ class AppController : public QObject
 	// ftpState instead.
 	Q_PROPERTY(QVariantMap ftpReachable READ ftpReachable NOTIFY ftpReachableChanged)
 	// Which jailbreak each console with FTP runs: "GoldHEN", "etaHEN",
-	// "nexHEN" or "HEN" (not known which), by address.
+	// "nexHEN", "OnionHEN" or "HEN" (not known which), by address.
 	Q_PROPERTY(QVariantMap jailbreaks READ jailbreaks NOTIFY ftpReachableChanged)
 	// The version of that enabler, by address, when its FTP greeting gives
 	// one ("2.4b18"); none otherwise.
@@ -205,6 +207,7 @@ public:
 	QString installerHelpTitle() const;
 	QString installerHelpText() const;
 	QString installerWays() const;
+	QString ftpWays() const;
 	QString ftpHelpTitle() const;
 	QString ftpHelpText() const;
 	QString installerHint() const;
@@ -223,6 +226,8 @@ public:
 	bool consoleAway() const;
 	// The console in use is a PS5 (by the type that was stored).
 	bool activeIsPs5() const { return activeConsoleType() == "ps5"; }
+	// The same, going by its jailbreak while its type is not known: for what is said, not for how a package is sent.
+	bool activeTakenForPs5() const;
 	// "ps4", "ps5", or empty while it is not known.
 	std::string activeConsoleType() const;
 	// A provider router for the console in use that knows what the last
@@ -256,8 +261,10 @@ public:
 	QVariantMap henVersions() const;
 	QVariantMap jailbreakNotes() const;
 	// "ps4" or "ps5" for a console that never answered Remote Play, from its
-	// jailbreak; "" while none was looked for.
+	// jailbreak; "" while none was looked for, or when it runs on both.
 	QString kindFromJailbreak(const QString &address) const;
+	// All that is known of it; with no name when none was found.
+	provider::Jailbreak jailbreakAt(const QString &address) const { return jailbreaks_.value(address); }
 	QVariantMap transfers() const { return transfers_; }
 	static QString transferKey(const QString &localPath);
 	bool downloadActive() const { return downloadActive_; }
@@ -370,8 +377,8 @@ public:
 	Q_INVOKABLE QString packageWarning(bool official, int requiredFirmware, const QString &category,
 		bool ps5Package = false) const;
 	// What starts a PS5 fake package on a console of that firmware (0: not known):
-	// kstuff up to 11.60, the Titan Core payload on 12.00–13.60, nothing
-	// public from 14.00.
+	// kstuff up to 11.60, kstuff-ng or the Titan Core payload on 12.00–13.60,
+	// a kstuff made for 14.x on 14.00–14.42.
 	QString ps5StartHint(uint16_t version) const;
 	// The last time Titan Core was asked about an install: whether it
 	// answered, its version and what it said (for the diagnostics).

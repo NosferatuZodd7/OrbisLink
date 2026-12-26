@@ -8,10 +8,11 @@ A desktop app (Windows and Linux) that brings together, in one window, **Remote 
 
 > **Status:** stable **v1.4.4**, beta `v1.4.5-dev.N`. Remote Play works on real PS4 and PS5 consoles (discovery,
 > registration, 1080p/60 video, sound, microphone, controller and keyboard). Installing pkg files and FTP need a
-> jailbroken console that runs an installer and an FTP server: GoldHEN on a PS4; etaHEN, or ftpsrv and Prospero
-> Manager, on a PS5. Besides those: a games library, the PS1/PS2 converter, a homebrew store of several stores, a save
-> vault and a payload manager; some of it is still to be confirmed on real consoles, as [Status](#status) says. The
-> app is in English, with a Portuguese translation.
+> jailbroken console that runs an installer and an FTP server: GoldHEN on a PS4; on a PS5 nexHEN, etaHEN, OnionHEN
+> with its FTP plugin and Prospero Manager, or the ftpsrv and Prospero Manager payloads. Besides those: a games
+> library, the PS1/PS2 converter, a homebrew store of several stores, a save vault and a payload manager; some of it
+> is still to be confirmed on real consoles, as [Status](#status) says. The app is in English, with a Portuguese
+> translation.
 
 **NOVA ecosystem:** [OrbisLink](https://github.com/NosferatuZodd7/OrbisLink) (desktop app),
 [OrbisLink TV](https://github.com/NosferatuZodd7/OrbisLinkTV) (Android TV app),
@@ -49,15 +50,15 @@ Two versions: the **stable** one (v1.4.4, on `main`) and the **beta** (testing b
 | Remote Play on two consoles at once: side by side, one over the other, or one small over the other; the controller, keyboard and sound go to the picture played | 🧪 | 🧪 |
 | Adding a console: the search asks every network adapter and every address of a home network, and finds a console with Remote Play off by its FTP | ✅ | ✅ |
 | The console's firmware and its jailbreak's version (when its FTP says it) beside its name in the top bar | ✅ | ✅ |
-| FTP browser: browse, upload, download, rename, delete | ✅ (GoldHEN) | ✅ (etaHEN, ftpsrv) |
+| FTP browser: browse, upload, download, rename, delete | ✅ (GoldHEN) | ✅ (etaHEN, ftpsrv) · 🧪 (nexHEN, OnionHEN's FTP plugin) |
 | FTP browser: filter and sort (name, size, date), the keyboard (arrows, Enter, Delete, F2, Ctrl+A, Ctrl+F…), copy on the console (files and whole folders), permissions (`SITE CHMOD`), text files edited and saved in place; one connection kept between operations, `MLSD` listings when the server has them; a cancel stops only its own transfer; folders uploaded whole, each file's size checked | ✅ | ✅ |
 | ftpsrv's own commands in advanced mode: make `/system` writable (`MTRW`), stop the server (`KILL`) | — | 🧪 |
 | Nothing asks the console's FTP before it has answered: after switching consoles the pages wait for the new one; Save vault and Payloads say *no FTP* in the navigation when it does not answer, and what is on the PC (converting a PS2 disc, the store's downloads, saves kept here) stays usable | ✅ | 🧪 |
 | FTP found by itself when the set port is silent (2121, 1337, 21, and 9090 on a PS5) | 🧪 | ✅ |
 | Files tab: several files and folders picked at once, downloaded, moved or deleted together; folders deleted with everything inside; downloads in the queue that go on after the console breaks them; moving between drives (internal ↔ USB), copied through the PC; a drop goes into the folder that is open | ✅ | 🧪 |
 | Sending any file (an ISO, a PS3 package for RPCS3) to the console's memory or a USB drive, as it is — only a PS4 package is ever installed | ✅ | 🧪 |
-| Installing .pkg files by drag and drop | ✅ (Remote Package Installer) | 🧪 (etaHEN's DPI v2, or Prospero Manager's API when there is no DPI v2) |
-| When the installer or FTP is not running, a window says what to do on that console (PS4: open Remote Package Installer, GoldHEN's FTP; PS5: Prospero Manager or DPI v2, ftpsrv or etaHEN's FTP) | ✅ | ✅ |
+| Installing .pkg files by drag and drop | ✅ (Remote Package Installer) | 🧪 (nexHEN's package server, etaHEN's DPI v2, or Prospero Manager's API when neither answers) |
+| When the installer or FTP is not running, a window says what to do on that console (PS4: open Remote Package Installer, GoldHEN's FTP; PS5: its jailbreak's own, or the Prospero Manager and ftpsrv payloads) | ✅ | ✅ |
 | One queue for every job (installs, copies, conversions, the store), in three groups — under way, waiting, finished — with the round's percentage, jobs to go and time left, and a narrow rail with the jobs when the panel is closed; kept across restarts; a system notification when a long job ends; a failed job can be tried again | ✅ | 🧪 |
 | Each package says whether it is fake (fpkg) or official, and the firmware it needs | ✅ | ✅ |
 | A warning before an official package goes (it installs only with its licence), or a game needing a newer firmware than the PS4's | 🧪 | 🧪 official only (a PS5 runs PS4 games whatever their firmware) |
@@ -184,17 +185,20 @@ place, change permissions, delete on the console.*
 | Remote Play | 987/UDP (PS4), 9302/UDP (PS5), 9295/TCP, 9296–9297/UDP | enable it in the console settings and register the PC |
 | PS4 — GoldHEN FTP server | 2121 | comes with GoldHEN, on by default |
 | PS4 — Remote Package Installer (flatz) | 12800 | install it and **keep the app open and in the foreground** while commands are sent |
+| PS5 — nexHEN FTP server | 2121 | comes with nexHEN, on by default |
+| PS5 — nexHEN package server | 9090 | comes with nexHEN; set the installer port to 9090 |
+| PS5 — OnionHEN's FTP plugin | 1337 | put its plugin `FTPS00001.elf` in `/data/OnionHEN/plugins`; packages go through Prospero Manager |
 | PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
 | PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself) |
 | PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload on the console (Payloads → Library offers it in the testing builds) |
 | PS5 — etaHEN DPI v2 installer | 12800 | `DPI_v2=1` in etaHEN's `config.ini` |
-| PS5 — Prospero Manager (when there is no DPI v2) | 7070 | load the Prospero Manager payload |
+| PS5 — Prospero Manager (when there is no nexHEN or DPI v2) | 7070 | load the Prospero Manager payload |
 
 The PS5 FTP port has its own setting, because it differs from the PS4's:
 with a PS5 in use, the settings show and edit the PS5 port. When the set
 port does not greet as FTP, the app also asks the usual ones and moves to the
-one that answers. Installing on a PS5 (DPI v2 or Prospero Manager) still has
-to be confirmed on a real PS5.
+one that answers. Installing on a PS5 (nexHEN, DPI v2 or Prospero Manager)
+still has to be confirmed on a real PS5.
 
 PS5 fake packages (`PPSA…`) install on a PS5 like PS4 ones, and the app
 follows Titan Core preparing them when it runs. A PS5 game folder or image
@@ -280,11 +284,12 @@ the installer alongside) and **FTP** (only the file browser, as an alternative
 to FileZilla — no jailbreak needed for Remote Play, no Remote Play needed for
 FTP). A click elsewhere on the card starts the console's preferred one, chosen
 when adding it or in Consoles → Edit → Start with. The FTP button only appears
-when the console answers on FTP (a jailbreak: GoldHEN on the PS4, etaHEN on the
-PS5); without it the card has Remote Play alone, and the preferred start stays
-on Remote Play. A console with a jailbreak is drawn in gold, with a badge
-saying which one it runs (GoldHEN, etaHEN, or HEN for any other) — the app
-tells from the folder each one keeps in `/data`.
+when the console answers on FTP (a jailbreak: GoldHEN on the PS4; nexHEN, etaHEN
+or OnionHEN on the PS5); without it the card has Remote Play alone, and the
+preferred start stays on Remote Play. A console with a jailbreak is drawn in
+gold, with a badge saying which one it runs (GoldHEN, etaHEN, nexHEN, OnionHEN,
+or HEN when it is not known which) — the app tells from what answers and from
+the folder each one keeps in `/data`.
 
 Consoles → Edit → **Provider** chooses what installs go through on that
 console: **Automatic** (the default) uses the first console provider that
@@ -336,11 +341,11 @@ console and on this PC; a disc found there converts the same way.
 For the user's own consoles, for homebrew and copies of games the user
 legally owns. **The app does not include, download, index or suggest sources
 of games**, and it does not run a jailbreak: the console must already be
-running GoldHEN (PS4) or a jailbreak such as etaHEN (PS5). The homebrew store
-comes with two homebrew stores — homebrew.page's signed catalog and PKG-Zone,
-the store the PS4's Homebrew Store reads; a store the user adds is the user's
-own choice. The Payloads page starts or installs a payload only when the user
-asks.
+running GoldHEN (PS4) or a jailbreak such as nexHEN, etaHEN or OnionHEN
+(PS5). The homebrew store comes with two homebrew stores — homebrew.page's
+signed catalog and PKG-Zone, the store the PS4's Homebrew Store reads; a store
+the user adds is the user's own choice. The Payloads page starts or installs a
+payload only when the user asks.
 
 ## Building
 
@@ -422,9 +427,9 @@ Sony's *holepunch* infrastructure, which chiaki-ng supports but which needs
 an account and an authentication path this project does not have yet.
 
 **Installing on a PS5.** Remote Package Installer's API is not on the PS5,
-so the app speaks etaHEN's DPI v2
-and Prospero Manager's package API; both were checked against their source
-and the mock console, and still have to be confirmed on a real PS5.
+so the app speaks nexHEN's package server, etaHEN's DPI v2 and Prospero
+Manager's package API; they were checked against their source and the mock
+console, and still have to be confirmed on a real PS5.
 
 **PS5 game packages.** No open tool builds PS5 fake packages yet, so PS5
 games and apps go on the home screen through ShadowMountPlus instead
@@ -589,7 +594,9 @@ Sources consulted to implement the protocols:
 [chiaki-ng](https://github.com/streetpea/chiaki-ng),
 [Remote Package Installer](https://github.com/flatz/ps4_remote_pkg_installer),
 [GoldHEN](https://github.com/GoldHEN/GoldHEN),
-[etaHEN](https://github.com/etaHEN/etaHEN) and the
+[etaHEN](https://github.com/etaHEN/etaHEN),
+[nexHEN](https://github.com/ItsJokerZz/nexHEN),
+[OnionHEN](https://github.com/aydencharles/onionHEN) and the
 [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain).
 Telling official packages from fake ones, the firmware a package
 needs and organising a folder of packages follow

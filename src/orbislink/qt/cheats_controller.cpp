@@ -208,7 +208,19 @@ bool formatOf(const std::string &name, Format *format)
 
 } // namespace
 
-CheatsController::CheatsController(AppController *app, QObject *parent) : QObject(parent), app_(app) {}
+CheatsController::CheatsController(AppController *app, QObject *parent) : QObject(parent), app_(app)
+{
+	// Found, or another one runs, with a game open. Queued: FTP's state comes right after.
+	connect(app_, &AppController::ftpReachableChanged, this, [this]() {
+		if(context_.titleId.empty() || !app_->jailbreaks().contains(toQ(app_->settings().consoleAddress)) || !followConsole())
+			return;
+		emit gameChanged();
+		if(busy_)
+			pendingRead_ = true;
+		else
+			run(tr("Looking for cheats…"), Job(), false);
+	}, Qt::QueuedConnection);
+}
 
 CheatsController::~CheatsController()
 {
@@ -222,14 +234,40 @@ QString CheatsController::cacheRoot()
 	return QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("cheats"));
 }
 
+QString CheatsController::enabler() const
+{
+	switch(context_.console)
+	{
+		case cheats::Console::GoldHen: break;
+		case cheats::Console::EtaHen: return QStringLiteral("etaHEN");
+		case cheats::Console::NexHen: return QStringLiteral("nexHEN");
+		case cheats::Console::OnionHen: return QStringLiteral("OnionHEN");
+	}
+	return QStringLiteral("GoldHEN");
+}
+
+bool CheatsController::followConsole()
+{
+	const QString address = toQ(app_->settings().consoleAddress);
+	const provider::Jailbreak found = app_->jailbreakAt(address);
+	const std::string saved = app_->activeConsoleType();
+	const cheats::Console console = cheats::cheatConsole(
+		saved.empty() ? app_->kindFromJailbreak(address).toStdString() : saved, found.name, found.folders);
+	if(console == context_.console && enablerKnown_ == !found.name.empty())
+		return false;
+	context_.console = console;
+	enablerKnown_ = !found.name.empty();
+	return true;
+}
+
 void CheatsController::open(const QVariantMap &card)
 {
 	Context context;
 	context.titleId = card.value(QStringLiteral("titleId")).toString().trimmed().toUpper().toStdString();
 	context.version = card.value(QStringLiteral("version")).toString().trimmed().toStdString();
 	context.title = card.value(QStringLiteral("title")).toString().toStdString();
-	context.ps5 = app_->installsFromConsole();
 	context_ = context;
+	followConsole();
 	game_ = QVariantMap { { QStringLiteral("titleId"), toQ(context.titleId) },
 		{ QStringLiteral("title"), toQ(context.title) }, { QStringLiteral("version"), toQ(context.version) },
 		{ QStringLiteral("platform"), card.value(QStringLiteral("platform")) } };
@@ -241,6 +279,7 @@ void CheatsController::open(const QVariantMap &card)
 	cheats_.clear();
 	exactCheats_ = 0;
 	otherFiles_.clear();
+	paths_.clear();
 	patches_.clear();
 	patchVersions_.clear();
 	patchPlugin_ = false;
@@ -309,6 +348,7 @@ void CheatsController::run(const QString &what, Job job, bool forceLists)
 					cheats_ = snapshot.cheats;
 					exactCheats_ = snapshot.exactCheats;
 					otherFiles_ = snapshot.otherFiles;
+					paths_ = snapshot.paths;
 					patches_ = snapshot.patches;
 					patchVersions_ = snapshot.patchVersions;
 					patchPlugin_ = snapshot.patchPlugin;
@@ -334,6 +374,7 @@ CheatsController::Snapshot CheatsController::read(FtpClient &ftp, const Context 
 	const std::atomic<bool> &cancel)
 {
 	Snapshot snapshot;
+	const bool ps5 = context.console != cheats::Console::GoldHen;
 	const QString root = cacheRoot();
 	const std::string version = cheats::normalizeVersion(context.version);
 
@@ -342,7 +383,7 @@ CheatsController::Snapshot CheatsController::read(FtpClient &ftp, const Context 
 	std::vector<CheatListing> found;
 	std::map<QString, std::string> baseOf; // lower-case console name → repository
 	bool anyList = false;
-	for(const std::string &base : cheatRepositories(context.ps5))
+	for(const std::string &base : cheatRepositories(ps5))
 	{
 		const QString folder = QDir(root).filePath(repositoryKey(base));
 		for(Format format : cheats::allFormats())
@@ -380,20 +421,32 @@ CheatsController::Snapshot CheatsController::read(FtpClient &ftp, const Context 
 		listings.push_back({ item, baseOf[toQ(item.consoleName()).toLower()] });
 
 	// ── what the console has: its cheat folders, for this game
-	const cheats::Console console = context.ps5 ? cheats::Console::EtaHen : cheats::Console::GoldHen;
 	std::vector<FtpEntry> top;
 	snapshot.consoleRead = context.ftp && !cancel.load() && ftp.list("/data/", &top).ok;
 	std::map<std::string, std::pair<std::string, Format>> onConsole; // lower-case name → name, format
+	std::vector<std::string> folders;
 	if(snapshot.consoleRead)
-		for(Format format : cheats::allFormats())
+		folders = cheats::cheatFolders(context.console);
+	for(size_t i = 0; i < folders.size(); ++i)
+	{
+		const std::string folder = folders[i];
+		std::vector<FtpEntry> entries;
+		if(!ftp.list(folder, &entries).ok)
+			continue;
+		for(const FtpEntry &entry : entries)
 		{
-			std::vector<FtpEntry> entries;
-			if(!ftp.list(cheats::cheatFolder(console, format), &entries).ok)
+			if(entry.isDirectory && context.console == cheats::Console::NexHen && i == 0 && entry.name[0] != '.')
+				folders.push_back(entry.path);
+			if(entry.isDirectory || !cheats::cheatFileIsFor(entry.name, context.titleId))
 				continue;
-			for(const FtpEntry &entry : entries)
-				if(!entry.isDirectory && cheats::cheatFileIsFor(entry.name, context.titleId))
-					onConsole[toLower(entry.name)] = { entry.name, format };
+			// The name says its format, or the folder does.
+			Format format = Format::Json;
+			if(!formatOf(entry.name, &format))
+				formatOf("." + folder.substr(folder.rfind('/') + 1), &format);
+			onConsole[toLower(entry.name)] = { entry.name, format };
+			snapshot.paths[toLower(entry.name)].push_back(entry.path);
 		}
+	}
 
 	// ── each file's cheats, from its readable copy (kept on this PC)
 	size_t read = 0;
@@ -446,11 +499,11 @@ CheatsController::Snapshot CheatsController::read(FtpClient &ftp, const Context 
 	for(const auto &left : onConsole)
 		snapshot.otherFiles << QVariantMap { { QStringLiteral("name"), toQ(left.second.first) },
 			{ QStringLiteral("format"), formatLabel(left.second.second) },
-			{ QStringLiteral("path"), toQ(cheats::cheatFolder(console, left.second.second) + "/" + left.second.first) } };
+			{ QStringLiteral("path"), toQ(snapshot.paths[left.first].front()) } };
 	snapshot.listings = listings;
 
 	// ── game patches (GoldHEN, PS4)
-	if(context.ps5 || cancel.load())
+	if(ps5 || cancel.load())
 		return snapshot;
 #ifdef ORBISLINK_HAS_STORE
 	const QString patchFolder = QDir(root).filePath(QStringLiteral("patches"));
@@ -569,8 +622,7 @@ void CheatsController::installCheat(const QString &key)
 				return tr("%1 could not be downloaded: %2").arg(toQ(name),
 					reply.transportOk ? tr("the server answered %1.").arg(reply.status) : toQ(reply.error));
 			}
-			const cheats::Console console = context.ps5 ? cheats::Console::EtaHen : cheats::Console::GoldHen;
-			const std::string folder = cheats::cheatFolder(console, listing.item.format);
+			const std::string folder = cheats::cheatFolder(context.console, listing.item.format);
 			makeFolders(ftp, folder);
 			const FtpResult sent = writeRemote(ftp, folder + "/" + name, reply.body);
 			if(!sent.ok)
@@ -578,7 +630,9 @@ void CheatsController::installCheat(const QString &key)
 				*error = true;
 				return tr("%1 could not be sent: %2").arg(toQ(name), translateMessage(sent.message));
 			}
-			if(context.ps5)
+			if(context.console == cheats::Console::NexHen || context.console == cheats::Console::OnionHen)
+				return tr("%1 is on the console, in its cheats folder: %2.").arg(toQ(name), toQ(folder));
+			if(context.console == cheats::Console::EtaHen)
 			{
 				// etaHEN knows only the files its list names.
 				const FtpResult listed = ftp.editText(cheats::etaHenList(listing.item.format),
@@ -607,19 +661,23 @@ void CheatsController::removeCheat(const QString &name)
 {
 	Format format = Format::Json;
 	const std::string file = name.toStdString();
-	if(file.empty() || file.find('/') != std::string::npos || !formatOf(file, &format))
+	const auto found = paths_.find(toLower(file));
+	if(found == paths_.end() || !formatOf(file, &format))
 		return;
-	const bool ps5 = context_.ps5;
+	const std::vector<std::string> paths = found->second;
 	run(tr("Deleting %1…").arg(name),
-		[file, format, ps5](FtpClient &ftp, bool *error) -> QString {
-			const cheats::Console console = ps5 ? cheats::Console::EtaHen : cheats::Console::GoldHen;
-			const FtpResult removed = ftp.removeFile(cheats::cheatFolder(console, format) + "/" + file);
-			if(!removed.ok)
+		[file, format, paths](FtpClient &ftp, bool *error) -> QString {
+			// Every copy the console reads: one left would still be listed there.
+			for(const std::string &path : paths)
 			{
-				*error = true;
-				return tr("%1 could not be deleted: %2").arg(toQ(file), translateMessage(removed.message));
-			}
-			if(ps5)
+				const FtpResult removed = ftp.removeFile(path);
+				if(!removed.ok)
+				{
+					*error = true;
+					return tr("%1 could not be deleted: %2").arg(toQ(file), translateMessage(removed.message));
+				}
+				if(!startsWith(path, "/data/etaHEN/"))
+					continue;
 				if(const FtpResult listed = ftp.editText(cheats::etaHenList(format),
 					[&](const std::string &text) { return cheats::etaHenListRemove(text, file); }); !listed.ok)
 				{
@@ -627,6 +685,7 @@ void CheatsController::removeCheat(const QString &name)
 					return tr("%1 is off the console, but it is still in etaHEN's list of cheats, which could not be changed: %2")
 						.arg(toQ(file), translateMessage(listed.message));
 				}
+			}
 			return tr("%1 is off the console.").arg(toQ(file));
 		},
 		false);
@@ -634,7 +693,7 @@ void CheatsController::removeCheat(const QString &name)
 
 void CheatsController::setPatch(const QString &key, bool on)
 {
-	if(context_.ps5 || patchXml_.empty())
+	if(ps5() || patchXml_.empty())
 		return;
 	const auto found = std::find_if(patchList_.begin(), patchList_.end(), [this, &key](const cheats::Patch &patch) {
 		return toQ(hex(cheats::patchHash(patch, context_.titleId))) == key;

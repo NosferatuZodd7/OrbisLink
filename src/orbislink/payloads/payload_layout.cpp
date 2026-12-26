@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/payloads/payload_layout.h"
 
+#include "orbislink/common/json.h"
 #include "orbislink/common/tr.h"
 
 #include <algorithm>
@@ -189,10 +190,19 @@ const KnownPayload kKnown[] = {
 	{ "hen|vtx-hen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HEN: an older homebrew enabler."), "" },
 	{ "disable-aslr|disable_aslr", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Turns off address space randomisation, for debugging."), "" },
 	{ "exit-idu|exit_idu", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Takes the console out of its demo (kiosk) mode."), "" },
-	{ "etahen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "etaHEN: the PS5's homebrew enabler (FTP, the package installer, cheats, plugins)."), "" },
+	{ "etahen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). "
+		"No public release since December 2025."), "" },
 	{ "kstuff|kstuff-lite", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let fake packages (fPKG) run, and turn on the debug settings."), "" },
+	// EchoStretch/kstuff-ng README; its own file is named kstuff.elf.
+	{ "kstuff-ng", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware "
+		"1.00 to 13.60."), "" },
 	{ "elfldr|elf-loader|elfloader", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "The ELF loader: it takes payloads on port 9021."), "" },
 	{ "shadowmountplus|shadowmount", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Mounts game images, and puts homebrew app folders on the home screen."), "" },
+	// quer3q/kraken-mount README.
+	{ "kraken-mount|krakenmount", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kraken Mount: mounts game folders, images and packages, each with a home-screen "
+		"tile. Do not run it beside ShadowMountPlus."), "https://github.com/quer3q/kraken-mount" },
+	{ "pldmgr|payload-manager|ps5-payload-manager", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Payload Manager: keeps payloads on the PS5, runs them and starts "
+		"the chosen ones by itself, from its page on port 8084."), "https://github.com/itsPLK/ps5-payload-manager" },
 	// Ctn's original; ps5debug-NG has an entry of its own below.
 	{ "ps5debug", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A debugger for PS5 cheat tools."), "" },
 	// ps5-payload-dev/klogsrv README: /dev/klog to TCP 3232, PS4 and PS5.
@@ -205,14 +215,17 @@ const KnownPayload kKnown[] = {
 	{ "gdbsrv", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A GDB debugging server on the console."), "" },
 	{ "offact", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Activates a PSN account on the console offline."), "" },
 	// Pharaoh2k/ps5debug-NG README: command server on TCP 744, wire-compatible
-	// with ps5debug 1.0b5, its firmware table 3.00–13.60.
+	// with ps5debug 1.0b5, its firmware table 3.00–14.42.
 	{ "ps5debug-ng|ps5debug_ng", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug's clients "
-		"(port 744). Its authors list firmware 3.00 to 13.60."), "https://github.com/Pharaoh2k/ps5debug-NG" },
-	// aydencharles/onionHEN README: no kernel exploit; elfldr on 9021 first,
-	// the user's own kstuff before it, then its own loader on 9020.
+		"(port 744). Its authors list firmware 3.00 to 14.42."), "https://github.com/Pharaoh2k/ps5debug-NG" },
+	// aydencharles/onionHEN README and releases: no kernel exploit; elfldr on
+	// 9021 first, and the user's own kstuff before it.
 	{ "onionhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). "
-		"Load your own kstuff first; afterwards it takes payloads on port 9020."),
+		"Load your own kstuff first; its author lists firmware 4.03 to 13.60."),
 		"https://github.com/aydencharles/onionHEN" },
+	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name.
+	{ "nexhen|nexhen-ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
+		"(payloads, plugins, cheats, FTP, package installer)."), "https://github.com/ItsJokerZz/nexHEN" },
 	// Described in a line, with no link: it carries firmware-library loaders
 	// and a hypervisor exploit, and its page gives exploit steps.
 	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN."), "" },
@@ -254,8 +267,13 @@ std::vector<Folder> folders(Kind kind)
 			{ "goldhen-plugins", "/data/GoldHEN/plugins", { ".prx" }, AutoStart::Ini, "/data/GoldHEN/plugins.ini", "" },
 		};
 	return {
-		{ "etahen-payloads", "/data/etaHEN/payloads", { ".elf", ".bin" }, AutoStart::Marker, "", "" },
-		{ "etahen-plugins", "/data/etaHEN/plugins", { ".plugin", ".elf" }, AutoStart::Marker, "", "" },
+		{ "etahen-payloads", "/data/etaHEN/payloads", { ".elf", ".bin" }, AutoStart::Marker, "", "", false, "etaHEN" },
+		{ "etahen-plugins", "/data/etaHEN/plugins", { ".plugin", ".elf" }, AutoStart::Marker, "", "", false, "etaHEN" },
+		{ "nexhen-payloads", "/data/nexHEN/payloads", { ".elf", ".self" }, AutoStart::None, "", "", false, "nexHEN" },
+		{ "nexhen-plugins", "/data/nexHEN/plugins", { ".prx", ".sprx", ".elf", ".self" }, AutoStart::None, "", "", false,
+			"nexHEN" },
+		{ "onionhen-payloads", "/data/OnionHEN/payloads", { ".elf" }, AutoStart::Marker, "", "", false, "OnionHEN" },
+		{ "onionhen-plugins", "/data/OnionHEN/plugins", { ".elf" }, AutoStart::Marker, "", "", false, "OnionHEN" },
 		{ "autoloader", "/data/ps5_autoloader", { ".elf", ".bin", ".lua", ".js", ".jar" }, AutoStart::List,
 			"/data/ps5_autoloader/autoload.txt", "" },
 		{ "pldmgr", "/data/pldmgr/payloads", { ".elf", ".bin" }, AutoStart::List, "/data/pldmgr/autoload.txt", "",
@@ -263,12 +281,20 @@ std::vector<Folder> folders(Kind kind)
 	};
 }
 
-std::vector<std::string> configFiles(Kind kind)
+std::vector<ConfigFile> configFiles(Kind kind)
 {
 	if(kind == Kind::Ps4)
-		return { "/data/GoldHEN/plugins.ini" };
-	return { "/data/etaHEN/config.ini", "/data/ps5_autoloader/autoload.txt", "/data/pldmgr/autoload.txt",
-		"/data/pldmgr/pldmgr_config.txt" };
+		return { { "/data/GoldHEN/plugins.ini", "" } };
+	return { { "/data/etaHEN/config.ini", "etaHEN" }, { "/data/nexHEN/config.ini", "nexHEN" },
+		{ "/data/nexHEN/payloads.ini", "nexHEN" }, { "/data/nexHEN/plugins.ini", "nexHEN" },
+		{ "/data/OnionHEN/config.ini", "OnionHEN" }, { "/data/ps5_autoloader/autoload.txt", "" },
+		{ "/data/pldmgr/autoload.txt", "" }, { "/data/pldmgr/pldmgr_config.txt", "" } };
+}
+
+bool shownFor(const std::string &enabler, const std::string &running, bool exists, bool hasFiles)
+{
+	// Not known which runs: an empty folder may still be the running one's.
+	return enabler.empty() || enabler == running || hasFiles || (running.empty() && exists);
 }
 
 uint16_t loaderPort(Kind kind, const std::string &fileName)
@@ -352,6 +378,35 @@ std::string autoloadRename(const std::string &text, const std::string &from, con
 			changed = true;
 		}
 	return changed ? joinLines(lines) : text;
+}
+
+bool holdsSlots(const std::string &folderName) { return folderName == "repo" || folderName == "local"; }
+
+Slot readSlot(const std::vector<std::string> &files, const std::string &meta)
+{
+	const Json details = Json::parse(meta);
+	Slot slot { details["filename"].toString(), details["name"].toString(), details["version"].toString() };
+	if(slot.file.empty() || std::find(files.begin(), files.end(), slot.file) == files.end())
+	{
+		const auto found = std::find_if(files.begin(), files.end(), [](const std::string &file) {
+			const std::string ext = lowerExtension(file);
+			return file[0] != '.' && (ext == ".elf" || ext == ".bin");
+		});
+		slot.file = found == files.end() ? std::string() : *found;
+	}
+	return slot;
+}
+
+bool slotListed(const std::string &text, const std::string &key, const std::string &path)
+{
+	return autoloadListed(text, key) || autoloadListed(text, path)
+		|| autoloadListed(text, path.substr(path.rfind('/') + 1));
+}
+
+bool isManagerInfo(const std::string &body)
+{
+	const Json info = Json::parse(body);
+	return info["ok"].toBool() && info["version"].isString() && info["api"].isNumber();
 }
 
 bool pluginEnabled(const std::string &ini, const std::string &path)

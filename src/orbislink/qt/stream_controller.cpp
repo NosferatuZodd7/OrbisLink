@@ -762,8 +762,9 @@ void StreamController::scanNetwork()
 	emit scanChanged();
 	std::thread([this, life = lifeline_]() {
 		// Beside Remote Play's own search, the ports a jailbroken console
-		// opens — GoldHEN's or ftpsrv's FTP (2121), etaHEN's (1337), Remote
-		// Package Installer (12800) — so one with Remote Play turned off is
+		// opens — GoldHEN's, nexHEN's or ftpsrv's FTP (2121), etaHEN's or
+		// OnionHEN's plugin (1337), Remote Package Installer or etaHEN's
+		// DPI v2 (12800) — so one with Remote Play turned off is
 		// found too.
 		std::map<std::string, std::set<uint16_t>> ports;
 		std::thread sweep([&ports]() {
@@ -797,10 +798,11 @@ void StreamController::scanNetwork()
 					if(seen.contains(address))
 						continue;
 					const std::set<uint16_t> &open = entry.second;
-					// The installer is a PS4's; etaHEN's FTP port a PS5's; 2121
-					// alone could be either.
-					const QString kind = open.count(12800) ? QStringLiteral("ps4")
-						: open.count(1337) ? QStringLiteral("ps5") : QString();
+					// The installer alone is a PS4's, port 1337 alone a PS5's
+					// FTP; both together, or 2121 alone, could be either.
+					const bool ps5Ftp = open.count(1337) > 0;
+					const QString kind = open.count(12800) ? (ps5Ftp ? QString() : QStringLiteral("ps4"))
+						: ps5Ftp ? QStringLiteral("ps5") : QString();
 					QVariantMap row;
 					row[QStringLiteral("state")] = QStringLiteral("ftp");
 					row[QStringLiteral("name")] = QString();

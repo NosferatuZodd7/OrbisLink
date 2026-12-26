@@ -292,9 +292,8 @@ Dialog {
             Layout.rightMargin: Theme.dialogMargin
             Layout.fillWidth: true
             wrapMode: Text.WordWrap
-            text: qsTr("FTP only works on a console with an FTP server running (a jailbreak: "
-                       + "GoldHEN on the PS4, etaHEN on the PS5). Without it, the console starts "
-                       + "with Remote Play.")
+            text: qsTr("FTP only works on a console with a jailbreak and its FTP server running. "
+                       + "Without it, the console starts with Remote Play.")
             color: Theme.textSecondary
             font.pixelSize: Theme.fontSmall
         }

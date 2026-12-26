@@ -111,8 +111,9 @@ ColumnLayout {
             id: actionsBeside
             visible: !header.stacked
             Layout.alignment: Qt.AlignVCenter
-            implicitWidth: header.stacked ? 0 : actionRow.implicitWidth
-            implicitHeight: header.stacked ? 0 : actionRow.implicitHeight
+            // Not 0 while stacked: that turns while the page is first laid out, and the row then missed one of the two changes.
+            implicitWidth: actionRow.implicitWidth
+            implicitHeight: actionRow.implicitHeight
         }
     }
     // The actions' own line, when stacked.
