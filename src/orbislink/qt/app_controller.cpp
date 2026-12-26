@@ -1433,13 +1433,7 @@ QString AppController::staysInList(const QString &address) const
 
 void AppController::removeConsole(const QString &address)
 {
-	// Its jobs end with it: the screens say so first (staysInList).
 	const std::string trimmedAddress = address.trimmed().toStdString();
-	if(trimmedAddress == settings_.consoleAddress && !consoleSwitchBlock().isEmpty())
-	{
-		emit notify(tr("Consoles"), staysInList(address), true);
-		return;
-	}
 	if(trimmedAddress == settings_.consoleAddress)
 	{
 		// The console in use can go too, as long as another one takes its

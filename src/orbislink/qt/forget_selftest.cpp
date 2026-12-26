@@ -382,7 +382,14 @@ void run(QQmlApplicationEngine &engine)
 	evaluate("toast.hide()");
 	const QString why = toast->property("text").toString();
 	settle(1500);
-	QMetaObject::invokeMethod(app, "removeConsole", Q_ARG(QString, first)); // as Settings does
+	evaluate("settingsDialog.open()");
+	settle();
+	const QVariantList consoles = app->property("consoles").toList();
+	for(const QVariant &console : consoles)
+		if(QObject *const manager = window->findChild<QObject *>(QStringLiteral("consoleManager")); manager && console.toMap().value(QStringLiteral("address")) == first)
+			for(int click = 0; click < 2; ++click)
+				QMetaObject::invokeMethod(manager, "confirmRemove", Q_ARG(QVariant, console));
+	evaluate("settingsDialog.close()");
 	settle();
 	say(QStringLiteral("Forget with a file on its way: %1, %2 saved, %3, then %4 And removed in Settings: %5").arg(QLatin1String(app->property("consoleAddress").toString() == first
 		? "in use" : "not in use")).arg(saved()).arg(error, why, toast->property("text").toString()));

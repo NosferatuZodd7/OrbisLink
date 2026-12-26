@@ -670,6 +670,7 @@ public:
 	Q_INVOKABLE void setConsoleAccount(const QString &address, const QString &accountId);
 	// Removes a console from the list. If it is the one in use, the next
 	// one takes its place; the last console cannot be removed.
+	// Its jobs end with it: a screen asks staysInList first.
 	Q_INVOKABLE void removeConsole(const QString &address);
 	// Why a console cannot leave the list now, or nothing: it is in use, and what is on its way to it would go to the next one.
 	Q_INVOKABLE QString staysInList(const QString &address) const;

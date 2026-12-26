@@ -803,7 +803,7 @@ GlassDialog {
                     title: qsTr("Consoles")
                     subtitle: qsTr("The consoles this PC knows, and how the one in use answers. Its address and "
                                    + "ports are under Console in use.")
-                    ConsoleManager { Layout.fillWidth: true }
+                    ConsoleManager { objectName: "consoleManager"; Layout.fillWidth: true }
                 }
 
                 SettingsPage {
