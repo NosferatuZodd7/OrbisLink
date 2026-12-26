@@ -7577,6 +7577,36 @@
         <source>from its author, newer than the list</source>
         <translation>do autor, mais recente do que a lista</translation>
     </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>Installed: %1</source>
+        <translation>Instalado: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>Replace %1 on the console?</source>
+        <translation>Substituir %1 na consola?</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>On the console, in %1: %2</source>
+        <translation>Na consola, em %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>From the library: %1</source>
+        <translation>Da biblioteca: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>The one on the console may be the newer of the two, and it is deleted.</source>
+        <translation>A versão da consola pode ser a mais recente das duas, e é apagada.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1"/>
+        <source>Replace</source>
+        <translation>Substituir</translation>
+    </message>
 </context>
 <context>
     <name>PrepareSaveDialog</name>
@@ -16895,8 +16925,8 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1"/>
-        <source>Newer at their authors, but not checked, so not offered until the list has them: %1.</source>
-        <translation>Mais recentes nos autores, mas por verificar, por isso só aparecem quando a lista os tiver: %1.</translation>
+        <source>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</source>
+        <translation>Outras versões nos autores, que só aparecem quando a lista as tiver (entre parênteses, as da lista): %1.</translation>
     </message>
 </context>
 <context>

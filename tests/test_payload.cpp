@@ -13,6 +13,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -544,7 +546,7 @@ ORBISLINK_TEST(what_is_newer_than_the_list_comes_from_its_author)
 	};
 	bool allAsked = false;
 	const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, ask, &allAsked);
-	CHECK(notTaken == std::vector<std::string>({ "smp 1.8" }));
+	CHECK(notTaken == std::vector<std::string>({ "smp 1.8 (1.7)" }));
 	CHECK(allAsked);
 	CHECK_EQ(api.load(), 2);
 	CHECK_EQ(list[0].version, std::string("1.3.4"));
@@ -564,6 +566,129 @@ ORBISLINK_TEST(what_is_newer_than_the_list_comes_from_its_author)
 	CHECK(!allAsked);
 	CHECK(asked.load() <= 4);
 	CHECK_EQ(many[0].version, std::string("1.3.3"));
+
+	// Nor is it asked again when only its API refuses, or when it answers something else: nobody is named for it.
+	const auto answer = [&asked](long page, const std::string &redirect, long apiStatus) {
+		return [&asked, page, redirect, apiStatus](const std::string &, bool follow) {
+			++asked;
+			HttpResponse reply;
+			reply.transportOk = true;
+			reply.status = follow ? apiStatus : page;
+			reply.redirect = follow ? "" : redirect;
+			return reply;
+		};
+	};
+	const std::string next = "https://github.com/someone/ps5debug-NG/releases/tag/1.3.4";
+	for(const AskAuthor &no : { AskAuthor(answer(302, next, 403)), AskAuthor(answer(302, next, 500)), AskAuthor(answer(503, "", 200)),
+			AskAuthor(answer(200, "", 200)), AskAuthor(answer(302, "http://192.0.2.1/login", 200)) })
+	{
+		asked = 0;
+		CHECK(takeNewerFromAuthors(&many, no, &allAsked).empty());
+		CHECK(!allAsked);
+		CHECK(asked.load() <= 8);
+	}
+	// One that is gone, or older, says nothing of the others, and the API is not asked about it.
+	for(const AskAuthor &no : { AskAuthor(answer(404, "", 403)), AskAuthor(answer(451, "", 403)),
+			AskAuthor(answer(302, "https://github.com/someone/ps5debug-NG/releases/tag/1.3.2", 403)) })
+	{
+		asked = 0;
+		CHECK(takeNewerFromAuthors(&many, no, &allAsked).empty());
+		CHECK(allAsked);
+		CHECK_EQ(asked.load(), 30);
+	}
+
+	// An older one of the same day or later is not taken, nor one of which it cannot be told, nor one without a date.
+	const auto taken = [&](const std::string &tag, const std::string &latest, const std::string &date) {
+		return newerFromAuthor(entry("tool", tag, "tool.elf"), release("tool", latest, { "tool.elf" }, date), &newer, &why);
+	};
+	CHECK(taken("v1.0.0-beta10", "v1.0.0", "2026-11-29"));
+	CHECK(!taken("v1.0.0-beta10", "v0.9.1", "2026-12-26"));
+	CHECK(!taken("1.16.1-ng", "1.16", "2026-11-29"));
+	CHECK(!taken("0.4a", "0.4", "2026-11-29"));
+	std::string undated = release("ps5debug-NG", "1.3.4", files);
+	undated.replace(undated.find("published_at"), 12, "nothing");
+	CHECK(!newerFromAuthor(listed, undated, &newer, &why));
+	CHECK(!taken("1.17beta13b", "1.7beta14a", "2026-12-26"));
+	CHECK(why.find("cannot be told") != std::string::npos);
+
+	// The list read again does not go back from what an author gave, and moves on once it has a newer one.
+	CHECK(newerFromAuthor(listed, release("ps5debug-NG", "1.3.4", files), &newer, &why));
+	std::vector<CatalogPayload> again { listed, entry("same", "v2", "same.elf") };
+	keepNewer(&again, { newer, entry("same", "v3", "same.elf") });
+	CHECK_EQ(again[0].version, std::string("1.3.4"));
+	CHECK_EQ(again[0].checksum, hash);
+	CHECK_EQ(again[1].version, std::string("v2"));
+	again = { entry("ps5debug-NG", "1.3.5", "ps5debug-NG_v1.3.5.elf") };
+	keepNewer(&again, { newer });
+	CHECK_EQ(again[0].version, std::string("1.3.5"));
+
+	// Once its author has taken that release down, the list's is offered again; while GitHub refuses, what was offered.
+	again = { listed };
+	takeNewerFromAuthors(&again, answer(302, "https://github.com/someone/ps5debug-NG/releases/tag/1.3.3", 200), &allAsked, { newer });
+	CHECK_EQ(again[0].version, std::string("1.3.3"));
+	for(const AskAuthor &no : { AskAuthor(answer(429, "", 200)), AskAuthor(answer(302, next, 403)) })
+	{
+		again = { listed };
+		takeNewerFromAuthors(&again, no, &allAsked, { newer });
+		CHECK_EQ(again[0].version, std::string("1.3.4"));
+	}
+
+	// Slow each time: the ones left out are asked the next time. One that always fails does not hold the others back.
+	many.clear();
+	for(int i = 0; i < 36; ++i)
+		many.push_back(entry("tool" + std::to_string(i), "1.0", "tool.elf"));
+	std::mutex mutex;
+	for(const int broken : { -1, 5 })
+	{
+		std::set<std::string> heard;
+		for(int pass = 0; pass < 12; ++pass)
+		{
+			int left = 14;
+			takeNewerFromAuthors(&many, [&](const std::string &url, bool) {
+				std::lock_guard<std::mutex> lock(mutex);
+				HttpResponse reply;
+				if(--left < 0 || url.find("/tool" + std::to_string(broken) + "/") != std::string::npos)
+					return reply;
+				heard.insert(url);
+				reply.transportOk = true;
+				reply.redirect = url.substr(0, url.rfind('/')) + "/tag/1.0";
+				return reply;
+			}, &allAsked);
+		}
+		CHECK_EQ(heard.size(), size_t(broken < 0 ? 36 : 35));
+	}
+}
+
+ORBISLINK_TEST(which_payload_version_is_newer_is_told_only_when_it_is_sure)
+{
+	using payloads::versionOrder;
+	// The newer one first.
+	const std::vector<std::pair<std::string, std::string>> newer {
+		{ "1.3.4", "1.3.3" }, { "v0.10", "V0.9" }, { "2.1", "2.0.8" }, { "48007192577", "48007192576" },
+		{ "1.17beta14", "1.17beta13b" }, { "1.17beta13c", "1.17beta13b" }, { "v1.0.0", "v1.0.0-beta10" },
+		{ "v1.0.0-beta10", "v1.0.0-beta9" }, { "v1.0.0-beta10", "v0.9.1" },
+		{ "v1.0.0-rc1", "v1.0.0-beta10" }, { "1.0-beta1", "1.0-alpha9" }, { "1.1rc1", "1.0beta5" }, { "1.16.1-ng", "1.16" }, { "0.4b", "0.4a" },
+		{ "0.5", "0.4a" }, { "v2.0.9-sdk-src", "v2.0.8-sdk-src" }, { "1.7beta15", "1.7beta14a" }, { "v1.10", "v1.05" },
+	};
+	for(const auto &[a, b] : newer)
+	{
+		CHECK(versionOrder(a, b) == 1);
+		CHECK(versionOrder(b, a) == -1);
+	}
+	for(const char *same : { "1.3.4", "0.4a", "v2.0.8-sdk-src", "latest" })
+		CHECK(versionOrder(same, same) == 0);
+	CHECK(versionOrder("V1.0", "1.0.0") == 0);
+	const std::vector<std::pair<std::string, std::string>> open {
+		{ "0.4", "0.4a" }, { "2.5B", "2.5" }, { "1.7beta14a", "1.17beta13b" }, { "1.7beta14a", "1.17beta14" },
+		{ "1.17beta13", "1.17beta13b" }, { "v2.0.8", "v2.0.8-sdk-src" }, { "1.16.1", "1.16.1-ng" }, { "1.05", "1.1" },
+		{ "1.0-3f2a9c1", "1.0-4b1c22d" }, { "1.0-beta-3f2a", "1.0-beta-4b1c" }, { "nightly", "1.0" }, { "", "1.0" },
+		{ "1.0-dev2", "1.0-beta1" }, { "1.1beta1", "1.0rc2" },
+	};
+	for(const auto &[a, b] : open)
+	{
+		CHECK(!versionOrder(a, b));
+		CHECK(!versionOrder(b, a));
+	}
 }
 
 ORBISLINK_TEST(sends_the_whole_payload_and_reads_what_it_prints)

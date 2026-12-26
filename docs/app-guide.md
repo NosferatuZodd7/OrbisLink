@@ -1444,23 +1444,26 @@ The community's PS5 payloads: the list PLK's Payload Manager reads
 its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
 one is shown and said so. It is made once a day, and the page says when: each
-payload's author (GitHub) is then asked for their latest release, and one that
-is newer is offered in place of the list's, from the author, marked so. Its
-file must be the same one (its name but for the version, in the same
-repository) and come with GitHub's SHA-256; else the page names it and the
-list's stays. A payload is downloaded once to this PC and used only if its
-SHA-256 matches. The list is never used for kstuff (in
-any form), Titan Core, firmware-library loaders, exploits, the hypervisor
-exploit, or the Linux and Windows loaders: entries with those names are
-dropped when it is read.
+payload's author (GitHub) is then asked for their latest release, for about
+half a minute at most, and one that is newer is offered in place of the
+list's, from the author, marked so. Its file must be the same one (its name
+but for the version, in the same repository) and come with GitHub's SHA-256,
+and its version must be a later one beyond doubt; else the page names both
+versions and the list's stays. When GitHub does not answer or refuses, the
+page says so, and what an author gave before stays (refreshed again, it begins
+with those left out); a release its author has taken down since gives way to
+the list's. A payload is downloaded once to this PC and used only if its
+SHA-256 matches. The list is never used for kstuff (in any form), Titan Core,
+firmware-library loaders, exploits, the hypervisor exploit, or the Linux and
+Windows loaders: entries with those names are dropped when it is read.
 
 | Item | Does |
 |---|---|
 | Search · chips | By name or description · All, by category, **Installed**, **Updates**. |
-| A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's `.json`, else from its file name). *in …* says which folders have it. |
+| A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's `.json`, else from its file name), or **Installed: 0.4a** when it is another version, newer or one that cannot be told to be older (0.4 and 0.4a; 1.17beta13b and 1.7beta14a). *in …* says which folders have it. |
 | ↗ | Its author's page. |
 | ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
-| **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
+| **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). One that may be newer is replaced only after a question that shows both versions. Needs FTP. |
 
 #### Titan Core and kstuff-lite (testing builds)
 
