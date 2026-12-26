@@ -234,6 +234,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: implicitWidth > width
                     Layout.maximumWidth: implicitWidth
                     elide: Text.ElideRight
@@ -252,6 +253,7 @@ Item {
                 Item { Layout.fillWidth: true }
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 visible: head.path.length > 0
                 elide: Text.ElideMiddle
@@ -303,6 +305,7 @@ Item {
             Layout.fillWidth: true
             spacing: 12
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
@@ -422,6 +425,7 @@ Item {
                 opacity: Theme.light ? 0.35 : 0.45
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 text: qsTr("No FTP to read the console with")
                 color: Theme.ink
@@ -430,6 +434,7 @@ Item {
                 font.weight: Font.Bold
             }
             Text {
+                textFormat: Text.PlainText
                 Layout.alignment: Qt.AlignHCenter
                 Layout.maximumWidth: 520
                 Layout.fillWidth: true
@@ -483,6 +488,16 @@ Item {
                     }
                 }
 
+                // The first reading broke: nothing of the console is known.
+                StyledButton {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.topMargin: 40
+                    visible: payloads.scanned && !payloads.busy && payloads.folders.length === 0
+                    iconName: "refresh"
+                    text: qsTr("Read the console again")
+                    onClicked: payloads.refresh()
+                }
+
                 // At a glance: how many payloads the console holds, how many
                 // start by themselves, and in how many folders.
                 RowLayout {
@@ -523,6 +538,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 0
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: modelData.value
                                         color: Theme.ink
                                         font.family: Theme.fontDisplay
@@ -531,6 +547,7 @@ Item {
                                         font.letterSpacing: -0.3
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         elide: Text.ElideRight
                                         text: modelData.label
@@ -597,6 +614,7 @@ Item {
                                 }
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 48
                                 wrapMode: Text.WordWrap
@@ -669,6 +687,8 @@ Item {
                                                     ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
                                                                           : qsTr("Click to start it by itself")
                                                     onToggled: payloads.setAutoStart(fileRow.modelData.path, checked)
+                                                    // A click ends the binding, and a list that did not change makes no new rows.
+                                                    onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.modelData.autoStart)
                                                 }
                                                 Icon {
                                                     anchors.centerIn: parent
@@ -686,6 +706,7 @@ Item {
                                                     spacing: 8
                                                     // A file's name: in the mono, as on the console.
                                                     Text {
+                                                        textFormat: Text.PlainText
                                                         Layout.fillWidth: implicitWidth > width
                                                         Layout.maximumWidth: implicitWidth
                                                         elide: Text.ElideMiddle
@@ -711,6 +732,7 @@ Item {
                                                 }
                                                 Text {
                                                     id: aboutText
+                                                    textFormat: Text.PlainText
                                                     Layout.fillWidth: true
                                                     visible: fileRow.about.length > 0
                                                     elide: Text.ElideRight
@@ -734,6 +756,7 @@ Item {
                                                 onClicked: Qt.openUrlExternally(fileRow.modelData.source)
                                             }
                                             Text {
+                                                textFormat: Text.PlainText
                                                 text: root.sizeText(fileRow.modelData.size)
                                                 color: Theme.textSecondary
                                                 font.family: Theme.fontMono
@@ -817,6 +840,7 @@ Item {
                                     color: Theme.textSecondary
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     elide: Text.ElideMiddle
                                     text: configRow.modelData.path
@@ -869,6 +893,7 @@ Item {
                             }
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WrapAnywhere
                             text: payloads.output.slice(-40).join("\n")
@@ -949,6 +974,7 @@ Item {
                     spacing: 12
                     Icon { name: "warning"; size: 18; color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.text
@@ -982,6 +1008,7 @@ Item {
                     spacing: 10
                     Icon { name: "terminal"; size: 14; color: Theme.brass; Layout.alignment: Qt.AlignTop; Layout.topMargin: 2 }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WrapAnywhere
                         maximumLineCount: 4
@@ -1061,6 +1088,7 @@ Item {
                         }
 
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             wrapMode: Text.WordWrap
                             color: Theme.textSecondary
@@ -1101,6 +1129,7 @@ Item {
                                 color: Theme.textSecondary
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.alignment: Qt.AlignHCenter
                                 text: qsTr("No payload here.")
                                 color: Theme.ink
@@ -1169,6 +1198,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 8
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: Math.min(implicitWidth, parent.width)
                                         height: 22
                                         verticalAlignment: Text.AlignVCenter
@@ -1198,6 +1228,7 @@ Item {
                                     }
                                 }
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     wrapMode: Text.WordWrap
                                     text: payloadCard.modelData.description
@@ -1208,6 +1239,7 @@ Item {
                                     Layout.fillWidth: true
                                     spacing: 8
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: payloadCard.modelData.category
                                         color: Theme.brass
                                         font.pixelSize: Theme.fontEyebrow
@@ -1216,6 +1248,7 @@ Item {
                                         font.capitalization: Font.AllUppercase
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         visible: payloadCard.modelData.lastUpdate.length > 0
                                         text: payloadCard.modelData.lastUpdate
                                         color: Theme.textSecondary
@@ -1223,12 +1256,14 @@ Item {
                                         font.pixelSize: 11
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         visible: payloadCard.modelData.newerThanList === true
                                         text: qsTr("from its author, newer than the list")
                                         color: Theme.textSecondary
                                         font.pixelSize: 11
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         width: Math.min(implicitWidth, parent.width)
                                         visible: payloadCard.modelData.installed
                                         elide: Text.ElideRight
@@ -1495,6 +1530,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1518,7 +1554,7 @@ Item {
                     Layout.fillWidth: true
                     onClicked: pcFileDialog.open()
                 }
-                Text { text: qsTr("Port"); color: Theme.textMuted; font.pixelSize: 12 }
+                Text { textFormat: Text.PlainText; text: qsTr("Port"); color: Theme.textMuted; font.pixelSize: 12 }
                 StyledField {
                     id: portField
                     Layout.preferredWidth: 90
@@ -1639,6 +1675,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1650,6 +1687,7 @@ Item {
                            + "first if you have no other copy.")
             }
             Text {
+                textFormat: Text.PlainText
                 visible: deleteDialog.file.critical === true
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -1745,6 +1783,7 @@ Item {
                 anchors.rightMargin: Theme.dialogMargin
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: editorArea.text !== editor.original ? qsTr("Changed — saving puts it on the console.") : ""
@@ -1822,6 +1861,7 @@ Item {
         contentItem: ColumnLayout {
             spacing: 10
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
@@ -1857,19 +1897,21 @@ Item {
                         anchors.rightMargin: 4
                         spacing: 8
                         Text {
+                            textFormat: Text.PlainText
                             text: (stepRow.index + 1) + "."
                             color: Theme.textSecondary
                             font.pixelSize: 12
                             Layout.preferredWidth: 22
                         }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             elide: Text.ElideMiddle
                             text: stepRow.name
                             color: Theme.text
                             font.pixelSize: 13
                         }
-                        Text { text: qsTr("wait"); color: Theme.textMuted; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: qsTr("wait"); color: Theme.textMuted; font.pixelSize: 12 }
                         StyledField {
                             Layout.preferredWidth: 84
                             implicitHeight: 32
@@ -1882,7 +1924,7 @@ Item {
                                 orderDialog.touch()
                             }
                         }
-                        Text { text: qsTr("ms"); color: Theme.textMuted; font.pixelSize: 12 }
+                        Text { textFormat: Text.PlainText; text: qsTr("ms"); color: Theme.textMuted; font.pixelSize: 12 }
                         StyledToolButton {
                             iconName: "arrow-up"
                             iconSize: 16
@@ -1907,6 +1949,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 visible: orderSteps.count === 0
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -1941,6 +1984,7 @@ Item {
                 anchors.rightMargin: Theme.dialogMargin
                 spacing: 8
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     text: orderDialog.path

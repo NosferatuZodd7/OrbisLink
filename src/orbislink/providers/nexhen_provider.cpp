@@ -206,12 +206,19 @@ public:
 		// a percentage.
 		progress->lengthTotal = progress->length = item->size;
 		progress->transferredTotal = progress->transferred = item->sent;
+		if(target_.ps5)
+		{
+			progress->handedOver = leftToTheConsole(*item);
+			progress->notStarted = item->state == "error" && item->msg == "Install failed to start";
+			if(item->state != "done") // downloaded is not installed yet
+				progress->transferredTotal = progress->transferred = std::min(item->sent, std::max<int64_t>(0, item->size - 1));
+		}
 		// Finished when it says so, whatever the figures say before.
 		progress->reportedPercent = item->state == "done" ? 100 : std::clamp(item->pct, 0.0, 99.9);
 		progress->waiting = item->state == "waiting" || item->state == "paused";
 		if(item->state == "done")
 			progress->transferredTotal = progress->transferred = item->size;
-		else if(item->state == "error")
+		else if(item->state == "error" && !progress->handedOver)
 		{
 			// Its own words, unless the console's code says more.
 			if(item->msg == "Install failed to start")
@@ -229,29 +236,68 @@ public:
 	InstallerResult stopTask(int taskId) override { return act("cancel", taskId); }
 	InstallerResult pauseTask(int taskId) override { return act("pause", taskId); }
 	InstallerResult resumeTask(int taskId) override { return act("resume", taskId); }
-	InstallerResult unregisterTask(int taskId) override { return act("remove", taskId); }
+	// On a PS5 its /cancel takes the item off by itself; a /remove before it acted on it would leave the console installing.
+	InstallerResult unregisterTask(int taskId) override
+	{
+		return target_.ps5 ? InstallerResult::success() : act("remove", taskId);
+	}
+
+	InstallerResult followAgain(int taskId, const std::string &uri) override
+	{
+		NexHenQueue state;
+		const InstallerResult asked = queue(target_.timeoutMs, &state);
+		if(!asked.ok)
+			return asked;
+		for(const NexHenItem &item : state.items)
+			if(item.id == taskId && item.target == uri && (item.state != "error" || leftToTheConsole(item)))
+			{
+				remember(taskId, uri);
+				return InstallerResult::success();
+			}
+		return IInstallerBackend::followAgain(taskId, uri);
+	}
 
 	bool installsFromConsole() const override { return target_.ps5; }
 
 private:
+	// A PS5's console that took it while nexHEN no longer knows how it goes: "done" with words ("Handed to console - …"), or an
+	// error of its watching, not of the install.
+	static bool leftToTheConsole(const NexHenItem &item)
+	{
+		return item.state == "done" ? !item.msg.empty()
+			: item.state == "error" && (item.msg == "No install progress reported" || item.msg == "Lost track of install"
+				|| item.msg == "Update not confirmed - check Downloads");
+	}
+
+	// Its numbers begin again at 1 when it restarts: on a PS5, one is this app's only with what it was given for.
+	void remember(int taskId, const std::string &uri)
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(target_.ps5 && taskId >= 0)
+			given_[taskId] = uri;
+	}
+
+	std::string givenFor(int taskId) const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto found = given_.find(taskId);
+		return taskId < 0 ? installing_ : found != given_.end() ? found->second : std::string();
+	}
+
 	// The item `taskId`; with none (-1), the one it was last asked to install.
 	const NexHenItem *find(const NexHenQueue &state, int taskId) const
 	{
-		std::string target;
-		{
-			std::lock_guard<std::mutex> lock(mutex_);
-			target = installing_;
-		}
+		const std::string target = givenFor(taskId);
 		const NexHenItem *found = nullptr;
 		for(const NexHenItem &item : state.items)
-			if(taskId >= 0 ? item.id == taskId : item.target == target)
+			if((taskId < 0 || item.id == taskId) && (item.target == target || (taskId >= 0 && target.empty())))
 				found = &item; // the newest of that target
 		return found;
 	}
 
 	InstallerResult act(const std::string &action, int taskId)
 	{
-		if(taskId < 0)
+		if(taskId < 0 || !givenFor(taskId).empty())
 		{
 			NexHenQueue state;
 			const InstallerResult asked = queue(target_.timeoutMs, &state);
@@ -286,6 +332,7 @@ private:
 			NexHenQueue state;
 			const NexHenItem *item = queue(target_.timeoutMs, &state).ok ? find(state, -1) : nullptr;
 			*id = item ? item->id : -1;
+			remember(*id, target);
 			result.ok = true;
 			return result;
 		}
@@ -302,6 +349,7 @@ private:
 	ProviderTarget target_;
 	mutable std::mutex mutex_;
 	std::string installing_; // what it was last asked to install, until its id is known
+	std::map<int, std::string> given_; // on a PS5, what each number was given for
 };
 
 class NexHenProvider : public ConsoleProvider

@@ -63,7 +63,7 @@ ShelfTile {
             return qsTr("Converting · %1").arg(pct)
         case "converted": return qsTr("Package ready")
         case "sending": return p.waiting ? qsTr("Waiting to send") : qsTr("Sending · %1").arg(pct)
-        case "sent": return qsTr("On the console")
+        case "sent": return p.goesOn ? qsTr("The console is installing it") : qsTr("On the console")
         case "installing": return p.waiting ? qsTr("Waiting to install") : qsTr("Installing · %1").arg(pct)
         case "installed": return qsTr("Installed")
         }

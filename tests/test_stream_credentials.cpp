@@ -4,6 +4,7 @@
 // If they are stored or read wrongly, the symptom on the console is "session
 // refused" with no further explanation — so they are worth testing here.
 
+#include "orbislink/common/util.h"
 #include "orbislink/stream/credentials.h"
 #include "test_support.h"
 
@@ -261,7 +262,38 @@ ORBISLINK_TEST(a_broken_file_does_not_bring_the_app_down)
 	CHECK(store.all().empty());
 	CHECK(!store.load("AABBCCDDEEFF").valid);
 
+	// Set aside whole, and told: the next registration does not write over it.
+	CHECK(store.save(sample("AABBCCDDEEFF", "Living room")));
+	CHECK_EQ(store.all().size(), size_t(1));
+	const std::vector<DamagedFile> damaged = takeDamagedFiles();
+	CHECK_EQ(damaged.size(), size_t(1));
+	CHECK_EQ(damaged.front().name, path);
+	std::string kept;
+	CHECK(readWholeFile(damaged.front().keptAs, &kept) == FileRead::Ok);
+	CHECK_EQ(kept, std::string("this is not json {{{"));
+
+	std::remove(damaged.front().keptAs.c_str());
 	std::remove(path.c_str());
 }
+
+#ifndef _WIN32
+// Registering while the file cannot be opened must not leave only the new console in it.
+ORBISLINK_TEST(registrations_that_cannot_be_opened_are_not_written_over)
+{
+	const std::string path = tempFile();
+	CredentialStore store(path);
+	CHECK(store.save(sample("AABBCCDDEEFF", "Living room")));
+	// Rights do not stop root: a link to itself stops everyone.
+	std::filesystem::rename(path, path + ".held");
+	std::filesystem::create_symlink(path, path);
+	CHECK(!store.save(sample("112233445566", "Bedroom")));
+	std::filesystem::rename(path + ".held", path);
+
+	CHECK(store.save(sample("112233445566", "Bedroom")));
+	CHECK_EQ(store.all().size(), size_t(2));
+
+	std::remove(path.c_str());
+}
+#endif
 
 TEST_MAIN()

@@ -60,7 +60,7 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 	std::set<std::string> othersIds; // the host-ids of the other consoles in the list
 	std::map<std::string, std::string> othersMacs; // and their adapters, each with its address
 	{
-		const std::lock_guard<std::mutex> lock(mutex_);
+		std::unique_lock<std::mutex> lock(mutex_);
 		auto saved = saved_.find(console);
 		if(saved == saved_.end())
 		{
@@ -71,6 +71,11 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 		}
 		if(saved->second.address != address) // it is known to have moved since
 		{
+			// Unless it says itself that it is still there: only the list changed, and what it has under way there is its own.
+			const std::string its = normaliseHardwareId(saved->second.hostId);
+			lock.unlock();
+			if(!its.empty() && ask_ && normaliseHardwareId(ask_(address)) == its)
+				return true;
 			if(why)
 				*why = QT_TRANSLATE_NOOP("Messages", "This console has another address by now: nothing was written at the one it "
 					"had before. Try again.");

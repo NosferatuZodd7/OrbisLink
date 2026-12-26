@@ -8,8 +8,6 @@
 
 #include <algorithm>
 #include <filesystem>
-#include <fstream>
-#include <sstream>
 
 namespace orbislink {
 
@@ -40,17 +38,13 @@ std::string NovaCredentialStore::defaultPath()
 std::vector<NovaDeviceCredential> NovaCredentialStore::all() const
 {
 	std::vector<NovaDeviceCredential> out;
-	std::ifstream file(std::filesystem::u8path(path_), std::ios::binary);
-	if(!file)
+	Json root;
+	const auto parses = [&root](const std::string &text) {
+		root = Json::parse(text);
+		return root.isArray();
+	};
+	if(readKeptFile(path_, parses) != FileRead::Ok)
 		return out;
-	std::ostringstream buffer;
-	buffer << file.rdbuf();
-	const Json root = Json::parse(buffer.str());
-	if(!root.isArray())
-	{
-		logWarning("Unreadable NOVA Bridge credentials in " + path_);
-		return out;
-	}
 	for(const Json &entry : root.items())
 	{
 		NovaDeviceCredential credential;

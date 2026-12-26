@@ -283,7 +283,7 @@ ORBISLINK_TEST(files_that_cannot_be_read_are_empty_queues)
 		CHECK(queues.size() >= 2 && shown(queues[0]) == "p:h:" && shown(queues[1]) == "p:h:");
 		// One that is no queue at all is kept aside: the next one saved does not end it.
 		std::ifstream aside(fs::u8path(folder.path + ".damaged"), std::ios::binary);
-		const bool damaged = std::string(text).rfind("{\"", 0) != 0;
+		const bool damaged = *text && std::string(text).rfind("{\"", 0) != 0; // an empty one takes no other's place
 		CHECK_EQ(aside.is_open(), damaged);
 		if(damaged)
 			CHECK_EQ(std::string(std::istreambuf_iterator<char>(aside), {}), std::string(text));

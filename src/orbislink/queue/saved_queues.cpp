@@ -23,8 +23,9 @@ Json readJson(const std::string &path)
 	if(!file)
 		return Json();
 	std::string error;
-	const Json root = Json::parse(std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>()), &error);
-	if(!root.isObject())
+	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	const Json root = Json::parse(text, &error);
+	if(!root.isObject() && !text.empty())
 	{
 		// Out of the way of the one written next, for whoever wants to see what it had.
 		file.close();

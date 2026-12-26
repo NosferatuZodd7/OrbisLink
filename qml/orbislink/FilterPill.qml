@@ -50,6 +50,7 @@ Rectangle {
             color: pill.chosen ? Theme.accent : Theme.textSecondary
         }
         Text {
+            textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: pill.text
             color: pill.chosen ? Theme.ink : Theme.text
@@ -57,6 +58,7 @@ Rectangle {
             font.weight: pill.chosen ? Font.DemiBold : Font.Medium
         }
         Text {
+            textFormat: Text.PlainText
             visible: pill.count.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: pill.count

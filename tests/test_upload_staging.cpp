@@ -708,6 +708,50 @@ ORBISLINK_TEST(a_replacement_cut_by_closing_says_what_it_left_aside)
 	}
 }
 
+// Cancelled as the file was replaced, by a console that went silent with the old one aside: it is said that the cancel was
+// heard, and where the old one is, also once the app closed.
+ORBISLINK_TEST(a_cancel_as_a_file_is_replaced_says_where_the_old_one_is)
+{
+	Rig rig;
+	const std::string path = "/data/pkg/lista.txt", aside = path + ".orbislink-" + installationId() + "-old";
+	rig.server.makeFolder("/data/pkg");
+	rig.server.putFile(path, "old");
+	std::atomic<bool> mute { true }, away { false };
+	test::FakeFtpServer::Faults faults;
+	faults.noRenameOver = true;
+	faults.instead = [&](const std::string &) {
+		away = away || rig.server.hasFile(aside);
+		while(away && mute)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		return std::string();
+	};
+	rig.server.setFaults(faults);
+	const std::string id = rig.send(writeLocal(rig.local / "lista.txt", "new"), "/data/pkg", true);
+	for(int i = 0; i < 1000 && !away; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(10));
+	const std::string saved = rig.queue->toJson();
+	const bool heard = rig.queue->cancel(id);
+	const std::vector<QueueTask> waiting = rig.queue->tasks();
+	rig.queue->stop();
+	mute = false;
+	CHECK(heard && waiting.size() == 1);
+	CHECK(waiting.front().message.find("when it was cancelled") != std::string::npos);
+	CHECK(rig.ended(id).state == TaskState::Cancelled);
+	CHECK(rig.ended(id).message.find(aside) != std::string::npos);
+	CHECK(!rig.server.hasFile(path) && rig.server.file(aside) == "old");
+
+	// The app closed before the cancel, and it is cancelled before it goes on.
+	InstallQueue later({}, Settings());
+	CHECK(later.fromJson(saved));
+	CHECK(later.cancel(id));
+	CHECK(later.history().front().message.find("-old") != std::string::npos);
+
+	rig.reopen();
+	CHECK(rig.queue->retry(id));
+	CHECK(rig.ended(id).state == TaskState::Completed);
+	CHECK_EQ(rig.server.file(path), std::string("new"));
+}
+
 // A connection at rest, to a console that went to sleep since: closing it waits for no goodbye.
 ORBISLINK_TEST(a_connection_at_rest_is_closed_without_waiting)
 {

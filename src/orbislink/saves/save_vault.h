@@ -19,7 +19,7 @@ class SaveRemote
 {
 public:
 	virtual ~SaveRemote() = default;
-	// Empty and true for a folder that is not there.
+	// Empty and true for a folder that the console says is not there; false for one that could not be read.
 	virtual bool list(const std::string &dir, std::vector<FtpEntry> *entries, std::string *error) = 0;
 	virtual bool download(const std::string &remote, const std::string &local, std::string *error) = 0;
 	virtual bool upload(const std::string &local, const std::string &remote, std::string *error) = 0;
@@ -91,6 +91,7 @@ struct SaveCopy
 	std::string user;  // the console user's folder it is in
 	std::string stamp; // the backup it is a copy of
 	std::vector<SaveFile> files;
+	bool kept = true;  // whether the vault still has that backup
 };
 
 // A user of a console: its folder under /user/home, its name and its PSID.
@@ -247,6 +248,8 @@ public:
 	const std::vector<ConsoleUser> &users() const { return users_; }
 	// The last scan's: the copies left aside of a save's missing files, which only a person puts back.
 	const std::vector<SaveAside> &asides() const { return asides_; }
+	// The last scan's: the folders of saves that could not be read, so what is in them is not known.
+	int unread() const { return unread_; }
 	// Runs `change` on a folder of saves while no other device changes it. FTP has no lock: so each app first puts its mark there,
 	// and only then looks for another's. Of two at once, at least one sees the other, and leaves all as it is. What an app that was
 	// stopped left counts for ten minutes after it was written, by the console's own dates, or since it was first seen here.
@@ -261,14 +264,19 @@ public:
 	// Copies the save's image and key from the console (or, when the console
 	// does not have it, from the USB drive it is on) into the vault (the
 	// backup before goes with the earlier ones; beyond kVersionsKept, the
-	// oldest go). Needs the save's PSID. The info is updated.
+	// oldest go). Needs the save's PSID. The info is updated. The console's
+	// copy of an earlier backup that is no longer kept, as it was sent
+	// there, goes with the earlier ones again, never over the latest.
 	bool backup(SaveRemote &remote, SaveInfo &save, std::string *error, const Progress &progress = {});
 	// Puts the latest backup's image and key on the console, in the folder of
 	// `account` (the console user it goes to; the save's own when empty), and
 	// checks that both arrived whole. The console may be another one than
-	// the save was backed up from: its user with the same PSID.
+	// the save was backed up from: its user with the same PSID. The save that
+	// console has is first copied into the vault as one more earlier backup,
+	// unless one kept is the very same; when that cannot be done, nothing is
+	// replaced. `kept` says that it was copied.
 	bool restore(SaveRemote &remote, const SaveInfo &save, const std::string &account, std::string *error,
-		const Progress &progress = {});
+		const Progress &progress = {}, bool *kept = nullptr);
 	// Re-signing a save for another PSN account: `resigner` writes, from the
 	// latest backup's image and key, the re-signed image and key to
 	// outImage and outKey (the PS5's save helper does it; the tests fake it).
@@ -319,7 +327,7 @@ public:
 	// The game's own name (from its param.sfo, read once), or "".
 	std::string gameTitle(SaveRemote *remote, const std::string &titleId);
 	// What the console was asked for and does not have (a game's metadata,
-	// a folder of save metadata it does not let be read): kept by the
+	// a folder of save metadata), not what it failed to give: kept by the
 	// caller between reads of the same console, so it is asked once.
 	void setMissingMeta(std::set<std::string> missing) { missingMeta_ = std::move(missing); }
 	const std::set<std::string> &missingMeta() const { return missingMeta_; }
@@ -355,26 +363,34 @@ private:
 	void readVault(std::map<std::string, SaveInfo> &out);
 	// The PS5 games' saves of the vault (PS5/SAVEDATA).
 	void readVaultPs5(std::map<std::string, SaveInfo> &out);
+	// The save's files, as the console or its USB drive has them now, whole, into `incoming`; `haveMeta`: its listing data too.
+	bool copyIn(SaveRemote &remote, SaveInfo &save, const std::string &incoming, bool *haveMeta, std::string *error,
+		const Progress &progress) const;
+	// The console's own save, about to be replaced by `save`, into the vault (see restore); with `stamp`, the
+	// earlier backup it is known to be a copy of (see backup).
+	bool keepConsoles(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
+		const Progress &progress, bool *kept, const std::string &stamp = std::string()) const;
 	// restore(), from the first file sent on: only while no other device changes that folder.
 	bool putOnConsole(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
-		const Progress &progress);
+		const Progress &progress, bool *kept);
 	// A PS5 game's save goes back only over that same save on the console.
 	bool restorePs5(SaveRemote &remote, const SaveInfo &save, const std::string &user, std::string *error,
-		const Progress &progress);
+		const Progress &progress, bool *kept);
 	void readLegacy(std::map<std::string, SaveInfo> &out) const;
 	// The saves on USB drives: this PC's, and the console's when `remote`.
 	void readUsb(std::map<std::string, SaveInfo> &out, SaveRemote *remote);
 	void migrateLegacy();
 	// Drops the oldest earlier backups beyond kVersionsKept of each kind
 	// (from a console, made on this PC), `latestMadeOnPc` saying the kind
-	// of the latest.
-	void prune(const std::string &infoFolder, bool latestMadeOnPc) const;
+	// of the latest. Never `justMade`, which a clock set back would date before the others.
+	void prune(const std::string &infoFolder, bool latestMadeOnPc, const std::string &justMade = std::string()) const;
 
 	std::string root_;
 	std::map<std::string, std::string> links_;
 	std::vector<std::string> usbDrives_;
 	std::vector<ConsoleUser> users_;
 	std::vector<SaveAside> asides_;
+	int unread_ = 0;
 	// Game metadata the console was asked for and does not have (a game
 	// whose saves stayed after it was deleted): asked once, not per save.
 	std::set<std::string> missingMeta_;

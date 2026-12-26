@@ -5,6 +5,7 @@
 import QtQuick
 
 Text {
+    textFormat: Text.PlainText
     color: Theme.brass
     font.family: Theme.fontSans
     font.pixelSize: Theme.fontEyebrow

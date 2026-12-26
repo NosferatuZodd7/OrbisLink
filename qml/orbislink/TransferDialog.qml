@@ -71,6 +71,7 @@ Dialog {
 
         // Shown until read once; the code is still never remembered (spec 6.2).
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -88,6 +89,7 @@ Dialog {
 
         // ── Step 1: what, and to which TV.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -99,6 +101,7 @@ Dialog {
         }
         // Spec 10.3: the TV gets this PC's registration, not a new one of its own.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -139,6 +142,7 @@ Dialog {
             text: qsTr("TVs on this network")
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -167,6 +171,7 @@ Dialog {
                     border.color: Theme.glassEdge
                     Text {
                         id: tvAddress
+                        textFormat: Text.PlainText
                         x: 12
                         y: 5
                         width: parent.width - 24
@@ -177,6 +182,7 @@ Dialog {
                         elide: Text.ElideRight
                     }
                     Text {
+                        textFormat: Text.PlainText
                         x: 12
                         anchors.top: tvAddress.bottom
                         width: parent.width - 24
@@ -210,6 +216,7 @@ Dialog {
 
         // ── Step 2: the code the TV shows.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -240,6 +247,7 @@ Dialog {
 
         // ── Step 3: confirm on the TV.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -251,6 +259,7 @@ Dialog {
             text: dialog.ready ? transfer.confirmText : ""
         }
         Text {
+            textFormat: Text.PlainText
             Layout.alignment: Qt.AlignHCenter
             visible: dialog.phase === "confirming"
             text: dialog.ready ? transfer.confirmationCode : ""
@@ -261,6 +270,7 @@ Dialog {
             font.letterSpacing: 6
         }
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -273,6 +283,7 @@ Dialog {
 
         // A rejected code, or the outcome.
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin

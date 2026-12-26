@@ -90,6 +90,7 @@ Item {
                 }
             }
             Text {
+                textFormat: Text.PlainText
                 anchors.centerIn: parent
                 text: Math.floor(parent.fraction * 100) + "%"
                 color: Theme.ink

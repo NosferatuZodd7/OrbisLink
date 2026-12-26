@@ -130,6 +130,7 @@ Dialog {
                 }
 
                 Text {
+                    textFormat: Text.PlainText
                     Layout.fillWidth: true
                     Layout.topMargin: 14
                     Layout.bottomMargin: 14
@@ -173,6 +174,7 @@ Dialog {
                                 border.width: 1
                                 border.color: Theme.glassEdge
                                 Text {
+                                    textFormat: Text.PlainText
                                     anchors.centerIn: parent
                                     // Found by its FTP server alone, it may not say which it is.
                                     text: modelData.kind === "ps5" ? "PS5" : modelData.kind === "ps4" ? "PS4" : "FTP"
@@ -186,6 +188,7 @@ Dialog {
                                 Layout.fillWidth: true
                                 spacing: 2
                                 Text {
+                                    textFormat: Text.PlainText
                                     Layout.fillWidth: true
                                     text: modelData.name.length > 0 ? modelData.name : modelData.address
                                     color: Theme.ink
@@ -197,12 +200,14 @@ Dialog {
                                     Layout.fillWidth: true
                                     spacing: 8
                                     Text {
+                                        textFormat: Text.PlainText
                                         text: modelData.address
                                         color: Theme.text
                                         font.family: Theme.fontMono
                                         font.pixelSize: Theme.fontSmall
                                     }
                                     Text {
+                                        textFormat: Text.PlainText
                                         Layout.fillWidth: true
                                         text: "·  " + (modelData.state === "ftp" ? qsTr("its FTP server answered (Remote Play did not)")
                                                      : modelData.state === "standby" ? qsTr("in rest mode")
@@ -275,6 +280,7 @@ Dialog {
             Layout.topMargin: 4
             spacing: 16
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("Start with")
                 color: Theme.text
                 font.weight: Font.Medium
@@ -287,6 +293,7 @@ Dialog {
             }
         }
         Text {
+            textFormat: Text.PlainText
             visible: startBox.currentIndex === 1
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin

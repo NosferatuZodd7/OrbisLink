@@ -70,6 +70,10 @@ struct TaskProgress
 	double reportedPercent = -1;
 	// Taken, but its turn has not come or somebody paused it (nexHEN).
 	bool waiting = false;
+	// The console has it and goes on by itself, and the installer does not say when it ends (nexHEN on a PS5).
+	bool handedOver = false;
+	// An error before the console took anything (nexHEN on a PS5).
+	bool notStarted = false;
 
 	// 0..100 based on the total transferred.
 	double percent() const
@@ -80,7 +84,10 @@ struct TaskProgress
 		return value < 0.0 ? 0.0 : (value > 100.0 ? 100.0 : value);
 	}
 
-	bool finished() const { return (lengthTotal > 0 && transferredTotal >= lengthTotal) || reportedPercent >= 100; }
+	bool finished() const
+	{
+		return !handedOver && ((lengthTotal > 0 && transferredTotal >= lengthTotal) || reportedPercent >= 100);
+	}
 };
 
 // Task sub-types /api/find_task takes (the installer's README).
@@ -114,6 +121,9 @@ public:
 	virtual InstallerResult pauseTask(int taskId) = 0;
 	virtual InstallerResult resumeTask(int taskId) = 0;
 	virtual InstallerResult unregisterTask(int taskId) = 0;
+	// Goes on following `taskId`, which this app was given for `uri` before it closed: ok only while the installer still lists
+	// that very install, under way or ended well.
+	virtual InstallerResult followAgain(int, const std::string &) { return InstallerResult::failure("not listed"); }
 
 	virtual InstallerResult uninstallGame(const std::string &titleId) = 0;
 	virtual InstallerResult uninstallPatch(const std::string &titleId) = 0;
