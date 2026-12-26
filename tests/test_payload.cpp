@@ -640,8 +640,9 @@ ORBISLINK_TEST(what_is_newer_than_the_list_comes_from_its_author)
 	std::mutex mutex;
 	for(const int broken : { -1, 5 })
 	{
+		const size_t all = broken < 0 ? 36 : 35;
 		std::set<std::string> heard;
-		for(int pass = 0; pass < 12; ++pass)
+		for(int pass = 0; pass < 200 && heard.size() < all; ++pass) // who comes last in each depends on the threads
 		{
 			int left = 14;
 			takeNewerFromAuthors(&many, [&](const std::string &url, bool) {
@@ -655,7 +656,7 @@ ORBISLINK_TEST(what_is_newer_than_the_list_comes_from_its_author)
 				return reply;
 			}, &allAsked);
 		}
-		CHECK_EQ(heard.size(), size_t(broken < 0 ? 36 : 35));
+		CHECK_EQ(heard.size(), all);
 	}
 }
 
