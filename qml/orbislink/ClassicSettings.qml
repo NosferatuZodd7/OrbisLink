@@ -12,6 +12,7 @@ import QtQuick.Layouts
 
 RowLayout {
     id: panel
+    objectName: "classicSettings"
 
     // The game's "path", as games.games has it.
     property string path: ""
@@ -34,9 +35,6 @@ RowLayout {
         return n
     }
 
-    // Something was changed: a package made before no longer has it.
-    signal edited()
-
     visible: values.platform !== undefined
     spacing: 12
 
@@ -53,6 +51,10 @@ RowLayout {
             games.checkWidescreen(path)
         window.open()
     }
+    function closeSettings() {
+        problem = "" // the lines are looked at again
+        window.close()
+    }
     function set(key, value) {
         var next = {}
         for (var k in values)
@@ -61,8 +63,6 @@ RowLayout {
         problem = games.setClassicSettings(path, next)
         if (problem.length > 0)
             return false
-        if ((values[key] || "") !== (value || ""))
-            edited()
         values = next
         return true
     }
@@ -146,6 +146,13 @@ RowLayout {
         modal: true
         padding: 0
         closePolicy: Popup.CloseOnEscape
+        // The lines typed are kept however it closes. When one is refused it
+        // stays, with why; closed again as it is, it goes without them.
+        onClosed: {
+            var text = lines.text.trim()
+            if (panel.problem.length === 0 && text !== (panel.values.lines || "") && !panel.set("lines", text))
+                open()
+        }
 
         Overlay.modal: Rectangle { color: Theme.scrim }
 
@@ -265,6 +272,7 @@ RowLayout {
                 Note { text: qsTr("Lines for the emulator's config, one option each (for those who know them)") }
                 TextArea {
                     id: lines
+                    objectName: "classicLines"
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.max(64, implicitHeight)
                     Accessible.name: qsTr("Lines for the emulator's config")
@@ -275,6 +283,7 @@ RowLayout {
                     font.pixelSize: 12
                     wrapMode: TextArea.WrapAnywhere
                     selectByMouse: true
+                    onTextChanged: panel.problem = ""
                     // The line being written stays in sight.
                     onCursorRectangleChanged: follow()
                     function follow() {
@@ -293,7 +302,7 @@ RowLayout {
                     }
                 }
                 Note {
-                    text: qsTr("Used the next time the game is converted. Choose “Convert again” if it was converted before.")
+                    text: qsTr("Used the next time the game is converted.")
                 }
             }
         }
@@ -322,8 +331,7 @@ RowLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Done")
                 primary: true
-                // Kept open, with why, when a line cannot be used.
-                onClicked: if (panel.set("lines", lines.text.trim())) window.close()
+                onClicked: panel.closeSettings()
             }
         }
     }

@@ -31,6 +31,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 class QTimer;
 
@@ -159,7 +160,8 @@ public:
 	// `reuse`: a package already in the output folder is sent as it is.
 	Q_INVOKABLE void convert(const QStringList &paths, bool install, const QStringList &titles = {},
 		bool reuse = false);
-	// The package made earlier for this disc under this name, or empty.
+	// The package made earlier for this disc under this name, if it would be
+	// made the same now; else empty.
 	Q_INVOKABLE QString existingPackage(const QString &path, const QString &title) const;
 	// The disc files themselves, over FTP, to the folder the file list is in.
 	Q_INVOKABLE void sendToConsole(const QStringList &paths);
@@ -233,6 +235,9 @@ private:
 #ifdef ORBISLINK_HAS_FPKG
 	// `console`: the one in use when it was asked for.
 	void convertDisc(const fpkg::DiscInfo &disc, const QString &path, bool install, const std::string &console);
+	// A job for the game, or one for each of its discs when the user wants them apart.
+	std::vector<std::shared_ptr<Job>> queueDiscs(const fpkg::DiscInfo &disc, const QString &title, bool install,
+		const std::string &console, bool reuse);
 	// Whether the user wants a package for each disc of this game.
 	bool discsApart(const fpkg::DiscInfo &disc) const;
 #endif

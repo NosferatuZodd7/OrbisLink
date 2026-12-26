@@ -56,7 +56,8 @@ struct PkgRequest
 	// The files in folders of sce_sys that a package can hold as entries of
 	// its own (trophy/, changeinfo/, keymap_rp/, app/) become entries. Off,
 	// they are plain files of the image. The PS1 emulator has such a file, and
-	// its packages work as they are: leave it off for converted discs.
+	// its packages work as they are: leave it off for converted discs. The app
+	// leaves it off for folders too: no console was tried with it yet.
 	bool systemFolders = false;
 	// Must include sce_sys/param.sfo.
 	std::vector<PkgSource> files;

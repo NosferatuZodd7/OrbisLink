@@ -258,6 +258,26 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
 endif()
 
+# The PS1/PS2 converter as the window drives it, with the app stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
+	add_executable(test_games_controller
+		test_games_controller.cpp
+		games_controller/orbislink/qt/app_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/archive_tool.cpp)
+	set_target_properties(test_games_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_games_controller PRIVATE orbislink_core orbislink_fpkg Qt6::Core Qt6::Gui)
+	target_include_directories(test_games_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/games_controller ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_games_controller COMMAND test_games_controller)
+	add_executable(test_game_dialog test_game_dialog.cpp)
+	target_link_libraries(test_game_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_game_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_game_dialog PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_game_dialog COMMAND test_game_dialog)
+endif()
+
 # The pairing as the window drives it; against the SDK's mock Bridge when
 # built with NOVA, else the "no NOVA support" answer.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)

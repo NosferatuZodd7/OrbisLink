@@ -71,7 +71,7 @@ Dialog {
     // be sent as they are instead of being made again.
     readonly property var existingPackages: {
         var out = []
-        if (!hasOutput)
+        if (!hasOutput || !classic.values) // asked again as the game's settings change
             return out
         for (var i = 0; i < items.length; ++i) {
             var file = games.existingPackage(items[i].path, single ? titleInput.text : items[i].title)
@@ -219,7 +219,6 @@ Dialog {
                 id: classic
                 path: dialog.single && dialog.allConvertible ? dialog.game.path : ""
                 name: titleInput.text
-                onEdited: dialog.reuse = false
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
                 Layout.rightMargin: Theme.dialogMargin
