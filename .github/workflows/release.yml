@@ -714,14 +714,32 @@ jobs:
             que já está aberta. Fechá-la com uma consola que deixou de
             responder leva 10 segundos, no máximo.*
 
-            **Fixed in this build:** names of files, games and consoles are
+            **New in this build, less to lose:** the settings have a copy for
+            each of the last seven days, used when the file is damaged or
+            missing. Before a save is sent to a console, the one it has there
+            is copied to this PC, unless it is here already; when that cannot
+            be done, nothing is replaced. The app says when it could not read
+            a folder of saves, and the automatic backup leaves out a game it
+            sees open.
+            *(pt) As definições têm uma cópia de cada um dos últimos sete
+            dias, usada quando o ficheiro está estragado ou em falta. Antes de
+            enviar um save para uma consola, o que ela lá tem é copiado para
+            este PC, a não ser que já cá esteja; se isso não der, nada é
+            substituído. A app diz quando não conseguiu ler uma pasta de
+            saves, e a cópia automática deixa de fora um jogo que veja aberto.*
+
+            **Fixed in this build:** saving the Settings no longer starts an
+            install again: a change to the connection is used once the install
+            ends. Names of files, games and consoles are
             shown as they are, also with signs such as `<b>`. *Payloads* no
             longer shows folders as missing when the console stops answering
             halfway. A transfer that failed no longer says 100%. A console
             with no room left is said so within seconds, instead of being
             tried up to 50 times.
             Tried with simulated consoles, not yet on a real one.
-            *(pt) Os nomes de ficheiros, jogos e consolas aparecem tal como
+            *(pt) Guardar as Definições já não recomeça uma instalação: uma
+            mudança na ligação é usada quando a instalação acabar.
+            Os nomes de ficheiros, jogos e consolas aparecem tal como
             são, também com sinais como `<b>`. «Payloads» já não mostra pastas
             em falta quando a consola deixa de responder a meio. Uma
             transferência que falhou já não diz 100%. Uma consola sem espaço
