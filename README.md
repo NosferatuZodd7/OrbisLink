@@ -54,7 +54,7 @@ Two versions: the **stable** one (v1.4.4, on `main`) and the **beta** (testing b
 | FTP browser: filter and sort (name, size, date), the keyboard (arrows, Enter, Delete, F2, Ctrl+A, Ctrl+F…), copy on the console (files and whole folders), permissions (`SITE CHMOD`), text files edited and saved in place; one connection kept between operations, `MLSD` listings when the server has them; a cancel stops only its own transfer; folders uploaded whole, each file's size checked | ✅ | ✅ |
 | ftpsrv's own commands in advanced mode: make `/system` writable (`MTRW`), stop the server (`KILL`) | — | 🧪 |
 | Nothing asks the console's FTP before it has answered: after switching consoles the pages wait for the new one; Save vault and Payloads say *no FTP* in the navigation when it does not answer, and what is on the PC (converting a PS2 disc, the store's downloads, saves kept here) stays usable | ✅ | 🧪 |
-| FTP found by itself when the set port is silent (2121, 1337, 21, and 2120 and 9090 on a PS5) | 🧪 | ✅ |
+| FTP found by itself when the set port is silent (2121, 1337, 21, and 2120 on a PS5) | 🧪 | ✅ |
 | Files tab: several files and folders picked at once, downloaded, moved or deleted together; folders deleted with everything inside; downloads in the queue that go on after the console breaks them; moving between drives (internal ↔ USB), copied through the PC; a drop goes into the folder that is open | ✅ | 🧪 |
 | Sending any file (an ISO, a PS3 package for RPCS3) to the console's memory or a USB drive, as it is — only a PS4 package is ever installed | ✅ | 🧪 |
 | Installing .pkg files by drag and drop | ✅ (Remote Package Installer) | 🧪 (nexHEN's package server, etaHEN's DPI v2, or Prospero Manager's API when neither answers) |

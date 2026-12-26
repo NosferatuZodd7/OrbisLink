@@ -223,9 +223,13 @@ class Console:
 
     def job(self, call: str, on: str) -> str:
         """Does it once the page is free, as its buttons ask, waits for its end and gives what was said of it."""
-        self.until(on + ".busy", lambda busy: not busy, 60)
+        # Asked for in the same breath as "is it free": what is asked of a page that began to read meanwhile is not done.
+        end = time.monotonic() + 60
         self.said.clear()
-        self.ask(call)
+        while not self.ask(f"{on}.busy ? false : [{call}, true]"):
+            assert time.monotonic() < end, f"{on} stays busy"
+            time.sleep(0.1)
+            self.said.clear()
         self.until(on + ".busy", lambda busy: not busy, 60)
         return " ".join(entry["said"] for entry in self.said)
 
@@ -478,14 +482,15 @@ def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
             def send(content: bytes) -> str:
                 with open(path, "wb") as out:
                     out.write(content)
-                return console.job(f"payloads.sendFromPc('{path}', {loader.port})", "payloads")
+                # While the page reads the folders: it goes right after.
+                return console.job(f"[payloads.refresh(), payloads.sendFromPc('{path}', {loader.port})]", "payloads")
 
             if kind == "ps4":  # sent as ever, and nothing asked of the console afterwards
                 said = send(old)
                 assert loader.taken == [old] and "garlic-savemgr_v1.elf sent to the console." in said, said
                 continue
             send(old)
-            console.until(button + ".visible", bool)
+            console.until(f"!!({button} && {button}.visible)", bool)
             asked = console.ask("payloads.output").pop()
             assert "up to 14.22" in asked and "has 14.42" in asked and not loader.taken, (asked, loader.taken)
             # Also when the page began to read the folders meanwhile.
