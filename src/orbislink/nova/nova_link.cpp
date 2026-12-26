@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <future>
+#include <map>
 
 namespace orbislink {
 
@@ -23,8 +24,15 @@ NovaLinkResult failure(const nova::Result<T> &result)
 	out.message = result.error().message;
 	const auto wait = result.error().details.find("retry_after_ms");
 	if(wait != result.error().details.end() && wait->is_number_integer())
-		// The longest a Bridge has to ask for: what is left of a pending pairing (PROTOCOL.md 4.2).
-		out.retryAfterMs = std::clamp<int64_t>(wait->template get<int64_t>(), 0, 120000);
+		// The longest a Bridge has to ask for: what is left of another device's registration PIN (PROTOCOL.md 10.8).
+		out.retryAfterMs = std::clamp<int64_t>(wait->template get<int64_t>(), 0, nova::protocol::kMaxRegisterSeconds * 1000);
+	const auto console = result.error().details.find("console_code");
+	if(console != result.error().details.end() && console->is_string())
+	{
+		const std::string code = console->template get<std::string>();
+		if(code.size() == 10 && code.rfind("0x", 0) == 0 && code.find_first_not_of("0123456789ABCDEF", 2) == std::string::npos)
+			out.consoleCode = code;
+	}
 	return out;
 }
 
@@ -73,6 +81,8 @@ struct NovaLink::Impl
 {
 	std::unique_ptr<nova::Client> client;
 	std::string host;
+	uint16_t port = 0; // open()'s, as deviceId is
+	std::string deviceId;
 	std::string clientName;
 	nova::PairingTicket ticket;
 	int timeoutMs = 5000;
@@ -96,7 +106,7 @@ bool NovaLink::pairing() const { return impl_->pairing; }
 bool NovaLink::codeOnScreen() const { return impl_->pairing && impl_->ticket.code_shown_on == "screen"; }
 
 NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
-	int timeoutMs, bool notices)
+	int timeoutMs, bool notices, bool remotePlay)
 {
 	close();
 	impl_->client = std::make_unique<nova::Client>();
@@ -113,6 +123,8 @@ NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, co
 	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
 	if(notices)
 		scopes.add(nova::Scope::NotifyConsole);
+	if(remotePlay)
+		scopes.add(nova::Scope::PairRemotePlay);
 	const nova::Result<nova::PairingTicket> ticket =
 		await(impl_->client->pair_begin(clientName, nova::ClientKind::Desktop, scopes), timeoutMs);
 	if(!ticket)
@@ -171,6 +183,9 @@ NovaLinkResult NovaLink::open(const std::string &host, uint16_t port, const Nova
 {
 	close();
 	impl_->client = std::make_unique<nova::Client>();
+	impl_->host = host;
+	impl_->port = port;
+	impl_->deviceId = credential.deviceId;
 	nova::ConnectionOptions connection = options(host, port, timeoutMs);
 	connection.credentials = nova::DeviceCredentials { credential.deviceId, credential.deviceSecret };
 	if(!credential.clientName.empty())
@@ -242,10 +257,22 @@ NovaLinkResult NovaLink::openFor(const char *capability, const std::string &host
 														   : provider::novaIdentityChange(known, session.identity);
 	if(!change.empty())
 		return failure("PROTOCOL_ERROR", "another provider answers: " + change);
+	if(!capability)
+		return opened;
 	for(const NovaCapability &offered : session.capabilities)
 		if(offered.id == capability && offered.usable())
 			return opened;
 	return failure("CAPABILITY_UNSUPPORTED", std::string(capability) + " is not offered to this PC");
+}
+
+bool NovaLink::loggedIn() const
+{
+	return impl_->client && impl_->client->state() == nova::ConnectionState::Authenticated;
+}
+
+bool NovaLink::loggedInTo(const std::string &host, uint16_t port, const NovaDeviceCredential &credential) const
+{
+	return loggedIn() && impl_->host == host && impl_->port == port && impl_->deviceId == credential.deviceId;
 }
 
 NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
@@ -253,7 +280,7 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 {
 	out->clear();
 	NovaLinkResult result = success();
-	if(!impl_->client || impl_->client->state() != nova::ConnectionState::Authenticated)
+	if(!loggedInTo(host, port, credential))
 		result = openFor("storage.space", host, port, credential, known, timeoutMs);
 	if(result.ok)
 	{
@@ -351,6 +378,95 @@ NovaLinkResult NovaLink::sendNotice(const std::string &host, uint16_t port, cons
 			impl_->client->call("console.notify", { { "text", novaNoticeText(notice, portuguese) } }), timeoutMs);
 		if(!sent)
 			result = failure(sent);
+	}
+	close();
+	return result;
+}
+
+NovaRemotePlayOutcome novaRemotePlayOutcome(const NovaLinkResult &result)
+{
+	if(result.ok)
+		return NovaRemotePlayOutcome::Done;
+	static const std::map<std::string, NovaRemotePlayOutcome> outcomes = {
+		{ "METHOD_NOT_FOUND", NovaRemotePlayOutcome::Missing },
+		{ "CAPABILITY_UNSUPPORTED", NovaRemotePlayOutcome::Off },
+		{ "PERMISSION_DENIED", NovaRemotePlayOutcome::NotAllowed },
+		{ "UNAUTHENTICATED", NovaRemotePlayOutcome::NotPaired },
+		{ "CAPABILITY_UNAVAILABLE", NovaRemotePlayOutcome::Unavailable },
+		{ "CONFLICT", NovaRemotePlayOutcome::Busy },
+		{ "RATE_LIMITED", NovaRemotePlayOutcome::Wait },
+		{ "BACKEND_ERROR", NovaRemotePlayOutcome::Refused },
+		{ "NOT_FOUND", NovaRemotePlayOutcome::Ended },
+		{ "TRANSPORT_ERROR", NovaRemotePlayOutcome::Network },
+		{ "DEADLINE_EXCEEDED", NovaRemotePlayOutcome::Network },
+		{ "SESSION_EXPIRED", NovaRemotePlayOutcome::Network },
+		{ "CANCELLED", NovaRemotePlayOutcome::Network },
+	};
+	const auto found = outcomes.find(result.code);
+	return found == outcomes.end() ? NovaRemotePlayOutcome::Failed : found->second;
+}
+
+NovaLinkResult NovaLink::remotePlayUsers(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, std::vector<NovaRemotePlayUser> *out, int timeoutMs)
+{
+	out->clear();
+	NovaLinkResult result = success();
+	if(!loggedInTo(host, port, credential))
+		result = openFor(nullptr, host, port, credential, known, timeoutMs);
+	if(result.ok)
+	{
+		const nova::Result<std::vector<nova::RemotePlayUser>> users = await(impl_->client->remoteplay().users(), timeoutMs);
+		if(!users)
+			result = failure(users);
+		else
+			for(const nova::RemotePlayUser &user : users.value())
+			{
+				NovaRemotePlayUser row;
+				row.userId = user.user_id;
+				row.name = nova::protocol::display_safe(user.name);
+				row.account = user.account_id ? NovaRemotePlayUser::Account::Known
+					: user.no_account         ? NovaRemotePlayUser::Account::None
+											  : NovaRemotePlayUser::Account::NotSaid;
+				row.accountId = user.account_id.value_or(std::string());
+				row.foreground = user.foreground;
+				out->push_back(std::move(row));
+			}
+	}
+	if(!result.ok)
+		close();
+	return result;
+}
+
+NovaLinkResult NovaLink::beginRegistration(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, NovaRegistrationPin *out, int timeoutMs)
+{
+	*out = NovaRegistrationPin();
+	NovaLinkResult result = success();
+	if(!loggedInTo(host, port, credential))
+		result = openFor(nullptr, host, port, credential, known, timeoutMs);
+	if(result.ok)
+	{
+		const nova::Result<nova::RemotePlayPin> begun = await(impl_->client->remoteplay().register_begin(), timeoutMs);
+		if(begun)
+			*out = { begun->pin, static_cast<int>(begun->expires_in_s) };
+		else
+			result = failure(begun);
+	}
+	if(!result.ok)
+		close(); // a PIN made after the answer was given up ends with the session
+	return result;
+}
+
+NovaLinkResult NovaLink::endRegistration(std::optional<bool> *registered, int timeoutMs)
+{
+	registered->reset();
+	NovaLinkResult result = failure("TRANSPORT_ERROR", "not connected: the PIN ended with its connection");
+	if(loggedIn())
+	{
+		const nova::Result<std::optional<bool>> ended = await(impl_->client->remoteplay().register_end(), timeoutMs);
+		result = ended ? success() : failure(ended);
+		if(ended)
+			*registered = ended.value();
 	}
 	close();
 	return result;

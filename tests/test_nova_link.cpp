@@ -4,6 +4,7 @@
 // WebSocket (127.0.0.1). Not a console: the mock is fixtures, nothing more.
 
 #include "nova_stuck_bridge.h"
+#include "orbislink/common/log.h"
 #include "orbislink/nova/nova_link.h"
 #include "test_support.h"
 
@@ -14,7 +15,9 @@
 #include <chrono>
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <thread>
 
 using namespace orbislink;
 
@@ -28,7 +31,7 @@ struct Bridge
 	nova::mock::MockBridge bridge;
 	uint16_t port = 0;
 
-	Bridge() : bridge(config())
+	explicit Bridge(bool screenApproval = false, bool rateLimits = false) : bridge(config(screenApproval, rateLimits))
 	{
 		const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
 		CHECK(bound.ok());
@@ -57,7 +60,7 @@ struct Bridge
 		return notices;
 	}
 
-	nova::mock::MockBridgeConfig config()
+	nova::mock::MockBridgeConfig config(bool screenApproval, bool rateLimits)
 	{
 		nova::mock::MockBridgeConfig config;
 		config.on_notice = [this](const std::string &text) {
@@ -67,7 +70,9 @@ struct Bridge
 		config.log = [this](const std::string &line) { logins += line.rfind("login ok", 0) == 0; };
 		config.fixtures_dir = NOVA_SDK_FIXTURES;
 		config.pairing_code = "246810";
-		config.rate_limits = false;
+		config.rate_limits = rateLimits;
+		config.screen_approval = screenApproval;
+		config.on_screen_code = [](const std::string &, const std::string &, const std::vector<std::string> &) {};
 		return config;
 	}
 };
@@ -75,6 +80,13 @@ struct Bridge
 bool has(const std::vector<std::string> &list, const std::string &item)
 {
 	return std::find(list.begin(), list.end(), item) != list.end();
+}
+
+nova::ScopeSet remotePlayScopes()
+{
+	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	scopes.add(nova::Scope::PairRemotePlay);
+	return scopes;
 }
 
 } // namespace
@@ -241,6 +253,191 @@ ORBISLINK_TEST(asking_for_the_notices_keeps_the_whole_default_set)
 	CHECK(credential.grantedScopes == wanted.to_strings());
 }
 
+ORBISLINK_TEST(the_remote_play_permission_is_asked_for_only_when_wanted_and_given_only_by_the_code_on_the_screen)
+{
+	for(const bool screen : { false, true })
+		for(const bool wanted : { false, true })
+		{
+			Bridge mock(screen);
+			NovaLink link;
+			CHECK(link.beginPairing("127.0.0.1", mock.port, "OrbisLink", 5000, false, wanted).ok);
+			CHECK_EQ(link.codeOnScreen(), screen && wanted);
+			NovaDeviceCredential credential;
+			CHECK(link.completePairing("246810", &credential).ok);
+			CHECK(credential.grantedScopes
+				== (screen && wanted ? remotePlayScopes() : nova::protocol::default_scopes(nova::ClientKind::Desktop)).to_strings());
+		}
+}
+
+ORBISLINK_TEST(the_signed_in_users_say_apart_no_account_and_not_said)
+{
+	Bridge mock;
+	mock.bridge.set_remoteplay(nlohmann::json::parse(R"({"registered": null, "users": [
+		{"user_id": 268435457, "name": "Player\u202e One", "account_id": "AQIDBAUGBwg=", "foreground": true},
+		{"user_id": 268435458, "name": "", "account_id": null, "foreground": false},
+		{"user_id": 268435459, "name": "Guest", "foreground": false}]})"));
+	NovaLink link;
+	std::vector<NovaRemotePlayUser> users;
+	const NovaLinkResult read = link.remotePlayUsers("127.0.0.1", mock.port, mock.device(remotePlayScopes()), {}, &users);
+	CHECK(novaRemotePlayOutcome(read) == NovaRemotePlayOutcome::Done);
+	CHECK_EQ(users.size(), size_t(3));
+	CHECK_EQ(users[0].userId, 268435457);
+	CHECK_EQ(users[0].name, std::string("Player One")); // what turns text around is taken out
+	CHECK(users[0].account == NovaRemotePlayUser::Account::Known && users[0].foreground);
+	CHECK_EQ(users[0].accountId, std::string("AQIDBAUGBwg="));
+	CHECK(users[1].account == NovaRemotePlayUser::Account::None && users[1].accountId.empty());
+	CHECK(users[2].account == NovaRemotePlayUser::Account::NotSaid && users[2].accountId.empty() && !users[2].foreground);
+}
+
+ORBISLINK_TEST(a_registration_takes_one_login_and_leaves_no_pin_nor_account_in_the_log)
+{
+	Bridge mock;
+	std::mutex mutex;
+	std::string log;
+	Logger::instance().setSink([&](LogLevel, const std::string &line) {
+		std::lock_guard<std::mutex> lock(mutex);
+		log += line + "\n";
+	});
+	const NovaDeviceCredential credential = mock.device(remotePlayScopes());
+	const std::optional<bool> answers[] = { true, false, std::nullopt };
+	std::vector<std::string> pins;
+	for(const std::optional<bool> &answer : answers)
+	{
+		nlohmann::json console = { { "registered", nullptr },
+			{ "users",
+				{ { { "user_id", 1 }, { "name", "Player One" }, { "account_id", "AQIDBAUGBwg=" }, { "foreground", true } } } } };
+		if(answer)
+			console["registered"] = *answer;
+		mock.bridge.set_remoteplay(console);
+		mock.logins = 0;
+		NovaLink link;
+		std::vector<NovaRemotePlayUser> users;
+		NovaRegistrationPin pin;
+		std::optional<bool> registered = !answer.value_or(false);
+		CHECK(link.remotePlayUsers("127.0.0.1", mock.port, credential, {}, &users).ok);
+		CHECK(link.beginRegistration("127.0.0.1", mock.port, credential, {}, &pin).ok);
+		CHECK(pin.pin.size() == 8 && pin.expiresInS == 120);
+		pins.push_back(pin.pin);
+		CHECK(link.endRegistration(&registered).ok);
+		CHECK(registered == answer);
+		CHECK_EQ(mock.logins.load(), 1);
+		// Ended: closed, and there is nothing more to end.
+		CHECK(novaRemotePlayOutcome(link.endRegistration(&registered)) == NovaRemotePlayOutcome::Network);
+	}
+	Logger::instance().setSink(nullptr);
+	CHECK(mock.shown() == std::vector<std::string>(3, "NOVA (OrbisLink): Remote Play registration started"));
+	for(const std::string &secret : pins)
+		CHECK(log.find(secret) == std::string::npos);
+	CHECK(log.find("AQIDBAUGBwg") == std::string::npos && log.find("Player One") == std::string::npos);
+}
+
+ORBISLINK_TEST(one_registration_at_a_time_and_closing_the_link_gives_it_up)
+{
+	Bridge mock;
+	const NovaDeviceCredential mine = mock.device(remotePlayScopes());
+	const NovaDeviceCredential another = mock.device(remotePlayScopes());
+	NovaRegistrationPin pin, other;
+	{
+		NovaLink link;
+		CHECK(link.beginRegistration("127.0.0.1", mock.port, mine, {}, &pin).ok);
+		const NovaLinkResult busy = NovaLink().beginRegistration("127.0.0.1", mock.port, another, {}, &other);
+		CHECK(novaRemotePlayOutcome(busy) == NovaRemotePlayOutcome::Busy);
+		CHECK(busy.retryAfterMs > 0 && busy.retryAfterMs <= 120000);
+		CHECK(other.pin.empty());
+		CHECK(link.beginRegistration("127.0.0.1", mock.port, mine, {}, &pin).ok); // a new one of its own
+	}
+	bool freed = false; // the Bridge sees the connection end a moment later
+	NovaLink link;
+	for(int i = 0; i < 50 && !freed; ++i)
+	{
+		freed = link.beginRegistration("127.0.0.1", mock.port, another, {}, &other).ok;
+		if(!freed)
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	}
+	CHECK(freed);
+	// Lost with a PIN alive: nothing is asked again, it ended with the connection.
+	mock.bridge.drop_connections();
+	std::optional<bool> registered = true;
+	CHECK(novaRemotePlayOutcome(link.endRegistration(&registered)) == NovaRemotePlayOutcome::Network);
+	CHECK(!registered);
+}
+
+ORBISLINK_TEST(a_link_open_to_one_console_never_answers_for_another)
+{
+	Bridge one, two;
+	const NovaDeviceCredential first = one.device(remotePlayScopes()), second = two.device(remotePlayScopes());
+	two.bridge.set_remoteplay(nlohmann::json::parse(
+		R"({"registered": false, "users": [{"user_id": 7, "name": "Second", "account_id": "AQAAAAAAAAA=", "foreground": true}]})"));
+	NovaLink link;
+	std::vector<NovaRemotePlayUser> users;
+	NovaRegistrationPin pin;
+	std::vector<NovaDisk> disks;
+	CHECK(link.remotePlayUsers("127.0.0.1", one.port, first, {}, &users).ok);
+	CHECK(link.remotePlayUsers("127.0.0.1", two.port, second, {}, &users).ok);
+	CHECK(users.size() == 1 && users[0].name == "Second");
+	CHECK(link.remotePlayUsers("127.0.0.1", one.port, first, {}, &users).ok);
+	CHECK(link.beginRegistration("127.0.0.1", two.port, second, {}, &pin).ok);
+	CHECK(one.shown().empty());
+	CHECK_EQ(two.shown().size(), size_t(1));
+	CHECK(link.readDisks("127.0.0.1", one.port, first, {}, &disks).ok);
+	CHECK_EQ(one.logins.load(), 3);
+	CHECK_EQ(two.logins.load(), 2);
+	// Another device of the same console is another login too.
+	CHECK(link.remotePlayUsers("127.0.0.1", one.port, one.device(remotePlayScopes()), {}, &users).ok);
+	CHECK_EQ(one.logins.load(), 4);
+}
+
+ORBISLINK_TEST(each_way_a_registration_does_not_start_is_told_apart)
+{
+	Bridge mock(false, true);
+	const NovaDeviceCredential credential = mock.device(remotePlayScopes());
+	NovaRegistrationPin pin;
+	NovaLinkResult result;
+	const auto begin = [&](const NovaDeviceCredential &with, const provider::NovaIdentity &known = {}) {
+		result = NovaLink().beginRegistration("127.0.0.1", mock.port, with, known, &pin);
+		CHECK(result.ok != pin.pin.empty());
+		return novaRemotePlayOutcome(result);
+	};
+	CHECK(begin(mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop))) == NovaRemotePlayOutcome::NotAllowed);
+	NovaDeviceCredential stranger = credential;
+	stranger.deviceId = "dev-unknown";
+	CHECK(begin(stranger) == NovaRemotePlayOutcome::NotPaired);
+	provider::NovaIdentity known;
+	known.helloProvider = "another";
+	CHECK(begin(credential, known) == NovaRemotePlayOutcome::Failed);
+	CHECK(mock.shown().empty());
+
+	mock.bridge.set_remoteplay(nlohmann::json::parse(R"({"users": [], "registered": false, "refuses": "0x80FC0000"})"));
+	CHECK(begin(credential) == NovaRemotePlayOutcome::Refused);
+	CHECK_EQ(result.consoleCode, std::string("0x80FC0000"));
+	mock.bridge.set_remoteplay(nlohmann::json::parse(R"({"users": [], "registered": false, "refuses": "<b>not a code</b>"})"));
+	CHECK(begin(credential) == NovaRemotePlayOutcome::Refused);
+	CHECK(result.consoleCode.empty());
+	CHECK(begin(credential) == NovaRemotePlayOutcome::Refused);
+	CHECK(begin(credential) == NovaRemotePlayOutcome::Wait); // 3 a minute
+	CHECK(result.retryAfterMs > 0);
+
+	// Alive but never asked for: not of this device, as after it expired.
+	NovaLink link;
+	std::vector<NovaRemotePlayUser> users;
+	std::optional<bool> registered;
+	CHECK(link.remotePlayUsers("127.0.0.1", mock.port, credential, {}, &users).ok);
+	CHECK(users.empty());
+	CHECK(novaRemotePlayOutcome(link.endRegistration(&registered)) == NovaRemotePlayOutcome::Ended);
+
+	nova::Capability capability;
+	capability.id = "remoteplay.register";
+	capability.supported = true;
+	mock.bridge.set_capability(capability);
+	CHECK(begin(credential) == NovaRemotePlayOutcome::Unavailable);
+	mock.turnOff("remoteplay.register");
+	CHECK(begin(credential) == NovaRemotePlayOutcome::Off);
+	// A NOVA from before the function.
+	result = NovaLinkResult();
+	result.code = "METHOD_NOT_FOUND";
+	CHECK(novaRemotePlayOutcome(result) == NovaRemotePlayOutcome::Missing);
+}
+
 ORBISLINK_TEST(only_the_fixed_sentences_reach_the_console)
 {
 	Bridge mock;
@@ -269,11 +466,15 @@ ORBISLINK_TEST(pings_without_end_end_every_call_in_its_time_as_silence_does)
 	Bridge mock;
 	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
 	scopes.add(nova::Scope::NotifyConsole);
+	scopes.add(nova::Scope::PairRemotePlay);
 	const NovaDeviceCredential credential = mock.device(scopes);
 	const int limit = 500;
 	std::vector<NovaDisk> disks;
 	NovaSessionInfo session;
 	NovaDeviceCredential paired;
+	std::vector<NovaRemotePlayUser> users;
+	NovaRegistrationPin pin;
+	std::optional<bool> registered;
 	struct Case
 	{
 		const char *method; // the request left without an answer
@@ -292,6 +493,19 @@ ORBISLINK_TEST(pings_without_end_end_every_call_in_its_time_as_silence_does)
 		{ "console.notify",
 			[&](NovaLink &link, uint16_t port) {
 				return link.sendNotice("127.0.0.1", port, credential, {}, NovaNotice::Test, false, limit);
+			} },
+		{ "remoteplay.users",
+			[&](NovaLink &link, uint16_t port) {
+				return link.remotePlayUsers("127.0.0.1", port, credential, {}, &users, limit);
+			} },
+		{ "remoteplay.register.begin",
+			[&](NovaLink &link, uint16_t port) {
+				return link.beginRegistration("127.0.0.1", port, credential, {}, &pin, limit);
+			} },
+		{ "remoteplay.register.end",
+			[&](NovaLink &link, uint16_t port) {
+				CHECK(link.remotePlayUsers("127.0.0.1", port, credential, {}, &users, limit).ok);
+				return link.endRegistration(&registered, limit);
 			} },
 		{ "auth.pair.begin",
 			[&](NovaLink &link, uint16_t port) { return link.beginPairing("127.0.0.1", port, "OrbisLink", limit); } },
@@ -323,7 +537,7 @@ ORBISLINK_TEST(pings_without_end_end_every_call_in_its_time_as_silence_does)
 		CHECK_EQ(pinged.code, std::string("DEADLINE_EXCEEDED"));
 	}
 	CHECK(disks.empty());
-	CHECK(mock.shown().empty() && !paired.valid());
+	CHECK(mock.shown().empty() && !paired.valid() && pin.pin.empty() && !registered);
 }
 
 TEST_MAIN()
