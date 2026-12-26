@@ -16,6 +16,9 @@
 #include <fstream>
 #include <iterator>
 #include <random>
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
 
 using namespace orbislink::fpkg;
 using namespace orbislink_test;
@@ -148,6 +151,18 @@ Bytes readParts(const std::vector<DiscPart> &parts)
 const char *kPlainCue = "FILE \"disc1.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
 
 } // namespace
+
+#ifndef _WIN32
+// A pipe is opened only when somebody writes to it: the reading of the folder would never end.
+ORBISLINK_TEST(a_pipe_called_as_a_cue_sheet_is_not_opened)
+{
+	Folder folder("pipe");
+	const std::vector<uint8_t> image = orbislink_test::disc(kPs2Cnf);
+	std::ofstream(folder.path / "x.bin", std::ios::binary).write(reinterpret_cast<const char *>(image.data()), static_cast<std::streamsize>(image.size()));
+	CHECK_EQ(mkfifo((folder.path / "x.cue").c_str(), 0600), 0);
+	CHECK_EQ(inspectDisc((folder.path / "x.bin").u8string()).platform, std::string("ps2"));
+}
+#endif
 
 ORBISLINK_TEST(reads_cue_sheets_however_they_are_written)
 {

@@ -408,7 +408,7 @@ GlassDialog {
                 spacing: Theme.space3
                 StepHead {
                     number: 2
-                    title: qsTr("On the console, three things:")
+                    title: qsTr("On the console:")
                 }
                 Plate {
                     Layout.fillWidth: true
@@ -421,9 +421,12 @@ GlassDialog {
                         width: parent.width - 2 * Theme.cardPadding
                         spacing: Theme.space3
                         steps: [
-                            qsTr("GoldHEN loaded — it is what brings the FTP server (port 2121)."),
-                            qsTr("Remote Package Installer open, to install .pkg files from here."),
-                            qsTr("Remote Play enabled under Settings → Remote Play Connection Settings.")
+                            qsTr("On a PS4: GoldHEN loaded, for its FTP server (port 2121), and Remote Package Installer "
+                                 + "open, to install .pkg files from here."),
+                            qsTr("On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its "
+                                 + "FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager."),
+                            qsTr("Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, "
+                                 + "Settings → System → Remote Play on a PS5.")
                         ]
                     }
                 }

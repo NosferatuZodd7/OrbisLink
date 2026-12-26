@@ -14,7 +14,7 @@ namespace {
 
 constexpr int64_t kFoldersReadEveryMs = 60000;
 
-// GoldHEN keeps /data/GoldHEN, etaHEN /data/etaHEN and nexHEN /data/nexHEN.
+// GoldHEN keeps /data/GoldHEN, and etaHEN, nexHEN and OnionHEN theirs.
 // Read at most once a minute per console, and again when its FTP comes back
 // (`port` 0: it does not answer).
 std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port)
@@ -55,7 +55,7 @@ std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port
 	if(ftp.list("/data/", &entries).ok)
 	{
 		folders.clear();
-		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN" })
+		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN", "OnionHEN" })
 			if(std::any_of(entries.begin(), entries.end(),
 				   [hen](const FtpEntry &entry) {
 					   return (entry.isDirectory || entry.isSymlink) && toLower(entry.name) == toLower(hen);
@@ -202,7 +202,8 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	signs.greeting = facts.ftpGreeting;
 	signs.ftpPort = facts.ftpOk ? facts.ftpPort : 0;
 	facts.jailbreak = tellJailbreak(signs);
-	if(signs.ftpPort == 0 || !facts.jailbreak.answered())
+	// 1337 is OnionHEN's FTP port too: its folder in /data tells.
+	if(signs.ftpPort == 0 || !facts.jailbreak.answered() || facts.jailbreak.by == JailbreakBy::Port)
 	{
 		signs.folders = jailbreakFolders(target.host, signs.ftpPort);
 		facts.jailbreak = tellJailbreak(signs);

@@ -31,6 +31,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 class QTimer;
 
@@ -72,14 +73,16 @@ class GamesController : public QObject
 	Q_PROPERTY(bool converting READ converting NOTIFY conversionsChanged)
 	// Where each game stands, by its "path": { stage, percent, message },
 	// stage being "waiting", "converting", "converted", "sending", "sent",
-	// "installing", "installed" or "error". Games with nothing going on
-	// are not in it.
+	// "installing", "installed" or "error" ("sent" with "goesOn": see
+	// transferOf). Games with nothing going on are not in it.
 	Q_PROPERTY(QVariantMap progress READ progress NOTIFY progressChanged)
 
 public:
-	// The conversions not finished when the app closes, kept for the next
-	// time (conversions.json beside the settings) and shown then, stopped.
-	void saveUnfinished();
+	// The conversions not finished, and those done whose package the console
+	// does not have yet, kept for the next time (conversions.json beside the
+	// settings) and shown then, stopped. `forGood`: the app is closing, and
+	// what ends after this is not seen to.
+	void saveUnfinished(bool forGood = true);
 	// A PS2 game's front cover by serial (%1), from the xlenore/ps2-covers
 	// collection, as easy-ps2-fpkg gets it.
 	static constexpr char kPs2CoverUrl[] =
@@ -158,7 +161,8 @@ public:
 	// `reuse`: a package already in the output folder is sent as it is.
 	Q_INVOKABLE void convert(const QStringList &paths, bool install, const QStringList &titles = {},
 		bool reuse = false);
-	// The package made earlier for this disc under this name, or empty.
+	// The package made earlier for this disc under this name, if it would be
+	// made the same now; else empty.
 	Q_INVOKABLE QString existingPackage(const QString &path, const QString &title) const;
 	// The disc files themselves, over FTP, to the folder the file list is in.
 	Q_INVOKABLE void sendToConsole(const QStringList &paths);
@@ -230,7 +234,11 @@ private:
 	void takeSettings(Job &job) const;
 	void queueJob(const std::shared_ptr<Job> &job);
 #ifdef ORBISLINK_HAS_FPKG
-	void convertDisc(const fpkg::DiscInfo &disc, const QString &path, bool install);
+	// `console`: the one in use when it was asked for.
+	void convertDisc(const fpkg::DiscInfo &disc, const QString &path, bool install, const std::string &console);
+	// A job for the game, or one for each of its discs when the user wants them apart.
+	std::vector<std::shared_ptr<Job>> queueDiscs(const fpkg::DiscInfo &disc, const QString &title, bool install,
+		const std::string &console, bool reuse);
 	// Whether the user wants a package for each disc of this game.
 	bool discsApart(const fpkg::DiscInfo &disc) const;
 #endif
@@ -282,8 +290,11 @@ private:
 	// The conversions with their package's journey (sending, installing),
 	// as the queue has it.
 	QVariantList withTransfers(QVariantList conversions) const;
-	// The packages made here that are on the console now (installed, or sent
-	// when not installed): deleted from the output folder, unless the
+	// Where the queue has that file: { stage, percent, message, taskId }, AppController::transfers' but for an install that a PS5
+	// goes on with by itself: "sent", with "goesOn" true, as nobody says when it ends.
+	QVariantMap transferOf(const QString &file) const;
+	// The packages made here that are on the console now (installed, given to
+	// it to install from there, or sent when not installed): deleted from the output folder, unless the
 	// settings keep them. Whether any was.
 	bool dropDeliveredPackages();
 	void updateProgress();

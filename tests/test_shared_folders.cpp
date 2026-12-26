@@ -157,6 +157,9 @@ ORBISLINK_TEST(lists_each_kind)
 	ps5.sfoEntries = { { "TITLE", "Example PS5 Game" } };
 	write(temp.path / "five.pkg", buildPs5Pkg(ps5, false));
 	write(temp.path / "disc.iso", "DISC");
+	write(temp.path / "raw.BIN", "DISC raw"); // a disc without its .cue
+	write(temp.path / "raw.img", "DISC image");
+	write(temp.path / "bios.bin", "no disc");
 	write(temp.path / "other.iso", "nothing known");
 	write(temp.path / "broken.pkg", std::vector<uint8_t>(8192, 0x11));
 	write(temp.path / "empty.pkg", "");
@@ -168,7 +171,7 @@ ORBISLINK_TEST(lists_each_kind)
 	CHECK(shared.items().empty()); // nothing chosen, nothing shared
 	shared.setFolders({ "", "  ", temp.path.u8string() });
 	CHECK(shared.scan());
-	CHECK(lists(shared, { "addon.pkg", "disc.iso", "five.pkg", "game.pkg", "odd.pkg", "theme.pkg", "update.PKG" }));
+	CHECK(lists(shared, { "addon.pkg", "disc.iso", "five.pkg", "game.pkg", "odd.pkg", "raw.BIN", "raw.img", "theme.pkg", "update.PKG" }));
 
 	const SharedItem game = named(shared, "game.pkg");
 	CHECK_EQ(game.title, "Example Game");
@@ -389,7 +392,7 @@ ORBISLINK_TEST(a_cue_sheet_keeps_to_its_folder)
 		return;
 	CHECK(refused(shared, swapped));
 	CHECK(shared.scan());
-	CHECK(shared.items().empty());
+	CHECK(lists(shared, { "disc.bin" })); // no sheet in the folder names it any more
 }
 
 ORBISLINK_TEST(links_are_never_followed)
@@ -622,6 +625,45 @@ ORBISLINK_TEST(a_cover_is_the_image_beside_it_or_the_packages_own)
 	CHECK(!shared.cover(own, &bytes, &version));
 	shared.setFolders({});
 	CHECK(!shared.cover(before.id, &bytes, &version));
+}
+
+ORBISLINK_TEST(a_picture_the_app_keeps_covers_what_has_none)
+{
+	TempFolder temp("kept");
+	const std::string jpeg = "\xFF\xD8\xFF kept", beside = "\xFF\xD8\xFF beside";
+	write(temp.path / "games/disc.iso", "DISC");
+	write(temp.path / "games/own.pkg", package("Own Icon"));
+	write(temp.path / "cache/kept.jpg", jpeg); // in no chosen folder
+	write(temp.path / "cache/big.jpg", jpeg + std::string(SharedFolders::kMostCoverBytes, 'x'));
+	SharedFolders shared(readDisc);
+	shared.setFolders({ temp.dir("games") });
+	CHECK(shared.scan());
+	const std::string id = named(shared, "disc.iso").id, own = named(shared, "own.pkg").cover, rev = shared.listing()["rev"].toString();
+	shared.setCovers({ { id, temp.dir("cache/big.jpg") }, { id + "x", temp.dir("cache/kept.jpg") }, { id, temp.dir("cache/none.jpg") } });
+	CHECK_EQ(named(shared, "disc.iso").cover, std::string());
+	CHECK_EQ(shared.listing()["rev"].toString(), rev);
+	shared.setCovers({ { id, temp.dir("cache/kept.jpg") }, { named(shared, "own.pkg").id, temp.dir("cache/kept.jpg") } });
+	CHECK(shared.listing()["rev"].toString() != rev); // the phones read it again
+	CHECK_EQ(named(shared, "own.pkg").cover, own);
+	const std::string kept = named(shared, "disc.iso").cover;
+	std::string bytes, version;
+	CHECK(shared.cover(id, &bytes, &version));
+	CHECK(bytes == jpeg);
+	CHECK_EQ(version, kept);
+	CHECK(shared.scan()); // it stays
+	CHECK_EQ(named(shared, "disc.iso").cover, kept);
+	write(temp.path / "games/disc.jpg", beside); // one of its own goes first
+	CHECK(shared.scan());
+	CHECK(shared.cover(id, &bytes, &version));
+	CHECK(bytes == beside);
+	fs::remove(temp.path / "games/disc.jpg");
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "disc.iso").cover, std::string());
+	shared.setCovers({ { id, temp.dir("cache/kept.jpg") } });
+	fs::remove(temp.path / "cache/kept.jpg"); // the cache emptied: it has none, and is looked for again
+	CHECK(!shared.cover(id, &bytes, &version));
+	CHECK(shared.scan());
+	CHECK_EQ(named(shared, "disc.iso").cover, std::string());
 }
 
 ORBISLINK_TEST(a_picture_too_big_is_no_cover)

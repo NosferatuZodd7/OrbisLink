@@ -379,8 +379,8 @@ void KlogController::onState(unsigned generation, KlogClient::State state, KlogC
 		{
 		case KlogClient::Reason::Refused:
 			status_ = tr("Refused: nothing listens on port %1. Trying again in %2 s.").arg(port_).arg(seconds);
-			hint_ = tr("A klog server must be running on the console: the klogsrv payload or GoldHEN's klog "
-					   "server (port %1), or etaHEN with Klog turned on in its settings (port %2).")
+			hint_ = tr("A klog server must be running on the console: the klogsrv payload, GoldHEN's or "
+					   "nexHEN's klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).")
 						.arg(kKlogDefaultPort)
 						.arg(kKlogEtaHenPort);
 			break;

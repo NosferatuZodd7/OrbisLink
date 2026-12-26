@@ -30,6 +30,9 @@ const char *taskStateLabel(TaskState state);   // text for the UI (translated th
 // What to do when the title already exists on the console.
 enum class ExistingPolicy { Reinstall, Skip };
 
+// What is said of an install that a PS5 goes on with by itself.
+extern const char *const kGoesOnByItself;
+
 struct QueueTask
 {
 	std::string id;
@@ -94,7 +97,8 @@ struct QueueTask
 	// FTP upload only: copied and left there, never installed, whatever the
 	// settings say (a package sent back to the console's library).
 	bool copyOnly = false;
-	// Sent, and then installed by the console from where it was put (a PS5).
+	// Given to the console to install from where it is there (a PS5); cleared once it does not read it any more, or the person
+	// tries again.
 	bool installedFromConsole = false;
 	// Queued ahead of the tasks still waiting, not after them: the install
 	// of a package just sent goes on at once, before the next upload. Not
@@ -141,7 +145,7 @@ public:
 	struct Tuning
 	{
 		int progressPollMs = 1000;  // §5.4: polling de 1 s
-		int stallTimeoutMs = 20000; // §7: task created but 0 bytes after 20 s
+		int stallTimeoutMs = 20000; // §7: what each wait for the console is counted in
 		size_t historyLimit = 100;  // §5.7: history of the last 100 tasks
 		// Folders whose files that did not arrive stay past that limit, for
 		// Retry to send them all; older ones are let go.
@@ -178,11 +182,13 @@ public:
 	void start();
 	void stop();
 	void pause(const std::string &reason = std::string());
-	void resume();
+	void resume(bool ftpAnswers = false); // by itself, as FTP was seen to answer again
 	bool paused() const { return paused_.load(); }
 	// Paused because the console's installer stopped answering: it goes on
 	// by itself once the installer is back.
 	bool waitingForService() const { return waitingForService_.load(); }
+	// And then what stopped answering is its FTP: only what is sent waits, and what installs goes on.
+	bool waitingForFtp() const { return waitingForFtp_.load(); }
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
 	bool working() const;
@@ -206,6 +212,8 @@ public:
 	// The `newest` last ones (all: with a big folder to recover, thousands).
 	std::vector<QueueTask> history(size_t newest = SIZE_MAX) const;
 	bool task(const std::string &id, QueueTask *out) const;
+	// How consoleTask names one of the console's tasks.
+	std::string consoleTaskName(int number) const;
 
 	// Notified on every state/progress change (the UI hooks in here).
 	void setListener(std::function<void(const QueueTask &)> listener);
@@ -219,7 +227,7 @@ public:
 
 private:
 	void workerLoop();
-	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
+	bool dropConsoleTask(int id); // stopped and forgotten by the console's installer; false: it was not told to
 	bool takeNextTask(QueueTask *task);
 	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
@@ -227,8 +235,6 @@ private:
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
 	InstallerResult startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
-	// How consoleTask names one of the console's tasks.
-	std::string consoleTaskName(int number) const;
 	// An install the installer cannot report on (etaHEN's DPI v2): followed
 	// by what the console takes from the PC.
 	void followServedInstall(QueueTask task);
@@ -245,7 +251,7 @@ private:
 	std::string waitingReason(const InstallerResult &result) const;
 	// False: it was cancelled meanwhile, and is finished.
 	bool requeue(QueueTask *again, const std::string &reason);
-	void requeueForServiceLoss(QueueTask task, const std::string &reason);
+	void requeueForServiceLoss(QueueTask task, const std::string &reason, bool ftp = false);
 	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);
 
@@ -267,6 +273,11 @@ private:
 	bool installing_ = false, holdInstalls_ = false; // under mutex_
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
+	std::atomic<bool> waitingForFtp_ { false };
+	std::atomic<bool> ftpAnswers_ { false };
+	std::string waited_; // the last upload that did (only the worker looks), how far it got, and how many times it went no further
+	int64_t waitedAt_ = 0;
+	int waitedTimes_ = 0;
 	std::atomic<bool> cancelCurrent_ { false };
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;

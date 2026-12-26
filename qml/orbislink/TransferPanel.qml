@@ -354,7 +354,7 @@ Item {
 
     // The pause and resume of the queue's packages (the pane's header has it).
     // Waiting for the installer is not a pause: that one can still be asked for.
-    readonly property bool paused: app.queuePaused && !app.waitingForInstaller
+    readonly property bool paused: app.queuePaused && !app.waitingForInstaller && !app.waitingForFtp
     function togglePause() {
         if (paused)
             app.resumeQueue()
@@ -425,15 +425,16 @@ Item {
             // A low window: the list keeps its room, and how to turn an
             // installer on is behind a button. The default window has room.
             readonly property bool brief: root.height < 480
+            readonly property bool waits: app.waitingForInstaller || app.waitingForFtp
             tone: "warn"
-            iconName: app.waitingForInstaller ? "refresh" : "pause"
+            iconName: waits ? "refresh" : "pause"
             text: !app.waitingForInstaller
                   ? (app.pauseReason.length > 0 ? app.pauseReason : qsTr("Queue paused."))
                   : qsTr("Waiting for the console's installer: the install starts by itself once it answers.")
                     + (brief ? "" : "\n" + app.installerWays)
             StyledButton {
                 chip: true
-                text: app.waitingForInstaller ? qsTr("Try now") : qsTr("Resume")
+                text: queueNotice.waits ? qsTr("Try now") : qsTr("Resume")
                 onClicked: app.resumeQueue()
             }
             StyledButton {
@@ -447,7 +448,7 @@ Item {
         }
 
         // nexHEN's own queue on the console (its package server): what it
-        // lists, from this PC or anywhere else, with its own commands.
+        // lists, with its own commands. On a PS5, only what others gave it.
         // Read every 2 s while the panel shows and nexHEN answers.
         Timer {
             running: root.visible && app.nexHenPresent
@@ -512,7 +513,7 @@ Item {
                                     implicitHeight: Theme.space8
                                     Eyebrow {
                                         Layout.fillWidth: true
-                                        text: qsTr("nexHEN's queue on the console")
+                                        text: qsTr("nexHEN's queue")
                                         wrapMode: Text.WordWrap
                                     }
                                     StyledButton {
@@ -740,7 +741,7 @@ Item {
                                         return part.length > 0
                                     }).join("\n")
                                     message: j.message || ""
-                                    messageError: true
+                                    messageError: j.goesOn !== true
 
                                     RowButton {
                                         // An archive stopped by its password: asked for here, then again.
@@ -994,7 +995,7 @@ Item {
                                 : c.kind === "pack" ? qsTr("Packed — sending next") : qsTr("Converted — sending next"); break
         case "sending":
             text = t.waiting ? qsTr("Waiting to send") : qsTr("Sending to the console… %1%").arg(pct(t.percent)); break
-        case "sent": text = qsTr("On the console"); break
+        case "sent": text = t.goesOn ? qsTr("The console is installing it") : qsTr("On the console"); break
         case "installing":
             text = t.waiting ? qsTr("Waiting to install") : qsTr("Installing… %1%").arg(pct(t.percent)); break
         case "installed": text = qsTr("Installed"); break
@@ -1049,7 +1050,8 @@ Item {
                  text: text, steps: steps, finished: finished, done: done,
                  speed: speed, eta: eta, speedIcon: speedIcon,
                  taskId: t.taskId || "",
-                 message: c.message && c.message.length > 0 ? c.message : (stage === "error" ? (t.message || "") : "") }
+                 goesOn: t.goesOn === true && !c.message,
+                 message: c.message && c.message.length > 0 ? c.message : (stage === "error" || t.goesOn || (stage === "cancelled" && t.fromConsole) ? (t.message || "") : "") }
     }
 
     ArchivePasswordDialog { id: archivePassword }

@@ -90,7 +90,7 @@ struct JailbreakSigns
 	bool rpi = false;    // the Remote Package Installer's is_exists
 	std::string greeting;
 	uint16_t ftpPort = 0; // where FTP answers
-	std::vector<std::string> folders; // "GoldHEN", "etaHEN", "nexHEN" in /data
+	std::vector<std::string> folders; // "GoldHEN", "etaHEN", "nexHEN", "OnionHEN" in /data
 };
 
 // Which jailbreak and which installer run: the rule of docs/PROVIDERS.md,

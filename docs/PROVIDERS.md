@@ -113,13 +113,22 @@ byte for byte). In order:
 | 1 | `GET /state` on the installer port (PS4 12800, PS5 9090; here the port is the user's setting), answered with nexHEN's queue | nexHEN runs; its package server is the installer |
 | 2 | PS5 only: etaHEN's DPI v2 page on 12800 | etaHEN runs; DPI v2 is the installer |
 | 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
-| 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337 | the jailbreak's name; no installer answers |
-| 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
+| 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337, unless `/data` has OnionHEN's folder | the jailbreak's name (1337: etaHEN); no installer answers |
+| 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
 
 - nexHEN's queue comes first because only its daemon serves it; a greeting is a
   text any FTP server can send.
 - An answer in another form, cut, too big or too late counts as no answer. The
   probes only read, with short timeouts, off the interface's thread.
+- OnionHEN's FTP plugin (`FTPS00001.elf`) listens on 1337, as etaHEN's FTP does,
+  and its greeting names nobody. So for a PS5 on 1337 `/data` is listed too:
+  OnionHEN's folder alone gives **OnionHEN**, by its folder; with another
+  jailbreak's folder beside it, it is not known which; without it, or with
+  `/data` not listed, it stays etaHEN. On a PS4 its
+  folder beside GoldHEN's says nothing: OnionHEN runs only on a PS5.
+- While it is not known whether a console is a PS4 or a PS5, its jailbreak says
+  it: etaHEN and OnionHEN run on a PS5, GoldHEN on a PS4. A nexHEN known only by
+  its folder does not: it runs on both.
 - A PS4 is never asked on 9090, where a payload loader may listen: with the
   setting at 9090 (a nexHEN on a PS5) it is asked on 12800, and so is etaHEN's
   DPI v2, which is never on 9090. A PS5 is not asked `is_exists`, so a PS5
@@ -130,7 +139,8 @@ byte for byte). In order:
   Installer, offers neither `klog` nor `files`. FTP itself, and the Logs page's
   port, stay with Generic.
 - When no installer answers, the store is still shown and says how to turn one
-  on: the known jailbreak's way, or each one's.
+  on: the known jailbreak's way, or each one's. The same for FTP
+  (`AppController::ftpWays()`).
 
 One function decides (`tellJailbreak`, `console_manager.cpp`), from what
 `findJailbreak` (`console_provider.cpp`) asked once; the providers' reports, the
@@ -142,7 +152,7 @@ consoles are asked when their FTP comes back, then at most once a minute; when
 the FTP port is open but sends no greeting, only their installers can say it,
 and the old name is dropped 90 s after the last answer.
 `/data` is listed at most once a minute, and only when nothing names the
-jailbreak.
+jailbreak, or only port 1337 does.
 
 Tested with fixtures and the fake console (`tests/test_providers.cpp`,
 `tests/integration/run_jailbreak.py`), not on a real console.
@@ -206,7 +216,7 @@ Used:
 |---|---|---|
 | Install | package server, PS4 12800, PS5 9090 | `POST /api/install` `{"target":"<http(s) URL or absolute .pkg path>"}` → 200 `{"status":"success","message":…,"already_queued":bool}`, or 400 `{"status":"fail","error":…}` (the `error` is shown) |
 | Progress | same | `GET /state` → `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`, `state` ∈ `waiting paused uploading installing done error` (another state is shown as it comes); the install's reply has no id, so its item is found by `target` once and followed by its `id` from then on. An install by address or path counts no bytes (`sent` and `size` stay 0): its `pct` (0–100) is used. Only `id` and `state` are required in an item |
-| Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (whatever put the items there) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
+| Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (on a PS5, without what a card of this app tells) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
 | Kernel log | klogsrv, 3232 | a plain text stream (read only) |
 
 Uninstalling goes by who answers, not by the jailbreak's name: where the Remote

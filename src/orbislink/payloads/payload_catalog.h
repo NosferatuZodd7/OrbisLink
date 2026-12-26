@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/net/http_client.h"
+
+#include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,6 +34,7 @@ struct CatalogPayload
 	std::string origin;
 	std::string licence;
 	std::string tag; // its release's tag, as published
+	bool newerThanList = false; // from its author's release: the list has an older one (below)
 };
 
 // The list as published; entries without a name, file or address are
@@ -49,6 +54,29 @@ bool barredFromList(const CatalogPayload &payload);
 // Its page, for the library's button: "" for the few whose own page links to
 // exploits (they stay in the list, unlinked).
 std::string pageOf(const CatalogPayload &payload);
+
+// ── The list is made once a day: what came out since is taken from its author.
+
+// Which version is the newer, as far as their text tells: 1 for `a`, -1 for `b`, 0 when they are the same. Nothing when
+// it cannot be told: "0.4" and "0.4a", "2.0.8" and "2.0.8-sdk-src", or numbers and letters that disagree, as
+// "1.17beta13b" and the "1.7beta14a" that came out after it.
+std::optional<int> versionOrder(const std::string &a, const std::string &b);
+
+// `listed` as its author's latest release (GitHub's API) has it: the same file, from the same repository, with the
+// SHA-256 GitHub gives of it. False (with why) when the release is not newer, that cannot be told, or its file cannot be
+// told or checked.
+bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJson, CatalogPayload *out, std::string *why);
+
+// Asks each entry's author (GitHub) for their latest release, and puts the newer ones in the list. Only those with
+// another version than the list's cost a request to GitHub's API, which answers 60 an hour. Back: "name version (the
+// list's)" of what their authors have, not known to be older, and was not taken. `allAsked` is false when GitHub was out
+// of reach or refused: those it said nothing of keep what `before` had from their author. The next call begins after them.
+using AskAuthor = std::function<HttpResponse(const std::string &url, bool followRedirects)>;
+std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask,
+	bool *allAsked = nullptr, const std::vector<CatalogPayload> &before = {});
+
+// The list read again keeps what it had from an author that is newer still, for as long as the author is not asked.
+void keepNewer(std::vector<CatalogPayload> *list, const std::vector<CatalogPayload> &before);
 
 // A tool taken from its author's own GitHub release, never from the list.
 struct OfficialTool
@@ -71,7 +99,8 @@ struct OfficialTool
 // build without it has none of their addresses, whatever its build type.
 
 // Titan Core (devchmod/TITAN-CORE, GPL-3.0): starts installed PS5 fake
-// packages on firmware 12.00–13.60, where kstuff alone does not.
+// packages on firmware 12.00–13.60. kstuff-ng 1.00 or newer does too: one or
+// the other, not both.
 constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE",
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases/latest",
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases?per_page=1", "GPL-3.0",

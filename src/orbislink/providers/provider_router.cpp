@@ -3,6 +3,8 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
+#include "orbislink/common/util.h"
+#include "orbislink/net/curl_global.h"
 
 namespace orbislink::provider {
 
@@ -264,7 +266,12 @@ bool ProviderRouter::probe(std::string *detail)
 InstallerResult ProviderRouter::installDirect(const std::vector<std::string> &packageUrls, InstallTaskHandle *handle)
 {
 	return route(Capability::Install,
-		[&](IInstallerBackend &installer) { return installer.installDirect(packageUrls, handle); }, true);
+		[&](IInstallerBackend &installer) {
+			// Cancelled while the installer was looked for: one asked to install from the console's own disk may have no way to stop.
+			if(!packageUrls.empty() && startsWith(packageUrls.front(), "/") && thisThreadsWorkIsOver())
+				return InstallerResult::failure("cancelled");
+			return installer.installDirect(packageUrls, handle);
+		}, true);
 }
 
 InstallerResult ProviderRouter::installFromReferenceJson(const std::string &url, InstallTaskHandle *handle)
@@ -313,6 +320,12 @@ InstallerResult ProviderRouter::resumeTask(int taskId)
 InstallerResult ProviderRouter::unregisterTask(int taskId)
 {
 	return followUp([&](IInstallerBackend &installer) { return installer.unregisterTask(taskId); });
+}
+
+InstallerResult ProviderRouter::followAgain(int taskId, const std::string &uri)
+{
+	return route(Capability::Install,
+		[&](IInstallerBackend &installer) { return installer.followAgain(taskId, uri); }, true);
 }
 
 InstallerResult ProviderRouter::uninstallGame(const std::string &titleId)

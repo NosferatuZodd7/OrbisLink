@@ -170,6 +170,10 @@ public:
 	// it is looked for in the cover collection, and coversChanged follows
 	// when it arrives.
 	Q_INVOKABLE QString cover(const QString &platform, const QString &serial);
+	// The same for another thread, which waits for the collection: `file` stays empty when
+	// there is none. False when the collection could not be asked now. No `cancel`: only what is kept already.
+	bool coverFile(const std::string &platform, const std::string &titleId, const std::atomic<bool> *cancel,
+		std::string *file);
 
 	// Reads again where it is (at home: every place's covers).
 	Q_INVOKABLE void refresh();
@@ -315,7 +319,9 @@ private:
 		bool ps5) const;
 	QSet<QString> installedOnConsole(FtpClient *ftp);
 	// Step 1 and 4: a picture the app has for it, or a cover collection's.
-	void findCover(library::ShelfItem *item, const std::atomic<bool> *cancel);
+	// False when the collection did not answer.
+	bool findCover(library::ShelfItem *item, const std::atomic<bool> *cancel);
+	bool download(library::ShelfItem *item, const std::atomic<bool> *cancel);
 	FtpClient::Config ftpConfig() const;
 	bool consoleUsable() const;
 

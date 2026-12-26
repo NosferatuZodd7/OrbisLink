@@ -21,6 +21,8 @@ struct HttpResponse
 	bool cancelled = false;
 	// fetch(): no server was reached at all (no internet, no DNS, no answer in time).
 	bool unreachable = false;
+	std::string redirect; // fetch() with followRedirects off: where it is sent on to
+	int64_t modified = -1; // fetch(): its Last-Modified, seconds since 1970; -1 when not given
 };
 
 // Minimal HTTP client on top of libcurl, used by RpiClient and the service

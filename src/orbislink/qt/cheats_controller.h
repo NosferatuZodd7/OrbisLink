@@ -12,6 +12,7 @@
 
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -33,8 +34,11 @@ class CheatsController : public QObject
 	Q_OBJECT
 	// The game open: { titleId, title, version, platform }.
 	Q_PROPERTY(QVariantMap game READ game NOTIFY gameChanged)
-	// Where the cheats go: etaHEN's folders on a PS5, GoldHEN's on a PS4.
 	Q_PROPERTY(bool ps5 READ ps5 NOTIFY gameChanged)
+	// Whose folders they go to: "GoldHEN" on a PS4; on a PS5 the enabler
+	// found there, or the likely one when it is not known which.
+	Q_PROPERTY(QString enabler READ enabler NOTIFY gameChanged)
+	Q_PROPERTY(bool enablerKnown READ enablerKnown NOTIFY gameChanged)
 	Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 	Q_PROPERTY(QString status READ status NOTIFY busyChanged)
 	// The lists were read (from the internet or this PC's copy).
@@ -70,7 +74,9 @@ public:
 	~CheatsController() override;
 
 	QVariantMap game() const { return game_; }
-	bool ps5() const { return context_.ps5; }
+	bool ps5() const { return context_.console != cheats::Console::GoldHen; }
+	QString enabler() const;
+	bool enablerKnown() const { return enablerKnown_; }
 	bool busy() const { return busy_; }
 	QString status() const { return status_; }
 	bool loaded() const { return loaded_; }
@@ -80,7 +86,7 @@ public:
 	QVariantList cheats() const { return cheats_; }
 	int exactCheats() const { return exactCheats_; }
 	QVariantList otherFiles() const { return otherFiles_; }
-	bool patchesSupported() const { return !context_.ps5; }
+	bool patchesSupported() const { return !ps5(); }
 	QVariantList patches() const { return patches_; }
 	QStringList patchVersions() const { return patchVersions_; }
 	bool patchPlugin() const { return patchPlugin_; }
@@ -112,7 +118,7 @@ private:
 		std::string titleId;
 		std::string version;
 		std::string title;
-		bool ps5 = false;
+		cheats::Console console = cheats::Console::GoldHen; // whose folders the cheats go to
 		// Whether the console's FTP answered its check: if not, it is not
 		// asked (each try would only wait for it), and the cheats on the
 		// console are shown as not read.
@@ -133,6 +139,9 @@ private:
 		QVariantList cheats;
 		int exactCheats = 0;
 		QVariantList otherFiles;
+		// The game's cheat files on the console, by name in lower case: more
+		// than one path when copies are in several folders.
+		std::map<std::string, std::vector<std::string>> paths;
 		QVariantList patches;
 		QStringList patchVersions;
 		bool patchPlugin = false;
@@ -147,10 +156,13 @@ private:
 	// On the worker: the lists, the files and what the console has.
 	static Snapshot read(FtpClient &ftp, const Context &context, bool forceLists, const std::atomic<bool> &cancel);
 	static QString cacheRoot();
+	// Works out the console's folders again; whether they changed.
+	bool followConsole();
 
 	AppController *app_;
 	QVariantMap game_;
 	Context context_;
+	bool enablerKnown_ = false;
 	bool busy_ = false;
 	QString status_;
 	bool loaded_ = false;
@@ -165,6 +177,7 @@ private:
 	bool patchPlugin_ = false;
 	// What the worker last read, for the actions.
 	std::vector<Listing> listings_;
+	std::map<std::string, std::vector<std::string>> paths_;
 	std::vector<cheats::Patch> patchList_;
 	std::string patchXml_;
 	quint64 generation_ = 0;

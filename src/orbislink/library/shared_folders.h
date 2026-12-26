@@ -16,6 +16,7 @@
 #include <mutex>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace orbislink {
@@ -46,8 +47,9 @@ bool inspectFile(const std::string &path, SharedItem *item);
 class SharedFolders
 {
 public:
-	// What a PS1 or PS2 disc (.iso, .cue) says of itself: fills title, titleId
-	// and platform, and `path` with the file to convert. False when it is none.
+	// What a PS1 or PS2 disc (.iso, .bin, .img, .cue) says of itself: fills title,
+	// titleId and platform, and `path` with the file to convert. False when it is none,
+	// or when it is a track of a .cue beside it: that one stands for the disc.
 	// It opens what a .cue names, so it must refuse one that names an absolute
 	// path or another computer before that.
 	using DiscReader = std::function<bool(const std::string &path, SharedItem *item)>;
@@ -84,6 +86,9 @@ public:
 	// none, it is over kMostCoverBytes or a link is on the way. The bytes may be
 	// anything: who sends them on looks at what they are.
 	bool cover(const std::string &id, std::string *bytes, std::string *version) const;
+	// Pictures the app keeps itself (id, file), for what came without one. They stay
+	// through the next scans, until the thing has its own.
+	void setCovers(const std::vector<std::pair<std::string, std::string>> &covers);
 	// The thing with that identifier, looked at again now: still in a chosen
 	// folder, through no link, and the same file. Else false, and `error` says why.
 	bool resolve(const std::string &id, SharedItem *item, std::string *error) const;
@@ -101,12 +106,14 @@ private:
 		std::string real;     // `listed` with no links, to know the same file again
 		std::string realPath; // the same of item.path
 		std::string picture;  // the image beside `listed`; empty when the cover is the package's own
+		std::string kept;     // the app's own picture, in no chosen folder; empty but after setCovers()
 	};
 	using Pictures = std::map<std::string, std::string>; // images seen, by folder and name in lower case
 	bool chosen(const std::string &folder) const; // with mutex_ held
 	std::vector<SharedItem> current() const; // items(), with mutex_ held
 	void relist(); // after any change to the list, with mutex_ held
 	bool identify(Entry *entry, const Pictures &pictures) const;
+	std::string keptCover(const std::string &file) const; // the version of a picture of the app's own; empty: not a fit one
 
 	const DiscReader discs_;
 	const size_t mostEntries_;

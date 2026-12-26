@@ -80,8 +80,9 @@ InstallQueue.enqueue()                 orders gd → gp → ac by TITLE_ID
    ├─ the console sends HEAD + GET with Range to the local server
    │
    ├─ installer.taskProgress(task_id)  every second, to the provider that took it → bytes, ETA, error
-   │     · 0 bytes served after 20 s  → "the console cannot reach the PC"
-   │     · installer down             → queue paused, task back to Pending
+   │     · 0 bytes served after 2 min → "the console cannot reach the PC"
+   │     · nothing taken for 1 min    → said on the card; after 10 min the queue goes on with the next
+   │     · installer down             → queue paused, task back to Pending (not while the console takes the package)
    │
    └─ LocalHttpServer.unregisterFile() the token expires when the task ends
 ```

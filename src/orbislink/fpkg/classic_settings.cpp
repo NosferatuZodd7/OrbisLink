@@ -181,8 +181,11 @@ std::string withoutComment(const std::string &line)
 
 bool applyUserLines(const std::vector<std::string> &lines, std::vector<std::string> *config, std::string *error)
 {
-	for(const std::string &raw : lines)
+	for(std::string raw : lines)
 	{
+		// A web page's spaces may be of the kind that does not break (U+00A0).
+		for(size_t at; (at = raw.find("\xC2\xA0")) != std::string::npos;)
+			raw.replace(at, 2, " ");
 		const std::string text = trim(withoutComment(raw));
 		if(text.empty())
 			continue;

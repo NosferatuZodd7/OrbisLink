@@ -219,6 +219,7 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, "OrbisLink");
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, options.followRedirects ? 1L : 0L);
+	curl_easy_setopt(curl, CURLOPT_FILETIME, 1L);
 	curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
 	// Certificate verification stays at its default, on: this goes to the
 	// internet, unlike the rest of the client.
@@ -234,6 +235,12 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 #endif
 	if(code == CURLE_OK)
 		code = runCurl(curl, [&] { return options.cancel && options.cancel->load(); });
+	curl_off_t modified = -1;
+	const char *redirect = nullptr;
+	if(curl_easy_getinfo(curl, CURLINFO_FILETIME_T, &modified) == CURLE_OK)
+		response.modified = static_cast<int64_t>(modified);
+	if(curl_easy_getinfo(curl, CURLINFO_REDIRECT_URL, &redirect) == CURLE_OK && redirect)
+		response.redirect = redirect;
 	response.unreachable = code == CURLE_COULDNT_RESOLVE_PROXY || code == CURLE_COULDNT_RESOLVE_HOST
 		|| code == CURLE_COULDNT_CONNECT || (code == CURLE_OPERATION_TIMEDOUT && response.body.empty());
 	if(code == CURLE_OK)

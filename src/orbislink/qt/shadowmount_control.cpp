@@ -39,13 +39,20 @@ Restart restart(const FtpClient::Config &config, const std::string &address, con
 	std::lock_guard<std::mutex> once(running);
 	// Its file on the console, where the payload managers keep it.
 	FtpClient ftp(config);
-	std::vector<std::string> folders = { "/data/etaHEN/payloads", "/data/etaHEN/plugins", "/data/ps5_autoloader",
-		"/data/shadowmount" };
-	std::vector<FtpEntry> pldmgr;
-	if(ftp.list("/data/pldmgr/payloads", &pldmgr).ok)
-		for(const FtpEntry &entry : pldmgr)
+	std::vector<std::string> folders;
+	std::vector<std::string> nested; // Payload Manager's: a folder per payload, looked in last
+	for(const payloads::Folder &folder : payloads::folders(payloads::Kind::Ps5))
+		(folder.nested ? nested : folders).push_back(folder.path);
+	folders.push_back("/data/shadowmount");
+	for(size_t i = 0; i < nested.size(); ++i)
+	{
+		std::vector<FtpEntry> entries;
+		if(!ftp.list(nested[i], &entries).ok)
+			continue;
+		for(const FtpEntry &entry : entries)
 			if(entry.isDirectory && entry.name != "." && entry.name != "..")
-				folders.push_back(entry.path);
+				(payloads::holdsSlots(entry.name) ? nested : folders).push_back(entry.path);
+	}
 	std::string found;
 	for(const std::string &folder : folders)
 	{

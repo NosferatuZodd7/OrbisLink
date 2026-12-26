@@ -14,6 +14,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <mutex>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -598,6 +600,218 @@ ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_etahen_exploits_or_l
 	CHECK(names == std::vector<std::string>({ "OnionHEN", "ftpsrv", "ShadowMountPlus", "Lapy-JB-Daemon", "collapse-tool" }));
 }
 
+ORBISLINK_TEST(what_is_newer_than_the_list_comes_from_its_author)
+{
+	using namespace payloads;
+	const std::string hash(64, 'b');
+	const auto entry = [](const std::string &name, const std::string &tag, const std::string &file) {
+		CatalogPayload payload;
+		payload.name = name;
+		payload.version = tag;
+		payload.filename = name + "_" + tag + ".elf";
+		payload.url = "https://example.org/" + payload.filename;
+		payload.sourceDirect = "https://github.com/someone/" + name + "/releases/download/" + tag + "/" + file;
+		payload.lastUpdate = "2026-11-29";
+		return payload;
+	};
+	const auto release = [&hash](const std::string &name, const std::string &tag, const std::vector<std::string> &files,
+							 const std::string &date = "2026-12-25", const std::string &digest = "sha256:") {
+		std::string assets;
+		for(const std::string &file : files)
+			assets += std::string(assets.empty() ? "" : ",") + R"({"name":")" + file + R"(","digest":")" + digest + hash
+				+ R"(","browser_download_url":"https://github.com/someone/)" + name + "/releases/download/" + tag + "/" + file + "\"}";
+		return R"({"tag_name":")" + tag + R"(","published_at":")" + date + R"(T14:40:00Z","assets":[)" + assets + "]}";
+	};
+	const CatalogPayload listed = entry("ps5debug-NG", "1.3.3", "ps5debug-NG_v1.3.3.elf");
+	const std::vector<std::string> files { "SHA256SUMS", "ps5debug-NG_v1.3.4.elf", "ps5debug-NG_v1.3.4.elf.sig" };
+	CatalogPayload newer;
+	std::string why;
+	CHECK(newerFromAuthor(listed, release("ps5debug-NG", "1.3.4", files), &newer, &why));
+	CHECK_EQ(newer.version, std::string("1.3.4"));
+	CHECK_EQ(newer.filename, std::string("ps5debug-NG_1.3.4.elf"));
+	CHECK_EQ(newer.url, std::string("https://github.com/someone/ps5debug-NG/releases/download/1.3.4/ps5debug-NG_v1.3.4.elf"));
+	CHECK_EQ(newer.checksum, hash);
+	CHECK_EQ(newer.lastUpdate, std::string("2026-12-25"));
+	CHECK(newer.newerThanList && newer.origin.empty());
+
+	// Not newer, not the same file, two that could be it, not checked, elsewhere: the list's stays.
+	for(const std::string &bad : { release("ps5debug-NG", "v1.3.3", { "ps5debug-NG_v1.3.3.elf" }),
+			release("ps5debug-NG", "1.3.2", { "ps5debug-NG_v1.3.2.elf" }, "2026-09-23"),
+			release("ps5debug-NG", "1.3.4", { "ps5debug-NG-ps4_v1.3.4.elf" }),
+			release("ps5debug-NG", "1.3.4", { "ps5debug-NG_v1.3.4.elf", "PS5debug-NG_v1.3.4.elf" }),
+			release("ps5debug-NG", "1.3.4", files, "2026-12-25", "md5:"), release("other", "1.3.4", files),
+			release("ps5debug-NG", "../1.3.4", files), std::string("{}"), std::string("not json") })
+		CHECK(!newerFromAuthor(listed, bad, &newer, &why));
+	// The list unpacks it; and what the list is never used for is not taken either.
+	CHECK(!newerFromAuthor(entry("smp", "1.7", "smp_1.7.zip"), release("smp", "1.8", { "smp_1.8.zip" }), &newer, &why));
+	CHECK(!newerFromAuthor(entry("tool", "1.0", "tool.elf"), release("tool", "1.1-fakelib", { "tool.elf" }), &newer, &why));
+
+	std::vector<CatalogPayload> list { listed, entry("same", "v2", "same.elf"), entry("smp", "1.7", "smp_1.7.zip") };
+	list.push_back(entry("elsewhere", "1.0", "a.elf"));
+	list.back().sourceDirect = "https://example.org/a.elf";
+	std::atomic<int> api { 0 };
+	const auto ask = [&](const std::string &url, bool follow) {
+		HttpResponse reply;
+		reply.transportOk = true;
+		reply.status = follow ? 200 : 302;
+		const bool debug = url.find("/ps5debug-NG/") != std::string::npos, same = url.find("/same/") != std::string::npos;
+		if(!follow)
+			reply.redirect = url.substr(0, url.rfind('/')) + "/tag/" + (debug ? "1.3.4" : same ? "V2" : "1.8");
+		else
+		{
+			++api;
+			CHECK_EQ(url.compare(0, 37, "https://api.github.com/repos/someone/"), 0);
+			reply.body = debug ? release("ps5debug-NG", "1.3.4", files) : release("smp", "1.8", { "smp_1.8.zip" });
+		}
+		return reply;
+	};
+	bool allAsked = false;
+	const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, ask, &allAsked);
+	CHECK(notTaken == std::vector<std::string>({ "smp 1.8 (1.7)" }));
+	CHECK(allAsked);
+	CHECK_EQ(api.load(), 2);
+	CHECK_EQ(list[0].version, std::string("1.3.4"));
+	CHECK_EQ(list[1].version, std::string("v2"));
+	CHECK_EQ(list[2].version, std::string("1.7"));
+
+	// GitHub asks to be left alone: nobody else is asked, and the list stays as it is.
+	std::vector<CatalogPayload> many(30, listed);
+	std::atomic<int> asked { 0 };
+	CHECK(takeNewerFromAuthors(&many, [&](const std::string &, bool) {
+		++asked;
+		HttpResponse reply;
+		reply.transportOk = true;
+		reply.status = 429;
+		return reply;
+	}, &allAsked).empty());
+	CHECK(!allAsked);
+	CHECK(asked.load() <= 4);
+	CHECK_EQ(many[0].version, std::string("1.3.3"));
+
+	// Nor is it asked again when only its API refuses, or when it answers something else: nobody is named for it.
+	const auto answer = [&asked](long page, const std::string &redirect, long apiStatus) {
+		return [&asked, page, redirect, apiStatus](const std::string &, bool follow) {
+			++asked;
+			HttpResponse reply;
+			reply.transportOk = true;
+			reply.status = follow ? apiStatus : page;
+			reply.redirect = follow ? "" : redirect;
+			return reply;
+		};
+	};
+	const std::string next = "https://github.com/someone/ps5debug-NG/releases/tag/1.3.4";
+	for(const AskAuthor &no : { AskAuthor(answer(302, next, 403)), AskAuthor(answer(302, next, 500)), AskAuthor(answer(503, "", 200)),
+			AskAuthor(answer(200, "", 200)), AskAuthor(answer(302, "http://192.0.2.1/login", 200)) })
+	{
+		asked = 0;
+		CHECK(takeNewerFromAuthors(&many, no, &allAsked).empty());
+		CHECK(!allAsked);
+		CHECK(asked.load() <= 8);
+	}
+	// One that is gone, or older, says nothing of the others, and the API is not asked about it.
+	for(const AskAuthor &no : { AskAuthor(answer(404, "", 403)), AskAuthor(answer(451, "", 403)),
+			AskAuthor(answer(302, "https://github.com/someone/ps5debug-NG/releases/tag/1.3.2", 403)) })
+	{
+		asked = 0;
+		CHECK(takeNewerFromAuthors(&many, no, &allAsked).empty());
+		CHECK(allAsked);
+		CHECK_EQ(asked.load(), 30);
+	}
+
+	// An older one of the same day or later is not taken, nor one of which it cannot be told, nor one without a date.
+	const auto taken = [&](const std::string &tag, const std::string &latest, const std::string &date) {
+		return newerFromAuthor(entry("tool", tag, "tool.elf"), release("tool", latest, { "tool.elf" }, date), &newer, &why);
+	};
+	CHECK(taken("v1.0.0-beta10", "v1.0.0", "2026-11-29"));
+	CHECK(!taken("v1.0.0-beta10", "v0.9.1", "2026-12-26"));
+	CHECK(!taken("1.16.1-ng", "1.16", "2026-11-29"));
+	CHECK(!taken("0.4a", "0.4", "2026-11-29"));
+	std::string undated = release("ps5debug-NG", "1.3.4", files);
+	undated.replace(undated.find("published_at"), 12, "nothing");
+	CHECK(!newerFromAuthor(listed, undated, &newer, &why));
+	CHECK(!taken("1.17beta13b", "1.7beta14a", "2026-12-26"));
+	CHECK(why.find("cannot be told") != std::string::npos);
+
+	// The list read again does not go back from what an author gave, and moves on once it has a newer one.
+	CHECK(newerFromAuthor(listed, release("ps5debug-NG", "1.3.4", files), &newer, &why));
+	std::vector<CatalogPayload> again { listed, entry("same", "v2", "same.elf") };
+	keepNewer(&again, { newer, entry("same", "v3", "same.elf") });
+	CHECK_EQ(again[0].version, std::string("1.3.4"));
+	CHECK_EQ(again[0].checksum, hash);
+	CHECK_EQ(again[1].version, std::string("v2"));
+	again = { entry("ps5debug-NG", "1.3.5", "ps5debug-NG_v1.3.5.elf") };
+	keepNewer(&again, { newer });
+	CHECK_EQ(again[0].version, std::string("1.3.5"));
+
+	// Once its author has taken that release down, the list's is offered again; while GitHub refuses, what was offered.
+	again = { listed };
+	takeNewerFromAuthors(&again, answer(302, "https://github.com/someone/ps5debug-NG/releases/tag/1.3.3", 200), &allAsked, { newer });
+	CHECK_EQ(again[0].version, std::string("1.3.3"));
+	for(const AskAuthor &no : { AskAuthor(answer(429, "", 200)), AskAuthor(answer(302, next, 403)) })
+	{
+		again = { listed };
+		takeNewerFromAuthors(&again, no, &allAsked, { newer });
+		CHECK_EQ(again[0].version, std::string("1.3.4"));
+	}
+
+	// Slow each time: the ones left out are asked the next time. One that always fails does not hold the others back.
+	many.clear();
+	for(int i = 0; i < 36; ++i)
+		many.push_back(entry("tool" + std::to_string(i), "1.0", "tool.elf"));
+	std::mutex mutex;
+	for(const int broken : { -1, 5 })
+	{
+		std::set<std::string> heard;
+		for(int pass = 0; pass < 12; ++pass)
+		{
+			int left = 14;
+			takeNewerFromAuthors(&many, [&](const std::string &url, bool) {
+				std::lock_guard<std::mutex> lock(mutex);
+				HttpResponse reply;
+				if(--left < 0 || url.find("/tool" + std::to_string(broken) + "/") != std::string::npos)
+					return reply;
+				heard.insert(url);
+				reply.transportOk = true;
+				reply.redirect = url.substr(0, url.rfind('/')) + "/tag/1.0";
+				return reply;
+			}, &allAsked);
+		}
+		CHECK_EQ(heard.size(), size_t(broken < 0 ? 36 : 35));
+	}
+}
+
+ORBISLINK_TEST(which_payload_version_is_newer_is_told_only_when_it_is_sure)
+{
+	using payloads::versionOrder;
+	// The newer one first.
+	const std::vector<std::pair<std::string, std::string>> newer {
+		{ "1.3.4", "1.3.3" }, { "v0.10", "V0.9" }, { "2.1", "2.0.8" }, { "48007192577", "48007192576" },
+		{ "1.17beta14", "1.17beta13b" }, { "1.17beta13c", "1.17beta13b" }, { "v1.0.0", "v1.0.0-beta10" },
+		{ "v1.0.0-beta10", "v1.0.0-beta9" }, { "v1.0.0-beta10", "v0.9.1" },
+		{ "v1.0.0-rc1", "v1.0.0-beta10" }, { "1.0-beta1", "1.0-alpha9" }, { "1.1rc1", "1.0beta5" }, { "1.16.1-ng", "1.16" }, { "0.4b", "0.4a" },
+		{ "0.5", "0.4a" }, { "v2.0.9-sdk-src", "v2.0.8-sdk-src" }, { "1.7beta15", "1.7beta14a" }, { "v1.10", "v1.05" },
+	};
+	for(const auto &[a, b] : newer)
+	{
+		CHECK(versionOrder(a, b) == 1);
+		CHECK(versionOrder(b, a) == -1);
+	}
+	for(const char *same : { "1.3.4", "0.4a", "v2.0.8-sdk-src", "latest" })
+		CHECK(versionOrder(same, same) == 0);
+	CHECK(versionOrder("V1.0", "1.0.0") == 0);
+	const std::vector<std::pair<std::string, std::string>> open {
+		{ "0.4", "0.4a" }, { "2.5B", "2.5" }, { "1.7beta14a", "1.17beta13b" }, { "1.7beta14a", "1.17beta14" },
+		{ "1.17beta13", "1.17beta13b" }, { "v2.0.8", "v2.0.8-sdk-src" }, { "1.16.1", "1.16.1-ng" }, { "1.05", "1.1" },
+		{ "1.0-3f2a9c1", "1.0-4b1c22d" }, { "1.0-beta-3f2a", "1.0-beta-4b1c" }, { "nightly", "1.0" }, { "", "1.0" },
+		{ "1.0-dev2", "1.0-beta1" }, { "1.1beta1", "1.0rc2" },
+	};
+	for(const auto &[a, b] : open)
+	{
+		CHECK(!versionOrder(a, b));
+		CHECK(!versionOrder(b, a));
+	}
+}
+
 ORBISLINK_TEST(sends_the_whole_payload_and_reads_what_it_prints)
 {
 	const std::vector<uint8_t> elf = fakeElf(200000);
@@ -663,7 +877,8 @@ ORBISLINK_TEST(says_when_no_loader_answers)
 	options.connectTimeoutMs = 800;
 	const PayloadSender::Result result = PayloadSender::send("127.0.0.1", port, fakeElf(64), options);
 	CHECK(!result.sent);
-	CHECK(!result.error.empty());
+	// PayloadsController asks Payload Manager after this very message.
+	CHECK_EQ(result.error, std::string("The console's payload loader did not answer."));
 }
 
 ORBISLINK_TEST(sends_nothing_to_another_console)
@@ -694,13 +909,19 @@ ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 	CHECK_EQ(ps4[0].criticalFile, std::string("goldhen.bin"));
 	CHECK(ps4[2].autoStart == AutoStart::Ini);
 	const std::vector<Folder> ps5 = folders(Kind::Ps5);
+	CHECK_EQ(ps5.size(), size_t(8));
 	CHECK_EQ(ps5[0].path, std::string("/data/etaHEN/payloads"));
 	CHECK(ps5[0].autoStart == AutoStart::Marker);
-	CHECK_EQ(ps5[2].configPath, std::string("/data/ps5_autoloader/autoload.txt"));
-	// PLK's Payload Manager: a folder per payload, its own autoload list.
-	CHECK_EQ(ps5.size(), size_t(4));
-	CHECK(ps5[3].nested);
-	CHECK_EQ(ps5[3].configPath, std::string("/data/pldmgr/autoload.txt"));
+	// nexHEN reads no mark: no switch there. OnionHEN does.
+	CHECK_EQ(ps5[2].path, std::string("/data/nexHEN/payloads"));
+	CHECK_EQ(ps5[3].path, std::string("/data/nexHEN/plugins"));
+	CHECK(ps5[2].autoStart == AutoStart::None && ps5[3].autoStart == AutoStart::None);
+	CHECK_EQ(ps5[4].path, std::string("/data/OnionHEN/payloads"));
+	CHECK(ps5[4].autoStart == AutoStart::Marker);
+	CHECK_EQ(ps5[6].configPath, std::string("/data/ps5_autoloader/autoload.txt"));
+	// PLK's Payload Manager: its own autoload list.
+	CHECK(ps5[7].nested);
+	CHECK_EQ(ps5[7].configPath, std::string("/data/pldmgr/autoload.txt"));
 
 	CHECK_EQ(loaderPort(Kind::Ps4, "goldhen.bin"), 9090);
 	CHECK_EQ(loaderPort(Kind::Ps5, "kstuff.ELF"), 9021);
@@ -711,6 +932,77 @@ ORBISLINK_TEST(knows_where_each_console_keeps_its_payloads)
 	CHECK(sendable(Kind::Ps5, "ftpsrv.elf"));
 	CHECK(!sendable(Kind::Ps4, "game_patch.prx"));
 	CHECK(!sendable(Kind::Ps5, "config.ini"));
+}
+
+ORBISLINK_TEST(shows_the_folders_of_the_enabler_that_runs)
+{
+	using namespace payloads;
+	// The ids of the folders shown, with files in `filled` and `there` empty.
+	const auto shown = [](Kind kind, const std::string &running, const std::string &filled, const std::string &there) {
+		std::string ids;
+		for(const Folder &folder : folders(kind))
+			if(shownFor(folder.enabler, running, folder.id == filled || folder.id == there, folder.id == filled))
+				ids += folder.id + " ";
+		return ids;
+	};
+	CHECK_EQ(shown(Kind::Ps5, "etaHEN", "", ""), std::string("etahen-payloads etahen-plugins autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "nexHEN", "", ""), std::string("nexhen-payloads nexhen-plugins autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "OnionHEN", "", ""), std::string("onionhen-payloads onionhen-plugins autoloader pldmgr "));
+	// What another enabler left: only with files in it.
+	CHECK_EQ(shown(Kind::Ps5, "nexHEN", "etahen-payloads", ""),
+		std::string("etahen-payloads nexhen-payloads nexhen-plugins autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "nexHEN", "", "etahen-payloads"),
+		std::string("nexhen-payloads nexhen-plugins autoloader pldmgr "));
+	// Not known which runs: the folders that are there, empty or not.
+	CHECK_EQ(shown(Kind::Ps5, "", "", ""), std::string("autoloader pldmgr "));
+	CHECK_EQ(shown(Kind::Ps5, "", "nexhen-plugins", "etahen-payloads"),
+		std::string("etahen-payloads nexhen-plugins autoloader pldmgr "));
+	// A PS4 shows its three, whatever runs.
+	for(const char *running : { "GoldHEN", "nexHEN", "" })
+		CHECK_EQ(shown(Kind::Ps4, running, "", ""), std::string("goldhen-payloads payload-library goldhen-plugins "));
+
+	// The settings files go by the same rule.
+	std::string files;
+	for(const ConfigFile &file : configFiles(Kind::Ps5))
+		if(shownFor(file.enabler, "nexHEN", false, false))
+			files += file.path + " ";
+	CHECK_EQ(files, std::string("/data/nexHEN/config.ini /data/nexHEN/payloads.ini /data/nexHEN/plugins.ini "
+		"/data/ps5_autoloader/autoload.txt /data/pldmgr/autoload.txt /data/pldmgr/pldmgr_config.txt "));
+}
+
+ORBISLINK_TEST(reads_payload_managers_slots)
+{
+	using namespace payloads;
+	CHECK(holdsSlots("repo"));
+	CHECK(holdsSlots("local"));
+	CHECK(!holdsSlots("kstuff-lite")); // a payload's folder, from before the slots
+
+	// One from its catalog; one sent to its page, which has no name or version.
+	const Slot repo = readSlot({ "meta.json", "old.elf", "ftpsrv_v0.21.elf" }, R"({
+		"schema": 2, "kind": "repo", "filename": "ftpsrv_v0.21.elf", "installed_at": "2026-12-26T00:00:00+0000",
+		"id": "ftpsrv", "name": "ftpsrv", "version": "v0.21" })");
+	CHECK_EQ(repo.file, std::string("ftpsrv_v0.21.elf"));
+	CHECK_EQ(repo.name, std::string("ftpsrv"));
+	CHECK_EQ(repo.version, std::string("v0.21"));
+	const Slot local = readSlot({ "meta.json", "mine.bin" }, R"({ "kind": "local", "filename": "mine.bin", "origin": "usb" })");
+	CHECK_EQ(local.file, std::string("mine.bin"));
+	CHECK(local.name.empty() && local.version.empty());
+	// No meta.json, a broken one, or one naming a file that is not there.
+	CHECK_EQ(readSlot({ ".meta-x", "notes.txt", "a.ELF" }, "").file, std::string("a.ELF"));
+	CHECK_EQ(readSlot({ "a.elf" }, "{ \"filename\": ").file, std::string("a.elf"));
+	CHECK_EQ(readSlot({ "a.elf" }, R"({ "filename": "../../x.elf" })").file, std::string("a.elf"));
+	CHECK(readSlot({ "meta.json" }, "").file.empty());
+
+	const std::string list = "!2000\nrepo/ftpsrv@1a2b3c4d\n/data/pldmgr/payloads/local/b/b.elf\nc.elf\n";
+	CHECK(slotListed(list, "repo/ftpsrv@1a2b3c4d", "/data/pldmgr/payloads/repo/ftpsrv@1a2b3c4d/ftpsrv.elf"));
+	CHECK(!slotListed(list, "repo/ftpsrv@99999999", "/data/pldmgr/payloads/repo/ftpsrv@99999999/ftpsrv.elf"));
+	CHECK(slotListed(list, "local/b", "/data/pldmgr/payloads/local/b/b.elf"));
+	CHECK(slotListed(list, "local/c", "/data/pldmgr/payloads/local/c/c.elf")); // a line from before the slots
+	CHECK(!slotListed(list, "local/d", "/data/pldmgr/payloads/local/d/d.elf"));
+
+	CHECK(isManagerInfo(R"({ "ok": true, "version": "0.6.6", "api": 1, "enabled": false })"));
+	CHECK(!isManagerInfo(R"({ "ok": false, "error": "not_found" })"));
+	CHECK(!isManagerInfo("<html></html>"));
 }
 
 ORBISLINK_TEST(keeps_the_autoloader_list_in_order)
@@ -850,6 +1142,14 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK(source("HyperHEN_v0.9.5.elf").empty()); // described, never linked
 	CHECK_EQ(source("ps5debug-NG.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
 	CHECK_EQ(source("ps5debug-NG_v1.3.3.elf"), std::string("https://github.com/Pharaoh2k/ps5debug-NG"));
+	CHECK_EQ(source("nexHEN-PS5.elf"), std::string("https://github.com/ItsJokerZz/nexHEN"));
+	CHECK_EQ(source("nexHEN.elf"), std::string("https://github.com/ItsJokerZz/nexHEN"));
+	CHECK_EQ(source("pldmgr_v0.6.6.elf"), std::string());
+	CHECK_EQ(source("kraken-mount.elf"), std::string("https://github.com/quer3q/kraken-mount"));
+	CHECK(knownPayload("kstuff-ng_v1.05.elf") != nullptr);
+	CHECK(knownPayload("kstuff-ng_v1.05.elf") != knownPayload("kstuff.elf"));
+	// OnionHEN's own loader is not for a PC.
+	CHECK(std::string(knownPayload("OnionHEN.elf")->text).find("9020") == std::string::npos);
 	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));
 	CHECK_EQ(source("TITAN-CORE-v1.0.elf"), std::string("https://github.com/devchmod/TITAN-CORE"));
 	// Ctn's ps5debug is not ps5debug-NG, and the other way round.

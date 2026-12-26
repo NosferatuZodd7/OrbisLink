@@ -79,8 +79,8 @@ private:
 };
 
 // The console's kernel log, live, for QML (`klog`): a connection to the
-// klog server of the console in use (klogsrv or GoldHEN on 3232, etaHEN on
-// 9081), kept on a thread of its own and tried again with growing waits
+// klog server of the console in use (klogsrv, GoldHEN or nexHEN on 3232,
+// etaHEN on 9081), kept on a thread of its own and tried again with growing waits
 // while it is wanted. It stops by itself when another console is chosen.
 // The lines go to a buffer of at most 20 000; paused, they wait aside
 // (bounded the same way) and the view stays still.

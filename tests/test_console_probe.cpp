@@ -271,7 +271,11 @@ ORBISLINK_TEST(ftp_port_candidates_start_with_the_set_port)
 	CHECK(custom[0] == 5000);
 
 	CHECK(knownPortUse(9090, true).find("DPI v1") != std::string::npos);
+	CHECK(knownPortUse(9090, true).find("nexHEN") != std::string::npos);
 	CHECK(knownPortUse(1337, true).find("etaHEN") != std::string::npos);
+	CHECK(knownPortUse(1337, true).find("OnionHEN") != std::string::npos);
+	CHECK(knownPortUse(2121, true).find("nexHEN") != std::string::npos);
+	CHECK(knownPortUse(12800, true).find("etaHEN") != std::string::npos);
 	CHECK(knownPortUse(4444, true).empty());
 }
 

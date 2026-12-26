@@ -2,13 +2,17 @@
 #include "orbislink/payloads/payload_catalog.h"
 
 #include "orbislink/common/json.h"
+#include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/version.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
+#include <optional>
+#include <thread>
 
 namespace orbislink {
 namespace payloads {
@@ -441,6 +445,286 @@ bool keepsItsPin(const std::map<std::string, std::map<std::string, std::string>>
 		return false;
 	}
 	return true;
+}
+
+namespace {
+
+// "https://github.com/<owner>/<repository>" and the tag, from the address of a file of a release there.
+bool releaseOfFile(const std::string &url, std::string *repository, std::string *tag)
+{
+	static const std::string site = "https://github.com/", mark = "/releases/download/";
+	const size_t at = url.find(mark);
+	if(url.compare(0, site.size(), site) != 0 || at == std::string::npos)
+		return false;
+	const size_t end = url.find('/', at + mark.size());
+	*repository = url.substr(0, at);
+	*tag = url.substr(at + mark.size(), end - at - mark.size());
+	return end != std::string::npos && std::count(repository->begin(), repository->end(), '/') == 4;
+}
+
+// A release file's name without the version in it, to know it again in the next one.
+std::string nameWithoutVersion(const std::string &file, const std::string &tag)
+{
+	std::string name = toLower(file);
+	const std::string version = versionOfTag(tag);
+	const size_t at = version.empty() ? std::string::npos : name.rfind(version);
+	return at == std::string::npos ? name : name.erase(at, version.size());
+}
+
+std::string extensionOf(const std::string &file)
+{
+	const size_t dot = file.rfind('.');
+	return dot == std::string::npos ? std::string() : toLower(file.substr(dot));
+}
+
+// Digits of any length as numbers: "010" is 10, and "48007192576" does not overflow.
+int orderOfNumbers(std::string a, std::string b)
+{
+	a.erase(0, a.find_first_not_of('0'));
+	b.erase(0, b.find_first_not_of('0'));
+	const int order = a.size() != b.size() ? (a.size() < b.size() ? -1 : 1) : a.compare(b);
+	return (order > 0) - (order < 0);
+}
+
+// What follows a version's numbers: "beta13b" is the word "beta", 13 and "b"; "-sdk-src" has neither word nor number.
+struct VersionTail
+{
+	std::string word, number, more;
+	explicit VersionTail(const std::string &text)
+	{
+		more = text.substr(std::min(text.size(), text.find_first_not_of("-._ ")));
+		for(const std::string name : { "alpha", "beta", "rc", "pre", "dev" })
+			if(more.compare(0, name.size(), name) == 0)
+			{
+				word = name;
+				const size_t at = more.find_first_not_of("-._", name.size());
+				const size_t end = more.find_first_not_of("0123456789", at);
+				number = at == std::string::npos ? std::string() : more.substr(at, end - at);
+				more = end == std::string::npos ? std::string() : more.substr(end);
+				break;
+			}
+		// "beta-3f2a9c": a commit, not a number.
+		if(more.size() > 1 && std::isalnum(static_cast<unsigned char>(more[0])))
+			number.clear();
+	}
+};
+
+std::optional<int> orderOfTails(const std::string &a, const std::string &b)
+{
+	if(a == b)
+		return 0;
+	const VersionTail x(a), y(b);
+	if(a.empty() && !y.word.empty())
+		return 1; // the release after its betas
+	if(b.empty() && !x.word.empty())
+		return -1;
+	const auto stage = [](const std::string &word) { return word == "alpha" || word == "beta" || word == "rc"; };
+	if(x.word != y.word && stage(x.word) && stage(y.word))
+		return x.word < y.word ? -1 : 1; // they come in the alphabet's order
+	if(x.word != y.word || x.number.empty() != y.number.empty())
+		return std::nullopt;
+	if(const int order = orderOfNumbers(x.number, y.number))
+		return order;
+	const auto letter = [](const std::string &text) { return text.size() == 1 && text[0] >= 'a' && text[0] <= 'z'; };
+	if(letter(x.more) && letter(y.more) && x.more != y.more)
+		return x.more < y.more ? -1 : 1;
+	return std::nullopt;
+}
+
+} // namespace
+
+std::optional<int> versionOrder(const std::string &a, const std::string &b)
+{
+	std::string x = versionOfTag(a), y = versionOfTag(b);
+	if(x == y)
+		return 0;
+	// The number at the start of `text`, taken off it with the dot before the next one.
+	const auto next = [](std::string *text) {
+		const std::string number = text->substr(0, text->find_first_not_of("0123456789"));
+		text->erase(0, number.size());
+		if(!number.empty() && text->size() > 1 && (*text)[0] == '.' && std::isdigit(static_cast<unsigned char>((*text)[1])))
+			text->erase(0, 1);
+		return number;
+	};
+	std::string m = next(&x), n = next(&y);
+	if(m.empty() || n.empty())
+		return std::nullopt;
+	int order = 0;
+	for(; !m.empty() || !n.empty(); m = next(&x), n = next(&y))
+	{
+		if(order)
+			continue;
+		// "1.05" is before "1.1" to some and after it to others.
+		const bool padded = (m.size() > 1 && m[0] == '0') || (n.size() > 1 && n[0] == '0');
+		if(padded && m.size() != n.size())
+			return std::nullopt;
+		order = orderOfNumbers(m, n);
+	}
+	const std::optional<int> tails = orderOfTails(x, y);
+	if(!order)
+		return tails;
+	if(!x.empty() && !y.empty() && tails != 0 && tails != order)
+		return std::nullopt;
+	return order;
+}
+
+bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJson, CatalogPayload *out, std::string *why)
+{
+	std::string repository, listedTag;
+	const auto no = [why](const std::string &reason) {
+		if(why)
+			*why = reason;
+		return false;
+	};
+	if(!releaseOfFile(listed.sourceDirect, &repository, &listedTag))
+		return no("its author's address is not known");
+	const Json release = Json::parse(releaseJson);
+	const std::string tag = release["tag_name"].toString();
+	const std::string date = release["published_at"].toString().substr(0, 10);
+	const std::optional<int> order = versionOrder(tag, listedTag);
+	// An older one is what is left when the one listed was taken down, or is a pre-release.
+	if(date.empty() || date < listed.lastUpdate || (order && *order <= 0))
+		return no("not newer than the list's");
+	if(!order)
+		return no("whether it is newer than " + listedTag + " cannot be told");
+	const std::string listedFile = listed.sourceDirect.substr(listed.sourceDirect.rfind('/') + 1);
+	const Json *file = nullptr;
+	for(const Json &asset : release["assets"].items())
+		if(nameWithoutVersion(asset["name"].toString(), tag) == nameWithoutVersion(listedFile, listedTag))
+		{
+			if(file)
+				return no("more than one of its files could be it");
+			file = &asset;
+		}
+	if(!file)
+		return no("none of its files is named as " + listedFile);
+	const std::string name = (*file)["name"].toString();
+	// The list's own is unpacked from an archive.
+	if(extensionOf(name) != extensionOf(listed.filename))
+		return no(name + " is an archive");
+	const std::string url = (*file)["browser_download_url"].toString();
+	const OfficialTool tool { listed.name.c_str(), repository.c_str(), "", "", "", "", "", "" };
+	if(!fromItsRepository(tool, tag, name, url))
+		return no(name + " is not at " + repository + "/releases/download/" + tag + "/");
+	const std::string digest = (*file)["digest"].toString();
+	const std::string checksum = digest.compare(0, 7, "sha256:") == 0 ? hexSha256(digest.substr(7)) : std::string();
+	if(checksum.empty())
+		return no("GitHub gives no SHA-256 of " + name);
+	CatalogPayload newer = listed;
+	newer.url = newer.sourceDirect = url;
+	newer.version = tag;
+	newer.lastUpdate = date;
+	newer.checksum = checksum;
+	newer.newerThanList = true;
+	const size_t at = listed.version.empty() ? std::string::npos : listed.filename.rfind(listed.version);
+	if(at != std::string::npos)
+		newer.filename.replace(at, listed.version.size(), tag);
+	if(barredFromList(newer))
+		return no("it is not one OrbisLink offers");
+	*out = newer;
+	return true;
+}
+
+std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask, bool *allAsked,
+	const std::vector<CatalogPayload> &before)
+{
+	// Where to begin: with the first one left out, or a slow GitHub would always leave the same ones out. One that is
+	// not answered even as the first gives its turn to the next.
+	static size_t from = 0;
+	const size_t count = list->size();
+	std::vector<std::string> notTaken(count);
+	std::vector<char> answered(count, false);
+	std::atomic<size_t> next { 0 };
+	std::atomic<bool> stop { false }; // GitHub is out of reach, or asks to be left alone
+	const auto refused = [&stop](const HttpResponse &reply) {
+		stop = true;
+		logInfo("Payloads: GitHub did not say the latest releases ("
+			+ (reply.transportOk ? "HTTP " + std::to_string(reply.status) : reply.error) + ").");
+	};
+	// One that is no longer there says nothing of the others; any other answer is GitHub not saying.
+	const auto gone = [](const HttpResponse &reply) {
+		return reply.transportOk && (reply.status == 404 || reply.status == 410 || reply.status == 451);
+	};
+	const auto work = [&]() {
+		for(size_t n = next++; n < count && !stop; n = next++)
+		{
+			const size_t i = (from + n) % count;
+			answered[i] = true;
+			CatalogPayload &payload = (*list)[i];
+			std::string repository, listedTag;
+			if(!releaseOfFile(payload.sourceDirect, &repository, &listedTag))
+				continue;
+			// Its page of the latest release is sent on to ".../releases/tag/<tag>".
+			const HttpResponse latest = ask(repository + "/releases/latest", false);
+			if(gone(latest))
+				continue;
+			if(!latest.transportOk || latest.redirect.rfind("https://github.com/", 0) != 0)
+			{
+				answered[i] = false;
+				refused(latest);
+				break;
+			}
+			static const std::string mark = "/releases/tag/";
+			const size_t at = latest.redirect.find(mark);
+			if(at == std::string::npos)
+			{
+				logInfo("Payloads: " + payload.name + "'s latest release is not known: " + repository + " sends to "
+					+ latest.redirect + ".");
+				continue;
+			}
+			const std::string tag = latest.redirect.substr(at + mark.size());
+			if(versionOrder(tag, listedTag).value_or(1) <= 0)
+				continue;
+			const HttpResponse release = ask("https://api.github.com/repos/" + repository.substr(19) + "/releases/latest", true);
+			if(!gone(release) && (!release.transportOk || release.status != 200))
+			{
+				answered[i] = false;
+				refused(release);
+				break;
+			}
+			std::string why = "GitHub's API: HTTP " + std::to_string(release.status);
+			CatalogPayload newer;
+			if(release.status == 200 && newerFromAuthor(payload, release.body, &newer, &why))
+			{
+				payload = newer;
+				why = "taken from its author's release, SHA-256 known";
+			}
+			else if(why != "not newer than the list's")
+				notTaken[i] = payload.name + " " + tag + " (" + payload.version + ")";
+			logInfo("Payloads: " + payload.name + " " + tag + " is not in the list yet: " + why + ".");
+		}
+	};
+	std::vector<std::thread> workers;
+	for(int i = 0; i < 4; ++i)
+		workers.emplace_back(work);
+	for(std::thread &worker : workers)
+		worker.join();
+	if(allAsked)
+		*allAsked = !stop;
+	// Kept only where GitHub said nothing: elsewhere the author may have taken that release down.
+	std::vector<CatalogPayload> kept = *list;
+	keepNewer(&kept, before);
+	size_t reached = count;
+	for(size_t n = 0; n < count; ++n)
+	{
+		const size_t i = (from + n) % count;
+		if(answered[i])
+			continue;
+		reached = std::min(reached, std::max<size_t>(n, 1));
+		(*list)[i] = kept[i];
+	}
+	from += reached;
+	notTaken.erase(std::remove(notTaken.begin(), notTaken.end(), std::string()), notTaken.end());
+	return notTaken;
+}
+
+void keepNewer(std::vector<CatalogPayload> *list, const std::vector<CatalogPayload> &before)
+{
+	for(CatalogPayload &payload : *list)
+		for(const CatalogPayload &had : before)
+			if(had.newerThanList && had.name == payload.name && had.source == payload.source
+				&& versionOrder(had.version, payload.version) == 1)
+				payload = had;
 }
 
 void pinOnFirstUse(std::map<std::string, std::map<std::string, std::string>> *pins, const CatalogPayload &payload)

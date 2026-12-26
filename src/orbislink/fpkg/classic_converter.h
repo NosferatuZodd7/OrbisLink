@@ -72,6 +72,9 @@ struct ClassicResult
 // "Some-Game_SLUS20946.pkg": letters, digits and dashes only.
 std::string packageFileName(const std::string &title, const std::string &titleId);
 
+// Why no package can be made of this disc, or empty.
+std::string whyNotConverted(const DiscInfo &disc);
+
 // What goes into the package, without building it (the tests look at it).
 bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	const ClassicOptions &options, PkgRequest *request, ClassicResult *result, std::string *error);

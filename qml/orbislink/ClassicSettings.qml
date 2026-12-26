@@ -12,6 +12,7 @@ import QtQuick.Layouts
 
 RowLayout {
     id: panel
+    objectName: "classicSettings"
     spacing: Theme.space3
 
     // The game's "path", as games.games has it.
@@ -22,6 +23,7 @@ RowLayout {
     // Whether the emulator files have a 16:9 patch for this disc.
     property bool wide: false
     property string problem: ""
+    readonly property bool editing: settings.visible
     readonly property bool ps2: values.platform === "ps2"
     // How many things differ from Automatic.
     readonly property int chosen: {
@@ -32,9 +34,6 @@ RowLayout {
                 ++n
         return n
     }
-
-    // Something was changed: a package made before no longer has it.
-    signal edited()
 
     visible: values.platform !== undefined
 
@@ -51,6 +50,10 @@ RowLayout {
             games.checkWidescreen(path)
         settings.open()
     }
+    function closeSettings() {
+        problem = "" // the lines are looked at again
+        settings.close()
+    }
     function set(key, value) {
         var next = {}
         for (var k in values)
@@ -59,8 +62,6 @@ RowLayout {
         problem = games.setClassicSettings(path, next)
         if (problem.length > 0)
             return false
-        if ((values[key] || "") !== (value || ""))
-            edited()
         values = next
         return true
     }
@@ -147,7 +148,14 @@ RowLayout {
 
     GlassDialog {
         id: settings
-        objectName: "classicSettings"
+        closePolicy: Popup.CloseOnEscape
+        // The lines typed are kept however it closes. When one is refused it
+        // stays, with why; closed again as it is, it goes without them.
+        onClosed: {
+            var text = lines.text.trim()
+            if (panel.problem.length === 0 && text !== (panel.values.lines || "") && !panel.set("lines", text))
+                open()
+        }
         eyebrow: qsTr("Game settings")
         title: panel.name
 
@@ -235,6 +243,8 @@ RowLayout {
                 Note { text: qsTr("Lines for the emulator's config, one option each (for those who know them)") }
                 TextArea {
                     id: lines
+                    objectName: "classicLines"
+                    onTextChanged: panel.problem = ""
                     Layout.fillWidth: true
                     Layout.preferredHeight: Math.max(Theme.space12 + Theme.space4, implicitHeight)
                     Accessible.name: qsTr("Lines for the emulator's config")
@@ -267,7 +277,7 @@ RowLayout {
                 }
             }
             Note {
-                text: qsTr("Used the next time the game is converted. Choose “Convert again” if it was converted before.")
+                text: qsTr("Used the next time the game is converted.")
             }
         }
 
@@ -283,8 +293,7 @@ RowLayout {
             StyledButton {
                 text: qsTr("Done")
                 primary: true
-                // Kept open, with why, when a line cannot be used.
-                onClicked: if (panel.set("lines", lines.text.trim())) settings.close()
+                onClicked: panel.closeSettings()
             }
         }
     }

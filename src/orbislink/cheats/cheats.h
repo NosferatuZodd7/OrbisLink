@@ -6,10 +6,11 @@
 // Cheats come from the GoldHEN cheat repository: three lists (json.txt,
 // shn.txt, mc4.txt) of "<file>=<game>" name every file it has, the file
 // saying the title ID and the game's version it is for. The console loads
-// them from /data/GoldHEN/cheats/<format>/ (PS4, GoldHEN's cheat menu) or
-// /data/etaHEN/cheats/<format>/ (PS5, etaHEN's), named
-// "<TITLE ID>_<version>[...].<format>"; etaHEN only knows the files its own
-// list (/data/etaHEN/cheats/<format>.txt) names.
+// them from /data/GoldHEN/cheats/<format>/ (PS4, GoldHEN's cheat menu),
+// /data/etaHEN/cheats/<format>/ (PS5, etaHEN's), or on a PS5 with nexHEN or
+// OnionHEN from its own /data/<enabler>/cheats/, every format together.
+// They are named "<TITLE ID>_<version>[...].<format>"; etaHEN only knows the
+// files its own list (/data/etaHEN/cheats/<format>.txt) names.
 //
 // Game patches (60 FPS, no motion blur, skipped intros…) come from the
 // patch archive of illusion0001's PS4-PS5-Game-Patch: one XML per title ID,
@@ -97,12 +98,23 @@ CheatFile parseCheatFile(const std::string &text, Format format);
 
 enum class Console
 {
-	GoldHen, // PS4
-	EtaHen,  // PS5
+	GoldHen,  // PS4
+	EtaHen,   // PS5
+	NexHen,   // PS5
+	OnionHen, // PS5
 };
 
-// "/data/GoldHEN/cheats/json", "/data/etaHEN/cheats/shn"…
+// Whose folders a console's cheats go to: `type` is "ps4", "ps5" or "" (not
+// known), `enabler` the jailbreak found there and `folders` those of the
+// enablers in its /data. On a PS5 where it is not known which runs, etaHEN's,
+// or OnionHEN's (nexHEN reads it too) when only that one is there.
+Console cheatConsole(const std::string &type, const std::string &enabler, const std::vector<std::string> &folders = {});
+// "/data/GoldHEN/cheats/json", "/data/etaHEN/cheats/shn"…; whatever the
+// format, "/data/nexHEN/cheats" and "/data/OnionHEN/cheats".
 std::string cheatFolder(Console console, Format format);
+// Every folder it reads them from: nexHEN reads etaHEN's too, and what is
+// one level inside its own (the listing says which those are).
+std::vector<std::string> cheatFolders(Console console);
 // etaHEN's list of a format: "/data/etaHEN/cheats/json.txt".
 std::string etaHenList(Format format);
 // etaHEN's list with `file` in it (once, as "<file>=<game>"), or without it.

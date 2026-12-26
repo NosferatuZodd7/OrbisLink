@@ -329,10 +329,38 @@ CheatFile parseCheatFile(const std::string &text, Format format)
 
 // ── the console's folders
 
+Console cheatConsole(const std::string &type, const std::string &enabler, const std::vector<std::string> &folders)
+{
+	if(enabler == "nexHEN" && type != "ps4")
+		return Console::NexHen;
+	if(type != "ps5")
+		return Console::GoldHen;
+	const auto has = [&folders](const char *hen) { return std::find(folders.begin(), folders.end(), hen) != folders.end(); };
+	return enabler == "OnionHEN" || (enabler.empty() && has("OnionHEN") && !has("etaHEN")) ? Console::OnionHen
+																						  : Console::EtaHen;
+}
+
 std::string cheatFolder(Console console, Format format)
 {
+	if(console == Console::OnionHen)
+		return "/data/OnionHEN/cheats";
+	// Not etaHEN's, which nexHEN reads too: making that folder would leave nexHEN's no longer the only one in /data.
+	if(console == Console::NexHen)
+		return "/data/nexHEN/cheats";
 	return std::string(console == Console::GoldHen ? "/data/GoldHEN/cheats/" : "/data/etaHEN/cheats/")
 		+ formatName(format);
+}
+
+std::vector<std::string> cheatFolders(Console console)
+{
+	std::vector<std::string> folders { cheatFolder(console, Format::Json) };
+	if(console == Console::OnionHen)
+		return folders;
+	if(console != Console::NexHen)
+		folders.clear();
+	for(Format format : allFormats())
+		folders.push_back(cheatFolder(console == Console::GoldHen ? console : Console::EtaHen, format));
+	return folders;
 }
 
 std::string etaHenList(Format format)

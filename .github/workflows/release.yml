@@ -709,23 +709,71 @@ jobs:
             outra. Se desligaste o catálogo e voltares a uma versão anterior
             do OrbisLink, essa versão volta a ligá-lo.*
 
-            **New in this build, PS1/PS2 games:** PS2 games known to need
-            special settings get them on their own, and each game has
-            settings you can change (picture, 16:9, emulator). PS1 games
-            keep their CD music, discs with one file per track convert as
-            they are, and games on several discs go into one package.
-            One PS2 game that used to stop at its menu on a PS4 now gets past
-            it: if a game of yours stopped there, convert it again without
-            reusing the old package. The rest is not yet tried on a console.
-            *(pt) Os jogos
-            de PS2 que precisam de ajustes próprios passam a recebê-los
-            automaticamente, e cada jogo tem ajustes que podes mudar
-            (imagem, 16:9, emulador). Os jogos de PS1 mantêm a música do
-            CD, os discos com um ficheiro por faixa são convertidos tal como
-            estão, e os jogos de vários discos vão num só pacote. Um jogo de
-            PS2 que ficava parado no menu numa PS4 já passa dele: se um dos
-            teus parava aí, converte-o de novo sem reutilizar o pacote antigo.
-            O resto ainda não foi experimentado numa consola.*
+            **New in this build, the PS5 with nexHEN and OnionHEN:** the app
+            finds out which jailbreak runs and follows it: its folders in
+            *Payloads*, its cheats, its help. Packages install through nexHEN's
+            own server (Settings → *Installer port*, 9090 on a PS5). A package
+            sent to a PS5 is *Installed* only once the console says so; when it
+            goes on by itself, the card says to follow it there. nexHEN's queue
+            lists only what others gave it.
+            On a PS4 nothing changes. Tried with simulated consoles, not yet on
+            a real PS5.
+            *(pt) A PS5 com nexHEN e OnionHEN: a app descobre que jailbreak
+            está a correr e segue-o: as pastas dele em «Payloads», os cheats e a
+            ajuda. Os pacotes instalam-se pelo servidor do próprio nexHEN
+            (Definições → «Porta do instalador», 9090 numa PS5). Um pacote enviado
+            para uma PS5 só fica «Instalado» quando a consola o diz; quando ela
+            continua sozinha, o cartão manda segui-lo lá. A fila do nexHEN
+            mostra só o que outros lhe deram. Numa PS4 não muda nada.
+            Experimentado com consolas simuladas, ainda não numa PS5 real.*
+
+            **New in this build, the PS1 and PS2 converter:** each game has its
+            own settings: picture, shape, a wider view, emulator, controller.
+            About 180 PS2 games come with the ones known to help them. PS1 games
+            keep their music, a game with one file per track needs no joining
+            first, and the discs of one game go into one package. A conversion
+            cut by a crash is offered again. Of all this, only the menus of
+            Digimon Rumble Arena 2 were tried on a console, a PS4.
+            *(pt) O conversor de PS1 e PS2: cada jogo tem as suas definições:
+            imagem, formato, vista mais larga, emulador, comando. Cerca de 180
+            jogos de PS2 já trazem as que se sabe que os ajudam. Os jogos de PS1
+            ficam com a música, um jogo com um ficheiro por faixa já não precisa
+            de ser junto antes, e os discos de um jogo vão num só pacote. Uma
+            conversão cortada por uma falha volta a ser oferecida. De tudo isto,
+            só os menus do Digimon Rumble Arena 2 foram vistos numa consola, uma
+            PS4.*
+
+            **New in this build, Remote Play comes back by itself:** when the
+            connection is lost, the app goes back to the game for up to a minute,
+            with *Cancel* at hand. It never wakes a console that went to rest.
+            *(pt) O Remote Play volta sozinho: quando a ligação cai, a app volta
+            ao jogo durante um minuto, no máximo, com «Cancelar» à mão. Nunca
+            acorda uma consola que foi para repouso.*
+
+            **New in this build, payloads:** once a day the app asks each
+            payload's author for the latest version, and offers it when it is
+            surely newer. Payload Manager's own files are shown, and changed only
+            on its page.
+            *(pt) Payloads: uma vez por dia, a app pergunta ao autor de cada
+            payload pela última versão, e oferece-a quando é mesmo mais recente.
+            Os ficheiros do Payload Manager aparecem, e só se mudam na página
+            dele.*
+
+            **Fixed in this build, the queue:** when only the console's FTP stops
+            answering, what is sent waits and the installs go on. A file cut
+            while it replaced another goes on from there, and a cancelled one says
+            where the old file is. A copy that gets no further ends with an error,
+            instead of trying for ever. Cancelling says when the console could not
+            be told. The phone page also lists discs kept as `.bin` or `.img`,
+            and shows the covers of PS1 and PS2 discs.
+            Tried with simulated consoles, not yet on a real one.
+            *(pt) A fila: quando só o FTP da consola deixa de responder, os envios
+            esperam e as instalações continuam. Um ficheiro cortado enquanto
+            substituía outro continua dali, e um cancelado diz onde está o antigo.
+            Uma cópia que não avança acaba com um erro, em vez de tentar para
+            sempre. Cancelar diz quando não foi possível avisar a consola. A
+            página do telemóvel também mostra os discos guardados em `.bin` ou
+            `.img`, e as capas dos discos de PS1 e PS2. Experimentado com consolas simuladas, ainda não numa real.*
 
             **New in this build, a queue for each console:** each console has
             its own queue, and a job stays with the console it was asked for:

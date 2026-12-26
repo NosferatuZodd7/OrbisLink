@@ -755,8 +755,9 @@ Item {
             Layout.topMargin: Theme.space4
             tone: "warn"
             text: saves.sourceName.length > 0
-                  ? qsTr("%1's FTP is not answering: this is what the PC holds. Load the jailbreak (GoldHEN or "
-                         + "etaHEN) with its FTP server on, then read again.").arg(saves.sourceName)
+                  ? qsTr("%1's FTP is not answering: this is what the PC holds. Load the jailbreak with its FTP "
+                         + "server on, then read again.").arg(saves.sourceName)
+                    + (root.height > 520 && saves.source === app.consoleAddress ? "\n" + app.ftpWays : "")
                   : qsTr("No console to read")
             StyledButton {
                 chip: true

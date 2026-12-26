@@ -137,11 +137,12 @@ ApplicationWindow {
     property int focusedSession: 1
     // The one that has just come in is the one played (not while it is still
     // connecting: the other keeps the controller and the sound until then);
-    // when one ends, the other.
+    // when one ends, the other. Nor when it came back by itself after its
+    // connection was lost: the other may be the one being played.
     readonly property bool streams1: typeof stream !== "undefined" && stream !== null && stream.streaming
     readonly property bool streams2: typeof stream2 !== "undefined" && stream2 !== null && stream2.streaming
-    onStreams1Changed: if (streams1 && live2) focusedSession = 1
-    onStreams2Changed: if (streams2) focusedSession = 2
+    onStreams1Changed: if (streams1 && live2 && !stream.cameBack) focusedSession = 1
+    onStreams2Changed: if (streams2 && !stream2.cameBack) focusedSession = 2
     onLive1Changed: if (!live1 && live2) focusedSession = 2
     onLive2Changed: if (!live2) focusedSession = 1
     // Each session's own sound choice, from before two were on: put back
@@ -989,7 +990,7 @@ ApplicationWindow {
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
-        function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
+        function onUploadConflicts(conflicts, otherConsole) { uploadConflictDialog.begin(conflicts, otherConsole) }
         // The installer's help as the queue starts waiting for it comes up
         // once: after that the queue's banner has it.
         function onServiceHelp(kind, title, text) {

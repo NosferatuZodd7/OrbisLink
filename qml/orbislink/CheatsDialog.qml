@@ -96,7 +96,10 @@ GlassDialog {
                     mono: true
                 }
                 Tag {
-                    text: cheats.ps5 ? qsTr("etaHEN (PS5)") : qsTr("GoldHEN (PS4)")
+                    // nexHEN runs on both; not known which runs, it is not named.
+                    text: !cheats.ps5 ? qsTr("GoldHEN (PS4)") : !cheats.enablerKnown ? "PS5"
+                          : app.installsFromConsole || cheats.enabler !== "nexHEN" ? qsTr("%1 (PS5)").arg(cheats.enabler)
+                          : cheats.enabler
                     tone: "brass"
                 }
             }
@@ -460,6 +463,14 @@ GlassDialog {
             text: dialog.showPatches
                   ? qsTr("A patch applies when the game starts: turn it on here, then start the game. "
                          + "GoldHEN's own menu turns the same switches on and off.")
+                  : cheats.enabler === "OnionHEN"
+                    ? qsTr("OnionHEN reads new cheat files without starting again; its cheats open from the running "
+                           + "game's Options menu on the home screen. They only work for the version of the game they say.")
+                  : cheats.enabler === "nexHEN"
+                    ? qsTr("nexHEN shows the cheat files in its folder under Cheats & Patches; they only work for "
+                           + "the version of the game they say.")
+                      + (parseFloat(app.consoleFirmware) >= 14
+                         ? " " + qsTr("On this firmware, some PS5 games are reported to refuse cheats.") : "")
                   : cheats.ps5
                     ? qsTr("etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; "
                            + "they only work for the version of the game they say.")

@@ -73,9 +73,29 @@ bool WhoAnswers::mayChange(const std::string &console, const std::string &addres
 		{
 			// Unless it says itself that it is still there: only the list changed, and what it has under way there is its own.
 			const std::string its = normaliseHardwareId(saved->second.hostId);
-			lock.unlock();
-			if(!its.empty() && ask_ && normaliseHardwareId(ask_(address)) == its)
-				return true;
+			if(!its.empty() && ask_)
+			{
+				if(const auto heard = answers_.find(address); heard != answers_.end() && heard->second.id == its
+					&& !heard->second.silent && now_() < heard->second.untilMs)
+					return true;
+				const int before = known_;
+				lock.unlock();
+				std::string id = normaliseHardwareId(ask_(address));
+				if(id.empty()) // one reply that is lost is no answer
+					id = normaliseHardwareId(ask_(address));
+				if(id == its)
+				{
+					lock.lock();
+					if(before == known_) // good for as long as any other
+					{
+						Answer &heard = answers_[address];
+						heard.id = id;
+						heard.silent = false;
+						heard.untilMs = now_() + 5000;
+					}
+					return true;
+				}
+			}
 			if(why)
 				*why = QT_TRANSLATE_NOOP("Messages", "This console has another address by now: nothing was written at the one it "
 					"had before. Try again.");

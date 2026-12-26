@@ -27,7 +27,7 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 |---|---|
 | Console in use | The one console every action goes to. Changing it is done from the toolbar's console selector, its card on the consoles page or Settings → Console in use. |
 | Saved consoles | Every console added; one of them is in use. |
-| Jailbreak | GoldHEN, etaHEN or nexHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). |
+| Jailbreak | GoldHEN, etaHEN, nexHEN or OnionHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). On a PS5 with firmware 14.00–14.42 the jailbreaks are public but experimental; run it again after every restart. |
 | FTP | The console's FTP server (jailbreak only). Needed to send files, browse, and to send converted games. |
 | Installer | What installs packages on the console: Remote Package Installer (RPI) open on a PS4, nexHEN's package server, or on a PS5 etaHEN's DPI v2 or Prospero Manager. Needed to install. |
 | Queue | Everything being sent or installed, one at a time, in order. |
@@ -127,7 +127,7 @@ The pane on the left, from the top:
 | **Games** · **Homebrew store** · **Save vault** · **Payloads** | The pages; the open one sits on a pill of brighter glass. The store only in builds with it. **Save vault** and **Payloads** carry a small *no FTP* when the console in use has been checked and its FTP does not answer (no jailbreak, or its FTP off); folded, a grey dot. | Opens the page — over the picture while Remote Play plays (the same item again closes it). |
 | **NOVA** (only in the testing builds) | The state of NOVA on the console in use, in a word and a sign: *connected* (✓), *no answer* (!), *working…* (⋯), *off* (–), *error* (×). Folded, the sign at the icon's corner. | Opens [its page](#connecting-nova). |
 | **Transfers** | How many cards the queue has. | Shows / hides the transfers (F9). They open once the console's FTP or remote installer has answered — never while they are still being checked — or while something is in the queue. |
-| **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L), or a report to share with addresses, MAC addresses, ids and names taken out. A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload or GoldHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
+| **Log and diagnostics** | | Log, copy, save a diagnostics file (Ctrl+L), or a report to share with addresses, MAC addresses, ids and names taken out. A second tab, **Console log (klog)**, shows the console's kernel log as it is written, from the klogsrv payload, GoldHEN's or nexHEN's klog server (port 3232) or etaHEN's (9081, with Klog turned on in its settings): search, only matching lines, pause (lines keep coming in behind it), clear, copy, export to .txt; it reconnects by itself while it is meant to be connected. |
 | ☾ ◐ ☀ 🌐 ✨ | Only one is lit. | Dark, glass, light or Orbit (the palette in use, Graphite the first time): the plain appearance (custom colours step aside, kept for ✨). ✨ Custom: the saved look chosen in Settings → Personalisation (or the colours set aside); with none yet, opens that page. |
 | ⚙ **Settings** | | Settings (Ctrl+,). |
 | ‹ | | Folds the navigation to its icons (› opens it again). |
@@ -272,10 +272,11 @@ smaller, as a home's is) to every address of it one by one — a single
 broadcast to 255.255.255.255 can leave through the wrong adapter (a VPN, a
 virtual machine's) and some routers do not pass broadcasts between Wi-Fi and
 cable. At the same time it looks for the ports a jailbroken console opens
-(2121 GoldHEN's or ftpsrv's FTP, 1337 etaHEN's, 12800 Remote Package
-Installer), so one with Remote Play turned off shows up too, marked *its FTP
-server answered*: **PS4** when the installer answers, **PS5** when etaHEN's
-FTP does, **FTP** when it cannot tell.
+(2121 GoldHEN's, nexHEN's or ftpsrv's FTP, 1337 etaHEN's or OnionHEN's
+plugin, 12800 Remote Package Installer or etaHEN's DPI v2), so one with Remote
+Play turned off shows up too, marked *its FTP server answered*: **PS4** when
+only the installer's port answers, **PS5** when only 1337 does, **FTP** when it
+cannot tell (both, or 2121 alone).
 
 ## Remote Play session
 
@@ -296,6 +297,20 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
 | ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. |
 | **End the session** | Disconnects. |
+
+**When the connection is lost.** After 8 seconds with neither picture nor
+sound, the session starts again by itself: *The connection was lost. Going
+back to the game…*, with **Cancel**. It tries for up to a minute, since the
+console takes a moment to close the session that was lost. Full screen stays;
+a recording ends there and is kept, and the microphone comes back off. A
+console that went to rest mode is not woken, and one that is showing something
+it does not stream (YouTube, a film) is not a lost connection. **Esc** cancels
+too (in full screen, the first one leaves full screen); a controller does not.
+With one session, choosing another console meanwhile also ends it. When the
+minute is over, when the connection is lost more than 5 times in 10 minutes, or
+when this PC was asleep in between, the consoles come back with the reason at
+the foot. With two sessions, the one that comes back does not take the controls
+nor the sound from the other.
 
 **Pages over the picture.** While a session is on screen, the navigation's
 Games, Homebrew store, Save vault and Payloads buttons open their page over
@@ -579,6 +594,19 @@ which), and checks every few seconds: it goes on by itself when the installer
 is back (**Try now** forces it). In a low window the lines are behind **How to
 turn it on**.
 
+While the console goes on taking a package, the installer's silence alone does
+not stop it (Remote Package Installer put aside on a PS4 says nothing). When it
+takes nothing for a minute the card says so, as it may be paused in the
+console's downloads; after ten the queue goes on with the next, and the package
+can still be taken for as long as OrbisLink is open.
+
+When the console's FTP stops answering (it went to rest mode, or was turned
+off), what is being sent waits too, instead of failing one after the other,
+and goes on from there by itself once FTP answers. The installs
+do not wait for it, except one that comes after a package to be installed once
+sent. An upload that gets no further the three times FTP comes back ends as
+failed.
+
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert
 only* — instead of separate queue cards (see *Games*), with the speed and
@@ -586,7 +614,8 @@ the time left of the step under way while it moves bytes (from the console,
 the emulator files, the image, the upload, the install). It turns green
 once it is done: the package made, sent, or installed; once the console has
 the package (installed, or sent when it was not to be installed) it is
-deleted from the output folder, and the card says so — unless Settings →
+deleted from the output folder, and the card says so, also when OrbisLink was
+closed half way and opened again — unless Settings →
 Games keeps them (*Keep the packages the converter makes*). Only the
 converter's own packages, in its output folder, are ever deleted;
 closing it takes its finished queue tasks along. A package sent and then
@@ -636,8 +665,12 @@ to look for it, then follows it — *looking for it*, *checking it*,
 *preparing it to start (building its cache)*, *ready — it starts from the
 home screen*, or why it could not (another copy already there; moved to the
 M.2 after it was prepared). With no Titan Core answering, the card says what
-starts a PS5 fake package on that firmware: kstuff up to 11.60 (etaHEN or
-kstuff-lite), Titan Core from 12.00 to 13.60, nothing public yet from 14.00.
+starts a PS5 fake package on that firmware: up to 11.60, kstuff (kstuff-lite,
+kstuff-ng, or the one the jailbreak loads); from 12.00 to 13.60, kstuff-ng 1.00
+or newer, or Titan Core, not both; from 14.00 to 14.42 it is experimental and
+needs a kstuff made for 14.x, loaded again after every restart (the one inside
+nexHEN and the official kstuff-ng stop at 13.60). Above 14.42 the app knows of
+no method (checked December 2026).
 A package made here by Packwright (below) shows the same on its conversion
 card.
 
@@ -658,17 +691,23 @@ window says it in steps, for the console in use and the jailbreak it runs
 - **PS4**: open **Remote Package Installer** on the console and keep it in
   the foreground while installs are sent (in the background it does not
   answer); with nexHEN, its package server on.
-- **PS5**: **in Payloads, press ▶ on Prospero Manager**, or turn on etaHEN's
-  DPI v2 or nexHEN's package server; the window has **Open Payloads**, and
-  tells how to have it every time (its switch in Payloads: it then starts
-  with each jailbreak).
+- **PS5**: **in Payloads, press Run on Prospero Manager**, or turn on etaHEN's
+  DPI v2 or nexHEN's package server (installer port 9090). OnionHEN has no
+  installer this app can use: send the package to `/data/pkg` and install it from
+  its Toolbox. The window has **Open Payloads**, and tells how to have it every
+  time: Prospero Manager's switch in Payloads (its page's autoload list, when
+  Payload Manager keeps it), which nexHEN does not use (its own package server
+  starts with it).
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
-FTP*) opens the same kind of window. On a PS4: GoldHEN has to be loaded again
-after the console restarts, and its FTP server on (it is by default). On a
-PS5: load the ftpsrv payload (with the payload loader, or **Send from this
-PC…** in Payloads), or turn on etaHEN's FTP. OrbisLink does nothing on the
-console by itself here: it only says what to do.
+FTP*) opens the same kind of window. The jailbreak has to be loaded again after
+the console restarts, with its FTP server on: GoldHEN's and nexHEN's are by
+default; etaHEN's is turned on with `FTP=1` in its `config.ini`; OnionHEN's is a
+plugin, `FTPS00001.elf` (port 1337). On a PS5 the ftpsrv payload works too (with
+the payload loader, or **Send from this PC…** in Payloads). The window, the
+pages and the FTP indicator say the way of the jailbreak found, or each one's
+when it is not known which. OrbisLink does nothing on the console by itself
+here: it only says what to do.
 
 A task the console still keeps from an earlier try (error 0x80990015,
 *TASK_DUPLICATED*) is removed and the install asked for again, when the
@@ -759,8 +798,30 @@ Dragging files or folders over the window shows two zones:
 
 On a PS5, a package sent with *install after sending* (and a converted game's
 **Send and install**) is installed from where it was put, by its path on the
-console — nothing is sent twice. If the console's installer does not take a
-path, it is installed from this PC instead.
+console — nothing is sent twice. nexHEN's queue is followed to the end, and the
+card says *Installed* once the console does. If the console's installer
+does not take a path, or refuses it before it begins, the package is installed
+from this PC instead; one that began and then failed is not begun again.
+
+Sometimes the console goes on by itself: nexHEN stops following an install
+that takes long, and etaHEN never says how one ends. The card then says *The
+console is installing it: follow it in its notifications.*, never *Installed*,
+and the copy it installs from stays there, as the console may still be reading
+it. Delete it once the game is on the home screen (it is listed in Settings →
+Storage, as given to the console to install). A converted package then leaves
+the output folder, as the console has that copy; one the console took from this
+PC instead stays there until you delete it.
+
+✕ stops the install on the console; when the console cannot be told, the card
+says that it goes on. Closing OrbisLink does not stop it: opened again, it
+follows the same install when nexHEN still lists it. When it does not (the
+console was restarted, say), the install may have ended, so it is not asked for
+again by itself: see on the console, and press *Try again* if it is not there.
+
+On a PS5, *nexHEN's queue* in the panel lists what others gave it: what this app
+gave it has its own card. One of this app's shows there too while it is paused,
+as that is where it goes on, and when its card stopped following it (cancelled
+while nexHEN did not answer, say): there you see how it goes, and can stop it.
 
 If a file with the same name is already on the console: **Replace**,
 **Keep both** (new name) or **Skip**.
@@ -994,12 +1055,19 @@ made them (an MC4 file is encrypted: its cheats show only in the console's
 menu). **Send to the console** puts it where the console's cheat menu looks,
 named the way it matches the game (`CUSA00207_01.09.json`, a version written
 `1.05` or `01_05` in the list becomes `01.05`): `/data/GoldHEN/cheats/<format>/`
-on a PS4, `/data/etaHEN/cheats/<format>/` on a PS5, where the file is also
-added to etaHEN's list (`/data/etaHEN/cheats/<format>.txt`) — etaHEN reads it
-when it starts, or after **Reload cheats** in its toolbox. **Delete** takes a
-file off (and out of etaHEN's list); cheat files for the game that the lists
-do not name (put there another way) show under *Also on the console for this
-game*. On a PS4, **Patches** lists the game patches of
+on a PS4; on a PS5 the folder of the jailbreak found — `/data/nexHEN/cheats/`,
+`/data/OnionHEN/cheats/`, or, with etaHEN and when it is not known which (unless
+only OnionHEN's folder is there, and not etaHEN's),
+`/data/etaHEN/cheats/<format>/`, where the file is also added to etaHEN's list
+(`/data/etaHEN/cheats/<format>.txt`) — etaHEN reads it when it starts, or after
+**Reload cheats** in its toolbox. nexHEN reads etaHEN's folders and the ones
+inside its own too: what is there is listed, and **Delete** takes every copy off.
+The dialog says whose folder it is and how to
+open the cheats there; with nexHEN on firmware 14.00 or newer, also that some
+PS5 games are reported to refuse them. **Delete** takes a file off (and out of
+etaHEN's list, with etaHEN); cheat files for the game that the lists do not
+name (put there another way) show under *Also on the console for this game*. On
+a PS4, **Patches** lists the game patches of
 [illusion0001's archive](https://github.com/illusion0001/PS4-PS5-Game-Patch)
 for the version installed (60 FPS, no motion blur, skipped intros…), each with
 a switch: turning one on sends the game's patch file to
@@ -1025,6 +1093,9 @@ A card's picture, the first found of:
 3. its own metadata: a package's `ICON0`, an app folder's `sce_sys/icon0.png`;
 4. for a PS1/PS2 disc, the cover collection by its serial (the same xlenore collections the converter and emulators use);
 5. none: a disc drawn in its place — a CD for PS1, a DVD for PS2, a Blu-ray for the rest — or a folder, payload or archive sign.
+
+The phone page shows the same pictures: the PC looks for them, a moment after
+the shared folders were read, and the phone asks only the PC.
 
 Pictures and what each file is are kept (in the app's cache folder, by the
 file's path, size and date), so a folder opened again shows at once and only
@@ -1125,8 +1196,8 @@ settings** (**Change…**, below); where packages are saved (**Change…**).
 | Button | Does | Needs |
 |---|---|---|
 | **Convert only** | Makes the package in the output folder. | Nothing (no console). |
-| **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and the copy stays until you delete it. The package stays in the output folder. | FTP of the console in use; the installer for the last step (the queue waits for it). |
-| **Send and install** | Shown instead when the package was made before and *Use the existing package* is chosen: skips the conversion. | Same as above. |
+| **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and that copy is deleted once the app sees it installed (it stays when the PS5 goes on by itself). The package in the output folder is deleted too, unless the app is set to keep it. | FTP of the console in use; the installer for the last step (the queue waits for it). |
+| **Send and install** | Shown instead when the package was made before, as it would be made now, and *Use the existing package* is chosen: skips the conversion. One made with other settings, or by a version that made it differently, is not offered. | Same as above. |
 | **Send disc file** | Sends the disc image itself over FTP. | FTP. |
 
 **On the console:** where the package goes — **Its memory**
@@ -1142,8 +1213,9 @@ off, and **Convert only** still works.
 ### Game settings
 
 What one game needs of its emulator, everything on *Automatic* until you say
-otherwise. Kept by the game's serial, and used the next time it is converted;
-a package made before keeps what it was made with (choose *Convert again*).
+otherwise. Kept by the game's serial as soon as it is chosen (the lines, when
+the window closes), and used the next time it is converted; a package made
+before keeps what it was made with.
 
 | Setting | Does | For |
 |---|---|---|
@@ -1157,13 +1229,18 @@ a package made before keeps what it was made with (choose *Convert again*).
 | **Picture on the console** | An image of yours instead of the cover. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
 
+Under **Game settings**, the game's dialog also says when the disc's image is
+smaller than the disc says it is (it may be cut short), when its cue sheet has
+a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
+that a package cannot carry. The game is converted all the same.
+
 ### What the console takes, and from where
 
 | You have | What happens | From |
 |---|---|---|
 | A PS4 package (`.pkg`, fake-signed) | Installed by the installer: Remote Package Installer on a PS4, etaHEN's DPI v2 on a PS5 (PS4 packages on a PS5 need etaHEN with kstuff). | This PC (*Install directly*), or a copy on the console: its memory, a USB drive, the extended storage (PS5: **Install on the console** in the Files tab, or *Send and install*). |
 | A PS1/PS2 disc (`.iso`, `.bin/.cue`, `.img`) | Converted here into a PS4 package, then as above. The image itself is not installable; *Send disc file* only copies it. | Same. |
-| A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60) or Titan Core (12.00–13.60). | This PC, or a copy on the console, as above. |
+| A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60), kstuff-ng 1.00 or newer or Titan Core (12.00–13.60), or, experimental, a kstuff made for 14.x (14.00–14.42). | This PC, or a copy on the console, as above. |
 | A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by Packwright (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
 | A homebrew app from the store | Its folder goes to `/data/homebrew`; ShadowMountPlus registers it. | The Homebrew store page. |
 
@@ -1197,7 +1274,8 @@ The discs of one game — same name, *(Disc 1)*, *(Disc 2)*… or a `.m3u` that
 lists them — show as one card and go into one package (up to 4 for a PS1 game,
 5 for a PS2 one). With a gap in the numbers, or any doubt, each stays on its
 own; *All the discs in one package*, in the game's settings, makes one a disc
-when turned off.
+when turned off. The package of one disc says which in its file name
+(`Name-Disc-1_SLUS12345.pkg`).
 
 A PS1 disc that does not say its serial (some of the first ones) takes it from
 its file's name, `SLUS-12345 Name.bin`.
@@ -1446,7 +1524,7 @@ no store counted comes after the counted ones, by name.
 | A card | Icon, name, and beside it **PS4** (blue) / **PS5** (white): the consoles what its stores hand out runs on (prosperostore.net's folders: the PS5; a package: where its store says, the PS5 only when the PS5 build is that same package); author, version, size, how many times it was downloaded (⤓ 2.7M; the exact number in its tooltip), **Installed** / **Update** / **Coming soon**, or why it does not go on this console (**For the PS5**, **For the PS4**); the stores it is in, as tags. A click opens it. |
 | The app's window | What it is (description), version, size, title ID, the consoles it is for (**PS4** / **PS5**) and how many times it was downloaded, date, licence; **In the stores**: each store's copy — an app folder or a package, its version and size, the PS4 firmware it needs, and why it does not go on this console when it does not (a PS4 package the store does not say runs on the PS5; a PS5 build of its own that the store does not hand out at the package's address); for the catalog's, **On the console**: whether it stays in the app sandbox, uses the network, starts helper payloads (as the catalog's scan found), **What's new**, and links to its source code, catalog page and release. |
 | **Install on <console>** · **Update on <console>** · **Install again** | From the store picked (asked when more than one can). An **app folder**: downloads the app's ZIP, checks it against the catalog's SHA-256 (a mismatch is not installed), copies its folder to a staging folder of its own on the PS5 (in `/data/orbislink/staging`), sets everything in it to 777 (the console starts an app only then: CE-107750-0 otherwise; a server that cannot is said so), then moves it to `/data/homebrew/<TITLE ID>`. An update asks first whether the app is closed on the console, and replaces nothing when a file of the app's folder changed while the new version was going up. It keeps the copy it replaces in `/data/orbislink/previous/<TITLE ID>-<n>` and deletes none: the message at the end names every one there, to be deleted in **Settings → Storage**. What the user put in the app's folder — games, saves, settings: what the new archive does not have — moves on into the new folder, as copying the new version over the old one would keep it; never onto a file that is there already, and what could not move is named, with where it is. An update cut halfway leaves the copy as `<TITLE ID>-moving-<n>`, and the next install of that app goes on with it. ShadowMountPlus puts it on the home screen: at once when its API lets the network in, else at its next scan (every 15 seconds). A **package**: downloaded to the store's folder of this PC ("Name_TITLEID_v1.00.pkg"; a download that breaks goes on from where it stopped), checked against the store's MD5 when it has one and to be a package at all, then queued to install on the console in use like any other package; one already downloaded whole is used again. |
-| After an install | ShadowMountPlus is asked to look at once (its API). When its API does not answer this PC, nothing is started on its own: the window offers **Start ShadowMountPlus again**, which sends its file on the console (etaHEN's payloads or plugins, the autoloader, PLDMGR) to the ELF loader (9021). With no copy on the console the button becomes **Download and start**, after saying where from: the payload library's entry, downloaded only when it is pinned with a SHA-256 and checked against it. A new ShadowMountPlus asks the one running to stop and scans everything at once. |
+| After an install | ShadowMountPlus is asked to look at once (its API). When its API does not answer this PC, nothing is started on its own: the window offers **Start ShadowMountPlus again**, which sends its file on the console (the payloads or plugins of etaHEN, nexHEN or OnionHEN, the autoloader, PLDMGR) to the ELF loader (9021). With no copy on the console the button becomes **Download and start**, after saying where from: the payload library's entry, downloaded only when it is pinned with a SHA-256 and checked against it. A new ShadowMountPlus asks the one running to stop and scans everything at once. |
 | **Install** / **Update** on an app that shares its title ID with another of the catalog (a few do) | Asked first when an app with that ID is installed: the console keeps only one of them, and both use the same saved data. The same question also asks to close the app on the console first, as any update of an app folder does. |
 | **Not on the home screen?** (an installed app folder) | Reads ShadowMountPlus's log on the PS5 (`/data/shadowmount/debug.log`, over FTP) and says what it did with the app: registered it, saw it while it was still changing, could not read its `param.json`, had it refused by the console (with the code), gave up after failed tries, kept another copy with the same title ID, or never saw it (not running, or no log); the log lines about it are shown. It also asks ShadowMountPlus to look again, retrying what it gave up on — when its API lets the network in. Every install asks the same. |
 | **Remove** (an app folder) | Asks ShadowMountPlus to uninstall it (when its API lets the network in), then moves its folder to `/data/orbislink/removed/<TITLE ID>-<n>`: nothing in it is deleted, as it may have files of the user's; **Settings → Storage** lists it. Without the API, its icon goes when ShadowMountPlus removes missing games, or by deleting it on the console. A package's app is uninstalled from the library (Installed on the console). |
@@ -1469,8 +1547,13 @@ PS5 fake package on the Games page, with Packwright.)
 
 What a jailbroken console keeps in its payload and plugin folders, read
 over its FTP, for the console in use or another picked in the header. What
-the page shows follows the console: a PS4 is GoldHEN's, a PS5 etaHEN's and
-the autoloader's.
+the page shows follows the console: a PS4 is GoldHEN's; a PS5 shows the
+folders of the enabler found on it (etaHEN, nexHEN or OnionHEN) first, then
+the autoloader's and Payload Manager's. Another enabler's folder shows only
+when it has files, and says that its switches count only when that enabler
+loads. When it is not known which enabler runs, the folders that are there
+show. With a nexHEN known only by its folder, on a console not yet known to be a
+PS4 or a PS5, the page says so and shows none.
 
 | Console | Folder | What it is | Starts by itself when switched on |
 |---|---|---|---|
@@ -1478,27 +1561,29 @@ the autoloader's.
 | PS4 | `/data/payloads` | The payload library Payload Guest lists. | — |
 | PS4 | `/data/GoldHEN/plugins` | `.prx` plugins. | Loads with every game: its line in `[default]` of `/data/GoldHEN/plugins.ini` says `=true` (the per-game sections are left alone). |
 | PS5 | `/data/etaHEN/payloads`, `/data/etaHEN/plugins` | etaHEN's payloads (`.elf`) and plugins (`.plugin`). | Starts when etaHEN loads: a `<name>.auto_start` file sits next to it, which is how etaHEN marks it. |
+| PS5 | `/data/OnionHEN/payloads`, `/data/OnionHEN/plugins` | OnionHEN's payloads and plugins (`.elf`). | Starts when OnionHEN loads: the same `<name>.auto_start` mark (its guide says every plugin in its folder starts anyway). |
+| PS5 | `/data/nexHEN/payloads`, `/data/nexHEN/plugins` | nexHEN's payloads (`.elf`, `.self`) and plugins (`.prx`, `.sprx`, `.elf`, `.self`). | No switch here: nexHEN reads no mark, and its own toolbox says what starts. After a rename, an update or a delete, look there too: the page says so. |
 | PS5 | `/data/ps5_autoloader` | The autoloader's files. | Listed in its `autoload.txt` (one file name per line, in order; `!<ms>` lines wait between them). Switching one off takes its wait out with it. |
-| PS5 | `/data/pldmgr/payloads` | PLK's Payload Manager (PLDMGR): a folder per payload, a `.json` of its details beside each file (added files get a folder of their own; deleting or renaming takes the `.json` along). | Listed in `/data/pldmgr/autoload.txt`, the same format: it starts when the Payload Manager loads. |
+| PS5 | `/data/pldmgr/payloads` | PLK's Payload Manager (PLDMGR). It keeps each payload in a slot of its own (`repo/<id>@<hash>/`, `local/<key>/`, with a `meta.json`) and asks other programs not to write there: shown only, to run or download, with **Open Payload Manager** (its page, port 8084) for the rest. Its `autoload.txt` and settings file are then not in the list of settings files. An older one, with no slots: a folder per payload, a `.json` of its details beside each file (added files get a folder of their own; deleting or renaming takes the `.json` along). | In slots: marked when its autoload list names it, not changed from here. Older: listed in `/data/pldmgr/autoload.txt`, the autoloader's format; it starts when the Payload Manager loads. |
 
 | Item | Does |
 |---|---|
 | Console chip (header) | The console shown; with several, a click lists them (those without FTP say so). |
-| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — etaHEN's loader or elfldr —, `.bin` to the jailbreak's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. Any file can be sent, whatever its name; the dialog says that it runs code on the console, at your own risk. |
+| **Send from this PC…** | Runs a payload from this PC on the console now, without copying it: choose the file, the port is filled in for it (PS4: GoldHEN's BinLoader, 9090, on in GoldHEN's settings; PS5: ELF to 9021 — elfldr or the jailbreak's own loader —, `.bin` to the jailbreak's 9020, `.lua` 9026, `.jar` 9025, `.js` 50000) and can be changed. Any file can be sent, whatever its name; the dialog says that it runs code on the console, at your own risk. When 9021 does not answer, the page says what to do: with nexHEN, to turn on ELF Loader in its toolbox; else, when Payload Manager answers on the console (`/api/v1/info`, port 8084), that its loader does not accept this PC, with a button that opens its page. |
 | ⟳ | Reads the console again. |
 | **Add…** (each folder) | Copies files from this PC into it; a folder the console does not have yet is made. |
 | Switch (each file) | Whether it starts by itself, as the table above says. |
-| ▶ | Runs that payload now: fetched from the console and sent to its loader port. |
+| **Run** | Runs that payload now: fetched from the console and sent to its loader port. |
 | ⬇ · ✎ · 🗑 | Downloads it to this PC's downloads folder · renames it (its auto-start follows: the marker, its line in `autoload.txt` or `plugins.ini`) · deletes it, with its auto-start, after asking. |
-| **Settings files** · **Edit** | `/data/GoldHEN/plugins.ini` (PS4); `/data/etaHEN/config.ini`, `/data/ps5_autoloader/autoload.txt`, `/data/pldmgr/autoload.txt` and `/data/pldmgr/pldmgr_config.txt` (PS5), opened as text (one that cannot be read is not opened, and says why); **Save on the console** writes it back (a file not there yet is made). |
+| **Settings files** · **Edit** | `/data/GoldHEN/plugins.ini` (PS4); on a PS5 `config.ini` of the enabler found (and nexHEN's `payloads.ini` and `plugins.ini`), another enabler's when it is there, `/data/ps5_autoloader/autoload.txt`, and an older Payload Manager's `/data/pldmgr/autoload.txt` and `/data/pldmgr/pldmgr_config.txt`; opened as text (one that cannot be read is not opened, and says why); **Save on the console** writes it back (a file not there yet is made). |
 | **What the console answered** | What a payload sent prints, as the PS5's ELF loader passes it back (GoldHEN's BinLoader says nothing); **Clear** empties it. |
-| **Order and waits…** (the autoloader, PLDMGR) | The autoload list as steps: ↑ ↓ change the order, *wait … ms* is the pause before that one (`!<ms>` in the file; 1000 is one second), ✕ takes it out of the list, **Add a file from the folder** puts one at the end. **Save on the console** writes the list back; comment lines in it stay at the top. |
+| **Order and waits…** (the autoloader, an older PLDMGR) | The autoload list as steps: ↑ ↓ change the order, *wait … ms* is the pause before that one (`!<ms>` in the file; 1000 is one second), ✕ takes it out of the list, **Add a file from the folder** puts one at the end. **Save on the console** writes the list back; comment lines in it stay at the top. |
 
-A PLDMGR payload's version, from its `.json`, shows beside its name. Under
+A PLDMGR payload's version, from its `meta.json` or `.json`, shows beside its name. Under
 each file, what it does: the payload library's description when it is one of
 its payloads, else what is known of it (GoldHEN's own plugins, and the
-payloads people keep on a PS4 and a PS5: GoldHEN, etaHEN, kstuff, the FTP
-servers, ps4debug, app2usb, the dumpers, the update blockers…), else what
+payloads people keep on a PS4 and a PS5: GoldHEN, etaHEN, nexHEN, OnionHEN,
+kstuff, kstuff-ng, Payload Manager, Kraken Mount, the FTP servers, ps4debug, app2usb, the dumpers, the update blockers…), else what
 kind of file it is and which loader takes it. A description cut short shows
 whole in its tooltip.
 
@@ -1510,19 +1595,28 @@ The community's PS5 payloads: the list PLK's Payload Manager reads
 (itsPLK/ps5-payloads-mirror), each payload's latest release mirrored, with
 its SHA-256 and where it comes from. The list is read when the tab first
 opens (⟳ reads it again) and kept: when the site does not answer, the last
-one is shown and said so. A payload is downloaded once to this PC and used
-only if its SHA-256 matches the list. The list is never used for kstuff (in
-any form), Titan Core, etaHEN, firmware-library loaders, jailbreaks (the
-hypervisor's too), or the Linux and Windows loaders: entries with those names
-are dropped when it is read.
+one is shown and said so. It is made once a day, and the page says when: each
+payload's author (GitHub) is then asked for their latest release, for about
+half a minute at most, and one that is newer is offered in place of the
+list's, from the author, marked so. Its file must be the same one (its name
+but for the version, in the same repository) and come with GitHub's SHA-256,
+and its version must be a later one beyond doubt; else the page names both
+versions and the list's stays. When GitHub does not answer or refuses, the
+page says so, and what an author gave before stays (refreshed again, it begins
+with those left out); a release its author has taken down since gives way to
+the list's. A payload is downloaded once to this PC and used only if its
+SHA-256 matches. The list is never used for kstuff (in any form), Titan Core,
+etaHEN, firmware-library loaders, jailbreaks (the hypervisor's too), or the
+Linux and Windows loaders: entries with those names are dropped when it is
+read.
 
 | Item | Does |
 |---|---|
 | Search · chips | By name or description · All, by category, **Installed**, **Updates**. |
-| A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's `.json`, else from its file name). *in …* says which folders have it. |
+| A row | Name, version, description, category and date; **Installed**, or **Update: v1.10 → v1.11** when a copy on the console is older (its version from PLDMGR's own file on it, else from its file name), or **Installed: 0.4a** when it is another version, newer or one that cannot be told to be older (0.4 and 0.4a; 1.17beta13b and 1.7beta14a). *in …* says which folders have it. |
 | ↗ | Its author's page. Not shown for elfldr, websrv, shsrv and pldmgr, whose own pages link to jailbreaks. |
-| ▶ | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
-| **Install…** · **Update…** · **Install again…** | Puts it in a folder on the console: etaHEN's payloads, the autoloader or PLDMGR (in PLDMGR, in a folder of its name with the same `.json` PLDMGR writes). An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). Needs FTP. |
+| **Run** | Runs it now, without installing it: downloaded (or this PC's copy) and sent to the loader port for it (ELF 9021, `.bin` 9020). What it prints shows above the list. |
+| **Install…** · **Update…** · **Install again…** | Puts it in a payload folder shown for the console that takes its kind of file: the enabler's, the autoloader's, or an older PLDMGR's (there, in a folder of its name with the same `.json` PLDMGR writes). A PLDMGR that keeps slots installs from its own page. An older copy in that folder is replaced, and whether it started by itself carries over (its marker, or its place in `autoload.txt`). One that may be newer is replaced only after a question that shows both versions. Needs FTP. |
 
 #### Titan Core, kstuff-lite and etaHEN (testing builds)
 
@@ -1548,7 +1642,7 @@ is not offered and a line under the list says why. So kstuff-lite and etaHEN
 are offered whenever their release publishes a checksums file or GitHub gives
 the file's SHA-256, and a new version of any of them needs no new OrbisLink.
 
-The file is downloaded only when ▶ or **Install…** is used, kept on this PC,
+The file is downloaded only when **Run** or **Install…** is used, kept on this PC,
 and used only if its SHA-256 matches; otherwise nothing is sent and the
 notice says the SHA-256 did not match.
 
@@ -1703,7 +1797,7 @@ How moves, uploads and their failures behave is in
 | Consoles page, Remote Play stage, keyboard map dialog | `StreamArea.qml`, `ConsoleCard.qml`, `AddConsoleCard.qml`, `KeyboardMap.qml` |
 | Queue and conversion cards | `TransferPanel.qml`, `JobCard.qml` (store and library cards), `StageLoader.qml` |
 | Files tab | `FtpBrowser.qml`, `FtpFolderPicker.qml` |
-| Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml` |
+| Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml`, `ClassicSettings.qml` |
 | Library (`shelf`) | `ShelfView.qml` (the view, keys, details, places), `SourceCard.qml`, `FolderCard.qml`, `TitleCard.qml` (the game card), `ShelfTile.qml` (what they share), `CoverArt.qml`, `DiscPlaceholder.qml`; `src/orbislink/qt/shelf_controller.*` (places, USB drives, moving around, the work thread, watching, search, filter, sort, buttons); `src/orbislink/library/shelf.*` (reading a folder of this PC or of the console, telling things apart, pictures, folder previews, the cache); `src/orbislink/library/installed_titles.*` (what the console has installed, and the names of its copies); `src/orbislink/library/pkg_organizer.*` and `OrganizeDialog.qml` (organising a folder's packages); the copies themselves in `src/orbislink/qt/library_controller.*` |
 | Console library (`consoleLibrary`) | `src/orbislink/qt/library_controller.*` (the console's `OrbisLinkFPKG` folders and the buttons for things on the console), `src/orbislink/library/console_library.*` (kinds, drives, `param.json`/`param.sfo`, reads in blocks), `src/orbislink/qt/shadowmount_control.*` (asking ShadowMountPlus to scan, or starting it again) |
 | Everything the QML calls (`app`) | `src/orbislink/qt/app_controller.*` |
