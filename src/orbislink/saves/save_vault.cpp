@@ -1374,11 +1374,13 @@ void SaveVault::prune(const std::string &infoFolder, bool latestMadeOnPc, const 
 	std::vector<std::string> pc;
 	for(const std::string &version : historyOf(infoFolder))
 		(pcVersionName(fs::u8path(version).filename().u8string()) ? pc : console).push_back(version);
-	auto keep = [&justMade](std::vector<std::string> &versions, size_t kept) {
+	// By name: on Windows a path read from the disk and one put together here differ in their slashes.
+	const std::string newest = fs::u8path(justMade).filename().u8string();
+	auto keep = [&newest](std::vector<std::string> &versions, size_t kept) {
 		while(versions.size() > kept)
 		{
 			std::error_code ignored;
-			const auto oldest = versions.begin() + (versions.front() == justMade ? 1 : 0);
+			const auto oldest = versions.begin() + (fs::u8path(versions.front()).filename().u8string() == newest ? 1 : 0);
 			fs::remove_all(fs::u8path(*oldest), ignored);
 			versions.erase(oldest);
 		}
