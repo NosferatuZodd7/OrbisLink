@@ -146,9 +146,10 @@ FocusScope {
     readonly property string consoleAddress: app.consoleAddress
     onConsoleAddressChanged: {
         stopPicking()
-        if (details.card.where !== "pc") {
+        if (details.card.where !== "pc" && details.card.card !== "source") {
             chosenKey = ""
             awaited = false
+            current = 0
         }
     }
     // The cards for some keys, as they are shown.

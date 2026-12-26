@@ -120,8 +120,10 @@ Item {
         if (forgetting.length === 0 || forgetting !== addressInUse)
             return
         forgetting = ""
-        toast.actionText = ""
-        toast.hide()
+        if (toast.text === forgetText) {
+            toast.actionText = ""
+            toast.hide()
+        }
     }
     Connections {
         target: toast

@@ -957,7 +957,7 @@ ApplicationWindow {
     SettingsDialog {
         id: settingsDialog
         objectName: "settingsDialog"
-        onAboutToLoad: streamArea.commitForget() // it lists the consoles, and edits the one in use
+        onAboutToLoad: streamArea.commitForget(true) // it lists the consoles, and edits the one in use
         onOpenWizard: {
             settingsDialog.close()
             firstRunWizard.begin()

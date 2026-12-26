@@ -115,8 +115,8 @@ void choose(QQmlApplicationEngine &engine, QQuickWindow *window)
 	// What was chosen on a console is not looked for on the next one; what is on this PC is.
 	const QString away = evaluate(QStringLiteral("(function () { var here = app.consoleAddress, kept = view.chosenKey, "
 		"other = app.consoles.filter(function (c) { return !c.active })[0].address; app.selectConsole(other); "
-		"var pc = view.chosenKey === kept; details.card = { where: 'console' }; app.selectConsole(here); "
-		"return (pc ? 'kept' : 'lost') + ' on this PC, ' + (view.chosenKey === '' ? 'left' : 'kept') + ' on a console' })()")).toString();
+		"var pc = view.chosenKey === kept; view.current = 2; details.card = { where: 'console' }; app.selectConsole(here); "
+		"return (pc ? 'kept' : 'lost') + ' on this PC, ' + (view.chosenKey === '' && view.current === 0 ? 'left' : 'kept') + ' on a console' })()")).toString();
 	settle(1000);
 	say(QStringLiteral("Another console, and the choice is %1").arg(away));
 	// Back to the places: on the one left.
@@ -195,6 +195,19 @@ void run(QQmlApplicationEngine &engine)
 	settle();
 	say(QStringLiteral("Forget, and choose it: %1, %2 saved").arg(QLatin1String(app->property("consoleAddress").toString() == address
 		? "in use" : "not in use")).arg(saved()));
+	// The same under another notice, which stays.
+	card = otherCard(window->contentItem());
+	if(!card)
+		return;
+	const QString back = card->property("address").toString();
+	forget();
+	evaluate("toast.show('Example error', true)");
+	QMetaObject::invokeMethod(app, "selectConsole", Q_ARG(QString, back));
+	settle();
+	say(QStringLiteral("Forget, and choose it under a notice: %1 saved, %2").arg(saved())
+		.arg(toast->property("shown").toBool() ? toast->property("text").toString() : QStringLiteral("no notice")));
+	evaluate("toast.hide()");
+	settle();
 	// What was asked of one console is not done on another.
 	const QVariantList file { QVariantMap { { QStringLiteral("path"), QStringLiteral("/data/x") } } };
 	QMetaObject::invokeMethod(app, "ftpDeleteMany", Q_ARG(QVariantList, file), Q_ARG(QString, QStringLiteral("192.0.2.99")));
@@ -205,7 +218,11 @@ void run(QQmlApplicationEngine &engine)
 	if(!card)
 		return;
 	forget();
+	evaluate("diagnosticsDialog.open()"); // over another window too
+	settle();
 	evaluate("settingsDialog.loadValues()");
+	evaluate("diagnosticsDialog.close()");
+	settle();
 	say(QStringLiteral("Forget, and open Settings: %1 saved").arg(saved()));
 	const auto add = [app](const char *address, bool select) {
 		QMetaObject::invokeMethod(app, "addConsole", Q_ARG(QString, QStringLiteral("Example PS4")), Q_ARG(QString, QLatin1String(address)),
