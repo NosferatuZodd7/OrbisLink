@@ -145,7 +145,7 @@ public:
 	struct Tuning
 	{
 		int progressPollMs = 1000;  // §5.4: polling de 1 s
-		int stallTimeoutMs = 20000; // §7: task created but 0 bytes after 20 s
+		int stallTimeoutMs = 20000; // §7: what each wait for the console is counted in
 		size_t historyLimit = 100;  // §5.7: history of the last 100 tasks
 		// Folders whose files that did not arrive stay past that limit, for
 		// Retry to send them all; older ones are let go.
@@ -182,11 +182,13 @@ public:
 	void start();
 	void stop();
 	void pause(const std::string &reason = std::string());
-	void resume();
+	void resume(bool ftpAnswers = false); // by itself, as FTP was seen to answer again
 	bool paused() const { return paused_.load(); }
 	// Paused because the console's installer stopped answering: it goes on
 	// by itself once the installer is back.
 	bool waitingForService() const { return waitingForService_.load(); }
+	// And then what stopped answering is its FTP: only what is sent waits, and what installs goes on.
+	bool waitingForFtp() const { return waitingForFtp_.load(); }
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
 	bool working() const;
@@ -249,7 +251,7 @@ private:
 	std::string waitingReason(const InstallerResult &result) const;
 	// False: it was cancelled meanwhile, and is finished.
 	bool requeue(QueueTask *again, const std::string &reason);
-	void requeueForServiceLoss(QueueTask task, const std::string &reason);
+	void requeueForServiceLoss(QueueTask task, const std::string &reason, bool ftp = false);
 	void withdrawAddress(QueueTask &task);
 	static void sortBatch(std::vector<QueueTask> &batch);
 
@@ -271,6 +273,11 @@ private:
 	bool installing_ = false, holdInstalls_ = false; // under mutex_
 	std::atomic<bool> paused_ { false };
 	std::atomic<bool> waitingForService_ { false };
+	std::atomic<bool> waitingForFtp_ { false };
+	std::atomic<bool> ftpAnswers_ { false };
+	std::string waited_; // the last upload that did (only the worker looks), how far it got, and how many times it went no further
+	int64_t waitedAt_ = 0;
+	int waitedTimes_ = 0;
 	std::atomic<bool> cancelCurrent_ { false };
 	std::condition_variable wakeup_;
 	std::mutex wakeupMutex_;

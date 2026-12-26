@@ -106,6 +106,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files }, { QStringLiteral("nexHen"), nexHen },
 			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },
 			{ QStringLiteral("asked"), asked },
+			{ QStringLiteral("askedFor"), question ? question->property("whose").toString() : QString() },
 			{ QStringLiteral("status"), controller.statusMessage() } }).toJson(QJsonDocument::Compact);
 		if(line == last)
 			return;

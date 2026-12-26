@@ -16,6 +16,7 @@ import http.server
 import json
 import os
 import queue
+import shutil
 import signal
 import socket
 import sqlite3
@@ -418,18 +419,29 @@ def main() -> int:
             app.wait("and on its own", ready)
             print("[ok]   an address or an FTP port typed during an install: a cancel still reaches it, and the port stays", flush=True)
 
-            # One that gets another address, typed before it is there and saved again once it is; the old one is somebody else's by
-            # then. What it was installing does not wait at the old one, and the window never stops.
+            # A wrong address typed during an install, and the right one put back by the app itself: the install was there all along.
+            installing("mistyped")
+            app.ask("set consoleAddress 127.0.0.9")
+            app.wait("kept for later", lambda seen: seen["inUse"] == "127.0.0.9")
+            app.ask("check")
+            app.wait("the app finds where it is", lambda seen: seen["inUse"] == CONSOLES["A"], 70)
+            app.wait("it installs to the end", lambda seen: states(seen).get("A-mistyped") == "completed" and ready(seen))
+            with open(os.path.join(home, "A.out"), encoding="utf-8") as out:
+                assert "stop_task A-mistyped" not in out.read(), "the install began anew"
+            print("[ok]   a wrong address corrected by the app does not begin an install anew", flush=True)
+
+            # One that gets another address, typed before it is there; the old one is somebody else's by then.
+            # What it was installing does not wait at the old one, and the window never stops.
             installing("away")
             before, gone = CONSOLES["A"], mocks["A"]
             gone.send_signal(signal.SIGSTOP)  # nobody there: silence, and not a refusal
+            who_answers({before: ""})  # nor to the search, or the app would put that address back by itself
             CONSOLES["A"] = "127.0.0.6"
             app.ask(f"move {before} {CONSOLES['A']}")
             app.wait("it waits for the install", lambda seen: "once the install under way ends" in seen["status"])
             time.sleep(1)
             turn_on("A", CONSOLES["A"])
             who_answers({before: "0102030405060708"})
-            app.ask(f"move {CONSOLES['A']} {CONSOLES['A']}")
             end = time.monotonic() + 40
             while states(app.seen).get("A-away") != "completed":
                 since = time.monotonic()
@@ -448,6 +460,64 @@ def main() -> int:
             app.ask(f"move 127.0.0.6 {before}")
             app.wait("and back", ready)
             print("[ok]   an address typed for a console that is there already is used at once", flush=True)
+
+            # An upload cancelled, and the connection's settings saved at once: what it left on the console is taken off all the same.
+            for number, most in enumerate((3, 2)):
+                app.ask(f"send {package('A', f'half{number}', 25)}")
+                app.wait("it is there in part", lambda seen: any(f"A-half{number}" in one for one in on_disk("A")))
+                mocks["A"].send_signal(signal.SIGSTOP)
+                app.ask(f"cancel A-half{number}")
+                app.wait("cancelled", lambda seen: states(seen).get(f"A-half{number}") == "cancelled")
+                app.ask(f"set ftpMaxConnections {most}")
+                time.sleep(1)
+                mocks["A"].send_signal(signal.SIGCONT)
+                app.wait("it answers", lambda seen: ready(seen) and not seen["busy"])
+                end = time.monotonic() + 10
+                while any(f"A-half{number}" in one for one in on_disk("A")):
+                    assert time.monotonic() < end, "half a file stays on the console"
+                    time.sleep(0.2)
+            print("[ok]   settings saved while a cancelled upload is taken off do not leave half of it there", flush=True)
+
+            # The same, and the console is at another address by now, typed at once: what stays at the old one keeps nothing waiting.
+            app.ask(f"send {package('A', 'left', 25)}")
+            app.wait("it is there in part", lambda seen: any("A-left" in one for one in on_disk("A")))
+            before, gone = CONSOLES["A"], mocks["A"]
+            gone.send_signal(signal.SIGSTOP)
+            who_answers({before: ""})
+            app.ask("cancel A-left")
+            app.wait("cancelled", lambda seen: states(seen).get("A-left") == "cancelled")
+            CONSOLES["A"] = "127.0.0.6"
+            turn_on("A", CONSOLES["A"])
+            who_answers()
+            app.ask(f"move {before} {CONSOLES['A']}")
+            app.ask(f"send {package('A', 'late', 0.2)}")
+            app.wait("it is used where it is", lambda seen: states(seen).get("A-late") == "completed", 12)
+            for process in (gone, mocks["A"]):
+                process.kill()
+                process.wait()
+            CONSOLES["A"] = before
+            turn_on("A", before)
+            who_answers()
+            app.ask(f"move 127.0.0.6 {before}")
+            app.wait("and back", ready)
+            print("[ok]   a new address typed while a cancelled upload is taken off the old one is used at once", flush=True)
+
+            # The console goes to rest in the middle of its uploads: they wait, and go on by themselves once it is back.
+            resting = ["A-rest1", "A-rest2", "A-rest3"]
+            for number in (1, 2, 3):
+                app.ask(f"send {package('A', f'rest{number}', 4)}")
+            app.wait("the first is there in part", lambda seen: any("A-rest1" in one for one in on_disk("A")))
+            mocks["A"].kill()
+            mocks["A"].wait()
+            who_answers({before: ""})
+            waiting = lambda seen: all(states(seen).get(name) == "pending" for name in resting)
+            app.wait("they wait", waiting)
+            time.sleep(8)
+            app.wait("none of them failed", waiting, 1)
+            turn_on("A", before)
+            who_answers()
+            app.wait("they go on", lambda seen: all(states(seen).get(name) == "completed" for name in resting), 60)
+            print("[ok]   uploads wait for a console that went to rest, and go on by themselves", flush=True)
 
             # A failed one is tried again on its own console, not on the one in use.
             app.use("A")
@@ -514,6 +584,52 @@ def main() -> int:
             app.ask("answer skip")
             app.wait("nothing else is asked, and it answers again", lambda seen: not seen["asked"] and not seen["busy"] and ready(seen))
             print("[ok]   two questions about names already there: neither takes the other's place", flush=True)
+
+            # Several wait, and the console of one says nothing any more: none of them waits for it.
+            app.use("B")
+            app.wait("it answers", ready)
+            twice = [package("B", name) for name in ("twice1", "twice2")]
+            for path in twice:
+                app.ask("send " + path)
+            app.wait("both there", lambda seen: all(states(seen).get(f"B-twice{number}") == "completed" for number in (1, 2)))
+            app.ask("send " + twice[0])
+            app.wait("it asks about the first", lambda seen: seen["asked"] == "B-twice1-1.pkg")
+            app.ask("send " + twice[1])
+            app.wait("the second waits", lambda seen: "already on the console" in seen["status"])
+            time.sleep(1)
+            app.use("A")
+            app.wait("it answers", ready)
+            app.ask("send " + os.path.join(home, "other1", "A-lost.pkg"))
+            time.sleep(1)
+            mocks["B"].send_signal(signal.SIGSTOP)
+            app.ask("answer skip")
+            app.wait("the second of the silent one, at once", lambda seen: seen["asked"] == "B-twice2-1.pkg", 5)
+            assert app.seen["askedFor"] == NAMES["B"], "it does not say that it is about the other console"
+            app.ask("answer skip")
+            app.wait("and the one of the console in use", lambda seen: seen["asked"].startswith("A-lost") and not seen["askedFor"], 5)
+            app.ask("answer skip")
+            mocks["B"].send_signal(signal.SIGCONT)
+            app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
+            print("[ok]   questions about names do not wait for a console that says nothing", flush=True)
+
+            # A question waits while an upload of that name ends: the name is there when its turn comes, and it is asked about.
+            first, slow = package("A", "asks", 0.2), package("A", "slow", 12)
+            app.ask("send " + first)
+            app.wait("there", lambda seen: states(seen).get("A-asks") == "completed")
+            app.ask("send " + slow)
+            app.wait("on its way", lambda seen: states(seen).get("A-slow") == "sending")
+            app.ask("send " + first)
+            app.wait("it asks about the first", lambda seen: seen["asked"] == "A-asks-1.pkg")
+            shutil.copy(first, os.path.join(home, "other1", "A-slow.pkg"))
+            app.ask("send " + os.path.join(home, "other1", "A-slow.pkg"))
+            app.wait("the second waits", lambda seen: "already on the console" in seen["status"])
+            assert states(app.seen).get("A-slow") == "sending", "it ended too soon to tell"
+            app.wait("the upload ends", lambda seen: states(seen).get("A-slow") == "completed")
+            app.ask("answer skip")
+            app.wait("it is asked about", lambda seen: seen["asked"] == "A-slow-1.pkg", 5)
+            app.ask("answer skip")
+            app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
+            print("[ok]   a name that an upload put there while its question waited is asked about", flush=True)
 
             # A list of files that comes late, from a console no longer in use, is not shown: what is deleted from it would go to the other.
             app.use("A")

@@ -570,6 +570,19 @@ which), and checks every few seconds: it goes on by itself when the installer
 is back (**Try now** forces it). In a low window the lines are behind **How to
 turn it on**.
 
+While the console goes on taking a package, the installer's silence alone does
+not stop it (Remote Package Installer put aside on a PS4 says nothing). When it
+takes nothing for a minute the card says so, as it may be paused in the
+console's downloads; after ten the queue goes on with the next, and the package
+can still be taken for as long as OrbisLink is open.
+
+When the console's FTP stops answering (it went to rest mode, or was turned
+off), what is being sent waits too, instead of failing one after the other,
+and goes on from there by itself once FTP answers. The installs
+do not wait for it, except one that comes after a package to be installed once
+sent. An upload that gets no further the three times FTP comes back ends as
+failed.
+
 A converted PS1/PS2 game shows as **one** card with a bar for each step
 asked for — Convert (or Pack), Send, Install; only Convert for *Convert
 only* — instead of separate queue cards (see *Games*), with the speed and

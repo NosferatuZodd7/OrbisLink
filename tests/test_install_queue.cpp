@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/common/installation.h"
 #include "orbislink/common/util.h"
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/installer/error_codes.h"
@@ -50,6 +51,9 @@ public:
 	std::string errorText;
 	std::atomic<bool> percentOnly { false };
 	std::atomic<bool> waiting { false }; // its turn has not come: nothing moves
+	std::atomic<bool> stopRefused { false };
+	std::atomic<int64_t> says { -1 }, saysTotal { -1 }; // what it says it has, and of how much
+	std::atomic<int> preparing { 0 };
 	std::function<void()> whenAsked;     // as it is asked how an install goes (set before start)
 	std::function<void()> cancels;       // cancels the install as it is about to be asked for (set before start)
 
@@ -149,6 +153,12 @@ public:
 			progress->errorText = errorText;
 			progress->waiting = waiting;
 			progress->handedOver = handsOver;
+			progress->preparingPercent = preparing;
+			if(says >= 0)
+			{
+				progress->transferredTotal = says;
+				progress->lengthTotal = saysTotal;
+			}
 			if(refusesPaths && !lastUrls.empty() && lastUrls.front().front() == '/')
 			{
 				progress->errorText = "Install failed to start";
@@ -177,6 +187,8 @@ public:
 	InstallerResult stopTask(int) override
 	{
 		++stopCalls;
+		if(stopRefused)
+			return InstallerResult::failure("no");
 		return available ? InstallerResult::success() : InstallerResult::error(provider::ErrorKind::Unreachable, "silent");
 	}
 	InstallerResult pauseTask(int) override { return InstallerResult::success(); }
@@ -1854,6 +1866,514 @@ ORBISLINK_TEST(reorder_cancel_and_retry)
 
 	CHECK(queue.remove(ids[0]));
 	CHECK_EQ(queue.tasks().size(), static_cast<size_t>(1));
+}
+
+namespace {
+
+// Bytes `from` to `to` of a served file, as a console takes it: in parts. How many came.
+size_t takePart(const std::string &url, int64_t from, int64_t to)
+{
+	const size_t host = url.find("//") + 2, colon = url.find(':', host), path = url.find('/', host);
+	const socket_t client = ::socket(AF_INET, SOCK_STREAM, 0);
+	sockaddr_in at {};
+	at.sin_family = AF_INET;
+	at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	at.sin_port = htons(static_cast<uint16_t>(std::stoi(url.substr(colon + 1, path - colon - 1))));
+	std::string all;
+	if(::connect(client, reinterpret_cast<const sockaddr *>(&at), sizeof(at)) == 0)
+	{
+		const std::string ask = "GET " + url.substr(path) + " HTTP/1.1\r\nHost: x\r\nConnection: close\r\nRange: bytes="
+			+ std::to_string(from) + "-" + std::to_string(to) + "\r\n\r\n";
+		::send(client, ask.data(), static_cast<int>(ask.size()), test::kFtpSendFlags);
+		char part[4096];
+		for(auto got = ::recv(client, part, sizeof(part), 0); got > 0; got = ::recv(client, part, sizeof(part), 0))
+			all.append(part, static_cast<size_t>(got));
+	}
+	closeSocketHandle(client);
+	const size_t body = all.find("\r\n\r\n");
+	return all.find(" 206 ") == std::string::npos || body == std::string::npos ? 0 : all.size() - body - 4;
+}
+
+// A game installed from this PC on a PS4 that reports its progress.
+struct ServedToPs4
+{
+	std::string local = writeTempFile("ps4-served.pkg", buildPkg(gameOptions("CUSA00022", "Served To A PS4")));
+	FakeInstaller installer;
+	LocalHttpServer server;
+	std::unique_ptr<InstallQueue> queue;
+	std::string id;
+
+	explicit ServedToPs4(int stallTimeoutMs = 300)
+	{
+		installer.totalBytes = fileSize(local);
+		installer.stepBytes = 0;
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		CHECK(server.start(config, nullptr));
+		queue = open(stallTimeoutMs);
+		id = queue->enqueueOne(local, TransferMode::DirectInstall);
+	}
+	~ServedToPs4()
+	{
+		queue->stop();
+		server.stop();
+		removeTempFile(local);
+	}
+	std::unique_ptr<InstallQueue> open(int stallTimeoutMs, FtpClient *ftp = nullptr)
+	{
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		deps.httpServer = &server;
+		deps.ftp = ftp;
+		Settings settings;
+		settings.checkAlreadyInstalled = false;
+		InstallQueue::Tuning tuning = fastTuning();
+		tuning.stallTimeoutMs = stallTimeoutMs;
+		return std::make_unique<InstallQueue>(deps, settings, tuning);
+	}
+	QueueTask now() const
+	{
+		QueueTask task;
+		CHECK(queue->task(id, &task));
+		return task;
+	}
+	bool asked() const { return waitFor([this]() { return installer.installCalls.load() == 1; }); }
+	bool ends() const { return waitFor([this]() { return now().isTerminal(); }); }
+	std::string url() const { return installer.lastUrls.at(0); }
+};
+
+} // namespace
+
+// Remote Package Installer put aside while the console goes on downloading: it stops answering, and the package is not taken from it.
+ORBISLINK_TEST(a_package_the_console_goes_on_taking_is_served_though_the_installer_says_nothing)
+{
+	ServedToPs4 ps4;
+	ps4.queue->start();
+	CHECK(ps4.asked());
+	const int64_t size = fileSize(ps4.local), step = size / 12;
+	ps4.installer.available = false;
+	for(int64_t from = 0; from < size; from += step)
+	{
+		const int64_t to = std::min(size, from + step) - 1;
+		CHECK_EQ(takePart(ps4.url(), from, to), static_cast<size_t>(to - from + 1));
+		CHECK(!ps4.queue->paused());
+		std::this_thread::sleep_for(std::chrono::milliseconds(120)); // six questions without an answer
+	}
+	CHECK(ps4.ends());
+	CHECK(ps4.now().state == TaskState::Completed);
+	CHECK(!ps4.now().installed()); // nobody said so
+	CHECK_EQ(ps4.installer.installCalls.load(), 1);
+
+	// And once it takes nothing more either, the queue waits for the installer.
+	ServedToPs4 other;
+	other.queue->start();
+	CHECK(other.asked());
+	CHECK_EQ(takePart(other.url(), 0, 99), static_cast<size_t>(100));
+	other.installer.available = false;
+	CHECK(waitFor([&]() { return other.queue->waitingForService(); }));
+}
+
+ORBISLINK_TEST(a_console_that_stops_in_the_middle_is_said_so_and_does_not_hold_the_queue_for_ever)
+{
+	ServedToPs4 ps4(100);
+	ps4.queue->start();
+	CHECK(ps4.asked());
+	CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
+	const auto from = std::chrono::steady_clock::now();
+	CHECK(waitFor([&]() { return ps4.now().message.find("stopped downloading") != std::string::npos; }));
+	CHECK(ps4.now().state == TaskState::Installing); // it may have been paused there: it is waited for a good while
+	// It goes on: nothing more is said.
+	CHECK_EQ(takePart(ps4.url(), 100, 199), static_cast<size_t>(100));
+	CHECK(waitFor([&]() { return ps4.now().message.empty(); }));
+	CHECK(ps4.ends());
+	CHECK(std::chrono::steady_clock::now() - from > std::chrono::milliseconds(3000));
+	CHECK(ps4.now().state == TaskState::Error);
+	CHECK(ps4.now().message.find("stopped downloading") != std::string::npos);
+	CHECK_EQ(ps4.installer.stopCalls.load(), 0);
+	// It may still go on there: the package is there for it until it is asked for again.
+	CHECK_EQ(takePart(ps4.url(), 200, 299), static_cast<size_t>(100));
+	const std::string first = ps4.url();
+	CHECK(ps4.queue->retry(ps4.id));
+	CHECK(waitFor([&]() { return ps4.installer.installCalls.load() == 2; }));
+	CHECK_EQ(takePart(first, 0, 99), static_cast<size_t>(0));
+
+	// The same for an installer that never says how it goes.
+	ServedToPs4 mute(100);
+	mute.installer.onlyStarts = true;
+	mute.queue->start();
+	CHECK(mute.asked());
+	CHECK_EQ(takePart(mute.url(), 0, 99), static_cast<size_t>(100));
+	CHECK(mute.ends());
+	CHECK(mute.now().state == TaskState::Error);
+	CHECK_EQ(takePart(mute.url(), 100, 199), static_cast<size_t>(100));
+}
+
+// It has it all, counted its own way (1% more), and installs it; or it read the beginning and makes room for it. Neither stopped.
+ORBISLINK_TEST(a_console_that_installs_or_prepares_for_long_is_not_said_to_have_stopped)
+{
+	for(const bool prepares : { false, true })
+	{
+		ServedToPs4 ps4(50);
+		ps4.queue->start();
+		CHECK(ps4.asked());
+		const int64_t size = fileSize(ps4.local);
+		ps4.installer.saysTotal = size + size / 100;
+		ps4.installer.says = prepares ? 0 : size - size / 200;
+		const int64_t part = prepares ? 100 : size;
+		CHECK_EQ(takePart(ps4.url(), 0, part - 1), static_cast<size_t>(part));
+		for(int i = 1; i <= 25; ++i) // 50 times 50 ms: more than the ten minutes of the app
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+			if(prepares)
+				ps4.installer.preparing = i;
+			CHECK(!ps4.now().isTerminal() && (prepares || ps4.now().message.empty()));
+		}
+		ps4.installer.says = ps4.installer.saysTotal.load();
+		CHECK(ps4.ends());
+		CHECK(ps4.now().state == TaskState::Completed);
+	}
+}
+
+ORBISLINK_TEST(a_console_slow_to_ask_for_its_first_byte_is_waited_for)
+{
+	ServedToPs4 ps4;
+	ps4.queue->start();
+	CHECK(ps4.asked());
+	std::this_thread::sleep_for(std::chrono::milliseconds(900)); // three times what it was given
+	CHECK(!ps4.now().isTerminal());
+	CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
+	ps4.installer.stepBytes = 1 << 20;
+	CHECK(ps4.ends());
+	CHECK(ps4.now().installed());
+}
+
+ORBISLINK_TEST(cancelling_what_the_console_could_not_be_told_of_says_so)
+{
+	for(const bool told : { true, false })
+	{
+		ServedToPs4 ps4;
+		ps4.queue->start();
+		CHECK(ps4.asked());
+		CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
+		if(!told)
+			ps4.installer.stopRefused = true;
+		CHECK(ps4.queue->cancel(ps4.id));
+		CHECK(ps4.ends());
+		CHECK(ps4.now().state == TaskState::Cancelled);
+		CHECK_EQ(ps4.now().message.find("could not be told") != std::string::npos, !told);
+		CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(0));
+	}
+}
+
+// Its console's address changed while the installer was being asked: the queue made again for it offers the package once.
+ORBISLINK_TEST(a_queue_made_again_while_its_installer_was_asked_offers_the_package_once)
+{
+	ServedToPs4 ps4;
+	std::atomic<bool> asking { false };
+	ps4.installer.cancels = [&]() {
+		asking = true;
+		waitFor([&]() { return !ps4.queue->running(); });
+	};
+	ps4.queue->start();
+	CHECK(waitFor([&]() { return asking.load(); }));
+	ps4.queue->stop();
+	CHECK_EQ(ps4.server.allStats().size(), static_cast<size_t>(1));
+	ps4.installer.cancels = nullptr;
+	auto again = ps4.open(300);
+	CHECK(again->fromJson(ps4.queue->toJson(true)));
+	ps4.queue = std::move(again);
+	ps4.queue->start();
+	CHECK(ps4.asked());
+	CHECK_EQ(ps4.server.allStats().size(), static_cast<size_t>(1));
+	ps4.installer.stepBytes = 1 << 20;
+	CHECK(ps4.ends());
+	CHECK(ps4.server.allStats().empty());
+}
+
+// Stopped in the middle of an install, a queue has none under way: the other consoles' would wait for it for ever.
+// Taken over from another queue, and it ends (or goes) before it is offered again: the address of before goes with it.
+ORBISLINK_TEST(a_job_taken_over_leaves_no_address_behind)
+{
+	for(const bool removed : { false, true })
+	{
+		ServedToPs4 ps4;
+		std::atomic<bool> asking { false };
+		ps4.installer.cancels = [&]() { asking = true; waitFor([&]() { return !ps4.queue->running(); }); };
+		ps4.queue->start();
+		CHECK(waitFor([&]() { return asking.load(); }));
+		ps4.queue->stop();
+		ps4.installer.cancels = nullptr;
+		CHECK_EQ(ps4.server.allStats().size(), static_cast<size_t>(1));
+		InstallQueue::Dependencies deps;
+		deps.installer = &ps4.installer;
+		deps.httpServer = &ps4.server;
+		Settings settings;
+		settings.checkAlreadyInstalled = true;
+		auto again = std::make_unique<InstallQueue>(deps, settings, fastTuning());
+		CHECK(again->fromJson(ps4.queue->toJson(true)));
+		ps4.queue = std::move(again);
+		ps4.installer.alreadyInstalled = true;
+		ps4.queue->setExistingPolicyResolver([](const QueueTask &) { return ExistingPolicy::Skip; });
+		if(removed)
+			CHECK(ps4.queue->remove(ps4.id));
+		else
+		{
+			ps4.queue->start();
+			CHECK(ps4.ends());
+		}
+		CHECK(ps4.server.allStats().empty());
+	}
+}
+
+ORBISLINK_TEST(a_stopped_queue_holds_no_install)
+{
+	ServedToPs4 ps4;
+	ps4.queue->start();
+	CHECK(ps4.asked());
+	CHECK(ps4.queue->holdInstalls(true));
+	ps4.queue->stop();
+	CHECK(!ps4.queue->holdInstalls(true));
+}
+
+ORBISLINK_TEST(cancelled_as_the_install_ends_its_copy_on_the_console_goes_all_the_same)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	const std::string there = "/data/orbislink/staging/own/job/game.pkg";
+	console.makeFolder("/data/orbislink/staging/own/job");
+	console.putFile(there, "copy");
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	FtpClient ftp(at);
+	ServedToPs4 ps4;
+	ps4.queue = ps4.open(300, &ftp);
+	const auto ids = ps4.queue->enqueue({ ps4.local }, TransferMode::DirectInstall, nullptr, nullptr,
+		[&](QueueTask &task) { task.cleanupRemotePath = there; });
+	ps4.id = ids.at(0);
+	ps4.installer.stepBytes = 1 << 20;
+	ps4.installer.whenAsked = [&]() { ps4.queue->cancel(ps4.id); };
+	ps4.queue->start();
+	CHECK(ps4.ends());
+	CHECK(ps4.now().installed());
+	CHECK(console.file(there).empty());
+}
+
+// The console went to rest: what is left does not fail one after the other.
+ORBISLINK_TEST(uploads_wait_for_a_console_that_is_gone)
+{
+	const std::string first = writeTempFile("rest-1.bin", std::vector<uint8_t>(300000, 'a')),
+		second = writeTempFile("rest-2.bin", std::vector<uint8_t>(1000, 'b'));
+	auto console = std::make_unique<test::FakeFtpServer>();
+	CHECK(console->start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console->port();
+	at.connectTimeoutSeconds = 1;
+	at.maxRetries = 0;
+	FtpClient ftp(at);
+	FakeInstaller installer;
+	InstallQueue::Dependencies deps;
+	deps.ftp = &ftp;
+	deps.installer = &installer;
+	InstallQueue queue(deps, Settings {}, fastTuning());
+	const auto ids = queue.enqueue({ first, second }, TransferMode::FtpUpload);
+	CHECK_EQ(ids.size(), static_cast<size_t>(2));
+	const auto stateOf = [&](size_t n) {
+		QueueTask task;
+		CHECK(queue.task(ids[n], &task));
+		return task;
+	};
+	test::FakeFtpServer::Faults slow;
+	slow.blockDelayMs = 200;
+	console->setFaults(slow);
+	installer.available = false;
+	queue.start();
+	CHECK(waitFor([&]() { return stateOf(0).doneBytes > 0; }));
+	console->stop();
+	CHECK(waitFor([&]() { return queue.paused(); }));
+	CHECK(queue.waitingForService() && queue.waitingForFtp());
+	CHECK(stateOf(0).state == TaskState::Pending && stateOf(1).state == TaskState::Pending);
+	CHECK(queue.pauseReason().find("does not answer") != std::string::npos);
+
+	// Back, it goes on from there.
+	auto back = std::make_unique<test::FakeFtpServer>();
+	CHECK(back->start());
+	at.port = back->port();
+	ftp.setConfig(at);
+	queue.resume();
+	CHECK(!queue.waitingForFtp());
+	CHECK(waitFor([&]() { return stateOf(0).isTerminal() && stateOf(1).isTerminal(); }));
+	CHECK(stateOf(0).state == TaskState::Completed && stateOf(1).state == TaskState::Completed);
+
+	// With its FTP alone off, what is sent waits and what installs from this PC goes on, unless it comes after a package that
+	// installs once sent.
+	back->stop();
+	installer.available = true;
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	const std::string game = writeTempFile("rest-game.pkg", buildPkg(gameOptions("CUSA00023", "Goes On")));
+	installer.totalBytes = fileSize(game);
+	deps.httpServer = &server;
+	for(const bool after : { false, true })
+	{
+		Settings settings;
+		settings.installAfterUpload = after;
+		InstallQueue other(deps, settings, fastTuning());
+		const std::string sent = other.enqueueOne(after ? game : second, TransferMode::FtpUpload),
+			installed = other.enqueueOne(game, TransferMode::DirectInstall);
+		other.start();
+		CHECK(waitFor([&]() { return other.waitingForFtp(); }));
+		QueueTask task;
+		CHECK_EQ(waitFor([&]() { return other.task(installed, &task) && task.isTerminal(); }, after ? 1500 : 8000), !after);
+		CHECK(task.state == (after ? TaskState::Pending : TaskState::Completed));
+		CHECK(other.waitingForFtp() && other.task(sent, &task) && task.state == TaskState::Pending);
+		if(after)
+			CHECK(other.cancel(sent) && waitFor([&]() { return other.task(installed, &task) && task.isTerminal(); }));
+		other.stop();
+	}
+	server.stop();
+	queue.stop();
+	removeTempFile(game);
+	removeTempFile(first);
+	removeTempFile(second);
+}
+
+// It goes to rest time after time, and each time the upload gets further: it is not given up on.
+ORBISLINK_TEST(an_upload_that_gets_further_each_time_is_not_given_up_on)
+{
+	test::FakeFtpServer console;
+	test::FakeFtpServer::Faults slow;
+	slow.blockDelayMs = 1; // 4 KB each
+	console.setFaults(slow);
+	CHECK(console.start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	at.connectTimeoutSeconds = 1;
+	at.maxRetries = 0;
+	FtpClient ftp(at);
+	FakeInstaller installer;
+	InstallQueue::Dependencies deps;
+	deps.ftp = &ftp;
+	deps.installer = &installer;
+	InstallQueue queue(deps, Settings {}, fastTuning());
+	const std::string local = writeTempFile("rests.bin", std::vector<uint8_t>(24 << 20, 'a'));
+	const std::string id = queue.enqueueOne(local, TransferMode::FtpUpload);
+	queue.start();
+	QueueTask task;
+	for(int rest = 0; rest < 6; ++rest)
+	{
+		const int64_t had = console.received();
+		CHECK(waitFor([&]() { return console.received() >= had + (512 << 10); }));
+		console.stop();
+		if(rest == 5)
+			console.setFaults({}); // and the rest of it at once
+		CHECK(waitFor([&]() { return queue.waitingForFtp(); }));
+		CHECK(console.start());
+		at.port = console.port();
+		ftp.setConfig(at);
+		queue.resume(true);
+	}
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Completed);
+	queue.stop();
+	removeTempFile(local);
+}
+
+// The console goes with the old file already aside: the wait keeps that, and the new one ends in its place.
+ORBISLINK_TEST(a_replacement_cut_by_a_console_that_is_gone_ends_once_it_is_back)
+{
+	test::FakeFtpServer console;
+	const std::string local = writeTempFile("rest.txt", std::vector<uint8_t>(3, 'n')), there = "/data/pkg/" + baseName(local).substr(1); // hidden here, not there
+	console.makeFolder("/data/pkg");
+	console.putFile(there, "old");
+	const std::string aside = there + ".orbislink-" + installationId() + "-old";
+	std::atomic<bool> gone { false };
+	test::FakeFtpServer::Faults faults;
+	faults.noRenameOver = true;
+	faults.instead = [&](const std::string &) {
+		gone = gone || console.hasFile(aside);
+		return std::string(gone ? "close" : "");
+	};
+	console.setFaults(faults);
+	CHECK(console.start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	at.maxRetries = 1;
+	FtpClient ftp(at);
+	FakeInstaller installer;
+	installer.available = false;
+	InstallQueue::Dependencies deps;
+	deps.ftp = &ftp;
+	deps.installer = &installer;
+	InstallQueue queue(deps, Settings {}, fastTuning());
+	const auto ids = queue.enqueue({ local }, TransferMode::FtpUpload, nullptr, nullptr,
+		[](QueueTask &task) { task.remoteDirectory = "/data/pkg"; task.replaces = true; });
+	queue.start();
+	CHECK(waitFor([&]() { return queue.waitingForFtp(); }, 20000));
+	CHECK(!console.hasFile(there) && console.file(aside) == "old");
+	console.setFaults({});
+	queue.resume();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(ids.at(0), &task) && task.isTerminal(); }));
+	CHECK(task.state == TaskState::Completed);
+	CHECK_EQ(console.file(there), std::string("nnn"));
+	CHECK(console.file(aside) == "old" && task.message.find(aside) != std::string::npos); // kept, and said
+	CHECK(console.under("/data/orbislink/staging").empty());
+	queue.stop();
+	removeTempFile(local);
+}
+
+// An FTP that is there and refuses is an answer, and one that is there and never gets further has three tries: the next one has its turn.
+ORBISLINK_TEST(an_upload_that_gets_no_further_ends_and_the_next_has_its_turn)
+{
+	for(const bool refuses : { true, false })
+	{
+		test::FakeFtpServer console;
+		test::FakeFtpServer::Faults faults;
+		faults.instead = [&](const std::string &line) {
+			return std::string(!refuses ? "close" : line.rfind("PASS", 0) == 0 ? "530 Not logged in." : "");
+		};
+		console.setFaults(faults);
+		CHECK(console.start());
+		FtpClient::Config at;
+		at.host = "127.0.0.1";
+		at.port = console.port();
+		at.maxRetries = 0;
+		FtpClient ftp(at);
+		FakeInstaller installer;
+		installer.available = false;
+		InstallQueue::Dependencies deps;
+		deps.ftp = &ftp;
+		deps.installer = &installer;
+		InstallQueue queue(deps, Settings {}, fastTuning());
+		const std::string local = writeTempFile("no-further.bin", std::vector<uint8_t>(1000, 'a'));
+		const std::string id = queue.enqueueOne(local, TransferMode::FtpUpload);
+		queue.start();
+		QueueTask task;
+		int waits = 0;
+		const auto ended = [&]() { return queue.task(id, &task) && task.isTerminal(); };
+		for(int i = 0; !refuses && i < 5; ++i) // the person's own tries are not counted
+		{
+			CHECK(waitFor([&]() { return queue.waitingForFtp(); }));
+			queue.resume();
+		}
+		for(; waitFor([&]() { return queue.waitingForFtp() || ended(); }) && !ended() && waits < 9; ++waits)
+			queue.resume(true); // it answers, as far as can be seen
+		CHECK_EQ(waits, refuses ? 0 : 3);
+		CHECK(task.state == TaskState::Error);
+		CHECK(!queue.paused());
+		queue.stop();
+		removeTempFile(local);
+	}
 }
 
 TEST_MAIN()

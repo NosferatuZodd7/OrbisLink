@@ -115,8 +115,11 @@ These do not come from the console; they are produced locally:
 |---|---|
 | FTP port closed | FTP is not running on the console: nothing answered on 2121, 1337, 21 (then how to turn it on, for the jailbreak it runs). |
 | Port 12800 closed | Remote installer unavailable. Open Remote Package Installer on the console. |
-| Task created but 0 bytes served after 20 s (not counted while nexHEN's list has it waiting or paused) | The console could not download from the PC. Check the Windows firewall and that both are on the same network. |
+| Task created but 0 bytes served after 2 minutes (not counted while nexHEN's list has it waiting or paused) | The console could not download from the PC. Check the Windows firewall and that both are on the same network. |
 | Install taken with no task to follow (etaHEN's DPI v2, nexHEN when its queue cannot be read) but 0 bytes served after 20 s | The console's installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall. |
+| The console took part of the package and then nothing for a minute (after 10 the queue goes on with the next; the package stays there for the console) | The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open. |
+| Cancelled, and the console did not take the request to stop | Cancelled here. The console could not be told: see its Downloads list for what it has of it. |
+| FTP does not answer in the middle of the uploads (they wait, and go on by themselves; the installs do not wait) | The console's FTP does not answer. What is left goes on by itself once it does. |
 | Invalid pkg magic | Not a valid PS4 pkg. |
 | Already installed | Already on the console — skipped. |
 | Writing to a protected area | Protected system area: turn on Advanced mode in the settings. |

@@ -566,6 +566,8 @@ foreach(test_name ${ORBISLINK_TESTS})
 	target_include_directories(${test_name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()
+# It lets consoles go silent, and waits: 84 s on the Windows runners.
+set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
@@ -611,6 +613,7 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_jailbreak.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	# One at a time: a mock of one would answer on a port where the other has nobody.
 	set_tests_properties(integration_jailbreak PROPERTIES TIMEOUT 480 RESOURCE_LOCK mock_consoles)
 	# Cheats, Payloads and the help texts, for each enabler a console may run.
 	add_test(NAME integration_enablers

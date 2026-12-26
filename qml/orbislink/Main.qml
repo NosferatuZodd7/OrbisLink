@@ -773,7 +773,7 @@ ApplicationWindow {
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
-        function onUploadConflicts(conflicts) { uploadConflictDialog.begin(conflicts) }
+        function onUploadConflicts(conflicts, otherConsole) { uploadConflictDialog.begin(conflicts, otherConsole) }
         function onServiceHelp(kind, title, text) { serviceHelpDialog.begin(kind, title, text) }
         function onForeignTaskAsked(id, title) {
             foreignTaskConfirm.payload = id

@@ -31,7 +31,7 @@ struct FtpResult
 	// The server's own answer, which asking again will not change: access
 	// refused, or no such file. Not retried.
 	bool final = false;
-	// When reading: the server said no for good (5xx), so the connection is well.
+	// The server said no for good (5xx) when reading, or to the login for a command: it is there.
 	// Wider than `final`: it says nothing of whether the file is there.
 	bool refused = false;
 
