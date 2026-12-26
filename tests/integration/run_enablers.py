@@ -500,8 +500,71 @@ def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
             assert loader.taken[2:] == [ELF] and "seems not to have started" in said, said
 
 
+def an_account_activator_is_asked_about(start) -> None:
+    items = ITEMS.replace("window.contentItem", "window.contentItem.parent")
+    button = items + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    said = items + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
+    for kind in ("ps5", "ps4"):
+        loader = Loader(8082, b"")
+        files = {"etaHEN/payloads/offact.elf": ELF, "ps5_autoloader/np-fake-signin.elf": ELF, "ps5_autoloader/autoload.txt": b"a.elf\n",
+                 "OrbisLinkFPKG/AIO-Activator.elf": ELF}
+        with start(files, kind=kind, view="payloads", firmware=0x1442) as console:
+            path = os.path.join(console.folder.name, "AIO-Activator.elf")
+            old = payload_up_to(0x1422)
+            with open(path, "wb") as out:
+                out.write(old)
+            console.read_payloads()
+            console.job(f"payloads.sendFromPc('{path}', {loader.port})", "payloads")
+            if kind == "ps4":  # sent as ever
+                assert loader.taken == [old] and not console.ask(said), (loader.taken, console.ask(said))
+                continue
+            # One question for the firmware too, and nothing sent before the answer.
+            asked = console.until(said, bool)
+            assert len(asked) == 1 and "auth.dat" in asked[0] and "up to 14.22" in asked[0] and not loader.taken, asked
+            console.job(button % "Send anyway" + ".clicked()", "payloads")
+            assert loader.taken == [old], loader.taken
+            console.until(said, lambda texts: not texts)
+            # From the console, and again: asked each time.
+            for _ in range(2):
+                console.job(f"payloads.sendFromConsole('/data/etaHEN/payloads/offact.elf', {loader.port})", "payloads")
+                asked = console.until(said, bool)
+                assert "OffAct" in asked[0] and "auth.dat" not in asked[0] and loader.taken == [old], asked
+                console.ask(button % "Cancel" + ".clicked()")
+                console.until(said, lambda texts: not texts)
+            # A second copy in the downloads folder, which the app itself numbers.
+            console.job("payloads.download('/data/OrbisLinkFPKG/AIO-Activator.elf')", "payloads")
+            copy = console.said[-1]["said"].removeprefix("Saved to ")
+            assert copy.endswith("AIO-Activator (2).elf"), copy
+            console.job(f"payloads.sendFromPc('{copy}', {loader.port})", "payloads")
+            assert "auth.dat" in console.until(said, bool)[0] and loader.taken == [old]
+            console.ask(button % "Cancel" + ".clicked()")
+            console.until(said, lambda texts: not texts)
+            # Its switch: off until the answer.
+            row = items + ".filter(function(item) { return item.about !== undefined && item.modelData && item.modelData.name === '%s' })[0]"
+            switch = ITEMS.replace("window.contentItem", row) + ".filter(function(item) { return item.toggled })[0]"
+            for name, there in (("offact.elf", "etaHEN/payloads/offact.elf.auto_start"), ("np-fake-signin.elf", "")):
+                flip = f"(function(box) {{ box.checked = true; box.toggled(); return box.checked }})({switch % name})"
+                before = console.files()
+                assert console.ask(flip) is False and len(console.until(said, bool)) == 1 and console.files() == before
+                console.job(button % "Turn on anyway" + ".clicked()", "payloads")
+                console.until(said, lambda texts: not texts)
+                if there:
+                    assert console.files() - before == {there}, console.files() - before
+            with open(os.path.join(console.data, "ps5_autoloader/autoload.txt"), encoding="utf-8") as listed:
+                assert listed.read() == "a.elf\nnp-fake-signin.elf\n"
+    # The Library's Run asks on a PS5 known by its enabler only, and not on a PS4.
+    run = "(function(shelf) { shelf.run('run', { key: '', name: 'offact.elf' }) })(" + ITEMS + (
+        ".filter(function(item) { return item.pickAll && item.cardsFor })[0])")
+    for kind, folder in (("", "etaHEN/"), ("ps4", "GoldHEN/")):
+        with start({folder: b""}, kind=kind, view="games") as console:
+            console.runs(folder[:-1])
+            console.ask(run)
+            assert len(console.ask(said)) == (0 if kind else 1), (kind, console.ask(said))
+
+
 TESTS = [
     a_payload_that_does_not_know_the_firmware_is_asked_about,
+    an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,
     cheats_nexhen_has_elsewhere_are_listed_and_deleted,

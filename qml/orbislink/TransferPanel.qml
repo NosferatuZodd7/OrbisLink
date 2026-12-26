@@ -1307,9 +1307,12 @@ Item {
                                                   : job.state === "done" ? qsTr("On the home screen") : qsTr("Moving"))
                                     // A store install, or a copy to this PC, stops from here.
                                     cancellable: fromStore ? store.stage !== "remove" : job.kind === "copy"
-                                    // Any library job that failed goes again from its card.
+                                    // Any library job that failed goes again from its card; an account activator from the library, which asks.
+                                    // (app.jailbreaks: read again when one that tells a PS5 is found.)
                                     retryable: !fromStore && (job.kind === "copy" || job.kind === "uninstall"
-                                                              || job.kind === "mount" || job.kind === "run")
+                                                              || job.kind === "mount" || job.kind === "run"
+                                                                 && !(app.jailbreaks && payloads.kindOf(app.consoleAddress) !== "ps4"
+                                                                      && payloads.activatorNote(job.file).length > 0))
                                     doneIcon: !fromStore && job.kind === "copy" ? "folder-open" : ""
                                     doneHint: qsTr("Open the folder")
                                     onCancelClicked: fromStore ? store.cancel() : consoleLibrary.cancelJob(job.id)

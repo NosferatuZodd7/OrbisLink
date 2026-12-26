@@ -103,7 +103,7 @@ uint16_t ownPort(const std::string &fileName);
 
 std::string lowerExtension(const std::string &fileName);
 
-// What a payload or plugin is called whatever its version and type:
+// What a payload or plugin is called whatever its version, type and the number of a copy ("x (2).elf"):
 // "kstuff-lite_v1.10.elf" → "kstuff-lite", "GoldHEN_v2.4b18.bin" →
 // "goldhen", "afr.prx" → "afr". A number that is part of the name stays
 // ("ps4debug", "ps5-app-dumper").
@@ -119,6 +119,10 @@ struct KnownPayload
 	const char *keys;   // the names it goes by, "|" between them
 	const char *text;
 	const char *source;
+	// What to say before a PS5 is sent it, marked as `text` is; nullptr for
+	// nothing to ask. The name is all that is looked at, never what is in the
+	// file, and the text says so.
+	const char *asks = nullptr;
 };
 
 // The entry for this file, or nullptr. The whole name must match one of the

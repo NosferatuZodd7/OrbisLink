@@ -1129,7 +1129,7 @@ A game's buttons:
 | PS1/PS2 disc | **Convert and install**, **Only convert** (the package goes to the output folder), **Send the disc file**, **Show in its folder**. | **Convert and install**, **Only convert** (the package goes back beside the disc), **Delete…**. |
 | PS4 app or game folder (`sce_sys/param.sfo`; what a converter leaves before packing, often with a `.gp4`) | **Pack and install**: made into a `.pkg` in the output folder, then sent and installed like a converted game (its card in the Queue tab: Pack, Send, Install); **Only pack**: the package stays in the output folder; **Show in its folder**. The `.gp4` in the folder (or beside it, named after it) is followed when there is one: its files, where each goes in the package, its content ID; paths of the PC it was made on are found again in the folder by their place in the package, and what it leaves out (the converter's notes) stays out. Without one, the whole folder goes in but for the tools' leftovers (`.gp4`, `.complete`, `desktop.ini`…), under the content ID of its `param.sfo`. | — (on the console, a PS4 folder is not packed: copy it to this PC first). |
 | PS5 image or app folder | A **folder**: **Make an image and mount it**: made by Packwright into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by Packwright, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). Packwright is not part of OrbisLink: it is found where its installer puts it (or on the PATH), or chosen in the details (**Choose…**); the details say whether it was found and where it comes from. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
-| Payload | **Run on the console** (sent from this PC to its loader). | **Run**, **Delete…**. |
+| Payload | **Run on the console** (sent from this PC to its loader). | **Run**, **Delete…**. An [account activator](#sending-a-payload-to-a-ps5) asks first on a PS5. |
 
 Nothing is installed, sent or run by itself: only these buttons do. Every
 install, conversion and job shows in the transfers' Queue tab.
@@ -1623,7 +1623,8 @@ Windows loaders: entries with those names are dropped when it is read.
 #### Sending a payload to a PS5
 
 The same for ▶ in a console's folder, ▶ in the library and **Send from this
-PC…**. A PS4, or a console whose kind is not known, is sent the file as ever.
+PC…**. A PS4, or a console whose kind is not known, is sent the file as ever,
+but for an account activator (below).
 
 - **Before.** Most PS5 payloads hold the list of firmwares they start on (the
   ps5-payload-sdk's start code refuses any other, with no message). When the
@@ -1633,6 +1634,19 @@ PC…**. A PS4, or a console whose kind is not known, is sent the file as ever.
   no such list (a payload without the kit, a packed one, or one whose check was
   changed by hand) or does not know the firmware. The firmware is the one the
   PS5 last gave to the network search while it was the console in use.
+- **Before an account activator.** A file named as one of the three the app
+  knows (`AIO-Activator.elf`, `np-fake-signin.elf`, `offact.elf`, whatever the
+  version in the name or the number of a copy: `AIO-Activator (2).elf`) is asked about each time, in the same question as the
+  firmware: what it changes, that it cannot be undone from the app, and that it
+  is not needed when the account is already activated. The same is asked when it
+  is run from the Library page, before it is switched on to start by itself or
+  put in the autoload list with **Add a file from the folder**, and said in the
+  window that connects NOVA when it is the file chosen there. The name is all the
+  app has: an activator under another name goes with no question, and no question
+  does not mean that a file was checked. A list edited as text, or on the Files
+  page, is not looked at. Nothing is asked on a PS4, nor on a console the app
+  takes for one: its type is not saved and nothing found on it says that it is a
+  PS5, as etaHEN and OnionHEN do. When what was found runs on both, it asks.
 - **After.** For the payloads whose port the app knows (ftpsrv 2121, zftpd
   2120, klogsrv 3232, garlic-savemgr 8082, Payload Manager 8084; told by the
   file's name), and only if that port was closed just before, it asks the port

@@ -776,7 +776,12 @@ Item {
                                                     ToolTip.visible: hovered
                                                     ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
                                                                           : qsTr("Click to start it by itself")
-                                                    onToggled: payloads.setAutoStart(fileRow.modelData.path, checked)
+                                                    onToggled: {
+                                                        if (checked && root.asksAutoStart(fileRow.modelData.name, fileRow.modelData.path))
+                                                            checked = Qt.binding(() => fileRow.modelData.autoStart)
+                                                        else
+                                                            payloads.setAutoStart(fileRow.modelData.path, checked)
+                                                    }
                                                     // A click ends the binding, and a list that did not change makes no new rows.
                                                     onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.modelData.autoStart)
                                                 }
@@ -1537,12 +1542,35 @@ Item {
         onConfirmed: (value) => payloads.installFromCatalog(value.name, value.folderId, value.there, value.version)
     }
 
-    // Before a payload that does not know this PS5's firmware: nothing was sent yet.
+    // Before a payload that does not know this PS5's firmware, or an account activator: nothing was sent yet.
     ConfirmDialog {
         id: firmwareDialog
         objectName: "firmwareDialog"
         confirmText: qsTr("Send anyway")
         onConfirmed: payloads.sendAnyway()
+    }
+
+    // Before an account activator starts by itself. path: its switch; "" for a step of the list being put in order.
+    ConfirmDialog {
+        id: autoStartDialog
+        objectName: "autoStartDialog"
+        confirmText: qsTr("Turn on anyway")
+        onConfirmed: (value) => {
+            if (value.path.length > 0)
+                payloads.setAutoStart(value.path, true)
+            else
+                orderDialog.addStep(value.name)
+        }
+    }
+    function asksAutoStart(name, path) {
+        const note = root.ps5 ? payloads.activatorNote(name) : ""
+        if (note.length === 0)
+            return false
+        autoStartDialog.payload = { name: name, path: path }
+        autoStartDialog.heading = qsTr("Start %1 by itself?").arg(name)
+        autoStartDialog.body = note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then.")
+        autoStartDialog.open()
+        return true
     }
 
     // The steps of the autoload list being put in order.
@@ -1562,8 +1590,8 @@ Item {
                 onTriggered: {
                     var name = modelData
                     addStepMenu.close()
-                    orderSteps.append({ name: name, delayMs: 0 })
-                    orderDialog.touch()
+                    if (!root.asksAutoStart(name, ""))
+                        orderDialog.addStep(name)
                 }
             }
             onObjectAdded: (index, object) => addStepMenu.insertItem(index, object)
@@ -1955,6 +1983,10 @@ Item {
             open()
         }
         function touch() { revision += 1 }
+        function addStep(name) {
+            orderSteps.append({ name: name, delayMs: 0 })
+            touch()
+        }
         function steps() {
             var out = []
             for (var i = 0; i < orderSteps.count; ++i)
