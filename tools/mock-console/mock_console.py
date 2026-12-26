@@ -928,6 +928,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     targets: dict[int, str] = {}
     refused_gets: list[str] = []
+    refuse_paths = False
 
     def log_message(self, *args) -> None:
         pass
@@ -1015,14 +1016,51 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         except json.JSONDecodeError:
             request = {}
         target = request.get("target") or next(iter(request.get("packages") or []), "")
+        if target.startswith("/") and target.lower().endswith(".pkg"):
+            self._install_path(target)
+            return
         if not (target.startswith("http://") or target.startswith("https://")):
             self._send(400, json.dumps({"status": "fail", "error": "Expected an absolute .pkg path or an http(s) link"}),
                        "application/json")
             return
         task_id, _ = NexHenHandler.state.start_install([target])
         NexHenHandler.targets[task_id] = target
+        self._queued()
+
+    def _queued(self) -> None:
         self._send(200, json.dumps({"status": "success", "message": "Queued", "already_queued": False}),
                    "application/json")
+
+    def _install_path(self, target: str) -> None:
+        """A path of its own disk is queued whatever happens next, and shows a percentage only. With --refuse-paths it
+        fails at its turn, as v1.50 did on a real PS5 (0x80B2150F)."""
+        state = NexHenHandler.state
+        local = os.path.join(InstallerApiHandler.root, target.lstrip("/"))
+        title, title_id = read_pkg_title(local) if os.path.isfile(local) else ("", "")
+        task = {"urls": [target], "transferred": 0, "length": 0, "error": 0, "title": title or os.path.basename(target),
+                "title_id": title_id, "paused": False, "stopped": False, "ranges": 0}
+        with state.lock:
+            task_id = task["id"] = state.next_id
+            state.next_id += 1
+            state.tasks[task_id] = task
+            NexHenHandler.targets[task_id] = target
+
+        def work() -> None:
+            time.sleep(1)  # its worker looks at its queue once a second
+            with state.lock:
+                if NexHenHandler.refuse_paths or not title_id:
+                    task["error"] = 0x80B2150F
+                    task["message"] = "Install failed to start"
+                    with open(os.path.join(InstallerApiHandler.root, "data", "nexHEN", "logs", "daemon.txt"), "a",
+                              encoding="utf-8") as log:
+                        log.write(f"[PKG] InstallByPackage failed for {target}: 0x80B2150F\n")
+                elif not task["stopped"]:
+                    state.installed[title_id] = os.path.getsize(local)
+                    task["path"] = local
+            print(f"nexHEN: {target} {'refused' if task['error'] else 'installed'}", flush=True)
+
+        threading.Thread(target=work, daemon=True).start()
+        self._queued()
 
 
 class NovaBridge:
@@ -1329,6 +1367,8 @@ def main() -> int:
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
     parser.add_argument("--nexhen", action="store_true",
                         help="answer on the API port like nexHEN's package server (no Remote Package Installer API)")
+    parser.add_argument("--refuse-paths", action="store_true",
+                        help="with --nexhen: an install from a path on the console fails, one over HTTP does not")
     parser.add_argument("--nova-port", type=int, default=-1, metavar="PORT",
                         help="a NOVA Bridge that answers the WebSocket upgrade and says hello (7710 is the real "
                              "one); 0 picks a free port")
@@ -1390,6 +1430,7 @@ def main() -> int:
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
     InstallerApiHandler.root = root
     NexHenHandler.state = InstallerApiHandler.state
+    NexHenHandler.refuse_paths = arguments.refuse_paths
     api = None
     if not arguments.no_api:
         api = ThreadingHttpServer((arguments.host, arguments.api_port),

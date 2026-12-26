@@ -86,6 +86,12 @@ const std::map<uint32_t, const char *> &knownErrors()
 			"storage (BGFT DOWNLOAD_DEVICE_EXT_NOSPC).") },
 		{ 0x80990107u, QT_TRANSLATE_NOOP("Messages", "Not enough space on the console's extended "
 			"storage (BGFT DEVICE_EXT_NOSPC).") },
+
+		// The PS5's installer: no source names these; what they came with, seen on consoles (docs/error_codes.md).
+		{ 0x80B21104u, QT_TRANSLATE_NOOP("Messages", "The PS5 did not take this package. The drive it installs games to may "
+			"be too full: see Settings, Storage on the console. If there is room, the package itself is one it does not "
+			"take.") },
+		{ 0x80B2150Fu, QT_TRANSLATE_NOOP("Messages", "The PS5 refused to install the package from where it is.") },
 	};
 	return table;
 }
@@ -120,6 +126,7 @@ bool isOutOfSpaceError(uint32_t code)
 		case 0x8099008Du: // BGFT DOWNLOAD_DEVICE_NOSPC
 		case 0x80990106u: // BGFT DOWNLOAD_DEVICE_EXT_NOSPC
 		case 0x80990107u: // BGFT DEVICE_EXT_NOSPC
+		case 0x80B21104u: // a PS5's, most often
 			return true;
 		default: return false;
 	}

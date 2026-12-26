@@ -1332,6 +1332,8 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 	endThisThreadsWorkWhen(&stopping_, &cancelCurrent_);
 	task.state = TaskState::Installing;
 	task.message.clear();
+	task.doneBytes = 0;
+	task.consoleTaskId = -1;
 	updateTask(task);
 	if(!deps_.installer)
 	{
@@ -1340,6 +1342,24 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		finishTask(task);
 		return;
 	}
+
+	// A PS5's installer may refuse every path of its own disk (0x80B2150F, seen with nexHEN v1.50) and take the same package
+	// over HTTP: one that this PC still has is installed from here.
+	const auto fromThisPc = [&]() {
+		if(task.localPath == task.remotePath || fileSize(task.localPath) < 0 || isOutOfSpaceError(task.errorCode))
+			return false;
+		logWarning("The console did not install " + task.remotePath + " by its path (" + task.message
+			+ "); installing it from the PC.");
+		if(task.consoleTaskId >= 0)
+			dropConsoleTask(task.consoleTaskId);
+		task.mode = TransferMode::DirectInstall;
+		task.installedFromConsole = false;
+		task.consoleTaskId = -1;
+		task.errorCode = 0;
+		task.doneBytes = 0;
+		runDirectInstall(task);
+		return true;
+	};
 
 	InstallTaskHandle handle;
 	const InstallerResult started = startInstall(task, task.remotePath, &handle);
@@ -1353,6 +1373,8 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 			requeueForServiceLoss(task, waitingReason(started));
 			return;
 		}
+		if(fromThisPc())
+			return;
 		task.state = TaskState::Error;
 		finishTask(task);
 		return;
@@ -1365,7 +1387,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 	// Followed by the installer's own task when it reports one; else by the
 	// copy the console makes of it as it installs (/user/app/<ID>/app.pkg,
 	// /user/patch/<ID>/patch.pkg).
-	const bool byTask = handle.taskId >= 0 && deps_.installer->followsTasks();
+	const bool byTask = deps_.installer->followsTasks() && (handle.taskId >= 0 || deps_.installer->installsFromConsole());
 	std::string copy;
 	if(!task.titleId.empty() && task.category == PkgCategory::Game)
 		copy = "/user/app/" + task.titleId + "/app.pkg";
@@ -1383,7 +1405,10 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		if(!running_.load() || cancelCurrent_.load())
 		{
 			if(byTask && !away)
+			{
 				dropConsoleTask(task.consoleTaskId);
+				task.installedFromConsole = false; // nothing reads the copy any more
+			}
 			task.state = TaskState::Cancelled;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Cancelled by the user.");
 			finishTask(task);
@@ -1405,10 +1430,16 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 				{
 					task.errorCode = static_cast<uint32_t>(progress.errorResult);
 					task.message = progress.errorText.empty() ? describeConsoleError(task.errorCode) : progress.errorText;
+					if(task.doneBytes == 0 && fromThisPc())
+						return;
 					task.state = TaskState::Error;
+					task.installedFromConsole = false;
 					finishTask(task);
 					return;
 				}
+				// nexHEN ends every install itself, in one way or the other, and each waits for its turn.
+				if(progress.waiting || deps_.installer->installsFromConsole())
+					lastMoveMs = monotonicMillis();
 				if(progress.lengthTotal > 0)
 					task.totalBytes = progress.lengthTotal;
 				done = progress.transferredTotal;
@@ -1417,9 +1448,19 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 					done = static_cast<int64_t>(static_cast<double>(task.totalBytes) * progress.reportedPercent / 100.0);
 				finished = progress.finished();
 			}
-			// The task is gone: it finished. Nothing answering says nothing of it.
+			// The task is gone: on a PS4 it finished; nexHEN keeps those, so someone took it off its list. Nothing answering
+			// says nothing of it.
 			else if(!away && ++failures >= 3)
+			{
+				if(deps_.installer->installsFromConsole())
+				{
+					task.message = polled.message;
+					task.state = TaskState::Error;
+					finishTask(task);
+					return;
+				}
 				finished = true;
+			}
 		}
 		else if(!copy.empty() && deps_.ftp)
 		{
@@ -1441,6 +1482,8 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 			task.doneBytes = task.totalBytes;
 			task.state = TaskState::Completed;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Installation complete.");
+			if(byTask) // else it may still be reading it
+				removeCopyAfterInstall(task, deps_.ftp);
 			finishTask(task);
 			return;
 		}
@@ -1870,41 +1913,26 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	// stored on the console and gets installed, which is what the option promises.
 	// The install is queued before the upload is marked done, so nothing
 	// sees the package as only "sent" in between.
-	if(installAfter && deps_.installer && deps_.installer->installsFromConsole())
-	{
-		// A PS5 installs the copy just put there, by its path: nothing is
-		// sent twice. (The copy stays: the install reads it as it goes.)
-		InstallTaskHandle handle;
-		const InstallerResult started = startInstall(task, task.remotePath, &handle);
-		if(started.ok)
-		{
-			installAfter = false;
-			task.installedFromConsole = true;
-			if(aside.empty())
-				task.message = std::string(QT_TRANSLATE_NOOP("Messages",
-					"Sent; the console is installing it (see its notifications)")) + ": " + task.remotePath;
-			logInfo("Uploaded; the console installs " + task.remotePath + ".");
-		}
-		else
-			logWarning("The console did not install " + task.remotePath + " by its path (" + started.message
-				+ "); installing it from the PC.");
-	}
 	if(installAfter)
 	{
-		std::string err;
 		const std::string remotePath = task.remotePath;
+		// A PS5 installs the copy just put there, by its path: nothing is sent twice.
+		const bool byPath = deps_.installer && deps_.installer->installsFromConsole();
 		// Right after this upload, before the next one: the package just
 		// sent installs now, not once every other upload is done.
-		const std::vector<std::string> ids = enqueue({ task.localPath }, TransferMode::DirectInstall,
-			nullptr, nullptr, [&](QueueTask &install) {
+		const std::vector<std::string> ids = enqueue({ task.localPath },
+			byPath ? TransferMode::ConsoleInstall : TransferMode::DirectInstall, nullptr, nullptr, [&](QueueTask &install) {
 				install.next = true;
+				install.installedFromConsole = byPath;
+				if(byPath)
+					install.remotePath = remotePath;
 				if(deleteAfter)
 					install.cleanupRemotePath = remotePath;
 			});
 		if(ids.empty())
 			logWarning("Could not install " + baseName(task.localPath) + " after the upload.");
 		else
-			logInfo("Uploaded; installing " + task.title + " from the PC.");
+			logInfo("Uploaded; installing " + task.title + (byPath ? " from " + remotePath + "." : " from the PC."));
 	}
 	finishTask(task);
 }

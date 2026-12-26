@@ -66,6 +66,17 @@ ones an install from it can meet:
 | `0x80990088` | SAME_APPLICATION_ALREADY_INSTALLED | The same game is already installed. |
 | `0x8099008B` | APPLICATION_IS_RUNNING | The game is running: close it first. |
 
+## The PS5's installer (`0x80B2xxxx`)
+
+No source names these. They are described by what they came with on real consoles, and the message says no more than that:
+
+| Code | Seen | Message shown |
+|---|---|---|
+| `0x80B21104` | PS5 14.42 with nexHEN v1.50: the console read the package's start and refused it, right after taking another made the same way. ps5upload's reports: the drive the console installs games to was too full, or a package that console does not take. | The PS5 did not take this package: see the space on the drive it installs to; if there is room, it is the package. |
+| `0x80B2150F` | The same console: a package on its own disk (`/data/...`), asked for by its path. OrbisLink then serves it from the PC. | The PS5 refused to install the package from where it is. |
+
+nexHEN's list only says "Install failed to start": the code is read from its log (`/data/nexHEN/logs/daemon.txt`) over FTP.
+
 ## TODO — families still to confirm
 
 The codes of the installer's other libraries are not published in any

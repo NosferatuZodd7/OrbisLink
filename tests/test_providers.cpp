@@ -736,6 +736,11 @@ ORBISLINK_TEST(nexhen_version_is_read_from_its_log_lines)
 		std::string("v1.10 build 75"));
 	CHECK(nexHenVersionInLog("[PKG] Queued /data/pkg/game.pkg\n").empty());
 	CHECK(nexHenVersionInLog("").empty());
+
+	const std::string log = "[PKG] InstallByPackage failed for http://192.0.2.10:8765/f/abc/game.pkg: 0x80B2150F\n"
+		"[PKG] InstallByPackage failed for http://192.0.2.10:8765/f/abc/game.pkg: 0x80B21104\n[PKG] Queued /data/a.pkg\n";
+	CHECK_EQ(nexHenRefusalInLog(log, "http://192.0.2.10:8765/f/abc/game.pkg"), 0x80B21104u);
+	CHECK_EQ(nexHenRefusalInLog(log, "/data/a.pkg"), 0u);
 }
 
 ORBISLINK_TEST(nexhen_version_is_read_once_while_it_answers)

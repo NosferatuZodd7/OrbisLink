@@ -17,11 +17,13 @@
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/installer/error_codes.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/providers/console_provider.h"
 #include "orbislink/providers/nexhen_queue.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <regex>
@@ -62,6 +64,48 @@ InstallerResult queueIn(const HttpResponse &response, NexHenQueue *queue)
 	return InstallerResult::success();
 }
 
+std::mutex logsMutex;
+std::map<std::string, uint16_t> logsAt; // by console: the FTP port its logs are read through
+
+FtpClient logsOf(const std::string &host, uint16_t ftpPort)
+{
+	FtpClient::Config config;
+	config.host = host;
+	config.port = ftpPort;
+	config.connectTimeoutSeconds = 3;
+	config.idleTimeoutSeconds = 5;
+	config.maxRetries = 0;
+	return FtpClient(config);
+}
+
+constexpr int64_t kLogPart = 64 * 1024;
+
+std::string logPart(FtpClient &ftp, const char *path, int64_t from, int64_t size)
+{
+	std::vector<uint8_t> bytes;
+	return ftp.read(path, from, static_cast<size_t>(std::min(kLogPart, size - from)), &bytes).ok
+		? std::string(bytes.begin(), bytes.end()) : std::string();
+}
+
+// Why an install did not start, from the end of its log over FTP: 0 when that is not known.
+uint32_t refusalOverFtp(const std::string &host, const std::string &target)
+{
+	uint16_t port = 0;
+	{
+		std::lock_guard<std::mutex> lock(logsMutex);
+		if(const auto found = logsAt.find(host); found != logsAt.end())
+			port = found->second;
+	}
+	if(port == 0 || target.empty())
+		return 0;
+	FtpClient ftp = logsOf(host, port);
+	const char *const path = "/data/nexHEN/logs/daemon.txt";
+	int64_t size = -1;
+	if(!ftp.remoteSize(path, &size).ok || size <= 0)
+		return 0;
+	return nexHenRefusalInLog(logPart(ftp, path, std::max<int64_t>(0, size - kLogPart), size), target);
+}
+
 // The version in its log files over FTP, read once while its package server
 // goes on answering: a restarted or updated nexHEN writes a new line there.
 std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answers)
@@ -79,13 +123,7 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answe
 			return std::string();
 		}
 	}
-	FtpClient::Config config;
-	config.host = host;
-	config.port = ftpPort;
-	config.connectTimeoutSeconds = 3;
-	config.idleTimeoutSeconds = 5;
-	config.maxRetries = 0;
-	FtpClient ftp(config);
+	FtpClient ftp = logsOf(host, ftpPort);
 	std::string version;
 	// The daemon's log (and the PS4's bootstrapper's): the first lines after
 	// a boot, and the end for a daemon started again since.
@@ -94,14 +132,9 @@ std::string versionOverFtp(const std::string &host, uint16_t ftpPort, bool answe
 		int64_t size = -1;
 		if(!ftp.remoteSize(path, &size).ok || size <= 0)
 			continue;
-		constexpr int64_t kPart = 64 * 1024;
 		std::string text;
-		for(const int64_t from : { int64_t(0), std::max<int64_t>(0, size - kPart) })
-		{
-			std::vector<uint8_t> bytes;
-			if(ftp.read(path, from, static_cast<size_t>(std::min(kPart, size - from)), &bytes).ok)
-				text.append(bytes.begin(), bytes.end()).push_back('\n');
-		}
+		for(const int64_t from : { int64_t(0), std::max<int64_t>(0, size - kLogPart) })
+			text += logPart(ftp, path, from, size) + '\n';
 		version = nexHenVersionInLog(text);
 		if(!version.empty())
 			break;
@@ -179,9 +212,15 @@ public:
 		if(item->state == "done")
 			progress->transferredTotal = progress->transferred = item->size;
 		else if(item->state == "error")
-			progress->errorText = item->msg.empty()
+		{
+			// Its own words, unless the console's code says more.
+			if(item->msg == "Install failed to start")
+				progress->errorResult = static_cast<int>(refusalOverFtp(target_.host, item->target));
+			progress->errorText = progress->errorResult != 0 ? describeConsoleError(static_cast<uint32_t>(progress->errorResult))
+				: item->msg.empty()
 				? std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN could not install the package."))
 				: std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN could not install the package")) + ": " + item->msg;
+		}
 		return InstallerResult::success();
 	}
 
@@ -292,7 +331,13 @@ public:
 		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
 									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
+		{
+			{
+				std::lock_guard<std::mutex> lock(logsMutex);
+				logsAt[target_.host] = facts.ftpPort;
+			}
 			report.version = versionOverFtp(target_.host, facts.ftpPort, answered);
+		}
 		for(Capability capability : { Capability::Install, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];
@@ -390,6 +435,14 @@ std::string nexHenVersionInLog(const std::string &text)
 	for(auto it = std::sregex_iterator(text.begin(), text.end(), line); it != std::sregex_iterator(); ++it)
 		version = (*it)[1].str() + " build " + (*it)[2].str();
 	return version;
+}
+
+uint32_t nexHenRefusalInLog(const std::string &text, const std::string &target)
+{
+	// "[PKG] InstallByPackage failed for <target>: 0x80B21104"
+	const std::string words = "InstallByPackage failed for " + target + ": 0x";
+	const size_t at = text.rfind(words);
+	return at == std::string::npos ? 0 : static_cast<uint32_t>(std::strtoul(text.c_str() + at + words.size(), nullptr, 16));
 }
 
 std::unique_ptr<ConsoleProvider> makeNexHenProvider(const ProviderTarget &target)

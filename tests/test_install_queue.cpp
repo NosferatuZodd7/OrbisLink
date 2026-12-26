@@ -52,6 +52,9 @@ public:
 
 	// Like a PS5's installer (etaHEN, Prospero Manager).
 	std::atomic<bool> ps5 { false };
+	// Like nexHEN v1.50 on a PS5: a path is queued, and refused once its turn comes.
+	std::atomic<bool> refusesPaths { false };
+	std::atomic<bool> goneFromList { false };
 	bool installsFromConsole() const override { return ps5.load(); }
 	std::string name() const override { return "Test installer"; }
 	std::string endpoint() const override { return "http://fake"; }
@@ -114,6 +117,8 @@ public:
 			whenAsked();
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
+		if(goneFromList)
+			return InstallerResult::failure("no longer listed");
 		const int64_t total = totalBytes.load();
 		int64_t done = waiting ? 0 : transferred.load() + stepBytes.load();
 		if(done > total)
@@ -128,6 +133,11 @@ public:
 			progress->restSecTotal = done >= total ? 0 : 5;
 			progress->errorText = errorText;
 			progress->waiting = waiting;
+			if(refusesPaths && !lastUrls.empty() && lastUrls.front().front() == '/')
+			{
+				progress->errorText = "Install failed to start";
+				progress->transferredTotal = progress->transferred = 0;
+			}
 			if(percentOnly)
 			{
 				progress->lengthTotal = progress->length = progress->transferredTotal = progress->transferred = 0;
@@ -1326,6 +1336,53 @@ ORBISLINK_TEST(a_console_install_followed_by_a_percentage_or_failing_in_words)
 			CHECK_EQ(task.doneBytes, task.totalBytes);
 			CHECK(task.message.find("notifications") == std::string::npos);
 		}
+	}
+	removeTempFile(local);
+}
+
+ORBISLINK_TEST(a_package_sent_to_a_ps5_is_installed_only_once_the_console_says_so)
+{
+	const std::string local = writeTempFile("sent-game.pkg", buildPkg(gameOptions("CUSA00021", "Sent And Installed")));
+	const int64_t size = fileSize(local);
+	enum { Installs, RefusesPaths, RefusesAll, TakenOffItsList };
+	for(const int how : { Installs, RefusesPaths, RefusesAll, TakenOffItsList })
+	{
+		FakeInstaller installer;
+		installer.ps5.store(true);
+		installer.totalBytes.store(size);
+		installer.refusesPaths.store(how == RefusesPaths);
+		if(how == RefusesAll)
+			installer.errorText = "Conflicts with installed title";
+		if(how == TakenOffItsList)
+			installer.goneFromList.store(true);
+		LocalHttpServer server;
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		CHECK(server.start(config, nullptr));
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		deps.httpServer = &server;
+		InstallQueue queue(deps, Settings {}, fastTuning());
+		const auto ids = queue.enqueue({ local }, TransferMode::ConsoleInstall, nullptr, nullptr, [](QueueTask &task) {
+			task.remotePath = "/data/orbislink/staging/game.pkg";
+			task.installedFromConsole = true;
+		});
+		CHECK_EQ(ids.size(), static_cast<size_t>(1));
+		queue.start();
+		QueueTask task;
+		CHECK(waitFor([&]() { return queue.task(ids[0], &task) && task.isTerminal(); }));
+		queue.stop();
+		server.stop();
+		CHECK_EQ(task.installed(), how == Installs || how == RefusesPaths);
+		CHECK(task.state == (task.installed() ? TaskState::Completed : TaskState::Error));
+		const bool fromThePc = how == RefusesPaths || how == RefusesAll;
+		CHECK_EQ(installer.installCalls.load(), fromThePc ? 2 : 1);
+		CHECK_EQ(installer.lastUrls.at(0).find("http://") == 0, fromThePc);
+		if(how == RefusesAll)
+			CHECK_EQ(task.message, installer.errorText);
+		if(how == TakenOffItsList)
+			CHECK_EQ(task.message, std::string("no longer listed"));
 	}
 	removeTempFile(local);
 }

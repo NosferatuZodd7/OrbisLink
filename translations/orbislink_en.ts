@@ -4688,6 +4688,16 @@
         <translation>Not enough space on the console&apos;s extended storage (BGFT DEVICE_EXT_NOSPC).</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/installer/error_codes.cpp" line="91"/>
+        <source>The PS5 did not take this package. The drive it installs games to may be too full: see Settings, Storage on the console. If there is room, the package itself is one it does not take.</source>
+        <translation>The PS5 did not take this package. The drive it installs games to may be too full: see Settings, Storage on the console. If there is room, the package itself is one it does not take.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/installer/error_codes.cpp" line="94"/>
+        <source>The PS5 refused to install the package from where it is.</source>
+        <translation>The PS5 refused to install the package from where it is.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/installer/error_codes.cpp" line="110"/>
         <source>The console returned an error</source>
         <translation>The console returned an error</translation>
@@ -5113,11 +5123,6 @@
         <location filename="../src/orbislink/queue/install_queue.cpp" line="1864"/>
         <source>Sent to the console</source>
         <translation>Sent to the console</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1884"/>
-        <source>Sent; the console is installing it (see its notifications)</source>
-        <translation>Sent; the console is installing it (see its notifications)</translation>
     </message>
     <message>
         <location filename="../src/orbislink/stream/account_id.cpp" line="66"/>

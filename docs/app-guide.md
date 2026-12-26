@@ -735,8 +735,10 @@ Dragging files or folders over the window shows two zones:
 
 On a PS5, a package sent with *install after sending* (and a converted game's
 **Send and install**) is installed from where it was put, by its path on the
-console — nothing is sent twice. If the console's installer does not take a
-path, it is installed from this PC instead.
+console — nothing is sent twice. nexHEN's queue is followed to the end, and the
+card says *Installed* once the console does. If the console's installer
+does not take a path, or refuses it before it begins, the package is installed
+from this PC instead.
 
 If a file with the same name is already on the console: **Replace**,
 **Keep both** (new name) or **Skip**.
