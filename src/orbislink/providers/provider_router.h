@@ -63,6 +63,7 @@ public:
 	InstallerResult pauseTask(int taskId) override;
 	InstallerResult resumeTask(int taskId) override;
 	InstallerResult unregisterTask(int taskId) override;
+	InstallerResult followAgain(int taskId, const std::string &uri) override;
 	InstallerResult uninstallGame(const std::string &titleId) override;
 	InstallerResult uninstallPatch(const std::string &titleId) override;
 	InstallerResult uninstallAdditionalContent(const std::string &contentId) override;

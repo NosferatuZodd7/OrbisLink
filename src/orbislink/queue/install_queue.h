@@ -30,6 +30,9 @@ const char *taskStateLabel(TaskState state);   // text for the UI (translated th
 // What to do when the title already exists on the console.
 enum class ExistingPolicy { Reinstall, Skip };
 
+// What is said of an install that a PS5 goes on with by itself.
+extern const char *const kGoesOnByItself;
+
 struct QueueTask
 {
 	std::string id;
@@ -94,7 +97,8 @@ struct QueueTask
 	// FTP upload only: copied and left there, never installed, whatever the
 	// settings say (a package sent back to the console's library).
 	bool copyOnly = false;
-	// Sent, and then installed by the console from where it was put (a PS5).
+	// Given to the console to install from where it is there (a PS5); cleared once it does not read it any more, or the person
+	// tries again.
 	bool installedFromConsole = false;
 	// Queued ahead of the tasks still waiting, not after them: the install
 	// of a package just sent goes on at once, before the next upload. Not
@@ -219,7 +223,7 @@ public:
 
 private:
 	void workerLoop();
-	void dropConsoleTask(int id); // stopped and forgotten by the console's installer
+	bool dropConsoleTask(int id); // stopped and forgotten by the console's installer; false: it was not told to
 	bool takeNextTask(QueueTask *task);
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	void runDirectInstall(QueueTask task);

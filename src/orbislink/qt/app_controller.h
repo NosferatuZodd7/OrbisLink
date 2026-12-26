@@ -104,7 +104,8 @@ class AppController : public QObject
 	Q_PROPERTY(QVariantMap jailbreakNotes READ jailbreakNotes NOTIFY ftpReachableChanged)
 	// Where each local file stands in the queue, by its path (normalised
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
-	// "installed" | "error" | "cancelled", percent, message }.
+	// "installed" | "error" | "cancelled", percent, message, and once over
+	// "fromConsole": installed there from its own copy, which stays }.
 	Q_PROPERTY(QVariantMap transfers READ transfers NOTIFY transfersChanged)
 	Q_PROPERTY(bool downloadActive READ downloadActive NOTIFY downloadChanged)
 	Q_PROPERTY(QString downloadName READ downloadName NOTIFY downloadChanged)

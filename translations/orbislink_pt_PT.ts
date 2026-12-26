@@ -3422,6 +3422,11 @@
     </message>
     <message>
         <location filename="../qml/orbislink/GameCard.qml" line="66"/>
+        <source>The console is installing it</source>
+        <translation>A consola está a instalá-lo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameCard.qml" line="66"/>
         <source>On the console</source>
         <translation>Na consola</translation>
     </message>
@@ -5007,6 +5012,11 @@
         <location filename="../src/orbislink/queue/install_queue.cpp" line="1316"/>
         <source>This package is already installed on the console, and the console will not install it over itself (BGFT TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.</source>
         <translation>Este pacote já está instalado na consola, e a consola não o instala por cima de si mesmo (BGFT TASK_DUPLICATED). Para o reinstalar, apaga-o primeiro na consola e depois instala de novo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="46"/>
+        <source>The console&apos;s installer does not list this install. See on the console whether it ended: if not, try again.</source>
+        <translation>O instalador da consola não mostra esta instalação. Vê na consola se terminou: se não, tenta de novo.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="1454"/>
@@ -13540,6 +13550,11 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <location filename="../qml/orbislink/TransferPanel.qml" line="1504"/>
         <source>Sending to the console… %1%</source>
         <translation>A enviar para a consola… %1%</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1505"/>
+        <source>The console is installing it</source>
+        <translation>A consola está a instalá-lo</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="1505"/>
