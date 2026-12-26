@@ -19,7 +19,7 @@ extern const char *const kClassicsAssetsUrl;
 // it is not needed (the builder's own program, its Windows tools...).
 std::string classicsAssetPath(const std::string &pathInArchive);
 
-// Whether `dir` already holds the emulators.
+// Whether `dir` already holds the emulators, both of them whole.
 bool hasClassicsAssets(const std::string &dir);
 
 // Unpacks the downloaded archive into `dir`. It goes to a folder beside it

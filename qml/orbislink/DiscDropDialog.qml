@@ -18,7 +18,7 @@ Dialog {
         var n = 0
         for (var i = 0; i < discs.length; ++i)
             if (discs[i].problem.length === 0)
-                ++n
+                n += discs[i].discs
         return n
     }
 
@@ -72,7 +72,7 @@ Dialog {
                 x: Theme.dialogMargin
                 width: parent.width - 2 * Theme.dialogMargin
                 wrapMode: Text.WordWrap
-                text: qsTr("Each disc becomes a PS4 package with the emulator, is sent to the console and "
+                text: qsTr("Each game becomes a PS4 package with the emulator, is sent to the console and "
                            + "installed. It can take a while; the queue shows how far it is.")
                 color: Theme.textSecondary
                 font.pixelSize: 13
@@ -114,6 +114,7 @@ Dialog {
                             text: row.modelData.problem.length === 0
                                   ? (row.modelData.platform === "ps2" ? "PS2" : "PS1") + " · " + row.modelData.titleId
                                     + " · " + row.modelData.fileName
+                                    + (row.modelData.discs > 1 ? " · " + qsTr("%n discs", "", row.modelData.discs) : "")
                                   : row.modelData.problem
                             color: row.modelData.problem.length === 0 ? Theme.textSecondary : Theme.error
                             font.pixelSize: 12

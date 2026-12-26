@@ -116,6 +116,20 @@ if(TARGET orbislink_fpkg)
 	target_include_directories(test_fpkg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_fpkg PRIVATE EXPECTED_SHA="aa809a8c16a99d553f5891efcd50dc3d9ff36adf82a69b4827c439266905ead4")
 	add_test(NAME test_fpkg COMMAND test_fpkg)
+	add_executable(test_discs test_discs.cpp)
+	target_link_libraries(test_discs PRIVATE orbislink_fpkg orbislink_core)
+	target_include_directories(test_discs PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_discs COMMAND test_discs)
+
+	add_executable(test_classic_settings test_classic_settings.cpp)
+	target_link_libraries(test_classic_settings PRIVATE orbislink_fpkg orbislink_core)
+	target_include_directories(test_classic_settings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_classic_settings COMMAND test_classic_settings)
+
+	add_executable(test_fpkg_images test_fpkg_images.cpp)
+	target_link_libraries(test_fpkg_images PRIVATE orbislink_fpkg orbislink_core)
+	target_include_directories(test_fpkg_images PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_fpkg_images COMMAND test_fpkg_images)
 
 	add_executable(test_targz test_targz.cpp)
 	target_link_libraries(test_targz PRIVATE orbislink_fpkg orbislink_core)
@@ -268,9 +282,32 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/web_remote_controller.cpp)
 	set_target_properties(test_phone_page_controller PROPERTIES AUTOMOC ON)
 	target_link_libraries(test_phone_page_controller PRIVATE orbislink_core Qt6::Core)
+	if(TARGET orbislink_fpkg)
+		target_link_libraries(test_phone_page_controller PRIVATE orbislink_fpkg)
+	endif()
 	target_include_directories(test_phone_page_controller BEFORE PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/phone_page ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
+endif()
+
+# The PS1/PS2 converter as the window drives it, with the app stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
+	add_executable(test_games_controller
+		test_games_controller.cpp
+		games_controller/orbislink/qt/app_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/archive_tool.cpp)
+	set_target_properties(test_games_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_games_controller PRIVATE orbislink_core orbislink_fpkg Qt6::Core Qt6::Gui)
+	target_include_directories(test_games_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/games_controller ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_games_controller COMMAND test_games_controller)
+	add_executable(test_game_dialog test_game_dialog.cpp)
+	target_link_libraries(test_game_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_game_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_game_dialog PRIVATE ORBISLINK_QML_FOLDER="${CMAKE_SOURCE_DIR}/qml/orbislink")
+	add_test(NAME test_game_dialog COMMAND test_game_dialog)
 endif()
 
 # The save vault as the window drives it, against an FTP server in memory.

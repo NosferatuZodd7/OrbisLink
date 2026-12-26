@@ -138,7 +138,7 @@ ShelfTile {
         mono: true
     }
 
-    // No emulator for it yet: it can be sent, not converted.
+    // It can be sent, not converted.
     Rectangle {
         visible: !card.game.convertible && card.stage.length === 0
         anchors.right: parent.right
@@ -161,7 +161,7 @@ ShelfTile {
         ToolTip.text: (card.game.bootFile || "").length > 0
                       ? qsTr("This disc starts %1, not a game: a disc of software or a tool (PS2 Linux, a demo "
                              + "disc…). There is no game in it to convert.").arg(card.game.bootFile)
-                      : qsTr("No emulator for this game yet: it can be sent as it is, not converted")
+                      : card.game.problem || ""
     }
 
     // The round box that picks it, above the card's own click.

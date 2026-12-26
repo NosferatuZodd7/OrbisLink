@@ -16,7 +16,7 @@
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/settings/settings_store.h"
 #ifdef ORBISLINK_HAS_FPKG
-#include "orbislink/fpkg/disc_scanner.h"
+#include "orbislink/fpkg/cue_sheet.h"
 #endif
 
 #include <QByteArray>
@@ -232,8 +232,8 @@ void LibraryController::refresh()
 			std::map<std::string, FtpEntry> byName;
 			for(const FtpEntry &entry : entries)
 				byName[toLower(entry.name)] = entry;
-			// A cue sheet's track is shown as the cue, not apart.
-			std::map<std::string, std::string> trackOf;
+			// A cue sheet's tracks are shown as the cue, not apart.
+			std::map<std::string, std::vector<std::string>> tracksOf;
 			std::set<std::string> tracks;
 #ifdef ORBISLINK_HAS_FPKG
 			for(const FtpEntry &entry : entries)
@@ -243,12 +243,11 @@ void LibraryController::refresh()
 				std::vector<uint8_t> text;
 				if(!ftp.read(entry.path, 0, 64 * 1024, &text).ok)
 					continue;
-				const std::string track = fpkg::cueImageName(std::string(text.begin(), text.end()));
-				if(!track.empty())
-				{
+				const std::vector<std::string> named = fpkg::cueFileNames(std::string(text.begin(), text.end()));
+				if(!named.empty())
+					tracksOf[entry.name] = named;
+				for(const std::string &track : named)
 					tracks.insert(toLower(track));
-					trackOf[entry.name] = track;
-				}
 			}
 #endif
 
@@ -259,7 +258,8 @@ void LibraryController::refresh()
 				if(entry.name == "." || entry.name == "..")
 					continue;
 				const Kind kind = library::kindOf(entry.name, entry.isDirectory, entry.size);
-				if(kind == Kind::Other || (kind == Kind::Disc && tracks.count(toLower(entry.name))))
+				// (A short track is taken for a payload by its size.)
+				if(kind == Kind::Other || (!entry.isDirectory && tracks.count(toLower(entry.name))))
 					continue;
 
 				QVariantMap item;
@@ -330,21 +330,32 @@ void LibraryController::refresh()
 						std::string imagePath = entry.path;
 						std::string imageName = entry.name;
 						int64_t imageSize = entry.size;
-						const auto cue = trackOf.find(entry.name);
-						if(cue != trackOf.end())
+						const auto cue = tracksOf.find(entry.name);
+						if(cue != tracksOf.end())
 						{
-							const auto track = byName.find(toLower(cue->second));
-							if(track == byName.end())
+							// All of them have to be there; the first is the data.
+							std::string missing;
+							int64_t wholeSize = 0;
+							for(const std::string &name : cue->second)
+							{
+								const auto track = byName.find(toLower(name));
+								if(track != byName.end())
+									wholeSize += track->second.size;
+								else if(missing.empty())
+									missing = name;
+							}
+							if(!missing.empty())
 							{
 								note = tr("The cue sheet names %1, which is not in the folder.")
-									.arg(QString::fromStdString(cue->second));
+									.arg(QString::fromStdString(missing));
 								break;
 							}
-							imagePath = track->second.path;
-							imageName = track->second.name;
-							imageSize = track->second.size;
-							item[QStringLiteral("size")] = static_cast<double>(imageSize);
-							item[QStringLiteral("sizeText")] = QString::fromStdString(humanBytes(imageSize));
+							const FtpEntry &data = byName[toLower(cue->second[0])];
+							imagePath = data.path;
+							imageName = data.name;
+							imageSize = data.size;
+							item[QStringLiteral("size")] = static_cast<double>(wholeSize);
+							item[QStringLiteral("sizeText")] = QString::fromStdString(humanBytes(wholeSize));
 						}
 						library::BlockReader reader(fetchFrom(ftp, imagePath), imageSize);
 						const fpkg::DiscInfo disc = fpkg::inspectDisc(imageName, static_cast<uint64_t>(imageSize),

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-only
 #include "orbislink/fpkg/pkg_builder.h"
 
+#include "orbislink/common/tr.h"
 #include "orbislink/fpkg/fpkg_keys.h"
 #include "orbislink/fpkg/param_sfo.h"
 #include "orbislink/fpkg/pfs_builder.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -13,15 +15,13 @@
 #include <memory>
 #include <mutex>
 #include <stdexcept>
+#include <thread>
 
 namespace orbislink::fpkg {
 
 namespace {
 
 namespace fs = std::filesystem;
-
-// The sector of a plain ISO, what a raw CD image is read as.
-constexpr uint32_t kIsoSector = 2048;
 
 enum : uint32_t {
 	kDigests = 0x1,
@@ -158,15 +158,15 @@ public:
 		{
 			std::ofstream create(path_, std::ios::binary | std::ios::trunc);
 			if(!create)
-				throw std::runtime_error("cannot create " + path);
+				throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot create the file")) + ": " + path);
 		}
 		std::error_code ec;
 		fs::resize_file(path_, size, ec);
 		if(ec)
-			throw std::runtime_error("cannot make room for the package: " + ec.message());
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot make room for the package")) + ": " + ec.message());
 		file_.open(path_, std::ios::binary | std::ios::in | std::ios::out);
 		if(!file_)
-			throw std::runtime_error("cannot open " + path);
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot open the file")) + ": " + path);
 	}
 	void write(uint64_t offset, const void *data, size_t size)
 	{
@@ -174,7 +174,7 @@ public:
 		file_.seekp(static_cast<std::streamoff>(offset));
 		file_.write(static_cast<const char *>(data), static_cast<std::streamsize>(size));
 		if(!file_)
-			throw std::runtime_error("writing the package failed (is the disk full?)");
+			throw std::runtime_error(QT_TRANSLATE_NOOP("Messages", "writing the package failed (is the disk full?)"));
 	}
 	void read(uint64_t offset, void *data, size_t size)
 	{
@@ -182,7 +182,7 @@ public:
 		file_.seekg(static_cast<std::streamoff>(offset));
 		file_.read(static_cast<char *>(data), static_cast<std::streamsize>(size));
 		if(!file_)
-			throw std::runtime_error("reading the package back failed");
+			throw std::runtime_error(QT_TRANSLATE_NOOP("Messages", "reading the package back failed"));
 	}
 	Digest sha256(uint64_t offset, uint64_t size, const std::function<void(uint64_t)> &step = {})
 	{
@@ -200,7 +200,12 @@ public:
 		}
 		return hash.finish();
 	}
-	void close() { file_.close(); }
+	void close()
+	{
+		file_.close();
+		if(!file_)
+			throw std::runtime_error(QT_TRANSLATE_NOOP("Messages", "writing the package failed (is the disk full?)"));
+	}
 
 private:
 	fs::path path_;
@@ -320,6 +325,66 @@ Bytes playgoManifest()
 	return Bytes(text, text + sizeof text - 1);
 }
 
+// The entries of sce_sys every package gets from the builder itself.
+bool isGenerated(uint32_t id)
+{
+	return id == kLicenseDat || id == kLicenseInfo || id == kPsReservedDat || id == kParamSfo
+		|| id == kPlaygoChunkDat || id == kPlaygoChunkSha || id == kPlaygoManifest;
+}
+
+// Refuses names an image cannot hold, or that a console cannot tell apart.
+void checkNames(const FsDir &dir)
+{
+	struct Taken
+	{
+		std::string name;
+		bool folder;
+	};
+	std::map<std::string, Taken> taken; // by name in capitals
+	auto check = [&](const std::string &name, bool folder) {
+		const std::string path = (dir.fullPath() + "/" + name).substr(1);
+		if(name.empty() || name == "." || name == "..")
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages",
+				"A file has no usable name in the package")) + ": " + path);
+		if(name.size() > 255)
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages",
+				"A name is too long for a package. Shorten it")) + ": " + path);
+		std::string key = name;
+		for(char &c : key)
+			if(c >= 'a' && c <= 'z')
+				c = static_cast<char>(c - 'a' + 'A');
+		const auto at = taken.emplace(key, Taken {name, folder});
+		if(at.second)
+			return;
+		const Taken &other = at.first->second;
+		if(other.name != name)
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages",
+				"Two names differ only in capital letters, and the console takes them for one. Rename one of them")) + ": " + path);
+		if(other.folder != folder)
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages",
+				"A file and a folder have the same name. Rename one of them")) + ": " + path);
+		throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages",
+				"Two files have the same place in the package. Leave one of them out")) + ": " + path);
+	};
+	for(const auto &d : dir.dirs)
+		check(d->name, true);
+	for(const auto &f : dir.files)
+		check(f->name, false);
+	for(const auto &d : dir.dirs)
+		checkNames(*d);
+}
+
+// Everything is built as an application: an add-on ("ac") or a save made so
+// would install as a broken one.
+void checkCategory(const ParamSfo &sfo)
+{
+	const ParamSfo::Value *category = sfo.find("CATEGORY");
+	const std::string value = category ? category->toString() : std::string();
+	if(!value.empty() && value[0] != 'g')
+		throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages",
+				"Only applications can be packed, and this is something else, such as an add-on (DLC). Its category is")) + ": " + value);
+}
+
 std::string majorParamString(const ParamSfo &sfo)
 {
 	auto value = [&](const char *name) {
@@ -350,7 +415,7 @@ public:
 		in.seekg(static_cast<std::streamoff>(offset));
 		in.read(reinterpret_cast<char *>(out), static_cast<std::streamsize>(length));
 		if(!in)
-			throw std::runtime_error("reading " + path + " failed");
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot read the file")) + ": " + path);
 	}
 
 private:
@@ -373,7 +438,7 @@ private:
 		}
 		auto stream = std::make_unique<std::ifstream>(fs::u8path(path), std::ios::binary);
 		if(!*stream)
-			throw std::runtime_error("cannot open " + path);
+			throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot open the file")) + ": " + path);
 		Open &slot = open_[path];
 		slot.stream = std::move(stream);
 		slot.used = ++clock_;
@@ -408,6 +473,7 @@ private:
 			throw std::runtime_error("cancelled");
 	}
 	void buildTree();
+	void takeEntries(FsDir &sceSys);
 	void layout(uint64_t pfsSize, uint64_t innerSize, uint64_t chunkShaReserve);
 
 	const PkgRequest &req_;
@@ -415,7 +481,7 @@ private:
 	FsDir root_;
 	std::shared_ptr<SourceFiles> sources_ = std::make_shared<SourceFiles>();
 	ParamSfo sfo_;
-	std::vector<std::pair<uint32_t, Bytes>> sceSysEntries_;
+	std::vector<Entry> sceSysEntries_;
 
 	Header header_;
 	std::vector<Entry> entries_; // in body order
@@ -433,7 +499,7 @@ void Builder::buildTree()
 		auto file = std::make_unique<FsFile>();
 		file->name = slash == std::string::npos ? src.targetPath : src.targetPath.substr(slash + 1);
 		file->parent = dir;
-		if(src.sourcePath.empty())
+		if(src.sourcePath.empty() && src.parts.empty())
 		{
 			auto data = std::make_shared<Bytes>(src.data);
 			file->size = data->size();
@@ -443,37 +509,83 @@ void Builder::buildTree()
 		}
 		else
 		{
-			std::error_code ec;
-			const auto size = fs::file_size(fs::u8path(src.sourcePath), ec);
-			if(ec)
-				throw std::runtime_error("cannot read " + src.sourcePath);
-			// Readable now, so a file that is not fails before any work;
-			// it is opened again when its turn comes.
-			if(!std::ifstream(fs::u8path(src.sourcePath), std::ios::binary))
-				throw std::runtime_error("cannot open " + src.sourcePath);
-			const std::string name = src.sourcePath;
-			auto readAt = [sources = sources_, name](uint64_t offset, uint8_t *out, size_t length) {
-				sources->read(name, offset, out, length);
+			// The bytes of `path` there are, and that it can be read now: a
+			// file that is not fails before any work; it is opened again when
+			// its turn comes.
+			const auto sizeOf = [](const std::string &path) {
+				std::error_code ec;
+				const uint64_t size = fs::file_size(fs::u8path(path), ec);
+				if(ec)
+					throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot read the file")) + ": " + path);
+				if(!std::ifstream(fs::u8path(path), std::ios::binary))
+					throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "cannot open the file")) + ": " + path);
+				return size;
 			};
+			uint64_t size = 0;
+			std::function<void(uint64_t, uint8_t *, size_t)> readAt;
+			if(src.parts.empty())
+			{
+				size = sizeOf(src.sourcePath);
+				readAt = [sources = sources_, name = src.sourcePath](uint64_t offset, uint8_t *out, size_t length) {
+					sources->read(name, offset, out, length);
+				};
+			}
+			else
+			{
+				// Each part with where it ends in the whole.
+				auto parts = std::make_shared<std::vector<std::pair<uint64_t, PkgSource::Part>>>();
+				for(const PkgSource::Part &part : src.parts)
+				{
+					if(!part.path.empty())
+					{
+						const uint64_t there = sizeOf(part.path);
+						if(part.offset > there || part.size > there - part.offset)
+							throw std::runtime_error(std::string(QT_TRANSLATE_NOOP("Messages", "the file is shorter than it was")) + ": " + part.path);
+					}
+					size += part.size;
+					if(part.size > 0)
+						parts->emplace_back(size, part);
+				}
+				readAt = [sources = sources_, parts](uint64_t offset, uint8_t *out, size_t length) {
+					auto part = std::upper_bound(parts->begin(), parts->end(), offset,
+						[](uint64_t at, const std::pair<uint64_t, PkgSource::Part> &p) { return at < p.first; });
+					for(; length > 0; ++part)
+					{
+						if(part == parts->end())
+							throw std::runtime_error("reading past the end of the disc");
+						const uint64_t left = part->first - offset;
+						const size_t take = static_cast<size_t>(std::min<uint64_t>(left, length));
+						const PkgSource::Part &from = part->second;
+						if(from.path.empty())
+							std::memset(out, 0, take);
+						else
+							sources->read(from.path, from.offset + (from.size - left), out, take);
+						offset += take;
+						out += take;
+						length -= take;
+					}
+				};
+			}
 			const uint32_t raw = src.rawSectorSize;
-			if(raw > kIsoSector && src.rawDataOffset + kIsoSector <= raw)
+			const uint32_t kept = src.rawDataSize;
+			if(kept > 0 && raw > kept && src.rawDataOffset <= raw - kept)
 			{
 				// A raw CD image: the ISO in it, 2048 bytes of each sector,
 				// read a run of whole sectors at a time.
 				const uint32_t at = src.rawDataOffset;
-				file->size = size / raw * kIsoSector;
+				file->size = size / raw * kept;
 				auto buffer = std::make_shared<Bytes>();
-				file->read = [readAt, raw, at, buffer](uint64_t offset, uint8_t *out, size_t length) {
+				file->read = [readAt, raw, at, kept, buffer](uint64_t offset, uint8_t *out, size_t length) {
 					while(length > 0)
 					{
-						const uint64_t first = offset / kIsoSector;
-						const size_t count = std::min<size_t>(512, (offset % kIsoSector + length + kIsoSector - 1) / kIsoSector);
+						const uint64_t first = offset / kept;
+						const size_t count = std::min<size_t>(512, (offset % kept + length + kept - 1) / kept);
 						buffer->resize(static_cast<size_t>(count) * raw);
 						readAt(first * raw, buffer->data(), buffer->size());
-						size_t skip = static_cast<size_t>(offset % kIsoSector);
+						size_t skip = static_cast<size_t>(offset % kept);
 						for(size_t i = 0; i < count && length > 0; ++i)
 						{
-							const size_t take = std::min<size_t>(kIsoSector - skip, length);
+							const size_t take = std::min<size_t>(kept - skip, length);
 							std::memcpy(out, buffer->data() + i * raw + at + skip, take);
 							out += take;
 							offset += take;
@@ -493,15 +605,17 @@ void Builder::buildTree()
 		dir->files.push_back(std::move(file));
 	}
 
+	checkNames(root_);
 	FsDir *sceSys = root_.childDir("sce_sys");
 	FsFile *sfoFile = sceSys ? sceSys->findFile("param.sfo") : nullptr;
 	if(!sfoFile)
-		throw std::runtime_error("the package has no sce_sys/param.sfo");
+		throw std::runtime_error(QT_TRANSLATE_NOOP("Messages", "the package has no sce_sys/param.sfo"));
 	Bytes sfoBytes(static_cast<size_t>(sfoFile->size));
 	sfoFile->read(0, sfoBytes.data(), sfoBytes.size());
 	std::string error;
 	if(!sfo_.parse(sfoBytes, &error))
 		throw std::runtime_error(error);
+	checkCategory(sfo_);
 
 	// Application packages carry a keystone made from the passcode.
 	if(!sceSys->findFile("keystone"))
@@ -517,15 +631,29 @@ void Builder::buildTree()
 		sceSys->files.push_back(std::move(file));
 	}
 
-	for(auto &f : sceSys->files)
-	{
-		const uint32_t id = pkgEntryIdForName(f->name);
-		if(id == 0 || f->name == "param.sfo")
-			continue;
-		Bytes data(static_cast<size_t>(f->size));
-		f->read(0, data.data(), data.size());
-		sceSysEntries_.emplace_back(id, std::move(data));
-	}
+	takeEntries(*sceSys);
+}
+
+// Sets apart the files that are entries of the package, not of the image.
+void Builder::takeEntries(FsDir &sceSys)
+{
+	std::vector<FsDir *> dirs = {&sceSys};
+	if(req_.systemFolders)
+		allChildrenDirs(sceSys, dirs);
+	for(FsDir *dir : dirs)
+		for(auto &f : dir->files)
+		{
+			Entry e;
+			e.name = f->fullPath().substr(sceSys.fullPath().size() + 1);
+			f->entryId = e.id = pkgEntryIdForName(e.name);
+			// A folder taken from a package has that package's own licence and
+			// PlayGo files: this one gets its own.
+			if(e.id == 0 || isGenerated(e.id))
+				continue;
+			e.data.resize(static_cast<size_t>(f->size));
+			f->read(0, e.data.data(), e.data.size());
+			sceSysEntries_.push_back(std::move(e));
+		}
 }
 
 void Builder::layout(uint64_t pfsSize, uint64_t innerSize, uint64_t chunkShaReserve)
@@ -568,15 +696,7 @@ void Builder::layout(uint64_t pfsSize, uint64_t innerSize, uint64_t chunkShaRese
 	add(kLicenseInfo, "", makeLicenseInfo(req_.contentId));
 	add(kParamSfo, "param.sfo", sfo.serialize());
 	add(kPsReservedDat, "", Bytes(0x2000, 0));
-	for(const auto &e : sceSysEntries_)
-	{
-		// The entry's name is the file's own.
-		std::string name;
-		for(const auto &f : root_.childDir("sce_sys")->files)
-			if(pkgEntryIdForName(f->name) == e.first)
-				name = f->name;
-		add(e.first, name, e.second);
-	}
+	entries_.insert(entries_.end(), sceSysEntries_.begin(), sceSysEntries_.end());
 	const size_t count = entries_.size();
 	entries_[3].data.assign(count * 32, 0);  // metas
 	entries_[4].data.assign(count * 32, 0);  // digests
@@ -698,6 +818,8 @@ void Builder::run(const std::string &outputPath)
 		const uint64_t needed = chunkShaNeeded_;
 		sfo_ = originalSfo;
 		layout(outer.size(), inner.size(), needed + 0x10000);
+		if(chunkShaNeeded_ > entries_[chunkSha_].meta.dataSize)
+			throw std::logic_error("the PlayGo hash table does not fit");
 	}
 	step("prepare", 1, 1);
 
@@ -831,18 +953,41 @@ void Builder::run(const std::string &outputPath)
 bool buildFakePkg(const PkgRequest &request, const std::string &outputPath,
 	const PkgProgress &progress, std::string *error)
 {
+	// Under its name only once it is whole: a package that was there stays
+	// until then, and a crash leaves none that looks ready. Not ".part", which
+	// is a copy from the console half way, to be resumed.
+	const std::string part = outputPath + ".building";
 	try
 	{
-		Builder builder(request, progress);
-		builder.run(outputPath);
-		return true;
+		{
+			Builder builder(request, progress);
+			builder.run(part);
+		}
+		// Windows refuses while anything has either file open (the old package still
+		// being sent, a scanner): a moment, before minutes of work are thrown away.
+#ifdef _WIN32
+		const int tries = 20;
+#else
+		const int tries = 1;
+#endif
+		for(int i = 0; i < tries; ++i)
+		{
+			if(i > 0)
+				std::this_thread::sleep_for(std::chrono::milliseconds(250));
+			std::error_code ec;
+			std::filesystem::rename(std::filesystem::u8path(part), std::filesystem::u8path(outputPath), ec);
+			if(!ec)
+				return true;
+		}
+		throw std::runtime_error(QT_TRANSLATE_NOOP("Messages",
+			"the package could not take its name: another program may have the old one open"));
 	}
 	catch(const std::exception &e)
 	{
 		if(error)
 			*error = e.what();
 		std::error_code ec;
-		std::filesystem::remove(std::filesystem::u8path(outputPath), ec);
+		std::filesystem::remove(std::filesystem::u8path(part), ec);
 		return false;
 	}
 }

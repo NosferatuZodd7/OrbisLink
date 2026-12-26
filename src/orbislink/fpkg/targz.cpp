@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/fpkg/targz.h"
 
+#include "orbislink/common/tr.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -92,7 +94,7 @@ public:
 			return 0;
 		fill(n);
 		if(count_ < n)
-			throw Failure("the archive ends too soon");
+			throw Failure(QT_TRANSLATE_NOOP("Messages", "the archive ends too soon"));
 		const uint32_t v = buffer_ & ((1u << n) - 1);
 		buffer_ >>= n;
 		count_ -= n;
@@ -418,7 +420,7 @@ void inflate(Bits &bits, Output &out)
 			inflateCodes(bits, out, *lengths, *distances);
 		}
 		else
-			throw Failure("the archive is damaged (block type)");
+			throw Failure(std::string(QT_TRANSLATE_NOOP("Messages", "the archive is damaged")) + " (block type)");
 	}
 }
 
@@ -472,7 +474,10 @@ void gunzipStream(Input &input, Output &out)
 class TarReader
 {
 public:
-	explicit TarReader(const TarDestination &destination) : destination_(destination) {}
+	TarReader(const TarDestination &destination, uint64_t maxUnpacked)
+		: destination_(destination), allowed_(maxUnpacked)
+	{
+	}
 
 	bool feed(const uint8_t *p, size_t n)
 	{
@@ -501,7 +506,7 @@ public:
 				{
 					file_->write(reinterpret_cast<const char *>(p), static_cast<std::streamsize>(take));
 					if(!*file_)
-						throw Failure("could not write " + filePath_);
+						throw Failure(std::string(QT_TRANSLATE_NOOP("Messages", "could not write the file (is the disk full?)")) + ": " + filePath_);
 				}
 				else if(collect_)
 					collected_.append(reinterpret_cast<const char *>(p), take);
@@ -518,7 +523,7 @@ public:
 	void finish() const
 	{
 		if(state_ != State::Header || headerFill_ != 0)
-			throw Failure("the archive ends in the middle of a file");
+			throw Failure(QT_TRANSLATE_NOOP("Messages", "the archive ends in the middle of a file"));
 	}
 
 private:
@@ -574,9 +579,15 @@ private:
 		}
 		const uint64_t size = number(header_ + 124, 12);
 		const char type = static_cast<char>(header_[156]);
+		if(size > allowed_)
+			throw Failure(QT_TRANSLATE_NOOP("Messages", "the archive unpacks to more than it should"));
+		allowed_ -= size;
 
 		kind_ = type;
 		collect_ = type == 'L' || type == 'x';
+		// Kept in memory: a path, never this long.
+		if(collect_ && size > (1 << 20))
+			throw Failure("the archive is damaged (a file's name is too long)");
 		collected_.clear();
 		file_.reset();
 		if(type == '0' || type == '\0' || type == '7')
@@ -590,7 +601,7 @@ private:
 				fs::create_directories(path.parent_path(), ec);
 				file_ = std::make_unique<std::ofstream>(path, std::ios::binary | std::ios::trunc);
 				if(!*file_)
-					throw Failure("could not create " + target);
+					throw Failure(std::string(QT_TRANSLATE_NOOP("Messages", "cannot create the file")) + ": " + target);
 			}
 		}
 		padding_ = (512 - size % 512) % 512;
@@ -608,7 +619,7 @@ private:
 			{
 				file_->close();
 				if(!*file_)
-					throw Failure("could not write " + filePath_);
+					throw Failure(std::string(QT_TRANSLATE_NOOP("Messages", "could not write the file (is the disk full?)")) + ": " + filePath_);
 				file_.reset();
 			}
 			if(kind_ == 'L')
@@ -647,6 +658,7 @@ private:
 	}
 
 	const TarDestination &destination_;
+	uint64_t allowed_; // bytes it may still unpack
 	uint8_t header_[512] = {};
 	size_t headerFill_ = 0;
 	State state_ = State::Header;
@@ -674,10 +686,10 @@ bool gunzip(const uint8_t *data, size_t size, const std::function<bool(const uin
 		gunzipStream(input, out);
 		return true;
 	}
-	catch(const Failure &f)
+	catch(const std::exception &e) // a Failure, or no memory
 	{
 		if(error)
-			*error = f.what();
+			*error = e.what();
 	}
 	catch(const Cancelled &)
 	{
@@ -704,10 +716,10 @@ bool inflateRaw(std::istream &in, const std::function<bool(const uint8_t *, size
 			*size = out.memberSize();
 		return true;
 	}
-	catch(const Failure &f)
+	catch(const std::exception &e) // a Failure, or no memory
 	{
 		if(error)
-			*error = f.what();
+			*error = e.what();
 	}
 	catch(const Cancelled &)
 	{
@@ -723,21 +735,17 @@ uint32_t crc32(uint32_t crc, const uint8_t *data, size_t size)
 }
 
 bool extractTarGz(const std::string &archivePath, const TarDestination &destination,
-	const TarProgress &progress, std::string *error)
+	const TarProgress &progress, std::string *error, uint64_t maxUnpacked)
 {
-	std::ifstream in(fs::u8path(archivePath), std::ios::binary);
-	if(!in)
-	{
-		if(error)
-			*error = "could not open " + archivePath;
-		return false;
-	}
-	std::error_code ec;
-	const uint64_t total = fs::file_size(fs::u8path(archivePath), ec);
 	try
 	{
+		std::ifstream in(fs::u8path(archivePath), std::ios::binary);
+		if(!in)
+			throw Failure(std::string(QT_TRANSLATE_NOOP("Messages", "cannot open the file")) + ": " + archivePath);
+		std::error_code ec;
+		const uint64_t total = fs::file_size(fs::u8path(archivePath), ec);
 		Input input(&in);
-		TarReader tar(destination);
+		TarReader tar(destination, maxUnpacked);
 		const std::function<bool(const uint8_t *, size_t)> sink = [&](const uint8_t *p, size_t n) {
 			tar.feed(p, n);
 			return !progress || progress(input.consumed(), total);
@@ -747,10 +755,10 @@ bool extractTarGz(const std::string &archivePath, const TarDestination &destinat
 		tar.finish();
 		return true;
 	}
-	catch(const Failure &f)
+	catch(const std::exception &e) // a Failure, or no memory
 	{
 		if(error)
-			*error = f.what();
+			*error = e.what();
 	}
 	catch(const Cancelled &)
 	{

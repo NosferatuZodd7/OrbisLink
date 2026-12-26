@@ -8,6 +8,7 @@
 #include "orbislink/fpkg/classics_assets.h"
 #include "orbislink/fpkg/disc_scanner.h"
 #include "orbislink/fpkg/param_sfo.h"
+#include "orbislink/fpkg/pfs_builder.h"
 #include "orbislink/fpkg/pkg_builder.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "test_support.h"
@@ -256,13 +257,125 @@ ORBISLINK_TEST(cancelling_leaves_no_file)
 {
 	const fs::path dir = makeProject();
 	const fs::path out = dir / "out.pkg";
-	std::string error;
-	const bool ok = buildFakePkg(makeRequest(dir), out.u8string(),
-		[](const std::string &stage, uint64_t, uint64_t) { return stage != "image"; }, &error);
-	CHECK(!ok);
-	CHECK_EQ(error, std::string("cancelled"));
+	writeFile(dir / "out.pkg.part", pattern(500, 4)); // a copy from the console, half way
+	const auto cancelled = [&]() {
+		std::string error;
+		CHECK(!buildFakePkg(makeRequest(dir), out.u8string(),
+			[](const std::string &stage, uint64_t, uint64_t) { return stage != "image"; }, &error));
+		CHECK_EQ(error, std::string("cancelled"));
+		CHECK(!fs::exists(dir / "out.pkg.building"));
+	};
+	cancelled();
 	CHECK(!fs::exists(out));
+	// One already there stays as it was.
+	writeFile(out, pattern(1000, 3));
+	cancelled();
+	CHECK_EQ(fs::file_size(out), uintmax_t(1000));
+	std::string error;
+	CHECK(buildFakePkg(makeRequest(dir), out.u8string(), {}, &error));
+	CHECK_EQ(fs::file_size(dir / "out.pkg.part"), uintmax_t(500));
 	cleanUp(dir);
+}
+
+ORBISLINK_TEST(a_failed_build_keeps_the_package_already_there)
+{
+	const fs::path dir = fs::temp_directory_path() / "orbislink-test-keep";
+	fs::remove_all(dir);
+	const fs::path out = dir / "game.pkg";
+	writeFile(out, pattern(1000, 3));
+	std::string error;
+	CHECK(!buildFakePkg(PkgRequest(), out.u8string(), {}, &error));
+	PkgRequest request;
+	request.contentId = kContentId;
+	CHECK(!buildFakePkg(request, out.u8string(), {}, &error));
+	CHECK_EQ(fs::file_size(out), uintmax_t(1000));
+	CHECK_EQ(std::distance(fs::directory_iterator(dir), fs::directory_iterator()), 1);
+	fs::remove_all(dir);
+}
+
+// Something else has its name (here a folder; on Windows, a program with the
+// old one open): said, and nothing half done stays.
+ORBISLINK_TEST(a_package_that_cannot_take_its_name_leaves_no_part)
+{
+	const fs::path dir = makeProject();
+	const fs::path out = dir / "out.pkg";
+	writeFile(out / "keep.txt", pattern(10, 3));
+	std::string error;
+	CHECK(!buildFakePkg(makeRequest(dir), out.u8string(), {}, &error));
+	CHECK(error.find("could not take its name") != std::string::npos);
+	CHECK(fs::exists(out / "keep.txt"));
+	CHECK(!fs::exists(dir / "out.pkg.building"));
+	cleanUp(dir);
+}
+
+// Every file is one block that repeats its number: each must be in the image
+// exactly once, wherever the folder's list ends and whatever is empty.
+ORBISLINK_TEST(no_file_is_lost_beside_a_long_folder_or_an_empty_file)
+{
+	for(const int count : {40, 2036, 2037, 2038, 2039, 2040, 2041, 2042, 2043, 2044, 2045, 2046, 2047})
+	{
+		FsDir root;
+		FsDir *dir = root.makeDirs("data");
+		std::vector<int> seen(static_cast<size_t>(count), 0);
+		for(int i = 0; i < count; ++i)
+		{
+			auto file = std::make_unique<FsFile>();
+			char name[32];
+			std::snprintf(name, sizeof name, "file%04d.bin", i);
+			file->name = name;
+			file->parent = dir;
+			file->size = file->compressedSize = i % 7 == 3 ? 0 : 0x10000;
+			file->read = [i](uint64_t, uint8_t *out, size_t length) {
+				for(size_t k = 0; k < length; ++k)
+					out[k] = static_cast<uint8_t>(k % 4 < 2 ? 0xA5 : (k % 4 == 2 ? i >> 8 : i));
+			};
+			seen[static_cast<size_t>(i)] = file->size == 0;
+			dir->files.push_back(std::move(file));
+		}
+		PfsImage image(root, PfsOptions());
+		Bytes block(image.blockSize());
+		std::string lists;
+		for(uint64_t b = 0; b < image.blockCount(); ++b)
+		{
+			image.readBlock(b, block.data());
+			if(block[0] == 0xA5 && block[1] == 0xA5)
+				++seen[static_cast<size_t>(block[2] << 8 | block[3])];
+			else
+				lists.append(block.begin(), block.end());
+		}
+		CHECK(std::all_of(seen.begin(), seen.end(), [](int n) { return n == 1; }));
+		size_t listed = 0;
+		for(size_t at = lists.find(".bin"); at != std::string::npos; at = lists.find(".bin", at + 1))
+			++listed;
+		CHECK_EQ(listed, static_cast<size_t>(count));
+	}
+}
+
+// The package keeps some files as its own entries: those are not in the image
+// too. (Which ones they are: test_fpkg_images.cpp.)
+ORBISLINK_TEST(the_packages_own_entries_are_left_out_of_the_image)
+{
+	for(const bool entry : {false, true})
+	{
+		FsDir root;
+		FsDir *dir = root.makeDirs("sce_sys");
+		auto file = std::make_unique<FsFile>();
+		file->name = "param.sfo";
+		file->parent = dir;
+		file->entryId = entry ? 0x1000 : 0;
+		file->size = file->compressedSize = 0x10000;
+		file->read = [](uint64_t, uint8_t *out, size_t length) { std::memset(out, 0xA5, length); };
+		dir->files.push_back(std::move(file));
+		PfsImage image(root, PfsOptions());
+		Bytes block(image.blockSize());
+		int found = 0;
+		for(uint64_t b = 0; b < image.blockCount(); ++b)
+		{
+			image.readBlock(b, block.data());
+			found += block[0] == 0xA5 && block[1] == 0xA5;
+		}
+		CHECK_EQ(found, entry ? 0 : 1);
+	}
 }
 
 // A dumped game is thousands of files: more than a process may keep open at
@@ -347,6 +460,20 @@ ORBISLINK_TEST(scans_ps1_and_ps2_discs)
 	CHECK_EQ(discs[1].platform, std::string("ps2"));
 	CHECK_EQ(discs[1].titleId, std::string("SLUS20946"));
 	CHECK_EQ(discs[1].region, std::string("USA"));
+	fs::remove_all(dir);
+}
+
+ORBISLINK_TEST(a_cue_whose_name_cannot_be_used_takes_the_bin_beside_it)
+{
+	const fs::path dir = fs::temp_directory_path() / fs::u8path("orbislink-test-cue-ação");
+	fs::remove_all(dir);
+	writeFile(dir / "Game.bin", makeDisc("BOOT = cdrom:\\SCES_014.20;1\r\n", true));
+	const std::string cue = "FILE \"Ast\xE9rix.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n";
+	writeFile(dir / "Game.cue", Bytes(cue.begin(), cue.end()));
+	const auto discs = scanFolder(dir.u8string());
+	CHECK_EQ(discs.size(), size_t(1));
+	CHECK_EQ(discs[0].serial, std::string("SCES-01420"));
+	CHECK_EQ(fs::u8path(discs[0].listedPath), dir / "Game.cue");
 	fs::remove_all(dir);
 }
 
@@ -504,6 +631,14 @@ ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 	CHECK_EQ(text(source(request, "config-emu-ps4.txt")),
 		std::string("--host-audio=1\n--ps2-title-id=SLUS-20946\n--gs-uprender=2x2\n--max-disc-num=1\n"));
 
+	// Digimon Rumble Arena 2 needs an option of its own; other games do not get it.
+	DiscInfo digimon = disc;
+	digimon.serial = "SLES-52631";
+	digimon.titleId = "SLES52631";
+	PkgRequest digimonRequest;
+	CHECK(prepareClassic(digimon, findEmulators(emuDir.u8string()), options, &digimonRequest, nullptr, &error));
+	CHECK_EQ(text(source(digimonRequest, "config-emu-ps4.txt")).find("--fpu-no-clamping=1\n"), size_t(0));
+
 	// The emulator's param.sfo, with only the game's IDs and name changed.
 	ParamSfo sfo;
 	CHECK(sfo.parse(source(request, "sce_sys/param.sfo")->data));
@@ -536,10 +671,10 @@ ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 ORBISLINK_TEST(a_cue_sheet_only_names_files_of_its_own_folder)
 {
 	const auto named = [](const std::string &name) { return cueImageName("FILE \"" + name + "\" BINARY\n"); };
-	for(const char *own : { "Old Game (Europe).bin", "tracks/01.bin", "tracks\\01.bin", "Game: Again.bin", "..And More.bin" })
+	for(const char *own : { "Old Game (Europe).bin", "..And More.bin" })
 		CHECK_EQ(named(own), std::string(own));
-	// A path that leaves it: only its last name, looked for in the folder.
-	for(const char *outside : { "/rips/game.bin", "C:\\rips\\game.bin", "c:game.bin", "\\\\192.0.2.10\\share\\game.bin",
+	// Of a path, only its last name, looked for in the folder.
+	for(const char *outside : { "tracks/game.bin", "tracks\\game.bin", "/rips/game.bin", "C:\\rips\\game.bin", "c:game.bin", "\\\\192.0.2.10\\share\\game.bin",
 			"//192.0.2.10/share/game.bin", "../game.bin", "tracks\\..\\..\\game.bin" })
 		CHECK_EQ(named(outside), std::string("game.bin"));
 	for(const char *none : { "..", "C:\\rips\\", "c:..", "rips/../.." })

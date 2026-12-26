@@ -1150,14 +1150,14 @@ the library's home, a picture in a row, the large one of a details dialog).
 
 ### Game dialog
 
-Platform, serial, region, file; **Name on the console** (editable); where
-packages are saved (**Change…**).
+Platform, serial, region, file; **Name on the console** (editable); **Game
+settings** (**Change…**, below); where packages are saved (**Change…**).
 
 | Button | Does | Needs |
 |---|---|---|
 | **Convert only** | Makes the package in the output folder. | Nothing (no console). |
 | **Convert and install** | Makes it, sends it over FTP to the folder chosen under *On the console* (made if missing) and installs it. A PS4 installs it from this PC and the copy there is then deleted; a PS5 installs it from where it was put, and the copy stays until you delete it. The package stays in the output folder. | FTP of the console in use; the installer for the last step (the queue waits for it). |
-| **Send and install** | Shown instead when the package was made before and *Use the existing package* is chosen: skips the conversion. | Same as above. |
+| **Send and install** | Shown instead when the package was made before, as it would be made now, and *Use the existing package* is chosen: skips the conversion. One made with other settings, or by a version that made it differently, is not offered. | Same as above. |
 | **Send disc file** | Sends the disc image itself over FTP. | FTP. |
 
 **On the console:** where the package goes — **Its memory**
@@ -1169,6 +1169,30 @@ kept in the settings.
 
 Without a console connected, the dialog says so, the buttons that send are
 off, and **Convert only** still works.
+
+### Game settings
+
+What one game needs of its emulator, everything on *Automatic* until you say
+otherwise. Kept by the game's serial as soon as it is chosen (the lines, when
+the window closes), and used the next time it is converted; a package made
+before keeps what it was made with.
+
+| Setting | Does | For |
+|---|---|---|
+| **Settings known to help this game** | On for the games the app has settings for (below). Turn it off when a game behaves worse with them. | PS2 |
+| **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
+| **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
+| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when the emulator files have one (about 3,700 discs). | PS2 |
+| **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
+| **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
+| **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
+| **Picture on the console** | An image of yours instead of the cover. | Both |
+| **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
+
+Under **Game settings**, the game's dialog also says when the disc's image is
+smaller than the disc says it is (it may be cut short), when its cue sheet has
+a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
+that a package cannot carry. The game is converted all the same.
 
 ### What the console takes, and from where
 
@@ -1193,14 +1217,39 @@ or install; 📂 opens the output folder.
 
 ### How a package is made
 
-PS2 discs exactly as easy-ps2-fpkg makes them: the "Jak v2" emulator as it
+PS2 discs as easy-ps2-fpkg makes them: the "Jak v2" emulator as it
 comes, its config with the game's serial, its own `param.sfo` with the game's
 IDs and name, the official cover by serial (else the emulator's art), the disc
 as `image/disc01.iso`. A PS2 game on CD kept as a raw `.bin` (with its
 `.cue`: 2352 bytes a sector) goes in as the ISO inside it — 2048 bytes of
 each sector, taken while the package is built, the `.bin` left as it is: the
-emulator reads only an ISO, and crashes (CE-34878-0) on the raw image. PS1
-discs as PS Classics fPKG Builder does.
+emulator reads only an ISO, and crashes (CE-34878-0) on the raw image.
+
+PS1 discs as PS Classics fPKG Builder does: the image as `data/disc1.bin`, with
+a cue sheet and a table of contents (`disc1.toc`) written for it, which is where
+the emulator learns of the music tracks. A game with one file per track is
+joined while the package is built, nothing copied first.
+
+The discs of one game — same name, *(Disc 1)*, *(Disc 2)*… or a `.m3u` that
+lists them — show as one card and go into one package (up to 4 for a PS1 game,
+5 for a PS2 one). With a gap in the numbers, or any doubt, each stays on its
+own; *All the discs in one package*, in the game's settings, makes one a disc
+when turned off. The package of one disc says which in its file name
+(`Name-Disc-1_SLUS12345.pkg`).
+
+A PS1 disc that does not say its serial (some of the first ones) takes it from
+its file's name, `SLUS-12345 Name.bin`.
+
+Some PS2 games need more than that. The app carries the settings known for
+about 180 serials and small scripts for 41 — flickering or wrong textures,
+missing characters, black screens, slowness — from
+[PS2-Configs](https://github.com/Exodius/PS2-Configs) (public domain), without
+those its authors marked as not tested (some need the newer emulator, and are
+left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
+Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
+a PS4), and Digimon World 4. A game with none of these gets the emulator's own
+config, unchanged. `scripts/make-classic-games.py` writes the table
+(`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into
 a PS5 fake package by [Packwright](https://github.com/itsmemac/Packwright)
@@ -1705,7 +1754,7 @@ How moves, uploads and their failures behave is in
 | Consoles page, Remote Play stage, keyboard map dialog | `StreamArea.qml`, `ConsoleCard.qml`, `AddConsoleCard.qml`, `KeyboardMap.qml` |
 | Queue and conversion cards | `TransferPanel.qml`, `JobCard.qml` (store and library cards), `StageLoader.qml` |
 | Files tab | `FtpBrowser.qml`, `FtpFolderPicker.qml` |
-| Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml` |
+| Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml`, `ClassicSettings.qml` |
 | Library (`shelf`) | `ShelfView.qml` (the view, keys, details, places), `SourceCard.qml`, `FolderCard.qml`, `TitleCard.qml` (the game card), `ShelfTile.qml` (what they share), `CoverArt.qml`, `DiscPlaceholder.qml`; `src/orbislink/qt/shelf_controller.*` (places, USB drives, moving around, the work thread, watching, search, filter, sort, buttons); `src/orbislink/library/shelf.*` (reading a folder of this PC or of the console, telling things apart, pictures, folder previews, the cache); `src/orbislink/library/installed_titles.*` (what the console has installed, and the names of its copies); `src/orbislink/library/pkg_organizer.*` and `OrganizeDialog.qml` (organising a folder's packages); the copies themselves in `src/orbislink/qt/library_controller.*` |
 | Console library (`consoleLibrary`) | `src/orbislink/qt/library_controller.*` (the console's `OrbisLinkFPKG` folders and the buttons for things on the console), `src/orbislink/library/console_library.*` (kinds, drives, `param.json`/`param.sfo`, reads in blocks), `src/orbislink/qt/shadowmount_control.*` (asking ShadowMountPlus to scan, or starting it again) |
 | Everything the QML calls (`app`) | `src/orbislink/qt/app_controller.*` |

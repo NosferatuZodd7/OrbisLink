@@ -629,9 +629,11 @@ jobs:
       - uses: actions/checkout@v4
       # ${env:VAR}/... and not $env:VAR/... — in PowerShell the second form
       # swallows the slash into the variable name and results in an empty path.
-      - name: Install libcurl (vcpkg)
+      # OpenSSL by name: the package builder and its tests are left out without
+      # a word when it is missing, and the runner's own copy may go any day.
+      - name: Install libcurl and OpenSSL (vcpkg)
         run: |
-          & "${env:VCPKG_INSTALLATION_ROOT}\vcpkg.exe" install curl:x64-windows
+          & "${env:VCPKG_INSTALLATION_ROOT}\vcpkg.exe" install curl:x64-windows openssl:x64-windows
       - name: Configure
         run: |
           cmake -S . -B build -A x64 `
@@ -639,5 +641,13 @@ jobs:
             -DVCPKG_TARGET_TRIPLET=x64-windows
       - name: Build
         run: cmake --build build --config RelWithDebInfo
+      - name: The package builder's tests must be there
+        run: |
+          $tests = ctest --test-dir build -C RelWithDebInfo -N | Out-String
+          foreach ($name in @('test_fpkg', 'test_fpkg_images')) {
+            if ($tests -notmatch "(?m): $name\s*$") {
+              throw "$name was not built in this job: was OpenSSL not found?"
+            }
+          }
       - name: Test
         run: ctest --test-dir build -C RelWithDebInfo --output-on-failure --timeout 120
