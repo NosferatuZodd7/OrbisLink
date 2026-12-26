@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The game chosen in the library stays chosen when the console goes in the middle of a reading, and comes back.
+"""The game chosen in the library stays chosen when the console goes in the middle of a reading, and comes back; and the copy of a
+save picked in its question is the one that goes to the console.
 
 The window is asked what it shows (orbislink-gui --selftest-ask); the console is the fake one.
 """
@@ -8,6 +9,7 @@ The window is asked what it shows (orbislink-gui --selftest-ask); the console is
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -21,6 +23,21 @@ GAMES = [f"CUSA{number:05}" for number in range(1, 6)]
 # The library's page, among everything in the window.
 VIEW = ("(function look(item) { if (item.chosenKey !== undefined) return item; for (var i = 0; i < item.children.length; ++i) {"
         " var found = look(item.children[i]); if (found) return found } return null })(window.contentItem)")
+USER, PSID = "3a7c5e91", "3f6a2c8e41d7b095"
+
+
+def first(test: str) -> str:
+    """The first item shown in the window, dialogs too, for which `test` is true."""
+    return ("(function look(item) { if (!item.visible) return null; if (" + test + ") return item;"
+            " for (var i = 0; i < item.children.length; ++i) { var found = look(item.children[i]); if (found) return found }"
+            " return null })(window.contentItem.parent)")
+
+
+def write_save(folder: str, image: str, fill: str) -> None:
+    os.makedirs(folder, exist_ok=True)
+    for name, size in ((image, 4096), ("SAVE1.bin", 96)):
+        with open(os.path.join(folder, name), "w", encoding="ascii") as out:
+            out.write(fill * size)
 
 
 def main() -> int:
@@ -37,11 +54,14 @@ def main() -> int:
             with open(os.path.join(disk, "user", "app", game, "app.pkg"), "wb") as out:
                 out.write(b"\x7fCNT" + bytes(100))
         os.makedirs(os.path.join(disk, "data"))
+        saves, vault = os.path.join(disk, "user", "home", USER, "savedata", GAMES[0]), os.path.join(home, "vault")
+        write_save(saves, "sdimg_SAVE1", "n")
         config = os.path.join(home, "config", "orbislink")
         os.makedirs(config)
         with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
             json.dump({"check_for_updates": False, "first_run_done": True, "stable_channel_defaulted": True, "language": "en",
-                       "console_name": "Console", "console_address": "127.0.0.1", "http_port": free_port(), "consoles": [
+                       "console_name": "Console", "console_address": "127.0.0.1", "http_port": free_port(), "save_vault_folder": vault,
+                       "save_account_links": {USER: base64.b64encode(bytes.fromhex(PSID)[::-1]).decode()}, "consoles": [
                            {"name": "Console", "address": "127.0.0.1", "type": "ps4", "ftp_port": ftp, "installer_port": api}]}, out)
 
         def turn_on(*flags: str) -> subprocess.Popen:
@@ -98,11 +118,31 @@ def main() -> int:
             console = turn_on()
             until(f"shelf.count === {len(GAMES)} && !shelf.loading")
             assert shown() == chosen, shown()
+
+            # A save with an earlier copy, a day older: the latest is picked, until the person picks that one.
+            ask("window.showSection('saves') || 0")
+            until("saves.saves.length === 1 && !saves.busy")
+            key = f"{PSID}/{GAMES[0]}/SAVE1"
+            ask(f"saves.backup(['{key}']) || 0")
+            until("!saves.busy && saves.saves[0].inVault")
+            write_save(os.path.join(vault, ".vault", PSID, GAMES[0], "SAVE1", "20260101-100000"), "SAVE1", "a")
+            ask("saves.refresh() || 0")
+            until("!saves.busy && saves.saves[0].versions === 2")
+            ask(f"{first('item.askSend !== undefined')}.askSend(['{key}'], '127.0.0.1') || 0")
+            box, stay = first("item.displayText !== undefined && item.count === 2"), first("/others stay on the PC/.test(item.text)")
+            until(f"{box} !== null")
+            assert ask(f"{box}.currentIndex === 0 && {stay} === null")
+            ask(f"({box}.currentIndex = 1) || 0")
+            assert ask(f"{stay} !== null")
+            ask(f"{first('item.primary === true && /^The game is closed/.test(item.text)')}.clicked() || 0")
+            until("!saves.busy && saves.saves[0].sync === 'older'")
+            with open(os.path.join(saves, "sdimg_SAVE1"), encoding="ascii") as sent:
+                assert sent.read() == "a" * 4096
         finally:
             app.kill()
             app.wait()
             turn_off(console)
-    print("The chosen game stayed: passed")
+    print("The chosen game stayed, and the picked copy went: passed")
     return 0
 
 

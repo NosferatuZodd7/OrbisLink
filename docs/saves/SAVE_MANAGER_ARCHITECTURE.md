@@ -95,6 +95,16 @@ uses them is not described here yet.
   by size. No row is added anywhere: a PS5 save the console does not have is
   refused, because adding one is not known to work.
 
+Either sends the latest backup, or the earlier one `SaveVault::choose` made of
+the `SaveInfo` (the page's *Which copy*, from `SaveVault::versions`). An
+earlier one stays where it is in the vault, and nothing is pruned then:
+only the console user's copy is noted as of that backup, so the save
+reads as older than the PC's. Either is noted in `info.json` (made then for a
+save copied into the vault by hand) with the dates the console gave the files,
+once right before they take their places and again at the end: closed in
+between, the app still knows which backup is there, and does not take an
+older one for a new save.
+
 The game must be closed: the controller leaves alone the game Remote Play's
 discovery reports as running.
 

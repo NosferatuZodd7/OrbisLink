@@ -21,6 +21,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QMetaObject>
@@ -196,6 +197,27 @@ QString psidName(const QString &psid, const Settings &settings)
 QString sizeText(int64_t bytes)
 {
 	return bytes > 0 ? QString::fromStdString(humanBytes(bytes)) : QString();
+}
+
+// The backups kept of a save, for the page to choose from: [{ name, date, size, latest, madeOnPc, fromConsole, onConsole }].
+QVariantList copyItems(const std::vector<SaveVersion> &copies)
+{
+	QVariantList items;
+	// With the seconds: two kept in the same minute are told apart.
+	const QString format = QLocale().dateTimeFormat(QLocale::ShortFormat)
+		.replace(QRegularExpression(QStringLiteral("([.:])mm(?!.*ss)")), QStringLiteral("\\1mm\\1ss"));
+	for(const SaveVersion &copy : copies)
+	{
+		const QString stamp = QString::fromStdString(copy.stamp);
+		const QDateTime made = QDateTime::fromString(stamp.left(15), QStringLiteral("yyyyMMdd-HHmmss"));
+		const QString date = made.isValid() ? QLocale().toString(made, format) : stamp;
+		items << QVariantMap { { QStringLiteral("name"), QString::fromStdString(copy.name) },
+			{ QStringLiteral("date"), stamp.contains(QLatin1String("-before")) ? SavesController::tr("before %1").arg(date) : date },
+			{ QStringLiteral("size"), sizeText(copy.size) }, { QStringLiteral("latest"), copy.name.empty() },
+			{ QStringLiteral("madeOnPc"), stamp.contains(QLatin1String("-pc")) },
+			{ QStringLiteral("fromConsole"), copy.fromConsole }, { QStringLiteral("onConsole"), copy.onConsole } };
+	}
+	return items;
 }
 
 } // namespace
@@ -670,6 +692,8 @@ void SavesController::publish(const std::vector<SaveInfo> &list, SaveVault &vaul
 		item[QStringLiteral("bytes")] = static_cast<double>(bytes);
 		item[QStringLiteral("backedUpAt")] = QString::fromStdString(save.backedUpAt);
 		item[QStringLiteral("versions")] = save.versions;
+		if(save.versions > 1)
+			item[QStringLiteral("copies")] = copyItems(vault.versions(save));
 		item[QStringLiteral("icon")] = save.iconPath.empty() ? QUrl()
 			: QUrl::fromLocalFile(QString::fromStdString(save.iconPath));
 		const std::string &game = gameIcons[save.titleId];
@@ -887,14 +911,19 @@ void SavesController::backup(const QStringList &keys)
 	});
 }
 
-void SavesController::send(const QStringList &keys, const QString &address)
+void SavesController::send(const QStringList &keys, const QString &address, const QString &copy)
 {
-	const std::vector<SaveInfo> chosen = pick(keys);
+	std::vector<SaveInfo> chosen = pick(keys);
 	const Console to = consoleAt(address);
 	const bool elsewhere = to.address != source();
 	const QString scratch = QDir(vaultFolder()).filePath(QStringLiteral(".cache/owners"));
-	run(tr("Sending to %1…").arg(to.name), [this, chosen, to, elsewhere, scratch](SaveRemote &here, SaveVault &vault,
-												  std::vector<SaveInfo> &, bool *error) -> QString {
+	run(tr("Sending to %1…").arg(to.name), [this, chosen, to, elsewhere, scratch, copy](SaveRemote &here, SaveVault &vault,
+												  std::vector<SaveInfo> &, bool *error) mutable -> QString {
+		if(!copy.isEmpty() && (chosen.size() != 1 || !vault.choose(chosen.front(), copy.toStdString())))
+		{
+			*error = true;
+			return tr("That copy is no longer whole on the PC: nothing was sent.");
+		}
 		return sendSaves(here, vault, chosen, to, elsewhere, scratch, error);
 	});
 }

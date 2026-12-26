@@ -4651,7 +4651,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/Main.qml" line="944"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2141"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2147"/>
         <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
         <translation>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</translation>
     </message>
@@ -6501,82 +6501,82 @@
         <translation>The save image is too short to hold a sealed key at 0x800.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1002"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1027"/>
         <source>The console&apos;s own file, which an earlier try had moved aside, could not be put back</source>
         <translation>The console&apos;s own file, which an earlier try had moved aside, could not be put back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1116"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1986"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1143"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2035"/>
         <source>The console did not take the file</source>
         <translation>The console did not take the file</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1138"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1165"/>
         <source>The console did not take the file whole; its own file was left as it was</source>
         <translation>The console did not take the file whole; its own file was left as it was</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1204"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1236"/>
         <source>The console did not let the new file take the old one&apos;s place</source>
         <translation>The console did not let the new file take the old one&apos;s place</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1172"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1204"/>
         <source>The console did not let the new file take the old one&apos;s place, and part of the save was already put back: send it again</source>
         <translation>The console did not let the new file take the old one&apos;s place, and part of the save was already put back: send it again</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="853"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="878"/>
         <source>The save changed on the console meanwhile, by a game or by another device, and was left as it is now: look at the saves again, and try again</source>
         <translation>The save changed on the console meanwhile, by a game or by another device, and was left as it is now: look at the saves again, and try again</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1063"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="1090"/>
         <source>The save was not put back, and the console&apos;s own file may still be aside. Look at the saves again, and the app asks to put it back in its place</source>
         <translation>The save was not put back, and the console&apos;s own file may still be aside. Look at the saves again, and the app asks to put it back in its place</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="1983"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2032"/>
         <source>Another device is changing saves on this console, or was stopped while it did. Nothing was changed: try again once it is done, or in ten minutes</source>
         <translation>Another device is changing saves on this console, or was stopped while it did. Nothing was changed: try again once it is done, or in ten minutes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2011"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2060"/>
         <source>It is no longer missing: nothing was changed</source>
         <translation>It is no longer missing: nothing was changed</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2507"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3012"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3165"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2556"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3090"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3243"/>
         <source>Could not write to the vault folder; the vault was left as it was</source>
         <translation>Could not write to the vault folder; the vault was left as it was</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2564"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3062"/>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3211"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2613"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3140"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3289"/>
         <source>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</source>
         <translation>Could not write the save&apos;s info.json to the vault folder; the vault was left as it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2644"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2695"/>
         <source>The save on the console was not replaced, because it could not be copied to the vault first</source>
         <translation>The save on the console was not replaced, because it could not be copied to the vault first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2645"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2696"/>
         <source>The save on the console was not replaced. If the console says that it is damaged, delete it there and send this one again. It could not be copied to the vault first</source>
         <translation>The save on the console was not replaced. If the console says that it is damaged, delete it there and send this one again. It could not be copied to the vault first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="2833"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="2924"/>
         <source>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</source>
         <translation>The console&apos;s own save is not in its place, and a copy of it was left aside. Look at the saves again, let the app put that copy back, and then put back the backup.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/saves/save_vault.cpp" line="3297"/>
+        <location filename="../src/orbislink/saves/save_vault.cpp" line="3375"/>
         <source>Not a save name the vault keeps</source>
         <translation>Not a save name the vault keeps</translation>
     </message>
@@ -7385,7 +7385,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="175"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2163"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2169"/>
         <source>I understand: the traffic is not encrypted, home network only</source>
         <translation>I understand: the traffic is not encrypted, home network only</translation>
     </message>
@@ -9454,17 +9454,17 @@
         <translation>«%1» is missing, and a copy of it was left aside (%2, %3). Put it back?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1765"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1790"/>
         <source>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</source>
         <translation>The game must be closed (the console on its home screen): a save written while its game runs comes out corrupted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1891"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1926"/>
         <source>To back up this user&apos;s saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.</source>
         <translation>To back up this user&apos;s saves, say which Account ID it is: they are kept under its PSID, as the PS4 keeps them on a USB drive.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1892"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1927"/>
         <source>Which Account ID is this user? Its saves take its name, and are kept under its PSID.</source>
         <translation>Which Account ID is this user? Its saves take its name, and are kept under its PSID.</translation>
     </message>
@@ -9480,7 +9480,7 @@
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="293"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2140"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2146"/>
         <source>%n of them are older than the copy on the PC and were left out: send the PC&apos;s copy to the console instead.</source>
         <translation>
             <numerusform>%n of them is older than the copy on the PC and was left out: send the PC&apos;s copy to the console instead.</numerusform>
@@ -9514,7 +9514,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1241"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1851"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1886"/>
         <source>Send to %1</source>
         <translation>Send to %1</translation>
     </message>
@@ -9552,14 +9552,6 @@
         <translation>
             <numerusform>%n save the console no longer has is kept on the PC.</numerusform>
             <numerusform>%n saves the console no longer has are kept on the PC.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="694"/>
-        <source>%n save(s) on the console are older than the PC&apos;s copy (from another console).</source>
-        <translation>
-            <numerusform>%n save on the console is older than the PC&apos;s copy (from another console).</numerusform>
-            <numerusform>%n saves on the console are older than the PC&apos;s copy (from another console).</numerusform>
         </translation>
     </message>
     <message>
@@ -9871,6 +9863,14 @@
             <numerusform>%n folders of saves on the console could not be read.</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="694"/>
+        <source>%n save(s) on the console are older than the PC&apos;s copy.</source>
+        <translation>
+            <numerusform>%n save on the console is older than the PC&apos;s copy.</numerusform>
+            <numerusform>%n saves on the console are older than the PC&apos;s copy.</numerusform>
+        </translation>
+    </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="758"/>
         <source>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak (GoldHEN or etaHEN) with its FTP server on, then read again.</source>
@@ -9968,12 +9968,32 @@
         <translation>Delete from the PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1663"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1667"/>
         <source>user %1</source>
         <translation>user %1</translation>
     </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1670"/>
+        <source>latest backup</source>
+        <translation>latest backup</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1670"/>
+        <source>made on this PC</source>
+        <translation>made on this PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1672"/>
+        <source>kept when another was sent</source>
+        <translation>kept when another was sent</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1671"/>
+        <source>on the console now</source>
+        <translation>on the console now</translation>
+    </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1673"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1687"/>
         <source>Send %n save(s) to %1?</source>
         <translation>
             <numerusform>Send %n save to %1?</numerusform>
@@ -9981,12 +10001,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1700"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1714"/>
         <source>%1&apos;s FTP did not answer: %2</source>
         <translation>%1&apos;s FTP did not answer: %2</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1728"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1742"/>
         <source>%1 (%n save(s)) → %2</source>
         <translation>
             <numerusform>%1 (%n save) → %2</numerusform>
@@ -9994,37 +10014,52 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1732"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1746"/>
         <source>%1: no user of %2 has this PSID. Which one is it?</source>
         <translation>%1: no user of %2 has this PSID. Which one is it?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1734"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1748"/>
         <source>%1: whose these are is not known; link the console user first.</source>
         <translation>%1: whose these are is not known; link the console user first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1757"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1771"/>
         <source>Sign in with that account on the console once, then try again.</source>
         <translation>Sign in with that account on the console once, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1770"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1781"/>
+        <source>Which copy</source>
+        <translation>Which copy</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1795"/>
+        <source>The copy chosen replaces the console&apos;s, and is checked to have arrived whole. The others stay on the PC.</source>
+        <translation>The copy chosen replaces the console&apos;s, and is checked to have arrived whole. The others stay on the PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1798"/>
         <source>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1772"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1800"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1776"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1805"/>
+        <source>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups, and the oldest may be deleted to make room for it.</source>
+        <translation>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups, and the oldest may be deleted to make room for it.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1807"/>
         <source>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups.</source>
         <translation>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1785"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1816"/>
         <source>%n PS5 game save(s): a PS4 cannot take them.</source>
         <translation>
             <numerusform>%n PS5 game save: a PS4 cannot take it.</numerusform>
@@ -10032,7 +10067,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1786"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1817"/>
         <source>%n PS5 game save(s): close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</source>
         <translation>
             <numerusform>%n PS5 game save: close the game first. A PS5 save only goes back where that same save (same user, game and name) already exists on the console; one the console does not have is refused.</numerusform>
@@ -10040,58 +10075,58 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1794"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1825"/>
         <source>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</source>
         <translation>On a PS5 these are saves of the PS4 version of each game (CUSA). A game&apos;s PS5 version keeps saves of its own.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1801"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1832"/>
         <source>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</source>
         <translation>Any of them the console does not list are added to its list of saves too, so it shows them. A copy of that list stays on this PC first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1811"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1842"/>
         <source>The game is closed — send to %1</source>
         <translation>The game is closed — send to %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1833"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1868"/>
         <source>no FTP</source>
         <translation>no FTP</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1877"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1912"/>
         <source>Console user %1</source>
         <translation>Console user %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1893"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1928"/>
         <source>No Account IDs kept in the app yet: add them under Settings → Account IDs.</source>
         <translation>No Account IDs kept in the app yet: add them under Settings → Account IDs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1923"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1958"/>
         <source>Unlink</source>
         <translation>Unlink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1931"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1966"/>
         <source>Open the settings</source>
         <translation>Open the settings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1936"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2189"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1971"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2224"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1983"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2018"/>
         <source>Re-sign with a jailbroken PS5 (optional)</source>
         <translation>Re-sign with a jailbroken PS5 (optional)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="1984"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2019"/>
         <source>Re-sign %n save(s) for another account</source>
         <translation>
             <numerusform>Re-sign %n save for another account</numerusform>
@@ -10099,12 +10134,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1993"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2028"/>
         <source>Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which does the re-signing. A copy of each save&apos;s latest backup is made for the account chosen and kept in the vault under its PSID; the save itself is not changed. Only saves of PS4 games.</source>
         <translation>Optional: this path needs a jailbroken PS5 with an ELF loader (port 9021), which does the re-signing. A copy of each save&apos;s latest backup is made for the account chosen and kept in the vault under its PSID; the save itself is not changed. Only saves of PS4 games.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2002"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2037"/>
         <source>%n of the selected saves are not in the vault: back them up first.</source>
         <translation>
             <numerusform>%n of the selected saves are not in the vault: back them up first.</numerusform>
@@ -10112,7 +10147,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="2009"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2044"/>
         <source>%n PS5 game save(s) left out: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</source>
         <translation>
             <numerusform>%n PS5 game save left out: the PS5&apos;s save helper only re-signs PS4 games&apos; saves.</numerusform>
@@ -10120,62 +10155,62 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2015"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2050"/>
         <source>For the account</source>
         <translation>For the account</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2035"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2070"/>
         <source>Another Account ID</source>
         <translation>Another Account ID</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2052"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2087"/>
         <source>Re-signed by</source>
         <translation>Re-signed by</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2058"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2093"/>
         <source>No PS5 in the app&apos;s list of consoles. Re-signing needs a jailbroken PS5 with an ELF loader: a PS4 alone cannot do it here.</source>
         <translation>No PS5 in the app&apos;s list of consoles. Re-signing needs a jailbroken PS5 with an ELF loader: a PS4 alone cannot do it here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2065"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2100"/>
         <source>%1 (in use)</source>
         <translation>%1 (in use)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2100"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2135"/>
         <source>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</source>
         <translation>This needs GarlicTransfer&apos;s save helper, %1 (%2), by earthonion. It is not part of OrbisLink: it is downloaded once, from %3 (commit %4), kept on this PC, and only used if its SHA-256 is %5. It is then sent to the PS5&apos;s ELF loader, where it runs until the console restarts.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2110"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2145"/>
         <source>Download it (%1)</source>
         <translation>Download it (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2121"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2156"/>
         <source>Re-sign</source>
         <translation>Re-sign</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2139"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2174"/>
         <source>Re-signing…</source>
         <translation>Re-signing…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2139"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2174"/>
         <source>Re-signing finished</source>
         <translation>Re-signing finished</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2148"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2183"/>
         <source>The outcome is in the notice; the copies made are in the vault.</source>
         <translation>The outcome is in the notice; the copies made are in the vault.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="2184"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2219"/>
         <source>Stop</source>
         <translation>Stop</translation>
     </message>
@@ -10227,8 +10262,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1540"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="1807"/>
-        <location filename="../qml/orbislink/SavesView.qml" line="2117"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="1838"/>
+        <location filename="../qml/orbislink/SavesView.qml" line="2152"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -13691,7 +13726,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1352"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2162"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2168"/>
         <source>Remove %1?</source>
         <translation>Remove %1?</translation>
     </message>
@@ -18790,39 +18825,39 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
 <context>
     <name>orbislink::SavesController</name>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="318"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="756"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="340"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="780"/>
         <source>Reading the console&apos;s saves… %1</source>
         <translation>Reading the console&apos;s saves… %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="764"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="788"/>
         <source>The console&apos;s saves could not be read: %1</source>
         <translation>The console&apos;s saves could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="824"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="848"/>
         <source>Reading the console&apos;s saves…</source>
         <translation>Reading the console&apos;s saves…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="347"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="869"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="369"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="893"/>
         <source>Backing up %1 (%2 of %3)…</source>
         <translation>Backing up %1 (%2 of %3)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="885"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="909"/>
         <source>%1 of %2 saves backed up. Not done: %3</source>
         <translation>%1 of %2 saves backed up. Not done: %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1007"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1036"/>
         <source>Adding them to the console&apos;s list of saves…</source>
         <translation>Adding them to the console&apos;s list of saves…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1033"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1062"/>
         <source>%n added to the console&apos;s list of saves; if one does not show yet, restart the console.</source>
         <translation>
             <numerusform>%n added to the console&apos;s list of saves; if it does not show yet, restart the console.</numerusform>
@@ -18830,22 +18865,27 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="854"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="878"/>
         <source>Backing up to the PC…</source>
         <translation>Backing up to the PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="314"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="215"/>
+        <source>before %1</source>
+        <translation>before %1</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="336"/>
         <source>Backing up the saves by themselves…</source>
         <translation>Backing up the saves by themselves…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="377"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="399"/>
         <source>Automatic backup: %1 of %2 saves copied. Not done: %3</source>
         <translation>Automatic backup: %1 of %2 saves copied. Not done: %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="379"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="401"/>
         <source>%n save(s) backed up to the PC by themselves.</source>
         <translation>
             <numerusform>%n save backed up to the PC by itself.</numerusform>
@@ -18853,7 +18893,7 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="881"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="905"/>
         <source>%n folder(s) of saves on the console could not be read: what is in them was not backed up.</source>
         <translation>
             <numerusform>%n folder of saves on the console could not be read: what is in it was not backed up.</numerusform>
@@ -18861,12 +18901,12 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="883"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="907"/>
         <source>Everything on the console is already on the PC.</source>
         <translation>Everything on the console is already on the PC.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="884"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="908"/>
         <source>%n save(s) backed up to the PC.</source>
         <translation>
             <numerusform>%n save backed up to the PC.</numerusform>
@@ -18874,22 +18914,27 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="896"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="920"/>
         <source>Sending to %1…</source>
         <translation>Sending to %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="922"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="925"/>
+        <source>That copy is no longer whole on the PC: nothing was sent.</source>
+        <translation>That copy is no longer whole on the PC: nothing was sent.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="951"/>
         <source>%1 could not be read: %2</source>
         <translation>%1 could not be read: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="977"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1006"/>
         <source>Sending %1 to %2 (%3 of %4)…</source>
         <translation>Sending %1 to %2 (%3 of %4)…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1023"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1052"/>
         <source>%n save(s) sent to %1.</source>
         <translation>
             <numerusform>%n save sent to %1.</numerusform>
@@ -18897,12 +18942,12 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1024"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1053"/>
         <source>%1 of %2 saves sent to %3. Not done: %4</source>
         <translation>%1 of %2 saves sent to %3. Not done: %4</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1027"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1056"/>
         <source>%n save(s) that the console had are kept on the PC, with the earlier backups.</source>
         <translation>
             <numerusform>%n save that the console had is kept on the PC, with the earlier backups.</numerusform>
@@ -18910,7 +18955,7 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1030"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1059"/>
         <source>%n not sent: no user on %1 has their PSID. Link one first.</source>
         <translation>
             <numerusform>%n not sent: no user on %1 has its PSID. Link one first.</numerusform>
@@ -18918,57 +18963,57 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1037"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1066"/>
         <source>Their files are there, but the console&apos;s list of saves could not be updated: %1</source>
         <translation>Their files are there, but the console&apos;s list of saves could not be updated: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1040"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1069"/>
         <source>On a PS5, start the PS4 game once and save, then send again.</source>
         <translation>On a PS5, start the PS4 game once and save, then send again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1064"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1093"/>
         <source>Putting the save&apos;s file back…</source>
         <translation>Putting the save&apos;s file back…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1068"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1097"/>
         <source>The save&apos;s file is back in its place on the console.</source>
         <translation>The save&apos;s file is back in its place on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1070"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1099"/>
         <source>%1 could not be put back: %2</source>
         <translation>%1 could not be put back: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1157"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1186"/>
         <source>it could not be read (%1)</source>
         <translation>it could not be read (%1)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1163"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1192"/>
         <source>no room for a copy on this PC</source>
         <translation>no room for a copy on this PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1188"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1217"/>
         <source>it could not be written back (%1)</source>
         <translation>it could not be written back (%1)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1212"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1241"/>
         <source>the edited list did not arrive whole, so the console&apos;s own was put back</source>
         <translation>the edited list did not arrive whole, so the console&apos;s own was put back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1228"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1257"/>
         <source>Deleting from the PC…</source>
         <translation>Deleting from the PC…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1236"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1265"/>
         <source>%n save(s) deleted from the PC.</source>
         <translation>
             <numerusform>%n save deleted from the PC.</numerusform>
@@ -18976,81 +19021,81 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1237"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2408"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1266"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2437"/>
         <source>Not everything was deleted: %1</source>
         <translation>Not everything was deleted: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1307"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1336"/>
         <source>Stopping…</source>
         <translation>Stopping…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1317"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1346"/>
         <source>Downloading the save helper…</source>
         <translation>Downloading the save helper…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1318"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1347"/>
         <source>Downloading %1 (%2, %3)…</source>
         <translation>Downloading %1 (%2, %3)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1322"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1351"/>
         <source>Its size and SHA-256 are the expected ones.</source>
         <translation>Its size and SHA-256 are the expected ones.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1332"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1361"/>
         <source>Starting the save helper on %1…</source>
         <translation>Starting the save helper on %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1337"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1366"/>
         <source>The save helper started on %1.</source>
         <translation>The save helper started on %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1338"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1367"/>
         <source>The save helper was already running on %1.</source>
         <translation>The save helper was already running on %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1352"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2065"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2155"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1381"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2094"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2184"/>
         <source>Not an Account ID: choose one of the app&apos;s or type one.</source>
         <translation>Not an Account ID: choose one of the app&apos;s or type one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1359"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1388"/>
         <source>Re-signing needs a jailbroken PS5 from the app&apos;s list.</source>
         <translation>Re-signing needs a jailbroken PS5 from the app&apos;s list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1366"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2171"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1395"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2200"/>
         <source>The save helper is not on this PC yet.</source>
         <translation>The save helper is not on this PC yet.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1376"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1405"/>
         <source>Re-signing for %1…</source>
         <translation>Re-signing for %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1409"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1438"/>
         <source>Re-signing %1 for %2 (%3 of %4)…</source>
         <translation>Re-signing %1 for %2 (%3 of %4)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1443"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1472"/>
         <source>%1: a copy for %2 is in the vault.</source>
         <translation>%1: a copy for %2 is in the vault.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1454"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1483"/>
         <source>Re-signing stopped: %n save(s) re-signed before.</source>
         <translation>
             <numerusform>Re-signing stopped: %n save re-signed before.</numerusform>
@@ -19058,7 +19103,7 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1457"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1486"/>
         <source>%n save(s) re-signed for %1: they are in the vault under that account, ready to send to its console.</source>
         <translation>
             <numerusform>%n save re-signed for %1: it is in the vault under that account, ready to send to its console.</numerusform>
@@ -19066,288 +19111,288 @@ OrbisLink finds it by itself on the usual ports (1337, 2121, 21).</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1459"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1488"/>
         <source>%1 of %2 saves re-signed for %3. Not done: %4</source>
         <translation>%1 of %2 saves re-signed for %3. Not done: %4</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1462"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1491"/>
         <source>Not in the vault, back them up first: %1</source>
         <translation>Not in the vault, back them up first: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1549"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1578"/>
         <source>Image header</source>
         <translation>Image header</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1551"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1580"/>
         <source>Image size</source>
         <translation>Image size</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1553"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1582"/>
         <source>Sealed key in the image</source>
         <translation>Sealed key in the image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1555"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1584"/>
         <source>Key file (.bin)</source>
         <translation>Key file (.bin)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1565"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1594"/>
         <source>Title ID</source>
         <translation>Title ID</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1567"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1596"/>
         <source>Folder kind</source>
         <translation>Folder kind</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1715"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1744"/>
         <source>%1 (made on this PC)</source>
         <translation>%1 (made on this PC)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1726"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1755"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1731"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1760"/>
         <source>In the vault on this PC</source>
         <translation>In the vault on this PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1734"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1763"/>
         <source>On the console&apos;s USB drive</source>
         <translation>On the console&apos;s USB drive</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1735"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1764"/>
         <source>On a USB drive of this PC</source>
         <translation>On a USB drive of this PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1775"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1804"/>
         <source>inside the image, at 0x800</source>
         <translation>inside the image, at 0x800</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1776"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1805"/>
         <source>%1.bin, beside the image</source>
         <translation>%1.bin, beside the image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1798"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1827"/>
         <source>Give the folder a name.</source>
         <translation>Give the folder a name.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1800"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1829"/>
         <source>That name is too long.</source>
         <translation>That name is too long.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1802"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1831"/>
         <source>A folder name cannot start or end with a dot.</source>
         <translation>A folder name cannot start or end with a dot.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1805"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1834"/>
         <source>A folder name cannot hold any of / \ : * ? &quot; &lt; &gt; |</source>
         <translation>A folder name cannot hold any of / \ : * ? &quot; &lt; &gt; |</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1810"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1839"/>
         <source>Windows keeps that name for itself: choose another.</source>
         <translation>Windows keeps that name for itself: choose another.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1925"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1954"/>
         <source>This save is no longer in the list: read the console again.</source>
         <translation>This save is no longer in the list: read the console again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1961"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2144"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1990"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2173"/>
         <source>Another action on the decrypted saves is under way: wait for it to end.</source>
         <translation>Another action on the decrypted saves is under way: wait for it to end.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1991"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2020"/>
         <source>Reading the decrypted saves…</source>
         <translation>Reading the decrypted saves…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2005"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2034"/>
         <source>A folder of that name is already there.</source>
         <translation>A folder of that name is already there.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2013"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2042"/>
         <source>Adding a decrypted save…</source>
         <translation>Adding a decrypted save…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2019"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2028"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2048"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2057"/>
         <source>Not added: %1</source>
         <translation>Not added: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2031"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2060"/>
         <source>Added to the decrypted saves as “%1”. The folder it came from was only read.</source>
         <translation>Added to the decrypted saves as “%1”. The folder it came from was only read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2044"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2073"/>
         <source>Duplicating…</source>
         <translation>Duplicating…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2051"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2080"/>
         <source>Not duplicated: %1</source>
         <translation>Not duplicated: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2053"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2082"/>
         <source>Duplicated as “%1”; the original was not touched.</source>
         <translation>Duplicated as “%1”; the original was not touched.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2083"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2112"/>
         <source>Not a console user id: 8 hexadecimal digits are needed (as 1a2b3c4d).</source>
         <translation>Not a console user id: 8 hexadecimal digits are needed (as 1a2b3c4d).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2092"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2121"/>
         <source>Not a console ID (OpenPSID): 32 hexadecimal digits are needed.</source>
         <translation>Not a console ID (OpenPSID): 32 hexadecimal digits are needed.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2100"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2129"/>
         <source>Re-signing the metadata of a decrypted save…</source>
         <translation>Re-signing the metadata of a decrypted save…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2130"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2159"/>
         <source>Not re-signed: %1</source>
         <translation>Not re-signed: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2139"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2168"/>
         <source>Another action on the saves is under way: wait for it to end.</source>
         <translation>Another action on the saves is under way: wait for it to end.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2163"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2192"/>
         <source>Preparing a save for use needs a jailbroken PS5 from the app&apos;s list: only a console can encrypt a save, and a PS4 cannot do it here.</source>
         <translation>Preparing a save for use needs a jailbroken PS5 from the app&apos;s list: only a console can encrypt a save, and a PS4 cannot do it here.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2179"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2208"/>
         <source>That console is not in the app&apos;s list.</source>
         <translation>That console is not in the app&apos;s list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2196"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2231"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2225"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2260"/>
         <source>Preparing…</source>
         <translation>Preparing…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2240"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2269"/>
         <source>Its param.sfo does not say the save&apos;s folder name (SAVEDATA_DIRECTORY): a console would not know where to put it.</source>
         <translation>Its param.sfo does not say the save&apos;s folder name (SAVEDATA_DIRECTORY): a console would not know where to put it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2243"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2272"/>
         <source>Its param.sfo does not say which game it is of (TITLE_ID).</source>
         <translation>Its param.sfo does not say which game it is of (TITLE_ID).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2246"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2275"/>
         <source>Its param.sfo names the game “%1”, which is not a title id (four capital letters and five digits, as CUSA00001): it is not used.</source>
         <translation>Its param.sfo names the game “%1”, which is not a title id (four capital letters and five digits, as CUSA00001): it is not used.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2252"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2281"/>
         <source>This decrypted save is damaged or its signs disagree on whether it is a PS4 or a PS5 save (%1): it is not encrypted.</source>
         <translation>This decrypted save is damaged or its signs disagree on whether it is a PS4 or a PS5 save (%1): it is not encrypted.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2289"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2313"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2318"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2342"/>
         <source>Stopped.</source>
         <translation>Stopped.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2292"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2296"/>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2306"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2321"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2325"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2335"/>
         <source>Encrypting…</source>
         <translation>Encrypting…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2332"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2361"/>
         <source>The PS5&apos;s save helper made a %1 save, but this decrypted save is a %2 save by its own files: the result was not kept.</source>
         <translation>The PS5&apos;s save helper made a %1 save, but this decrypted save is a %2 save by its own files: the result was not kept.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2335"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2364"/>
         <source>The PS5&apos;s save helper made a %1 save, but the title id %2 is of a %3 game: the result was not kept.</source>
         <translation>The PS5&apos;s save helper made a %1 save, but the title id %2 is of a %3 game: the result was not kept.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2342"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2371"/>
         <source>Keeping it in the vault…</source>
         <translation>Keeping it in the vault…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2364"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2393"/>
         <source>Sending…</source>
         <translation>Sending…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2389"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2418"/>
         <source>Renaming…</source>
         <translation>Renaming…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2393"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2422"/>
         <source>Not renamed: %1</source>
         <translation>Not renamed: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2394"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2423"/>
         <source>Renamed to “%1”.</source>
         <translation>Renamed to “%1”.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2403"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2432"/>
         <source>Deleting…</source>
         <translation>Deleting…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2409"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2438"/>
         <source>“%1” deleted from the PC.</source>
         <translation>“%1” deleted from the PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2425"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2454"/>
         <source>Exporting…</source>
         <translation>Exporting…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2433"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2462"/>
         <source>Not exported: %1</source>
         <translation>Not exported: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2435"/>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="2464"/>
         <source>Exported to %1.</source>
         <translation>Exported to %1.</translation>
     </message>

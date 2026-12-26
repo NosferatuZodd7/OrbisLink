@@ -36,6 +36,9 @@ The console is a folder behind `SaveRemote`.
 | `a_partial_listing_never_replaces_a_whole_one` | A set of listing data with a file missing does not replace a whole set kept before. |
 | `a_resigned_copy_is_a_new_save_of_the_other_account` | `resignCopy` (with a fake re-signer) makes a new save under the new PSID, its listing `param.sfo` carrying the new `ACCOUNT_ID`, the source untouched. |
 | `a_resign_that_cannot_be_done_leaves_nothing` | A failed or refused re-sign leaves no file or folder behind. |
+| `an_earlier_backup_goes_back_and_the_others_stay` | An earlier backup chosen goes back with its own listing data, what the console had is kept first, no backup is lost wherever the app closes nor the older one taken for a new save, and the save then reads as older, the same or changed as it is. |
+| `which_backup_the_console_has_is_not_guessed_by_size` | A save copied into the vault by hand, with no `info.json`: which backup the console has is said only once one was sent, also when all have one size. |
+| `an_earlier_backup_of_a_ps5_game_goes_back` | The same for a PS5 game's save. |
 | `only_the_last_backups_are_kept` | At most 5 backups of a save are kept. |
 | `saves_copied_from_a_usb_drive_are_read` | A PS4's USB copy dropped into the vault is read. |
 | `earlier_backups_move_to_the_ps4_layout` | Backups of the earlier layout move to `PS4/SAVEDATA`. |

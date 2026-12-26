@@ -647,7 +647,7 @@ if(TARGET orbislink-gui)
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
 		payload-add-step payload-pc payload-pc-file payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
-		save-details-gone save-link save-send save-send-offline save-resign save-resigned saves-kept
+		save-details-gone save-link save-send save-send-copies save-send-offline save-resign save-resigned saves-kept
 		save-delete trophies-ps5 smp-not-ps5 smp-silent smp smp-move smp-move-confirm smp-uninstall
 		smp-mount smp-moving smp-moved smp-elsewhere smp-upload smp-upload-picked smp-upload-problem
 		smp-internal smp-settings settings-storage-reading settings-storage settings-storage-delete

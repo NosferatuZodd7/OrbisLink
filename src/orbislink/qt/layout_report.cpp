@@ -1822,6 +1822,12 @@ const PaneSurface kPaneSurfaces[] = {
 		"detailsDialog.opened && detailsDialog.ready && detailsDialog.d.error.length > 0", "detailsDialog.close()", true},
 	{"save-link", "SavesView", "", "linkDialog.ask(saves.users[0])", "linkDialog.opened", "linkDialog.close()", true},
 	{"save-send", "SavesView", "", "confirmSend.ask(root.selectedKeys(), " PS5_CONSOLE ")", "confirmSend.opened && confirmSend.ready", "confirmSend.close()", true},
+	{"save-send-copies", "SavesView", "", "confirmSend.ask([root.shown[0].key], app.consoles[0].address); confirmSend.copies = ["
+		"{ name: '20260101-100000', text: confirmSend.copyText({ date: '01/01/2026 10:00:15', size: '104.9 MB', fromConsole: true }) }, "
+		"{ name: '', text: confirmSend.copyText({ date: '03/10/2026 18:42:26', size: '104.9 MB', latest: true, onConsole: true, fromConsole: true }) }];"
+		" copyBox.currentIndex = 1",
+		// The widest row, whole: what the console has is said last.
+		"confirmSend.opened && copyBox.visible && !copyBox.contentItem.truncated", "confirmSend.close()", true},
 	{"save-send-offline", "SavesView", "", "confirmSend.ask(root.selectedKeys(), " SILENT_CONSOLE ")", "confirmSend.opened && confirmSend.ready && !confirmSend.reachable",
 		"confirmSend.close()", true},
 	{"save-resign", "SavesView", "", "resignDialog.ask(root.selectedKeys(), 2); resignDialog.account = 'typed'", "resignDialog.opened", "resignDialog.close()", true},

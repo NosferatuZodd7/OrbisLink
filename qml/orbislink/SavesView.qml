@@ -691,7 +691,7 @@ Item {
                        root.counts.missing > 0 && root.online
                        ? qsTr("%n save(s) the console no longer has are kept on the PC.", "", root.counts.missing) : "",
                        root.counts.older > 0 && root.online
-                       ? qsTr("%n save(s) on the console are older than the PC's copy (from another console).", "",
+                       ? qsTr("%n save(s) on the console are older than the PC's copy.", "",
                               root.counts.older) : ""]
                       .filter(function (t) { return t.length > 0 }).join("  ")
             }
@@ -1581,6 +1581,10 @@ Item {
         id: confirmSend
         property var keys: []
         property string address: ""
+        // Of one save alone: its backups to choose from ([{ name, text }]),
+        // as they were when asked, so that a read of the console does not
+        // undo the choice.
+        property var copies: []
         readonly property var targetConsole: {
             var all = saves.consoles
             for (var i = 0; i < all.length; ++i)
@@ -1662,9 +1666,19 @@ Item {
                 return u.accountLabel
             return qsTr("user %1").arg(u.user)
         }
+        function copyText(c) {
+            return [c.date, c.size, c.latest ? qsTr("latest backup") : "", c.madeOnPc ? qsTr("made on this PC") : "",
+                    here && c.onConsole ? qsTr("on the console now")
+                    : c.fromConsole ? qsTr("kept when another was sent") : ""]
+                   .filter(function (t) { return t.length > 0 }).join("  ·  ")
+        }
         function ask(chosen, to) {
             keys = chosen
             address = to
+            var one = chosen.length === 1 ? saves.saves.find(function (s) { return s.key === chosen[0] }) : undefined
+            copies = one !== undefined && one.copies !== undefined
+                     ? one.copies.map(function (c) { return { name: c.name, text: copyText(c) } }) : []
+            copyBox.currentIndex = 0
             if (to !== saves.source)
                 saves.inspectTarget(to)
             open()
@@ -1761,20 +1775,37 @@ Item {
                     }
                 }
             }
+            // Which of its backups: the latest, unless another is picked.
+            Eyebrow {
+                visible: confirmSend.copies.length > 1
+                text: qsTr("Which copy")
+            }
+            StyledCombo {
+                id: copyBox
+                visible: confirmSend.copies.length > 1
+                Layout.fillWidth: true
+                model: confirmSend.copies.map(function (c) { return c.text })
+            }
             NoteLine {
                 text: qsTr("The game must be closed (the console on its home screen): a save written while "
                            + "its game runs comes out corrupted.")
             }
             NoteLine {
-                text: confirmSend.here
+                text: copyBox.currentIndex > 0
+                      ? qsTr("The copy chosen replaces the console's, and is checked to have arrived whole. The others "
+                             + "stay on the PC.")
+                      : confirmSend.here
                       ? qsTr("Each replaces the console's copy with the latest backup, and is checked to have "
                              + "arrived whole.")
                       : qsTr("Each goes to the user with its PSID there, replacing that console's copy with the "
                              + "latest backup, and is checked to have arrived whole.")
             }
             NoteLine {
-                text: qsTr("If the PC does not have the console's copy yet, that one is kept first, with the earlier "
-                           + "backups.")
+                text: confirmSend.copies.length > 1 && copyBox.currentIndex === 0
+                      ? qsTr("If the PC does not have the console's copy yet, that one is kept first, with the earlier "
+                             + "backups, and the oldest may be deleted to make room for it.")
+                      : qsTr("If the PC does not have the console's copy yet, that one is kept first, with the earlier "
+                             + "backups.")
             }
             // A PS5 game's save: only over the same save there, game closed.
             NoteLine {
@@ -1816,7 +1847,11 @@ Item {
                          // Only PS5 games' saves, to a PS4: nothing can go.
                          && !(confirmSend.ps4Saves === 0 && confirmSend.targetConsole !== null
                               && confirmSend.targetConsole.type === "ps4")
-                onClicked: { saves.send(confirmSend.keys, confirmSend.address); confirmSend.close() }
+                onClicked: {
+                    saves.send(confirmSend.keys, confirmSend.address,
+                               confirmSend.copies.length > 1 ? confirmSend.copies[copyBox.currentIndex].name : "")
+                    confirmSend.close()
+                }
             }
         }
     }

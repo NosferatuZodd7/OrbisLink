@@ -15,6 +15,7 @@
 #include <QGuiApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLocale>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include <QQmlEngine>
@@ -244,6 +245,53 @@ ORBISLINK_TEST(sending_says_that_the_consoles_save_was_kept)
 	rig.saves->send(key, QString());
 	rig.wait();
 	CHECK(!rig.said.contains(QStringLiteral("are kept on the PC")));
+}
+
+ORBISLINK_TEST(the_page_chooses_which_copy_goes_back)
+{
+	Rig rig;
+	CHECK(rig.backUpByItself());
+	const QString key = QStringLiteral("3f6a2c8e41d7b095/CUSA00001/SAVE1");
+	const auto save = [&]() {
+		for(const QVariant &one : rig.saves->saves())
+			if(one.toMap().value(QStringLiteral("key")) == key)
+				return one.toMap();
+		return QVariantMap();
+	};
+	CHECK(!save().contains(QStringLiteral("copies"))); // of one alone there is nothing to choose
+	rig.play("CUSA00001", 'n');
+	rig.server.putFile(kSaves + "CUSA00001/sdimg_SAVE1", std::string(5000, 'n'));
+	rig.saves->refresh();
+	rig.wait();
+	rig.saves->backup({ key });
+	rig.wait();
+	QVariantList copies = save().value(QStringLiteral("copies")).toList();
+	CHECK_EQ(copies.size(), 2);
+	CHECK(copies[0].toMap().value(QStringLiteral("latest")).toBool() && copies[0].toMap().value(QStringLiteral("onConsole")).toBool());
+	CHECK(copies[0].toMap().value(QStringLiteral("size")) != copies[1].toMap().value(QStringLiteral("size")));
+	const QString earlier = copies[1].toMap().value(QStringLiteral("name")).toString();
+	// As the locale writes it, and with the seconds: two of the same minute are not the same line.
+	const QDateTime made = QDateTime::fromString(earlier.left(15), QStringLiteral("yyyyMMdd-HHmmss"));
+	const QString date = copies[1].toMap().value(QStringLiteral("date")).toString();
+	CHECK(date.startsWith(QLocale().toString(made.date(), QLocale::ShortFormat)));
+	CHECK(date.contains(made.toString(QStringLiteral("mm:ss"))));
+
+	rig.saves->send({ key }, QString(), earlier);
+	rig.wait();
+	CHECK_EQ(rig.server.file(kSaves + "CUSA00001/sdimg_SAVE1"), std::string(4096, 'x'));
+	CHECK_EQ(save().value(QStringLiteral("sync")).toString().toStdString(), std::string("older"));
+	copies = save().value(QStringLiteral("copies")).toList();
+	CHECK_EQ(copies.size(), 2);
+	CHECK(copies[1].toMap().value(QStringLiteral("onConsole")).toBool());
+
+	// One that went meanwhile: nothing is sent in its place.
+	rig.saves->send({ key }, QString(), QStringLiteral("20000101-000000"));
+	rig.wait();
+	CHECK(rig.error && rig.said.contains(QStringLiteral("nothing was sent")));
+	CHECK_EQ(rig.server.file(kSaves + "CUSA00001/sdimg_SAVE1"), std::string(4096, 'x'));
+	rig.saves->send({ key }, QString());
+	rig.wait();
+	CHECK_EQ(rig.server.file(kSaves + "CUSA00001/sdimg_SAVE1"), std::string(5000, 'n'));
 }
 
 int main(int argc, char **argv)
