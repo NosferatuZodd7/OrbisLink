@@ -927,7 +927,7 @@
     <name>ClassicSettings</name>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="118"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="160"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="167"/>
         <source>Game settings</source>
         <translation>Definições do jogo</translation>
     </message>
@@ -946,10 +946,10 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="122"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="195"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="208"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="218"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="231"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="202"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="215"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="225"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="238"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
@@ -964,12 +964,12 @@
         <translation>Alterar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="181"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="188"/>
         <source>Settings known to help this game</source>
         <translation>Definições que se sabe ajudarem este jogo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="187"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="194"/>
         <source>All %n discs in one package</source>
         <translation>
             <numerusform>%n disco num só pacote</numerusform>
@@ -977,118 +977,118 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="193"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="200"/>
         <source>Controller</source>
         <translation>Comando</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="196"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="203"/>
         <source>Left stick works as the D-pad</source>
         <translation>O analógico esquerdo faz de cruzeta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="197"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="204"/>
         <source>Always analog</source>
         <translation>Sempre analógico</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="201"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="208"/>
         <source>“Left stick” is for the old games that know only the D-pad. “Always analog” is for games made for the DualShock that do not turn it on by themselves; it can confuse the others.</source>
         <translation>«O analógico esquerdo» é para os jogos antigos que só conhecem a cruzeta. «Sempre analógico» é para jogos feitos para o DualShock que não o ligam sozinhos; pode baralhar os outros.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="206"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="213"/>
         <source>Picture quality</source>
         <translation>Qualidade da imagem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="209"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="216"/>
         <source>Sharp pixels</source>
         <translation>Píxeis nítidos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="209"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="216"/>
         <source>Highest resolution</source>
         <translation>Resolução máxima</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="210"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="217"/>
         <source>Original resolution</source>
         <translation>Resolução original</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="212"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="219"/>
         <source>If the picture has lines or broken pieces, try the original resolution.</source>
         <translation>Se a imagem tiver riscos ou partes estragadas, tenta a resolução original.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="216"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="223"/>
         <source>Picture shape</source>
         <translation>Formato da imagem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="218"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="225"/>
         <source>Whole screen</source>
         <translation>Ecrã inteiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="219"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="226"/>
         <source>4:3, as the original</source>
         <translation>4:3, como o original</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="223"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="230"/>
         <source>Wider view (16:9 patch made for this game)</source>
         <translation>Vista mais larga (correção 16:9 feita para este jogo)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="229"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="236"/>
         <source>Emulator</source>
         <translation>Emulador</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="236"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="243"/>
         <source>If a game stops or misbehaves, the other emulator is worth a try.</source>
         <translation>Se um jogo parar ou se portar mal, vale a pena tentar o outro emulador.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="245"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="252"/>
         <source>Picture on the console: the game&apos;s cover</source>
         <translation>Imagem na consola: a capa do jogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="255"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="262"/>
         <source>Use the cover</source>
         <translation>Usar a capa</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="260"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="332"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="267"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="340"/>
         <source>Choose a picture…</source>
         <translation>Escolher uma imagem…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="265"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="272"/>
         <source>Lines for the emulator&apos;s config, one option each (for those who know them)</source>
         <translation>Linhas para a configuração do emulador, uma opção em cada (para quem as conhece)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="270"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="278"/>
         <source>Lines for the emulator&apos;s config</source>
         <translation>Linhas para a configuração do emulador</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="296"/>
-        <source>Used the next time the game is converted. Choose “Convert again” if it was converted before.</source>
-        <translation>Contam a partir da próxima conversão do jogo. Escolhe «Converter de novo» se já o converteste antes.</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="305"/>
+        <source>Used the next time the game is converted.</source>
+        <translation>Contam a partir da próxima conversão do jogo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="323"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="332"/>
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="333"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="341"/>
         <source>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</source>
         <translation>Imagens (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
     </message>
@@ -2716,21 +2716,29 @@
     </message>
     <message>
         <location filename="../qml/orbislink/DiscDropDialog.qml" line="74"/>
-        <source>Each disc becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</source>
-        <translation>Cada disco passa a pacote PS4 com o emulador, é enviado para a consola e instalado. Pode demorar; a fila mostra em que ponto está.</translation>
+        <source>Each game becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</source>
+        <translation>Cada jogo passa a pacote PS4 com o emulador, é enviado para a consola e instalado. Pode demorar; a fila mostra em que ponto está.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="114"/>
+        <source>%n discs</source>
+        <translation>
+            <numerusform>%n disco</numerusform>
+            <numerusform>%n discos</numerusform>
+        </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="134"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="135"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="134"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="135"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="140"/>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="141"/>
         <source>Convert and install</source>
         <translation>Converter e instalar</translation>
     </message>
@@ -3621,17 +3629,12 @@
         <translation>Este disco arranca %1, não um jogo: é um disco de software ou de uma ferramenta (PS2 Linux, um disco de demos…). Não tem nenhum jogo para converter.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="165"/>
-        <source>No emulator for this game yet: it can be sent as it is, not converted</source>
-        <translation>Ainda não há emulador para este jogo: pode ser enviado tal como está, não convertido</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="190"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="189"/>
         <source>Unselect</source>
         <translation>Desmarcar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="190"/>
+        <location filename="../qml/orbislink/GameCard.qml" line="189"/>
         <source>Select, to do several at once</source>
         <translation>Selecionar, para fazer vários de uma vez</translation>
     </message>
@@ -3658,7 +3661,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="164"/>
-        <location filename="../qml/orbislink/GameDialog.qml" line="426"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="425"/>
         <source>not found</source>
         <translation>não encontrado</translation>
     </message>
@@ -3696,27 +3699,27 @@
         <translation>Nome na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="243"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="242"/>
         <source>Packages are saved in</source>
         <translation>Os pacotes são guardados em</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="249"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="248"/>
         <source>no folder chosen yet</source>
         <translation>ainda não foi escolhida uma pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="257"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="256"/>
         <source>Change…</source>
         <translation>Alterar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="292"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="291"/>
         <source>This game was converted before: %1 is in the folder.</source>
         <translation>Este jogo já foi convertido: %1 está na pasta.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/GameDialog.qml" line="294"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="293"/>
         <source>%n of these games were converted before; their packages are in the folder.</source>
         <translation>
             <numerusform>%n destes jogos já foi convertido; o pacote está na pasta.</numerusform>
@@ -3724,92 +3727,92 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="303"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="302"/>
         <source>Use the existing package (send and install only)</source>
         <translation>Usar o pacote existente (só enviar e instalar)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="309"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="308"/>
         <source>Convert again</source>
         <translation>Converter de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="378"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="377"/>
         <source>Sends to %1 (%2)%3.</source>
         <translation>Envia para %1 (%2)%3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="381"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="380"/>
         <source>Not connected to %1: sending and installing need its FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
         <translation>Sem ligação a %1: enviar e instalar precisam do FTP dela (um desbloqueio como o GoldHEN). Converter funciona sem consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="383"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="382"/>
         <source>No console yet: sending and installing need one with FTP (a jailbreak such as GoldHEN). Converting works without a console.</source>
         <translation>Ainda não há consola: enviar e instalar precisam de uma com FTP (um desbloqueio como o GoldHEN). Converter funciona sem consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="388"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="387"/>
         <source>Look again</source>
         <translation>Procurar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="411"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="410"/>
         <source>On the console:</source>
         <translation>Na consola:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="417"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="416"/>
         <source>Its memory</source>
         <translation>Memória interna</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="418"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="417"/>
         <source>USB drive</source>
         <translation>Disco USB</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="419"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="418"/>
         <source>Extended storage</source>
         <translation>Armazenamento expandido</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="429"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="428"/>
         <source>Nothing shows on it: plug it in (an empty drive works too). Goes to %1</source>
         <translation>Não aparece nada lá: liga-o (um disco vazio também serve). Vai para %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="431"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="430"/>
         <source>Goes to %1</source>
         <translation>Vai para %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="451"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="450"/>
         <source>The first conversion also downloads the emulator files (about 109 MB, only once). </source>
         <translation>A primeira conversão também descarrega os ficheiros do emulador (cerca de 109 MB, só uma vez). </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="453"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="452"/>
         <source>The console has no FTP right now (it needs a jailbreak: GoldHEN, etaHEN or nexHEN). Convert only, and install the package later.</source>
         <translation>A consola não tem FTP neste momento (precisa de jailbreak: GoldHEN, etaHEN ou nexHEN). Converte apenas, e instala o pacote mais tarde.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="458"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="457"/>
         <source>Convert and install: the package is made here, sent to %1 on the console and installed.</source>
         <translation>Converter e instalar: o pacote é feito aqui, enviado para %1 na consola e instalado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="465"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="464"/>
         <source>The console&apos;s installer is not answering: that last step waits in the queue until it does.</source>
         <translation>O instalador da consola não responde: esse último passo espera na fila até responder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="493"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="492"/>
         <source>Send disc file</source>
         <translation>Enviar ficheiro do disco</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="497"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="496"/>
         <source>The disc image as it is, over FTP, to the folder the file list is in</source>
         <translation>A imagem do disco tal como está, por FTP, para a pasta aberta na lista de ficheiros</translation>
     </message>
@@ -3829,53 +3832,53 @@
         <translation>Disco PS1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="342"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="341"/>
         <source>The serial of this disc could not be read, so it cannot be converted.</source>
         <translation>Não foi possível ler o número de série deste disco, por isso não pode ser convertido.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="343"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="342"/>
         <source>The disc file can still be sent as it is.</source>
         <translation>O ficheiro do disco pode ser enviado tal como está.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="456"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="455"/>
         <source>Send and install: the package already in the folder goes to %1 on the console and is installed, without converting the disc again.</source>
         <translation>Enviar e instalar: o pacote que já está na pasta vai para %1 na consola e é instalado, sem converter o disco outra vez.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="462"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="461"/>
         <source>The PS5 installs it from there; the copy stays until you delete it.</source>
         <translation>A PS5 instala-o a partir daí; a cópia fica até a apagares.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="463"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="462"/>
         <source>The copy there is deleted once installed.</source>
         <translation>A cópia lá é apagada depois de instalada.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="498"/>
-        <location filename="../qml/orbislink/GameDialog.qml" line="516"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="497"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="515"/>
         <source>The console has no FTP right now</source>
         <translation>A consola não tem FTP neste momento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="504"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="503"/>
         <source>Convert only</source>
         <translation>Só converter</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="511"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="510"/>
         <source>Convert and install</source>
         <translation>Converter e instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="511"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="510"/>
         <source>Send and install</source>
         <translation>Enviar e instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="524"/>
+        <location filename="../qml/orbislink/GameDialog.qml" line="523"/>
         <source>Where to save the packages</source>
         <translation>Onde guardar os pacotes</translation>
     </message>
@@ -5622,42 +5625,42 @@
         <translation>Não foi possível escrever um ficheiro neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1953"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2047"/>
         <source>this file is another game now; read the games folder again</source>
         <translation>este ficheiro agora é outro jogo; volta a ler a pasta dos jogos</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2382"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2477"/>
         <source>The archive is not there any more.</source>
         <translation>O arquivo já não está lá.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2393"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2488"/>
         <source>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</source>
         <translation>O 7-Zip não está disponível: é ele que abre os arquivos (.zip, .7z, .rar). Volta a instalar o OrbisLink (vem com ele) ou instala o 7-Zip de 7-zip.org (gratuito).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2408"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2503"/>
         <source>7-Zip could not open it</source>
         <translation>O 7-Zip não o conseguiu abrir</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2414"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2509"/>
         <source>The archive needs a password.</source>
         <translation>O arquivo precisa de uma palavra-passe.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2551"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2646"/>
         <source>No package (.pkg) is in the archive; what it holds is in</source>
         <translation>O arquivo não tem nenhum pacote (.pkg); o que contém está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2684"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2779"/>
         <source>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</source>
         <translation>Um pacote de PS5 em partes é juntado pelo Packwright, que não está instalado. Obtém-no em github.com/itsmemac/Packwright (gratuito, GPL-3.0), ou indica onde está nas definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2842"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2937"/>
         <source>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</source>
         <translation>O Packwright não está instalado: é ele que faz os pacotes PS5. Obtém-no em github.com/itsmemac/Packwright (gratuito, GPL-3.0), ou indica onde está com Escolher… nos detalhes do jogo.</translation>
     </message>
@@ -5732,7 +5735,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="231"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2387"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2482"/>
         <source>A volume of the archive is missing</source>
         <translation>Falta um volume do arquivo</translation>
     </message>
@@ -5754,8 +5757,8 @@
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="243"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2439"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2692"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2534"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2787"/>
         <source>Not enough free space for the whole package</source>
         <translation>Não há espaço livre suficiente para o pacote inteiro</translation>
     </message>
@@ -5801,7 +5804,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="395"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2729"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2824"/>
         <source>The joined package could not be read back</source>
         <translation>Não foi possível voltar a ler o pacote juntado</translation>
     </message>
@@ -6776,47 +6779,47 @@
         <translation>Esta consola já tem outro endereço: nada foi escrito no que tinha antes. Tenta outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="264"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="258"/>
         <source>this is not a PS1 or PS2 disc</source>
         <translation>isto não é um disco de PS1 nem de PS2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="268"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="262"/>
         <source>this disc does not say its serial; put it in front of the file&apos;s name, like SLUS-12345 Name.bin</source>
         <translation>este disco não diz o número de série; escreve-o no início do nome do ficheiro, como SLUS-12345 Nome.bin</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="271"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="265"/>
         <source>this is a disc of software or a tool, not a game (such as PS2 Linux, which needs the PS2&apos;s hard disk and network adapter); it starts</source>
         <translation>este é um disco de software ou uma ferramenta, não um jogo (como o PS2 Linux, que precisa do disco rígido e do adaptador de rede da PS2); arranca</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="274"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="267"/>
         <source>the disc&apos;s serial could not be read</source>
         <translation>não foi possível ler o número de série do disco</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="281"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="288"/>
         <source>the discs of a game must all be PS1 or all PS2</source>
         <translation>os discos de um jogo têm de ser todos de PS1 ou todos de PS2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="285"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="292"/>
         <source>this game has more discs than a package holds</source>
         <translation>este jogo tem mais discos do que cabem num pacote</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="289"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="296"/>
         <source>the PS2 emulator files are not there</source>
         <translation>faltam os ficheiros do emulador de PS2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="290"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="297"/>
         <source>the PS1 emulator files are not there</source>
         <translation>faltam os ficheiros do emulador de PS1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="384"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="391"/>
         <source>the emulator has no usable sce_sys/param.sfo</source>
         <translation>o emulador não tem um sce_sys/param.sfo que sirva</translation>
     </message>
@@ -14708,7 +14711,7 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2903"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1187"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1273"/>
         <source>None of the dropped files can be used.</source>
         <translation>Nenhum ficheiro utilizável foi largado.</translation>
     </message>
@@ -15871,27 +15874,27 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="860"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="929"/>
         <source>the server answered %1</source>
         <translation>o servidor respondeu %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="892"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="961"/>
         <source>Could not get the emulator files: %1</source>
         <translation>Não foi possível obter os ficheiros do emulador: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="935"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1004"/>
         <source>Looking for games…</source>
         <translation>A procurar jogos…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="987"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1057"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>Não há discos de PS1 ou PS2 nesta pasta.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="988"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1058"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n jogo</numerusform>
@@ -15899,50 +15902,50 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1076"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1122"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1223"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2104"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1181"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1208"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1309"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2200"/>
         <source>Convert</source>
         <translation>Converter</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1076"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1181"/>
         <source>Choose where the packages go first.</source>
         <translation>Escolhe primeiro onde ficam os pacotes.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="215"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="216"/>
         <source>Not a PS1/PS2 disc this can convert.</source>
         <translation>Não é um disco PS1/PS2 que se possa converter.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="594"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="664"/>
         <source>This disc has no serial to keep settings under.</source>
         <translation>Este disco não tem número de série para guardar as definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="627"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="697"/>
         <source>The settings could not be saved: %1</source>
         <translation>Não foi possível guardar as definições: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="670"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="739"/>
         <source>The picture chosen for this game could not be read: %1</source>
         <translation>Não foi possível ler a imagem escolhida para este jogo: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="828"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="897"/>
         <source>There is not enough free space for the emulator files (they need %1 in %2).</source>
         <translation>Não há espaço livre que chegue para os ficheiros do emulador (precisam de %1 em %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="864"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="933"/>
         <source>what came is not the file OrbisLink knows, and it was not used</source>
         <translation>o que chegou não é o ficheiro que o OrbisLink conhece, e não foi usado</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="992"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1062"/>
         <source>%n in a format that cannot be converted yet: %1</source>
         <translation>
             <numerusform>%n num formato que ainda não se pode converter: %1</numerusform>
@@ -15950,79 +15953,79 @@ O OrbisLink encontra-o sozinho nas portas habituais (1337, 2121, 21).</translati
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1122"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1208"/>
         <source>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</source>
         <translation>Estes pacotes precisam de cerca de %1 e o disco da pasta de saída tem %2 livres: os últimos podem não caber.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1224"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1310"/>
         <source>%1 is not a PS1/PS2 disc this can convert.</source>
         <translation>%1 não é um disco PS1/PS2 que isto converta.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1308"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1389"/>
         <source>Could not read %1 on the console.</source>
         <translation>Não foi possível ler %1 na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1313"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1394"/>
         <source>The cue sheet names no file.</source>
         <translation>O ficheiro .cue não indica nenhum ficheiro.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1338"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1419"/>
         <source>Could not bring %1 from the console: %2</source>
         <translation>Não foi possível trazer %1 da consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1349"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1430"/>
         <source>%1 is not a PS1/PS2 disc this can convert (%2).</source>
         <translation>%1 não é um disco PS1/PS2 que isto consiga converter (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1652"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1739"/>
         <source>The image was deleted from the output folder: the console has it.</source>
         <translation>A imagem foi apagada da pasta de saída: a consola já a tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1653"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1740"/>
         <source>The package was deleted from the output folder: the console has it.</source>
         <translation>O pacote foi apagado da pasta de saída: a consola já o tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2036"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2130"/>
         <source>No cover was found for this game: the console shows the emulator&apos;s picture.</source>
         <translation>Não se encontrou a capa deste jogo: a consola mostra a imagem do emulador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2102"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2198"/>
         <source>Extract</source>
         <translation>Extrair</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2103"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2199"/>
         <source>Join the parts</source>
         <translation>Juntar as partes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2105"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2201"/>
         <source>Pack</source>
         <translation>Empacotar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2105"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2201"/>
         <source>Image</source>
         <translation>Imagem</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2143"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2144"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2239"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2240"/>
         <source>%1 is ready in the output folder.</source>
         <translation>%1 está pronto na pasta de saída.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2148"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2149"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2244"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2245"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
