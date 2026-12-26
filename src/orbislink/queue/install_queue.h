@@ -210,6 +210,8 @@ public:
 	// The `newest` last ones (all: with a big folder to recover, thousands).
 	std::vector<QueueTask> history(size_t newest = SIZE_MAX) const;
 	bool task(const std::string &id, QueueTask *out) const;
+	// How consoleTask names one of the console's tasks.
+	std::string consoleTaskName(int number) const;
 
 	// Notified on every state/progress change (the UI hooks in here).
 	void setListener(std::function<void(const QueueTask &)> listener);
@@ -231,8 +233,6 @@ private:
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
 	InstallerResult startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle);
-	// How consoleTask names one of the console's tasks.
-	std::string consoleTaskName(int number) const;
 	// An install the installer cannot report on (etaHEN's DPI v2): followed
 	// by what the console takes from the PC.
 	void followServedInstall(QueueTask task);

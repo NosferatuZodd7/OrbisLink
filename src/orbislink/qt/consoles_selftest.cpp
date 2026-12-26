@@ -125,6 +125,8 @@ void run(AppController &controller, LibraryController &library, StoreController 
 					controller.ftpRefresh();
 				else if(command == QLatin1String("check"))
 					controller.checkServices(false);
+				else if(command == QLatin1String("nexhen")) // its list read, as the panel does every 2 s
+					controller.refreshNexHenQueue();
 				else if(command == QLatin1String("use"))
 					controller.selectConsole(what);
 				else if(command == QLatin1String("send") || command == QLatin1String("install"))
@@ -139,6 +141,8 @@ void run(AppController &controller, LibraryController &library, StoreController 
 						else if(console.address == address.toStdString())
 							controller.installOn(console.id, file);
 				}
+				else if(command == QLatin1String("install-there")) // a package of the console's own disk
+					controller.installFromConsole(what);
 				else if(command == QLatin1String("cancel"))
 					controller.cancelTask(taskOf(what));
 				else if(command == QLatin1String("answer")) // to the question about a name already there

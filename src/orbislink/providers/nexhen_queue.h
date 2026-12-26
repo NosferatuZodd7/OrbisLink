@@ -47,6 +47,10 @@ InstallerResult readNexHenQueue(const ProviderTarget &target, NexHenQueue *queue
 InstallerResult nexHenQueueAction(const ProviderTarget &target, const std::string &action, int id,
 	NexHenQueue *queue = nullptr);
 
+// A PS5's console that took it while nexHEN no longer knows how it goes: "done" with words ("Handed to console - …"), or an
+// error of its watching, not of the install.
+bool leftToTheConsole(const NexHenItem &item);
+
 // "v1.10 build 75" from nexHEN's log text (its "[Boot] nexHEN PS4 v1.10 build
 // 75 starting" or "[Daemon] v1.10 build 75 starting" lines, the last one),
 // or "".

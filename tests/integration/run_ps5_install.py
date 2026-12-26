@@ -4,11 +4,13 @@
 console, only once the console says that this install ended; the one that a conversion left on this PC goes then too, or once the
 console goes on by itself with its own. Also
 when the console refuses a path of its own disk (0x80B2150F) after it queued it, when nexHEN stops following what the console
-goes on with, and when the person cancels it or closes the app half way."""
+goes on with, and when the person cancels it or closes the app half way. And nexHEN's list in the app: what others gave it, and
+of this app's what no card tells."""
 
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -35,7 +37,10 @@ def main() -> int:
             ("handed to the console, which goes on", "hand-over", 4, GOES_ON, True, False),
             ("no longer followed by nexHEN, the console goes on", "no-progress", 4, GOES_ON, True, False),
             ("cancelled", "install", 5, "Cancelled by the user.", True, True),
-            ("the app closed half way", "install", 5, "Installation complete.", False, False)):
+            ("cancelled while nexHEN does not answer", "install", 15, "The console stopped answering", True, True),
+            ("the app closed half way", "install", 5, "Installation complete.", False, False),
+            ("failed while the app was closed", "fail", 5, "nexHEN could not install the package: Install failed: not enough space",
+             True, True)):
         refused = paths.startswith("refuse")
         with tempfile.TemporaryDirectory() as home:
             root, config = os.path.join(home, "console"), os.path.join(home, "config", "orbislink")
@@ -61,6 +66,13 @@ def main() -> int:
                         return text
                     time.sleep(0.05)
 
+            def given() -> str:
+                return heard().split("nexHEN: asked for ")[1].splitlines()[0]
+
+            def another_asks(target: str) -> None:
+                urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{ports['api_port']}/api/install",
+                                                              json.dumps({"target": target}).encode()), timeout=10).close()
+
             app = None
             try:
                 ports = json.loads(heard("\n", 20).splitlines()[0])
@@ -78,29 +90,59 @@ def main() -> int:
                 app = App(arguments.gui, home)
                 app.wait("it answers", lambda seen: seen["ftp"] and seen["installer"])
                 app.ask("send " + package)
-                if how in ("cancelled", "the app closed half way"):
+                if seconds >= 5:
                     app.wait("it is being installed", lambda seen: any(job["state"] == "installing" for job in seen["jobs"]))
                     time.sleep(2.5)  # nexHEN looks at its queue once a second
                     if how == "cancelled":
                         app.ask("cancel A disc")
+                    elif how.startswith("cancelled"):
+                        mock.send_signal(signal.SIGSTOP)
+                        time.sleep(1.5)
+                        app.ask("cancel A disc")
+                        app.wait("it ends", lambda seen: all(job["state"] != "installing" for job in seen["jobs"]))
+                        mock.send_signal(signal.SIGCONT)
+                        app.ask("check")
+                        # The console goes on, and only there can it be stopped.
+                        app.wait("nexHEN's list has it", lambda seen: seen["nexHen"] == [given()])
                     else:
                         app.quit()
                         assert os.path.exists(package), "the package went with the app"
                         assert "cancelled" not in heard(), heard()
+                        if paths == "fail":
+                            assert " failed\n" in heard(" failed\n", 10), heard()
+                            time.sleep(1.5)  # nexHEN's next look
                         app = App(arguments.gui, home)
                 app.wait("it ends", lambda seen: seen["jobs"] and not seen["busy"]
                          and all(job["state"] != "installing" for job in seen["jobs"]))
                 assert len(app.seen["jobs"]) == 2, app.seen["jobs"]
                 assert app.seen["jobs"][0]["message"].startswith(ends), app.seen["jobs"]
-                end = "cancelled" if how == "cancelled" else "installed"
+                end = "cancelled" if how == "cancelled" else "failed" if paths == "fail" else "installed"
                 if not refused:
-                    heard("console: ", 10)
+                    heard("console: ", 20)
+                text = heard()
                 if how == "installed from where it was put":  # nexHEN's list shows what others gave it, not this app's again
-                    urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{ports['api_port']}/api/install",
-                                                                  json.dumps({"target": OTHER}).encode()), timeout=10).close()
+                    with open(os.path.join(root, OTHER.lstrip("/")), "wb") as out:
+                        out.write(make_test_pkg.build_pkg("UP0001-SLES00002_00-ORBISLINKTEST002", "Another", "gd", "01.00", 3000))
+                    others = [OTHER, given()]  # the same path too, when another asks for it
+                    for target in others:
+                        another_asks(target)
+                    app.wait("only the others' are in nexHEN's list", lambda seen: seen["nexHen"] == others)
+                    app.ask("install-there " + OTHER)
+                    app.wait("another ends", lambda seen: len(seen["jobs"]) == 3 and not seen["busy"])
+                    time.sleep(2.5)  # it is read every 2 s
+                    app.wait("and they stay so", lambda seen: seen["nexHen"] == others)
+                if how == "refused by its path, installed from this PC":  # this PC's address may change
+                    app.ask(f"set httpPort {free_port()}")
+                    app.quit()
+                    app = App(arguments.gui, home)
+                    app.wait("it answers again", lambda seen: seen["installer"])
+                    another_asks(OTHER)
+                    app.ask("nexhen")
                     app.wait("only the other's is in nexHEN's list", lambda seen: seen["nexHen"] == [OTHER])
-                    time.sleep(1.5)
-                    app.wait("and stays so", lambda seen: seen["nexHen"] == [OTHER])
+                if paths == "fail":
+                    another_asks(OTHER)
+                    app.ask("nexhen")
+                    app.wait("what the card tells is not in nexHEN's list", lambda seen: seen["nexHen"] == [OTHER])
                 assert "queued" not in app.seen["status"], app.seen["status"]
                 app.quit()
                 app = None
@@ -109,7 +151,6 @@ def main() -> int:
                     app.kill()
                 mock.terminate()
                 mock.wait(timeout=10)
-            text = "".join(line for line in heard().splitlines(True) if OTHER not in line)
             left = [name for _, _, files in os.walk(os.path.join(root, "data", "orbislink")) for name in files if name.endswith(".pkg")]
             assert text.count("nexHEN: asked for") == 1 and ("Installer: asked for" in text) == refused, text
             assert ("refused" in text) == refused, text

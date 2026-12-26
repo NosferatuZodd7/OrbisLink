@@ -122,7 +122,7 @@ public:
 	virtual InstallerResult resumeTask(int taskId) = 0;
 	virtual InstallerResult unregisterTask(int taskId) = 0;
 	// Goes on following `taskId`, which this app was given for `uri` before it closed: ok only while the installer still lists
-	// that very install, under way or ended well.
+	// that very install, under way or ended in one way or the other.
 	virtual InstallerResult followAgain(int, const std::string &) { return InstallerResult::failure("not listed"); }
 
 	virtual InstallerResult uninstallGame(const std::string &titleId) = 0;

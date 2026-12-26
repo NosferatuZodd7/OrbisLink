@@ -1041,7 +1041,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         second, and the console goes on by itself: it needs the file to the end, and only a /cancel that nexHEN still has in
         its list when it looks stops it. With --paths refuse it fails at its turn, as v1.50 did on a real PS5 (0x80B2150F);
         with hand-over and no-progress (v1.50's source) nexHEN soon stops following what the console goes on with.
-        refuse-hand-over: refused, and what then comes over HTTP is handed over."""
+        refuse-hand-over: refused, and what then comes over HTTP is handed over. fail: it ends for lack of room."""
         state = NexHenHandler.state
         local = os.path.join(InstallerApiHandler.root, target.lstrip("/"))
         title, title_id = read_pkg_title(local) if os.path.isfile(local) else ("", "")
@@ -1061,10 +1061,12 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
                 if not os.path.exists(local):
                     print(f"console: {target} went while it was being installed", flush=True)
                     return
+            fails = NexHenHandler.paths == "fail"
             if not cancelled.is_set():
-                state.installed[title_id] = os.path.getsize(local)
+                if not fails:
+                    state.installed[title_id] = os.path.getsize(local)
                 ended.set()
-            print(f"console: {target} {'cancelled' if cancelled.is_set() else 'installed'}", flush=True)
+            print(f"console: {target} {'cancelled' if cancelled.is_set() else 'failed' if fails else 'installed'}", flush=True)
 
         def work() -> None:
             time.sleep(1)
@@ -1092,6 +1094,8 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
                         task.update(phase="done", message="Handed to console - watch Downloads for progress")
                     elif NexHenHandler.paths == "no-progress":
                         task.update(phase="error", message="No install progress reported")
+                    elif ended.is_set() and NexHenHandler.paths == "fail":
+                        task.update(error=0x80B21104, phase="error", message="Install failed: not enough space (0x80B21104)")
                     elif ended.is_set():
                         task.update(phase="done", pct=100.0)
                     else:
@@ -1408,7 +1412,7 @@ def main() -> int:
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
     parser.add_argument("--nexhen", action="store_true",
                         help="answer on the API port like nexHEN's package server (no Remote Package Installer API)")
-    parser.add_argument("--paths", default="install", choices=["install", "refuse", "refuse-hand-over", "hand-over", "no-progress"],
+    parser.add_argument("--paths", default="install", choices=["install", "fail", "refuse", "refuse-hand-over", "hand-over", "no-progress"],
                         help="with --nexhen: how an install from a path on the console goes; one over HTTP is done")
     parser.add_argument("--install-seconds", type=float, default=0.0, metavar="SECONDS",
                         help="with --nexhen: how long the console takes to install from a path")

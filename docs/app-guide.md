@@ -756,9 +756,10 @@ follows the same install when nexHEN still lists it. When it does not (the
 console was restarted, say), the install may have ended, so it is not asked for
 again by itself: see on the console, and press *Try again* if it is not there.
 
-On a PS5, *nexHEN's queue* in the panel lists only what others gave it: what this
-app gave it has its own card. One of this app's that is paused shows there too,
-as that is where it goes on.
+On a PS5, *nexHEN's queue* in the panel lists what others gave it: what this app
+gave it has its own card. One of this app's shows there too while it is paused,
+as that is where it goes on, and when its card stopped following it (cancelled
+while nexHEN did not answer, say): there you see how it goes, and can stop it.
 
 If a file with the same name is already on the console: **Replace**,
 **Keep both** (new name) or **Skip**.

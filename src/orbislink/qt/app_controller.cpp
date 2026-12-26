@@ -25,7 +25,6 @@ extern "C" {
 #include "orbislink/net/lan_scan.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/pkg/pkg_inspector.h"
-#include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/console/activator_safety.h"
 #include "orbislink/shadowmount/smp_client.h"
 #ifdef ORBISLINK_HAS_CONSOLE_ENV
@@ -2484,19 +2483,29 @@ bool AppController::nexHenPresent() const
 	return false;
 }
 
-void AppController::leaveOutOwnInstalls(QVariantList *items)
+bool AppController::toldByItsCard(const provider::NexHenItem &item, const std::vector<QueueTask> &jobs)
 {
-	for(const auto &jobs : { queue_->tasks(), queue_->history(100) })
-		for(const QueueTask &job : jobs)
-			if(job.mode == TransferMode::ConsoleInstall)
-				givenByPath_.insert(job.remotePath);
-	const QString served = httpServerAddress() + QStringLiteral("/f/");
-	items->removeIf([&](const QVariant &item) {
-		const QVariantMap one = item.toMap();
-		const QString target = one.value(QStringLiteral("target")).toString();
-		return (target.startsWith(served) || givenByPath_.count(target.toStdString()) > 0)
-			&& one.value(QStringLiteral("state")) != QLatin1String("paused"); // only here can it go on
-	});
+	if(item.state == "paused")
+		return false; // only in nexHEN's list can it go on
+	const bool failed = item.state == "error", over = failed || item.state == "done";
+	const std::string number = queue_->consoleTaskName(item.id), told = number + " " + item.target;
+	for(const QueueTask &job : jobs)
+	{
+		const bool asking = job.state == TaskState::Installing && job.consoleTaskId < 0; // its number is not known yet
+		if(job.consoleTask != number && !asking)
+			continue;
+		// One served by this PC is known by its name: the address may have changed since.
+		if(job.mode == TransferMode::ConsoleInstall ? item.target != job.remotePath
+				: !startsWith(item.target, "http://") || !endsWith(item.target, "/" + urlEncodePath(baseName(job.localPath))))
+			continue;
+		if(!job.isTerminal())
+			return true;
+		// Its end, not that this app stopped following it.
+		if(over && (job.state == TaskState::Completed ? !failed || provider::leftToTheConsole(item)
+				: failed && job.state == TaskState::Error && !job.installedFromConsole))
+			nexHenTold_.insert(told);
+	}
+	return over && nexHenTold_.count(told) > 0;
 }
 
 void AppController::refreshNexHenQueue()
@@ -2531,27 +2540,32 @@ void AppController::nexHenQueueAction(const QString &action, int id)
 		if(!command.empty())
 			logInfo("nexHEN: " + command + (command == "clear" ? std::string() : " " + std::to_string(id)) + " -> "
 				+ (result.ok ? std::string("done") : result.message));
-		QVariantList items;
-		for(const provider::NexHenItem &item : queue.items)
-			items.append(QVariantMap { { QStringLiteral("id"), item.id },
-				{ QStringLiteral("label"), QString::fromStdString(item.label.empty() ? item.target : item.label) },
-				{ QStringLiteral("target"), QString::fromStdString(item.target) },
-				{ QStringLiteral("state"), QString::fromStdString(item.state) },
-				{ QStringLiteral("percent"), item.size > 0 && item.state == "uploading"
-						? 100.0 * static_cast<double>(item.sent) / static_cast<double>(item.size) : item.pct },
-				{ QStringLiteral("message"), QString::fromStdString(item.msg) } });
 		const bool read = command.empty();
 		const bool ok = result.ok;
 		const QString why = translateMessage(result.message);
-		life->post([this, items, read, ok, why, ps5 = target.ps5]() mutable {
+		life->post([this, queue, read, ok, why, ps5 = target.ps5]() {
 			if(read)
 				nexHenAsking_ = false;
 			else if(!ok)
 				setStatusMessage(tr("nexHEN did not take the command: %1").arg(why));
 			// A read that failed keeps what was shown.
-			if(ok && ps5)
-				leaveOutOwnInstalls(&items);
-			if(ok && items != nexHenQueue_)
+			if(!ok)
+				return;
+			std::vector<QueueTask> jobs;
+			if(ps5)
+				for(const auto &some : { queue_->tasks(), queue_->history(100) })
+					jobs.insert(jobs.end(), some.begin(), some.end());
+			QVariantList items;
+			for(const provider::NexHenItem &item : queue.items)
+				if(!ps5 || !toldByItsCard(item, jobs))
+					items.append(QVariantMap { { QStringLiteral("id"), item.id },
+						{ QStringLiteral("label"), QString::fromStdString(item.label.empty() ? item.target : item.label) },
+						{ QStringLiteral("target"), QString::fromStdString(item.target) },
+						{ QStringLiteral("state"), QString::fromStdString(item.state) },
+						{ QStringLiteral("percent"), item.size > 0 && item.state == "uploading"
+								? 100.0 * static_cast<double>(item.sent) / static_cast<double>(item.size) : item.pct },
+						{ QStringLiteral("message"), QString::fromStdString(item.msg) } });
+			if(items != nexHenQueue_)
 			{
 				nexHenQueue_ = items;
 				emit nexHenQueueChanged();
@@ -3236,7 +3250,7 @@ void AppController::installFromConsole(const QString &remotePath)
 			if(!icon.isEmpty())
 				queueModel_.setIcon(QString::fromStdString(id), icon);
 			refreshQueueModel();
-			setStatusMessage(tr("%1: queued to install on the console.").arg(name));
+			setStatusMessage(queuedMessage_ = tr("%1: queued to install on the console.").arg(name));
 			emit showPanel(QStringLiteral("queue"));
 		});
 	}).detach();

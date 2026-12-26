@@ -1476,6 +1476,9 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 	InstallerResult started = InstallerResult::failure(kNotListed);
 	if(!task.consoleTask.empty() && task.consoleTask == consoleTaskName(before))
 		started = deps_.installer->followAgain(before, task.remotePath);
+	if(TaskProgress was; started.ok && !task.installedFromConsole && deps_.installer->installsFromConsole()
+		&& deps_.installer->taskProgress(before, &was).ok && !was.errorText.empty())
+		started = InstallerResult::failure(kNotListed); // it failed, and the person says to ask for it again
 	const bool again = started.ok;
 	if(again)
 		handle.taskId = before;

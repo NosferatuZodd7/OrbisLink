@@ -1618,8 +1618,8 @@ ORBISLINK_TEST(closing_the_app_leaves_a_ps5_that_took_all_of_it_from_the_pc_inst
 
 ORBISLINK_TEST(closing_the_app_leaves_a_ps5_installing_and_it_is_followed_again)
 {
-	enum { StillListed, NotListed, CannotBeFollowed, CancelledBeforeItIs, ThereAlreadyAndCancelled };
-	for(const int how : { StillListed, NotListed, CannotBeFollowed, CancelledBeforeItIs, ThereAlreadyAndCancelled })
+	enum { StillListed, FailedMeanwhile, NotListed, CannotBeFollowed, CancelledBeforeItIs, ThereAlreadyAndCancelled };
+	for(const int how : { StillListed, FailedMeanwhile, NotListed, CannotBeFollowed, CancelledBeforeItIs, ThereAlreadyAndCancelled })
 	{
 		SentToPs5 ps5;
 		if(how == ThereAlreadyAndCancelled) // a package of the console's own, installed from the Files page
@@ -1653,10 +1653,24 @@ ORBISLINK_TEST(closing_the_app_leaves_a_ps5_installing_and_it_is_followed_again)
 			continue;
 		}
 		ps5.installer.stepBytes = 1 << 20;
-		if(how == StillListed)
+		if(how == StillListed || how == FailedMeanwhile)
 			ps5.installer.stillLists = ps5.there;
+		if(how == FailedMeanwhile)
+			ps5.installer.errorText = "not enough space";
 		ps5.queue->start();
 		CHECK(ps5.ends());
+		if(how == FailedMeanwhile) // it says why; tried again, it is asked for again, not followed to the same error
+		{
+			CHECK(ps5.now().state == TaskState::Error);
+			CHECK_EQ(ps5.now().message, std::string("not enough space"));
+			CHECK_EQ(ps5.installer.installCalls.load(), 1);
+			ps5.installer.whenAsked = [&ps5]() {
+				if(ps5.installer.installCalls == 2)
+					ps5.installer.errorText.clear();
+			};
+			CHECK(ps5.queue->retry(ps5.id));
+			CHECK(ps5.ends());
+		}
 		if(how == NotListed) // it may have ended, and the console been restarted since: asked for again only by the person
 		{
 			CHECK(ps5.now().state == TaskState::Error);

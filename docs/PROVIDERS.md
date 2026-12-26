@@ -206,7 +206,7 @@ Used:
 |---|---|---|
 | Install | package server, PS4 12800, PS5 9090 | `POST /api/install` `{"target":"<http(s) URL or absolute .pkg path>"}` → 200 `{"status":"success","message":…,"already_queued":bool}`, or 400 `{"status":"fail","error":…}` (the `error` is shown) |
 | Progress | same | `GET /state` → `{"deleteAfter":bool,"items":[{"id","label","target","state","sent","size","pct","msg"}]}`, `state` ∈ `waiting paused uploading installing done error` (another state is shown as it comes); the install's reply has no id, so its item is found by `target` once and followed by its `id` from then on. An install by address or path counts no bytes (`sent` and `size` stay 0): its `pct` (0–100) is used. Only `id` and `state` are required in an item |
-| Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (whatever put the items there) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
+| Queue commands | same | `POST /pause`, `/resume`, `/cancel`, `/retry`, `/remove` with `?id=<id>`, and `POST /clear` (the finished items) → 200 with the queue as `/state`; an unknown id is ignored, so the answer is what tells. The installs panel lists nexHEN's queue (on a PS5, without what a card of this app tells) with these commands; the queue's cancel and stop use `/cancel` and `/remove` |
 | Kernel log | klogsrv, 3232 | a plain text stream (read only) |
 
 Uninstalling goes by who answers, not by the jailbreak's name: where the Remote
