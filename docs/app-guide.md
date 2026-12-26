@@ -714,7 +714,8 @@ The console's files. Needs FTP.
 | New folder + **Create** | Makes a folder here. |
 
 Row menu: Open · Pin to the top / Remove from the top (folders) · **Install on the console** (a `.pkg` on a
-PS5: installed from where it is, as Prospero Manager's *already on the PS5* does) · Use as the upload folder · Download to the desktop ·
+PS5: installed from where it is, as Prospero Manager's *already on the PS5* does;
+one whose header says that it is bigger than the file is not all there, and is refused) · Use as the upload folder · Download to the desktop ·
 Download to… (files and whole folders: each one a card in the Queue tab; a
 transfer the console breaks — its 426 — goes on from where it stopped) · Get
 it ready to drag · Show the local
@@ -728,6 +729,22 @@ rename, so it is copied through this PC — each file brought here, sent to its
 new place and its size checked, with the bar and **Cancel** at the foot of the
 tab — and only then is the original deleted. Nothing is overwritten: a name
 already taken there is said so.
+
+**On a PS5**, going from one drive to another (`/data` or `/user`, each
+`/mnt/usb`*N* and each `/mnt/ext`*N*) is copied at once, without asking for the
+rename: one source says that a rename between two drives may crash the console.
+ftpsrv, the FTP server of most PS5 jailbreaks, may send programs (`eboot.bin`,
+`.prx`) decrypted, and a copy like that is not the same file. So whatever is
+copied out of a PS5 — Move to…, Copy to…, the downloads of this tab and the
+copies of installed games — first tells the server to send files as they are
+(its `SELF` command) and reads its answer; when it takes the command and does not
+say that this is off, nothing is copied, the original stays, and the app says
+why. A server without that command is used as before. This tab may list such a
+program with its decrypted size; the copy has the size it has on the console,
+and never replaces another file of that name on this PC. The server of the newest nexHEN has one switch
+for everyone: it stays off for other FTP programs too, until the console
+restarts or one of them sends `SELF ON`. Checked against test servers only: not
+tried on a real console.
 
 **Copy to…** goes the same way through this PC (an FTP server has no copy
 command), with the same bar, **Cancel** and size check, and never deletes the
@@ -778,6 +795,10 @@ console — nothing is sent twice. nexHEN's queue is followed to the end, and th
 card says *Installed* once the console does. If the console's installer
 does not take a path, or refuses it before it begins, the package is installed
 from this PC instead; one that began and then failed is not begun again.
+Before that the app looks at the size of the copy on the console: when it is
+not the package's, or cannot be read, that copy is not installed either, but the
+package from this PC. If this PC no longer has it, the install fails and says so:
+send it again.
 
 Sometimes the console goes on by itself: nexHEN stops following an install
 that takes long, and etaHEN never says how one ends. The card then says *The

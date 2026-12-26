@@ -319,6 +319,7 @@ void FtpClient::setConfig(const Config &config)
 		featuresKnown_ = false;
 		features_.clear();
 		mlsdBroken_.store(false);
+		noDecryption_.store(false);
 	}
 }
 
@@ -330,9 +331,117 @@ namespace {
 constexpr int64_t kIdleKeepMs = 20000;
 constexpr size_t kIdleHandles = 2;
 
+// What the server answered to the last command of `replies`: the code, then
+// the words of every line of the answer.
+std::string lastAnswer(const std::string &replies)
+{
+	std::string code, said, text;
+	bool ended = true;
+	std::istringstream lines(replies);
+	while(std::getline(lines, text))
+	{
+		// The line's end alone: a space before it may be a name's.
+		if(!text.empty() && text.back() == '\r')
+			text.pop_back();
+		const bool coded = std::regex_search(text, std::regex("^[0-9]{3}[ -]"));
+		const std::string words = coded ? text.substr(4) : text;
+		said = coded && ended ? words : said + "\n" + words;
+		if(coded)
+		{
+			code = text.substr(0, 3);
+			ended = text[3] == ' ';
+		}
+	}
+	return code.empty() ? code : code + " " + said;
+}
+
+// libcurl makes a connection again by itself when the one at rest was closed: nobody told the new one SELF, so nothing is
+// asked on it. Whoever asked tries again, on one that is told.
+int onlyTheConnectionTold(void *curl, char *, char *, int, int)
+{
+	long made = 0;
+	curl_easy_getinfo(static_cast<CURL *>(curl), CURLINFO_NUM_CONNECTS, &made);
+	return made > 0 ? CURL_PREREQFUNC_ABORT : CURL_PREREQFUNC_OK;
+}
+
 } // namespace
 
-void *FtpClient::takeHandle()
+bool isProgramFile(const std::string &path)
+{
+	char magic[4] = { 0, 0, 0, 0 };
+	std::ifstream(std::filesystem::u8path(path), std::ios::binary).read(magic, sizeof(magic));
+	const std::string bytes(magic, sizeof(magic));
+	return bytes == "\x4F\x15\x3D\x1D" || bytes == "\x54\x14\xF5\xEE" || bytes == "\x7F" "ELF";
+}
+
+FtpResult FtpClient::turnDecryptionOff(void *handle, const std::function<bool()> &stop)
+{
+	CURL *curl = static_cast<CURL *>(handle);
+	const Config cfg = config();
+	if(std::string why; cfg.mayChange && !cfg.mayChange(&why))
+		return FtpResult::failure(why);
+	std::string said;
+	// ftpsrv does not read the OFF: SELF turns it over there, so one that began with it off (drakmor's) is told twice. The one
+	// of nexHEN reads it, and has one switch for all its connections: turned over there, another one's copy would change.
+	for(int told = 0; told < 2; ++told)
+	{
+		char errorBuffer[CURL_ERROR_SIZE] = { 0 };
+		std::string replies;
+		struct curl_slist *commands = curl_slist_append(nullptr, "*SELF OFF"); // "*": most other servers refuse it
+		applyCommonOptions(curl, cfg, errorBuffer, &stopped_);
+		curl_easy_setopt(curl, CURLOPT_URL, ("ftp://" + cfg.host + ":" + std::to_string(cfg.port) + "/").c_str());
+		curl_easy_setopt(curl, CURLOPT_POSTQUOTE, commands);
+		curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
+		curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, appendToString);
+		curl_easy_setopt(curl, CURLOPT_HEADERDATA, &replies);
+		curl_easy_setopt(curl, CURLOPT_TIMEOUT, 20L);
+		bool stopped = false;
+		const CURLcode code = runCurl(curl, [&] { return stopped = over() || (stop && stop()); });
+		const long reply = lastReply(curl);
+		resetCurl(curl);
+		curl_slist_free_all(commands);
+		if(stopped)
+		{
+			FtpResult result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Operation cancelled."));
+			result.cancelled = true;
+			return result;
+		}
+		if(code != CURLE_OK)
+			return readFailure(code, errorBuffer, reply);
+		said = lastAnswer(replies);
+		if(told == 0 && (startsWith(said, "5") || startsWith(said, "202")))
+		{
+			logDebug("FTP: the server does not know SELF: it is taken to send files as they are.");
+			noDecryption_.store(true);
+			return FtpResult::success();
+		}
+		if(startsWith(said, "4"))
+			return FtpResult::failure(said);
+		const std::string words = startsWith(said, "2") ? toLower(said) : std::string();
+		if(words.find("disabled") != std::string::npos)
+			return FtpResult::success();
+		if(words.find("enabled") == std::string::npos)
+			break;
+	}
+	FtpResult result = FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "The console's FTP server may send programs "
+		"decrypted, and it did not say that this is off now: nothing was copied, as the copy might not be the same as the original"))
+		+ " (" + std::regex_replace(said, std::regex("\n"), " ") + ")");
+	result.final = true;
+	return result;
+}
+
+FtpResult FtpClient::ready(const FtpProgressCallback &progress)
+{
+	if(!config().asStored || noDecryption_.load())
+		return FtpResult::success();
+	return withRetries("connect", [&]() -> FtpResult {
+		void *handle = takeHandle([&] { return progress && !progress(0, 0); });
+		giveBack(handle, true);
+		return handle ? FtpResult::success() : notStarted();
+	});
+}
+
+void *FtpClient::takeHandle(const std::function<bool()> &stop)
 {
 	if(over())
 		return nullptr; // a connection for each question left would take its time, and be of no use
@@ -356,12 +465,30 @@ void *FtpClient::takeHandle()
 	}
 	for(CURL *old : stale)
 		endCurl(old);
+	const bool told = handle != nullptr;
 	if(handle)
-	{
 		resetCurl(handle);
+	else
+		handle = newCurl();
+	if(!handle || !config().asStored)
 		return handle;
+	if(!told && !noDecryption_.load())
+	{
+		const FtpResult off = turnDecryptionOff(handle, stop);
+		if(!off.ok)
+		{
+			endCurl(handle);
+			std::lock_guard<std::mutex> lock(poolMutex_);
+			notReady_ = off;
+			return nullptr;
+		}
 	}
-	return newCurl();
+	if(!noDecryption_.load())
+	{
+		curl_easy_setopt(handle, CURLOPT_PREREQFUNCTION, onlyTheConnectionTold);
+		curl_easy_setopt(handle, CURLOPT_PREREQDATA, handle);
+	}
+	return handle;
 }
 
 void FtpClient::giveBack(void *handle, bool reusable)
@@ -409,8 +536,14 @@ void FtpClient::stop()
 
 bool FtpClient::over() const { return stopped_.load() || thisThreadsWorkIsOver(); }
 
-FtpResult FtpClient::notStarted() const
+FtpResult FtpClient::notStarted()
 {
+	if(!over())
+	{
+		std::lock_guard<std::mutex> lock(poolMutex_);
+		if(!notReady_.message.empty())
+			return notReady_;
+	}
 	FtpResult result = FtpResult::failure(over() ? QT_TRANSLATE_NOOP("Messages", "Operation cancelled.")
 												 : "could not initialise libcurl");
 	result.cancelled = over();
@@ -675,7 +808,8 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 		if(code != CURLE_OK)
 		{
 			// MLSD refused outright: LIST next time, and now.
-			if(machine && code != CURLE_REMOTE_ACCESS_DENIED && code != CURLE_REMOTE_FILE_NOT_FOUND)
+			if(machine && code != CURLE_REMOTE_ACCESS_DENIED && code != CURLE_REMOTE_FILE_NOT_FOUND
+				&& code != CURLE_ABORTED_BY_CALLBACK)
 			{
 				mlsdBroken_.store(true);
 				logInfo("FTP: the server offers MLSD but did not answer it; listing with LIST.");
@@ -739,7 +873,9 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 
 	// Resume: only makes sense if the server already has part of the file.
 	int64_t alreadyThere = 0;
-	if(resume)
+	// The size said of a program may be of it decrypted (Config::asStored): what is there is not gone on from.
+	bool appendWorks = !(config().asStored && isProgramFile(localPath));
+	if(resume && appendWorks)
 	{
 		int64_t remote = -1;
 		if(remoteSize(path, &remote).ok && remote > 0 && remote < localSize)
@@ -755,7 +891,6 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 	int failuresWithoutHeadway = 0;
 	// Tries in a row that left no more there than the one before: what was handed over is not what arrived (a full console).
 	int nothingMoreThere = 0;
-	bool appendWorks = true;
 	int sizeMismatches = 0;
 	// Going on from what the console has is only right once those bytes are
 	// this file's: asked to resume, or written by an attempt of this call.
@@ -978,7 +1113,11 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 {
 	const std::string path = normalizeRemotePath(remotePath);
 	// What is here already counts only when asked to go on from it.
-	const int64_t initial = resume ? std::max<int64_t>(0, fileSize(localPath)) : 0;
+	const auto here = [&]() -> int64_t {
+		// Two halves of a program may be of two kinds (Config::asStored), and add up to its size: it comes in one go.
+		return config().asStored && isProgramFile(localPath) ? 0 : std::max<int64_t>(0, fileSize(localPath));
+	};
+	const int64_t initial = resume ? here() : 0;
 	int64_t from = initial;
 	const uint64_t generation = cancelGeneration_.load();
 	const std::string what = "download " + baseName(path);
@@ -1004,7 +1143,7 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 			}
 			// What the tries before brought is this file's: the next one goes
 			// on from there, when the server takes REST.
-			from = restWorks ? std::max<int64_t>(0, fileSize(localPath)) : 0;
+			from = restWorks ? here() : 0;
 			if(from > 0)
 				logInfo("FTP: " + what + " goes on from " + std::to_string(from) + " bytes.");
 		}
@@ -1052,7 +1191,9 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 	if(!output)
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Could not write to the file")) + ": " + localPath);
 
-	CURL *curl = static_cast<CURL *>(takeHandle());
+	CURL *curl = static_cast<CURL *>(takeHandle([&] {
+		return cancelGeneration_.load() != generation || (progress && !progress(std::max<int64_t>(0, carried), 0));
+	}));
 	if(!curl)
 		return notStarted();
 
@@ -1705,28 +1846,7 @@ FtpResult FtpClient::command(const std::string &line, std::string *reply)
 	std::string replies;
 	const FtpResult result = runCommands({ line }, &replies);
 	if(reply)
-	{
-		// Only what answered the command, not the login's lines before it: the
-		// code, then the words of every line of the answer.
-		std::string code, said, text;
-		bool ended = true;
-		std::istringstream lines(replies);
-		while(std::getline(lines, text))
-		{
-			// The line's end alone: a space before it may be a name's.
-			if(!text.empty() && text.back() == '\r')
-				text.pop_back();
-			const bool coded = std::regex_search(text, std::regex("^[0-9]{3}[ -]"));
-			const std::string words = coded ? text.substr(4) : text;
-			said = coded && ended ? words : said + "\n" + words;
-			if(coded)
-			{
-				code = text.substr(0, 3);
-				ended = text[3] == ' ';
-			}
-		}
-		*reply = code.empty() ? code : code + " " + said;
-	}
+		*reply = lastAnswer(replies); // not the login's lines before it
 	return result;
 }
 

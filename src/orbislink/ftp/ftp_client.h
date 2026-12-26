@@ -57,6 +57,9 @@ int lastAside(const std::vector<FtpEntry> &entries, const std::string &path);
 // Return false to cancel the operation.
 using FtpProgressCallback = std::function<bool(int64_t done, int64_t total)>;
 
+// Whether a file on this PC begins as a program of a console: a SELF (of a PS4 or of a PS5), or the ELF it is once decrypted.
+bool isProgramFile(const std::string &path);
+
 // FTP client on top of libcurl for GoldHEN's server (port 2121, anonymous
 // login, passive mode) — §5.5 — and etaHEN's on the PS5 (port 1337).
 //
@@ -77,6 +80,11 @@ public:
 		int maxRetries = 3;          // automatic reconnection
 		int maxConnections = 1;      // up to 2
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
+		// For copies, and only of a console known to be a PS5: its files as they are on its disk. ftpsrv, the FTP server
+		// of most PS5 jailbreaks, sends a program (a SELF: eboot.bin, .prx) decrypted, and says that size, until it is told
+		// SELF. Each connection of the client tells it before anything else, and is not used unless the server says that
+		// it is off; a server without that command is taken to send files as they are.
+		bool asStored = false;
 		// Asked before each command and each file sent, and before a file read goes on from what is here already
 		// (net/who_answers.h); false, with why: nothing goes. Other reading is not asked about.
 		std::function<bool(std::string *why)> mayChange;
@@ -90,6 +98,9 @@ public:
 	void setConfig(const Config &config);
 	Config config() const;
 
+	// With asStored: whether the server sends files as they are, and why not. Without it nothing is asked. `progress` is
+	// only asked whether to go on, while the server does not answer.
+	FtpResult ready(const FtpProgressCallback &progress = nullptr);
 	// Checks whether the server answers (used by ConsoleManager).
 	bool probe(std::string *detail = nullptr);
 	// When the server last answered this client (monotonicMillis(); -1:
@@ -226,9 +237,11 @@ private:
 	// Whether this client, or the thread that asks, was stopped for good.
 	bool over() const;
 	// What an operation without a connection answers.
-	FtpResult notStarted() const;
+	FtpResult notStarted();
+	// Tells the server SELF on a connection just made (Config::asStored).
+	FtpResult turnDecryptionOff(void *handle, const std::function<bool()> &stop);
 	// The connections kept open between operations (see takeHandle).
-	void *takeHandle();
+	void *takeHandle(const std::function<bool()> &stop = nullptr); // `stop`: asked while SELF waits for its answer
 	void giveBack(void *handle, bool reusable);
 	void dropIdleHandles();
 
@@ -244,6 +257,8 @@ private:
 	// instead of a new connection each time; let go after a short while.
 	std::mutex poolMutex_;
 	std::vector<std::pair<void *, int64_t>> idle_;
+	FtpResult notReady_; // why the last connection could not be used (asStored); under poolMutex_
+	std::atomic<bool> noDecryption_ { false }; // the server does not know SELF: it is not told again
 	// FEAT, asked once per server.
 	std::mutex featureMutex_;
 	bool featuresKnown_ = false;

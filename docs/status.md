@@ -89,6 +89,7 @@ Last review: v1.1.0.
 | ✅ | Filter by name and order by name, size or date (folders first) |
 | ✅ | The keyboard on the list: arrows, Enter, Backspace, Space, Ctrl+A, Delete, F2, Ctrl+C, Ctrl+F, F5, Esc |
 | ✅ | Copy on the console (files and whole folders, through this PC, size checked, never into itself; a copy in the same folder named *name copy*) |
+| 🟡 | A PS5's programs copied through this PC as they are on its disk, not decrypted by its FTP server (`SELF`), and straight to the copy between two of its drives; checked against test servers, not tried on a real console |
 | ✅ | Permissions (`SITE CHMOD`) for one item or several, and through everything inside folders |
 | 🟡 | Text files (up to 1 MB) edited and saved back in place; checked against the fake console |
 | 🟡 | ftpsrv's `MTRW` and `KILL` (advanced mode), after asking; checked against the fake console, still to be seen on a PS5 with ftpsrv |

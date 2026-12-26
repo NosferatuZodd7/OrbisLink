@@ -1839,6 +1839,13 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 	return config;
 }
 
+FtpClient::Config AppController::ftpCopyConfigFor(const std::string &address) const
+{
+	FtpClient::Config config = ftpClientConfigFor(address);
+	config.asStored = consoleIsPs5(address);
+	return config;
+}
+
 std::function<bool(std::string *)> AppController::mayChangeAt(const std::string &address) const
 {
 	for(const ConsoleEntry &console : settings_.consoles)
@@ -3304,10 +3311,13 @@ void AppController::installFromConsole(const QString &remotePath)
 				+ QString::fromLatin1(QByteArray(reinterpret_cast<const char *>(info.iconPng.data()),
 					static_cast<int>(info.iconPng.size())).toBase64());
 		life->post([this, info, icon, remotePath, name, console]() {
-			if(!info.valid)
+			// Cut short: a copy to the console that stopped, or is still going on.
+			const bool cut = info.valid && activeIsPs5() && info.declaredSize > static_cast<uint64_t>(info.fileSize);
+			if(!info.valid || cut)
 			{
 				const QString message = tr("%1 was not installed: %2").arg(name,
-					translateMessage(info.error.empty() ? std::string("Could not read the file.") : info.error));
+					cut ? tr("it is not all there: its copy to the console may have stopped, or still be going on.")
+						: translateMessage(info.error.empty() ? std::string("Could not read the file.") : info.error));
 				setStatusMessage(message);
 				emit notify(tr("Install"), message, true);
 				return;
@@ -4333,7 +4343,10 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 	const std::string scratch = QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
 									.filePath(QStringLiteral("moving"))
 									.toStdString();
-	std::thread([this, life = lifeline_, ftp = ftp_, cancel = downloadCancel_, moves, scratch, copy]() {
+	std::shared_ptr<FtpClient> stored;
+	if(const FtpClient::Config config = ftpCopyConfigFor(settings_.consoleAddress); config.asStored)
+		stored = std::make_shared<FtpClient>(config);
+	std::thread([this, life = lifeline_, ftp = ftp_, stored, cancel = downloadCancel_, moves, scratch, copy]() {
 		bool shown = false;
 		bool cancelled = false;
 		int moved = 0;
@@ -4372,8 +4385,8 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 				}
 				return true;
 			};
-			const FtpResult result = copy ? copyOnConsole(*ftp, from, to, scratch, progress)
-										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc);
+			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress)
+										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get());
 			if(result.cancelled || cancel->load())
 			{
 				cancelled = true;
@@ -4618,15 +4631,17 @@ QString AppController::dragCacheDirectory()
 	return QDir(base).filePath(QStringLiteral("cache/ftp"));
 }
 
-QString AppController::cachePathFor(const QString &remotePath)
+QString AppController::cachePathFor(const QString &remotePath) const
 {
 	const QString name = QString::fromStdString(baseName(remotePath.toStdString()));
 	if(name.isEmpty())
 		return {};
 	// One subfolder per remote path: two files with the same name in
 	// different folders on the console cannot share the local copy.
-	const QString parent = QString::fromStdString(
+	QString parent = QString::fromStdString(
 		normalizeRemotePath(remotePath.toStdString() + "/.."));
+	if(activeIsPs5())
+		parent += QStringLiteral("\nas stored"); // an earlier version kept its programs decrypted: not those
 	const QByteArray digest =
 		QCryptographicHash::hash(parent.toUtf8(), QCryptographicHash::Sha1).toHex().left(10);
 	return QDir(QDir(dragCacheDirectory()).filePath(QString::fromLatin1(digest))).filePath(name);
@@ -4639,8 +4654,9 @@ QString AppController::cachedFileUrl(const QString &remotePath, qint64 size) con
 		return {};
 	const QFileInfo info(cached);
 	// Only usable if complete: a different size is an interrupted transfer
-	// and must not be handed to the file manager.
-	if(!info.exists() || (size > 0 && info.size() != size))
+	// and must not be handed to the file manager. Unless it came whole when that
+	// size was listed: a PS5's program may be listed with its decrypted one.
+	if(!info.exists() || (size > 0 && info.size() != size && dragListedSize_.value(cached, -1) != size))
 		return {};
 	return QUrl::fromLocalFile(info.absoluteFilePath()).toString();
 }
@@ -4712,11 +4728,11 @@ void AppController::ftpPrepareForDrag(const QString &remotePath, const QString &
 	if(target.isEmpty())
 		return;
 	QDir().mkpath(QFileInfo(target).path());
-	startDownload(remotePath, name, target, true);
+	startDownload(remotePath, name, target, true, activeIsPs5() ? size : -1);
 }
 
 void AppController::startDownload(const QString &remotePath, const QString &name,
-	const QString &localPath, bool forDrag)
+	const QString &localPath, bool forDrag, qint64 listedSize)
 {
 	if(downloadActive_)
 	{
@@ -4743,7 +4759,10 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 
 	const std::string remote = remotePath.toStdString();
 	const std::string local = localPath.toStdString();
-	std::thread([this, life = lifeline_, ftp = ftp_, cancel = downloadCancel_, remote, local, remotePath, localPath, name, forDrag]() {
+	std::shared_ptr<FtpClient> from = ftp_;
+	if(const FtpClient::Config config = ftpCopyConfigFor(settings_.consoleAddress); config.asStored)
+		from = std::make_shared<FtpClient>(config);
+	std::thread([this, life = lifeline_, ftp = from, cancel = downloadCancel_, remote, local, remotePath, localPath, name, forDrag, listedSize]() {
 		int64_t lastReported = -1;
 		const FtpResult result = ftp->download(
 			remote, local,
@@ -4770,7 +4789,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 		const bool cancelled = result.cancelled || cancel->load();
 		const QString message = translateMessage(result.message);
 		life->post(
-			[this, ok, cancelled, message, name, remotePath, localPath, forDrag]() {
+			[this, ok, cancelled, message, name, remotePath, localPath, forDrag, listedSize]() {
 				downloadActive_ = false;
 				downloadProgress_ = ok ? 1.0 : 0.0;
 				emit downloadChanged();
@@ -4790,6 +4809,7 @@ void AppController::startDownload(const QString &remotePath, const QString &name
 				}
 				if(forDrag)
 				{
+					dragListedSize_[localPath] = listedSize;
 					setStatusMessage(tr("%1 is ready to drag.").arg(name));
 					emit dragFileReady(remotePath, QUrl::fromLocalFile(localPath).toString());
 				}

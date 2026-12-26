@@ -31,6 +31,7 @@ import functools
 import hashlib
 import http.client
 import http.server
+import io
 import json
 import os
 import shutil
@@ -68,6 +69,10 @@ class FtpSession(threading.Thread):
     # Offers MLSD in FEAT and answers it (--ftp-mlsd), as zftpd does; the
     # consoles' usual servers only have LIST.
     mlsd = False
+    # As ftpsrv on a PS5 (--ftp-decrypts): a program (a SELF) is sent decrypted, and
+    # listed with that size, until the connection says SELF, which turns it over.
+    # Here "decrypted" is only its first 8 bytes replaced by the 4 of an ELF.
+    decrypts = False
     # What it says on connecting (--ftp-greeting).
     greeting = "220 GoldHEN FTP Server (mock-console)"
     # The address the console listens on (--host): data connections too.
@@ -81,6 +86,7 @@ class FtpSession(threading.Thread):
         self.data_listener: socket.socket | None = None
         self.rename_from: str | None = None
         self.rest_offset = 0
+        self.decrypting = FtpSession.decrypts
 
     # -- utilities ---------------------------------------------------
     def send(self, line: str) -> None:
@@ -133,13 +139,28 @@ class FtpSession(threading.Thread):
         self.data_listener = listener
         return listener.getsockname()[1]
 
-    @staticmethod
-    def listing_line(path: str, name: str) -> str:
+    def opened(self, path: str):
+        """The file as this connection sends it."""
+        handle = open(path, "rb")
+        if self.decrypting and handle.read(4) in (b"\x4f\x15\x3d\x1d", b"\x54\x14\xf5\xee"):
+            with handle:
+                handle.seek(8)
+                return io.BytesIO(b"\x7fELF" + handle.read())
+        handle.seek(0)
+        return handle
+
+    def size_of(self, path: str) -> int:
+        if not self.decrypting or not os.path.isfile(path):
+            return os.path.getsize(path)
+        with self.opened(path) as handle:
+            return handle.seek(0, os.SEEK_END)
+
+    def listing_line(self, path: str, name: str) -> str:
         stats = os.stat(path)
         # As they are: SITE CHMOD changes them, as on the consoles' servers.
         perms = stat.filemode(stats.st_mode)
         stamp = time.strftime("%b %d %H:%M", time.localtime(stats.st_mtime))
-        return f"{perms}   1 ps4      ps4      {stats.st_size:>12} {stamp} {name}"
+        return f"{perms}   1 ps4      ps4      {self.size_of(path):>12} {stamp} {name}"
 
     # -- lifecycle --------------------------------------------------
     def run(self) -> None:
@@ -184,6 +205,8 @@ class FtpSession(threading.Thread):
             self.send(" SIZE")
             self.send(" REST STREAM")
             self.send(" PASV")
+            if FtpSession.decrypts:
+                self.send(" SELF")
             if FtpSession.mlsd:
                 self.send(" MLSD")
                 self.send(" MDTM")
@@ -214,13 +237,17 @@ class FtpSession(threading.Thread):
             self.command_list(argument, names_only=command == "NLST")
         elif command == "MLSD" and FtpSession.mlsd:
             self.command_mlsd(argument)
+        elif FtpSession.decrypts and (command == "SELF" or line.upper().startswith("SITE SELF")):
+            self.decrypting = not self.decrypting
+            self.send(f"200 SELF transfer mode {'enabled' if self.decrypting else 'disabled'}")
+            print(f"FTP: SELF {'on' if self.decrypting else 'off'}", flush=True)
         elif command == "MTRW":
             # ftpsrv's own command (remounts /system writable): only said.
             self.send("200 /system remounted read-write")
         elif command == "SIZE":
             path = self.local_path(argument)
             if os.path.isfile(path):
-                self.send(f"213 {os.path.getsize(path)}")
+                self.send(f"213 {self.size_of(path)}")
             else:
                 self.send("550 No such file")
         elif command == "REST":
@@ -330,7 +357,7 @@ class FtpSession(threading.Thread):
                 kind = "dir" if stat.S_ISDIR(stats.st_mode) else "file"
                 stamp = time.strftime("%Y%m%d%H%M%S", time.gmtime(stats.st_mtime))
                 mode = oct(stats.st_mode & 0o777)[2:].rjust(3, "0")
-                line = f"type={kind};size={stats.st_size};modify={stamp};UNIX.mode=0{mode}; {name}"
+                line = f"type={kind};size={self.size_of(os.path.join(path, name))};modify={stamp};UNIX.mode=0{mode}; {name}"
                 data.sendall((line + "\r\n").encode("utf-8", "replace"))
             self.send("226 Transfer complete")
         finally:
@@ -346,7 +373,7 @@ class FtpSession(threading.Thread):
         if not data:
             return
         try:
-            with open(path, "rb") as handle:
+            with self.opened(path) as handle:
                 if self.rest_offset:
                     handle.seek(self.rest_offset)
                     self.rest_offset = 0
@@ -1395,6 +1422,8 @@ def main() -> int:
                         help="offer MLSD (machine-readable listings) besides LIST")
     parser.add_argument("--ftp-avbl", action="store_true",
                         help="answers AVBL with the free space (the consoles' servers do not)")
+    parser.add_argument("--ftp-decrypts", action="store_true",
+                        help="sends programs decrypted until told SELF, as ftpsrv does on a PS5")
     parser.add_argument("--ftp-greeting", default=FtpSession.greeting, metavar="TEXT",
                         help="what the FTP server says on connecting")
     parser.add_argument("--discovery-port", type=int, default=0, metavar="PORT",
@@ -1450,6 +1479,7 @@ def main() -> int:
     FtpSession.drop_download_after = arguments.ftp_drop_download_once
     FtpSession.avbl = arguments.ftp_avbl
     FtpSession.mlsd = arguments.ftp_mlsd
+    FtpSession.decrypts = arguments.ftp_decrypts
     FtpSession.greeting = arguments.ftp_greeting
     ftp = FtpServer(arguments.ftp_port, root, arguments.host)
     ftp.start()

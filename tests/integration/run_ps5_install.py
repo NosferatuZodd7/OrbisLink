@@ -131,6 +131,12 @@ def main() -> int:
                     app.wait("another ends", lambda seen: len(seen["jobs"]) == 3 and not seen["busy"])
                     time.sleep(2.5)  # it is read every 2 s
                     app.wait("and they stay so", lambda seen: seen["nexHen"] == others)
+                    with open(os.path.join(root, OTHER.lstrip("/")), "r+b") as cut:  # its copy to the console stopped
+                        cut.truncate(os.path.getsize(cut.name) // 2)
+                    asked = heard().count("nexHEN: asked for ")
+                    app.ask("install-there " + OTHER)
+                    app.wait("it is refused", lambda seen: "it is not all there" in seen["status"])
+                    assert heard().count("nexHEN: asked for ") == asked, heard()
                 if how == "refused by its path, installed from this PC":  # this PC's address may change
                     app.ask(f"set httpPort {free_port()}")
                     app.quit()

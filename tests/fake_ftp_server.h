@@ -78,6 +78,10 @@ public:
 		// As ps4-ftp: DELE is unlink(), which takes no folder, not even an empty
 		// one; RMD says it is not empty, or only that it could not.
 		bool ps4 = false;
+		// What ftpsrv does to a program (a file beginning as a SELF): sent decrypted, and its size said so, until SELF turns
+		// that over. On and Off: how each connection begins; Whole: one switch for all of them, begun on, which reads ON and
+		// OFF; Stuck: always on. No: it does not know SELF.
+		enum Decrypts { No, On, Off, Whole, Stuck } decrypts = No;
 		bool disks = false;        // no rename from one top folder, or mounted folder, to another
 	};
 
@@ -119,6 +123,18 @@ public:
 	}
 
 	uint16_t port() const { return port_; }
+	// The connections at rest are closed, as a server does after a while.
+	void hangUp()
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(socket_t client : clients_)
+			::shutdown(client, 2);
+	}
+	static std::string decrypted(const std::string &bytes)
+	{
+		return bytes.rfind("\x4F\x15\x3D\x1D", 0) == 0 || bytes.rfind("\x54\x14\xF5\xEE", 0) == 0
+			? "\x7f" "ELF" + bytes.substr(8) : bytes;
+	}
 	void setFaults(const Faults &faults)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -373,6 +389,7 @@ private:
 	{
 		std::string cwd = "/";
 		std::string renameFrom;
+		bool turned = false; // SELF, on this connection
 		int64_t rest = 0;
 		socket_t passive = ORBISLINK_INVALID_SOCKET;
 		std::string pending;
@@ -416,6 +433,11 @@ private:
 				log_.push_back(verb + (argument.empty() ? "" : " " + argument));
 				faults = faults_;
 			}
+			const auto asSent = [&](const std::string &bytes) {
+				const bool on = faults.decrypts == Faults::Stuck || (faults.decrypts == Faults::On && !turned)
+					|| (faults.decrypts == Faults::Off && turned) || (faults.decrypts == Faults::Whole && wholeDecrypts_);
+				return on ? decrypted(bytes) : bytes;
+			};
 			const auto exists = [this](const std::string &where, bool folder) {
 				std::lock_guard<std::mutex> lock(mutex_);
 				return folder ? folders_.count(where) > 0 : files_.count(where) > 0;
@@ -456,6 +478,12 @@ private:
 			}
 			else if(verb == "TYPE" || verb == "MODE" || verb == "STRU" || verb == "OPTS" || verb == "NOOP")
 				reply(client, "200 ok");
+			else if(verb == "SELF" && faults.decrypts != Faults::No)
+			{
+				turned = !turned;
+				wholeDecrypts_ = argument == "ON" || (argument != "OFF" && !wholeDecrypts_);
+				reply(client, std::string("200 SELF transfer mode ") + (asSent("\x4F\x15\x3D\x1D....")[0] == '\x7f' ? "enabled" : "disabled"));
+			}
 			else if(verb == "FEAT")
 				reply(client, std::string("211-Features:\r\n SIZE\r\n REST STREAM\r\n")
 					+ (faults.machine ? " MLSD\r\n" : "") + "211 End");
@@ -479,7 +507,7 @@ private:
 				else if(found == files_.end())
 					reply(client, "550 no such file");
 				else
-					reply(client, "213 " + std::to_string(found->second.size()));
+					reply(client, "213 " + std::to_string(asSent(found->second).size()));
 			}
 			else if(verb == "MDTM")
 				reply(client, "550 not here");
@@ -551,9 +579,9 @@ private:
 					const auto file = files_.find(path);
 					found = file != files_.end();
 					if(found)
-						bytes = file->second.substr(static_cast<size_t>(std::min<int64_t>(rest,
-							static_cast<int64_t>(file->second.size()))),
-							stops ? static_cast<size_t>(faults.readStopsAt - rest) : std::string::npos);
+						bytes = asSent(file->second);
+					bytes = bytes.substr(static_cast<size_t>(std::min<int64_t>(rest, static_cast<int64_t>(bytes.size()))),
+						stops ? static_cast<size_t>(faults.readStopsAt - rest) : std::string::npos);
 				}
 				rest = 0;
 				if(!found || faults.brokenRead)
@@ -629,7 +657,7 @@ private:
 						if(faults.marksLinks || folders_.count(to)) // stat() of one that leads nowhere fails
 							add(other, faults.marksLinks ? 'l' : 'd', 0, to);
 					for(const auto &[other, bytes] : files_)
-						add(other, '-', bytes.size(), "");
+						add(other, '-', asSent(bytes).size(), "");
 				}
 				send(data, listing.data(), static_cast<int>(listing.size()), kFtpSendFlags);
 				closeSocketHandle(data);
@@ -748,6 +776,7 @@ private:
 	std::vector<std::thread> sessions_;
 	std::set<socket_t> clients_;
 	Faults faults_;
+	std::atomic<bool> wholeDecrypts_ { true };
 	int64_t taken_ = 0;
 	std::map<std::string, std::string> files_;
 	std::set<std::string> folders_;

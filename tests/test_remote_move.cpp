@@ -12,8 +12,14 @@
 #include "test_support.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <memory>
+#include <sstream>
+#include <thread>
+#include <tuple>
 
 using namespace orbislink;
 
@@ -839,3 +845,185 @@ ORBISLINK_TEST(a_list_is_never_written_in_place_and_one_left_aside_stops_it)
 }
 
 TEST_MAIN()
+
+namespace {
+
+// A program of a PS5, as its disk has it.
+const std::string kProgram = std::string("\x54\x14\xF5\xEE", 4) + "header, and the rest of a program";
+
+// A game on /data and what copies from a PS5: a client of its own that has the files sent as they are.
+struct Ps5
+{
+	Rig rig { true };
+	std::unique_ptr<FtpClient> stored;
+
+	explicit Ps5(test::FakeFtpServer::Faults::Decrypts decrypts)
+	{
+		rig.faults.decrypts = decrypts;
+		rig.server.setFaults(rig.faults);
+		rig.server.makeFolder("/data/game/sce_module");
+		rig.server.makeFolder("/mnt/usb0");
+		rig.server.putFile("/data/game/eboot.bin", kProgram);
+		rig.server.putFile("/data/game/sce_module/libc.prx", kProgram + ".");
+		rig.server.putFile("/data/game/data.bin", "data");
+		FtpClient::Config config = rig.ftp->config();
+		config.asStored = true;
+		config.maxRetries = 2;
+		stored = std::make_unique<FtpClient>(config);
+	}
+	FtpResult move(const std::string &to, bool *throughPc = nullptr)
+	{
+		return moveOnConsole(*rig.ftp, "/data/game", to, kScratch, nullptr, throughPc, stored.get());
+	}
+	bool isWhole(const std::string &folder) const
+	{
+		return rig.server.file(folder + "/eboot.bin") == kProgram && rig.server.file(folder + "/sce_module/libc.prx") == kProgram + "."
+			&& rig.server.file(folder + "/data.bin") == "data";
+	}
+};
+
+using Faults = test::FakeFtpServer::Faults;
+
+} // namespace
+
+ORBISLINK_TEST(a_ps5s_programs_moved_or_copied_through_this_pc_are_what_they_were)
+{
+	for(const Faults::Decrypts decrypts : { Faults::No, Faults::On, Faults::Off, Faults::Whole })
+	{
+		Ps5 ps5(decrypts);
+		CHECK(copyOnConsole(*ps5.stored, "/data/game", "/data/copy", kScratch).ok);
+		CHECK(ps5.isWhole("/data/copy"));
+		CHECK(ps5.isWhole("/data/game"));
+		CHECK(ps5.move("/mnt/usb0/game").ok);
+		CHECK(ps5.isWhole("/mnt/usb0/game"));
+		CHECK(!ps5.rig.server.hasFolder("/data/game"));
+		// Once for the connection that all of it used: twice where it began off, and no more where it is not known.
+		CHECK_EQ(ps5.rig.server.count("SELF"), decrypts == Faults::Off ? 2 : 1);
+	}
+}
+
+ORBISLINK_TEST(a_ps5_that_only_sends_programs_decrypted_keeps_them_where_they_are)
+{
+	Ps5 ps5(Faults::Stuck);
+	const FtpResult moved = ps5.move("/mnt/usb0/game"), copied = copyOnConsole(*ps5.stored, "/data/game", "/data/copy", kScratch);
+	for(const FtpResult &result : { moved, copied })
+	{
+		CHECK(!result.ok);
+		CHECK(result.message.find("decrypted") != std::string::npos);
+	}
+	CHECK(ps5.isWhole("/data/game"));
+	CHECK(ps5.rig.server.under("/mnt/usb0").empty());
+	CHECK(!ps5.rig.server.hasFolder("/data/copy"));
+	CHECK_EQ(ps5.rig.server.count("STOR"), 0);
+}
+
+// Another program turns it on again half way, on a server with one switch for all: the sizes no longer agree.
+ORBISLINK_TEST(a_copy_that_began_to_come_decrypted_does_not_take_the_original_away)
+{
+	Ps5 ps5(Faults::Whole);
+	std::atomic<bool> done { false };
+	ps5.rig.faults.instead = [&](const std::string &line) {
+		if(line.rfind("STOR", 0) == 0 && !done.exchange(true))
+			CHECK(ps5.rig.ftp->command("SELF ON").ok);
+		return std::string();
+	};
+	ps5.rig.server.setFaults(ps5.rig.faults);
+	CHECK(!ps5.move("/mnt/usb0/game").ok);
+	CHECK(done.load());
+	CHECK(ps5.isWhole("/data/game"));
+}
+
+ORBISLINK_TEST(only_between_two_drives_of_a_ps5_is_no_rename_tried)
+{
+	for(const auto &[to, renames, through] : { std::tuple("/data/games", 1, false), std::tuple("/mnt/usb0/game", 0, true),
+			std::tuple("/usb/game", 1, true) }) // a folder that says no drive
+	{
+		Ps5 ps5(Faults::On);
+		bool throughPc = !through;
+		CHECK(ps5.move(to, &throughPc).ok);
+		CHECK(ps5.isWhole(to));
+		CHECK_EQ(throughPc, through);
+		CHECK_EQ(ps5.rig.server.count("RNFR"), renames);
+		CHECK_EQ(ps5.rig.server.count("SELF"), through ? 1 : 0); // a rename needs none of it
+	}
+	// A PS4, or a console not known to be a PS5: the rename first, and never a word of SELF.
+	Ps5 ps4(Faults::No);
+	CHECK(moveOnConsole(*ps4.rig.ftp, "/data/game", "/mnt/usb0/game", kScratch).ok);
+	CHECK(ps4.isWhole("/mnt/usb0/game"));
+	CHECK_EQ(ps4.rig.server.count("RNFR"), 1);
+	CHECK_EQ(ps4.rig.server.count("SELF"), 0);
+}
+
+// The server closed the connection at rest, and libcurl makes another by itself: that one sends programs decrypted.
+ORBISLINK_TEST(a_new_connection_is_told_too_before_anything_is_asked_on_it)
+{
+	Ps5 ps5(Faults::On);
+	int64_t size = -1;
+	CHECK(ps5.stored->remoteSize("/data/game/eboot.bin", &size).ok);
+	CHECK_EQ(size, static_cast<int64_t>(kProgram.size()));
+	ps5.rig.server.hangUp();
+	std::this_thread::sleep_for(std::chrono::milliseconds(200)); // for libcurl to see it closed
+	const std::string local = kScratch + "-eboot.bin";
+	CHECK(ps5.stored->download("/data/game/eboot.bin", local).ok);
+	CHECK_EQ(fileSize(local), static_cast<int64_t>(kProgram.size()));
+	std::filesystem::remove(local);
+	CHECK_EQ(ps5.rig.server.count("SELF"), 2);
+}
+
+ORBISLINK_TEST(only_a_server_that_takes_self_and_does_not_say_it_is_off_stops_a_copy)
+{
+	for(const auto &[answer, goesOn] : { std::tuple("500 unknown", true), std::tuple("202 superfluous", true),
+			std::tuple("501 Syntax error in parameters", true), std::tuple("504 not for that parameter", true),
+			std::tuple("550 Unknown command", true), std::tuple("200 OK", false), std::tuple("200 mode enabled", false),
+			std::tuple("550 told once already", false) })
+	{
+		Ps5 ps5(Faults::No);
+		std::atomic<bool> on { answer == std::string("550 told once already") }; // it said that it is on, and refuses then
+		ps5.rig.faults.instead = [&, said = std::string(answer)](const std::string &line) {
+			return line.rfind("SELF", 0) != 0 ? std::string() : on.exchange(false) ? "200 enabled" : said;
+		};
+		ps5.rig.server.setFaults(ps5.rig.faults);
+		const FtpResult moved = ps5.move("/mnt/usb0/game");
+		CHECK_EQ(moved.ok, goesOn);
+		CHECK(ps5.isWhole(goesOn ? "/mnt/usb0/game" : "/data/game"));
+		CHECK_EQ(moved.message.find(answer) != std::string::npos, !goesOn);
+	}
+}
+
+ORBISLINK_TEST(cancel_is_heard_while_the_server_does_not_answer_self)
+{
+	std::atomic<bool> held { true };
+	Ps5 ps5(Faults::On);
+	ps5.rig.faults.instead = [&](const std::string &line) {
+		for(int i = 0; i < 2200 && held && line.rfind("SELF", 0) == 0; ++i)
+			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		return std::string();
+	};
+	ps5.rig.server.setFaults(ps5.rig.faults);
+	const FtpProgressCallback cancel = [](int64_t, int64_t) { return false; };
+	const auto began = std::chrono::steady_clock::now();
+	CHECK(ps5.stored->download("/data/game/eboot.bin", kScratch + "-eboot.bin", cancel).cancelled);
+	CHECK(copyOnConsole(*ps5.stored, "/data/game", "/data/copy", kScratch, cancel).cancelled);
+	CHECK(moveOnConsole(*ps5.rig.ftp, "/data/game", "/mnt/usb0/game", kScratch, cancel, nullptr, ps5.stored.get()).cancelled);
+	CHECK(std::chrono::steady_clock::now() - began < std::chrono::seconds(10)); // it waits 20 s for the answer
+	CHECK(ps5.isWhole("/data/game"));
+	held = false;
+	std::filesystem::remove(kScratch + "-eboot.bin");
+}
+
+// Another program has it on, on a server with one switch for all: the size said is another, and would add up all the same.
+ORBISLINK_TEST(a_part_of_a_ps5s_program_is_never_gone_on_from)
+{
+	Ps5 ps5(Faults::Whole);
+	const std::string local = kScratch + "-eboot.bin", half = kProgram.substr(0, 20);
+	std::ofstream(local, std::ios::binary) << test::FakeFtpServer::decrypted(half);
+	CHECK(ps5.stored->download("/data/game/eboot.bin", local, nullptr, true).ok);
+	std::stringstream here;
+	here << std::ifstream(local, std::ios::binary).rdbuf();
+	CHECK_EQ(here.str(), kProgram);
+	ps5.rig.server.putFile("/data/new.bin", half);
+	CHECK(ps5.rig.ftp->command("SELF ON").ok);
+	ps5.stored->upload(local, "/data/new.bin", nullptr, true);
+	CHECK_EQ(ps5.rig.server.file("/data/new.bin"), kProgram);
+	std::filesystem::remove(local);
+}

@@ -1459,7 +1459,7 @@ struct SentToPs5
 		CHECK(server.start(config, nullptr));
 		CHECK(console.start());
 		console.makeFolder("/data/orbislink/staging/own/job");
-		console.putFile(there, "copy");
+		console.putFile(there, std::string(static_cast<size_t>(fileSize(local)), 'x'));
 		FtpClient::Config at;
 		at.host = "127.0.0.1";
 		at.port = console.port();
@@ -1540,6 +1540,95 @@ ORBISLINK_TEST(a_copy_on_a_ps5_goes_only_once_the_console_says_the_install_ended
 			CHECK_EQ(ps5.now().doneBytes, static_cast<int64_t>(0)); // nothing of this one was seen
 		CHECK_EQ(ps5.installer.installCalls.load(), fromThePc ? 2 : 1);
 	}
+}
+
+ORBISLINK_TEST(a_package_that_is_not_all_on_a_ps5_is_not_given_to_its_installer)
+{
+	// Cut after it was sent, with and without the PC's own; and one whose upload was cut by a server that says that it is
+	// done, and no sizes.
+	enum { Cut, CutAndGoneFromThePc, SentCut };
+	for(const int how : { Cut, CutAndGoneFromThePc, SentCut })
+	{
+		SentToPs5 ps5;
+		ps5.console.putFile(ps5.there, "copy");
+		if(how == CutAndGoneFromThePc)
+			removeTempFile(ps5.local);
+		if(how == SentCut)
+		{
+			test::FakeFtpServer::Faults faults;
+			faults.noSize = faults.saysDone = faults.takesTheRest = true;
+			faults.fullAfter = 100;
+			ps5.console.setFaults(faults);
+			CHECK(ps5.queue->remove(ps5.id));
+			ps5.queue->enqueueUploadTo(ps5.local, "/data/pkg/", true);
+		}
+		ps5.queue->start();
+		CHECK(waitFor([&]() { return ps5.queue->tasks().empty(); }));
+		for(const std::string &asked : ps5.installer.lastUrls)
+			CHECK_EQ(asked.substr(0, 7), std::string("http://")); // from this PC, where it is whole
+		CHECK_EQ(ps5.installer.installCalls.load(), how == CutAndGoneFromThePc ? 0 : 1);
+		if(how != SentCut)
+			CHECK(ps5.now().state == (how == Cut ? TaskState::Completed : TaskState::Error));
+	}
+}
+
+ORBISLINK_TEST(a_program_that_arrived_whole_on_a_ps5_that_says_its_decrypted_size_is_sent)
+{
+	SentToPs5 ps5;
+	CHECK(ps5.queue->remove(ps5.id));
+	test::FakeFtpServer::Faults faults;
+	faults.decrypts = test::FakeFtpServer::Faults::On;
+	ps5.console.setFaults(faults);
+	std::vector<uint8_t> bytes(64, 7);
+	bytes[0] = 0x54, bytes[1] = 0x14, bytes[2] = 0xF5, bytes[3] = 0xEE;
+	const std::string program = writeTempFile("eboot.bin", bytes);
+	ps5.queue->enqueueUploadTo(program, "/data/homebrew/", false);
+	ps5.queue->start();
+	CHECK(waitFor([&]() { return ps5.queue->tasks().empty(); }));
+	CHECK(ps5.queue->history().at(0).state == TaskState::Completed);
+	CHECK_EQ(ps5.console.file(ps5.queue->history().at(0).remotePath), std::string(bytes.begin(), bytes.end()));
+	removeTempFile(program);
+}
+
+// The app closes as the console puts it in place: what it saved has it still going up.
+ORBISLINK_TEST(programs_put_in_place_on_a_ps5_that_says_decrypted_sizes_are_known_the_next_time)
+{
+	const std::string program = writeTempFile("eboot.bin", { 0x54, 0x14, 0xF5, 0xEE, 1, 2, 3, 4, 5, 6, 7, 8 });
+	for(const bool folder : { true, false })
+	{
+		SentToPs5 ps5;
+		CHECK(ps5.queue->remove(ps5.id));
+		std::string saved;
+		test::FakeFtpServer::Faults faults;
+		faults.decrypts = test::FakeFtpServer::Faults::On;
+		faults.unanswered = [&](const std::string &) {
+			saved = ps5.queue->toJson();
+			return false;
+		};
+		ps5.console.setFaults(faults);
+		ps5.id = ps5.queue->enqueue({ program }, TransferMode::FtpUpload, nullptr, nullptr, [&](QueueTask &task) {
+			task.remoteDirectory = "/data/homebrew";
+			if(!folder)
+				return;
+			task.finalFolder = "/data/homebrew/Game";
+			task.stagedFolder = task.remoteDirectory = "/data/orbislink/staging/" + installationId() + "/f00d/Game";
+			task.folderFiles = 1;
+			task.folderBytes = fileSize(program);
+		}).at(0);
+		ps5.queue->start();
+		CHECK(ps5.ends());
+		CHECK(ps5.now().state == TaskState::Completed);
+		ps5.queue->stop();
+		faults.unanswered = {};
+		ps5.console.setFaults(faults);
+		ps5.open();
+		CHECK(ps5.queue->fromJson(saved));
+		ps5.queue->start();
+		CHECK(ps5.ends());
+		CHECK(ps5.now().state == TaskState::Completed);
+		CHECK_EQ(ps5.console.count("STOR"), 1);
+	}
+	removeTempFile(program);
 }
 
 ORBISLINK_TEST(an_install_on_a_ps5_that_began_and_failed_is_not_begun_again_from_the_pc)
