@@ -86,6 +86,8 @@ class StreamController : public QObject
 	// Starting again with another picture: the picture stays on screen
 	// (black) and the window keeps its full screen meanwhile.
 	Q_PROPERTY(bool restarting READ restarting NOTIFY sessionChanged)
+	// Of those, the ones after the connection was lost: they can take a minute, so there is a way out.
+	Q_PROPERTY(bool returning READ returning NOTIFY sessionChanged)
 	// Two sessions at once: only one takes the controller, the keyboard and
 	// the microphone — the one picked on screen. True when alone.
 	Q_PROPERTY(bool inputActive READ inputActive WRITE setInputActive NOTIFY inputActiveChanged)
@@ -181,6 +183,7 @@ public:
 	bool demo() const { return demo_; }
 	int requestedFps() const { return fps_; }
 	bool restarting() const;
+	bool returning() const { return returning_; }
 	bool inputActive() const { return inputActive_; }
 	void setInputActive(bool active);
 	double netDownload() const { return netDownload_; }
@@ -418,6 +421,19 @@ private:
 	// Starting again with another picture (changeQuality): asked, or waiting
 	// for the console's pause; the generation tells a stale wait apart.
 	void restartForQuality();
+	void startAgain(const QString &detail);
+	void restartNow();
+	// The connection was lost in the middle of a game: the session starts again by itself, trying for up to a minute.
+	void watchForSilence(); // once a second
+	void comeBack();
+	void lookBeforeReturning(quint64 generation);
+	void giveUpReturning(const QString &why);
+	bool returning_ = false;
+	bool cameBack_ = false; // the session in course started that way
+	uint64_t samplesSeen_ = 0;
+	int silentSeconds_ = 0;
+	qint64 connectedAtMs_ = 0;
+	qint64 returnUntilMs_ = 0;
 	void stopSession();
 	void stopFinished();
 	quint64 restartGeneration_ = 0;

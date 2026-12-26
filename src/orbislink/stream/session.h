@@ -176,6 +176,9 @@ public:
 	// Remote Play was still in use. Right after a session ends it says so
 	// for a few seconds, while it closes the old one.
 	bool lastFailureWasInUse() const;
+	// How many samples of picture and sound have come in this session. chiaki
+	// waits for ever when the network goes: this standing still is what tells.
+	uint64_t samplesHeard() const;
 
 	struct Impl;
 

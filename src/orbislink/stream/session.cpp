@@ -54,6 +54,7 @@ struct StreamSession::Impl
 	std::atomic<bool> failedInUse { false };
 	std::atomic<int> state { static_cast<int>(SessionState::Idle) };
 	std::atomic<uint64_t> frames { 0 };
+	std::atomic<uint64_t> samples { 0 };
 	ChiakiControllerState controller {};
 	bool controllerInitialised = false;
 
@@ -216,6 +217,7 @@ void frameAvailable(ChiakiFfmpegDecoder *decoder, void *user)
 bool videoSample(uint8_t *buf, size_t bufSize, int32_t framesLost, bool frameRecovered, void *user)
 {
 	auto *impl = static_cast<StreamSession::Impl *>(user);
+	++impl->samples;
 	if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
 		sink->videoSample(buf, bufSize, framesLost);
 	return chiaki_ffmpeg_decoder_video_sample_cb(buf, bufSize, framesLost, frameRecovered, &impl->decoder);
@@ -235,6 +237,7 @@ void opusHeader(ChiakiAudioHeader *header, void *user)
 void opusFrame(uint8_t *buf, size_t bufSize, void *user)
 {
 	auto *impl = static_cast<StreamSession::Impl *>(user);
+	++impl->samples;
 	if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
 		sink->audioPacket(buf, bufSize);
 	if(impl->opusSink.frame_cb)
@@ -601,6 +604,8 @@ bool StreamSession::usingHardwareDecoder() const { return impl_->usingHardware; 
 
 bool StreamSession::lastFailureWasInUse() const { return impl_->failedInUse.load(); }
 
+uint64_t StreamSession::samplesHeard() const { return impl_->samples.load(); }
+
 // Read without a lock: the fields live inside the session for as long as
 // this object does, and a stale or half-written number only shows for a
 // second.
@@ -658,6 +663,7 @@ bool StreamSession::start(const Config &config, std::string *error)
 	// Counters for this session: the "first frame" is this one's first, not
 	// the first since the application opened.
 	impl_->frames.store(0);
+	impl_->samples.store(0);
 
 	StreamTrace::instance().begin(config.address);
 	StreamStep prepareStep("prepare session",

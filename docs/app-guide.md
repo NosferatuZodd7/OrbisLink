@@ -295,6 +295,14 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. |
 | **End the session** | Disconnects. |
 
+**When the connection is lost.** After 8 seconds with neither picture nor
+sound, the session starts again by itself: *The connection was lost. Going
+back to the game…*, with **Cancel**. It tries for up to a minute, since the
+console takes a moment to close the session that was lost. Full screen stays;
+a recording ends there and is kept, and the microphone comes back off. A
+console that went to rest mode is not woken, and one that is showing something
+it does not stream (YouTube, a film) is not a lost connection.
+
 **Pages over the picture.** While a session is on screen, the navigation's
 Games, Homebrew store, Save vault and Payloads buttons open their page over
 the picture instead of in place of it, so the game stays in sight: a panel

@@ -232,6 +232,12 @@ Item {
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
+            StyledButton {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: stage.ctrl !== null && stage.ctrl.returning
+                text: qsTr("Cancel")
+                onClicked: stage.ctrl.stopStream()
+            }
         }
         // The console is showing something it does not stream (YouTube, a
         // film): the picture goes dark, and this says why instead of looking

@@ -136,6 +136,24 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia)
 	add_test(NAME test_pcm_queue COMMAND test_pcm_queue)
 endif()
 
+# The connection lost in the middle of a game, with the window's own controller and made up consoles.
+if(TARGET test_stream_video AND ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia AND TARGET orbislink_capture)
+	set(ORBISLINK_QT ${CMAKE_SOURCE_DIR}/src/orbislink/qt)
+	set(ORBISLINK_RETURN_SOURCES)
+	foreach(name stream_controller stream_capture video_bridge audio_output audio_input gamepad)
+		list(APPEND ORBISLINK_RETURN_SOURCES ${ORBISLINK_QT}/${name}.cpp ${ORBISLINK_QT}/${name}.h)
+	endforeach()
+	add_executable(test_stream_return test_stream_return.cpp ${ORBISLINK_RETURN_SOURCES}
+		${ORBISLINK_QT}/input_map.cpp ${ORBISLINK_QT}/frame_image.cpp)
+	set_target_properties(test_stream_return PROPERTIES AUTOMOC ON)
+	target_include_directories(test_stream_return PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+	target_link_libraries(test_stream_return PRIVATE orbislink_stream orbislink_capture Qt6::Core Qt6::Gui Qt6::Multimedia)
+	foreach(name chiaki_session_start chiaki_session_stop chiaki_session_join)
+		target_link_options(test_stream_return PRIVATE "LINKER:--wrap=${name}")
+	endforeach()
+	add_test(NAME test_stream_return COMMAND test_stream_return)
+endif()
+
 # Screenshots of the Remote Play picture: YUV frames to RGB and PNG.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia AND TARGET orbislink_stream)
 	add_executable(test_frame_image

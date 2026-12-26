@@ -51,6 +51,10 @@ QVariantMap formsFromAccountId(const AccountId &id)
 
 namespace {
 
+// Longer than a Wi-Fi network takes to change from one access point to another.
+constexpr int kSilentSeconds = 8;
+constexpr qint64 kReturnForMs = 60000;
+
 QString stateName(HostState state)
 {
 	switch(state)
@@ -220,6 +224,7 @@ StreamController::StreamController(QObject *parent)
 			emit sessionChanged();
 		}
 		sampleNet();
+		watchForSilence();
 	});
 }
 
@@ -237,7 +242,17 @@ StreamController::~StreamController()
 // a demonstration's).
 void StreamController::handleSessionState(SessionState state, const QString &message)
 {
-	if(state == SessionState::Failed && retryAfterInUse())
+	// Not back yet: again in a moment, while there is time.
+	if(state == SessionState::Failed && returning_ && restartConnecting_
+		&& QDateTime::currentMSecsSinceEpoch() < returnUntilMs_)
+	{
+		logInfo("Remote Play: not back yet (" + message.toStdString() + "); trying again.");
+		restartConnecting_ = false;
+		sessionState_ = QStringLiteral("failed");
+		startAgain(restartDetail_);
+		return;
+	}
+	if(state == SessionState::Failed && !returning_ && retryAfterInUse())
 	{
 		updateHeld();
 		return;
@@ -251,6 +266,10 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 	// over (a failure is then told as any other).
 	if(restartConnecting_ && (state == SessionState::Connected || ended))
 		restartConnecting_ = false;
+	if(state == SessionState::Connected)
+		cameBack_ = returning_;
+	if(state == SessionState::Connected || (ended && !restarting()))
+		returning_ = false;
 	// Ending because it starts again with another picture: said so, not
 	// "session ended".
 	sessionDetail_ = ended && restarting() ? restartDetail_ : message;
@@ -279,6 +298,9 @@ void StreamController::handleSessionState(SessionState state, const QString &mes
 		measuredFps_ = 0;
 		resetNet();
 		sampleNet();
+		samplesSeen_ = 0;
+		silentSeconds_ = 0;
+		connectedAtMs_ = QDateTime::currentMSecsSinceEpoch();
 		if(fpsTimer_)
 			fpsTimer_->start();
 	}
@@ -349,28 +371,107 @@ void StreamController::stopFinished()
 	const quint64 generation = ++restartGeneration_;
 	updateHeld();
 	emit sessionChanged();
-	QTimer::singleShot(demo_ ? 300 : 800, this, [this, generation]() {
+	QTimer::singleShot(demo_ ? 300 : returning_ ? 1500 : 800, this, [this, generation]() {
 		if(!restartWaiting_ || generation != restartGeneration_)
 			return;
-		restartWaiting_ = false;
-		// Until the new session is in, it is still the restart: the stage and
-		// the full screen stay.
-		restartConnecting_ = true;
-		if(!streaming_ && sessionState_ != QLatin1String("connecting"))
-			startStream();
-		if(sessionState_ != QLatin1String("connecting"))
-			restartConnecting_ = false;
-		updateHeld();
-		emit sessionChanged();
+		if(returning_ && !demo_)
+			lookBeforeReturning(generation);
+		else
+			restartNow();
 	});
+}
+
+void StreamController::restartNow()
+{
+	restartWaiting_ = false;
+	// Until the new session is in, it is still the restart: the stage and
+	// the full screen stay.
+	restartConnecting_ = true;
+	if(!streaming_ && sessionState_ != QLatin1String("connecting"))
+		startStream();
+	if(sessionState_ != QLatin1String("connecting"))
+		restartConnecting_ = returning_ = false;
+	else if(returning_)
+		sessionDetail_ = restartDetail_;
+	updateHeld();
+	emit sessionChanged();
+}
+
+void StreamController::watchForSilence()
+{
+	const uint64_t heard = demo_ ? 0 : session_->samplesHeard();
+	// Until something came, and while the console shows what it does not stream, silence says nothing.
+	silentSeconds_ = heard == 0 || heard != samplesSeen_ || display_.blocked() || restarting() ? 0 : silentSeconds_ + 1;
+	samplesSeen_ = heard;
+	if(silentSeconds_ >= kSilentSeconds)
+		comeBack();
+}
+
+void StreamController::comeBack()
+{
+	silentSeconds_ = 0;
+	const qint64 now = QDateTime::currentMSecsSinceEpoch();
+	// One that is lost again as soon as it is back does not go on for ever.
+	if(!cameBack_ || now - connectedAtMs_ > kReturnForMs / 2)
+		returnUntilMs_ = now + kReturnForMs;
+	else if(now > returnUntilMs_)
+	{
+		emit notify(tr("Remote Play"), tr("The connection to the console keeps being lost. Check this PC's network and "
+			"the console's."), true);
+		stopStream();
+		return;
+	}
+	logInfo("Remote Play: no picture nor sound for " + std::to_string(kSilentSeconds) + " s; the session starts again.");
+	returning_ = true;
+	startAgain(tr("The connection was lost. Going back to the game…"));
+}
+
+// The console is asked first how it is: one put to rest meanwhile is not woken, nor waited for.
+void StreamController::lookBeforeReturning(quint64 generation)
+{
+	const std::string address = address_.toStdString();
+	std::thread([this, life = lifeline_, address, generation]() {
+		const HostInfo info = StreamDiscovery::peek(address, 1500);
+		life->post([this, info, generation]() {
+			if(!restartWaiting_ || generation != restartGeneration_)
+				return;
+			if(info.found && info.state == HostState::Standby)
+				giveUpReturning(tr("The connection was lost, and the console is in rest mode now."));
+			// Some never answer this and only take a direct connection.
+			else if(info.found || directConsoles_.contains(address_))
+				restartNow();
+			else if(QDateTime::currentMSecsSinceEpoch() >= returnUntilMs_)
+				giveUpReturning(tr("The connection was lost, and the console did not answer for a minute."));
+			else
+			{
+				restartPending_ = true;
+				stopFinished();
+			}
+		});
+	}).detach();
+}
+
+void StreamController::giveUpReturning(const QString &why)
+{
+	restartPending_ = restartWaiting_ = restartConnecting_ = returning_ = false;
+	++restartGeneration_;
+	sessionState_ = QStringLiteral("failed");
+	sessionDetail_ = why;
+	updateHeld();
+	emit sessionChanged();
+	emit notify(tr("Remote Play"), why, true);
 }
 
 void StreamController::restartForQuality()
 {
-	restartDetail_ = tr("Starting again at %1p, %2 fps…").arg(resolution_).arg(fps_);
-	sessionDetail_ = restartDetail_;
 	logInfo("Remote Play: asking for " + std::to_string(resolution_) + "p at " + std::to_string(fps_)
 		+ " fps; the session starts again.");
+	startAgain(tr("Starting again at %1p, %2 fps…").arg(resolution_).arg(fps_));
+}
+
+void StreamController::startAgain(const QString &detail)
+{
+	restartDetail_ = sessionDetail_ = detail;
 	restartPending_ = true;
 	updateHeld();
 	emit sessionChanged();
@@ -1429,7 +1530,7 @@ void StreamController::stopStream()
 	if(restarting())
 	{
 		const bool waiting = restartWaiting_;
-		restartPending_ = restartWaiting_ = restartConnecting_ = false;
+		restartPending_ = restartWaiting_ = restartConnecting_ = returning_ = false;
 		++restartGeneration_;
 		if(waiting)
 		{
