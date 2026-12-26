@@ -999,6 +999,17 @@ void PayloadsController::sendFromPc(const QString &file, int port)
 {
 	const QString local = localPathOf(file);
 	const QString name = QFileInfo(local).fileName();
+	// The page may be reading the folders: it goes right after.
+	if(busy_)
+	{
+		connect(this, &PayloadsController::busyChanged, this, [this, file, port, name, asked = target()]() {
+			if(asked == target())
+				sendFromPc(file, port);
+			else
+				emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(name), true);
+		}, Qt::SingleShotConnection);
+		return;
+	}
 	const int chosen = port > 0 ? port : portFor(name);
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;
