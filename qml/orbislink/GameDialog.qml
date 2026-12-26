@@ -184,6 +184,7 @@ Dialog {
 
             // Several: their names.
             Text {
+                textFormat: Text.PlainText
                 visible: !dialog.single
                 Layout.fillWidth: true
                 Layout.leftMargin: Theme.dialogMargin
@@ -239,11 +240,13 @@ Dialog {
                     Layout.fillWidth: true
                     spacing: 1
                     Text {
+                        textFormat: Text.PlainText
                         text: qsTr("Packages are saved in")
                         color: Theme.textSecondary
                         font.pixelSize: 11
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         text: dialog.hasOutput ? games.outputFolder : qsTr("no folder chosen yet")
                         color: !dialog.hasOutput ? (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn) : Theme.text
@@ -283,6 +286,7 @@ Dialog {
                         spacing: 12
                         Icon { name: "package"; size: 18; color: Theme.light ? Qt.darker(Theme.ok, 1.3) : Theme.ok; Layout.alignment: Qt.AlignTop }
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                             color: Theme.text
@@ -333,6 +337,7 @@ Dialog {
                     spacing: 12
                     Icon { name: "warning"; size: 18; color: Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn; Layout.alignment: Qt.AlignTop }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.text
@@ -369,6 +374,7 @@ Dialog {
                         color: Theme.light ? Qt.darker(parent.parent.tone, 1.2) : parent.parent.tone
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.text
@@ -404,6 +410,7 @@ Dialog {
                     Layout.fillWidth: true
                     spacing: 6
                     Text {
+                        textFormat: Text.PlainText
                         height: 30
                         verticalAlignment: Text.AlignVCenter
                         rightPadding: 4
@@ -442,6 +449,7 @@ Dialog {
                         Layout.alignment: Qt.AlignTop
                     }
                     Text {
+                        textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         color: Theme.textSecondary

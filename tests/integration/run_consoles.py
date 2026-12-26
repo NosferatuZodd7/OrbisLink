@@ -131,18 +131,24 @@ def main() -> int:
         def turn_on(letter: str, address: str) -> None:
             root = os.path.join(home, letter)
             os.makedirs(os.path.join(root, "data", "pkg"), exist_ok=True)
-            process = subprocess.Popen(
-                [sys.executable, arguments.mock, "--print-ports", "--host", address, "--ftp-port", str(ports[letter][0]),
-                 "--api-port", str(ports[letter][1]), "--root", root, "--ftp-slow", "0.02", "--ftp-slow-download", "0.005", "--slow", "0.02"],
-                stdout=subprocess.PIPE, stderr=open(os.path.join(home, letter + ".log"), "ab"), text=True, env=child_env())
-            process.stdout.readline()
+            end = time.monotonic() + 30
+            while True:
+                process = subprocess.Popen(
+                    [sys.executable, arguments.mock, "--print-ports", "--host", address, "--ftp-port", str(ports[letter][0]),
+                     "--api-port", str(ports[letter][1]), "--root", root, "--ftp-slow", "0.02", "--ftp-slow-download", "0.005", "--slow", "0.02"],
+                    stdout=subprocess.PIPE, stderr=open(os.path.join(home, letter + ".log"), "ab"), text=True, env=child_env())
+                if process.stdout.readline():
+                    break
+                # A connection of another program can hold one of its ports for a while.
+                assert time.monotonic() < end, f"console {letter} does not start: " + open(os.path.join(home, letter + ".log"), encoding="utf-8").read()[-300:]
+                time.sleep(0.2)
             threading.Thread(target=lambda out=process.stdout, path=os.path.join(home, letter + ".out"):
                              open(path, "a", encoding="utf-8", buffering=1).writelines(out), daemon=True).start()
             mocks[letter] = process
 
-        def who_answers() -> None:  # Remote Play's discovery, for the app
+        def who_answers(others: dict[str, str] = {}) -> None:  # Remote Play's discovery, for the app
             with open(os.path.join(home, "config", "orbislink", "who-answers.json"), "w", encoding="utf-8") as out:
-                json.dump({address: HOST_IDS[letter] for letter, address in CONSOLES.items()}, out)
+                json.dump({address: HOST_IDS[letter] for letter, address in CONSOLES.items()} | others, out)
 
         for letter, address in CONSOLES.items():
             turn_on(letter, address)
@@ -368,7 +374,7 @@ def main() -> int:
                 app.ask("set" + change)
             app.wait("nothing waits for them", lambda seen: seen["status"] == "Settings saved.")
             wrong = free_port()
-            for change in (f"httpPort {free_port()}", "ftpMaxConnections 3", f"installerPort {wrong}"):
+            for change in (f"httpPort {free_port()}", "ftpMaxConnections 2", f"installerPort {wrong}"):
                 app.ask("set " + change)
             app.wait("and this does", lambda seen: "once the install under way ends" in seen["status"])
             app.wait("still installing", lambda seen: states(seen).get("A-kept") == states(seen).get("B-kept") == "installing")
@@ -390,6 +396,9 @@ def main() -> int:
             installing("typed")
             app.ask(f"set ftpPort {relay.getsockname()[1]}")
             app.wait("kept for later", lambda seen: "once the install under way ends" in seen["status"])
+            for before, now in ((CONSOLES["B"], "127.0.0.7"), ("127.0.0.7", CONSOLES["B"])):
+                app.ask(f"move {before} {now}")
+                app.wait("the other one has nothing to wait for", lambda seen: seen["status"] == f"Console {NAMES['B']} saved.", 5)
             for _ in range(3):
                 app.ask("check")
                 time.sleep(1)
@@ -409,15 +418,27 @@ def main() -> int:
             app.wait("and on its own", ready)
             print("[ok]   an address or an FTP port typed during an install: a cancel still reaches it, and the port stays", flush=True)
 
-            # One that has another address by now, typed as it is noticed: what it was installing does not wait at the old one.
+            # One that gets another address, typed before it is there and saved again once it is; the old one is somebody else's by
+            # then. What it was installing does not wait at the old one, and the window never stops.
             installing("away")
             before, gone = CONSOLES["A"], mocks["A"]
             gone.send_signal(signal.SIGSTOP)  # nobody there: silence, and not a refusal
             CONSOLES["A"] = "127.0.0.6"
-            turn_on("A", CONSOLES["A"])
-            who_answers()
             app.ask(f"move {before} {CONSOLES['A']}")
-            app.wait("it installs where it is now", lambda seen: ready(seen) and states(seen).get("A-away") == "completed")
+            app.wait("it waits for the install", lambda seen: "once the install under way ends" in seen["status"])
+            time.sleep(1)
+            turn_on("A", CONSOLES["A"])
+            who_answers({before: "0102030405060708"})
+            app.ask(f"move {CONSOLES['A']} {CONSOLES['A']}")
+            end = time.monotonic() + 40
+            while states(app.seen).get("A-away") != "completed":
+                since = time.monotonic()
+                app.ask("still there")
+                app.wait("the window answers", lambda seen: True)
+                assert time.monotonic() - since < 3, f"the window stopped for {time.monotonic() - since:.0f} s"
+                assert since < end, "it does not install where it is now"
+                time.sleep(0.1)
+            app.wait("it answers there", ready)
             for process in (gone, mocks["A"]):
                 process.kill()
                 process.wait()
@@ -479,15 +500,16 @@ def main() -> int:
             app.ask("answer rename")
             app.wait("nothing else is asked", lambda seen: not seen["asked"] and not seen["busy"])
             assert {first, second} <= on_disk("A"), f"{first} and {second} are not both there"
-            # Its turn comes with the console off: it is asked all the same, from what was seen before.
-            for path in again:
-                app.ask("send " + path)
+            # Its turn comes with the console off: it is asked all the same, from what was seen before and what was queued since.
+            for number in (1, 2):
+                app.ask("send " + os.path.join(home, f"other{number}", "A-lost.pkg"))
             app.wait("it asks about one", lambda seen: seen["asked"])
             first = app.seen["asked"]
             mocks["A"].kill()
             mocks["A"].wait()
-            app.ask("answer skip")
-            app.wait("then about the other", lambda seen: seen["asked"] not in ("", first))
+            app.ask("answer rename")
+            app.wait("then about the other, with another name", lambda seen: seen["asked"] not in ("", first))
+            assert app.seen["asked"] not in on_disk("A"), "a name that was there is offered"
             turn_on("A", CONSOLES["A"])
             app.ask("answer skip")
             app.wait("nothing else is asked, and it answers again", lambda seen: not seen["asked"] and not seen["busy"] and ready(seen))

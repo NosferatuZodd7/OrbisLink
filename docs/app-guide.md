@@ -1255,7 +1255,9 @@ up the saves by themselves when the console appears*): a few seconds after
 the FTP of the console in use answers, what is new or changed on it is
 backed up, at most every six hours a console (kept across restarts, and
 counted only once it has run to the end); not while a Remote Play session or
-the install queue is running — it waits for the next chance. Turning it on
+the install queue is running — it waits for the next chance. The saves of the
+game that is open are left for later, and after a failure it tries again about
+half an hour later. Turning it on
 with the console already answering starts it a few seconds later; closing
 OrbisLink stops it between two saves, and it goes on at the next start. A notice says
 how many, and nothing when there was nothing or the console could not be
@@ -1284,7 +1286,7 @@ console lets that be read, its size and where it stands:
 | Owners | One chip per owner — the PSN account (PSID) — named after the Account ID kept in the app, else the console's name for its user (`username.dat`), else the PSID; or one per console user whose PSID is not known yet. **Link…** says which of the Account IDs kept in the app (Settings → Account IDs) a console user is. Most of the time it is not needed: a console user's PSID is read from the console's own list of saves, and from the saves themselves where the console lets them be read. A save whose PSID is still not known asks for the link when it is backed up, then goes. With one owner chosen, everything on the page is that owner's. |
 | Filters | All · Not backed up (on the console, or only on a USB drive) · Changed (and older) · Only on the PC. |
 | Click on a save · **Select all** · **Select <n>** (each game) | Selects; the top strip then offers **Back up to PC**, **Send to <console>** and **Delete…** for the selection. **Select all** selects every save shown, whatever was selected before; once they all are, it is **Select none** and clears the selection. **Select <n>** beside a game's name does the same for that game's saves (**Unselect <n>** once they all are), keeping the rest of the selection. |
-| **Send to <console>** | Named after the console it sends to: the one shown, or another picked with the arrow next to it (only consoles whose FTP answers). Always asks first, naming the console and its type: the game has to be closed. For each owner, it shows who gets the saves there: the user of that console with the same PSID. When none is known, it lists that console's users whose PSID is not known, to say which one it is (kept from then on). Each save replaces that user's copy with the latest backup and is checked to have arrived whole (an error otherwise); one the console does not list is also added to its list of saves (below). On a PS5, a PS4 game's saves are those of its PS4 version (CUSA); its PS5 version keeps saves of its own. |
+| **Send to <console>** | Named after the console it sends to: the one shown, or another picked with the arrow next to it (only consoles whose FTP answers). Always asks first, naming the console and its type: the game has to be closed. For each owner, it shows who gets the saves there: the user of that console with the same PSID. When none is known, it lists that console's users whose PSID is not known, to say which one it is (kept from then on). Each save replaces that user's copy with the latest backup and is checked to have arrived whole (an error otherwise); when the PC does not have the copy that is there, it is kept in the vault first, among the earlier backups; one the console does not list is also added to its list of saves (below). On a PS5, a PS4 game's saves are those of its PS4 version (CUSA); its PS5 version keeps saves of its own. |
 | **Delete…** | From the PC only (it warns when a save is not on the console, as the PC's may be its only copy). |
 | Folder chip · ⚙ | Opens the folder on the PC · changes it. |
 | ⟳ | Reads the console again. |
@@ -1556,6 +1558,12 @@ OrbisLink does not provide firmware libraries (fakelibs) or exploits, and does
 not download or start them.
 
 ## Settings
+
+OrbisLink keeps a copy of its settings for each of the last seven days it was
+used, beside `settings.json`. A settings or pairings file that is damaged is
+set aside (`….damaged-<date>`) and told in the window, and the settings go back
+to the newest good copy; the same happens when `settings.json` is missing, so
+to start afresh delete the `settings.json.copy-…` files as well.
 
 | Section | Holds |
 |---|---|

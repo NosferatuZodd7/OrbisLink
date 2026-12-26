@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -36,13 +37,37 @@ int64_t fileSize(const std::string &path);
 bool fileExists(const std::string &path);
 bool directoryExists(const std::string &path);
 
-// Writes `content` to path + ".tmp" and then renames it over `path`, so a
-// crash or a full disk never leaves the old file cut short. `path` is in the
-// narrow encoding std::ofstream takes (the ANSI code page on Windows).
+// Now, on this PC's clock (strftime's format).
+std::string localTimeText(const char *format);
+
+// Writes `content` to a temporary file beside `path`, waits for it to be on the disk, and then
+// renames it over `path`, so a crash, a power cut or a full disk never leaves
+// the old file cut short: when it fails (false), the old file is still whole.
+// It refuses a path readKeptFile found but could not open. `path` is UTF-8.
 // `ownerOnly` (secrets): on POSIX the temporary file is created 0600 before a
 // byte is written, so no other user can open it at any point; on Windows the
 // data folder's own permissions apply.
 bool writeFileReplacing(const std::string &path, const std::string &content, bool ownerOnly = false);
+
+// Unreadable: there, but still held (by an antivirus, say) after about 1 s.
+enum class FileRead { Ok, NotThere, Unreadable, Damaged };
+FileRead readWholeFile(const std::string &path, std::string *text);
+
+// Reads one of the app's own files; `parses` takes the text and says whether
+// it is good. A damaged one is moved aside as <name>.damaged-<date time>. One
+// that is Unreadable is not written over (writeFileReplacing) until it is read.
+FileRead readKeptFile(const std::string &path, const std::function<bool(const std::string &)> &parses);
+
+// What readKeptFile moved aside, or noteCopyUsed says, for the window to tell once.
+struct DamagedFile
+{
+	std::string name;
+	std::string keptAs;  // file name only; empty when it was not damaged, but missing or held
+	std::string copyDay; // "2026-12-25": the copy used in its place, if any
+	bool held = false;   // there, but not read: nothing is saved over it
+};
+void noteCopyUsed(const std::string &path, const std::string &day, bool held);
+std::vector<DamagedFile> takeDamagedFiles();
 
 std::string humanBytes(int64_t bytes);
 std::string humanDuration(int64_t seconds);

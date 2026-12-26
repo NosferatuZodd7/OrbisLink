@@ -90,6 +90,7 @@ Dialog {
             }
             Text {
                 id: bodyText
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 // It follows the jailbreak, which may be found after it opens.
                 text: dialog.kind === "ftp" ? dialog.body : app.installerHelpText

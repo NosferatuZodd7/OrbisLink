@@ -278,6 +278,20 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
 	add_test(NAME test_game_dialog COMMAND test_game_dialog)
 endif()
 
+# The save vault as the window drives it, against an FTP server in memory.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Sql)
+	add_executable(test_saves_controller
+		test_saves_controller.cpp
+		saves_page/orbislink/qt/app_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/saves_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/save_database.cpp)
+	set_target_properties(test_saves_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_saves_controller PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Sql)
+	target_include_directories(test_saves_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/saves_page ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_saves_controller COMMAND test_saves_controller)
+endif()
+
 # The pairing as the window drives it; against the SDK's mock Bridge when
 # built with NOVA, else the "no NOVA support" answer.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
@@ -474,6 +488,29 @@ if(TARGET orbislink-gui)
 			PASS_REGULAR_EXPRESSION "${tip_expect_${tip_case}}"
 			TIMEOUT 60)
 	endforeach()
+	# Damaged settings: the window opens with the copy in their place, and tells it.
+	set(damaged_home "${gui_home}-damaged")
+	file(WRITE "${damaged_home}-settings.json" "{\"check_for_updates\": fal")
+	file(WRITE "${damaged_home}/config/orbislink/settings.json.copy-2026-01-02" "{\"check_for_updates\": false, \"first_run_done\": true}\n")
+	add_test(NAME gui_damaged_settings_seed COMMAND ${CMAKE_COMMAND} -E copy
+		"${damaged_home}-settings.json" "${damaged_home}/config/orbislink/settings.json")
+	set_tests_properties(gui_damaged_settings_seed PROPERTIES FIXTURES_SETUP gui_damaged_settings)
+	# "." where the log has ";": here that would make several expressions, any of them enough.
+	add_test(NAME gui_damaged_settings COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_damaged_settings PROPERTIES
+		FIXTURES_REQUIRED gui_damaged_settings
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${damaged_home};XDG_CONFIG_HOME=${damaged_home}/config"
+		PASS_REGULAR_EXPRESSION "Damaged: settings\\.json. kept as settings\\.json\\.damaged-[0-9-]+. using the copy from 20"
+		TIMEOUT 60)
+	# Settings that cannot be read (a folder, here): the same with the copy, and that nothing is saved.
+	set(unread_home "${gui_home}-unread")
+	file(MAKE_DIRECTORY "${unread_home}/config/orbislink/settings.json")
+	file(WRITE "${unread_home}/config/orbislink/settings.json.copy-2026-01-02" "{\"check_for_updates\": false, \"first_run_done\": true}\n")
+	add_test(NAME gui_unread_settings COMMAND orbislink-gui --software --print-diagnostics)
+	set_tests_properties(gui_unread_settings PROPERTIES
+		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${unread_home};XDG_CONFIG_HOME=${unread_home}/config"
+		PASS_REGULAR_EXPRESSION "Could not be read, so nothing is saved: settings\\.json. using the copy from 2026-01-02"
+		TIMEOUT 60)
 endif()
 
 # The old logo, which carried a console maker's symbol, stays out.

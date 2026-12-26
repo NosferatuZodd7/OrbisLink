@@ -68,6 +68,7 @@ Dialog {
             width: scroll.availableWidth
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 x: Theme.dialogMargin
                 width: parent.width - 2 * Theme.dialogMargin
                 wrapMode: Text.WordWrap
@@ -98,6 +99,7 @@ Dialog {
                         anchors.rightMargin: 14
                         spacing: 2
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             elide: Text.ElideRight
                             text: row.modelData.problem.length === 0 ? row.modelData.title : row.modelData.fileName
@@ -106,6 +108,7 @@ Dialog {
                             font.weight: Font.DemiBold
                         }
                         Text {
+                            textFormat: Text.PlainText
                             width: parent.width
                             wrapMode: Text.WordWrap
                             text: row.modelData.problem.length === 0

@@ -199,6 +199,7 @@ Dialog {
         spacing: 12
 
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin
             Layout.rightMargin: Theme.dialogMargin
@@ -250,6 +251,7 @@ Dialog {
                                 color: Theme.accent
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: modelData
                                 color: Theme.text
@@ -346,6 +348,7 @@ Dialog {
                                 color: node.current ? Theme.accent : Theme.alpha(Theme.accent, 0.8)
                             }
                             Text {
+                                textFormat: Text.PlainText
                                 Layout.fillWidth: true
                                 text: node.error.length > 0 ? node.name + "  —  " + node.error : node.name
                                 color: node.error.length > 0 ? Theme.error : node.current ? Theme.ink : Theme.text
@@ -373,6 +376,7 @@ Dialog {
             }
             Icon { name: "folder-open"; size: 15; color: picker.canMove ? Theme.accent : Theme.warn }
             Text {
+                textFormat: Text.PlainText
                 Layout.fillWidth: true
                 text: picker.canMove ? picker.selected
                     : picker.excluded(picker.norm(picker.selected))
@@ -449,6 +453,7 @@ Dialog {
         contentItem: ColumnLayout {
             spacing: 8
             Text {
+                textFormat: Text.PlainText
                 text: qsTr("New folder in %1").arg(picker.norm(picker.selected))
                 color: Theme.textSecondary
                 font.pixelSize: Theme.fontCaption
@@ -473,6 +478,7 @@ Dialog {
             }
             Text {
                 id: newFolderError
+                textFormat: Text.PlainText
                 visible: text.length > 0
                 Layout.fillWidth: true
                 color: Theme.error

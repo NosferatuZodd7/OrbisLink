@@ -140,6 +140,7 @@ Dialog {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
+                            textFormat: Text.PlainText
                             Layout.fillWidth: true
                             text: dialog.item ? dialog.item.name : ""
                             color: Theme.ink
@@ -149,6 +150,7 @@ Dialog {
                             wrapMode: Text.WrapAnywhere
                         }
                         Text {
+                            textFormat: Text.PlainText
                             visible: dialog.conflicts.length > 1
                             text: qsTr("File %1 of %2").arg(dialog.current + 1).arg(dialog.conflicts.length)
                             color: Theme.textSecondary
@@ -172,6 +174,7 @@ Dialog {
                         spacing: 3
                         Eyebrow { text: qsTr("On the console"); color: Theme.textSecondary }
                         Text {
+                            textFormat: Text.PlainText
                             text: dialog.item ? dialog.item.remoteSize : ""
                             color: Theme.ink
                             font.family: Theme.fontMono
@@ -189,6 +192,7 @@ Dialog {
                         spacing: 3
                         Eyebrow { text: qsTr("This PC"); color: Theme.textSecondary }
                         Text {
+                            textFormat: Text.PlainText
                             text: dialog.item ? dialog.item.localSize : ""
                             color: Theme.ink
                             font.family: Theme.fontMono
@@ -216,6 +220,7 @@ Dialog {
         }
 
         Text {
+            textFormat: Text.PlainText
             visible: dialog.item !== null && dialog.item !== undefined && dialog.item.canReplace === false
             Layout.fillWidth: true
             Layout.leftMargin: Theme.dialogMargin

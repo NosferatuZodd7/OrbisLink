@@ -106,12 +106,6 @@ ORBISLINK_TEST(secret_files_are_owner_only_from_the_start)
 {
 	namespace fs = std::filesystem;
 	const std::string path = scratchFile("orbislink-test-owner-only.json");
-	// A temporary file left behind, open to everyone.
-	{
-		std::ofstream stale(path + ".tmp");
-		stale << "old";
-	}
-	fs::permissions(path + ".tmp", fs::perms::all, fs::perm_options::replace);
 	// With no umask, a file made the ordinary way would be 0666. The final
 	// file is the temporary one renamed (the same inode, never chmod-ed
 	// after): 0600 here means it was 0600 before the secret was written.
@@ -120,7 +114,6 @@ ORBISLINK_TEST(secret_files_are_owner_only_from_the_start)
 	CHECK(writeFileReplacing(path + ".plain", "x\n"));
 	umask(mask);
 	CHECK(fs::status(path).permissions() == (fs::perms::owner_read | fs::perms::owner_write));
-	CHECK(!fs::exists(path + ".tmp"));
 	CHECK((fs::status(path + ".plain").permissions() & fs::perms::others_read) != fs::perms::none);
 	fs::remove(path);
 	fs::remove(path + ".plain");
@@ -139,6 +132,33 @@ ORBISLINK_TEST(malformed_credentials_are_refused)
 	bad = sample("");
 	CHECK(!store.save(bad));
 	CHECK(store.all().empty());
+	std::filesystem::remove(path);
+}
+
+ORBISLINK_TEST(a_damaged_file_is_set_aside_before_the_next_pairing)
+{
+	const std::string path = scratchFile("orbislink-test-nova-damaged.json");
+	CHECK(writeFileReplacing(path, "[{\"address\": \"192.0", true));
+	NovaCredentialStore store(path);
+	CHECK(store.save(sample("192.0.2.10")));
+	CHECK_EQ(store.all().size(), static_cast<size_t>(1));
+	const std::vector<DamagedFile> damaged = takeDamagedFiles();
+	CHECK_EQ(damaged.size(), static_cast<size_t>(1));
+	const std::filesystem::path aside = std::filesystem::path(path).parent_path() / damaged.front().keptAs;
+	std::string kept;
+	CHECK(readWholeFile(aside.u8string(), &kept) == FileRead::Ok);
+	CHECK_EQ(kept, std::string("[{\"address\": \"192.0"));
+#ifndef _WIN32
+	CHECK(std::filesystem::status(aside).permissions()
+		== (std::filesystem::perms::owner_read | std::filesystem::perms::owner_write));
+	// Rights do not stop root: a link to itself stops everyone.
+	std::filesystem::rename(path, path + ".held");
+	std::filesystem::create_symlink(path, path);
+	CHECK(!store.save(sample("192.0.2.11")));
+	std::filesystem::rename(path + ".held", path);
+	CHECK(store.load("", "192.0.2.10").valid());
+#endif
+	std::filesystem::remove(aside);
 	std::filesystem::remove(path);
 }
 

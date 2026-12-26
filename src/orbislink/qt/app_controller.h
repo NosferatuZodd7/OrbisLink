@@ -790,7 +790,7 @@ private:
 		QStringList files;
 		std::string console;
 		QString directory;
-		QVariantList conflicts = {}; // as they were when it had to wait
+		std::map<std::string, int64_t> there = {}; // the names in that folder when it had to wait, and their sizes
 	};
 	void askAboutNames(const UploadQuestion &question, bool next); // next: it had waited for the one before
 	void askNextQuestion();
@@ -824,9 +824,9 @@ private:
 	// stopped for it: true when one is waited for, and this is called again by itself.
 	bool settle();
 	QTimer settleAgain_;
-	// It had `from` until its address was typed: when it says itself that it has the new one, and nobody has the old, what it
-	// was at waits for nothing there.
-	void goWhereTyped(const std::string &console, const std::string &from);
+	// Its work is still at another address than the one typed for it: when it says itself that it has the new one, and no
+	// longer the old, what it was at waits for nothing there.
+	void goWhereTyped(const std::string &console);
 	bool asSettings(const ConsolePost &post, const ConsoleEntry &console) const;
 	std::string served_; // the settings the file server was started with
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
@@ -840,8 +840,10 @@ private:
 	void pauseByPerson(InstallQueue &queue);
 	void installerIsBack(InstallQueue &queue); // what waited for it goes on
 	std::vector<SavedQueue> stopPosts(); // what each still had, as it was before
-	std::vector<SavedQueue> keepQueues(); // writes them all; what was written
+	std::vector<SavedQueue> queuesNow() const;
+	std::vector<SavedQueue> keepQueues(); // writes them all, and waits for the disk; what was written
 	QTimer keepSoon_;
+	std::future<void> keeping_; // the write that keepSoon_ began
 	bool oldQueueLeft_ = false; // what the version before left is loaded, and its file does not say so yet
 	void makePost(const SavedQueue &saved);
 	void movePost(const ConsoleEntry &console);

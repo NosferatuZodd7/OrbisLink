@@ -75,6 +75,7 @@ RowLayout {
         spacing: 12
         Layout.fillWidth: true
         Text {
+            textFormat: Text.PlainText
             Layout.fillWidth: true
             text: choice.label
             color: Theme.textSecondary
@@ -96,9 +97,9 @@ RowLayout {
         }
     }
     component Note: Text {
+        textFormat: Text.PlainText
         Layout.fillWidth: true
         wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
         color: Theme.textSecondary
         font.family: Theme.fontSans
         font.pixelSize: 11

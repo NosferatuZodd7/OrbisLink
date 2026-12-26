@@ -49,6 +49,7 @@ extern "C" {
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QLocale>
 #include <QMetaObject>
 #include <QMimeData>
 #include <QPixmap>
@@ -146,13 +147,23 @@ AppController::AppController(QObject *parent)
 	settleAgain_.setSingleShot(true);
 	settleAgain_.setInterval(500);
 	connect(&settleAgain_, &QTimer::timeout, this, &AppController::settle);
-	// The queues are kept as they change, for an app that dies or a PC that loses power. A long queue takes its time to
-	// write, on this thread: then less often.
+	// The queues are kept as they change, for an app that dies or a PC that loses power. The disk may take seconds while
+	// something is copied: not waited for on this thread. A long queue takes its time to put together here: then less often.
 	keepSoon_.setSingleShot(true);
 	keepSoon_.setInterval(kKeepMs);
 	connect(&keepSoon_, &QTimer::timeout, this, [this]() {
+		if(keeping_.valid() && keeping_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+		{
+			keepSoon_.start();
+			return;
+		}
 		const int64_t began = monotonicMillis();
-		keepQueues();
+		if(!posts_.empty())
+			keeping_ = std::async(std::launch::async,
+				[queues = queuesNow(), left = oldQueueLeft_]() {
+					if(saveQueues(SettingsStore::defaultQueuesPath(), queues) && left)
+						takeOldQueue(SettingsStore::defaultQueuePath());
+				});
 		keepSoon_.setInterval(static_cast<int>(std::min<int64_t>(60000, std::max<int64_t>(kKeepMs, 50 * (monotonicMillis() - began)))));
 	});
 	rebuildBackends();
@@ -168,6 +179,47 @@ AppController::AppController(QObject *parent)
 	addressTimer->setInterval(60 * 1000);
 	connect(addressTimer, &QTimer::timeout, this, [this]() { checkConsoleAddresses({}, false, {}); });
 	addressTimer->start();
+	// A file found damaged is told once the window is there; one found later, within the minute.
+	const auto tellDamagedFiles = [this]() {
+		QStringList said;
+		bool damaged = false;
+		for(const DamagedFile &file : takeDamagedFiles())
+		{
+			// Again here: the settings are read before the log file is open.
+			logWarning((!file.keptAs.empty() ? "Damaged: " + file.name + "; kept as " + file.keptAs
+							: (file.held ? "Could not be read, so nothing is saved: " : "Missing: ") + file.name)
+				+ (file.copyDay.empty() ? "" : "; using the copy from " + file.copyDay));
+			const QString day = QLocale().toString(
+				QDate::fromString(QString::fromStdString(file.copyDay), Qt::ISODate), QLocale::ShortFormat);
+			if(file.held && !file.copyDay.empty())
+				said << tr("The settings could not be read: the copy from %1 is used, and nothing you change now is saved. "
+						   "Close OrbisLink and open it again.").arg(day);
+			else if(file.held)
+				said << tr("The settings could not be read: OrbisLink starts with the defaults, and nothing you change now "
+						   "is saved. Close it and open it again.");
+			else if(file.keptAs.empty())
+				said << tr("The settings file was missing: the copy from %1 is used instead.").arg(day);
+			else if(!file.copyDay.empty())
+				said << tr("The settings were damaged: the copy from %1 is used instead.").arg(day);
+			else if(file.name == baseName(store_.path()))
+				said << tr("The settings were damaged and there was no good copy: OrbisLink starts with the defaults.");
+			else if(file.name == "nova-devices.json")
+				said << tr("The NOVA pairings were damaged: pair with each console again.");
+			else
+				said << tr("The Remote Play registrations were damaged: register each console again.");
+			if(file.keptAs.empty())
+				continue;
+			damaged = true;
+			said << tr("The damaged file was kept in the data folder: %1.").arg(QString::fromStdString(file.keptAs));
+		}
+		if(said.isEmpty())
+			return;
+		// The notice goes away by itself; the line at the bottom stays.
+		setStatusMessage(said.join(QLatin1Char(' ')));
+		emit notify(damaged ? tr("Damaged file") : tr("Settings"), statusMessage_, true);
+	};
+	connect(addressTimer, &QTimer::timeout, this, tellDamagedFiles);
+	QTimer::singleShot(1200, this, tellDamagedFiles);
 	QTimer::singleShot(20 * 1000, this, [this]() { checkConsoleAddresses({}, false, {}); });
 }
 
@@ -200,11 +252,8 @@ std::vector<SavedQueue> AppController::saveForNextTime()
 	return keepQueues();
 }
 
-std::vector<SavedQueue> AppController::keepQueues()
+std::vector<SavedQueue> AppController::queuesNow() const
 {
-	keepSoon_.stop();
-	if(posts_.empty())
-		return {};
 	std::vector<SavedQueue> queues;
 	for(const auto &[id, post] : posts_)
 	{
@@ -214,6 +263,17 @@ std::vector<SavedQueue> AppController::keepQueues()
 				saved.console = console;
 		queues.push_back(std::move(saved));
 	}
+	return queues;
+}
+
+std::vector<SavedQueue> AppController::keepQueues()
+{
+	keepSoon_.stop();
+	if(keeping_.valid())
+		keeping_.get(); // or it could put older queues over these
+	if(posts_.empty())
+		return {};
+	const std::vector<SavedQueue> queues = queuesNow();
 	if(saveQueues(SettingsStore::defaultQueuesPath(), queues) && oldQueueLeft_)
 		oldQueueLeft_ = !takeOldQueue(SettingsStore::defaultQueuePath());
 	return queues;
@@ -331,20 +391,26 @@ bool AppController::settle()
 	return waits;
 }
 
-void AppController::goWhereTyped(const std::string &console, const std::string &from)
+void AppController::goWhereTyped(const std::string &console)
 {
 	const auto entry = std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
 		[&console](const ConsoleEntry &one) { return one.id == console; });
-	if(entry == settings_.consoles.end() || entry->address == from || entry->hostId.empty() || !askWho)
+	const auto its = posts_.find(console);
+	if(entry == settings_.consoles.end() || its == posts_.end() || entry->hostId.empty() || !askWho)
 		return;
-	std::thread([this, life = lifeline_, ask = askWho, typed = *entry, from]() {
-		if(normaliseHardwareId(ask(typed.address)) != normaliseHardwareId(typed.hostId) || !ask(from).empty())
+	const std::string from = its->second.ftp->config().host;
+	if(entry->address == from)
+		return;
+	std::thread([this, life = lifeline_, ask = askWho, typed = *entry, from, queue = its->second.queue]() {
+		const auto isAt = [&](const std::string &address) { return normaliseHardwareId(ask(address)) == normaliseHardwareId(typed.hostId); };
+		if(!isAt(typed.address) || isAt(from))
 			return;
-		life->post([this, typed]() {
-			const auto its = posts_.find(typed.id);
+		queue->stop(); // here: a question to the silent address may take 10 s to end
+		life->post([this, id = typed.id, queue]() {
+			const auto post = posts_.find(id);
 			for(const ConsoleEntry &now : settings_.consoles)
-				if(now.id == typed.id && now.address == typed.address && its != posts_.end() && !asSettings(its->second, now))
-					return movePost(now);
+				if(now.id == id && post != posts_.end() && post->second.queue == queue)
+					return movePost(now); // wherever it is by now: this queue is over
 		});
 	}).detach();
 }
@@ -1032,9 +1098,10 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 	store_.save(settings_);
 	if(anotherConsole && !moved)
 		movePost(*target);
-	const bool later = settle() && moved;
-	if(later)
-		goWhereTyped(target->id, from);
+	settle();
+	goWhereTyped(target->id);
+	const auto its = posts_.find(target->id);
+	const bool later = its != posts_.end() && !asSettings(its->second, *target);
 	emit settingsChanged();
 	emit statusChanged();
 	setStatusMessage(later ? tr("Settings saved. What changed in the connection is used once the install under way ends.")
@@ -3227,25 +3294,19 @@ void AppController::askAboutNames(const UploadQuestion &question, bool next)
 		life->post(
 			[this, question, entries, result, next]() {
 				const auto &[files, console, into, before] = question;
-				if(!result.ok && next)
-				{
-					emit uploadConflicts(before); // the queue looks again before anything is written
-					return;
-				}
 				// Without a listing there is nothing to compare with: the files
 				// go as they always did (the upload itself will report a problem).
-				if(!result.ok)
+				if(!result.ok && !next)
 				{
 					enqueueFiles(console, files, TransferMode::FtpUpload, {}, into);
 					return;
 				}
-				std::set<std::string> taken;
+				// One that waited has what was seen before; the queue looks again before anything is written.
 				std::map<std::string, int64_t> sizes;
+				if(!result.ok)
+					sizes = before;
 				for(const FtpEntry &entry : entries)
-				{
-					taken.insert(entry.name);
 					sizes[entry.name] = entry.size;
-				}
 				// Uploads still in the queue for this folder will land there too.
 				const auto its = posts_.find(console);
 				for(const QueueTask &task : its == posts_.end() ? std::vector<QueueTask>() : its->second.queue->tasks())
@@ -3253,19 +3314,16 @@ void AppController::askAboutNames(const UploadQuestion &question, bool next)
 					const auto [folder, landing] = uploadLandsAt(task);
 					if(task.mode != TransferMode::FtpUpload || task.isTerminal() || folder != into)
 						continue;
-					const std::string name = landing.toStdString();
-					if(!taken.count(name))
-					{
-						taken.insert(name);
-						sizes[name] = -1;
-					}
+					sizes.emplace(landing.toStdString(), -1);
 				}
 				QVariantList conflicts;
-				std::set<std::string> suggested = taken;
+				std::set<std::string> suggested;
+				for(const auto &one : sizes)
+					suggested.insert(one.first);
 				for(int i = 0; i < files.size(); ++i)
 				{
 					const std::string name = sanitizeFileName(files[i].toStdString());
-					if(!taken.count(name))
+					if(!sizes.count(name))
 						continue;
 					const std::string suggestion = freeName(name, suggested);
 					suggested.insert(suggestion);
@@ -3292,7 +3350,7 @@ void AppController::askAboutNames(const UploadQuestion &question, bool next)
 				setStatusMessage(tr("%n file(s) already on the console.", "",
 					static_cast<int>(conflicts.size())));
 				if(!next)
-					uploadQuestions_.push_back({ files, console, into, conflicts });
+					uploadQuestions_.push_back({ files, console, into, sizes });
 				if(next || uploadQuestions_.size() == 1)
 					emit uploadConflicts(conflicts);
 			});
@@ -5511,8 +5569,8 @@ void AppController::applySettings(const QVariantMap &values)
 		if(const std::string address = post.queue->settings().consoleAddress; address == addressOf(id))
 			post.queue->setSettings(settingsFor(settings_, address));
 	const bool waits = settle();
-	if(waits && another.empty())
-		goWhereTyped(consoleInUse(), oldAddress);
+	if(another.empty())
+		goWhereTyped(consoleInUse());
 	emit settingsChanged();
 	if(!another.empty())
 		selectConsole(QString::fromStdString(another));
