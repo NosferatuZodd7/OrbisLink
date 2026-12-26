@@ -124,8 +124,8 @@ byte for byte). In order:
   and its greeting names nobody. So for a PS5 on 1337 `/data` is listed too:
   OnionHEN's folder alone gives **OnionHEN**, by its folder; with another
   jailbreak's folder beside it, it is not known which; without it, or with
-  `/data` not listed, it stays etaHEN. The shared table has no OnionHEN case yet
-  (the TV app does not look for it): its cases are in `tests/test_providers.cpp`.
+  `/data` not listed, it stays etaHEN. On a PS4 its
+  folder beside GoldHEN's says nothing: OnionHEN runs only on a PS5.
 - While it is not known whether a console is a PS4 or a PS5, its jailbreak says
   it: etaHEN and OnionHEN run on a PS5, GoldHEN on a PS4. A nexHEN known only by
   its folder does not: it runs on both.

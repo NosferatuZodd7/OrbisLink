@@ -1177,7 +1177,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		CHECK(generic.offers(Capability::Files));
 		CHECK(generic.offers(Capability::Klog));
 	}
-	CHECK_EQ(cases, 25);
+	CHECK_EQ(cases, 36);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
@@ -1198,6 +1198,22 @@ ORBISLINK_TEST(an_open_1337_without_a_greeting_is_not_etahen)
 
 // OnionHEN's FTP plugin listens on etaHEN's 1337, with a greeting that names
 // nobody: only the folders in /data tell them apart.
+ORBISLINK_TEST(an_onionhen_folder_on_a_ps4_does_not_hide_goldhen)
+{
+	JailbreakSigns signs; // nothing but the folders: no greeting that says who it is
+	signs.folders = { "GoldHEN", "OnionHEN" };
+	CHECK_EQ(tellJailbreak(signs).name, std::string("GoldHEN"));
+	signs.rpi = true;
+	CHECK_EQ(tellJailbreak(signs).name, std::string("GoldHEN"));
+	signs.folders = { "OnionHEN" };
+	signs.rpi = false;
+	CHECK_EQ(tellJailbreak(signs).name, std::string("OnionHEN")); // a console not known to be a PS4 or a PS5
+	signs = JailbreakSigns();
+	signs.ps5 = true;
+	signs.folders = { "GoldHEN", "OnionHEN" };
+	CHECK(tellJailbreak(signs).name.empty());
+}
+
 ORBISLINK_TEST(onionhen_is_told_from_etahen_by_its_folder)
 {
 	const auto on1337 = [](const std::vector<std::string> &folders, const std::string &greeting = "220 Service is ready") {

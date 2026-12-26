@@ -188,12 +188,16 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 	if(signs.ps5 && signs.ftpPort == 1337 && signs.greeting.compare(0, 3, "220") == 0
 		&& std::find(signs.folders.begin(), signs.folders.end(), "OnionHEN") == signs.folders.end())
 		return named("etaHEN", JailbreakBy::Port);
-	found.folders = signs.folders;
-	if(signs.folders.size() != 1)
+	std::vector<std::string> folders = signs.folders;
+	// OnionHEN runs on no PS4: its folder beside GoldHEN's came with files copied from elsewhere.
+	if(!signs.ps5 && std::find(folders.begin(), folders.end(), "GoldHEN") != folders.end())
+		folders.erase(std::remove(folders.begin(), folders.end(), "OnionHEN"), folders.end());
+	found.folders = folders;
+	if(folders.size() != 1)
 		return found;
 	if(!rpi)
-		return named(signs.folders.front(), JailbreakBy::Folder);
-	return signs.folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
+		return named(folders.front(), JailbreakBy::Folder);
+	return folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
 }
 
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
