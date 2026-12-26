@@ -1133,6 +1133,11 @@ a package made before keeps what it was made with (choose *Convert again*).
 | **Picture on the console** | An image of yours instead of the cover. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
 
+Under **Game settings**, the game's dialog also says when the disc's image is
+smaller than the disc says it is (it may be cut short), when its cue sheet has
+a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
+that a package cannot carry. The game is converted all the same.
+
 ### What the console takes, and from where
 
 | You have | What happens | From |
@@ -1669,7 +1674,7 @@ How moves, uploads and their failures behave is in
 | Consoles page, Remote Play stage, keyboard map dialog | `StreamArea.qml`, `ConsoleCard.qml`, `AddConsoleCard.qml`, `KeyboardMap.qml` |
 | Queue and conversion cards | `TransferPanel.qml`, `JobCard.qml` (store and library cards), `StageLoader.qml` |
 | Files tab | `FtpBrowser.qml`, `FtpFolderPicker.qml` |
-| Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml` |
+| Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml`, `ClassicSettings.qml` |
 | Library (`shelf`) | `ShelfView.qml` (the view, keys, details, places), `SourceCard.qml`, `FolderCard.qml`, `TitleCard.qml` (the game card), `ShelfTile.qml` (what they share), `CoverArt.qml`, `DiscPlaceholder.qml`; `src/orbislink/qt/shelf_controller.*` (places, USB drives, moving around, the work thread, watching, search, filter, sort, buttons); `src/orbislink/library/shelf.*` (reading a folder of this PC or of the console, telling things apart, pictures, folder previews, the cache); `src/orbislink/library/installed_titles.*` (what the console has installed, and the names of its copies); `src/orbislink/library/pkg_organizer.*` and `OrganizeDialog.qml` (organising a folder's packages); the copies themselves in `src/orbislink/qt/library_controller.*` |
 | Console library (`consoleLibrary`) | `src/orbislink/qt/library_controller.*` (the console's `OrbisLinkFPKG` folders and the buttons for things on the console), `src/orbislink/library/console_library.*` (kinds, drives, `param.json`/`param.sfo`, reads in blocks), `src/orbislink/qt/shadowmount_control.*` (asking ShadowMountPlus to scan, or starting it again) |
 | Everything the QML calls (`app`) | `src/orbislink/qt/app_controller.*` |
