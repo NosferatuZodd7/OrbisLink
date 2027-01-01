@@ -382,7 +382,7 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		}
 	}
 	ClassicResult res;
-	const bool settled = ps2 ? applyPs2Settings(disc, emulators, options, &config, &req, error, &res.leftOut)
+	const bool settled = ps2 ? applyPs2Settings(disc, emulators, options, &config, &req, error, &res.leftOut, &res.notes)
 							 : applyPs1Settings(disc, options, &config, &req, error, &res.leftOut);
 	if(!settled)
 		return false;

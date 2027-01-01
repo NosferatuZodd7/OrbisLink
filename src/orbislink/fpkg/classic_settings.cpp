@@ -5,8 +5,10 @@
 #include "orbislink/fpkg/classic_known_games.h"
 
 #include <algorithm>
+#include <bitset>
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -147,7 +149,7 @@ std::string checkedLine(const std::string &text, std::string *error)
 		|| !std::all_of(name.begin(), name.end(),
 			[](unsigned char c) { return c < 128 && (std::isalnum(c) || c == '-' || c == '_'); }))
 		return notOne();
-	std::string line = name;
+	std::string line = name, given;
 	if(equals != std::string::npos)
 	{
 		const std::string value = trim(text.substr(equals + 1));
@@ -158,6 +160,7 @@ std::string checkedLine(const std::string &text, std::string *error)
 			|| (!quoted && (inside.find_first_of(" \t") != std::string::npos || inside.find("--") != std::string::npos)))
 			return notOne();
 		line += "=" + value;
+		given = inside;
 	}
 	const std::string key = lower(name);
 	if(key == "--rom" || key == "--ps2-title-id" || key == "--max-disc-num" || key.rfind("--image", 0) == 0
@@ -170,11 +173,24 @@ std::string checkedLine(const std::string &text, std::string *error)
 	}
 	// The PS1 emulator stops at a serial or a region of any other length.
 	const size_t length = key == "--ps1-title-id" ? 9 : key == "--region" ? 4 : 0;
-	if(length != 0 && line.size() != name.size() + 1 + length)
+	if(length != 0 && given.size() != length)
 	{
 		if(error)
 			*error = std::string(QT_TRANSLATE_NOOP("Messages",
 				"The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)"))
+				+ ": " + shortened(line);
+		return {};
+	}
+	// It takes the place of the key found, so it has to be one: the emulator takes no other.
+	const std::string digits = given.compare(0, 2, "0x") == 0 ? given.substr(2) : given;
+	if(key == "--libcrypt"
+		&& (digits.empty() || digits.size() > 4 || digits.find_first_not_of("0123456789ABCDEFabcdef") != std::string::npos
+			|| std::bitset<16>(std::strtoul(digits.c_str(), nullptr, 16)).count() != 8))
+	{
+		if(error)
+			*error = std::string(QT_TRANSLATE_NOOP("Messages",
+				"This is not a LibCrypt key: it is a hexadecimal number with eight bits set (8EE2). Without this line, the key of "
+				"the .sbi is used"))
 				+ ": " + shortened(line);
 		return {};
 	}
@@ -372,7 +388,7 @@ std::string keyScript(const DiscInfo &disc)
 	add(1, disc.libcrypt);
 	for(size_t i = 0; i < disc.moreDiscs.size(); ++i)
 		add(i + 2, disc.moreDiscs[i].libcrypt);
-	return "if not (EM_GetDiscId and EM_SetSettingCli) then return end\nlocal keys = {" + keys + "}\nlocal last\n"
+	return "if not (EM_GetDiscId and EM_SetSettingCli and EM_AddVsyncHook) then return end\nlocal keys = {" + keys + "}\nlocal last\n"
 		"EM_AddVsyncHook(function()\n\tlocal disc = EM_GetDiscId()\n\tif disc == last then return end\n\tlast = disc\n"
 		"\tif keys[disc] then EM_SetSettingCli(\"--libcrypt=\" .. keys[disc]) end\nend)\n";
 }
@@ -457,6 +473,12 @@ bool keysDiffer(const DiscInfo &disc)
 	return false;
 }
 
+bool hasOwnKey(const std::vector<std::string> &lines)
+{
+	return std::any_of(lines.begin(), lines.end(),
+		[](const std::string &line) { return optionName(cleanLine(line)) == "--libcrypt"; });
+}
+
 bool readUserScript(const std::string &path, std::string *script, std::string *error)
 {
 	constexpr size_t limit = 1u << 20;
@@ -524,7 +546,8 @@ std::string ps2EmulatorFor(const DiscInfo &disc, const EmulatorInfo &emulators, 
 }
 
 bool applyPs2Settings(const DiscInfo &disc, const EmulatorInfo &emulators, const ClassicOptions &options,
-	std::vector<std::string> *config, PkgRequest *request, std::string *error, std::vector<std::string> *leftOut)
+	std::vector<std::string> *config, PkgRequest *request, std::string *error, std::vector<std::string> *leftOut,
+	std::vector<std::string> *notes)
 {
 	const bool jak = isJak(ps2EmulatorFor(disc, emulators, options));
 	const KnownGame *settings = options.knownSettings ? knownSettings(disc.serial) : nullptr;
@@ -543,7 +566,7 @@ bool applyPs2Settings(const DiscInfo &disc, const EmulatorInfo &emulators, const
 	if(script && own.api <= (jak ? kJakApi : kOldestApi))
 		parts.push_back(&own);
 	else if(script)
-		leftOut->push_back(QT_TRANSLATE_NOOP("Messages",
+		notes->push_back(QT_TRANSLATE_NOOP("Messages",
 			"the script known to help this game needs the emulator \"Jak v2\", and was left out"));
 	std::vector<GamePatch> offered;
 	if(options.widescreen || !options.patches.empty())
@@ -583,10 +606,7 @@ bool applyPs1Settings(const DiscInfo &disc, const ClassicOptions &options, std::
 		key = key != 0 ? key : other.libcrypt;
 	if(key != 0)
 		appendOption(config, "--libcrypt=" + hexKey(key));
-	// One of the user's is for every disc.
-	const bool ownKey = std::any_of(options.configLines.begin(), options.configLines.end(),
-		[](const std::string &line) { return optionName(cleanLine(line)) == "--libcrypt"; });
-	if(keysDiffer(disc) && !ownKey)
+	if(keysDiffer(disc) && !hasOwnKey(options.configLines))
 	{
 		PkgSource file;
 		file.targetPath = "scripts/orbislink-libcrypt.lua";

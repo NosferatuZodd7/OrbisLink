@@ -171,9 +171,18 @@ bool fetchCover(const char *collection, const std::string &serial, const std::at
 	return true;
 }
 
+std::vector<std::string> linesOf(const QString &text)
+{
+	std::vector<std::string> lines;
+	for(const QString &line : text.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
+		lines.push_back(line.toStdString());
+	return lines;
+}
+
 // What PCSX2's collection has for one disc, by its name there
 // (fpkg::patchFileName): empty when that is nothing. Kept for some days, a
-// "nothing" too. False when it cannot be known now: no internet and no copy.
+// "nothing" too. False when it cannot be known now: no copy, and no internet
+// or an answer that is something else (the page of a network that asks for a login).
 bool fetchPatches(const std::string &name, const std::atomic<bool> *cancel, std::string *text)
 {
 	constexpr qint64 freshDays = 3;
@@ -186,7 +195,10 @@ bool fetchPatches(const std::string &name, const std::atomic<bool> *cancel, std:
 		if(!in.open(QIODevice::ReadOnly))
 			return false;
 		*text = in.readAll().toStdString();
-		return true;
+		if(text->empty() || fpkg::isPnach(*text))
+			return true;
+		text->clear();
+		return false;
 	};
 	if(kept.exists() && kept.lastModified().daysTo(QDateTime::currentDateTime()) < freshDays && readKept())
 		return true;
@@ -198,7 +210,7 @@ bool fetchPatches(const std::string &name, const std::atomic<bool> *cancel, std:
 	options.cancel = cancel;
 	const HttpResponse r = http.fetch(qEnvironmentVariable("ORBISLINK_PS2_PATCHES_URL", QString::fromLatin1(GamesController::kPs2PatchesUrl))
 		.arg(QString::fromStdString(name)).toStdString(), options);
-	if(!r.transportOk || (r.status != 200 && r.status != 404))
+	if(!r.transportOk || (r.status != 404 && (r.status != 200 || !fpkg::isPnach(r.body))))
 		return readKept();
 	if(r.status == 200)
 		*text = r.body;
@@ -214,15 +226,28 @@ bool hasKey(const fpkg::DiscInfo &disc)
 	return disc.libcrypt != 0 || std::any_of(disc.moreDiscs.begin(), disc.moreDiscs.end(), hasKey);
 }
 
+// A .sbi or .sub that gives no key.
+bool hasUnreadKey(const fpkg::DiscInfo &disc)
+{
+	return disc.subchannelFile || std::any_of(disc.moreDiscs.begin(), disc.moreDiscs.end(), hasUnreadKey);
+}
+
+QString mayStop()
+{
+	return QLatin1Char(' ') + GamesController::tr("If this game has copy protection, it may stop.");
+}
+
 // What there is to say of the copy protection of a PS1 game's discs.
-QStringList keyNotes(const fpkg::DiscInfo &disc)
+QStringList keyNotes(const fpkg::DiscInfo &disc, const QJsonObject &settings)
 {
 	QStringList notes;
-	if(fpkg::keysDiffer(disc))
+	if(fpkg::hasOwnKey(linesOf(settings.value(QStringLiteral("lines")).toString())))
+		return notes;
+	if(fpkg::keysDiffer(disc) && !settings.value(QStringLiteral("apart")).toBool())
 		notes << GamesController::tr("The discs of this game have different copy protection keys, and the package changes the key "
 			"with the disc. This is not tried on a console yet.");
 	for(size_t n = 0; hasKey(disc) && n <= disc.moreDiscs.size(); ++n)
-		if((n == 0 ? disc : disc.moreDiscs[n - 1]).libcrypt == 0)
+		if(const fpkg::DiscInfo &one = n == 0 ? disc : disc.moreDiscs[n - 1]; one.libcrypt == 0 && !one.subchannelFile)
 			notes << GamesController::tr("No .sbi was found for disc %1, and another disc of this game has a copy protection key: "
 				"the game may stop on that one.").arg(n + 1);
 	return notes;
@@ -242,7 +267,7 @@ QVariantMap patchShown(const fpkg::GamePatch &patch)
 		patch.kind == Kind::FrameRate ? GamesController::tr("More frames a second: some games then run too fast, or the console cannot keep up.")
 		: patch.kind == Kind::Ntsc ? GamesController::tr("Starts the European game in 60 Hz, like the American one.")
 		: patch.kind == Kind::Progressive ? GamesController::tr("Draws every line of the picture each time, not every other one.")
-		: patch.kind == Kind::Blur ? GamesController::tr("Takes off a blur or a glow the game adds.")
+		: patch.kind == Kind::Blur ? GamesController::tr("Takes off a blur, a glow or a grain the game adds.")
 								   : GamesController::tr("Fills the black bars the game leaves.") };
 	// Written by others: not without end.
 	const QString says = QString::fromStdString(patch.about).left(300), by = QString::fromStdString(patch.authors).left(200);
@@ -263,14 +288,6 @@ constexpr qint64 kClassicsAssetsRoom = 260ll << 20;
 constexpr const char *kClassicTexts[] = { "emulator", "displayMode", "quality", "pad", "lines", "icon", "background", "patches",
 	"script" };
 constexpr const char *kClassicSwitches[] = { "widescreen", "plain", "apart", "sixtyHertz", "skipLogos" };
-
-std::vector<std::string> linesOf(const QString &text)
-{
-	std::vector<std::string> lines;
-	for(const QString &line : text.split(QLatin1Char('\n'), Qt::SkipEmptyParts))
-		lines.push_back(line.toStdString());
-	return lines;
-}
 
 // The picture the user chose, in the emulator's own options. The PS2 one
 // draws at twice the resolution and smooths edges unless told otherwise.
@@ -506,6 +523,8 @@ struct GamesController::Job
 	QString remotePath;
 	QString storageFolder;
 	QString fetchedFolder;
+	// Why what is beside it there, for its copy protection, did not come.
+	QString keyNote;
 	// What it is made from, in bytes (the disc, or the folder packed): its
 	// weight in the panel's totals.
 	uint64_t sourceBytes = 0;
@@ -756,15 +775,12 @@ QVariantMap GamesController::classicSettings(const QString &path) const
 	fpkg::DiscInfo now = *disc->second;
 	fpkg::readKeys(&now);
 	// Data of the original a package cannot carry: such a game may stop.
-	bool subchannel = now.subchannelFile;
-	for(const fpkg::DiscInfo &other : now.moreDiscs)
-		subchannel = subchannel || other.subchannelFile;
-	out[QStringLiteral("subchannel")] = subchannel;
+	out[QStringLiteral("subchannel")] = hasUnreadKey(now);
 	out[QStringLiteral("video")] = QString::fromStdString(disc->second->video);
 	out[QStringLiteral("discs")] = static_cast<int>(1 + disc->second->moreDiscs.size());
 	const fpkg::EmulatorInfo emus = fpkg::findEmulators(assetsFolder().toStdString());
 	QStringList notices { translateMessage(disc->second->notice) };
-	notices << keyNotes(now);
+	notices << keyNotes(now, kept);
 	if(disc->second->platform == "ps1")
 		for(const std::string &name : fpkg::unknownOptions(emus.ps1Dir, linesOf(out[QStringLiteral("lines")].toString())))
 			notices << tr("This emulator does not know %1: the line does nothing.").arg(QString::fromStdString(name).left(60));
@@ -806,21 +822,26 @@ QString GamesController::setClassicSettings(const QString &path, const QVariantM
 	fpkg::PkgRequest request;
 	std::string error;
 	if(!(disc->second->platform == "ps2"
-			? fpkg::applyPs2Settings(*disc->second, fpkg::EmulatorInfo(), options, &config, &request, &error, &leftOut)
+			? fpkg::applyPs2Settings(*disc->second, fpkg::EmulatorInfo(), options, &config, &request, &error, &leftOut, &leftOut)
 			: fpkg::applyPs1Settings(*disc->second, options, &config, &request, &error, &leftOut)))
 		return translateMessage(error);
 	const QString id = QString::fromStdString(disc->second->titleId);
+	const QJsonObject before = classicSettings_.value(id).toObject();
+	const std::vector<std::string> had = linesOf(before.value(QStringLiteral("patches")).toString());
+	options.widescreen = kept.value(QStringLiteral("widescreen")).toBool();
+	options.patches = linesOf(kept.value(QStringLiteral("patches")).toString());
+	// Only as one is turned on, as with the script below.
 	const auto offered = patches_.find(path);
-	if(offered != patches_.end())
+	if(offered != patches_.end() && ((options.widescreen && !before.value(QStringLiteral("widescreen")).toBool())
+		|| std::any_of(options.patches.begin(), options.patches.end(),
+			[&](const std::string &name) { return std::find(had.begin(), had.end(), name) == had.end(); })))
 	{
-		options.widescreen = kept.value(QStringLiteral("widescreen")).toBool();
-		options.patches = linesOf(kept.value(QStringLiteral("patches")).toString());
 		error = fpkg::clashOf(*offered->second, options);
 	}
 	// Only as it is chosen: one gone since keeps nothing else from being set.
 	const QJsonValue script = kept.value(QStringLiteral("script"));
 	std::string text;
-	if(error.empty() && script.isString() && script != classicSettings_.value(id).toObject().value(QStringLiteral("script")))
+	if(error.empty() && script.isString() && script != before.value(QStringLiteral("script")))
 		fpkg::readUserScript(script.toString().toStdString(), &text, &error);
 	if(!error.empty())
 		return translateMessage(error);
@@ -861,7 +882,8 @@ void GamesController::checkWidescreen(const QString &path)
 			bool available = false;
 			QVariantList shown;
 			QString note = known ? QString() : patchesNotRead();
-			QStringList chosen = classicSettings_.value(id).toObject().value(QStringLiteral("patches")).toString()
+			const QJsonObject kept = classicSettings_.value(id).toObject();
+			QStringList chosen = kept.value(QStringLiteral("patches")).toString()
 				.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
 			for(const fpkg::GamePatch &patch : *found)
 			{
@@ -869,13 +891,18 @@ void GamesController::checkWidescreen(const QString &path)
 				{
 					available = true;
 					if(wideTheirs)
-						note = patch.authors.empty() ? tr("The 16:9 patch is from PCSX2's collection.")
+						note = patch.authors.empty() // who it is from may be in what it says of itself
+							? (tr("The 16:9 patch is from PCSX2's collection.") + QLatin1Char(' ')
+								+ QString::fromStdString(patch.about).left(300)).trimmed()
 							: tr("The 16:9 patch is from PCSX2's collection, by %1.").arg(QString::fromStdString(patch.authors).left(200));
 					continue;
 				}
 				shown << patchShown(patch);
 				chosen.removeAll(QString::fromStdString(patch.name));
 			}
+			if(!available && kept.value(QStringLiteral("widescreen")).toBool())
+				note = (note + QLatin1Char(' ')
+					+ tr("The 16:9 patch was not found for this disc now: the game would be made without it.")).trimmed();
 			// Chosen before and not there now: they can still be turned off.
 			for(const QString &gone : std::as_const(chosen))
 				shown << QVariantMap { { QStringLiteral("name"), gone },
@@ -1538,6 +1565,7 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		job->fetchedFolder = folder;
+		job->keyNote.clear();
 		job->stage = QStringLiteral("fetch");
 		job->percent = 0;
 	}
@@ -1554,6 +1582,13 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 	const std::string remoteFolder = remote.substr(0, remote.find_last_of('/') + 1);
 	const auto localFor = [&folder](const std::string &path) {
 		return QDir(folder).filePath(QString::fromStdString(path.substr(path.find_last_of('/') + 1)));
+	};
+	const auto onwards = [&]() {
+		tick();
+		return !job->cancel.load() && !stopping_.load();
+	};
+	const auto notBrought = [](const std::string &name, const FtpResult &got) {
+		return tr("Could not bring %1 from the console: %2").arg(QString::fromStdString(name), translateMessage(got.message));
 	};
 	// A cue sheet brings the tracks it names.
 	std::vector<std::string> files = { remote };
@@ -1587,12 +1622,10 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 				job->measure(static_cast<uint64_t>(std::max<int64_t>(0, before + done)),
 					static_cast<uint64_t>(std::max<int64_t>(0, total)));
 			}
-			tick();
-			return !job->cancel.load() && !stopping_.load();
+			return onwards();
 		});
 		if(!got.ok)
-			return fail(tr("Could not bring %1 from the console: %2")
-					.arg(QString::fromStdString(file.substr(file.find_last_of('/') + 1)), translateMessage(got.message)));
+			return fail(notBrought(file.substr(file.find_last_of('/') + 1), got));
 		int64_t size = 0;
 		if(ftp.remoteSize(file, &size).ok)
 			before += size;
@@ -1600,12 +1633,38 @@ bool GamesController::fetchFromConsole(const std::shared_ptr<Job> &job, const st
 
 	// Now it is read here, as a disc on this PC is.
 	const QString listed = localFor(remote);
-	const fpkg::DiscInfo disc = fpkg::inspectDisc(listed.toStdString());
+	fpkg::DiscInfo disc = fpkg::inspectDisc(listed.toStdString());
 	if(!disc.problem.empty() || disc.platform.empty())
 		return fail(tr("%1 is not a PS1/PS2 disc this can convert (%2).")
 				.arg(QString::fromStdString(disc.fileName), translateMessage(disc.problem)));
+	// The key of a PS1 disc is in a file beside it: the folder is read, not to ask for files that are not there.
+	QString keyNote;
+	if(disc.platform == "ps1" && disc.libcrypt == 0)
+	{
+		std::vector<FtpEntry> beside;
+		if(!ftp.list(remoteFolder, &beside).ok)
+			keyNote = tr("Could not read %1 on the console.").arg(QString::fromStdString(remoteFolder));
+		const std::vector<std::string> names = fpkg::keyFileNames(disc);
+		for(const FtpEntry &entry : beside)
+		{
+			if(entry.isDirectory || std::find(names.begin(), names.end(), toLower(entry.name)) == names.end())
+				continue;
+			const QString local = localFor(entry.name);
+			const FtpResult got = ftp.download(remoteFolder + entry.name, local.toStdString(),
+				[&](int64_t, int64_t) { return onwards(); });
+			if(got.ok)
+				continue;
+			if(!onwards())
+				return fail(notBrought(entry.name, got));
+			QFile::remove(local);
+			keyNote = notBrought(entry.name, got);
+		}
+		fpkg::readKeys(&disc);
+	}
 	std::lock_guard<std::mutex> lock(mutex_);
 	job->disc = disc;
+	if(!keyNote.isEmpty() && !hasKey(disc))
+		job->keyNote = keyNote + mayStop();
 	job->path = QString::fromStdString(disc.path);
 	job->listedPath = listed;
 	job->platform = QString::fromStdString(disc.platform);
@@ -2371,7 +2430,10 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	if(job->reusePath.isEmpty())
 	{
 		QStringList notes { note };
-		notes << keyNotes(job->disc);
+		notes << keyNotes(job->disc, job->chosen());
+		if(!fpkg::hasOwnKey(options.configLines))
+			notes << job->keyNote << (job->disc.platform == "ps1" && hasUnreadKey(job->disc)
+				? tr("The .sbi or .sub file beside the disc cannot be read.") + mayStop() : QString());
 		if(hasKey(job->disc))
 			notes << tr("A game that was already started on the console may keep its old settings there until its application "
 				"data is deleted. Its saves may go with it: copy them first.");
@@ -2403,20 +2465,22 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 			return !job->cancel.load() && !stopping_.load();
 		},
 		&result, &error);
-	if(!result.leftOut.empty() || !patchesKnown)
+	const bool asAsked = result.leftOut.empty() && patchesKnown;
+	if(!asAsked || !result.notes.empty())
 	{
 		QStringList notes { note };
 		if(!patchesKnown)
 			notes << patchesNotRead();
-		for(const std::string &left : result.leftOut)
-			notes << translateMessage(left);
+		for(const std::vector<std::string> &said : { result.leftOut, result.notes })
+			for(const std::string &left : said)
+				notes << translateMessage(left);
 		notes.removeAll(QString());
 		std::lock_guard<std::mutex> lock(mutex_);
 		job->doneNote = notes.join(QStringLiteral(" · "));
 	}
 	// One without something that was asked for, or with the 16:9 of the emulator
 	// files where the collection may have another, is not what the settings say.
-	else if(ok && existing.isEmpty())
+	if(ok && existing.isEmpty() && asAsked)
 		keepMade(QString::fromStdString(result.pkgPath), madeOf(job->disc, job->chosen()));
 
 	finishJob(job, ok, result.pkgPath, error);

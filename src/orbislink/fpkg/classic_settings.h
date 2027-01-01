@@ -31,6 +31,9 @@ std::string clashOf(const std::vector<GamePatch> &offered, const ClassicOptions 
 // Whether the discs of a PS1 game have different LibCrypt keys.
 bool keysDiffer(const DiscInfo &disc);
 
+// Whether one of the user's lines is a LibCrypt key: it is then for every disc.
+bool hasOwnKey(const std::vector<std::string> &lines);
+
 // A Lua script of the user's, whole; false, with why, when it is not one.
 bool readUserScript(const std::string &path, std::string *script, std::string *error);
 
@@ -45,9 +48,10 @@ std::string ps2EmulatorFor(const DiscInfo &disc, const EmulatorInfo &emulators, 
 // The game's settings put into the emulator's config (and any file they need,
 // into the request): the known ones first, the user's over them. False, with
 // why, when a line of the user's would break the package. `leftOut` gets what
-// was chosen and could not be used (ClassicResult::leftOut).
+// was chosen and could not be used, `notes` what nobody chose (ClassicResult).
 bool applyPs2Settings(const DiscInfo &disc, const EmulatorInfo &emulators, const ClassicOptions &options,
-	std::vector<std::string> *config, PkgRequest *request, std::string *error, std::vector<std::string> *leftOut);
+	std::vector<std::string> *config, PkgRequest *request, std::string *error, std::vector<std::string> *leftOut,
+	std::vector<std::string> *notes);
 bool applyPs1Settings(const DiscInfo &disc, const ClassicOptions &options, std::vector<std::string> *config,
 	PkgRequest *request, std::string *error, std::vector<std::string> *leftOut);
 

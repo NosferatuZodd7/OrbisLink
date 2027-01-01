@@ -45,7 +45,7 @@ struct Applied
 	std::vector<std::string> config = kJakConfig;
 	PkgRequest request;
 	std::string error;
-	std::vector<std::string> leftOut;
+	std::vector<std::string> leftOut, notes;
 	int count(const std::string &line) const { return int(std::count(config.begin(), config.end(), line)); }
 	std::string script() const
 	{
@@ -57,7 +57,7 @@ struct Applied
 Applied apply(const DiscInfo &disc, const ClassicOptions &options = {}, const EmulatorInfo &emus = emulators())
 {
 	Applied a;
-	a.ok = disc.platform == "ps2" ? applyPs2Settings(disc, emus, options, &a.config, &a.request, &a.error, &a.leftOut)
+	a.ok = disc.platform == "ps2" ? applyPs2Settings(disc, emus, options, &a.config, &a.request, &a.error, &a.leftOut, &a.notes)
 								  : applyPs1Settings(disc, options, &a.config, &a.request, &a.error, &a.leftOut);
 	return a;
 }
@@ -331,9 +331,11 @@ ORBISLINK_TEST(a_game_that_needs_a_script_gets_it)
 	rogue.emulator = "Rogue v1";
 	CHECK_EQ(apply(ps2("SLES-55280")).request.files.size(), size_t(1));
 	CHECK(apply(ps2("SLES-55280"), rogue).request.files.empty());
-	CHECK_EQ(apply(ps2("SLES-55280"), rogue).leftOut.size(), size_t(1));
+	// It is said, but nobody asked for it: the package is what the settings say.
+	CHECK_EQ(apply(ps2("SLES-55280"), rogue).notes.size(), size_t(1));
+	CHECK(apply(ps2("SLES-55280"), rogue).leftOut.empty());
 	CHECK_EQ(apply(ps2("SLUS-20851"), rogue).request.files.size(), size_t(1));
-	CHECK(apply(ps2("SLUS-20851"), rogue).leftOut.empty());
+	CHECK(apply(ps2("SLUS-20851"), rogue).notes.empty());
 	// Settings tried with "Jak v2" only stay with it.
 	CHECK_EQ(apply(ps2("SLES-51481")).count("--vu1-no-clamping=0"), 1);
 	CHECK(apply(ps2("SLES-51481"), rogue).config == kJakConfig);
@@ -544,7 +546,24 @@ ORBISLINK_TEST(only_the_groups_that_can_help_are_offered)
 	CHECK_EQ(found[1].about, std::string("May need EE Overclock to be stable."));
 	CHECK(readPnach("").empty());
 	CHECK(readPnach("[60 FPS").empty());
+	// PCSX2 passes over a name that is not closed, and what follows is still the group before: it is not known whole.
+	for(const char *open : {"[60 FPS", "[60 FPS] x", "["})
+		CHECK(readPnach("[Remove Blur]\n" + frame + open + "\n" + frame).empty());
+	// The picture PCSX2 is told to make of it: only a 480p one is whole without that.
+	const std::string turned = "]\ngsinterlacemode=1\n" + frame;
+	CHECK(readPnach("[60 FPS" + turned).empty());
+	CHECK_EQ(readPnach("[480p Mode" + turned).size(), size_t(1));
 	CHECK(readPnach("[60 FPS]\n" + frame + std::string(kMaxPnach, '/')).empty());
+}
+
+ORBISLINK_TEST(only_a_file_of_the_collection_is_taken_for_one)
+{
+	for(const char *file : {"gametitle=Any\n\n[60 FPS]\npatch=1,EE,00100000,word,1\n", "\xEF\xBB\xBF\r\n [Widescreen 16:9] // a note\r\n",
+			"// gametitle=Any\n\n// [Widescreen 16:9]\n// Disabled: it stops the game.\n"}) // some are only notes
+		CHECK(isPnach(file));
+	for(const char *other : {"", "\n", "<!DOCTYPE html>\n<script>var a = [1]</script>\n", "{\"message\": [\"busy\"]}", "gametitle=Any\n",
+			"[1, 2", "Sign in to this network = [here]\n"})
+		CHECK(!isPnach(other));
 }
 
 ORBISLINK_TEST(several_patches_go_into_one_script)
@@ -583,7 +602,7 @@ ORBISLINK_TEST(several_patches_go_into_one_script)
 	a = Applied();
 	a.request.files.emplace_back();
 	a.request.files[0].targetPath = "patches/SLUS-20946_config.lua";
-	CHECK(applyPs2Settings(w.disc, w.emus, options, &a.config, &a.request, &a.error, &a.leftOut));
+	CHECK(applyPs2Settings(w.disc, w.emus, options, &a.config, &a.request, &a.error, &a.leftOut, &a.notes));
 	CHECK_EQ(a.request.files.size(), size_t(1));
 	CHECK_EQ(a.leftOut.size(), size_t(2));
 }
@@ -615,6 +634,10 @@ ORBISLINK_TEST(a_games_own_script_comes_with_the_patches_and_before_them)
 	a = apply(w.disc, options, w.emus);
 	CHECK_EQ(a.script(), std::string(known->text));
 	CHECK_EQ(a.leftOut.size(), size_t(1));
+	// Where it hooks the game's code is its own too.
+	GamePatch over;
+	over.bytes[0x439DCB] = 0;
+	CHECK(patchesClash(ownScript("apiRequest(2.2)\neeObj.AddHook(0x439dc8, 0x008e150180, f)\n"), over));
 	// The newest interface any part asks for.
 	GamePatch newest = ownScript("apiRequest(2.0) -- x\nemu()\n");
 	CHECK_EQ(newest.api, 20);
@@ -652,11 +675,13 @@ ORBISLINK_TEST(a_ps1_game_gets_its_key_its_speed_and_its_script)
 	CHECK_EQ(keys.count("--libcrypt=00FF"), 1);
 	CHECK(keys.leftOut.empty());
 	CHECK_EQ(keys.request.files.at(0).targetPath, std::string("scripts/orbislink-libcrypt.lua"));
-	CHECK_EQ(keys.script(), std::string("if not (EM_GetDiscId and EM_SetSettingCli) then return end\nlocal keys = {[1]=\"00FF\", [3]=\"0FF0\"}\nlocal last\n"
+	CHECK_EQ(keys.script(), std::string("if not (EM_GetDiscId and EM_SetSettingCli and EM_AddVsyncHook) then return end\nlocal keys = {[1]=\"00FF\", [3]=\"0FF0\"}\nlocal last\n"
 		"EM_AddVsyncHook(function()\n\tlocal disc = EM_GetDiscId()\n\tif disc == last then return end\n\tlast = disc\n"
 		"\tif keys[disc] then EM_SetSettingCli(\"--libcrypt=\" .. keys[disc]) end\nend)\n"));
 	// One the user wrote is for every disc.
-	options.configLines = {"--libcrypt=F0F0"};
+	CHECK(!hasOwnKey(options.configLines));
+	options.configLines = {" --libcrypt=F0F0 # mine"};
+	CHECK(hasOwnKey(options.configLines));
 	keys = apply(disc, options);
 	CHECK_EQ(keys.count("--libcrypt=F0F0"), 1);
 	CHECK_EQ(keys.count("--libcrypt=00FF"), 0);
@@ -703,12 +728,22 @@ ORBISLINK_TEST(lines_the_ps1_emulator_does_not_know_or_stops_at_are_told)
 		options.configLines = {line};
 		CHECK(!apply(disc, options).ok);
 	}
+	for(const char *line : {"--region=\"EU\"", "--ps1-title-id=\"SLES001\"", "--libcrypt", "--libcrypt=0", "--libcrypt=FFFF",
+			"--libcrypt=8EE", "--libcrypt=18EE2", "--libcrypt=8EEZ", "--libcrypt=\"\""})
+	{
+		options.configLines = {line};
+		CHECK(!apply(disc, options).ok);
+	}
 	options.configLines = {"--ps1-title-id=SLES00001", "--region=SCEE"};
+	CHECK(apply(disc, options).ok);
+	options.configLines = {"--ps1-title-id=\"SLES00001\"", "--region=\"SCEE\"", "--libcrypt=0x8ee2"};
+	CHECK(apply(disc, options).ok);
+	options.configLines = {"--libcrypt=\"FF\""};
 	CHECK(apply(disc, options).ok);
 
 	const fs::path dir = fs::temp_directory_path() / "orbislink-test-ps1hd";
 	const std::vector<std::string> lines = {"# --note", "--scale=6", "--cdrom-max=1 # mine", "", "--uprender-scale=2"};
-	save(dir / "eboot.bin", std::string("x\0--image\0--scale\0--cdrom-max-seek\0", 37));
+	save(dir / "eboot.bin", std::string("x\0--image\0--scale\0--cdrom-max-seek\0", 35));
 	CHECK(unknownOptions(dir.u8string(), lines) == (std::vector<std::string>{"--cdrom-max", "--uprender-scale"}));
 	save(dir / "eboot.bin", "not to be read");
 	CHECK(unknownOptions(dir.u8string(), lines).empty());

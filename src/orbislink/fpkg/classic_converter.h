@@ -75,6 +75,8 @@ struct ClassicResult
 	std::string title;
 	// What was asked for and is not in the package, each with why.
 	std::vector<std::string> leftOut;
+	// The same of what the app puts there by itself: the package is what was asked for.
+	std::vector<std::string> notes;
 };
 
 // "Some-Game_SLUS20946.pkg": letters, digits and dashes only.

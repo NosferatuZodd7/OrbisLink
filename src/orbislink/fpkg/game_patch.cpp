@@ -126,8 +126,8 @@ bool translateLines(const std::vector<Line> &lines, int place, GamePatch *patch,
 		std::string what;
 		if(line.size != 0)
 		{
-			// The places 0, 2, 3, 8 and A are views of the same memory.
-			const bool view = code == 0 || code == 2 || code == 3 || code == 8 || code == 0xA;
+			// The places 0, 2, 8 and A are views of the same memory.
+			const bool view = code == 0 || code == 2 || code == 8 || code == 0xA;
 			what = writeCall(patch, view ? line.address & 0x1FFFFFFF : line.address, line.size, line.data);
 		}
 		else if(code <= 2)
@@ -220,6 +220,19 @@ void noteCalls(const std::string &lua, const std::string &call, uint32_t size, G
 
 } // namespace
 
+bool isPnach(const std::string &text)
+{
+	std::istringstream in(withoutMark(text));
+	std::string first;
+	while(first.empty() && std::getline(in, first))
+		first = trim(first);
+	// It begins with a note, a group or "gametitle="; the groups may all be in notes.
+	const size_t equals = first.find_first_not_of("abcdefghijklmnopqrstuvwxyz");
+	return text.find('[') != std::string::npos
+		&& (first.compare(0, 2, "//") == 0 || (equals != 0 && equals != std::string::npos && first[equals] == '=')
+			|| (first[0] == '[' && trim(first.substr(0, first.find("//"))).back() == ']'));
+}
+
 std::vector<GamePatch> readPnach(const std::string &text)
 {
 	std::vector<GamePatch> found;
@@ -245,11 +258,11 @@ std::vector<GamePatch> readPnach(const std::string &text)
 		const std::string line = trim(raw.substr(0, raw.find("//")));
 		if(line.empty())
 			continue;
-		if(line[0] == '[')
+		if(line[0] == '[' && line.back() == ']')
 		{
 			finish();
 			patch.name = trim(line.substr(1, line.find(']') - 1));
-			patch.kind = line.back() == ']' && goodName(patch.name) ? kindOf(patch.name) : GamePatch::Kind::Own;
+			patch.kind = goodName(patch.name) ? kindOf(patch.name) : GamePatch::Kind::Own;
 			continue;
 		}
 		const size_t equals = line.find('=');
@@ -262,8 +275,10 @@ std::vector<GamePatch> readPnach(const std::string &text)
 			patch.about = value;
 		else if(key == "author")
 			patch.authors = value;
-		else if(key != "gsaspectratio" && key != "gsinterlacemode" && key != "comment" && key != "gametitle")
-			sound = false; // "dpatch" too: it looks for code as it is compiled
+		// How PCSX2 is to show the picture: a 480p one is whole without it.
+		else if(key != "gsaspectratio" && key != "comment" && key != "gametitle"
+			&& (key != "gsinterlacemode" || patch.kind != GamePatch::Kind::Progressive))
+			sound = false; // "dpatch" too: it looks for code as it is compiled. And a name that is not closed.
 	}
 	finish();
 	return found;
@@ -332,7 +347,10 @@ GamePatch ownScript(const std::string &lua)
 		patch.api = 10 * major + minor;
 		patch.script.erase(at, end + 1 - at);
 	}
+	// shortcut: emuMediaPatch names a place on the disc, not in memory, and is not counted; the games whose script
+	// has it are offered no patch of the same code. One that is needs the program's own table of where it is loaded.
 	noteCalls(lua, "eeInsnReplace(", 4, &patch);
+	noteCalls(lua, "AddHook(", 4, &patch);
 	noteCalls(lua, "WriteMem8(", 1, &patch);
 	noteCalls(lua, "WriteMem16(", 2, &patch);
 	noteCalls(lua, "WriteMem32(", 4, &patch);
