@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The application's colours, shapes, type and motion, in one place: the
-// Orbis look, in five themes. The values themselves are data, in Tokens.mjs;
+// Orbis look, in its themes. The values themselves are data, in Tokens.mjs;
 // this singleton holds one property per token and fills them from there, so
 // switching the theme at runtime redraws everything bound to them.
 //
@@ -13,6 +13,9 @@
 //   "light"          Light: white panes over lavender paper.
 //   "orbit-indigo"   Orbit · Indigo: the panes over the Orbit scene.
 //   "orbit-graphite" Orbit · Graphite: graphite panes over the scene in grey.
+//   "tactical"       Tactical: amber lines on black, square, in capitals.
+//   "ember"          Ember: warm charcoal by a bonfire drawn with letters.
+//   "bloom"          Bloom: the same by a rose drawn with letters.
 //
 // Materials, back to front: the backdrop, then the chrome (sidebar, toolbar)
 // and the content pane, translucent; everything inside a pane is solid
@@ -30,21 +33,24 @@ import "Tokens.mjs" as Tokens
 QtObject {
     id: theme
 
-    // "dark", "glass", "light", "orbit-graphite" or "orbit-indigo".
+    // A name of Tokens.THEMES.
     property string name: "dark"
     readonly property bool light: name === "light"
     readonly property bool glass: name === "glass"
     readonly property bool orbit: name.indexOf("orbit-") === 0
     // The Orbit scene's palette (Orbit.mjs PALETTES): what OrbitBackground draws with.
     readonly property var orbitPalette: Orbit.PALETTES[name === "orbit-indigo" ? "indigo" : "graphite"]
-    // What GlassBackground shows: "graphite-still", "room", "paper", or the
-    // Orbit scene ("orbit-indigo", "orbit-graphite").
+    // What GlassBackground shows: "graphite-still", "room", "paper",
+    // "hexfield", "ember-still", "bloom-still", or the Orbit scene ("orbit-indigo",
+    // "orbit-graphite").
     property string backdropKind: "graphite-still"
     // Its picture (the Orbit themes draw a scene instead).
     readonly property url backdropPicture: pictureOf(backdropKind)
     function pictureOf(kind) {
         return kind === "room" ? "qrc:/icons/room-orbis.jpg"
              : kind === "paper" ? "qrc:/icons/paper-light.jpg"
+             : kind === "hexfield" ? "qrc:/icons/hexfield.png"
+             : kind === "ember-still" || kind === "bloom-still" ? "qrc:/icons/" + kind + ".jpg"
              : "qrc:/icons/graphite-still.jpg"
     }
     // Another theme's tokens, for the previews in Settings.
@@ -63,7 +69,9 @@ QtObject {
     property real dpr: 1
     // One device pixel: the width of every border and divider, so at 150 %
     // it stays sharp instead of a blurred 1.5.
-    readonly property real hairline: Math.max(1, Math.floor(dpr)) / dpr
+    readonly property real hairline: Math.max(1, Math.floor(dpr * strokeWidth)) / dpr
+    // A button's outline.
+    readonly property real controlLine: Math.max(1, Math.floor(dpr * controlStroke)) / dpr
 
     // ── Backdrop and surfaces
     property color backdropBase
@@ -181,8 +189,34 @@ QtObject {
     property var elevation3: ({ y: 0, blur: 0, color: "transparent" })
     property var glowInUse: ({ y: 0, blur: 0, color: "transparent" })
 
-    // ── Shape: one radius per level. Controls and tags are pills
-    // (height / 2), drawn so inside the components.
+    // The picture of the glow under the card in use ("" is the theme's shade's own).
+    property string glowPicture: ""
+
+    // ── What makes a theme a look of its own
+    // How much of a control's height its corners take: 0.5 is a pill, 0 is
+    // square. Controls and tags ask corner(height); what is round by nature
+    // (a dot, a disc, a spinner) stays round.
+    property real cornerShare: 0.5
+    function corner(height) { return height * cornerShare }
+    // The corner of a line drawn `gap` outside another: square around what is square.
+    function around(radius, gap) { return radius > 0 ? radius + gap : 0 }
+    property real strokeWidth: 1
+    property real controlStroke: 1
+    // The names of groups in the accent (Eyebrow).
+    property bool accentLabels: false
+    readonly property color groupLabelText: accentLabels ? accentText : textSecondary
+    // The chosen one of a few small segments is filled like a primary button.
+    property bool solidChoice: false
+    // The signs beside the pages' names (Tokens.MARKS).
+    property bool marks: false
+    readonly property color titleText: marks ? accentText : textPrimary
+    function markOf(page) { return marks && Tokens.MARKS[page] ? Tokens.MARKS[page] : "" }
+    // The caution bands' colour; "" for a theme without them.
+    property string caution: ""
+    // The scene drawn with letters (orbislink/ascii); "" for none.
+    property string scene: ""
+
+    // ── Shape: one radius per level. Controls and tags ask corner().
     property int radiusRow
     property int radiusCard
     property int radiusPane
@@ -261,6 +295,7 @@ QtObject {
     // A theme's preview in Settings: its height, the picture's decoded
     // width, and its panes' opacity over the backdrop.
     property int previewHeight        // 84
+    property int sceneLetter          // 9: a letter's height in the scene drawn with letters
     property int previewSourceWidth   // 400
     property real previewPaneOpacity  // 0.9
     // The ring around a colour swatch that sits over another.
@@ -310,6 +345,8 @@ QtObject {
     // one line and the font file.
     property string fontDisplay: "Figtree"
     property string fontMono: "JetBrains Mono"
+    property string fontMarks: "Shippori Mincho B1 ExtraBold" // SignText.qml only
+    property var typeSet: Tokens.TOKENS.type
     readonly property font typeHero: fontOf("typeHero")
     readonly property font typeTitle: fontOf("typeTitle")
     readonly property font typeConsoleKind: fontOf("typeConsoleKind")
@@ -331,12 +368,13 @@ QtObject {
     readonly property int lineHeading: Tokens.TOKENS.type.typeHeading.line
 
     function fontOf(role) {
-        var t = Tokens.TOKENS.type[role]
+        var t = typeSet[role]
         return Qt.font({
             family: t.family === "display" ? fontDisplay : t.family === "mono" ? fontMono : fontSans,
             weight: t.weight,
             pixelSize: t.size,
-            letterSpacing: t.spacing || 0
+            letterSpacing: t.spacing || 0,
+            capitalization: t.capitals ? Font.AllUppercase : Font.MixedCase
         })
     }
 
@@ -428,7 +466,8 @@ QtObject {
         var file = level === "dialog" ? "e3" : level === "window" ? "e1" : level === "inUse" ? "glow" : "e2"
         var spec = { e1: [28, 30], e2: [24, 18], e3: [48, 24], glow: [28, 18] }[file]
         return {
-            source: "qrc:/icons/shadow/" + file + "-" + (light ? "light" : "dark") + ".png",
+            source: "qrc:/icons/shadow/" + (file === "glow" && glowPicture.length > 0 ? glowPicture
+                                            : file + "-" + (light ? "light" : "dark")) + ".png",
             inset: spec[0],
             border: spec[0] + spec[1],
             y: e.y,
@@ -679,7 +718,7 @@ QtObject {
 
     // Every token of the theme, from Tokens.mjs. An unknown name is "dark".
     function applyBase(which) {
-        name = ["glass", "light", "orbit-graphite", "orbit-indigo"].indexOf(which) >= 0 ? which : "dark"
+        name = which in Tokens.THEMES ? which : "dark"
         var t = Tokens.resolve(name)
         for (var key in t)
             if (key in theme)

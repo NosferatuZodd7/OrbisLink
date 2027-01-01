@@ -26,6 +26,8 @@ FocusScope {
     // Where its colours come from: Theme, or Theme.stageLook on the stage.
     property var look: Theme
     signal activated(int index)
+    readonly property bool solid: Theme.solidChoice
+    readonly property color chosenText: solid ? look.onAccent : look.selectionText
 
     readonly property int inset: slim ? Theme.space1 / 2 : Theme.space1
     readonly property int segmentHeight: slim ? Theme.chipHeight - 2 * inset
@@ -54,7 +56,7 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: control.look.surfaceSunken
         border.width: Theme.hairline
         border.color: control.look.strokeSubtle
@@ -69,8 +71,8 @@ FocusScope {
         y: row.y + (target ? target.y : 0)
         width: target ? target.width : 0
         height: control.segmentHeight
-        radius: height / 2
-        color: control.look.selectionFill
+        radius: Theme.corner(height)
+        color: control.solid ? control.look.accent : control.look.selectionFill
         border.width: 2 * Theme.hairline
         border.color: control.look.selectionEdge
         Behavior on x { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
@@ -109,7 +111,7 @@ FocusScope {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
+                    radius: Theme.corner(height)
                     color: control.look.hoverFill
                     visible: hover.hovered && !segment.chosen
                 }
@@ -123,14 +125,14 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         name: segment.info.icon
                         size: control.chip ? Theme.iconInline : Theme.iconControl
-                        color: segment.chosen ? control.look.selectionText : control.look.textSecondary
+                        color: segment.chosen ? control.chosenText : control.look.textSecondary
                     }
                     Text {
                         textFormat: Text.PlainText
                         visible: segment.info.text.length > 0
                         anchors.verticalCenter: parent.verticalCenter
                         text: segment.info.text
-                        color: segment.chosen ? control.look.selectionText : control.look.textPrimary
+                        color: segment.chosen ? control.chosenText : control.look.textPrimary
                         font: control.chip ? Theme.typeChip : Theme.typeLabel
                     }
                 }

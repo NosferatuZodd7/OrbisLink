@@ -67,7 +67,14 @@ Dialog {
     bottomPadding: Theme.dialogPadding
 
     Overlay.modal: Rectangle { color: Theme.scrim }
-    background: Plate { level: "dialog" }
+    background: Plate {
+        level: "dialog"
+        CautionBand {
+            x: Theme.hairline
+            y: Theme.hairline
+            width: parent.width - 2 * Theme.hairline
+        }
+    }
     header: DialogHeader {
         title: dialog.title
         eyebrow: dialog.eyebrow

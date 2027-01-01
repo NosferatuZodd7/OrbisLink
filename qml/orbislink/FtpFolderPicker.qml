@@ -223,7 +223,7 @@ GlassDialog {
                             }
                             FocusRing {
                                 visible: shortcut.visualFocus
-                                radius: Theme.radiusRow + gap
+                                radius: Theme.around(Theme.radiusRow, gap)
                             }
                         }
                         contentItem: RowLayout {
@@ -295,7 +295,7 @@ GlassDialog {
                             }
                             FocusRing {
                                 visible: node.visualFocus
-                                radius: Theme.radiusRow + gap
+                                radius: Theme.around(Theme.radiusRow, gap)
                             }
                         }
                         contentItem: RowLayout {

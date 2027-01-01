@@ -42,15 +42,15 @@ Rectangle {
     readonly property real iconPart: shownIcon.length > 0 ? 12 + (text.length > 0 ? Theme.space1 : 0) : 0
     implicitWidth: Math.min(maximumWidth, iconPart + Math.ceil(label.implicitWidth) + 2 * Theme.space2 + 2)
     implicitHeight: Theme.tagHeight
-    radius: height / 2
+    radius: Theme.corner(height)
     color: neutral ? tag.look.tagFill
          : solid ? toneColor
          : tone === "accent" || tone === "info" ? tag.look.infoFill
          : tone === "ok" ? tag.look.okFill
          : tone === "warn" ? tag.look.warnFill
          : tag.look.errorFill
-    border.width: neutral ? Theme.hairline : 0
-    border.color: tag.look.strokeSubtle
+    border.width: neutral || Theme.marks ? Theme.hairline : 0
+    border.color: neutral ? tag.look.strokeSubtle : toneColor
 
     Accessible.role: Accessible.StaticText
     Accessible.name: text
@@ -84,6 +84,7 @@ Rectangle {
             font.family: tag.mono ? Theme.fontMono : Theme.fontSans
             font.pixelSize: Theme.typeCaption.pixelSize
             font.weight: Font.DemiBold
+            font.capitalization: tag.mono ? Font.MixedCase : Theme.typeChip.capitalization
             elide: Text.ElideRight
         }
     }

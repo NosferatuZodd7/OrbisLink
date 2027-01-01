@@ -12,7 +12,7 @@ Rectangle {
 
     anchors.fill: parent
     anchors.margins: -gap
-    radius: height / 2
+    radius: Theme.corner(height)
     color: "transparent"
     border.width: Theme.focusWidth
     border.color: Theme.focusRing

@@ -513,6 +513,7 @@ Item {
         // Over Remote Play the overlay names the page: only the actions.
         PageHeader {
             title: root.framed ? qsTr("Save vault") : ""
+            page: "saves"
             rule: false
 
             // Whose saves these are: the console read. Another one with FTP

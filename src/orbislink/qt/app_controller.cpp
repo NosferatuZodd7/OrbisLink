@@ -2178,6 +2178,35 @@ void AppController::setBackgroundAnimation(const QString &mode)
 	emit backgroundChanged();
 }
 
+QVariantMap AppController::scene() const
+{
+	const Settings::Scene &scene = settings_.scene;
+	return { { QStringLiteral("shown"), scene.shown }, { QStringLiteral("sparks"), scene.sparks },
+		{ QStringLiteral("glow"), scene.glow }, { QStringLiteral("speed"), scene.speed },
+		{ QStringLiteral("light"), scene.light } };
+}
+
+void AppController::setScene(const QString &name, const QVariant &value)
+{
+	const QVariantMap before = scene();
+	Settings::Scene &scene = settings_.scene;
+	const int percent = std::clamp(value.toInt(), 0, 200);
+	if(name == QLatin1String("shown"))
+		scene.shown = value.toBool();
+	else if(name == QLatin1String("light"))
+		scene.light = value.toBool();
+	else if(name == QLatin1String("sparks"))
+		scene.sparks = percent;
+	else if(name == QLatin1String("glow"))
+		scene.glow = percent;
+	else if(name == QLatin1String("speed"))
+		scene.speed = percent;
+	if(this->scene() == before)
+		return;
+	store_.save(settings_);
+	emit backgroundChanged();
+}
+
 void AppController::resetThemeColors()
 {
 	if(settings_.themeColors.empty())

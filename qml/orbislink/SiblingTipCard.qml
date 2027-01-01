@@ -49,7 +49,7 @@ Item {
             id: facePlate
             hoverable: true
             FocusRing {
-                radius: facePlate.radius + gap
+                radius: Theme.around(facePlate.radius, gap)
                 visible: face.visualFocus
             }
         }

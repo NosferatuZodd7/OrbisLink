@@ -41,14 +41,14 @@ ToolButton {
     }
 
     background: Rectangle {
-        radius: height / 2
+        radius: Theme.corner(height)
         color: button.active ? Theme.selectionFill : "transparent"
         border.width: button.active ? Theme.hairline : 0
         border.color: Theme.selectionEdge
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Theme.corner(height)
             color: button.down ? Theme.pressedFill : Theme.hoverFill
             opacity: button.enabled && (button.down || button.hovered) ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }

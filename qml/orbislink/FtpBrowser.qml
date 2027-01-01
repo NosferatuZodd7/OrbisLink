@@ -250,7 +250,7 @@ Item {
             Layout.fillWidth: true
             // A 36 px pill with 28 px chips inside it, 4 px from its edge.
             implicitHeight: Theme.controlHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             color: Theme.surfaceSunken
             border.width: Theme.hairline
             border.color: pathField.activeFocus ? Theme.accent : Theme.strokeControl
@@ -357,7 +357,7 @@ Item {
                                                  + Math.ceil(tagName.implicitWidth) + Theme.space1 + Theme.space5 + Theme.space1
                     width: Math.min(need, pins.width)
                     height: Theme.chipHeight
-                    radius: height / 2
+                    radius: Theme.corner(height)
                     color: here ? Theme.selectionFill : tagHover.hovered ? Theme.hoverFill : Theme.buttonSecondaryFill
                     border.width: Theme.hairline
                     border.color: here ? Theme.selectionEdge : Theme.strokeSubtle
@@ -554,7 +554,7 @@ Item {
                             anchors.leftMargin: Theme.space2
                             anchors.bottomMargin: Theme.hairline
                             height: 2
-                            radius: height / 2
+                            radius: Theme.corner(height)
                             width: Math.round((parent.width - 2 * Theme.space2)
                                               * Math.max(0, Math.min(1, (row.upload ? row.upload.percent : 0) / 100)))
                             color: Theme.progressFill
@@ -935,7 +935,7 @@ Item {
             visible: root.picking
             level: "overlay"
             implicitHeight: Theme.controlHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             Accessible.role: Accessible.ToolBar
             Accessible.name: qsTr("%n selected", "", root.pickedCount)
 

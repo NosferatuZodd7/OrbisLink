@@ -561,7 +561,7 @@ GlassDialog {
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Theme.corner(height)
             color: railItem.selected ? Theme.selectionFill
                  : railMouse.containsMouse ? Theme.hoverFill : "transparent"
             Rectangle {
@@ -1340,6 +1340,9 @@ GlassDialog {
                                   hint: qsTr("The same scene in grey") },
                                 { name: "glass", label: qsTr("Glass"), hint: qsTr("The room behind frosted panes") },
                                 { name: "light", label: qsTr("Light"), hint: qsTr("Lavender paper, ink text") },
+                                { name: "tactical", label: qsTr("Tactical"), hint: qsTr("Amber lines on black, a control room") },
+                                { name: "ember", label: qsTr("Ember"), hint: qsTr("A bonfire drawn with letters") },
+                                { name: "bloom", label: qsTr("Bloom"), hint: qsTr("A rose drawn with letters") },
                                 { name: "custom", label: qsTr("Custom"), hint: qsTr("Your colours over any of these") }
                             ]
                             delegate: Plate {
@@ -1424,7 +1427,7 @@ GlassDialog {
                                             y: thumbPane.y + Theme.space2
                                             width: Math.min(Theme.space10 + Theme.space1, thumbPane.width - 2 * Theme.space2)
                                             height: Theme.space1
-                                            radius: height / 2
+                                            radius: Theme.corner(height)
                                             color: themeCard.custom ? Theme.textPrimary : themeCard.tk.textPrimary
                                         }
                                         Rectangle {
@@ -1432,7 +1435,7 @@ GlassDialog {
                                             y: thumbPane.y + thumbPane.height - height - Theme.space2
                                             width: Theme.space8
                                             height: Theme.space3
-                                            radius: height / 2
+                                            radius: Theme.corner(height)
                                             color: themeCard.custom ? Theme.buttonPrimaryFill : themeCard.tk.buttonPrimaryFill
                                         }
                                         // The custom look's colours, at a glance.
@@ -1493,9 +1496,54 @@ GlassDialog {
                                 }
                                 FocusRing {
                                     visible: themeCard.activeFocus
-                                    radius: themeCard.radius + gap
+                                    radius: Theme.around(themeCard.radius, gap)
                                 }
                             }
+                        }
+                    }
+
+                    // ── The scene drawn with letters, in the themes that have one.
+                    GroupTitle { visible: Theme.scene.length > 0; text: qsTr("Scene") }
+                    SettingsGroup {
+                        visible: Theme.scene.length > 0
+                        component SceneRow: ChoiceRow {
+                            property string value
+                            readonly property var steps: [50, 100, 170]
+                            currentIndex: app.scene[value] < 75 ? 0 : app.scene[value] > 135 ? 2 : 1
+                            onActivated: (index) => app.setScene(value, steps[index])
+                        }
+                        SwitchRow {
+                            label: qsTr("Show the scene")
+                            description: qsTr("On the consoles page and on empty pages. It rests during Remote Play, "
+                                              + "while the window is in the background and when Motion is not Full.")
+                            checked: app.scene.shown
+                            onCheckedChanged: app.setScene("shown", checked)
+                        }
+                        SceneRow {
+                            enabled: app.scene.shown
+                            label: Theme.scene === "bonfire" ? qsTr("Sparks") : qsTr("Loose letters")
+                            value: "sparks"
+                            model: [qsTr("Few"), qsTr("Normal"), qsTr("Many")]
+                        }
+                        SceneRow {
+                            enabled: app.scene.shown
+                            label: qsTr("Glow")
+                            value: "glow"
+                            model: [qsTr("Soft"), qsTr("Normal"), qsTr("Strong")]
+                        }
+                        SceneRow {
+                            enabled: app.scene.shown
+                            label: qsTr("Speed")
+                            value: "speed"
+                            model: [qsTr("Calm"), qsTr("Normal"), qsTr("Lively")]
+                        }
+                        SwitchRow {
+                            enabled: app.scene.shown
+                            label: qsTr("Lighter drawing")
+                            description: qsTr("Larger letters and fewer pictures a second, for a slow computer. "
+                                              + "The app also does this by itself when it has to.")
+                            checked: app.scene.light
+                            onCheckedChanged: app.setScene("light", checked)
                         }
                     }
 
@@ -1576,12 +1624,12 @@ GlassDialog {
                                     y: blurSlider.topPadding + Math.round((blurSlider.availableHeight - height) / 2)
                                     width: blurSlider.availableWidth
                                     height: Theme.space1 + 2
-                                    radius: height / 2
+                                    radius: Theme.corner(height)
                                     color: Theme.trackFill
                                     Rectangle {
                                         width: blurSlider.visualPosition * parent.width
                                         height: parent.height
-                                        radius: height / 2
+                                        radius: Theme.corner(height)
                                         color: Theme.progressFill
                                     }
                                 }
@@ -1667,7 +1715,7 @@ GlassDialog {
                                     id: swatch
                                     Layout.preferredWidth: Theme.space8 * 4
                                     Layout.preferredHeight: Theme.controlHeight
-                                    radius: height / 2
+                                    radius: Theme.corner(height)
                                     color: swatchArea.containsMouse ? Theme.buttonSecondaryFill : Theme.surfaceSunken
                                     border.width: Theme.hairline
                                     border.color: Theme.buttonSecondaryEdge

@@ -525,6 +525,30 @@ ORBISLINK_TEST(orbit_theme_and_its_animation_are_kept_and_checked)
 	CHECK(knownTheme("orbit-graphite") && knownTheme("light") && !knownTheme("orbit"));
 }
 
+ORBISLINK_TEST(the_scene_a_theme_draws_is_kept_as_the_person_set_it)
+{
+	Settings settings;
+	CHECK(settings.scene.shown && !settings.scene.light);
+	CHECK_EQ(settings.scene.sparks, 100);
+	settings.theme = "ember";
+	settings.scene = { false, 170, 50, 0, true };
+	bool ok = false;
+	Settings restored = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK_EQ(restored.theme, std::string("ember"));
+	CHECK(!restored.scene.shown && restored.scene.light);
+	CHECK_EQ(restored.scene.sparks, 170);
+	CHECK_EQ(restored.scene.glow, 50);
+	CHECK_EQ(restored.scene.speed, 0);
+	// Hand-edited values are brought back into reach; a file without them gets the defaults.
+	restored = Settings::fromJson(R"({"theme":"tactical","theme_scene":{"sparks":-4,"glow":9999,"speed":"x"}})", &ok);
+	CHECK_EQ(restored.theme, std::string("tactical"));
+	CHECK(restored.scene.shown);
+	CHECK_EQ(restored.scene.sparks, 0);
+	CHECK_EQ(restored.scene.glow, 200);
+	CHECK_EQ(restored.scene.speed, 100);
+}
+
 ORBISLINK_TEST(sibling_tip_is_on_by_default_and_its_dismissal_is_kept)
 {
 	Settings settings;
@@ -1056,11 +1080,11 @@ ORBISLINK_TEST(theme_colours_presets_and_pad_map_round_trip)
 ORBISLINK_TEST(saved_theme_choices_keep_their_meaning_in_every_theme)
 {
 	// The redesign changes how each theme looks, never what a saved file
-	// says: each of the five names, all eight custom colours, a preset and
+	// says: each of the names, all eight custom colours, a preset and
 	// the motion setting read back as written, and write back the same.
-	const char *themes[] = { "dark", "glass", "light", "orbit-graphite", "orbit-indigo" };
+	const char *themes[] = { "dark", "glass", "light", "orbit-graphite", "orbit-indigo", "tactical", "ember", "bloom" };
 	const char *motions[] = { "on", "reduced", "off" };
-	for(int i = 0; i < 5; ++i)
+	for(int i = 0; i < 8; ++i)
 	{
 		const std::string theme = themes[i];
 		const std::string motion = motions[i % 3];

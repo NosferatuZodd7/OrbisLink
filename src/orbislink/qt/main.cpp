@@ -4,6 +4,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/ascii_item.h"
 #include "orbislink/qt/captures_controller.h"
 #include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
@@ -233,6 +234,11 @@ int main(int argc, char **argv)
 	// Technical values (addresses, ports, sizes, paths) use the monospace.
 	for(const char *weight : {"Regular", "Medium"})
 		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/JetBrainsMono-%1.ttf").arg(QLatin1String(weight)));
+	// What the Tactical and Ember themes are set in.
+	for(const char *file : {"BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "BarlowCondensed-Bold",
+			"ShareTechMono-Regular", "EBGaramond-SemiBold", "ShipporiMinchoB1-Marks"})
+		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/%1.ttf").arg(QLatin1String(file)));
+	qmlRegisterType<orbislink::qt::AsciiItem>("OrbisLink", 1, 0, "AsciiItem");
 	{
 		QFont uiFont(QStringLiteral("Figtree"));
 		uiFont.setPixelSize(13);

@@ -39,7 +39,7 @@ TabButton {
             anchors.horizontalCenterOffset: (control.leftPadding - control.rightPadding) / 2
             width: Math.min(parent.width - control.leftPadding - control.rightPadding, label.implicitWidth)
             height: Theme.markWidth
-            radius: height / 2
+            radius: Theme.corner(height)
             color: Theme.accent
             opacity: control.checked ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.normal } }

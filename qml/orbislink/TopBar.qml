@@ -12,7 +12,7 @@ import QtQuick.Layouts
 Plate {
     id: bar
     level: "chrome"
-    radius: height / 2
+    radius: Theme.corner(height)
 
     property int transfers: 0
     property bool transfersOpen: false
@@ -49,7 +49,7 @@ Plate {
             visible: app.consoles.length > 0
             implicitWidth: services.implicitWidth + 2 * Theme.space1
             implicitHeight: Theme.toolbarGroupHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             color: "transparent"
             border.width: Theme.hairline
             border.color: Theme.strokeSubtle

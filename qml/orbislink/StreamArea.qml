@@ -445,7 +445,7 @@ Item {
             anchors.margins: Theme.space3
             width: Math.ceil(nameTag.implicitWidth) + 2 * Theme.space3
             height: Theme.tagHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             color: Theme.hudFill
             border.width: Theme.hairline
             border.color: stage.picked ? Theme.stageLook.focusRing : Theme.hudEdge
@@ -673,6 +673,22 @@ Item {
         return ""
     }
 
+    // The theme's scene (a fire, a flower), with a column of its own at the
+    // right of the cards when the page is wide and tall enough for both; else
+    // the cards have it all. It stands on the page's foot and reaches the
+    // pane's edge; what it throws to the left passes behind the cards.
+    readonly property real sceneColumn: Theme.scene.length > 0 && app.scene.shown && app.consoles.length > 0
+                                        && videoStage.width >= 800 && videoStage.height >= 460
+                                        ? Math.round(videoStage.width * 0.36) : 0
+    SceneSlot {
+        visible: cardScroll.visible && root.sceneColumn > 0
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.hairline
+        width: root.sceneColumn + 2 * Theme.space6
+        height: Math.round(videoStage.height - overview.height + Theme.space3)
+    }
+
     Flickable {
         id: cardScroll
         anchors.fill: videoStage
@@ -714,6 +730,7 @@ Item {
                 }
 
                 title: qsTr("Your consoles")
+                page: "consoles"
                 subtitle: facts.join("  ·  ")
 
                 // What the queue is doing, when it has something: the jobs
@@ -790,7 +807,7 @@ Item {
                     }
                     return tallest
                 }
-                width: parent.width
+                width: parent.width - (root.sceneColumn > 0 ? root.sceneColumn + Theme.space6 : 0)
                 spacing: Theme.cardGap
 
                 Repeater {
@@ -1039,7 +1056,7 @@ Item {
         opacity: shown ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         color: Theme.hudFill
-        radius: height / 2
+        radius: Theme.corner(height)
         border.width: Theme.hairline
         border.color: Theme.hudEdge
 

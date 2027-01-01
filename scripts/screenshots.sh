@@ -11,7 +11,7 @@
 # Left unset, the options below change nothing: the README's pictures come out
 # as always. A design review sets them to see the rest:
 #   ORBISLINK_SHOTS_OUT    the output folder, when it is not the first argument
-#   ORBISLINK_SHOTS_THEME  dark, glass, light, orbit-graphite or orbit-indigo
+#   ORBISLINK_SHOTS_THEME  a name of THEMES in qml/orbislink/Tokens.mjs
 #   ORBISLINK_SHOTS_LANG   en or pt_PT
 #   ORBISLINK_SHOTS_SIZE   the window, as 1920x1080 (1280x800 without it)
 #   ORBISLINK_SHOTS_SCALE  QT_SCALE_FACTOR: at 1.5 a 1280x800 window makes a

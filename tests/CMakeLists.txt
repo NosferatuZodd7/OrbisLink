@@ -404,7 +404,7 @@ if(TARGET orbislink-gui)
 	set(gui_home "${CMAKE_CURRENT_BINARY_DIR}/gui_send_to_tv")
 	# The tests that draw something run once per theme (the saved "theme"),
 	# and fail on a QML warning in any of them.
-	set(gui_themes dark glass light orbit-graphite orbit-indigo)
+	set(gui_themes dark glass light orbit-graphite orbit-indigo tactical ember bloom)
 	set(qml_warnings "TypeError|ReferenceError|Cannot assign|Unable to assign|is not a function|Binding loop|QML [A-Za-z]+: ")
 	add_test(NAME gui_send_to_tv COMMAND orbislink-gui --software --print-diagnostics)
 	set_tests_properties(gui_send_to_tv PROPERTIES
@@ -612,6 +612,8 @@ if(TARGET orbislink-gui)
 		set(layout_sizes "size=1280x800" "size=900x480")
 	else()
 		set(layout_themes ${gui_themes})
+		# Ember with other colours: the same measures, letter by letter.
+		list(REMOVE_ITEM layout_themes bloom)
 		set(layout_sizes "size=900x480" "size=1280x800" "size=1440x900" "size=1920x1080")
 	endif()
 	set(layout_fail "fault\\(s\\)|missing|no window|${qml_warnings}")
@@ -864,14 +866,14 @@ if(TARGET orbislink-gui)
 			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window|${qml_warnings}"
 			TIMEOUT 120)
 	endforeach()
-	# Started in this theme, the five switched live under each Motion
+	# Started in this theme, all of them switched live under each Motion
 	# setting, with Settings, a dialog and a menu opened in each.
 	set(cycle_home "${gui_home}-themes-${theme}")
 	file(WRITE "${cycle_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_console}}\n")
 	add_test(NAME gui_theme_cycle_${theme} COMMAND orbislink-gui --software --selftest-themes)
 	set_tests_properties(gui_theme_cycle_${theme} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${cycle_home};XDG_CONFIG_HOME=${cycle_home}/config"
-		PASS_REGULAR_EXPRESSION "Themes: 15 switched, the Orbit scene still under Motion Off in 2\n"
+		PASS_REGULAR_EXPRESSION "Themes: 24 switched, the Orbit scene still under Motion Off in 2\n"
 		FAIL_REGULAR_EXPRESSION "missing|not taken|drew|no Orbit|${qml_warnings}"
 		TIMEOUT 180)
 	endforeach()

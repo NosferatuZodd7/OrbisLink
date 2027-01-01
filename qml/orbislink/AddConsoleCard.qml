@@ -89,7 +89,7 @@ Item {
         onClicked: card.add()
     }
     FocusRing {
-        radius: plate.radius + gap
+        radius: Theme.around(plate.radius, gap)
         visible: card.activeFocus
     }
 }

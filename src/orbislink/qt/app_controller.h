@@ -153,6 +153,9 @@ class AppController : public QObject
 	Q_PROPERTY(bool showTechnicalDetails READ showTechnicalDetails WRITE setShowTechnicalDetails NOTIFY showTechnicalDetailsChanged)
 	// The Orbit theme's animation: "on", "reduced" or "off".
 	Q_PROPERTY(QString backgroundAnimation READ backgroundAnimation NOTIFY backgroundChanged)
+	// The scene of the themes that have one (Ember, Bloom):
+	// { shown, sparks, glow, speed, light }, as Settings::Scene.
+	Q_PROPERTY(QVariantMap scene READ scene NOTIFY backgroundChanged)
 	Q_PROPERTY(orbislink::QueueModel *queue READ queue CONSTANT)
 	Q_PROPERTY(orbislink::FtpModel *files READ files CONSTANT)
 	Q_PROPERTY(QString version READ version CONSTANT)
@@ -307,6 +310,7 @@ public:
 	QVariantMap backgroundTones() const;
 	bool backgroundMotion() const { return settings_.backgroundMotion; }
 	QString backgroundAnimation() const { return QString::fromStdString(settings_.backgroundAnimation); }
+	QVariantMap scene() const;
 	// The picture chosen (a file URL or path) goes behind the glass. False,
 	// with a notice, when it cannot be read.
 	Q_INVOKABLE bool chooseBackground(const QString &file);
@@ -320,6 +324,8 @@ public:
 	bool showTechnicalDetails() const { return settings_.showTechnicalDetails; }
 	Q_INVOKABLE void setShowTechnicalDetails(bool show);
 	Q_INVOKABLE void setBackgroundAnimation(const QString &mode);
+	// One of the scene's values by its name.
+	Q_INVOKABLE void setScene(const QString &name, const QVariant &value);
 	QString activePreset() const { return QString::fromStdString(settings_.activePreset); }
 	// The "custom" button: the chosen saved look, or the colours set aside.
 	// False when there is none yet (the Personalisation page should open).

@@ -18,7 +18,7 @@ Rectangle {
 
     implicitWidth: Math.ceil(pillRow.implicitWidth) + 2 * Theme.space3
     implicitHeight: Theme.chipHeight
-    radius: height / 2
+    radius: Theme.corner(height)
     color: chosen ? Theme.selectionFill : "transparent"
     border.width: chosen ? 2 * Theme.hairline : Theme.hairline
     border.color: chosen ? Theme.selectionEdge : Theme.strokeSubtle
@@ -39,7 +39,7 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.hoverFill
         visible: pillHover.hovered && !pill.chosen
     }

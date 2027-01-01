@@ -331,7 +331,7 @@ Item {
                 readonly property string kind: keyCap.useful ? keyCap.binding.kind : ""
                 width: Math.max(height, sign.implicitWidth + 6)
                 height: Math.round(keyMap.unit * 0.42)
-                radius: height / 2
+                radius: Theme.corner(height)
                 color: kind === "ps" ? Theme.accent
                      : kind === "notice" ? Theme.warnFill
                      : kind === "symbol" ? "transparent"

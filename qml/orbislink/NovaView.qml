@@ -240,6 +240,7 @@ Item {
         PageHeader {
             id: header
             title: root.framed ? qsTr("NOVA") : ""
+            page: "nova"
             rule: false
             subtitle: root.shallow ? "" : qsTr("A small program that runs on the console and talks to this PC.")
             Tag {

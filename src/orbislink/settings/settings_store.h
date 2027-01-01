@@ -236,7 +236,7 @@ struct Settings
 	std::string activeControllerProfile;
 
 	// Application
-	std::string theme = "dark";      // "dark", "glass", "light", "orbit-graphite" or "orbit-indigo"
+	std::string theme = "dark";      // a name knownTheme() takes
 	// Colours changed on top of the theme (accent, hen, ok, warn, error,
 	// background, panel, text → "#RRGGBB"), and the saved looks.
 	std::map<std::string, std::string> themeColors;
@@ -259,6 +259,16 @@ struct Settings
 	// The Orbit theme's animated background: "on" (30 fps), "reduced"
 	// (15 fps) or "off" (one still frame).
 	std::string backgroundAnimation = "on";
+	// The scene drawn with letters of the themes that have one (Ember's
+	// bonfire, Bloom's rose): shown or not, its sparks, glow and speed in percent of its
+	// own (0..200), and drawn with less for a slow computer.
+	struct Scene {
+		bool shown = true;
+		int sparks = 100;
+		int glow = 100;
+		int speed = 100;
+		bool light = false;
+	} scene;
 	std::string language = "en";    // "en" or "pt_PT"
 	bool debugLogging = false;
 	// "Updates over the internet". On by default: with a public repository
@@ -373,8 +383,9 @@ struct Settings
 // one from this build applies; if it differs, it was written by hand and
 // stays. Files without storedDefault (nullptr) cannot tell the difference,
 // and this build's value applies.
-// The themes the window knows: "dark", "glass", "light", "orbit-graphite"
-// and "orbit-indigo".
+// The themes the window knows (THEMES of qml/orbislink/Tokens.mjs): "dark",
+// "glass", "light", "orbit-graphite", "orbit-indigo", "tactical", "ember" and
+// "bloom".
 bool knownTheme(const std::string &theme);
 
 // Makes sure the console in use is in the list (at the front, if it is not)

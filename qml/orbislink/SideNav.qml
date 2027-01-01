@@ -88,6 +88,8 @@ Plate {
         // A page with a state of its own: its sign (StateMark.qml) and its word.
         property string mark: ""
         property string markWord: ""
+        // Its name in Theme.markOf(), for the theme with signs.
+        property string page: ""
         signal clicked()
 
         Layout.fillWidth: true
@@ -117,7 +119,7 @@ Plate {
 
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Theme.corner(height)
             color: Theme.hoverFill
             visible: item.hovered && !item.selected
         }
@@ -155,6 +157,21 @@ Plate {
             anchors.rightMargin: Theme.space3
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
+            Item {
+                // Only where nothing else is said at the right, and it fits.
+                visible: sign.text.length > 0 && item.note.length === 0 && item.mark.length === 0
+                         && item.badge === 0 && !item.live
+                         && Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
+                            + Theme.space2 + width + Theme.space3 <= item.width
+                anchors.verticalCenter: parent.verticalCenter
+                width: sign.span
+                height: sign.implicitHeight
+                SignText {
+                    id: sign
+                    page: item.page
+                    color: item.selected ? Theme.selectionText : Theme.textTertiary
+                }
+            }
             Rectangle {
                 visible: item.note.length > 0 && !nav.notesFit && item.badge === 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -215,7 +232,7 @@ Plate {
             y: glyph.y - Theme.space1
             width: item.badge > 0 ? Math.max(Theme.space4, foldCount.implicitWidth + Theme.space2) : Theme.space2
             height: item.badge > 0 ? Theme.space4 : Theme.space2
-            radius: height / 2
+            radius: Theme.corner(height)
             color: item.badge > 0 ? Theme.accent : item.live ? Theme.ok : Theme.textSecondary
             Text {
                 id: foldCount
@@ -350,7 +367,7 @@ Plate {
                     width: middle.width
                     y: target ? target.y : 0
                     height: Theme.navItemHeight
-                    radius: height / 2
+                    radius: Theme.corner(height)
                     color: Theme.selectionFill
                     Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
                     Rectangle {
@@ -372,6 +389,7 @@ Plate {
                     NavItem {
                         id: consolesItem
                         iconName: "monitor"
+                        page: "consoles"
                         text: qsTr("Consoles")
                         hint: qsTr("Every console, and Remote Play")
                         selected: nav.current === "home" && !nav.live
@@ -382,6 +400,7 @@ Plate {
                     NavItem {
                         id: gamesItem
                         iconName: "disc"
+                        page: "games"
                         text: qsTr("Games")
                         hint: games.available ? qsTr("Every game and app in the console's library, and the PS1/PS2 converter")
                                               : qsTr("Every game and app in the console's library")
@@ -392,6 +411,7 @@ Plate {
                         id: storeItem
                         visible: typeof store !== "undefined" && store !== null
                         iconName: "store"
+                        page: "store"
                         text: qsTr("Homebrew store")
                         hint: qsTr("Find PS5 homebrew apps and install them on the console")
                         selected: nav.current === "store"
@@ -400,6 +420,7 @@ Plate {
                     NavItem {
                         id: savesItem
                         iconName: "archive"
+                        page: "saves"
                         text: qsTr("Save vault")
                         hint: qsTr("Back up the console's saves on this PC")
                         note: nav.noFtp ? qsTr("no FTP") : ""
@@ -409,6 +430,7 @@ Plate {
                     NavItem {
                         id: trophiesItem
                         iconName: "trophy"
+                        page: "trophies"
                         text: qsTr("Trophy vault")
                         hint: qsTr("The console's trophies, read from it and kept on this PC")
                         note: nav.noFtp ? qsTr("no FTP") : ""
@@ -418,6 +440,7 @@ Plate {
                     NavItem {
                         id: payloadsItem
                         iconName: "zap"
+                        page: "payloads"
                         text: qsTr("Payloads")
                         hint: qsTr("See and manage the console's payloads and plugins, and run one now")
                         note: nav.noFtp ? qsTr("no FTP") : ""
@@ -429,6 +452,7 @@ Plate {
                         // Only in builds with it (ORBISLINK_WITH_SHADOWMOUNT), on a PS5.
                         visible: typeof shadowMount !== "undefined" && shadowMount !== null && shadowMount.ps5
                         iconName: "hard-drive"
+                        page: "shadowmount"
                         text: qsTr("ShadowMountPlus")
                         hint: qsTr("Its games, moves between drives, uploads and settings · Experimental")
                         selected: nav.current === "shadowmount"
@@ -440,6 +464,7 @@ Plate {
                         // Only in builds with it (ORBISLINK_WITH_NOVA).
                         visible: novaState.built
                         iconName: "sparkle"
+                        page: "nova"
                         text: qsTr("NOVA")
                         hint: qsTr("Connect NOVA, the free space and the notices on the TV · Experimental")
                         // With no console there is nothing to be connected to.

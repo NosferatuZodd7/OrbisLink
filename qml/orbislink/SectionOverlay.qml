@@ -110,7 +110,7 @@ FocusScope {
         anchors.horizontalCenter: panel.horizontalCenter
         width: panel.width
         height: Theme.toolbarHeight
-        radius: height / 2
+        radius: Theme.corner(height)
         opacity: overlay.barOpacity
 
         MouseArea {
@@ -185,12 +185,12 @@ FocusScope {
                     y: opacitySlider.topPadding + opacitySlider.availableHeight / 2 - height / 2
                     width: opacitySlider.availableWidth
                     height: Theme.space1
-                    radius: height / 2
+                    radius: Theme.corner(height)
                     color: Theme.trackFill
                     Rectangle {
                         width: opacitySlider.visualPosition * parent.width
                         height: parent.height
-                        radius: height / 2
+                        radius: Theme.corner(height)
                         color: Theme.progressFill
                     }
                 }

@@ -234,7 +234,7 @@ Item {
     FocusRing {
         id: spotlightRing
         anchors.fill: plate
-        radius: plate.radius + gap
+        radius: Theme.around(plate.radius, gap)
         border.color: Theme.selectionEdge
         opacity: card.spotlight && !Theme.loops ? 1 : 0
         SequentialAnimation {
@@ -318,7 +318,7 @@ Item {
     }
     FocusRing {
         anchors.fill: plate
-        radius: plate.radius + gap
+        radius: Theme.around(plate.radius, gap)
         visible: card.activeFocus
     }
 

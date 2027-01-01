@@ -50,7 +50,7 @@ Rectangle {
 
     implicitWidth: showsWords ? fullWidth : iconWidth
     implicitHeight: Theme.controlHeight
-    radius: height / 2
+    radius: Theme.corner(height)
     color: lit ? look.buttonDangerSolidFill : on ? look.pressedFill : "transparent"
     border.width: danger && !lit ? Theme.hairline : 0
     border.color: look.buttonDangerEdge
@@ -67,7 +67,7 @@ Rectangle {
     // Hover and press, over its own fill.
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: area.pressed ? button.look.pressedFill : button.look.hoverFill
         visible: area.containsMouse
     }

@@ -2,12 +2,12 @@
 //
 // A group label: the name of a group of settings, of a section, over what
 // it names. Sentence case (shown as written: no spaced capitals), 13 px
-// bold, in the secondary text colour.
+// bold, in the secondary text colour (Tactical and Ember: in the accent).
 import QtQuick
 
 Text {
     textFormat: Text.PlainText
-    color: Theme.textSecondary
+    color: Theme.groupLabelText
     font: Theme.typeGroupLabel
     elide: Text.ElideRight
 }

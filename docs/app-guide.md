@@ -94,6 +94,47 @@ with the same seeded random numbers).
 - Nothing in it comes from a console maker: its geometry, motion, timing and
   colours are the app's own. The code is AGPL-3.0-or-later like the rest.
 
+### Tactical
+
+**Tactical** is a control room on black: amber lines and square corners, names
+in condensed capitals, a caution band over each dialog, a field of hexagons
+behind the panes, and beside each page's name what it is in Japanese (a
+drawing: the page keeps its name, and a screen reader hears only that).
+Its starting point is the instrument-panel look of old science-fiction
+animation; the drawing, the code and the pictures are the app's own
+(`scripts/make-room.py`), and it holds no names, logos or emblems of anyone.
+
+### Ember
+
+**Ember** is warm charcoal by a bonfire: a sword standing in the embers, with
+flames that climb it and sparks that rise and go out, all drawn with letters.
+The bonfire burns on the consoles page, in a column of its own beside the
+cards, and on empty pages; a small window leaves the cards the whole page.
+
+- **Drawn by code, letter by letter** (`src/orbislink/ascii`): plain C++ that
+  fills a grid of letters with their colour and their light for a given
+  second. The same second always gives the same picture. `AsciiItem`
+  (`src/orbislink/qt/ascii_item.h`) turns it into a picture on a thread of its
+  own, so a slow computer gets fewer frames and never a slow window: 60 a
+  second, then 30, 20, and then larger letters, by itself.
+- **When it rests**: during Remote Play, with the window hidden, minimised or
+  behind another, on any page that does not show it, and under Motion Reduced
+  or Off, where the picture stays still.
+- **Settings → Appearance → Scene**: shown or not, sparks, glow, speed, and
+  a lighter drawing for a slow computer.
+- **Another scene** is one class with two functions and one line in the table
+  of `ascii_scene.cpp`; the tests run over every scene in that table.
+
+### Bloom
+
+**Bloom** is Ember's shapes and type in rose, by a flower: loose letters fly
+in and gather into a bud on its stem, the bud opens, the rose turns slowly
+over its reflection, and its letters drift away again. It rests, and is set,
+as the bonfire is.
+
+What the three share with the TV app is in
+[`design/THEMES.md`](design/THEMES.md).
+
 ## The window
 
 ```

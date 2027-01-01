@@ -10,6 +10,10 @@
 # from near-black indigo to azure.
 # graphite-still.jpg (Graphite): a still graphite gradient with one faint
 # azure glow at the top left.
+# ember-still.jpg, bloom-still.jpg (Ember, Bloom): near-black charcoal, the
+# light of the fire or of the rose from the bottom right.
+# hexfield.png (Tactical): a field of hexagons on black, amber towards one
+# corner. caution.png: one tile of Tactical's caution band.
 # paper-light.jpg (Light): lavender paper, a violet glow top right and an
 # azure one bottom left.
 import sys, random
@@ -83,7 +87,42 @@ def still(top, bottom, glows):
         a = a + (np.array(colour, np.float32) - a) * k
     return grain(a, 1.0)
 
+def hexfield():
+    """Pointy hexagons of a 44 px side: thin amber lines, a few of them lit."""
+    side, scale = 44, 2
+    w, h = W * scale, H * scale
+    lines = Image.new("L", (w, h), 0)
+    d = ImageDraw.Draw(lines)
+    random.seed(11)
+    step_x, step_y, r = side * 3 ** 0.5 * scale, side * 1.5 * scale, side * scale
+    corners = [(np.sin(np.pi / 3 * i), -np.cos(np.pi / 3 * i)) for i in range(7)]
+    for row in range(-1, int(h / step_y) + 2):
+        for column in range(-1, int(w / step_x) + 2):
+            cx, cy = (column + (row % 2) / 2) * step_x, row * step_y
+            if random.random() < 0.05:
+                d.polygon([(cx + x * r * 0.9, cy + y * r * 0.9) for x, y in corners], fill=36)
+            d.line([(cx + x * r * 0.94, cy + y * r * 0.94) for x, y in corners], fill=150, width=3)
+    lines = np.asarray(lines.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    # Strong at the top right, gone towards the bottom left.
+    reach = np.clip(1.15 - np.hypot((x - W) / W, y / H), 0.10, 1)
+    light = (lines * reach * 0.62)[..., None]
+    a = np.array((6, 4, 5), np.float32) + (np.array((240, 135, 36), np.float32) - np.array((6, 4, 5), np.float32)) * light
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).quantize(64)
+
+def caution():
+    """Stripes at 45 degrees: 32 x 16 px, twice the 16 x 8 it is shown at."""
+    w, h, scale = 32, 16, 8
+    y, x = np.mgrid[0:h * scale, 0:w * scale] / scale
+    amber = ((x + y) % 16 < 8)[..., None]
+    a = np.where(amber, np.array((234, 166, 38)), np.array((20, 10, 5))).astype(np.uint8)
+    return Image.fromarray(a).resize((w, h), Image.BOX)
+
 MAKERS = {
+    "ember-still": lambda: still((13, 14, 17), (9, 9, 11), [(1.0, 1.05, 0.85, 0.95, (150, 82, 28), 0.34)]),
+    "bloom-still": lambda: still((16, 13, 16), (11, 9, 11), [(1.0, 1.05, 0.85, 0.95, (150, 44, 84), 0.30)]),
+    "hexfield": hexfield,
+    "caution": caution,
     "room-orbis": orbis_room,
     "graphite-still": lambda: still((26, 29, 35), (10, 11, 14), [(0.0, 0.0, 0.75, 0.9, (79, 195, 255), 0.075)]),
     "paper-light": lambda: still((238, 234, 251), (230, 226, 247),
@@ -91,4 +130,7 @@ MAKERS = {
                                   (0.156, 0.925, 0.312, 0.400, (79, 195, 255), 0.22)]),
 }
 for name in sys.argv[2:] or MAKERS:
-    MAKERS[name]().save(f"{out}/{name}.jpg", quality=90, optimize=True)
+    if name in ("hexfield", "caution"):
+        MAKERS[name]().save(f"{out}/{name}.png", optimize=True)
+    else:
+        MAKERS[name]().save(f"{out}/{name}.jpg", quality=90, optimize=True)

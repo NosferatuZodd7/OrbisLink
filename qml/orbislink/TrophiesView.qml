@@ -228,7 +228,7 @@ FocusScope {
         // Over Remote Play the page is narrow: smaller pieces, room for the title.
         readonly property bool narrow: width < 720
         implicitHeight: row ? 92 : 104
-        radius: Theme.radiusRow + 2
+        radius: Theme.around(Theme.radiusRow, 2)
         hoverable: row
         color: lit ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
         border.color: lit ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
@@ -399,6 +399,7 @@ FocusScope {
             id: pageHeader
             visible: root.framed
             title: qsTr("Trophy vault")
+            page: "trophies"
             rule: false
             // Only while the console is being read.
             subtitle: trophies.busy ? trophies.status : ""
@@ -587,7 +588,7 @@ FocusScope {
                         readonly property bool picked: index === root.trophyIndex
                         width: list.width - list.leftMargin - list.rightMargin
                         height: 96
-                        radius: Theme.radiusRow + 2
+                        radius: Theme.around(Theme.radiusRow, 2)
                         hoverable: true
                         color: picked ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
                         border.color: picked ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle

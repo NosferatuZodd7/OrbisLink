@@ -62,13 +62,13 @@ Item {
     // The pill: the secondary button's fill and edge, washed under the pointer.
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.buttonSecondaryFill
         border.width: Theme.hairline
         border.color: Theme.buttonSecondaryEdge
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Theme.corner(height)
             color: mouse.pressed ? Theme.pressedFill : Theme.hoverFill
             opacity: mouse.containsMouse ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }

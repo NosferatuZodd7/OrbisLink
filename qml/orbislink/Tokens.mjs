@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The design tokens of the five themes, as data: Theme.qml reads them, and so
-// can a script (scripts/check-contrast.py json.loads the TOKENS literal below,
-// so it stays strict JSON: double quotes, no comments, no trailing commas).
+// The design tokens of the themes, as data: Theme.qml reads them, and so can a
+// script (scripts/check-contrast.py json.loads the TOKENS and THEMES literals
+// below, so they stay strict JSON: double quotes, no comments, no trailing
+// commas).
 //
-// Four sets and what every theme shares. Colours are Qt's #AARRGGBB (alpha
+// The sets and what every theme shares. Colours are Qt's #AARRGGBB (alpha
 // first) or #RRGGBB; "<name>Opacity" is the alpha a translucent pane is drawn
 // at over the backdrop. The saved theme names resolve to them (resolve()):
 //   dark (Graphite)  the dark set with the neutral graphite surfaces, still
@@ -12,9 +13,19 @@
 //   light            the light set, over lavender paper
 //   orbit-indigo     the dark set over the Orbit scene
 //   orbit-graphite   the dark set with the graphite surfaces, over the scene
-// Accent, primary, selection, states and focus are always the dark or light
-// set's own: graphite and glass only change surfaces, strokes, text or
-// opacities.
+//   tactical         a control room: amber lines on black, square corners,
+//                    condensed capitals, caution bands over a hexagonal field
+//   ember            embers: warm charcoal and amber, by a bonfire drawn with
+//                    letters (src/orbislink/ascii)
+//   bloom            Ember's shapes and type in rose, by a flower of letters
+// In the first five, accent, primary, selection, states and focus are always
+// the dark or light set's own: graphite and glass only change surfaces,
+// strokes, text or opacities. The others are looks of their own, type and
+// shape included.
+//
+// To add a theme: a set here if it needs one, a line in THEMES, its name in
+// settings_store.cpp (knownTheme), a card in SettingsDialog.qml and a picture
+// in src/icons/thumbs. The tests run over every name in THEMES.
 export const TOKENS = {
     "dark": {
         "backdropBase": "#06050D",
@@ -271,7 +282,292 @@ export const TOKENS = {
         "surfaceChromeOpacity": 0.84,
         "surfaceContentOpacity": 0.9
     },
+    "tactical": {
+        "backdropBase": "#060405",
+        "backdropDeep": "#12090A",
+        "surfaceBase": "#0B0607",
+        "surfaceBaseOpacity": 0.94,
+        "surfaceChrome": "#0B0607",
+        "surfaceChromeOpacity": 0.94,
+        "surfaceContent": "#080506",
+        "surfaceContentOpacity": 0.94,
+        "surfaceRaised": "#0F0809",
+        "surfaceSunken": "#060405",
+        "surfaceOverlay": "#12090A",
+        "surfaceOverlayOpacity": 0.98,
+        "surfaceDialog": "#0B0607",
+        "surfaceDialogOpacity": 1.0,
+        "scrim": "#D6040203",
+        "stageIdle": "#060405",
+        "hudFill": "#E0060405",
+        "hudEdge": "#80F08724",
+        "onStage": "#F4E8DC",
+        "onStageMuted": "#C2B5A8",
+        "textPrimary": "#F4E8DC",
+        "textSecondary": "#B9ADA3",
+        "textTertiary": "#9C9088",
+        "textDisabled": "#756A63",
+        "accent": "#F08724",
+        "accentHover": "#FF9D42",
+        "accentPressed": "#D97615",
+        "accentSubtle": "#38F08724",
+        "accentText": "#F59A3E",
+        "onAccent": "#060405",
+        "buttonPrimaryFill": "#F08724",
+        "buttonPrimaryHover": "#FF9D42",
+        "buttonPrimaryPressed": "#D97615",
+        "buttonPrimaryText": "#060405",
+        "buttonSecondaryFill": "#0B0607",
+        "buttonSecondaryText": "#F59A3E",
+        "buttonSecondaryEdge": "#F08724",
+        "buttonSubtleText": "#E4D5C6",
+        "buttonDangerText": "#FF6A5E",
+        "buttonDangerEdge": "#FFE3352B",
+        "buttonDangerSolidFill": "#E3352B",
+        "buttonDangerSolidText": "#0A0102",
+        "focusRing": "#FFF3E4",
+        "selectionFill": "#241206",
+        "selectionEdge": "#F08724",
+        "selectionText": "#FFC387",
+        "hoverFill": "#1AF08724",
+        "pressedFill": "#0DF08724",
+        "ok": "#5EE39B",
+        "okText": "#7EEBB0",
+        "okFill": "#245EE39B",
+        "warn": "#F2C230",
+        "warnText": "#F5D164",
+        "warnFill": "#24F2C230",
+        "error": "#F0382E",
+        "errorText": "#FF7A70",
+        "errorFill": "#2EE31C18",
+        "info": "#4C96FF",
+        "infoText": "#7CC0FF",
+        "infoFill": "#293A72D8",
+        "henIcon": "#F2C230",
+        "tagFill": "#14F08724",
+        "tagText": "#F0D9C2",
+        "strokeSubtle": "#73F08724",
+        "strokeControl": "#B86A22",
+        "divider": "#3DF08724",
+        "strokeHighlight": "#F08724",
+        "sheen": "#00000000",
+        "trackFill": "#33F08724",
+        "progressFill": "#F08724",
+        "glowInUse": {
+            "y": 0,
+            "blur": 28,
+            "color": "#6BF08724"
+        },
+        "glowPicture": "glow-amber",
+        "radiusRow": 0,
+        "radiusCard": 0,
+        "radiusPane": 0,
+        "radiusDialog": 0,
+        "radiusWindow": 0,
+        "cornerShare": 0,
+        "strokeWidth": 1.5,
+        "controlStroke": 2,
+        "accentLabels": true,
+        "solidChoice": true,
+        "marks": true,
+        "caution": "#EAA626",
+        "fontSans": "Barlow Condensed",
+        "fontDisplay": "Barlow Condensed",
+        "fontMono": "Share Tech Mono",
+        "typeSet": {
+            "typeHero": { "size": 50, "spacing": 1.5, "capitals": true },
+            "typeTitle": { "size": 36, "spacing": 1.3, "capitals": true },
+            "typeConsoleKind": { "size": 32, "spacing": 1 },
+            "typeHeading": { "size": 22, "spacing": 1.1, "capitals": true },
+            "typeCardTitle": { "size": 19, "spacing": 0.5 },
+            "typeBodyStrong": { "size": 16, "spacing": 0.3 },
+            "typeBody": { "size": 16, "weight": 500, "spacing": 0.2 },
+            "typeLabel": { "size": 14, "weight": 700, "spacing": 0.8, "capitals": true },
+            "typeCaption": { "size": 14, "weight": 500, "spacing": 0.2 },
+            "typeGroupLabel": { "size": 14, "spacing": 1.1, "capitals": true },
+            "typeChip": { "size": 14, "weight": 700, "spacing": 0.8, "capitals": true }
+        }
+    },
+    "ember": {
+        "backdropBase": "#090A0C",
+        "backdropDeep": "#1A130E",
+        "surfaceBase": "#111215",
+        "surfaceBaseOpacity": 0.92,
+        "surfaceChrome": "#131417",
+        "surfaceChromeOpacity": 0.92,
+        "surfaceContent": "#0E0F11",
+        "surfaceContentOpacity": 0.95,
+        "surfaceRaised": "#151619",
+        "surfaceSunken": "#0B0C0E",
+        "surfaceOverlay": "#1D1E22",
+        "surfaceOverlayOpacity": 0.98,
+        "surfaceDialog": "#151619",
+        "surfaceDialogOpacity": 1.0,
+        "scrim": "#A6050506",
+        "stageIdle": "#090A0C",
+        "hudFill": "#D90E0F11",
+        "hudEdge": "#33E9BD72",
+        "onStage": "#E8E2D8",
+        "onStageMuted": "#BDB5AA",
+        "textPrimary": "#E8E2D8",
+        "textSecondary": "#AAA39A",
+        "textTertiary": "#968E84",
+        "textDisabled": "#756E66",
+        "accent": "#FF9B38",
+        "accentHover": "#FFB05F",
+        "accentPressed": "#D88A32",
+        "accentSubtle": "#38D88A32",
+        "accentText": "#F0A457",
+        "onAccent": "#160C04",
+        "buttonPrimaryFill": "#D88A32",
+        "buttonPrimaryHover": "#F09C40",
+        "buttonPrimaryPressed": "#C27A2A",
+        "buttonPrimaryText": "#160C04",
+        "buttonSecondaryFill": "#24252A",
+        "buttonSecondaryText": "#E8E2D8",
+        "buttonSecondaryEdge": "#2EE9BD72",
+        "buttonSubtleText": "#D9D1C4",
+        "buttonDangerText": "#F09A8C",
+        "buttonDangerEdge": "#99D9655A",
+        "buttonDangerSolidFill": "#E07F70",
+        "buttonDangerSolidText": "#220805",
+        "focusRing": "#FFD9A0",
+        "selectionFill": "#291E14",
+        "selectionEdge": "#D88A32",
+        "selectionText": "#F6E4C8",
+        "hoverFill": "#12FFD9A0",
+        "pressedFill": "#08FFD9A0",
+        "ok": "#7DBB87",
+        "okText": "#A6D3AC",
+        "okFill": "#297DBB87",
+        "warn": "#E9BD72",
+        "warnText": "#EFCD93",
+        "warnFill": "#29E9BD72",
+        "error": "#DE7466",
+        "errorText": "#EDA79B",
+        "errorFill": "#29DE7466",
+        "info": "#8FA9BC",
+        "infoText": "#B3C7D5",
+        "infoFill": "#298FA9BC",
+        "henIcon": "#E9BD72",
+        "tagFill": "#14FFE9C8",
+        "tagText": "#DAD2C6",
+        "strokeSubtle": "#26E9BD72",
+        "strokeControl": "#8F7C64",
+        "divider": "#21E9BD72",
+        "strokeHighlight": "#3DE9BD72",
+        "sheen": "#00000000",
+        "trackFill": "#2EE9BD72",
+        "progressFill": "#FF9B38",
+        "glowInUse": {
+            "y": 6,
+            "blur": 28,
+            "color": "#42D88A32"
+        },
+        "glowPicture": "glow-amber",
+        "radiusRow": 8,
+        "radiusCard": 12,
+        "radiusPane": 16,
+        "radiusDialog": 16,
+        "radiusWindow": 20,
+        "accentLabels": true,
+        "scene": "bonfire",
+        "fontDisplay": "EB Garamond",
+        "typeSet": {
+            "typeHero": { "weight": 600, "size": 48, "spacing": 0.2 },
+            "typeTitle": { "weight": 600, "size": 37, "spacing": 0.2 },
+            "typeConsoleKind": { "weight": 600, "size": 32, "spacing": 0.3 }
+        }
+    },
+    "bloom": {
+        "backdropBase": "#0B090B",
+        "backdropDeep": "#1B0E15",
+        "surfaceBase": "#131013",
+        "surfaceBaseOpacity": 0.92,
+        "surfaceChrome": "#151115",
+        "surfaceChromeOpacity": 0.92,
+        "surfaceContent": "#0F0C0F",
+        "surfaceContentOpacity": 0.95,
+        "surfaceRaised": "#181417",
+        "surfaceSunken": "#0C0A0C",
+        "surfaceOverlay": "#201A1E",
+        "surfaceOverlayOpacity": 0.98,
+        "surfaceDialog": "#181417",
+        "surfaceDialogOpacity": 1.0,
+        "scrim": "#A6060406",
+        "stageIdle": "#0B090B",
+        "hudFill": "#D90F0C0F",
+        "hudEdge": "#33F2B8CB",
+        "onStage": "#EFE4E8",
+        "onStageMuted": "#C2B2B9",
+        "textPrimary": "#EFE4E8",
+        "textSecondary": "#B3A4AB",
+        "textTertiary": "#9C8D94",
+        "textDisabled": "#7A6C73",
+        "accent": "#F2789F",
+        "accentHover": "#FA9AB8",
+        "accentPressed": "#D95F87",
+        "accentSubtle": "#38E0668E",
+        "accentText": "#F48FB0",
+        "onAccent": "#1D060E",
+        "buttonPrimaryFill": "#E8729A",
+        "buttonPrimaryHover": "#F48FB0",
+        "buttonPrimaryPressed": "#D3638A",
+        "buttonPrimaryText": "#1D060E",
+        "buttonSecondaryFill": "#282126",
+        "buttonSecondaryText": "#EFE4E8",
+        "buttonSecondaryEdge": "#2EF2B8CB",
+        "buttonSubtleText": "#DFD1D7",
+        "buttonDangerText": "#F39C8A",
+        "buttonDangerEdge": "#99DE6F58",
+        "buttonDangerSolidFill": "#E47F69",
+        "buttonDangerSolidText": "#220805",
+        "focusRing": "#FFD3E1",
+        "selectionFill": "#2B1720",
+        "selectionEdge": "#E0668E",
+        "selectionText": "#FBDCE6",
+        "hoverFill": "#12FFD3E1",
+        "pressedFill": "#08FFD3E1",
+        "ok": "#7FBF88",
+        "okText": "#A8D6AE",
+        "okFill": "#297FBF88",
+        "warn": "#E6BE7A",
+        "warnText": "#EDCF9B",
+        "warnFill": "#29E6BE7A",
+        "error": "#E37A62",
+        "errorText": "#F0AC9A",
+        "errorFill": "#29E37A62",
+        "info": "#A5A3D2",
+        "infoText": "#C4C2E4",
+        "infoFill": "#29A5A3D2",
+        "henIcon": "#E6BE7A",
+        "tagFill": "#14FFD9E4",
+        "tagText": "#DFD1D7",
+        "strokeSubtle": "#26F2B8CB",
+        "strokeControl": "#96768A",
+        "divider": "#21F2B8CB",
+        "strokeHighlight": "#3DF2B8CB",
+        "sheen": "#00000000",
+        "trackFill": "#2EF2B8CB",
+        "progressFill": "#F2789F",
+        "glowInUse": {
+            "y": 6,
+            "blur": 28,
+            "color": "#42E0668E"
+        },
+        "glowPicture": "glow-rose",
+        "scene": "bloom"
+    },
     "shared": {
+        "cornerShare": 0.5,
+        "strokeWidth": 1,
+        "controlStroke": 1,
+        "accentLabels": false,
+        "solidChoice": false,
+        "marks": false,
+        "caution": "",
+        "scene": "",
+        "glowPicture": "",
         "focusWidth": 2,
         "focusGap": 2,
         "markWidth": 3,
@@ -315,6 +611,7 @@ export const TOKENS = {
         "fontSans": "Figtree",
         "fontDisplay": "Figtree",
         "fontMono": "JetBrains Mono",
+        "fontMarks": "Shippori Mincho B1 ExtraBold",
         "cardPadding": 16,
         "rowPadding": 12,
         "cardGap": 16,
@@ -347,6 +644,7 @@ export const TOKENS = {
         "settingsWideFieldWidth": 280,
         "settingsNumberWidth": 120,
         "previewHeight": 84,
+        "sceneLetter": 9,
         "previewSourceWidth": 400,
         "previewPaneOpacity": 0.9,
         "swatchRing": 2,
@@ -458,20 +756,50 @@ export const TOKENS = {
     }
 };
 
-// What the backdrop behind the panes is, per saved theme name.
-const BACKDROPS = {
-    "dark": "graphite-still", "glass": "room", "light": "paper",
-    "orbit-indigo": "orbit-indigo", "orbit-graphite": "orbit-graphite"
+// The themes, in the order they are offered: the sets each is made of, one
+// over the other, and what is behind its panes.
+export const THEMES = {
+    "dark": { "sets": ["dark", "graphite"], "backdrop": "graphite-still" },
+    "orbit-indigo": { "sets": ["dark"], "backdrop": "orbit-indigo" },
+    "orbit-graphite": { "sets": ["dark", "graphite"], "backdrop": "orbit-graphite" },
+    "glass": { "sets": ["dark", "glass"], "backdrop": "room" },
+    "light": { "sets": ["light"], "backdrop": "paper" },
+    "tactical": { "sets": ["dark", "tactical"], "backdrop": "hexfield" },
+    "ember": { "sets": ["dark", "ember"], "backdrop": "ember-still" },
+    "bloom": { "sets": ["dark", "ember", "bloom"], "backdrop": "bloom-still" }
+};
+
+// Tactical's signs beside a page's name: what the page is, in Japanese, as a
+// drawing (never the only name, and not read aloud). The typeface holds only
+// these characters: run scripts/make-theme-fonts.py after a change.
+export const MARKS = {
+    "consoles": "端末",
+    "games": "遊戯",
+    "store": "配給",
+    "saves": "記録庫",
+    "trophies": "勲章",
+    "payloads": "装填",
+    "shadowmount": "接続",
+    "nova": "新星",
+    "transfers": "転送",
+    "settings": "設定",
+    "log": "診断",
+    "warning": "警告"
 };
 
 // Every token of one theme in a flat object (an unknown name is "dark").
 export function resolve(name) {
-    const which = BACKDROPS[name] ? name : "dark";
-    const t = Object.assign({}, TOKENS.shared, which === "light" ? TOKENS.light : TOKENS.dark);
-    if (which === "dark" || which === "orbit-graphite")
-        Object.assign(t, TOKENS.graphite);
-    if (which === "glass")
-        Object.assign(t, TOKENS.glass);
-    t.backdropKind = BACKDROPS[which];
+    const theme = THEMES[name] || THEMES["dark"];
+    const t = Object.assign({}, TOKENS.shared);
+    const type = {};
+    for (const role in TOKENS.type)
+        type[role] = Object.assign({}, TOKENS.type[role]);
+    for (const set of theme.sets) {
+        Object.assign(t, TOKENS[set]);
+        for (const role in TOKENS[set].typeSet || {})
+            Object.assign(type[role], TOKENS[set].typeSet[role]);
+    }
+    t.typeSet = type;
+    t.backdropKind = theme.backdrop;
     return t;
 }

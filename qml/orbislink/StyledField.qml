@@ -58,7 +58,7 @@ TextField {
     }
 
     background: Rectangle {
-        radius: height / 2
+        radius: Theme.corner(height)
         color: "transparent"
         border.width: field.activeFocus || field.error ? 2 * Theme.hairline : Theme.hairline
         border.color: !field.enabled ? Theme.strokeSubtle

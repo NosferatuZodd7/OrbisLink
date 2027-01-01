@@ -109,6 +109,10 @@
         <file alias="Icons.js">Icons.js</file>
         <file alias="GlassBackground.qml">GlassBackground.qml</file>
         <file alias="OrbitBackground.qml">OrbitBackground.qml</file>
+        <file alias="AsciiScene.qml">AsciiScene.qml</file>
+        <file alias="SceneSlot.qml">SceneSlot.qml</file>
+        <file alias="SignText.qml">SignText.qml</file>
+        <file alias="CautionBand.qml">CautionBand.qml</file>
         <file alias="OrbitSoft.qml">OrbitSoft.qml</file>
         <file alias="Orbit.mjs">Orbit.mjs</file>
         <file alias="Tokens.mjs">Tokens.mjs</file>

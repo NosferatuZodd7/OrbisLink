@@ -285,6 +285,7 @@ Item {
         // summary and the actions.
         PageHeader {
             title: root.framed ? qsTr("Homebrew store") : ""
+            page: "store"
             rule: false
             subtitle: root.filter === "local" ? qsTr("App archives in a folder on this PC")
                     : store.loading && store.apps.length === 0 ? qsTr("Reading the stores…")

@@ -78,6 +78,7 @@ Item {
         // keeps only its row of actions there.
         PageHeader {
             title: root.framed ? qsTr("Games") : ""
+            page: "games"
             rule: false
             // The counts first, then what the part shown is for.
             subtitle: !root.framed ? "" : root.tab === 0

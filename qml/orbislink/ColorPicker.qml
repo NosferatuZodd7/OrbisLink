@@ -114,7 +114,7 @@ Popup {
             id: hueStrip
             Layout.fillWidth: true
             Layout.preferredHeight: Theme.space3 + 2
-            radius: height / 2
+            radius: Theme.corner(height)
             gradient: Gradient {
                 orientation: Gradient.Horizontal
                 GradientStop { position: 0.0; color: "#FF0000" }

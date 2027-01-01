@@ -20,12 +20,20 @@
         <file>room-orbis.jpg</file>
         <file>graphite-still.jpg</file>
         <file>paper-light.jpg</file>
+        <!-- Ember, Bloom and Tactical (scripts/make-room.py). -->
+        <file>ember-still.jpg</file>
+        <file>bloom-still.jpg</file>
+        <file>hexfield.png</file>
+        <file>caution.png</file>
         <!-- The themes' previews in Settings → Appearance (scripts/make-thumbs.py). -->
         <file>thumbs/dark.png</file>
         <file>thumbs/glass.png</file>
         <file>thumbs/light.png</file>
         <file>thumbs/orbit-indigo.png</file>
         <file>thumbs/orbit-graphite.png</file>
+        <file>thumbs/tactical.png</file>
+        <file>thumbs/ember.png</file>
+        <file>thumbs/bloom.png</file>
         <!-- Shadows under floating surfaces (scripts/make-shadows.py). -->
         <file>shadow/e1-dark.png</file>
         <file>shadow/e1-light.png</file>
@@ -35,6 +43,8 @@
         <file>shadow/e3-light.png</file>
         <file>shadow/glow-dark.png</file>
         <file>shadow/glow-light.png</file>
+        <file>shadow/glow-amber.png</file>
+        <file>shadow/glow-rose.png</file>
         <!-- The card about OrbisLink TV (scripts/make-sibling-tip-assets.py). -->
         <file>sibling/tv-logo.png</file>
         <file>sibling/tv-logo@2x.png</file>

@@ -195,6 +195,7 @@ Item {
         // Over Remote Play the overlay names the page: only the summary and the actions.
         PageHeader {
             title: root.framed ? qsTr("ShadowMountPlus") : ""
+            page: "shadowmount"
             rule: false
             // "Experimental" leads the summary.
             subtitle: qsTr("Experimental") + " · "

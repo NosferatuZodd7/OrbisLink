@@ -333,7 +333,8 @@ int themes(QQmlApplicationEngine &engine)
 		return 1;
 	}
 	const QStringList names = { QStringLiteral("dark"), QStringLiteral("glass"), QStringLiteral("light"),
-								QStringLiteral("orbit-graphite"), QStringLiteral("orbit-indigo") };
+								QStringLiteral("orbit-graphite"), QStringLiteral("orbit-indigo"),
+								QStringLiteral("tactical"), QStringLiteral("ember"), QStringLiteral("bloom") };
 	const QStringList motions = { QStringLiteral("on"), QStringLiteral("reduced"), QStringLiteral("off") };
 	const auto saved = [app]() {
 		QVariantMap values;
@@ -366,6 +367,25 @@ int themes(QQmlApplicationEngine &engine)
 			{
 				say(QStringLiteral("Themes: %1 has no Orbit scene").arg(name));
 				++faults;
+			}
+			// The scene drawn with letters: there in Ember and Bloom, and still unless Motion is Full.
+			const QList<QQuickItem *> scenes = findAll(window->contentItem(), [](QQuickItem *at) {
+				return typeIs(at, "orbislink::qt::AsciiItem") || typeIs(at, "AsciiScene");
+			});
+			if(scenes.isEmpty() == (name == QLatin1String("ember") || name == QLatin1String("bloom")))
+			{
+				say(QStringLiteral("Themes: %1 drew %2 scene(s) with letters").arg(name).arg(scenes.size()));
+				++faults;
+			}
+			if(motion != QLatin1String("on") && !scenes.isEmpty())
+			{
+				const int before = scenes.first()->property("frames").toInt();
+				settle(700);
+				if(scenes.first()->property("frames").toInt() != before)
+				{
+					say(QStringLiteral("Themes: %1 under Motion %2 drew its scene").arg(name, motion));
+					++faults;
+				}
 			}
 			if(motion == QLatin1String("off") && !orbits.isEmpty())
 			{

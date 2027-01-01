@@ -311,6 +311,8 @@ ColumnLayout {
                       url: "https://prosperostore.net/" },
                     { name: "Figtree · JetBrains Mono", what: qsTr("Typefaces · SIL OFL 1.1"), version: "",
                       url: "https://github.com/erikdkennedy/figtree" },
+                    { name: "Barlow Condensed · Share Tech Mono · Shippori Mincho B1 · EB Garamond",
+                      what: qsTr("Typefaces · SIL OFL 1.1"), version: "", url: "https://fonts.google.com/" },
                     { name: "Lucide", what: qsTr("Icons · ISC"), version: "", url: "https://lucide.dev/" },
                     { name: "FFmpeg · SDL2 · libcurl · OpenSSL", what: qsTr("Video, controllers and the network"),
                       version: app.ffmpegVersion, url: "https://ffmpeg.org/" }

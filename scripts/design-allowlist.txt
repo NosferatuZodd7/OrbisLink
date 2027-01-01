@@ -15,7 +15,8 @@ qml/orbislink/KeyboardMap.qml A 4  # owner keep: the controller outline
 qml/orbislink/KeyboardMap.qml D 1  # owner keep: the controller outline
 qml/orbislink/Orbit.mjs A 4  # the Orbit scene's palettes
 qml/orbislink/Theme.qml A 35  # the token singleton (black and white for the contrast helpers, the QR tile)
-qml/orbislink/Tokens.mjs A 187  # the token data
+qml/orbislink/Theme.qml B 1  # the token singleton: a role in capitals (Tactical)
+qml/orbislink/Tokens.mjs A 386  # the token data
 qml/orbislink/TrophiesView.qml A 14  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml B 3  # owner keep: the trophy look (kept parts)
 qml/orbislink/TrophiesView.qml C 5  # owner keep: the trophy look (kept parts)

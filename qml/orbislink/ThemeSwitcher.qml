@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// The looks at the foot of the sidebar: one segmented control of four icon
-// segments (Graphite, Glass, Light, Orbit), one click each, and beside it
+// The looks at the foot of the sidebar: one segmented control of icon
+// segments (Graphite, Glass, Light, Orbit, Tactical, and the themes
+// with a scene), one click each, and beside it
 // the custom-look button. In a row, or a column when the sidebar is folded.
 // A plain look sets the custom colours aside; the custom look brings back
 // the chosen saved look (or the colours set aside). Orbit keeps the palette
-// in use (Settings → Appearance has both).
+// in use, and the scenes' segment the theme in use (Settings → Appearance
+// has them all).
 import QtQuick
 import QtQuick.Controls.Basic
 
@@ -22,8 +24,12 @@ Grid {
         { name: "dark", icon: "moon", tip: qsTr("Graphite") },
         { name: "glass", icon: "droplet", tip: qsTr("Glass") },
         { name: "light", icon: "sun", tip: qsTr("Light") },
-        { name: "orbit", icon: "orbit", tip: Theme.name === "orbit-indigo" ? qsTr("Orbit · Indigo") : qsTr("Orbit · Graphite") }
+        { name: "orbit", icon: "orbit", tip: Theme.name === "orbit-indigo" ? qsTr("Orbit · Indigo") : qsTr("Orbit · Graphite") },
+        { name: "tactical", icon: "hexagon", tip: qsTr("Tactical") },
+        { name: "scene", icon: Theme.name === "bloom" ? "rose" : "flame", tip: Theme.name === "bloom" ? qsTr("Bloom") : qsTr("Ember") }
     ]
+    // The segment of the theme in use.
+    readonly property string here: Theme.orbit ? "orbit" : Theme.scene.length > 0 ? "scene" : Theme.name
 
     columns: vertical ? 1 : 2
     spacing: Theme.space2
@@ -33,19 +39,22 @@ Grid {
     SegmentedControl {
         id: looks
         vertical: switcher.vertical
-        // In a row the four segments share what the custom button leaves.
+        // In a row the segments share what the custom button leaves.
         segmentWidth: switcher.vertical ? 0
-                      : Math.floor((switcher.width - custom.width - switcher.spacing - 2 * Theme.space1) / 4)
+                      : Math.floor((switcher.width - custom.width - switcher.spacing - 2 * Theme.space1) / switcher.themes.length)
         model: switcher.themes
         // Main.qml applies the theme when the settings change; here it is only saved.
-        onActivated: (index) => app.setTheme(index < 3 ? switcher.themes[index].name
-                                             : Theme.orbit ? Theme.name : "orbit-graphite")
+        onActivated: (index) => {
+            const name = switcher.themes[index].name
+            app.setTheme(name === switcher.here ? Theme.name
+                         : name === "orbit" ? "orbit-graphite" : name === "scene" ? "ember" : name)
+        }
     }
     // The look in use (none while the custom look is on), also after a change elsewhere.
     Binding {
         target: looks
         property: "currentIndex"
-        value: app.customLook ? -1 : Theme.orbit ? 3 : ["dark", "glass", "light"].indexOf(Theme.name)
+        value: app.customLook ? -1 : switcher.themes.findIndex((one) => one.name === switcher.here)
     }
 
     StyledToolButton {

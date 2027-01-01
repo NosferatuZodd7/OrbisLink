@@ -249,7 +249,7 @@ Item {
                             anchors.margins: Theme.space2
                             width: Theme.tagHeight
                             height: Theme.tagHeight
-                            radius: height / 2
+                            radius: Theme.corner(height)
                             visible: tile.isPicked || tile.hover || root.pickedPaths.length > 0
                             readonly property bool over: tile.hover && tile.onMark(tile.pointer)
                             color: tile.isPicked ? Theme.buttonPrimaryFill
@@ -389,7 +389,7 @@ Item {
                     Rectangle {
                         z: -2
                         anchors.fill: parent
-                        radius: height / 2
+                        radius: Theme.corner(height)
                         color: Theme.surfaceOverlay
                         border.width: Theme.hairline
                         border.color: Theme.strokeControl

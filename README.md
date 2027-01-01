@@ -575,7 +575,9 @@ The interface is set in [Figtree](https://github.com/erikdkennedy/figtree), by E
 Kennedy, and its technical values in
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL
 Open Font License 1.1 (see [`third-party/figtree`](third-party/figtree) and
-[`third-party/jetbrains-mono`](third-party/jetbrains-mono)), and
+[`third-party/jetbrains-mono`](third-party/jetbrains-mono)). The Tactical, Ember and Bloom themes
+also use Barlow Condensed, Share Tech Mono, Shippori Mincho B1 and EB Garamond, under the
+same licence ([`third-party/theme-fonts`](third-party/theme-fonts)), and
 its icons come from [Lucide](https://lucide.dev/), under the ISC licence (see
 [`third-party/lucide`](third-party/lucide); `scripts/generate-icons.py` turns them into
 `qml/orbislink/Icons.js`).

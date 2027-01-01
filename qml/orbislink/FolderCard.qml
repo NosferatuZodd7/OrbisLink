@@ -56,7 +56,7 @@ ShelfTile {
         anchors.centerIn: card.previews.length > 0 ? undefined : parent
         width: card.previews.length > 0 ? Theme.tagHeight : Theme.iconHero
         height: width
-        radius: height / 2
+        radius: Theme.corner(height)
         color: card.previews.length > 0 ? Theme.surfaceOverlay : "transparent"
         Icon {
             anchors.centerIn: parent

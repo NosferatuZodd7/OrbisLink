@@ -326,6 +326,7 @@ Item {
         // actions.
         PageHeader {
             title: root.framed ? qsTr("Payloads") : ""
+            page: "payloads"
             rule: false
             subtitle: payloads.busy && payloads.status.length > 0 ? payloads.status
                     : [root.unknownKind ? payloads.enabler

@@ -55,7 +55,7 @@ Item {
         x: Theme.space2
         width: Math.round(tile.artSize * 0.72)
         height: Theme.space3
-        radius: height / 2
+        radius: Theme.corner(height)
         color: tile.block
     }
     Rectangle {
@@ -64,7 +64,7 @@ Item {
         x: Theme.space2
         width: Math.round(tile.artSize * 0.46)
         height: Theme.space2
-        radius: height / 2
+        radius: Theme.corner(height)
         color: tile.block
     }
 }

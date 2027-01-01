@@ -126,9 +126,9 @@ Button {
     }
 
     background: Rectangle {
-        radius: height / 2
+        radius: Theme.corner(height)
         color: button.fillColor
-        border.width: Theme.hairline
+        border.width: Theme.controlLine
         border.color: button.edgeColor
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -136,7 +136,7 @@ Button {
         // and the solid danger change their fill instead).
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
+            radius: Theme.corner(height)
             visible: button.enabled && !button.primary
             color: button.down ? button.look.pressedFill : button.look.hoverFill
             opacity: button.down || button.hovered ? 1 : 0

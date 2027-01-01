@@ -31,7 +31,7 @@ CheckBox {
         implicitHeight: Theme.space6
         x: control.width - width - control.rightPadding
         y: Math.round((control.height - height) / 2)
-        radius: height / 2
+        radius: Theme.corner(height)
         color: control.checked ? (control.enabled ? Theme.buttonPrimaryFill : Theme.trackFill) : "transparent"
         border.width: control.checked ? 0 : 2 * Theme.hairline
         border.color: control.enabled ? Theme.strokeControl : Theme.strokeSubtle
@@ -44,7 +44,7 @@ CheckBox {
         Rectangle {
             height: parent.height - 2 * Theme.space1
             width: height
-            radius: height / 2
+            radius: Theme.corner(height)
             y: Theme.space1
             x: control.checked ? parent.width - width - Theme.space1 : Theme.space1
             color: control.checked ? Theme.buttonPrimaryText
