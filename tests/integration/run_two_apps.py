@@ -14,6 +14,7 @@ import glob
 import importlib.util
 import json
 import os
+import shutil
 import sys
 import tempfile
 
@@ -62,6 +63,25 @@ def one_game_from_two(start, packages: dict[str, str]) -> None:
     print("One game from two computers: passed")
 
 
+def what_another_does_goes_with_its_console(start, taken: bool) -> None:
+    job = {"id": f"{1:016x}", "op": "install_pkg", "from": "tv", "state": "sending", "title": "Vulcan Run", "titleId": "CUSA00001",
+           "percent": 42, "bytes": 400000, "paths": [], "target": ""}
+    said = {"format": 1, "by": "aaaaaaaa", "run": "00000001", "count": 1, "more": 0, "jobs": [job], "history": []}
+    with start({"orbislink/activity/aaaaaaaa.json": json.dumps(said).encode()}, kind="ps4", others={"Other": "127.0.0.2"}) as app:
+        app.until("app.otherDevices", lambda jobs: len(jobs) == 1)
+        used = app.ask("app.consoleAddress")
+        app.ask("(app.selectConsole('127.0.0.2'), 0)")
+        assert [job["console"] for job in app.ask("app.otherDevices")] != [""], "said of the console in use now"
+        # The file is gone, so no reading will ever say that this is over.
+        shutil.rmtree(os.path.join(app.data, "orbislink"))
+        if taken:
+            app.ask(f"(app.removeConsole('{used}'), 0)")
+        else:  # its post is made anew
+            app.ask(f"(app.selectConsole('{used}'), 0)")
+        assert app.ask("app.otherDevices") == []
+    print(f"What another device did, with its console {'taken away' if taken else 'used again'}: passed")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gui", required=True)
@@ -78,7 +98,10 @@ def main() -> int:
             packages[title_id] = os.path.join(folder, title_id + ".pkg")
             with open(packages[title_id], "wb") as out:
                 out.write(maker.build_pkg(f"UP0000-{title_id}_00-GAME000000000000", title, "gd", "01.00", size))
-        one_game_from_two(functools.partial(Console, arguments), packages)
+        start = functools.partial(Console, arguments)
+        for taken in (True, False):
+            what_another_does_goes_with_its_console(start, taken)
+        one_game_from_two(start, packages)
     return 0
 
 

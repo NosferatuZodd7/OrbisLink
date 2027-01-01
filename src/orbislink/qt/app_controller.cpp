@@ -695,6 +695,7 @@ void AppController::makePost(const SavedQueue &saved)
 	if(!post.gone)
 		post.activity->start();
 	posts_[saved.console.id] = std::move(post);
+	readOthers(); // the new one knows nothing yet, and says so only once it has read something
 }
 
 QString AppController::shownName(const ConsolePost &post) const
@@ -838,6 +839,7 @@ void AppController::useConsole()
 			ftp_ = post.ftp;
 			queue_ = post.queue;
 		}
+	readOthers(); // whose console each is on is said against this one
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
 	if(!lastRemotePlayState_.isEmpty())
@@ -1572,6 +1574,7 @@ void AppController::removeConsole(const QString &address)
 			for(const QueueTask &task : post.queue->tasks())
 				post.queue->cancel(task.id);
 		}
+	readOthers();
 	store_.save(settings_);
 	emit settingsChanged();
 }
