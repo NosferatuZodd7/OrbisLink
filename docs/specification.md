@@ -139,8 +139,8 @@ is not counted meanwhile, and the install stays in its list.
 
 libcurl, anonymous, passive. List (tolerant parser for Unix-style and
 MS-DOS-style `LIST`), upload and download with progress and cancellation,
-create folder, delete, rename, remote size. One connection at a time
-(configurable up to 2); 30 s idle timeout; 3 attempts. Shortcuts: `/data/`,
+create folder, delete, rename, remote size. One file at a time
+(up to 10, chosen for each console); 30 s idle timeout; 3 attempts. Shortcuts: `/data/`,
 `/data/pkg/`, `/data/GoldHEN/`, `/user/app/`, `/mnt/usb0/`. Protected areas
 read-only without "Advanced mode".
 

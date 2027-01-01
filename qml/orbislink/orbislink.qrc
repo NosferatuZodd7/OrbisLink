@@ -13,6 +13,8 @@
         <file alias="TransferPanel.qml">TransferPanel.qml</file>
         <file alias="QueueRail.qml">QueueRail.qml</file>
         <file alias="JobCard.qml">JobCard.qml</file>
+        <file alias="FileProgressLine.qml">FileProgressLine.qml</file>
+        <file alias="FilesAtOnceCombo.qml">FilesAtOnceCombo.qml</file>
         <file alias="GamesView.qml">GamesView.qml</file>
         <file alias="SavesView.qml">SavesView.qml</file>
         <file alias="SaveDetailsDialog.qml">SaveDetailsDialog.qml</file>

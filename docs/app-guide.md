@@ -630,7 +630,20 @@ there too: its icon, the step (*Copying the game (1 of 3)*, the update, an
 add-on), the bar, the percentage, the speed, how much of how much and the time
 left; ✕ stops it (what was copied is kept, and copying it again goes on from
 there). Done, it says *On this PC* in green, with 📂 to open its folder.
-Copies go one game at a time, each at the full speed of the network.
+Copies go one file at a time until **Files at the same time** (at the foot of
+this tab, and in **Settings → Console in use**) says more, from 1 to 10. The
+number is of the console in use and works at once: when it goes up more files
+start; when it goes down the ones under way end and no other starts. The files
+of a folder, several files picked together and several games of one console all
+count, and so do the copies between two disks of the console; copies from two
+consoles go side by side, each with its own number. With more than one on its
+way, the card says how far each is. A file that fails is said, with the reason,
+the others go on, and ⟲ copies only what is missing. What this PC **sends** to
+the console still goes one at a time, and so do installs. Many small files gain
+the most; one big file gets no faster, and some consoles' FTP servers fail with
+many. When a console refuses one more, the app goes on with as many as it took
+and says so once (*The console took only 3 at a time*). Checked against test
+servers only: not tried on a real console.
 
 On a PS5 whose installer is etaHEN's **DPI v2** (it only starts installs and
 reports nothing back), a direct install is followed by what the PC has served:
@@ -745,8 +758,9 @@ then **Move here**) · **Copy to…** (the same tree, then **Copy here**) ·
 console. A move is a rename on the
 console; between two disks (`/data` and a USB drive, say) the console cannot
 rename, so it is copied through this PC — each file brought here, sent to its
-new place and its size checked, with the bar and **Cancel** at the foot of the
-tab — and only then is the original deleted. Nothing is overwritten: a name
+new place and its size checked (as many at the same time as **Files at the same
+time** says, see the Queue tab), with the bar and **Cancel** at the foot of the
+tab — and only once all of it is there is the original deleted. Nothing is overwritten: a name
 already taken there is said so.
 
 **On a PS5**, going from one drive to another (`/data` or `/user`, each
@@ -769,7 +783,8 @@ tried on a real console.
 command), with the same bar, **Cancel** and size check, and never deletes the
 original; a folder is copied with everything inside it, but never into
 itself. A copy into the folder it is already in is named *name copy.ext*
-(*name copy 2.ext*, …). The PC needs room for the largest file being copied.
+(*name copy 2.ext*, …). The PC needs room for the largest file being copied; with several at the same
+time, another starts only when there is room for it too.
 
 **Edit as text…** opens `.txt`, `.ini`, `.cfg`, `.conf`, `.json`, `.xml`,
 `.yml`, `.toml`, `.log`, `.lua`, `.js`, `.md`, `.sh`, `.csv` and the like
@@ -1736,7 +1751,7 @@ to start afresh delete the `settings.json.copy-…` files as well.
 |---|---|
 | Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server, jailbreak from what answers or, failing that, its folder in `/data`, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
-| Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server (with no address chosen it follows this PC's when that changes: another Wi-Fi, a cable; a download from the old address that still works ends first). While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
+| Console in use | Which console; FTP port, user, upload folder, files at the same time, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server (with no address chosen it follows this PC's when that changes: another Wi-Fi, a cable; a download from the old address that still works ends first). While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
 | Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit, **Background** has the **Orbit palette** (Graphite or Indigo) and **Background animation** (On, Reduced at 15 fps, Off; see [Orbit](#orbit)) instead of the rows below. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |

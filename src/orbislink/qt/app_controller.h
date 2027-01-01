@@ -122,6 +122,11 @@ class AppController : public QObject
 	Q_PROPERTY(bool downloadMoving READ downloadMoving NOTIFY downloadChanged)
 	// The transfer under way is a copy on the console (not a move).
 	Q_PROPERTY(bool downloadCopying READ downloadCopying NOTIFY downloadChanged)
+	// The files of it on their way: [{ name, percent }].
+	Q_PROPERTY(QVariantList downloadFiles READ downloadFiles NOTIFY downloadChanged)
+	// How many files of the console in use are copied at the same time, 1 to ftpMostAtOnce; used at once.
+	Q_PROPERTY(int ftpAtOnce READ ftpAtOnce WRITE setFtpAtOnce NOTIFY settingsChanged)
+	Q_PROPERTY(int ftpMostAtOnce READ ftpMostAtOnce CONSTANT)
 	// Settings → Advanced mode for FTP (protected areas, server commands).
 	Q_PROPERTY(bool ftpAdvancedMode READ ftpAdvancedMode NOTIFY settingsChanged)
 	Q_PROPERTY(QStringList ftpShortcuts READ ftpShortcuts NOTIFY ftpShortcutsChanged)
@@ -281,6 +286,10 @@ public:
 	double downloadProgress() const { return downloadProgress_; }
 	bool downloadMoving() const { return downloadMoving_; }
 	bool downloadCopying() const { return downloadCopying_; }
+	QVariantList downloadFiles() const { return downloadFiles_; }
+	int ftpAtOnce() const { return settingsFor(settings_, settings_.consoleAddress).ftpMaxConnections; }
+	void setFtpAtOnce(int files);
+	static int ftpMostAtOnce() { return FtpClient::kMostAtOnce; }
 	QStringList ftpShortcuts() const;
 	QString streamAspect() const { return QString::fromStdString(settings_.streamAspect); }
 	QString streamLayout() const { return QString::fromStdString(settings_.streamLayout); }
@@ -502,7 +511,7 @@ public:
 	Q_INVOKABLE void startFtpDrag(const QString &remotePath, const QString &localUrl);
 	// Moves a file or folder to another folder of the console.
 	Q_INVOKABLE void ftpMove(const QString &path, const QString &destinationDir);
-	// Several, one after the other.
+	// Several, as many at the same time as ftpAtOnce says.
 	Q_INVOKABLE void ftpMoveMany(const QStringList &paths, const QString &destinationDir);
 	// The same, copied: the original stays. Through this PC (the consoles'
 	// servers have no copy command); into the same folder it gets a new
@@ -1032,6 +1041,15 @@ private:
 	double downloadProgress_ = 0.0;
 	bool downloadMoving_ = false;
 	bool downloadCopying_ = false;
+	QVariantList downloadFiles_;
+	// How many files at the same time each console is copied, by its identifier: shared with its FTP clients, which look
+	// at it before each file.
+	mutable std::map<std::string, std::shared_ptr<std::atomic<int>>> atOnce_;
+	void askAtOnce(FtpClient::Config *config, const std::string &address) const; // gives it to `config`
+	void tellAtOnce(); // as the settings have them now
+	// Its server took no more than `most`: said once for each number asked for, when it is the last word.
+	void tookOnly(const std::string &console, int most);
+	std::map<std::string, int> took_, tookTold_;
 	// Move or copy on the console (ftpMoveMany / ftpCopyMany).
 	void transferOnConsole(const QStringList &paths, const QString &destinationDir, bool copy);
 	// Each download's own flag, shared with its thread.

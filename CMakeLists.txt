@@ -102,6 +102,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/console/console_manager.cpp
 	src/orbislink/ftp/ftp_client.cpp
 	src/orbislink/ftp/ftp_stream.cpp
+	src/orbislink/ftp/at_once.cpp
 	src/orbislink/ftp/remote_move.cpp
 	src/orbislink/http/local_http_server.cpp
 	src/orbislink/http/web_remote_server.cpp

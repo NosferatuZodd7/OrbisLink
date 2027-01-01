@@ -211,6 +211,12 @@ Rectangle {
             }
         }
 
+        // Several files on their way: how far each is.
+        Repeater {
+            model: card.working ? card.job.files || [] : []
+            FileProgressLine { file: modelData }
+        }
+
         RowLayout {
             Layout.fillWidth: true
             spacing: 10

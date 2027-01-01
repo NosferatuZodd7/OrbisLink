@@ -1501,6 +1501,28 @@ Item {
                 }
             }
         }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+            Text {
+                textFormat: Text.PlainText
+                Layout.fillWidth: true
+                text: qsTr("Files at the same time")
+                color: Theme.text
+                font.pixelSize: Theme.fontSmall
+                elide: Text.ElideRight
+            }
+            FilesAtOnceCombo { id: filesAtOnce; Layout.preferredWidth: 76; implicitHeight: 32 }
+        }
+        Text {
+            textFormat: Text.PlainText
+            Layout.fillWidth: true
+            text: filesAtOnce.note
+            color: Theme.textSecondary
+            font.pixelSize: Theme.fontCaption
+            wrapMode: Text.WordWrap
+        }
         }
         }
     }

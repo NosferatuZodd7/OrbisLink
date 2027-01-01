@@ -6,7 +6,10 @@
 #include "orbislink/common/util.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <filesystem>
+#include <mutex>
 #include <optional>
 #include <vector>
 
@@ -118,12 +121,35 @@ bool walk(FtpClient &ftp, const std::string &root, const std::string &relative, 
 
 namespace {
 
+// What the files on their way through this PC still need of its disk, all the copies together.
+std::atomic<int64_t> stillNeeded { 0 };
+constexpr int64_t kSpare = 64LL * 1024 * 1024;
+
+int64_t roomIn(const std::string &folder)
+{
+	std::error_code ec;
+	const fs::space_info room = fs::space(fs::u8path(folder), ec);
+	return ec ? INT64_MAX : static_cast<int64_t>(room.available);
+}
+
+// What a copy cut by a crash left there, of no use to anybody.
+void sweep(const std::string &scratchDir)
+{
+	std::error_code ec;
+	for(const fs::directory_entry &entry : fs::directory_iterator(fs::u8path(scratchDir), ec))
+		if(const auto written = entry.last_write_time(ec); !ec && startsWith(entry.path().filename().u8string(), "moving")
+			&& fs::file_time_type::clock::now() - written > std::chrono::hours(24))
+			fs::remove(entry.path(), ec);
+}
+
 // Copies `from` (a file, or a folder and everything in it) to `to` through
 // this PC: each file downloaded into `scratchDir`, sent to its place and its
-// size checked there. `items` is what `from` holds (see walk). What was made
-// before a failure or a cancel is left as it is, the half-sent file aside.
+// size checked there. `items` is what `from` holds (see walk). After a failure
+// no other file begins. What was made before it, or before a cancel, is left as
+// it is, the half-sent files aside.
 FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::string &to,
-	const std::vector<Item> &items, const std::string &scratchDir, const FtpProgressCallback &progress)
+	const std::vector<Item> &items, const std::string &scratchDir, const FtpProgressCallback &progress,
+	const ManyFiles &many)
 {
 	int64_t bytes = 0;
 	int64_t largest = 0;
@@ -134,56 +160,101 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 	}
 	std::error_code ec;
 	fs::create_directories(fs::u8path(scratchDir), ec);
-	const fs::space_info room = fs::space(fs::u8path(scratchDir), ec);
-	if(!ec && static_cast<int64_t>(room.available) < largest + 64LL * 1024 * 1024)
+	sweep(scratchDir);
+	if(roomIn(scratchDir) - stillNeeded < largest + kSpare)
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
 			"Not enough free space on this PC to copy it")) + " (" + humanBytes(largest) + ")");
 
 	const int64_t total = bytes * 2;
-	int64_t done = 0;
-	const std::string local = joinPath(scratchDir, "moving.part");
 	auto at = [&](const Item &item, const std::string &root) {
 		return item.relative.empty() ? root : root + "/" + item.relative;
 	};
-	for(const Item &item : items)
-	{
-		const std::string source = at(item, from);
+	std::mutex mutex; // of all that follows
+	int64_t done = 0;
+	size_t next = 0;
+	int under = 0;
+	FtpResult result = FtpResult::success(); // the first that was not
+
+	// Down, up, and its size asked there. `told`: how far it is, of twice its size.
+	const auto copyFile = [&](const Item &item, const std::string &local, const std::function<bool(int64_t)> &told) {
 		const std::string target = at(item, to);
-		if(item.directory)
-		{
-			const FtpResult made = ftp.makeDirectory(target);
-			if(!made.ok)
-				return made;
-			continue;
-		}
-		const int64_t before = done;
-		FtpResult step = ftp.download(source, local, [&](int64_t got, int64_t) {
-			return !progress || progress(before + got, total);
+		int64_t needs = item.size;
+		FtpResult step = ftp.download(at(item, from), local, [&](int64_t got, int64_t) {
+			const int64_t left = std::max<int64_t>(0, item.size - got);
+			stillNeeded += left - needs;
+			needs = left;
+			return told(got);
 		});
+		stillNeeded -= needs;
 		if(step.ok)
-			step = ftp.upload(local, target, [&](int64_t sent, int64_t) {
-				return !progress || progress(before + item.size + sent, total);
-			});
+			step = ftp.upload(local, target, [&](int64_t sent, int64_t) { return told(item.size + sent); });
 		int64_t landed = -1;
 		if(step.ok && (!ftp.remoteSize(target, &landed).ok || landed != item.size))
 			step = FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
 				"The copy on the console is not the same size")) + ": " + target);
-		fs::remove(fs::u8path(local), ec);
+		std::error_code ignored;
+		fs::remove(fs::u8path(local), ignored);
+		// The half-made copy goes; the original was never touched.
 		if(!step.ok)
-		{
-			// The half-made copy goes; the original was never touched.
 			ftp.removeFile(target);
-			return step;
-		}
-		done = before + item.size * 2;
-		if(progress && !progress(done, total))
+		return step;
+	};
+	const auto oneFile = [&](const Item &item, const std::string &local) {
+		int64_t mine = 0;
+		const auto told = [&](int64_t now) {
+			std::lock_guard<std::mutex> lock(mutex);
+			done += now - mine;
+			mine = now;
+			if(many.eachFile)
+				many.eachFile(at(item, from), now, item.size * 2);
+			return !progress || progress(done, total);
+		};
+		FtpResult step = copyFile(item, local, told);
+		if(step.ok && !told(item.size * 2))
 		{
-			FtpResult cancelled = FtpResult::failure("cancelled");
-			cancelled.cancelled = true;
-			return cancelled;
+			step = FtpResult::failure("cancelled");
+			step.cancelled = true;
 		}
-	}
-	return FtpResult::success();
+		std::lock_guard<std::mutex> lock(mutex);
+		--under;
+		if(many.eachFile)
+			many.eachFile(at(item, from), -1, item.size * 2);
+		if(!step.ok && result.ok)
+			result = step;
+	};
+	// Folders are made here, one thread at a time, and so before the files in them.
+	const auto begin = [&]() -> AtOnce::Work {
+		std::unique_lock<std::mutex> lock(mutex);
+		while(result.ok && next < items.size())
+		{
+			const Item &item = items[next];
+			if(!item.directory)
+			{
+				// One always goes; another beside it only with room here for both.
+				if(under > 0 && roomIn(scratchDir) - stillNeeded < item.size + kSpare)
+					return {};
+				++next;
+				++under;
+				stillNeeded += item.size;
+				return [&oneFile, &item, local = joinPath(scratchDir, "moving-" + randomToken(6) + ".part")]() {
+					oneFile(item, local);
+				};
+			}
+			++next;
+			lock.unlock();
+			const FtpResult made = ftp.makeDirectory(at(item, to));
+			lock.lock();
+			if(!made.ok && result.ok)
+				result = made;
+		}
+		return {};
+	};
+	if(many.atOnce)
+		many.atOnce->run(begin, true);
+	else
+		while(const AtOnce::Work work = begin())
+			work();
+	return result;
 }
 
 // What `from` is and holds, top first.
@@ -203,7 +274,8 @@ FtpResult itemsOf(FtpClient &ftp, const std::string &from, std::vector<Item> *it
 } // namespace
 
 FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::string &toPath,
-	const std::string &scratchDir, const FtpProgressCallback &progress, bool *throughPc, FtpClient *stored)
+	const std::string &scratchDir, const FtpProgressCallback &progress, bool *throughPc, FtpClient *stored,
+	const ManyFiles &many)
 {
 	if(throughPc)
 		*throughPc = false;
@@ -250,7 +322,7 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 		+ "); copying it through this PC.");
 	if(throughPc)
 		*throughPc = true;
-	const FtpResult copied = copyThroughPc(copier, from, to, items, scratchDir, progress);
+	const FtpResult copied = copyThroughPc(copier, from, to, items, scratchDir, progress, many);
 	if(!copied.ok)
 		return copied;
 
@@ -297,7 +369,7 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 }
 
 FtpResult copyOnConsole(FtpClient &ftp, const std::string &fromPath, const std::string &toPath,
-	const std::string &scratchDir, const FtpProgressCallback &progress)
+	const std::string &scratchDir, const FtpProgressCallback &progress, const ManyFiles &many)
 {
 	const std::string from = normalizeRemotePath(fromPath);
 	const std::string to = normalizeRemotePath(toPath);
@@ -313,7 +385,7 @@ FtpResult copyOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 	if(!listed.ok)
 		return listed;
 	// The consoles' servers have no copy command: it goes through this PC.
-	return copyThroughPc(ftp, from, to, items, scratchDir, progress);
+	return copyThroughPc(ftp, from, to, items, scratchDir, progress, many);
 }
 
 FtpResult chmodOnConsole(FtpClient &ftp, const std::string &pathIn, bool isDirectory, const std::string &mode,

@@ -728,6 +728,12 @@ Dialog {
                                     onTextChanged: dialog.scheduleProbe()
                                 }
                             }
+                            SettingRow {
+                                label: qsTr("Files at the same time")
+                                description: filesAtOnce.note
+                                controlWidth: 140
+                                FilesAtOnceCombo { id: filesAtOnce; Layout.fillWidth: true }
+                            }
 
                             // Result of the automatic check, with no button at all.
                             Item {

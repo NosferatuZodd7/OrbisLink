@@ -73,7 +73,7 @@ Last review: v1.1.0.
 | ✅ | Download files to the PC (menu, double click, or a chosen folder) |
 | ✅ | Drag from the window to the desktop (downloads to a local cache first) |
 | ✅ | Protected areas read-only, unless "advanced mode" is on |
-| ✅ | Limit on simultaneous connections (1 by default, up to 2) |
+| 🟡 | Files copied at the same time, chosen for each console (1 by default, up to 10): to this PC and between its disks; what is sent from this PC goes one at a time. Tested against the fake console; still to be tried on a real one |
 | ✅ | Automatic reconnection with exponential back-off |
 | ✅ | Menu per file and per folder |
 | 🟡 | Resuming an interrupted upload (`REST`/`APPE` implemented; GoldHEN's server still has to be confirmed to accept it) |

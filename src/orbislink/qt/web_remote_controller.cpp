@@ -718,7 +718,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 			readConsole_ = console_;
 			readFrom_ = app_->ftpClientConfigFor(settings.consoleAddress);
 			readFrom_.maxRetries = 1; // it is asked again later
-			readFrom_.maxConnections = 1;
+			readFrom_.atOnce = nullptr;
 		}
 		stopCovers_.store(true); // this goes first
 	}

@@ -1045,6 +1045,18 @@ Item {
                 onClicked: app.cancelDownload()
             }
         }
+        // Several files on their way: how far each is.
+        GridLayout {
+            Layout.fillWidth: true
+            visible: app.downloadFiles.length > 1
+            columns: 2
+            columnSpacing: 16
+            rowSpacing: 2
+            Repeater {
+                model: app.downloadFiles.length > 1 ? app.downloadFiles : []
+                FileProgressLine { file: modelData }
+            }
+        }
 
         // What can be done with the rows picked, all at once: a floating
         // glass bar in place of the new folder's composer, so the rows never

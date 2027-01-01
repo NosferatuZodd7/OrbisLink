@@ -2,9 +2,9 @@
 #pragma once
 
 #include <atomic>
-#include <condition_variable>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -34,6 +34,8 @@ struct FtpResult
 	// The server said no for good (5xx) when reading, or to the login for a command: it is there.
 	// Wider than `final`: it says nothing of whether the file is there.
 	bool refused = false;
+	// The server did not let one more connection in: nothing was asked on it.
+	bool turnedAway = false;
 
 	static FtpResult success() { FtpResult r; r.ok = true; return r; }
 	static FtpResult failure(std::string message)
@@ -63,8 +65,8 @@ bool isProgramFile(const std::string &path);
 // FTP client on top of libcurl for GoldHEN's server (port 2121, anonymous
 // login, passive mode) — §5.5 — and etaHEN's on the PS5 (port 1337).
 //
-// One connection at a time by default: HEN FTP servers are fragile with
-// parallel connections. The limit can be raised to 2.
+// One file at a time by default: HEN FTP servers are fragile with parallel
+// connections. The person may ask for more of each console (Config::atOnce).
 class FtpClient
 {
 public:
@@ -78,7 +80,12 @@ public:
 		int idleTimeoutSeconds = 30; // §5.5
 		int connectTimeoutSeconds = 10;
 		int maxRetries = 3;          // automatic reconnection
-		int maxConnections = 1;      // up to 2
+		// How many files at the same time: none is 1. Shared with whoever keeps it, and looked at before each file: more
+		// begin at once when it goes up; when it goes down those under way end, and no other begins.
+		std::shared_ptr<const std::atomic<int>> atOnce;
+		// The server took no more than `most` files at a time, fewer than asked for; called from any thread,
+		// and a later call, of a smaller number, may come first.
+		std::function<void(int most)> tookOnly;
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
 		// For copies, and only of a console known to be a PS5: its files as they are on its disk. ftpsrv, the FTP server
 		// of most PS5 jailbreaks, sends a program (a SELF: eboot.bin, .prx) decrypted, and says that size, until it is told
@@ -91,6 +98,10 @@ public:
 		// The connection was lost, and is about to be made again: whoever answered may not be who answers now.
 		std::function<void()> connectionLost;
 	};
+
+	static constexpr int kMostAtOnce = 10;
+	// What `config` asks for, from 1 to that.
+	static int filesAtOnce(const Config &config);
 
 	explicit FtpClient(Config config);
 	~FtpClient();
@@ -106,7 +117,7 @@ public:
 	// When the server last answered this client (monotonicMillis(); -1:
 	// never). A transfer under way counts: a server busy with it may not
 	// greet another connection.
-	int64_t lastAnsweredMs() const { return lastAnsweredMs_.load(); }
+	int64_t lastAnsweredMs() const;
 
 	FtpResult list(const std::string &remoteDir, std::vector<FtpEntry> *entries);
 	// Whether the server can go into `remotePath` as a folder. A listing does
@@ -200,6 +211,9 @@ public:
 	// of it after: for one made for a single errand.
 	void stop();
 
+	// The connections at rest are closed now instead of in a while.
+	void dropIdleHandles();
+
 	// Protected areas (§5.5): read-only unless "Advanced mode" is on.
 	static bool isProtectedPath(const std::string &remotePath);
 	bool isWriteAllowed(const std::string &remotePath) const;
@@ -242,8 +256,10 @@ private:
 	FtpResult turnDecryptionOff(void *handle, const std::function<bool()> &stop);
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle(const std::function<bool()> &stop = nullptr); // `stop`: asked while SELF waits for its answer
-	void giveBack(void *handle, bool reusable);
-	void dropIdleHandles();
+	void giveBack(void *handle, bool reusable, bool slot = false); // `slot`: whoever calls holds one
+	// A server that lets no more in is asked for no more than it takes, for a while, and the one turned away waits its turn:
+	// true when to try again. `refusals`: how many in a row this file had; 0 is not a file, and the next one leaves room.
+	bool askForFewer(int refusals);
 
 	mutable std::mutex mutex_;
 	Config config_;
@@ -257,7 +273,6 @@ private:
 	// instead of a new connection each time; let go after a short while.
 	std::mutex poolMutex_;
 	std::vector<std::pair<void *, int64_t>> idle_;
-	FtpResult notReady_; // why the last connection could not be used (asStored); under poolMutex_
 	std::atomic<bool> noDecryption_ { false }; // the server does not know SELF: it is not told again
 	// FEAT, asked once per server.
 	std::mutex featureMutex_;
@@ -268,12 +283,7 @@ private:
 	// When the server last answered an operation of this client (or moved
 	// bytes of a transfer), on monotonicMillis(); -1 before that.
 	std::atomic<int64_t> lastAnsweredMs_ { -1 };
-	// Simple semaphore to limit simultaneous connections. The limit is per
-	// client, so the condition variable is too: it must always be waited
-	// on with the same mutex.
-	mutable std::mutex slotMutex_;
-	std::condition_variable slotAvailable_;
-	int slotsInUse_ = 0;
+	int slotsInUse_ = 0; // files under way; under the mutex the slots of all clients share
 };
 
 } // namespace orbislink
