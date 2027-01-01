@@ -186,6 +186,25 @@ ORBISLINK_TEST(a_copy_that_the_queue_installs_keeps_the_rules)
 	CHECK(rig.app.did == QStringList({ "install game.pkg", "copy note.txt", "copy mine.pkg" }));
 }
 
+// It may wait for an answer about its name for longer than what was asked for is remembered.
+ORBISLINK_TEST(a_copy_that_waits_for_an_answer_is_asked_for_already)
+{
+	Rig rig;
+	const std::string console = rig.console(), game = rig.idOf("game.pkg");
+	rig.app.asksAbout = { QString::fromStdString((rig.dir / "games" / "game.pkg").u8string()), QStringLiteral("gone.pkg") };
+	rig.app.updateSettings([](Settings &settings) { settings.installAfterUpload = true; });
+	Rig::turn(600);
+	const RawResponse again = rig.ask("POST", "/api/library/install", install(console, game));
+	CHECK_EQ(again.status, 409);
+	CHECK_EQ(again.json()["error"].toString(), std::string("already in the queue"));
+	// Left out by the person, or one that installs nothing: it may go.
+	rig.app.updateSettings([](Settings &settings) { settings.installAfterUpload = false; });
+	Rig::turn(600);
+	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, game)).status, 202);
+	Rig::turn(50);
+	CHECK(rig.app.did == QStringList({ "install game.pkg" }));
+}
+
 ORBISLINK_TEST(a_copy_that_installs_goes_as_it_is_or_not_at_all)
 {
 	Rig rig;

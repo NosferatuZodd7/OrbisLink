@@ -504,6 +504,12 @@ std::string WebRemoteController::refusalOf(const library::InstallPackage &packag
 	return shared_->library.refusal(package);
 }
 
+bool WebRemoteController::knowsConsole()
+{
+	followSettings();
+	return shared_->library.known();
+}
+
 std::string WebRemoteController::whyNotAgain(const QString &taskId)
 {
 	followSettings();
@@ -672,6 +678,22 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		installs.insert(id);
 		jobs.push_back(std::move(job));
 	}
+	// Copies that wait for an answer about their name: asked for already, for as long as that takes.
+	std::map<QString, library::InstallPackage> asked;
+	for(const QString &file : settings.installAfterUpload ? app_->aboutToUpload() : QStringList())
+	{
+		if(const auto read = asked_.find(file); read != asked_.end())
+		{
+			asked.insert(*read);
+			continue;
+		}
+		library::SharedItem item;
+		if(library::inspectFile(file.toStdString(), &item))
+			asked.emplace(file, library::packageOf(item));
+	}
+	asked_ = std::move(asked);
+	for(const auto &[file, package] : asked_)
+		jobs.push_back({ "asked-" + file.toStdString(), package, Job::State::Open });
 	for(const QVariant &entry : games_->conversions())
 	{
 		const QVariantMap one = entry.toMap();

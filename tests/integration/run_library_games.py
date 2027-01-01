@@ -15,6 +15,7 @@ import importlib.util
 import json
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -33,6 +34,18 @@ QUEUE = "app.queue.rows.map(function (row) { return [row.titleId, row.kind, row.
 
 def package(maker, title_id: str, title: str, category: str, version: str, size: int, label: str = "GAME000000000000") -> bytes:
     return maker.build_pkg(f"UP0000-{title_id}_00-{label}", title, category, version, size)
+
+
+def disc(boot: bytes) -> bytes:
+    """The image of a disc that starts that program (as tests/disc_image.h makes them)."""
+    def record(extent: int, size: int, name: bytes) -> bytes:
+        return struct.pack("<BxI4xI4x14xB", 34 + len(name) // 2 * 2, extent, size, len(name)) + name
+
+    image = bytearray(20 * 2048)
+    for at, content in ((16 * 2048, b"\1CD001\1"), (16 * 2048 + 156, record(18, 2048, b"\0")),
+                        (18 * 2048, record(19, len(boot), b"SYSTEM.CNF;1")), (19 * 2048, boot)):
+        image[at:at + len(content)] = content
+    return bytes(image)
 
 
 def disks(maker) -> tuple[dict[str, bytes], dict[str, bytes]]:
@@ -131,13 +144,15 @@ class Library:
 
 
 @contextlib.contextmanager
-def second(arguments: argparse.Namespace, console: Console):
-    """Another console, with nothing on it."""
+def second(arguments: argparse.Namespace, console: Console, game: bytes):
+    """Another console, with one game, that takes a while to say so."""
     disk = os.path.join(console.folder.name, "other")
-    os.makedirs(os.path.join(disk, "user", "app"))
+    os.makedirs(os.path.join(disk, "user", "app", "CUSA00005"))
+    with open(os.path.join(disk, "user", "app", "CUSA00005", "app.pkg"), "wb") as out:
+        out.write(game)
     behind = free_port()
     mock = subprocess.Popen([sys.executable, arguments.mock, "--print-ports", "--host", "127.0.0.2", "--ftp-port", str(behind),
-                             "--api-port", str(console.api), "--root", disk, "--slow", "3"], stdout=subprocess.PIPE,
+                             "--api-port", str(console.api), "--root", disk, "--slow", "3", "--ftp-slow-folder", "app"], stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, text=True, env=child_env())
     try:
         mock.stdout.readline()
@@ -233,7 +248,7 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
         ask(send)  # it is off
         until("1", lambda _: any("Nothing was sent to Other: it does not answer" in entry["said"] for entry in console.said))
         assert ask(there) == []
-        with second(arguments, console) as its_ftp:
+        with second(arguments, console, pc["blocks.pkg"]) as its_ftp:
             ask(send)
             rows = until(there, lambda now: len(now) == 2)
             assert [row[1] for row in rows] == ["game", "update"], rows
@@ -274,6 +289,27 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
             assert len(ask(there)) == before
             its_ftp.until = 0
 
+            # Right after the console is changed: what it has is read before anything goes to it, and the page says so.
+            key = "game:CUSA00001"
+            library.panel(key)
+            ask(f"({PANEL}.toggle({PANEL}.pieces[3]), 0)")
+            assert ask(f"{PANEL}.chosen.length") == 3
+            ask("(app.selectConsole('127.0.0.2'), 0)")
+            until("app.ftpState", lambda state: state == "available")
+            assert ask("shelf.readingConsole")
+            reading = library.panel(key)
+            assert not reading["enabled"] and reading["remark"] == "Reading what Other has…", reading
+            assert ask(f"{PANEL}.chosen.length") == 4, "what was left out of one console is left out of another"
+            console.said.clear()
+            ask("(shelf.act('game:CUSA00005', 'install'), 0)")
+            until("1", lambda _: any("still being read" in entry["said"] for entry in console.said))
+            assert not ask(f"{there}.filter(function (row) {{ return row[0] === 'CUSA00005' }})")
+            library.cards(lambda now: now["CUSA00005"]["state"] == "complete")
+            assert library.panel(key)["enabled"] and not ask("shelf.readingConsole")
+            ask("(app.selectConsole('127.0.0.1'), 0)")
+            until("app.ftpState", lambda state: state == "available")
+            library.cards(lambda now: now["CUSA00002"]["state"] == "missing")
+
             # In a place of the console in use, what was chosen is let go of when another is used: it is not that one's.
             library.open("console-installed")
             library.cards(lambda now: len(now) == 3)
@@ -291,13 +327,29 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
         goal = library.panel("installed:CUSA00006")
         assert goal["state"] == "Installed" and goal["rows"] == [["game", "Installed", False]] and not goal["button"], goal
 
-        # Taken off on the console itself: reading the list again says so.
+        # Taken off on the console itself: reading the list again says so, also when its folder stays.
         library.open(place)
         library.cards(lambda now: now["CUSA00003"]["state"] == "complete")
         for path in ("app/CUSA00003", "patch/CUSA00003", "../system_data/priv/appmeta/CUSA00003"):
             shutil.rmtree(os.path.normpath(os.path.join(console.data, "..", "user", path)))
+        os.mkdir(os.path.join(console.data, "..", "user", "app", "CUSA00003"))
         ask("(shelf.refresh(), 0)")
         library.cards(lambda now: now["CUSA00003"]["state"] == "new")
+
+        # A disc asked for twice, before the first is among the conversions: one.
+        discs = os.path.join(console.folder.name, "Discs")
+        os.mkdir(discs)
+        with open(os.path.join(discs, "Example.iso"), "wb") as out:
+            out.write(disc(b"BOOT2 = cdrom0:\\SLES_000.01;1\r\n"))
+        ask(f"(shelf.addFolder({json.dumps('file://' + discs)}), 0)")
+        library.open(until(f"(shelf.locations.filter(function (place) {{ return place.path === {json.dumps(discs)} }})[0] || {{}}).id || ''", bool))
+        console.said.clear()
+        ask("(function (key) { shelf.act(key, 'convert'); shelf.act(key, 'convert'); return 0 })(shelf.card(0).key)")
+        until("games.conversions.length", lambda count: count > 0)
+        time.sleep(1)
+        assert ask("games.conversions.length") == 1, ask("games.conversions")
+        assert any(entry["said"].startswith("Nothing was sent") for entry in console.said), console.said
+        library.open(place)
 
         # The console gone: nothing can be sent, and it says so.
         console.turn_off()

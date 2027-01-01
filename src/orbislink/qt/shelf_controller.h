@@ -117,6 +117,8 @@ class ShelfController : public QObject
 	Q_PROPERTY(bool gone READ gone NOTIFY stateChanged)
 	// What is left on the console in use once all that is queued is there; -1 when it does not say.
 	Q_PROPERTY(double room READ room NOTIFY viewChanged)
+	// What the console in use has is being read for the first time: nothing installs until it is known.
+	Q_PROPERTY(bool readingConsole READ readingConsole NOTIFY readingConsoleChanged)
 	Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY viewChanged)
 	// "all", "games", "pkg", "folders", "other".
 	Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY viewChanged)
@@ -210,6 +212,7 @@ public:
 	void setRecord(WebRemoteController *record);
 	double room() const;
 	QVariantList consoleChoices();
+	bool readingConsole() const { return firstReading_; }
 	// A job of the queue tried again: not when the console has it by now, or it is on its way.
 	Q_INVOKABLE void retryTask(const QString &taskId);
 	// A game's packages, by their paths (its card's "pieces"), to the queue: what of them is there, or
@@ -260,6 +263,7 @@ signals:
 	void placeOpened(); // another one, and not the same one told again
 	void stateChanged();
 	void viewChanged();
+	void readingConsoleChanged();
 	void activeChanged();
 	void locationsChanged();
 	void coversChanged();
@@ -319,6 +323,8 @@ private:
 	void forgetConsole();
 	// The read of what is installed is over: the one asked for meanwhile next.
 	void installedReadEnded();
+	void setFirstReading(bool on);
+	bool stillReading(); // and says so
 	// An installed title's card with what this PC has for it that the
 	// console does not (a newer update, add-ons): pendingPaths, pendingText,
 	// and the action to install them.
@@ -414,6 +420,7 @@ private:
 		bool answers = false; // its FTP, or only who installs there
 		std::shared_ptr<const std::vector<library::InstalledTitle>> titles; // null: not known
 		int64_t freeBytes = -1;
+		QStringList over; // the jobs that had ended as it began to be read
 	};
 	void readConsole(const ConsoleEntry &console, std::function<void(const WhatItHas &)> then);
 	library::InstallPlan planFor(const ConsoleEntry &console, const WhatItHas &has, const std::vector<library::InstallPackage> &packages) const;
@@ -443,6 +450,7 @@ private:
 	// What the console has installed, as last read (interface thread only).
 	QVariantList installedCards_;
 	bool installedReading_ = false;
+	bool firstReading_ = false;
 	// Its titles are shown; this PC's places are still looked through for
 	// the updates and add-ons they lack (part of the reading).
 	bool installedScanning_ = false;

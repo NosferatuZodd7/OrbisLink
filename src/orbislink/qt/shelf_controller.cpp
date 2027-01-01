@@ -2627,9 +2627,24 @@ bool ShelfController::changedMeanwhile(const QStringList &paths)
 	return true;
 }
 
+void ShelfController::setFirstReading(bool on)
+{
+	if(on == firstReading_)
+		return;
+	firstReading_ = on;
+	emit readingConsoleChanged();
+}
+
+bool ShelfController::stillReading()
+{
+	if(firstReading_)
+		emit notice(tr("What the console has is still being read. Try again in a moment."), true);
+	return firstReading_;
+}
+
 std::vector<size_t> ShelfController::take(const std::vector<library::InstallPackage> &packages)
 {
-	if(!record_)
+	if(!record_ || stillReading())
 		return {};
 	const library::PhoneLibrary::Taken taken = record_->take(packages);
 	if(!taken.error.empty())
@@ -2702,8 +2717,13 @@ void ShelfController::readConsole(const ConsoleEntry &console, std::function<voi
 {
 	FtpClient::Config config = app_->ftpClientConfigFor(console.address);
 	config.maxRetries = 1;
+	// What is over by now is in what will be read. What ends while it is read may not be.
+	QStringList over;
+	for(const QVariant &entry : app_->queue()->rows())
+		if(const QVariantMap row = entry.toMap(); jobEnded(row.value(QStringLiteral("state")).toString()))
+			over << row.value(QStringLiteral("taskId")).toString();
 	// Not on the shelf's worker: a console that says nothing would hold up what is opened meanwhile.
-	elsewhere_.start([this, config, then, port = console.installerPort != 0 ? console.installerPort : Settings().installerPort, cancel = coversCancel_]() {
+	elsewhere_.start([this, config, then, over, port = console.installerPort != 0 ? console.installerPort : Settings().installerPort, cancel = coversCancel_]() {
 		FtpClient ftp(config);
 		{
 			std::lock_guard<std::mutex> lock(elsewhereMutex_);
@@ -2712,6 +2732,7 @@ void ShelfController::readConsole(const ConsoleEntry &console, std::function<voi
 			elsewhereFtp_.insert(&ftp);
 		}
 		WhatItHas has;
+		has.over = over;
 		has.titles = library::readWholeConsole(ftp, cancel.get(), &has.freeBytes);
 		{
 			std::lock_guard<std::mutex> lock(elsewhereMutex_);
@@ -2731,9 +2752,13 @@ library::InstallPlan ShelfController::planFor(const ConsoleEntry &console, const
 	target.installed = has.titles.get();
 	target.freeBytes = has.freeBytes;
 	for(const QVariant &entry : app_->queue()->rows())
-		if(const QVariantMap row = entry.toMap(); !jobEnded(row.value(QStringLiteral("state")).toString())
-			&& app_->consoleOf(row.value(QStringLiteral("taskId")).toString()) == console.id)
+	{
+		const QVariantMap row = entry.toMap();
+		const QString state = row.value(QStringLiteral("state")).toString();
+		const QString task = row.value(QStringLiteral("taskId")).toString();
+		if((!jobEnded(state) || (state == QLatin1String("completed") && !has.over.contains(task))) && app_->consoleOf(task) == console.id)
 			target.queued.push_back(packageOfJob(row));
+	}
 	return library::whatGoes(packages, target);
 }
 
@@ -2931,10 +2956,16 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 	{
 		// Shown a moment ago, or picked with others: as it stands now.
 		const library::InstallPackage package = packageOf(card);
-		if(!package.titleId.empty() && !record_->refusalOf(package).empty())
+		if(!package.titleId.empty())
 		{
-			take({ package }); // says why
-			return;
+			if(stillReading())
+				return;
+			if(!record_->refusalOf(package).empty())
+			{
+				take({ package }); // says why
+				return;
+			}
+			record_->take({ package }); // so that a phone that asks for it now is told; with the console off it goes all the same
 		}
 	}
 	if(card.value(QStringLiteral("where")).toString() == QLatin1String("console"))
@@ -3363,6 +3394,8 @@ QVariantMap ShelfController::withPending(QVariantMap card, const library::Instal
 void ShelfController::loadInstalled(bool forPlace)
 {
 	const Source *found = source(kConsoleInstalled);
+	const bool first = found && found->available && record_ && !record_->knowsConsole();
+	setFirstReading(first);
 	if(!found)
 		return;
 	if(forPlace)
@@ -3409,7 +3442,7 @@ void ShelfController::loadInstalled(bool forPlace)
 	for(const ConsoleEntry &other : settings.consoles)
 		if(other.address != settings.consoleAddress && !other.address.empty())
 			others << qMakePair(QString::fromStdString(other.address), QString::fromStdString(other.type));
-	post(forPlace, [this, copy, config, address, place, ps5, cancel, roots, others]() {
+	post(forPlace || first, [this, copy, config, address, place, ps5, cancel, roots, others]() { // nothing installs until then
 		FtpClient ftp(config);
 		library::FtpSource files(ftp);
 		QVariantList cards;
@@ -3492,8 +3525,11 @@ void ShelfController::loadInstalled(bool forPlace)
 		cache_->save();
 		// The games of this PC go by it too.
 		onUi([this, cancel, address, whole, freeBytes]() {
-			if(record_ && !cancel->load())
+			if(cancel->load())
+				return;
+			if(record_)
 				record_->consoleRead(address, whole, freeBytes);
+			setFirstReading(false); // also when it did not read whole: it may be a while until it does
 		});
 		// The titles are shown as soon as they are read: this PC's places,
 		// whole drives among them, can take much longer.
@@ -3564,7 +3600,10 @@ void ShelfController::installedReadEnded()
 	installedReading_ = false;
 	installedScanning_ = false;
 	if(!installedAgain_)
+	{
+		setFirstReading(false);
 		return;
+	}
 	installedAgain_ = false;
 	loadInstalled(false);
 }
