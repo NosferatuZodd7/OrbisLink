@@ -431,7 +431,7 @@
 			const high = (base - under() - u) * 0.3, front = percent / 100 * (cols - 1), b = figure();
 			ground(front);
 			for (let x = 0; x <= front; ++x) { const h = max(1, high * min(1, 0.35 + (front - x) / 7 / u)); for (let y = 0; y < h; ++y) light(x, base - y, front - x < 1 ? 1 : h - y < 1.3 ? 0.8 : 0.26, WARN); }
-			for (const x of [cols - side - 6 * u, cols - side - u]) stroke(x, under() - b * 0.7 + 0.8 * u, x, under() - b * 0.32, 0.8 * u, WARN, 0.85 + 0.12 * sin(t * 2));
+			if (part === 1) for (const x of [cols - side - 6 * u, cols - side - u]) stroke(x, under() - b * 0.7 + 0.8 * u, x, under() - b * 0.32, 0.8 * u, WARN, 0.85 + 0.12 * sin(t * 2));
 		}
 		// From this phone to the PC: it rises from the bottom edge, and light goes up through it.
 		function tide(t) {
@@ -471,7 +471,7 @@
 		}
 		// Over the scene, never touched by its changes: how far it is, or the code.
 		function figures() {
-			const tone = view.kind === 'paused' ? WARN : WHITE, size = round(figure() * (view.figure.length > 2 ? 0.84 : 1)), y = under(), wide = mask('0', size).width; let x = side;
+			const tone = view.kind === 'paused' ? WARN : WHITE, size = round(figure() * (view.figure.length > 2 ? part < 1 ? 0.74 : 0.84 : 1)), y = under(), wide = mask('0', size).width; let x = side;
 			for (let i = 0; i < view.figure.length; ++i) { const w = mask(view.figure[i], size).width; glyph(i, view.figure[i], x + (wide - w) / 2, y, size, tone, 1); x += wide; }
 			glyph(9 + view.figure.length, '%', x + 1.5 * u, y, round(size * 0.5), tone, 0.9);
 			firmEnd = y + 2;
@@ -574,7 +574,7 @@
 			else { last = 0; if (scenes.length > 1 && quiet < END) ask(min(until + STILL * 1000 - time, scenes[turn] === hour ? 60000 - Date.now() % 60000 : 1e9) + 20); }
 		}
 		function roll(to) { coming = to; band = 0; }
-		const inSight = () => !document.hidden && scrollY <= covered && !$('viewer').open;
+		const inSight = () => !document.hidden && scrollY <= covered && !$('viewer').open, rests = () => !BUSY.includes(view.kind) && performance.now() - stirred > END * 1000;
 		// The next frame: at once, or after a pause in which nothing is asked of the screen. None while nobody can see it.
 		function ask(ms, from) {
 			asked = max(view.kind === 'upload' ? 33 : 16.7, ms); // here too: each file's progress wakes it
@@ -583,7 +583,7 @@
 		function hold(ms) { clearTimeout(nap); if (ms > 20) nap = setTimeout(go, ms - 6); else go(); }
 		function go() { if (!frame) frame = requestAnimationFrame(step); }
 		function wake() { ask(0); }
-		function stir() { stirred = performance.now(); until = stirred + (LASTS[view.kind] || 15) * 1000; wake(); }
+		function stir() { stirred = performance.now(); until = stirred + (LASTS[view.kind] || 15) * 1000; wake(); scene.wake(); }
 		// Every light goes towards what was asked, read through the slip of its row and the ripples that pass, and becomes one pixel of the small picture.
 		function settle(still, up, red, green, blue) {
 			const px = image.data, right = cols - 1; let moving = false;
@@ -664,7 +664,7 @@
 		addEventListener('pageshow', back);
 		addEventListener('scroll', wake, { passive: true });
 		calm.addEventListener('change', stir);
-		return { show, ripple, canvas, resize, wake, dress, inSight, BAD };
+		return { show, ripple, canvas, resize, wake, dress, inSight, rests, BAD };
 	})();
 
 	// ---- The scene: a picture drawn with letters, in the themes that have one -----------
@@ -925,7 +925,7 @@
 			atlas = layer(94 * cw, ch); const a = atlas.getContext('2d'), type = (px) => { a.font = `700 ${px}px ui-monospace, "Roboto Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace`; };
 			type(100); type(min(ch * 0.98, cw / a.measureText('M').width * 100)); a.fillStyle = '#fff'; a.textAlign = 'center';
 			for (let i = 0; i < 94; ++i) { a.save(); a.beginPath(); a.rect(i * cw, 0, cw, ch); a.clip(); a.fillText(String.fromCharCode(33 + i), (i + 0.5) * cw, ch * 0.78); a.restore(); }
-			one.resize(); draw(moves() ? (performance.now() - began) / 1000 : one.still);
+			one.resize(); draw(goes() ? (performance.now() - began) / 1000 : one.still);
 		}
 		function draw(seconds) {
 			one.draw(seconds); inkOf.getContext('2d').putImageData(ink, 0, 0); glowOf.getContext('2d').putImageData(glow, 0, 0);
@@ -934,7 +934,7 @@
 			g.globalCompositeOperation = 'source-in'; g.imageSmoothingEnabled = false; g.drawImage(inkOf, 0, 0, canvas.width, canvas.height);
 			g.globalCompositeOperation = 'destination-over'; g.imageSmoothingEnabled = true; g.drawImage(glowOf, 0, 0, canvas.width, canvas.height);
 		}
-		const moves = () => one && !tired && !calm.matches, goes = () => moves() && columns && node.offsetWidth && field.inSight();
+		const moves = () => one && !tired && !calm.matches, goes = () => moves() && columns && node.offsetWidth && field.inSight() && !field.rests() && !document.querySelector('dialog[open]');
 		function step(time) {
 			frame = 0; if (!goes()) { last = 0; return; }
 			if (last && time - last < EVERY - 4) { frame = requestAnimationFrame(step); return; }
@@ -955,7 +955,7 @@
 		// Alone in the glass while there is nothing to tell there, beside the picture of the job otherwise.
 		function place(alone) { if (node.classList.contains('alone') === alone) return; node.classList.toggle('alone', alone); if (one) move(canvas, { fade: 0, scale: 0.96 }, 560); }
 		new ResizeObserver(() => { fit(); wake(); }).observe(node);
-		addEventListener('scroll', wake, { passive: true }); addEventListener('pageshow', wake); document.addEventListener('visibilitychange', wake); $('viewer').addEventListener('close', wake);
+		addEventListener('scroll', wake, { passive: true }); addEventListener('pageshow', wake); document.addEventListener('visibilitychange', wake); document.addEventListener('close', wake, true); // of any sheet
 		calm.addEventListener('change', () => { if (one && columns) draw(one.still); wake(); });
 		return { dress, place, shown: () => node.offsetWidth > 0, wake };
 	})();

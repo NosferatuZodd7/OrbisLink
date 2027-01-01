@@ -21,7 +21,7 @@
 - A theme is worn at once and kept, and a name that is not one of them is the
   default. The scene of a theme draws 20 pictures a second at most, of 48 x 40
   letters at most, and stands still on a slow phone, with reduced motion, out of
-  sight and when it is turned off.
+  sight, under a sheet, when nobody touches the page and when it is turned off.
 - Every text is there in both languages, and nothing breaks the PC's own
   Content-Security-Policy, which also refuses any request to somewhere else.
 
@@ -85,7 +85,7 @@ PAGE = r"""
 	}
 	const job = (percent) => ({ id: 'a', title: pc.title, state: 'sending', stateLabel: 'Sending', percent, sizeText: '4 GB / 10 GB', speedText: '90.0 MB/s', etaText: '60 s', message: pc.message, install: true, active: true });
 	const name = location.hash.slice(1);
-	localStorage.setItem('orbislink-theme', { themes: 'no such theme', scene: 'ember', 'scene-slow': 'bloom', 'scene-calm': 'bloom' }[name] || '');
+	localStorage.setItem('orbislink-theme', { themes: 'no such theme', scene: 'ember', 'scene-slow': 'bloom', 'scene-heavy': 'ember', 'scene-rest': 'ember', 'scene-calm': 'bloom' }[name] || '');
 	const pc = { status: 200, paired: true, stuck: false, percent: 40, title: 'Jogo de Exemplo', message: '', uploads: [], mute: name === 'login', fault: false, asked: 0, refuse: '', state: () => ({ app: { console: { name: 'Sala PS4', address: '192.0.2.10' }, services: { remotePlay: { state: 'available' }, ftp: { state: 'available' }, installer: { state: 'available' } }, canUseFtp: true, queue: pc.percent === null ? [] : [job(pc.percent)], history: [] }, uploads: pc.uploads, maxUploadBytes: 1e9 }) };
 	window.fetch = async (path, options) => {
 		++pc.asked;
@@ -169,9 +169,13 @@ PAGE = r"""
 			document.body.style.paddingBottom = '3000px'; scrollTo(0, 2000); dispatchEvent(new Event('scroll')); await real(100); await pass(300);
 			check('it is drawn under the list', await changes(2000) === 0); scrollTo(0, 0); dispatchEvent(new Event('scroll')); await real(100);
 			check('it does not go on at the top', await changes(1000) > 10);
+			for (const id of ['look', 'viewer']) {
+				const sheet = document.getElementById(id); sheet.showModal(); await pass(100); check('it is drawn under a sheet: ' + id, await changes(1500) === 0);
+				sheet.close(); await real(100); check('it does not go on when the sheet is closed: ' + id, await changes(1000) > 10);
+			}
 			const still = document.querySelector('#look-scene input'); document.getElementById('look-open').click(); await pass(600); still.click(); await pass(600);
 			check('it is not turned off, or that is not kept', !box.checkVisibility() && localStorage.getItem('orbislink-scene') === 'off');
-			check('it is drawn when turned off', await changes(1000) === 0);
+			document.getElementById('look').close(); await real(100); check('it is drawn when turned off', await changes(1000) === 0);
 			still.click(); await pass(600); check('it does not come back', box.checkVisibility() && await changes(1000) > 10 && localStorage.getItem('orbislink-scene') !== 'off');
 			document.querySelector('#look [value=tactical]').click(); await pass(600); check('a theme without a scene draws one', await changes(1000) === 0 && !box.checkVisibility());
 		},
@@ -179,6 +183,18 @@ PAGE = r"""
 			check('it does not start on a slow phone', await changes(500) > 5);
 			gap = 120; await pass(12000);
 			check('a slow phone is not left with a still picture', await changes(3000) === 0 && lit(letters()) > 300, lit(letters()));
+		},
+		// Every frame comes in time, but each picture takes 20 ms: more than a third of its 50.
+		async 'scene-heavy'() {
+			const clear = CanvasRenderingContext2D.prototype.clearRect; let took = 0;
+			CanvasRenderingContext2D.prototype.clearRect = function (...box) { if (this.canvas.closest('#scene')) { ++took; now += 20; } return clear.apply(this, box); };
+			await pass(8000); check('a phone that takes more than a third of the time of each picture goes on drawing', took > 10 && await changes(2000) === 0, took);
+		},
+		async 'scene-rest'() {
+			gap = 50; await pass(250000); check('it rests while there is work', await changes(1000) > 10);
+			pc.percent = null; await pass(200000); check('it rests too soon', await changes(1000) > 10);
+			await pass(60000); check('it never rests on a page that nobody touches', await changes(3000) === 0);
+			tap(); check('a tap does not wake it', await changes(1000) > 10);
 		},
 		async 'scene-calm'() {
 			check('it moves with reduced motion', await changes(5000) === 0);
@@ -234,6 +250,9 @@ PAGE = r"""
 			check('out of sight, it still asks the PC', pc.asked === 0, pc.asked + ' times in 20 s');
 			hidden = false; document.dispatchEvent(new Event('visibilitychange')); await pass(3000);
 			check('back in sight, it stands still', drawn > 60 && pc.asked > 1, drawn + ' frames, asked ' + pc.asked + ' times');
+			const viewer = document.getElementById('viewer'); viewer.showModal(); await pass(500); drawn = 0; await pass(5000);
+			check('it draws behind a capture', drawn === 0, drawn + ' frames in 5 s');
+			viewer.close(); await real(100); await pass(1000); check('it stands still when the capture is closed', drawn > 20, drawn);
 		},
 		async silent() {
 			pc.mute = true; await pass(12000);
@@ -461,7 +480,7 @@ def main():
 
     tell("languages", languages())
     checks = (("steady",), ("slow",), ("calm", "--force-prefers-reduced-motion"), ("unseen",), ("silent",), ("login",),
-              ("words",), ("uploads",), ("low", "--window-size=667,560"), ("themes",), ("scene",), ("scene-slow",),
+              ("words",), ("uploads",), ("low", "--window-size=667,560"), ("themes",), ("scene",), ("scene-slow",), ("scene-heavy",), ("scene-rest",),
               ("scene-calm", "--force-prefers-reduced-motion"))
     with concurrent.futures.ThreadPoolExecutor(3) as several:  # each in a browser of its own, with its own clock
         for (name, *_), failed in zip(checks, several.map(lambda one: run(browser, *one), checks)):
