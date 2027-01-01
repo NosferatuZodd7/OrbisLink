@@ -320,7 +320,7 @@ Plate {
             // rule between the pages and the tools.
             readonly property int pitch: Theme.navItemHeight + middle.spacing
             readonly property int items: 7 + [storeItem, shadowMountItem, novaItem, sessionItem].filter(function (i) { return i.visible }).length
-            readonly property bool crowded: items * pitch + 2 * Theme.space1 + Theme.hairline > height
+            readonly property bool crowded: items * pitch + 2 * Theme.space1 + toolsRule.implicitHeight > height
 
             Flickable {
                 id: pages
@@ -352,7 +352,8 @@ Plate {
                     parent: room
                     x: room.width + Math.round((nav.inset - width) / 2)
                     height: pages.height
-                    policy: room.crowded ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    // Without the rule they may all fit.
+                    policy: pages.contentHeight > pages.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                 }
 
                 // The page shown: one pill with the azure mark, sliding from one
@@ -487,6 +488,7 @@ Plate {
 
                     // ── The transfers.
                     EngravedRule {
+                        id: toolsRule
                         visible: !room.crowded
                         Layout.fillWidth: true
                         Layout.leftMargin: Theme.space2

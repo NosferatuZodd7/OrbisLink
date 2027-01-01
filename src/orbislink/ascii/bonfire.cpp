@@ -93,8 +93,8 @@ public:
 				+ 0.05f * up * (noise.at(0.3f + t * 0.07f, y * 0.5f + t * 0.13f) - 0.5f);
 			const float width = mix(0.150f, 0.046f, std::pow(up, 0.55f)) * (0.70f + 0.30f * power);
 			const float strength = 1 - up * up;
-			const float near = light * bump((kBuried - y) / 0.62f);
-			const float warm = clamp01(near * 1.1f);
+			const float closest = light * bump((kBuried - y) / 0.62f);
+			const float warm = clamp01(closest * 1.1f);
 
 			for(int column = 0; column < columns_; ++column) {
 				const Spot &spot = spots_[std::size_t(row) * columns_ + column];
@@ -123,7 +123,7 @@ public:
 				switch(spot.stuff) {
 				case Stuff::Blade:
 				case Stuff::Hilt:
-					own = spot.shade * (0.36f + 0.64f * near);
+					own = spot.shade * (0.36f + 0.64f * closest);
 					colour = { mix(118, 255, warm) * own * 1.25f, mix(122, 194, warm) * own * 1.25f,
 							   mix(132, 132, warm) * own * 1.25f };
 					break;

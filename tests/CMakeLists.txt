@@ -741,6 +741,8 @@ if(TARGET orbislink-gui)
 		string(APPEND layout_run "${layout_size},${layout_pages},")
 		string(APPEND layout_live_run "${layout_size},${layout_live_pages},")
 	endforeach()
+	# Where the sidebar's nine items fit, and the rule between them does not.
+	string(APPEND layout_run "size=900x840,home")
 	# The built-in stores off (Settings puts back one that is missing), so
 	# nothing leaves this machine and the Store is always in the same state.
 	set(layout_stores "\"stores\": [{\"name\": \"prosperostore.net\", \"url\": \"https://prosperostore.net/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")

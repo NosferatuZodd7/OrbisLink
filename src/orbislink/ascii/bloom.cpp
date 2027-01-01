@@ -278,7 +278,7 @@ private:
 		const int count = int(kDrifting * std::min(2.0f, std::max(0.0f, look.particles)) + 0.5f);
 		for(int i = 0; i < count; ++i) {
 			const std::uint32_t seed = std::uint32_t(i) * 7 + round * 1009;
-			const float spin = 2 * kPi * chance(seed, 1), far = 0.55f + 0.75f * chance(seed, 2);
+			const float spin = 2 * kPi * chance(seed, 1), distant = 0.55f + 0.75f * chance(seed, 2);
 			const float goalX = 0.24f * (chance(seed, 3) - 0.5f), goalY = kHeart + 0.30f * (chance(seed, 4) - 0.5f);
 			const float late = 2.5f * chance(seed, 5);
 			float way, seen; // 0 far away, 1 there
@@ -296,7 +296,7 @@ private:
 				seen = 0.7f * std::sin(kPi * one);
 			}
 			const float turned = spin + (1 - way) * 1.3f;
-			const float x = mix(std::cos(turned) * far, goalX, way), y = mix(kHeart + std::sin(turned) * far * 0.8f, goalY, way);
+			const float x = mix(std::cos(turned) * distant, goalX, way), y = mix(kHeart + std::sin(turned) * distant * 0.8f, goalY, way);
 			const int column = int(std::floor(x * rows_ / aspect_ + columns_ / 2.0f)), row = int(std::floor(y * rows_));
 			if(column < 0 || column >= columns_ || row < 0 || row >= rows_ || y > kFloor || seen <= 0.05f)
 				continue;
