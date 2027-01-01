@@ -150,6 +150,7 @@ ApplicationWindow {
 	property alias page: page
 	property alias panel: status
 	property string went: ""
+	property QtObject prepareDialog: QtObject { property bool opened: false }
 	function goTo(name) { went = name }
 	// As the app's window does (Main.qml): the one Motion setting, and NOVA's state, read once.
 	Binding { target: Theme; property: "motion"; value: app.backgroundAnimation === "on" ? "full" : app.backgroundAnimation }
@@ -420,7 +421,7 @@ ORBISLINK_TEST(connect_nova_that_finds_it_running_asks_for_the_code_by_itself)
 	QObject *const connect = made.dialog("NovaConnectDialog"), *const pair = made.dialog("NovaPairDialog");
 	const auto start = [&](const char *mode) {
 		QMetaObject::invokeMethod(connect, "start", Q_ARG(QVariant, mode), Q_ARG(QVariant, ""),
-			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false));
 		settle();
 		call(connect, "send");
 	};
@@ -951,12 +952,12 @@ ORBISLINK_TEST(nothing_is_cut_in_either_language)
 		settle();
 		CHECK(made.cutText().startsWith(QStringLiteral("nova-hen-")));
 		QMetaObject::invokeMethod(dialog, "start", Q_ARG(QVariant, "remove"), Q_ARG(QVariant, ""),
-			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false));
 		settle();
 		CHECK_EQ(made.cutText().toStdString(), "");
 		call(dialog, "close");
 		QMetaObject::invokeMethod(pairDialog, "start", Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-			Q_ARG(QVariant, 7710), Q_ARG(QVariant, false));
+			Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 		settle();
 		CHECK_EQ(made.cutText().toStdString(), "");
 		made.nova->setProperty("messageIsError", false);
@@ -1004,7 +1005,7 @@ ORBISLINK_TEST(the_bridges_words_are_plain_text)
 	check(2); // the page behind and the dialog
 	call(dialog, "close");
 	QMetaObject::invokeMethod(pairDialog, "start", Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-		Q_ARG(QVariant, 7710), Q_ARG(QVariant, false));
+		Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 	settle();
 	check(2);
 }

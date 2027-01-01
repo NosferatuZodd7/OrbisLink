@@ -244,6 +244,7 @@ public:
 	// decimal or base64 — the conversion is done here, so no path in the
 	// interface can send the console a form it refuses.
 	Q_INVOKABLE void registerConsole(const QString &pin, const QString &accountIdBase64);
+	void registerConsole(std::string pin, std::string accountId);
 	// The same Account ID in the three forms, so the interface can show the
 	// other two while one of them is being typed.
 	Q_INVOKABLE QVariantMap accountIdForms(const QString &message) const;
@@ -332,6 +333,8 @@ signals:
 	// The console accepted this PC: the registration dialog closes and the
 	// window goes back to the console's card.
 	void registrationSucceeded();
+	// Each registerConsole() ends here once, also one that never began: the message says why not.
+	void registrationEnded(bool ok, const QString &message);
 	// Registration told who the console is (its kind and host-id), also
 	// when discovery never got an answer from it.
 	void consoleIdentified(const QString &address, bool ps5, const QString &hostId);
@@ -369,7 +372,9 @@ private:
 	void applyHost(const HostInfo &info);
 	void loadCredentials();
 	bool expectedPs5() const;
-	void registerWith(const QString &pin, const QString &accountIdBase64, int target, bool ps5);
+	struct PairingSecret; // the PIN and the account id, wiped with their last holder
+	void registerWith(const std::shared_ptr<PairingSecret> &secret, int target, bool ps5);
+	void endRegistering(bool ok, const QString &message);
 	// The console asked for the account PIN: the account's own saved one
 	// goes once, otherwise the user is asked.
 	void answerLoginPin(bool incorrect);
@@ -385,6 +390,7 @@ private:
 	QString sessionState_ = QStringLiteral("idle");
 	QString sessionDetail_;
 	bool registering_ = false;
+	bool registeringStopped_ = false; // cancelled while the console was still being asked what it is
 	bool streaming_ = false;
 	// The "not streaming this screen" notice (chiaki's word, or the picture's).
 	DisplayBlock display_;

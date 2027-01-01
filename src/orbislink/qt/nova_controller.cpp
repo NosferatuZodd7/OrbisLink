@@ -269,6 +269,8 @@ QString stageText(NovaSetupStage stage)
 }
 #endif
 
+QString whoIs(const QString &consoleId, const QString &address) { return consoleId + QLatin1Char('|') + address; }
+
 NovaCredentialStore store()
 {
 	return NovaCredentialStore(NovaCredentialStore::defaultPath());
@@ -356,7 +358,7 @@ void NovaController::clearSession()
 	emit logChanged();
 }
 
-void NovaController::beginPairing(const QString &consoleId, const QString &address, int port, bool notices)
+void NovaController::beginPairing(const QString &consoleId, const QString &address, int port, bool notices, bool remotePlay)
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(busy_)
@@ -375,13 +377,17 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 	pairAddress_ = address;
 	pairPort_ = port;
 	pairNotices_ = notices;
+	pairRemotePlay_ = remotePlay;
+	// The new pairing takes the place of the old one, with what that one may do.
+	notices = notices || granted(consoleId, address, "NOTIFY_CONSOLE");
+	remotePlay = remotePlay || granted(consoleId, address, "PAIR_REMOTE_PLAY");
 	tries_ = 0;
 	const int generation = ++generation_;
 	say(tr("Asking the console for a code…"), false);
 	auto link = std::make_shared<NovaLink>();
-	std::thread([this, life = lifeline_, link, generation, host = address.toStdString(), port, notices]() {
+	std::thread([this, life = lifeline_, link, generation, host = address.toStdString(), port, notices, remotePlay]() {
 		const NovaLinkResult result =
-			link->beginPairing(host, static_cast<uint16_t>(port), "OrbisLink", 5000, notices);
+			link->beginPairing(host, static_cast<uint16_t>(port), "OrbisLink", 5000, notices, remotePlay);
 		life->post([this, link, generation, result]() {
 			if(generation != generation_)
 				return;
@@ -423,6 +429,7 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 	Q_UNUSED(address)
 	Q_UNUSED(port)
 	Q_UNUSED(notices)
+	Q_UNUSED(remotePlay)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
 #endif
 }
@@ -477,7 +484,15 @@ void NovaController::completePairing(const QString &code)
 				}
 				if(pairNotices_)
 					turnNoticesOn(pairConsoleId_, pairAddress_);
-				if(pairNotices_ && !noticesGranted(pairConsoleId_, pairAddress_))
+				const QString paired = whoIs(pairConsoleId_, pairAddress_);
+				const bool refused = pairRemotePlay_ && !granted(pairConsoleId_, pairAddress_, "PAIR_REMOTE_PLAY");
+				if(refused)
+					registerRefused_.insert(paired);
+				else
+					registerRefused_.remove(paired);
+				if(refused)
+					say(tr("Paired, but NOVA did not give the permission to register for Remote Play."), false); // paired all the same
+				else if(pairNotices_ && !noticesGranted(pairConsoleId_, pairAddress_))
 					say(tr("Paired, but the console did not give the permission for the notices."), true);
 				else
 					say(tr("Paired."), false);
@@ -615,6 +630,8 @@ NovaSetupTarget NovaController::setupTarget(const QString &consoleId, const QStr
 	target.host = address.toStdString();
 	if(host_.mayChangeAt)
 		target.mayChange = host_.mayChangeAt(target.host);
+	if(registerAsked_.contains(whoIs(consoleId, address)))
+		target.functions.screenApproval = target.functions.remotePlay = true;
 	if(const ConsoleEntry *found = consoleEntry(consoleId, address))
 	{
 		target.console = found->type;
@@ -633,8 +650,14 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 	if(busy_ || address.isEmpty())
 		return;
 	cancelPairing();
-	busy_ = true;
 	job_ = { consoleId, address };
+	const auto turn = then == Then::LogIn ? host_.loaderTurn : nullptr; // the others send nothing to the loader
+	if(turn && !turn(true))
+	{
+		say(tr("Another action is still running on the console: try again once it is done."), true);
+		return;
+	}
+	busy_ = true;
 	const auto cancel = std::make_shared<std::atomic<bool>>(false);
 	setupCancel_ = cancel;
 	const bool saving = then == Then::Nothing || then == Then::Quietly;
@@ -647,7 +670,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 	else
 		say(stageText(NovaSetupStage::Checking), false);
 	std::thread([this, life = lifeline_, generation, job = std::move(job), success, then, notices, consoleId,
-					address, saving, release = releaseDeps(cancel), cancel]() {
+					address, saving, turn, release = releaseDeps(cancel), cancel]() {
 		NovaSetupDeps deps;
 		deps.release = release;
 		deps.credentialsPath = NovaCredentialStore::defaultPath();
@@ -668,7 +691,9 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 			});
 		};
 		const NovaSetupResult result = job(deps);
-		life->post([this, generation, result, success, then, saving, notices, consoleId, address]() {
+		life->post([this, generation, result, success, then, saving, notices, consoleId, address, turn]() {
+			if(turn)
+				turn(false);
 			if(generation != generation_)
 				return;
 			busy_ = false;
@@ -676,6 +701,8 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 			setupCancel_.reset();
 			if(saving) // the session, if there is one, goes on
 			{
+				if(!result.ok())
+					registerAsked_.remove(whoIs(consoleId, address)); // asked for again by its button only
 				// Not asked for just now: said when it wrote, or when it never will by itself.
 				if(then == Then::Quietly && !result.wroteConfig
 					&& (result.ok() || result.error == NovaSetupError::JailbreakInactive))
@@ -777,7 +804,7 @@ NovaReleaseDeps NovaController::releaseDeps(const std::shared_ptr<std::atomic<bo
 #endif
 
 void NovaController::connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
-	const QString &elfFile, bool notices, const QString &settings)
+	const QString &elfFile, bool notices, const QString &settings, bool remotePlay)
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(ftpPort <= 0 || ftpPort > 65535)
@@ -788,6 +815,8 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	if(target.functions.notices && !noticesGranted(consoleId, address))
 		notices = true;
 	target.notices = notices;
+	if(remotePlay)
+		target.functions.screenApproval = target.functions.remotePlay = true;
 	runSetup(consoleId, address, [target, picked, ftpPort, lanConfirmed, choice = settingsChoice(settings)](NovaSetupDeps &deps) {
 		deps.settings = choice;
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
@@ -801,6 +830,7 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	Q_UNUSED(elfFile)
 	Q_UNUSED(notices)
 	Q_UNUSED(settings)
+	Q_UNUSED(remotePlay)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
 #endif
 }
@@ -1008,6 +1038,7 @@ void NovaController::noticeBridge(const QString &consoleId, const QString &addre
 		// The Bridge went away: what it granted is not shown as current, nor a login that failed.
 		noticed_.clear();
 		seenPort_ = 0; // of whichever console: the page is on this one now
+		registerRefused_.remove(whoIs(consoleId, address)); // the next NOVA may give it
 		const bool failed = (failure_ == Failure::Login || failure_ == Failure::Refused)
 			&& failed_ == consoleId + QLatin1Char('|') + address;
 		const bool session = sessionAddress_ == address;
@@ -1170,12 +1201,48 @@ bool NovaController::functionsWait(const QString &consoleId, const QString &addr
 #ifdef ORBISLINK_HAS_NOVA
 	const NovaFunctions waiting = setupTarget(consoleId, address).functions;
 	// Refused: on there, and it is the pairing that lacks the permission.
-	return waiting.diskSpace || (waiting.notices && !(sessionAddress_ == address && runs(noticeState())));
+	return waiting.diskSpace || waiting.remotePlay || (waiting.notices && !(sessionAddress_ == address && runs(noticeState())));
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
 	return false;
 #endif
+}
+
+void NovaController::allowRegister(const QString &consoleId, const QString &address, int ftpPort, const QString &settings)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(ftpPort <= 0 || ftpPort > 65535 || address.isEmpty())
+		return;
+	registerAsked_.insert(whoIs(consoleId, address));
+	saveId_ = consoleId;
+	saveAddress_ = address;
+	saveFtpPort_ = ftpPort;
+	saveSettings_ = settings;
+	saveQuietly_ = false;
+	emit changed();
+	goOn();
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(address)
+	Q_UNUSED(ftpPort)
+	Q_UNUSED(settings)
+#endif
+}
+
+bool NovaController::registerWaits(const QString &consoleId, const QString &address) const
+{
+	return registerAsked_.contains(whoIs(consoleId, address));
+}
+
+bool NovaController::registerRefused(const QString &consoleId, const QString &address) const
+{
+	return registerRefused_.contains(whoIs(consoleId, address));
+}
+
+provider::NovaIdentity NovaController::identityOf(const QString &consoleId, const QString &address) const
+{
+	return identities_.value(whoIs(consoleId, address));
 }
 
 void NovaController::chooseFunctions(const QString &consoleId, const QString &address, int ftpPort, int port,
@@ -1220,6 +1287,10 @@ void NovaController::chooseFunctions(const QString &consoleId, const QString &ad
 #ifdef ORBISLINK_HAS_NOVA
 void NovaController::settleFunctions(const QString &consoleId, const QString &address)
 {
+	// Runs with them, or has no such function; refused once already, it says nothing of them.
+	const QString who = whoIs(consoleId, address);
+	if(registerState() != QLatin1String("off") && !registerRefused_.contains(who))
+		registerAsked_.remove(who);
 	const ConsoleEntry *console = consoleEntry(consoleId, address);
 	if(!console)
 		return;
@@ -1258,12 +1329,11 @@ const ConsoleEntry *NovaController::consoleEntry(const QString &consoleId, const
 	return found;
 }
 
-QString NovaController::functionState(bool notices) const
+QString NovaController::functionState(const QString &capability) const
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(sessionAddress_.isEmpty())
 		return QString();
-	const QString capability = notices ? QStringLiteral("console.notify") : QStringLiteral("storage.space");
 	for(const QVariant &entry : capabilities_)
 	{
 		const QVariantMap row = entry.toMap();
@@ -1276,7 +1346,7 @@ QString NovaController::functionState(bool notices) const
 	}
 	return QStringLiteral("missing");
 #else
-	Q_UNUSED(notices)
+	Q_UNUSED(capability)
 	return QString();
 #endif
 }
@@ -1453,16 +1523,22 @@ bool NovaController::noticesOn(const QString &consoleId, const QString &address)
 
 bool NovaController::noticesGranted(const QString &consoleId, const QString &address) const
 {
+	return granted(consoleId, address, "NOTIFY_CONSOLE");
+}
+
+bool NovaController::granted(const QString &consoleId, const QString &address, const char *scope) const
+{
 #ifdef ORBISLINK_HAS_NOVA
 	const std::string id = consoleId.toStdString();
 	const std::string where = address.toStdString();
 	return std::any_of(pairings_.cbegin(), pairings_.cend(), [&](const NovaDeviceCredential &pairing) {
 		return pairing.isFor(id, where)
-			&& std::count(pairing.grantedScopes.cbegin(), pairing.grantedScopes.cend(), "NOTIFY_CONSOLE") > 0;
+			&& std::count(pairing.grantedScopes.cbegin(), pairing.grantedScopes.cend(), scope) > 0;
 	});
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
+	Q_UNUSED(scope)
 	return false;
 #endif
 }

@@ -37,6 +37,13 @@ struct StreamRegistration::Impl
 
 namespace {
 
+void writeOver(void *data, size_t size)
+{
+	volatile unsigned char *at = static_cast<unsigned char *>(data); // volatile: the compiler may not leave it out
+	for(size_t i = 0; i < size; ++i)
+		at[i] = 0;
+}
+
 StreamCredentials fromChiaki(const ChiakiRegisteredHost *host)
 {
 	StreamCredentials credentials;
@@ -187,12 +194,7 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 	// A previous attempt (a wrong PIN, say) has already finished, but its
 	// thread, stop pipe and copied strings are only released by fini, which
 	// joins: chiaki_regist_start would overwrite them.
-	if(impl_->started)
-	{
-		chiaki_regist_stop(&impl_->regist);
-		chiaki_regist_fini(&impl_->regist);
-		impl_->started = false;
-	}
+	forget();
 
 	{
 		std::lock_guard<std::mutex> lock(impl_->mutex);
@@ -220,6 +222,8 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 	surviveDroppedConnections();
 	const ChiakiErrorCode result =
 		chiaki_regist_start(&impl_->regist, chiakiLog(), &info, registCallback, impl_.get());
+	writeOver(&info, sizeof(info));
+	writeOver(accountId, sizeof(accountId));
 	if(result != CHIAKI_ERR_SUCCESS)
 	{
 		impl_->running.store(false);
@@ -232,6 +236,16 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 	impl_->started = true;
 	logInfo("Remote Play: registration started on " + request.address);
 	return true;
+}
+
+void StreamRegistration::forget()
+{
+	if(!impl_->started || impl_->running.load())
+		return;
+	chiaki_regist_stop(&impl_->regist);
+	chiaki_regist_fini(&impl_->regist); // joins its thread
+	writeOver(&impl_->regist, sizeof(impl_->regist));
+	impl_->started = false;
 }
 
 void StreamRegistration::cancel()

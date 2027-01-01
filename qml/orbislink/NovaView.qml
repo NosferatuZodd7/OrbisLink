@@ -59,7 +59,7 @@ Item {
     Connections {
         target: nova
         function onSettingsAsked(functions) {
-            if (connectDialog.opened || !(functions || root.reconnecting))
+            if (connectDialog.opened || prepareDialog.opened || !(functions || root.reconnecting))
                 return
             if (functions)
                 root.reconnecting = false

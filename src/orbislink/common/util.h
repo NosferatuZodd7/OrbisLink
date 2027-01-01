@@ -20,6 +20,9 @@ std::string join(const std::vector<std::string> &parts, const std::string &sep);
 // Unguessable hexadecimal token for the local HTTP server URLs (§5.3).
 std::string randomToken(size_t bytes = 16);
 
+// Writes over a secret before its memory is given back, and empties it.
+void wipeText(std::string *text);
+
 // Keeps only safe characters in the name exposed in the URL/FTP.
 std::string sanitizeFileName(const std::string &name);
 std::string urlEncodePath(const std::string &path);

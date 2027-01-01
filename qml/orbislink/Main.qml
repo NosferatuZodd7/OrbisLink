@@ -582,7 +582,6 @@ ApplicationWindow {
                                     // registered.
                                     onRegisteredHere: {
                                         settingsDialog.close()
-                                        firstRunWizard.close()
                                     }
                                 }
 
@@ -958,9 +957,9 @@ ApplicationWindow {
         id: settingsDialog
         objectName: "settingsDialog"
         onAboutToLoad: streamArea.commitForget(true) // it lists the consoles, and edits the one in use
-        onOpenWizard: {
+        onPrepareConsole: {
             settingsDialog.close()
-            firstRunWizard.begin()
+            prepareDialog.begin()
         }
     }
     DiagnosticsDialog { id: diagnosticsDialog; objectName: "diagnosticsDialog" }
@@ -975,7 +974,10 @@ ApplicationWindow {
         id: serviceHelpDialog
         onOpenPayloads: window.showSection("payloads")
     }
-    FirstRunWizard { id: firstRunWizard }
+    PrepareDialog {
+        id: prepareDialog
+        objectName: "prepareDialog"
+    }
     UpdateDialog { id: updateDialog }
     DiscDropDialog { id: discDropDialog }
     ConfirmDialog {
@@ -1111,14 +1113,14 @@ ApplicationWindow {
             return
         }
         if (typeof demoWizard !== "undefined" && demoWizard) {
-            firstRunWizard.begin()
+            prepareDialog.begin()
             return
         }
-        // First launch: instead of an empty window with everything red,
-        // three steps. The flag is stored in the wizard's `save()`.
+        // First launch: instead of an empty window with everything red, what
+        // there is to do. The flag is stored as it closes.
         var values = app.settingsMap()
         if (!values.firstRunDone)
-            firstRunWizard.begin()
+            prepareDialog.begin()
     }
 
     Connections {

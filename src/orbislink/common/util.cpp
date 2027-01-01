@@ -126,6 +126,14 @@ std::string trim(const std::string &s)
 	return s.substr(begin, end - begin);
 }
 
+void wipeText(std::string *text)
+{
+	volatile char *at = text->data(); // volatile: the compiler may not leave it out
+	for(size_t i = 0; i < text->size(); ++i)
+		at[i] = 0;
+	text->clear();
+}
+
 std::string toLower(const std::string &s)
 {
 	std::string out;

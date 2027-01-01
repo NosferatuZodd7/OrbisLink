@@ -47,6 +47,7 @@ set(ORBISLINK_TESTS
 	test_activator_safety
 	test_http_client
 	test_compat_table
+	test_prepare
 	test_shadowmount
 )
 
@@ -352,6 +353,18 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	endif()
 	add_test(NAME test_nova_controller COMMAND test_nova_controller)
 	set_tests_properties(test_nova_controller PROPERTIES RESOURCE_LOCK nova_port) # Connect NOVA looks for one there first
+	# The screen "Prepare the console": the registration through NOVA, from its first question to the PIN forgotten.
+	add_executable(test_prepare_controller test_prepare_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_controller.cpp)
+	set_target_properties(test_prepare_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_prepare_controller PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_prepare_controller PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	if(TARGET orbislink_nova AND TARGET nova::mock_bridge)
+		target_link_libraries(test_prepare_controller PRIVATE orbislink_nova nova::mock_bridge)
+		target_compile_definitions(test_prepare_controller PRIVATE
+			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+	endif()
+	add_test(NAME test_prepare_controller COMMAND test_prepare_controller)
 	add_executable(test_nova_dialog test_nova_dialog.cpp)
 	target_link_libraries(test_nova_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_nova_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -659,7 +672,7 @@ if(TARGET orbislink-gui)
 		tip-shared tip-card tip-service tip-page tip-page-last chip-menu chip-add
 		add-console+ add-console-none add-console-found register+ register-details account-picker login-pin
 		login-pin-wrong launch launch-connecting keys keys-editing tv-details tv-notice tv-send tv-code tv-confirm
-		wizard-1 wizard-1-fail wizard-2 wizard-3 update update-downloading update-error
+		prepare prepare-choose prepare-lines update update-downloading update-error
 		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
 		settings-phone settings-play+ settings-look settings-colour settings-testing settings-stable
 		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind notice-over-window
@@ -672,6 +685,8 @@ if(TARGET orbislink-gui)
 	endif()
 	if(TARGET orbislink_nova)
 		list(TRANSFORM layout_win REPLACE "^over-payloads$" "over-nova;over-payloads")
+		list(TRANSFORM layout_win REPLACE "^prepare-lines$"
+			"prepare-lines;prepare-allow;prepare-connect;prepare-who;prepare-one;prepare-working;prepare-failed;prepare-done")
 	endif()
 	list(TRANSFORM layout_win PREPEND "win:")
 	list(TRANSFORM layout_win REPLACE "\\+$" ",combos")

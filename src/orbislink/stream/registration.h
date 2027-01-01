@@ -41,6 +41,8 @@ public:
 	// Starts registration. `finished` is called on a chiaki thread.
 	bool start(const Request &request, Finished finished, std::string *error = nullptr);
 	void cancel();
+	// Once it ended: chiaki's copy of the PIN and the account id is written over, instead of waiting for the next one.
+	void forget();
 
 private:
 	std::unique_ptr<Impl> impl_;

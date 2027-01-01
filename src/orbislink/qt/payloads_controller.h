@@ -108,6 +108,10 @@ public:
 	QString catalogDate() const;
 	QString catalogNote() const { return catalogNote_; }
 
+	// The turn to send something to a console's loader, for what does not go through here (NOVA, whose output is read by
+	// whoever sends it). False while a payload is on its way; while it is held, none of these goes.
+	bool hold(bool take);
+
 	Q_INVOKABLE void refresh();
 	Q_INVOKABLE void setTarget(const QString &address);
 	// Files from this PC (paths or file:// URLs) into a folder (its id).

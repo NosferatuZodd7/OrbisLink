@@ -27,6 +27,8 @@ GlassDialog {
     property int ftpPort: 0
     // "connect", "remove", or "notices": connect, and pair this PC again with the notices permission
     property string mode: "connect"
+    // With the two settings that registering for Remote Play with no PIN takes (PrepareDialog.qml).
+    property bool remotePlay: false
     readonly property bool ready: typeof nova !== "undefined" && nova !== null && nova.built
     readonly property bool available: ready && nova.setupAvailable(ps5)
     // A file of the user's, sent instead of the release; "" for the release.
@@ -40,8 +42,9 @@ GlassDialog {
     // NOVA runs already: this window has closed, and the code on the console's screen pairs this PC.
     signal pairInstead(int port, bool forNotices)
 
-    function start(which, id, consoleAddress, isPs5, port) {
+    function start(which, id, consoleAddress, isPs5, port, forRemotePlay) {
         mode = which
+        remotePlay = forRemotePlay === true
         consoleId = id
         address = consoleAddress
         ps5 = isPs5
@@ -74,7 +77,7 @@ GlassDialog {
         if (removing)
             nova.removeNova(consoleId, address, ftpPort, true, settings || "")
         else
-            nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile, notices, settings || "")
+            nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile, notices, settings || "", remotePlay)
     }
 
     contentItem: GlassDialog.Body {
@@ -169,6 +172,8 @@ GlassDialog {
             lineHeight: Theme.lineBody
             text: qsTr("The app turns on NOVA's access over the local network. Its traffic is not encrypted: anyone on "
                        + "the same network can watch it.")
+                  + (dialog.remotePlay ? " " + qsTr("It also turns on two of NOVA's settings: pairing by a code on the TV, and "
+                                                    + "registering for Remote Play.") : "")
         }
         StyledCheck {
             id: lanBox

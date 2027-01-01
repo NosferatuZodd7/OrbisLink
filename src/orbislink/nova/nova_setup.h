@@ -56,6 +56,10 @@ struct NovaFunctions
 {
 	bool diskSpace = false; // features.disk_space: the disks' free space
 	bool notices = false;   // features.notify: notices on the console's screen
+	// Registering this PC for Remote Play with no PIN typed (a PS5's) takes both (PROTOCOL.md §10.8).
+	bool screenApproval = false; // features.screen_approval: a code on the screen may give a privileged permission
+	bool remotePlay = false;     // features.remote_play
+	bool any() const { return diskSpace || notices || screenApproval || remotePlay; }
 };
 
 // The settings on the console are not the ones the apps last saved a copy of (SettingsDiffer): which ones stay.

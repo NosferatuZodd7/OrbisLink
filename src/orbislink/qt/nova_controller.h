@@ -69,6 +69,8 @@ class NovaController : public QObject
 	Q_PROPERTY(QString spaceNote READ spaceNote NOTIFY changed)
 	Q_PROPERTY(QString noticeState READ noticeState NOTIFY changed)
 	Q_PROPERTY(QString noticeNote READ noticeNote NOTIFY changed)
+	// The same of registering this PC for Remote Play with no PIN typed (remoteplay.register).
+	Q_PROPERTY(QString registerState READ registerState NOTIFY changed)
 	// While watchDisks() reads them: {disk, state: "space", "absent" or
 	// "failed", free, total} each, no number older than 15 s; empty before the
 	// first reading ended. It has a signal of its own, sent only when something
@@ -99,6 +101,9 @@ public:
 		std::function<qint64()> now = nullptr;
 		// AppController::mayChangeAt; nothing is asked without it.
 		std::function<std::function<bool(std::string *why)>(const std::string &address)> mayChangeAt = nullptr;
+		// The turn to send something to the console's loader (PayloadsController::hold): false while another is on its way.
+		// Given back with false.
+		std::function<bool(bool take)> loaderTurn = nullptr;
 	};
 	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;
@@ -115,10 +120,11 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
-	QString spaceState() const { return functionState(false); }
+	QString spaceState() const { return functionState(QStringLiteral("storage.space")); }
 	QString spaceNote() const { return functionNote(spaceState(), false); }
-	QString noticeState() const { return functionState(true); }
+	QString noticeState() const { return functionState(QStringLiteral("console.notify")); }
 	QString noticeNote() const { return functionNote(noticeState(), true); }
+	QString registerState() const { return functionState(QStringLiteral("remoteplay.register")); }
 	QVariantList disks() const { return disks_; }
 	bool readingDisks() const { return readingDisks_; }
 	bool sendingNotice() const { return sendingNotice_; }
@@ -159,6 +165,14 @@ public:
 		bool diskSpace, bool notices, const QString &settings = QString());
 	Q_INVOKABLE bool functionOn(const QString &consoleId, const QString &address, bool notices) const;
 	Q_INVOKABLE bool functionsWait(const QString &consoleId, const QString &address) const;
+	// Turns on, in the console's config.json, the two settings that registering for Remote Play with no PIN typed takes.
+	// registerWaits(): NOVA has not started with them yet. registerRefused(): paired for it, and the permission did not come.
+	Q_INVOKABLE void allowRegister(const QString &consoleId, const QString &address, int ftpPort,
+		const QString &settings = QString());
+	Q_INVOKABLE bool registerWaits(const QString &consoleId, const QString &address) const;
+	Q_INVOKABLE bool registerRefused(const QString &consoleId, const QString &address) const;
+	// Who answered the first login there, for a call of one's own (NovaLink).
+	provider::NovaIdentity identityOf(const QString &consoleId, const QString &address) const;
 
 	Q_INVOKABLE bool pairedWith(const QString &consoleId, const QString &address) const;
 	// Whether `message` is about that console: it stays while another one is chosen.
@@ -168,7 +182,10 @@ public:
 	// `notices`: with the notices permission too, for a PC that may be paired
 	// already. That pairing goes on until the new one is complete and stored,
 	// and only then does setNotices() come on.
-	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port, bool notices = false);
+	// `remotePlay`: with the permission to register for Remote Play too, and
+	// the ones it has now; the console gives it only for a code on its screen.
+	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port, bool notices = false,
+		bool remotePlay = false);
 	Q_INVOKABLE void completePairing(const QString &code);
 	// Of a pairing by code only: a running Connect NOVA goes on (cancelSetup()).
 	Q_INVOKABLE void cancelPairing();
@@ -207,10 +224,11 @@ public:
 	// a path or a file: URL). A release not agreed to yet is asked about
 	// first (releaseAsked), and connectNova called again once it is; so too
 	// when NOVA's settings are not the ones last saved (settingsAsked), with
-	// `settings` "keep" or "saved" then.
+	// `settings` "keep" or "saved" then. `remotePlay`: with the two settings
+	// of allowRegister() written beside the LAN access, so they work at once.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
-		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString());
+		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString(), bool remotePlay = false);
 	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
 	Q_INVOKABLE void cancelSetup();
 	// The user agrees to the release just asked about (its exact tag).
@@ -266,7 +284,8 @@ private:
 	void storeNotices(const QString &consoleId, const QString &address, bool on);
 	void clearFunctions(const QString &consoleId, const QString &address);
 	void updateConsole(const QString &consoleId, const QString &address, const std::function<void(ConsoleEntry &)> &change);
-	QString functionState(bool notices) const;
+	QString functionState(const QString &capability) const;
+	bool granted(const QString &consoleId, const QString &address, const char *scope) const;
 	QString functionNote(const QString &state, bool notices) const;
 	void say(const QString &text, bool error);
 	void loadPaired();
@@ -289,7 +308,7 @@ private:
 	QString pairConsoleId_;
 	QString pairAddress_;
 	int pairPort_ = 0;
-	bool pairNotices_ = false;
+	bool pairNotices_ = false, pairRemotePlay_ = false;
 	int tries_ = 0; // wrong codes so far
 	qint64 noticesHeldUntil_ = 0; // NOVA asked to wait (ms since the epoch)
 #endif
@@ -309,6 +328,9 @@ private:
 	QStringList paired_;
 	std::vector<NovaDeviceCredential> pairings_; // without their secrets
 	QString noticed_;
+	// Consoles ("id|address") with allowRegister()'s settings on and not started with yet, and that refused the permission.
+	// shortcut: until the app closes; then the settings are found on already and it says again that NOVA has to start.
+	QSet<QString> registerAsked_, registerRefused_;
 	// The console on the page, while its Bridge answers.
 	QString seenId_, seenAddress_;
 	int seenPort_ = 0, seenFtpPort_ = 0;

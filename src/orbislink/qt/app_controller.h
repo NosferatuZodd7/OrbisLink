@@ -624,6 +624,8 @@ public:
 	// provider's id. For the console in use it applies at once, without a
 	// restart (an install under way keeps its provider).
 	Q_INVOKABLE void setConsoleProvider(const QString &address, const QString &providerId);
+	// The installer's port of the console in use, and a look at it at once.
+	Q_INVOKABLE void useInstallerPort(int port);
 	// Every console provider, in the order Automatic tries them: id, name
 	// and the versions checked. Asks the console nothing.
 	Q_INVOKABLE QVariantList consoleProviders() const;

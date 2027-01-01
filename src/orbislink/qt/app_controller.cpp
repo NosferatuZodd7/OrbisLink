@@ -1254,6 +1254,17 @@ void AppController::setConsoleProvider(const QString &address, const QString &pr
 	}
 }
 
+void AppController::useInstallerPort(int port)
+{
+	if(port <= 0 || port > 65535 || settings_.consoleAddress.empty())
+		return;
+	setPortsFor(settings_, settings_.consoleAddress, activeFtpPort(), static_cast<uint16_t>(port));
+	store_.save(settings_);
+	settle();
+	emit settingsChanged();
+	checkServices(false);
+}
+
 QVariantList AppController::consoleProviders() const
 {
 	QVariantList items;

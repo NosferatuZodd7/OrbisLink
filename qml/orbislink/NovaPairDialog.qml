@@ -23,6 +23,8 @@ GlassDialog {
     // Asking for the notices' permission too. `again`: this PC is paired without
     // it: why first, and nothing is asked of the console before "Pair again".
     property bool notices: false
+    // And the one to register for Remote Play.
+    property bool remotePlay: false
     property bool again: false
     // Paired already, and the console does not take it any more: only a login says that the new pairing is there.
     property bool replaces: false
@@ -32,21 +34,26 @@ GlassDialog {
     readonly property bool paired: ready && !nova.waitingForCode
                                    && (replaces ? loggedIn : notices ? asked && (nova.pairedConsoles, nova.noticesOn(consoleId, address))
                                                : (nova.pairedConsoles, nova.pairedWith(consoleId, address)))
+    // Done with once it is paired: the one who opened it says what comes next.
+    property bool closesItself: false
+    onPairedChanged: if (paired && closesItself && opened) close()
     readonly property bool canSend: ready && nova.waitingForCode && field.text.length === 6
 
     // `id`: the console's Remote Play host-id ("" while not known). Asks at once: `withNotices` was explained before.
-    function start(id, consoleAddress, bridgePort, withNotices) {
-        prepare(id, consoleAddress, bridgePort, withNotices === true, false)
+    function start(id, consoleAddress, bridgePort, withNotices, forRemotePlay) {
+        make(id, consoleAddress, bridgePort, withNotices === true, false)
+        remotePlay = forRemotePlay === true
         ask()
     }
     function startForNotices(id, consoleAddress, bridgePort) {
-        prepare(id, consoleAddress, bridgePort, true, true)
+        make(id, consoleAddress, bridgePort, true, true)
     }
-    function prepare(id, consoleAddress, bridgePort, forNotices, explained) {
+    function make(id, consoleAddress, bridgePort, forNotices, explained) {
         consoleId = id
         address = consoleAddress
         port = bridgePort
         notices = forNotices
+        remotePlay = false
         again = explained
         replaces = !explained && nova.pairedWith(id, consoleAddress)
         loggedIn = false
@@ -56,13 +63,15 @@ GlassDialog {
     }
     function ask() {
         asked = true
-        nova.beginPairing(consoleId, address, port, notices)
+        nova.beginPairing(consoleId, address, port, notices, remotePlay)
     }
     function send() {
         if (canSend)
             nova.completePairing(field.text)
     }
 
+    // Answered while the window still faded in.
+    onOpened: if (ready && nova.waitingForCode) field.forceActiveFocus()
     onClosed: {
         field.text = ""
         if (ready && asked && !paired)
@@ -102,6 +111,7 @@ GlassDialog {
                          + "you cancel.")
                   : qsTr("Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is "
                          + "cancelled.").arg(dialog.address)
+                    + (dialog.remotePlay ? " " + qsTr("It also asks for the permission to register this PC for Remote Play.") : "")
         }
         StyledField {
             id: field

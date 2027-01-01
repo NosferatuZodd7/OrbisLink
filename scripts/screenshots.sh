@@ -375,7 +375,7 @@ shot 20-orbislink-tv.png --screenshot-delay 3500 --demo-sibling-tip card
 shot 07-register-console.png --screenshot-delay 3500 --demo-register
 shot 12-keyboard-map.png --screenshot-delay 3500 --demo-keys
 shot 08-diagnostics.png --screenshot-delay 4000 --demo-log
-shot 09-wizard.png --screenshot-delay 3000 --demo-wizard
+shot 09-wizard.png --screenshot-delay 5000 --demo-wizard
 shot 10-update.png --screenshot-delay 3000 --demo-update
 shot 13-games.png --screenshot-delay 3500 --demo-games
 shot 15-saves.png --screenshot-delay 6000 --demo-view saves

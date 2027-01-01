@@ -20,6 +20,7 @@
 #include <fstream>
 #include <iterator>
 #include <mutex>
+#include <set>
 #include <thread>
 
 namespace orbislink {
@@ -122,8 +123,10 @@ bool settingsLost(const std::string &current, const std::string &saved)
 	if(!now.is_object() || !copy.is_object())
 		return false;
 	const nlohmann::json there = now.flatten(), kept = copy.flatten();
+	const std::set<std::string> ours = { "/bridge/lan_enabled", "/features/disk_space", "/features/notify",
+		"/features/screen_approval", "/features/remote_play" };
 	for(const auto &one : kept.items())
-		if(one.key() != "/bridge/lan_enabled" && one.key() != "/features/disk_space" && one.key() != "/features/notify"
+		if(ours.count(one.key()) == 0
 			&& (!there.contains(one.key()) || there[one.key()] != one.value()))
 			return true;
 	return false;
@@ -209,6 +212,8 @@ NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEn
 			NovaFunctions on;
 			on.diskSpace = isOn(now, "/features/disk_space");
 			on.notices = isOn(now, "/features/notify");
+			on.screenApproval = isOn(now, "/features/screen_approval");
+			on.remotePlay = isOn(now, "/features/remote_play");
 			const std::optional<bool> lan = isOn(now, "/bridge/lan_enabled") ? std::optional<bool>(true) : std::nullopt;
 			if(!mergeNovaConfig(backup, lan, on, &before, &reason))
 				return fail(NovaSetupError::ConfigRefused, reason);
@@ -409,6 +414,8 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		{ "bridge", "lan_enabled", lanEnabled },
 		{ "features", "disk_space", functions.diskSpace ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "notify", functions.notices ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "screen_approval", functions.screenApproval ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "remote_play", functions.remotePlay ? std::optional<bool>(true) : std::nullopt },
 	};
 	auto refuse = [why](const std::string &reason) {
 		if(why)
@@ -755,7 +762,7 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 
 NovaSetupResult setNovaFunctions(const NovaFunctions &functions, const NovaSetupDeps &deps)
 {
-	if(!functions.diskSpace && !functions.notices)
+	if(!functions.any())
 		return NovaSetupResult();
 	stage(deps, NovaSetupStage::TurningOn);
 	NovaSetupResult result = writeConfig(deps, std::nullopt, functions);

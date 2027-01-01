@@ -278,6 +278,38 @@ Play turned off shows up too, marked *its FTP server answered*: **PS4** when
 only the installer's port answers, **PS5** when only 1337 does, **FTP** when it
 cannot tell (both, or 2121 alone).
 
+### Prepare the console
+
+Opens by itself on the first start, and afterwards from the **⋯** of the card of
+the console in use, from the empty Consoles page and from the foot of Settings.
+With no console in use (or after **Change…**) it lists the ones that answer on
+the network and the saved ones: **Use this one** is the only press. Then one
+line for each thing, with what was found, its state (*Ready*, *Needs you*, *Not
+needed*, *Could not see*) and at most one button:
+
+| Line | Says | Button |
+|---|---|---|
+| The console | PS4 or PS5, its firmware and address; resting or not answering | **Change…** |
+| Jailbreak | Which one answers. None: it is started on the console, not by this app, and the line changes by itself once it runs | — |
+| Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, 12800 otherwise) |
+| Files (FTP) | The port; or where that jailbreak turns FTP on | — |
+| NOVA (builds with NOVA) | What it adds; never needed | What NOVA's page offers next |
+| Remote Play | Registered or not | **Register…**, **Allow…**, **Pair…** or **Use the PIN…** |
+
+Opening it changes and sends nothing: the lines show what the app's usual checks
+already said, and follow them. Closing it ends the first start.
+
+**Register…** (a PS5 with NOVA connected) needs no PIN typed: it asks NOVA who is
+signed in, proposes the user in front on the TV, and says that for up to 2
+minutes the PIN and the account id go over the home network without encryption.
+Only then, with **Register**, is the console asked for a PIN, which goes
+straight to the registration. The PIN and the account id are wiped from the app's
+memory as soon as it ends, and never shown or logged; closing the window or
+changing console gives the PIN up. NOVA has to allow it: **Allow…** changes two lines of its settings after asking
+(it then has to start again), and the first time this PC pairs once more, with a
+6-digit code from the TV. **Register with a PIN…**, with the PIN from the
+console's settings, is always there, and is the only way on a PS4.
+
 ## Remote Play session
 
 The picture fills the stage. Moving the mouse shows the toolbar:
@@ -1864,6 +1896,7 @@ How moves, uploads and their failures behave is in
 | Shared pieces: the glass material, page head, tag, eyebrow | `Plate.qml`, `PageHeader.qml`, `Tag.qml`, `Eyebrow.qml`, `GlassBackground.qml` |
 | Consoles page, Remote Play stage, keyboard map dialog | `StreamArea.qml`, `ConsoleCard.qml`, `AddConsoleCard.qml`, `KeyboardMap.qml` |
 | Queue and conversion cards | `TransferPanel.qml`, `JobCard.qml` (store and library cards), `StageLoader.qml` |
+| Prepare the console (`prepare`) | `PrepareDialog.qml`, `NovaRegisterDialog.qml`, `src/orbislink/console/prepare_lines.*` (from what is known to the lines), `src/orbislink/qt/prepare_controller.*` (their words, and registering through NOVA), `src/orbislink/qt/prepare_host.*` (what the other controllers know) |
 | Files tab | `FtpBrowser.qml`, `FtpFolderPicker.qml` |
 | Games page | `GamesView.qml`, `GameCard.qml`, `GameDialog.qml`, `ClassicSettings.qml` |
 | Library (`shelf`) | `ShelfView.qml` (the view, keys, details, places), `SourceCard.qml`, `FolderCard.qml`, `TitleCard.qml` (the game card), `ShelfTile.qml` (what they share), `CoverArt.qml`, `DiscPlaceholder.qml`; `src/orbislink/qt/shelf_controller.*` (places, USB drives, moving around, the work thread, watching, search, filter, sort, buttons); `src/orbislink/library/shelf.*` (reading a folder of this PC or of the console, telling things apart, pictures, folder previews, the cache); `src/orbislink/library/installed_titles.*` (what the console has installed, and the names of its copies); `src/orbislink/library/pkg_organizer.*` and `OrganizeDialog.qml` (organising a folder's packages); the copies themselves in `src/orbislink/qt/library_controller.*` |

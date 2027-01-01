@@ -966,6 +966,16 @@ bool PayloadsController::takesOne(const QString &file)
 	return false;
 }
 
+bool PayloadsController::hold(bool take)
+{
+	static const QString nova = QStringLiteral("NOVA");
+	if(take && !sending_.isEmpty())
+		return false;
+	if(take || sending_ == nova)
+		sending_ = take ? nova : QString();
+	return true;
+}
+
 void PayloadsController::sendWhenFree(const QString &file, const QString &address, std::function<void()> send)
 {
 	if(busy_)
