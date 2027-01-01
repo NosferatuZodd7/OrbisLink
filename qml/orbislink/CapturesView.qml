@@ -381,6 +381,7 @@ Item {
                     visible: viewer.capture.kind === "video" || viewer.failed
                     tone: viewer.failed ? "warn" : "neutral"
                     maximumWidth: parent.width - 2 * Theme.space3
+                    asIs: true
                     text: viewer.failed ? qsTr("The whole picture could not be fetched now: this is its small one.")
                                         : qsTr("A clip: copy it to this PC to play it.")
                 }

@@ -746,6 +746,7 @@ Item {
                             maximumWidth: Theme.placeCard
                             tone: localRow.modelData.update ? "accent" : "ok"
                             iconName: localRow.modelData.update ? "arrow-up" : "check-circle"
+                            asIs: localRow.modelData.update === true
                             text: localRow.modelData.update
                                   ? qsTr("Newer than on the PS5 (%1)").arg(localRow.modelData.installedVersion)
                                   : qsTr("On the PS5")

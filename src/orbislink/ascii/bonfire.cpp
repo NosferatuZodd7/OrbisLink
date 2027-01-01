@@ -78,6 +78,7 @@ public:
 	{
 		const Noise &noise = Noise::shared();
 		// Hours from the start the numbers stay small: everything repeats.
+		// shortcut: the fire jumps once every 68 minutes, when a float would lose the small steps; blend the two ends if anybody sees it.
 		const float t = float(std::fmod(seconds, 4096.0));
 		const float power = 0.25f + 0.75f * clamp01(look.intensity);
 		const float glow = std::min(2.0f, std::max(0.0f, look.glow));

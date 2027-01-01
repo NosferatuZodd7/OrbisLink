@@ -535,7 +535,7 @@ Three optional themes ([`THEMES.md`](THEMES.md) has what the apps share of them)
 | Token | What it does | The first five | Tactical | Ember, Bloom |
 |---|---|---|---|---|
 | `cornerShare` | A control's corner as a share of its height: `Theme.corner(height)` | 0.5 (a pill) | 0 (square) | 0.5 |
-| `strokeWidth`, `controlStroke` | `Theme.hairline` and a button's outline, in px | 1, 1 | 1.5, 2 | 1, 1 |
+| `strokeWidth` | `Theme.hairline`, in px | 1 | 1.5 | 1 |
 | `typeSet` | What a type role changes: weight, size, spacing, capitals | none | condensed capitals | a serif for the large roles |
 | `accentLabels` | The names of groups in the accent | no | yes | yes |
 | `solidChoice` | The chosen segment filled as the primary is | no | yes | no |

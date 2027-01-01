@@ -156,6 +156,7 @@ Item {
                     }
                 }
                 Rectangle {
+                    visible: !badge.needless
                     anchors.fill: badge
                     anchors.margins: -Theme.focusGap
                     radius: Theme.corner(width)

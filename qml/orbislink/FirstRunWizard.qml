@@ -164,7 +164,10 @@ GlassDialog {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    Eyebrow { text: qsTr("First run") }
+                    Eyebrow {
+                        text: qsTr("First run")
+                        color: Theme.textSecondary // as over any dialog's title
+                    }
                     ElideText {
                         Layout.fillWidth: true
                         text: qsTr("Welcome to OrbisLink")

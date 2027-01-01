@@ -669,12 +669,13 @@ Item {
                 maximumWidth: Math.min(Theme.listRowWidth, parent.width)
                 tone: "warn"
                 iconName: "warning"
+                asIs: true
                 text: qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
             }
             Tag {
                 visible: !parent.busy && root.area === "vault" && root.openGame.length > 0
                          && saves.source === root.streamAddress
-                maximumWidth: Math.min(Theme.listRowWidth, parent.width)
+                maximumWidth: parent.width
                 tone: "warn"
                 iconName: "gamepad"
                 asIs: true

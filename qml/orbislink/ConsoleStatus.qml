@@ -378,7 +378,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Technical details: providers, ports and versions checked")
                         color: technicalMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
-                        font: Theme.typeChip
+                        font: Theme.typeChipAsIs
                     }
                 }
                 MouseArea {
