@@ -2641,10 +2641,11 @@ bool GamesController::runExtract(const std::shared_ptr<Job> &job, const std::fun
 			tick();
 		},
 		&said);
-	if(code != ArchiveTool::kNotStarted)
+	const bool whole = code == 0 || code == 1;
+	// Said of one given up half way too: that is the one that was slow. Not of one
+	// that failed: 7-Zip then says 100% of what it did not unpack.
+	if(whole || code == ArchiveTool::kStopped)
 	{
-		// Said of one given up half way too: that is the one that was slow.
-		const bool whole = code == 0 || code == 1;
 		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 		const double bytes = whole ? double(contents) : double(contents) * reached / 100.0;
 		logInfo("Games: " + std::string(whole ? "unpacked " : "stopped unpacking ") + volumes.base + ": "

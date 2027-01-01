@@ -1017,7 +1017,7 @@ never another archiver.
   minute. When an archive of 10 GB or more and the output folder are on the same
   hard disk, the card says that choosing another disk is faster (a hard disk
   reads or writes, not both at once); a disk that does not say what it is
-  shows nothing. At the end, or when it is stopped, the log says the size,
+  shows nothing. At the end, or when you stop it, the log says the size,
   the seconds, the average speed, and whether both were on one disk and of which kind.
 - **A password.** It is asked for in OrbisLink's own dialog — before
   extracting, for an archive known to need one, or from the Transfers card

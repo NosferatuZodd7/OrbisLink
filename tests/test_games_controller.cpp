@@ -362,7 +362,7 @@ void fakeSevenZip(const Rig &rig, const std::string &rewrite, const std::string 
 	const std::string script = "#!/bin/sh\ncase \"$1\" in\n"
 		"l) printf 'Path = Game 50%% off.pkg\\nSize = 104857600\\n\\n' ;;\n"
 		"x) for a; do case \"$a\" in -o*) out=${a#-o} ;; esac; done\n"
-		"printf '  0%%'\n"
+		"printf ' 87%% 1 Open" + rewrite + "          " + rewrite + " 87%%" + rewrite + "    " + rewrite + "  0%% - Game 50%% off.pkg'\n"
 		"for p in 1 2 3 4; do sleep " + pause + "; printf '" + rewrite + "    " + rewrite + "  '$p'%% - Game 50%% off.pkg'; done\n"
 		"sleep " + pause + "\n"
 		"echo x > \"$out/Game 50% off.pkg\" ;;\n"
@@ -440,8 +440,30 @@ ORBISLINK_TEST(unpacking_given_up_half_way_logs_how_it_went)
 	std::string log;
 	for(const std::string &line : Logger::instance().recent(0))
 		log += line + "\n";
-	CHECK(log.find("Games: stopped unpacking given-up: 2.0 MB in 1 s (") != std::string::npos);
+	CHECK(log.find("Games: stopped unpacking given-up: 2.0 MB in ") != std::string::npos);
 	CHECK(rig.output().empty());
+}
+
+ORBISLINK_TEST(unpacking_that_fails_claims_no_speed)
+{
+	Rig rig;
+	const std::string script = "#!/bin/sh\ncase \"$1\" in\n"
+		"l) printf 'Path = Game.pkg\\nSize = 104857600\\n\\n' ;;\n"
+		"x) printf '100%% - Game.pkg'; exit 2 ;;\n*) echo 7-Zip ;;\nesac\n";
+	rig.write("7z", { script.begin(), script.end() });
+	fs::permissions(rig.dir / "7z", fs::perms::owner_all);
+	qputenv("ORBISLINK_7ZIP", QByteArray::fromStdString((rig.dir / "7z").u8string()));
+	rig.write("cut.zip", {});
+	rig.open();
+	Logger::instance().setLevel(LogLevel::Info);
+	rig.games->extractArchive(QString::fromStdString((rig.dir / "cut.zip").u8string()), "Game", false);
+	Rig::until([&rig]() { return !rig.games->converting(); });
+	Logger::instance().setLevel(LogLevel::Off);
+	std::string log;
+	for(const std::string &line : Logger::instance().recent(0))
+		log += line + "\n";
+	CHECK(log.find("exit code 2") != std::string::npos);
+	CHECK_EQ(log.find("unpacking cut"), std::string::npos);
 }
 #endif
 

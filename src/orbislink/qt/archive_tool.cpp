@@ -302,8 +302,9 @@ int ArchiveTool::extract(const QString &program, const QString &archive, const Q
 			*output = "7-Zip did not start (" + process.errorString().toStdString() + ")";
 		return kNotStarted;
 	}
-	// At the start of its line: the file's name after it may have a "50%" too.
-	static const QRegularExpression percent(QStringLiteral("(?:^|[\\n\\r\\x08]) *(\\d{1,3})%"));
+	// At the start of its line: the file's name after it may have a "50%" too. And
+	// with a name: without one it counts the opening of the volumes ("99% 1 Open").
+	static const QRegularExpression percent(QStringLiteral("(?:^|[\\n\\r\\x08]) *(\\d{1,3})%(?: \\d+)? - "));
 	int told = -1;
 	QByteArray said;
 	QByteArray pending;
