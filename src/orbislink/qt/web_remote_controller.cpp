@@ -106,6 +106,8 @@ library::InstallPackage packageOf(const QVariantMap &row)
 	return package;
 }
 
+// How long the console's network may be out before the phone page goes to this PC's other adapter.
+constexpr qint64 kNetworkOutMs = 60 * 1000;
 // A conversion's identifier among the queue's.
 constexpr char kConversion[] = "convert-";
 // With the page open it asks every second; nobody is looking after this long.
@@ -698,20 +700,48 @@ std::string WebRemoteController::chooseBindAddress() const
 	return address;
 }
 
+std::string WebRemoteController::addressSettings() const
+{
+	return app_->settings().httpBindAddress + "|" + app_->settings().consoleAddress;
+}
+
 void WebRemoteController::followAddress()
 {
 	if(!addressTimer_.isActive())
 		return; // the page is off
-	const std::string address = chooseBindAddress();
-	if(address == address_)
-		return;
+	std::string address = chooseBindAddress();
+	const bool asked = boundBy_ != addressSettings(); // another console, or another address: at once
+	if(!address.empty() && address != boundFor_ && !boundFor_.empty() && !asked)
+	{
+		const std::string best = address;
+		try
+		{
+			address = followedAddress(boundFor_, best, app_->settings().consoleAddress, localInterfaces());
+		}
+		catch(...)
+		{
+			return;
+		}
+		if(!address.empty())
+			out_.invalidate();
+		else if(!out_.isValid())
+			out_.start();
+		else if(out_.elapsed() >= kNetworkOutMs)
+			address = best;
+	}
+	else
+		out_.invalidate();
 	if(!address.empty() && address != boundFor_)
 	{
 		restart();
 		return;
 	}
+	if(!address.empty())
+		boundBy_ = addressSettings();
 	// Off the network, or back on it with the same address: the server stays,
 	// so that a Wi-Fi that fails for a moment does not make the phones pair again.
+	if(address == address_)
+		return;
 	address_ = address;
 	emit changed();
 }
@@ -727,6 +757,8 @@ void WebRemoteController::restart()
 		addressTimer_.start();
 		WebRemoteServer::Config config;
 		config.bindAddress = address_ = boundFor_ = chooseBindAddress(); // empty: this PC only
+		boundBy_ = addressSettings();
+		out_.invalidate();
 		config.port = app_->settings().webRemotePort;
 		config.incomingDirectory = QDir::toNativeSeparators(incomingDirectory()).toStdString();
 		// In 64-bit bytes, from at most 1 TiB (the settings keep it there too).

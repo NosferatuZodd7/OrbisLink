@@ -99,6 +99,7 @@ private:
 	bool stillOn(const std::string &console) const;
 	std::string chooseBindAddress() const; // empty with no network
 	void followAddress();
+	std::string addressSettings() const;
 	Json snapshot() const;
 	// What the phones see of the library, told how things are now; then the
 	// disk and the console are read again when something may have changed.
@@ -150,6 +151,8 @@ private:
 	QString error_;
 	int deviceCount_ = 0;
 	std::string boundFor_; // the bind address the server was started on
+	std::string boundBy_; // the settings it was chosen by
+	QElapsedTimer out_; // since its network went, with another adapter left
 	std::string address_; // the one it would be started on now
 
 	mutable std::mutex snapshotMutex_;

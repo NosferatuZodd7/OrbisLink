@@ -219,6 +219,21 @@ std::string localAddressForConsole(const std::string &consoleIp)
 	return std::string();
 }
 
+std::string followedAddress(const std::string &serving, const std::string &best, const std::string &consoleIp,
+	const std::vector<LocalInterface> &interfaces)
+{
+	bool there = false;
+	for(const LocalInterface &iface : interfaces)
+	{
+		if(iface.loopback)
+			continue;
+		if(iface.address == best && sameSubnet(best, consoleIp, iface.netmask))
+			return best;
+		there = there || iface.address == serving;
+	}
+	return there ? serving : std::string();
+}
+
 bool tcpProbe(const std::string &host, uint16_t port, int timeoutMs, std::string *banner)
 {
 	initSocketsOnce();

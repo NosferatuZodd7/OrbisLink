@@ -366,6 +366,17 @@ ORBISLINK_TEST(the_qr_code_opens_the_address_shown)
 	CHECK(rig.page->urlCode().isEmpty());
 }
 
+ORBISLINK_TEST(the_page_waits_for_the_consoles_network)
+{
+	const LocalInterface loop{ "lo", "127.0.0.1", "255.0.0.0", true }, wifi{ "wifi", "192.0.2.10", "255.255.255.128" },
+		moved{ "wifi", "192.0.2.11", "255.255.255.128" }, vpn{ "vpn", "192.0.2.200", "255.255.255.128" };
+	const std::string console = "192.0.2.50";
+	CHECK_EQ(followedAddress(wifi.address, moved.address, console, { loop, vpn, moved }), moved.address); // a new lease
+	CHECK_EQ(followedAddress(wifi.address, vpn.address, console, { loop, vpn }), std::string()); // a cut, with a VPN on
+	CHECK_EQ(followedAddress(vpn.address, wifi.address, console, { loop, vpn, wifi }), wifi.address); // the console's came later
+	CHECK_EQ(followedAddress(wifi.address, vpn.address, "", { loop, vpn, wifi }), wifi.address); // no console, and the order changed
+}
+
 int main(int argc, char **argv)
 {
 	QCoreApplication app(argc, argv);

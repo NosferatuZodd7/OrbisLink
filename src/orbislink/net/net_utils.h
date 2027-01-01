@@ -32,6 +32,11 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 // there is none.
 std::string localAddressForConsole(const std::string &consoleIp);
 
+// Where what is served at `serving` is to be, when localAddressForConsole() says `best`: there, only if that is in the console's
+// subnet; the same while this PC has it; "" when its network is out and only another adapter (a VPN, a virtual machine's) is left.
+std::string followedAddress(const std::string &serving, const std::string &best, const std::string &consoleIp,
+	const std::vector<LocalInterface> &interfaces);
+
 // The bytes this PC's network interface has received and sent so far, for
 // the interface that reaches `consoleIp` (the one in its subnet): the whole
 // link, not one program. `ok` false where the system does not say.
