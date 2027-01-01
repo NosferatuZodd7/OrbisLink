@@ -1746,7 +1746,7 @@
 		$('app').classList.toggle('searching', searching);
 		const now = shelf.read + '/' + shelf.place, focused = library !== now && ([...shelf.drawn].find(([, li]) => li.contains(document.activeElement)) || [])[0];
 		if (library !== now) { library = now; shelf.worn = new Map([...shelf.drawn.values()].filter((li) => li.img).map((li) => [li.art, li.img])); for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
-		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; const unusable = pc && shelf.read && shelf.unusable || [], told = ps4 ? say('ps4Here') : byTv() ? say('needsPc') : unusable.slice(0, 3).map((one) => say('unusable', { n: (one.folder ? one.folder + ' › ' : '') + one.name, why: own(one.why) })).join(' ') + (unusable.length > 3 ? ' +' + (unusable.length - 3) : '');
+		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; const unusable = pc && shelf.read && shelf.unusable || [], told = ps4 ? say('ps4Here') : byTv() ? say('needsPc') : unusable.slice(0, 1).map((one) => say('unusable', { n: (one.folder ? one.folder + ' › ' : '') + one.name, why: own(one.why) })).join('') + (unusable.length > 1 ? ' +' + (unusable.length - 1) : '');
 		$('games-say').hidden = !told || searching; put($('games-say'), told);
 		sift(); drawGames();
 		const again = focused && shelf.drawn.get(focused); if (again && again.row) again.row.focus({ preventScroll: true });

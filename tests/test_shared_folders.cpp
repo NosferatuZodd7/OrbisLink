@@ -801,7 +801,6 @@ ORBISLINK_TEST(the_revision_changes_with_the_list_and_only_then)
 	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(-1), int64_t(0));
 }
 
-#ifndef _WIN32
 ORBISLINK_TEST(what_was_deleted_is_not_offered)
 {
 	TempFolder temp("trash");
@@ -812,7 +811,6 @@ ORBISLINK_TEST(what_was_deleted_is_not_offered)
 	CHECK(shared.scan());
 	CHECK(lists(shared, { "kept.pkg" }));
 }
-#endif
 
 ORBISLINK_TEST(asked_from_other_threads_during_scans)
 {

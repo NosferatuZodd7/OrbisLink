@@ -1,7 +1,7 @@
 // node coherent.mjs <the page in one file> [situations]: what the page offers agrees with what the PC says. In every situation
 // each game is opened: nothing installed, in the queue or older than what is there has a circle or a button; no sheet says that
 // it is all there and also offers it; what is installed goes once, and the PC refuses it when asked again.
-import { open as openBrowser } from './browser.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+import { open as openBrowser, tooWide } from './browser.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const file = path.resolve(process.argv[2]), held = path.join(path.dirname(file), '.coherent-' + process.pid + '.html');
 fs.writeFileSync(held, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0;background:#fff;color:#000;font:14px/1.5 system-ui}</style></head><body>' + fs.readFileSync(file, 'utf8') + '</body></html>');
 // So tall that every row is made: the page makes only the ones near the screen.
@@ -20,6 +20,7 @@ async function walk(scene, place, unit) {
 		++seen; const open = () => p.evaluate((t) => { const row = [...document.querySelectorAll('#games .title')].find((n) => n.textContent === t); if (row) row.closest('button').click(); }, name);
 		await open(); await wait(30);
 		const sheet = () => p.evaluate(() => { const show = (id) => document.getElementById(id).checkVisibility(); return { open: document.getElementById('game').open, go: show('game-go') && !document.getElementById('game-go').disabled, any: show('game-go'), several: show('game-several'), other: show('game-other'), say: document.getElementById('game-say').textContent, facts: document.getElementById('game-facts').textContent, first: document.getElementById('game-first').textContent, parts: [...document.querySelectorAll('#game-list .part')].map((n) => ({ text: n.textContent, box: !!n.querySelector('input'), on: !!n.querySelector('input:checked') })) }; });
+		const wide = await tooWide(p); if (wide) fault('wider than the screen', where, name, wide);
 		const now = await sheet(); if (!now.open) { fault('does not open', where, name); continue; }
 		for (const part of now.parts) if (part.box && /Instalado|Na fila|mais recente/.test(part.text)) fault('offers what is there', where, name, part.text);
 		const mine = list.filter((x) => x.title.split(':')[0] === name), base = mine.some((x) => !['update', 'addon'].includes(x.kind)), reach = mine.some((x) => x.game) || mine.some((x) => x.kind === 'game' && ((x.refusal === 'installed') || (x.refusal === 'queued')));

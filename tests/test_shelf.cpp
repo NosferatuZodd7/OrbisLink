@@ -12,6 +12,7 @@
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -494,6 +495,30 @@ ORBISLINK_TEST(the_cache_is_used_while_its_index_is_written)
 	bool leads = false;
 	for(const char *key : { "first", "second", "third" })
 		CHECK(again.findLeadsToGames(key, &leads));
+}
+
+ORBISLINK_TEST(two_saves_at_once_lose_nothing)
+{
+	TempFolder folder("shelf-cache-saves");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	ShelfCache cache(cacheDir);
+	std::atomic<int> lost { 0 };
+	std::vector<std::thread> savers;
+	for(int k = 0; k < 8; ++k)
+		savers.emplace_back([&, k] {
+			for(int i = 0; i < 150; ++i)
+			{
+				const std::string key = std::to_string(k) + "-" + std::to_string(i);
+				cache.storeLeadsToGames(key, true);
+				cache.save();
+				bool leads = false; // on the disk once its save is over
+				if(!ShelfCache(cacheDir).findLeadsToGames(key, &leads))
+					++lost;
+			}
+		});
+	for(std::thread &saver : savers)
+		saver.join();
+	CHECK_EQ(lost.load(), 0);
 }
 
 ORBISLINK_TEST(an_index_that_could_not_be_written_is_written_later)

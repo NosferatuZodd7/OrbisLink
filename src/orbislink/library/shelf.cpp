@@ -1055,10 +1055,10 @@ void ShelfCache::storeLeadsToGames(const std::string &key, bool leads)
 
 void ShelfCache::load()
 {
-	std::ifstream in(fs::u8path(folder_) / "index.json", std::ios::binary);
-	if(!in)
+	// Tried again while it is held: on Windows it cannot be opened while another save puts a new one in its place.
+	std::string text;
+	if(readWholeFile((fs::u8path(folder_) / "index.json").u8string(), &text) != FileRead::Ok)
 		return;
-	const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
 	const Json root = Json::parse(text);
 	if(!root.isObject())
 		return;

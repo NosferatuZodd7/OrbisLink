@@ -2111,7 +2111,7 @@ void ShelfController::applyOrganize()
 			[this](int done, int total) { onUi([this, done, total]() { emit organizeProgress(done, total); }); });
 		QStringList failed;
 		for(const std::string &why : result.failed)
-			failed << QString::fromStdString(why);
+			failed << translateMessage(why);
 		const int moved = result.moved;
 		onUi([this, moved, failed]() {
 			organizing_ = false;

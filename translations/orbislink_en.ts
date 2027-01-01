@@ -4697,37 +4697,37 @@
         <translation>There are too many files and folders for one package. Pack fewer of them.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="793"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="794"/>
         <source>no PlayStation boot file on the disc</source>
         <translation>no PlayStation boot file on the disc</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="745"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="746"/>
         <source>not a PlayStation disc image</source>
         <translation>not a PlayStation disc image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="738"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="739"/>
         <source>the file cannot be read</source>
         <translation>the file cannot be read</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="474"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="475"/>
         <source>the cue sheet of this disc has a fault: the game may have no music</source>
         <translation>the cue sheet of this disc has a fault: the game may have no music</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="425"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="426"/>
         <source>a file the cue sheet names is not beside it</source>
         <translation>a file the cue sheet names is not beside it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="407"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="408"/>
         <source>this disc&apos;s other tracks are beside it, but no cue sheet that names them</source>
         <translation>this disc&apos;s other tracks are beside it, but no cue sheet that names them</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="379"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="380"/>
         <source>the image is smaller than the disc says it is: it may be cut short, and the game may stop</source>
         <translation>the image is smaller than the disc says it is: it may be cut short, and the game may stop</translation>
     </message>
@@ -6056,10 +6056,20 @@
         <translation>The folder could not be read</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="224"/>
+        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="231"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="203"/>
         <source>A part of the package is missing</source>
         <translation>A part of the package is missing</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="446"/>
+        <source>The parts of the package changed since the list was made.</source>
+        <translation>The parts of the package changed since the list was made.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="482"/>
+        <source>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</source>
+        <translation>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</translation>
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="211"/>
@@ -19948,7 +19958,7 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::WebRemoteController</name>
     <message>
-        <location filename="../src/orbislink/qt/web_remote_controller.cpp" line="848"/>
+        <location filename="../src/orbislink/qt/web_remote_controller.cpp" line="847"/>
         <source>The phone page did not start: %1</source>
         <translation>The phone page did not start: %1</translation>
     </message>

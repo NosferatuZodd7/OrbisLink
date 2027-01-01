@@ -66,12 +66,12 @@ std::vector<OrganizeStep> planOrganize(const std::string &folder, const Organize
 struct OrganizeResult
 {
 	int moved = 0;
-	std::vector<std::string> failed; // "<file>: <why>"
+	std::vector<std::string> failed; // "<file>: <why>"; first, those left with two names
 };
 
 // Renames (and moves) each step that changes; a name already taken gets
 // " (2)", " (3)"…, and no file is ever renamed over another. Of a package in
-// parts all go or none does. Folders left empty by a move are removed.
+// parts all go or none does, and none when its parts are no longer those of the plan. Folders left empty by a move are removed.
 OrganizeResult applyOrganize(const std::string &folder, const std::vector<OrganizeStep> &plan,
 	const std::function<void(int done, int total)> &progress = {});
 

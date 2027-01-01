@@ -49,7 +49,7 @@ i { font-style: normal; }
 .services .unavailable span { color: var(--warn-word); }
 
 /* What the PC says may be one long word. */
-.now, .task-meta, #notice, #send-result { overflow-wrap: anywhere; }
+.now, .task-meta, #notice, #send-result, #games-say { overflow-wrap: anywhere; }
 
 /* The sheet. */
 .sheet {

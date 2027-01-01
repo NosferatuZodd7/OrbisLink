@@ -14,12 +14,21 @@ namespace orbislink {
 // neither offered nor touched. In a header: orbislink_fpkg stands alone.
 inline bool isSystemFolder(const std::filesystem::path &path)
 {
+	// By name on every system: a disk may come from another one.
+	std::filesystem::path::string_type name = path.filename().native();
+	for(auto &letter : name)
+		if(letter >= 'A' && letter <= 'Z')
+			letter = static_cast<std::filesystem::path::value_type>(letter + ('a' - 'A'));
+	for(const char *known : { "$recycle.bin", "system volume information", "#recycle" })
+		if(name == std::filesystem::path(known).native())
+			return true;
+	if(name.rfind(std::filesystem::path(".trash-").native(), 0) == 0)
+		return true;
 #ifdef _WIN32
 	constexpr DWORD kBoth = FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
 	const DWORD has = GetFileAttributesW(path.c_str());
 	return has != INVALID_FILE_ATTRIBUTES && (has & kBoth) == kBoth;
 #else
-	const std::string name = path.filename().string();
 	return name[0] == '.' || name == "lost+found";
 #endif
 }
