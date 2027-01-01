@@ -567,7 +567,66 @@ def an_account_activator_is_asked_about(start) -> None:
             assert len(console.ask(said)) == (0 if kind else 1), (kind, console.ask(said))
 
 
+def a_payload_run_from_the_library_is_asked_about_too(start) -> None:
+    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    said = OVER + ".filter(function(item) { return item.visible && /^This file knows/.test(item.text || '') }).map(function(item) { return item.text })"
+    job = "consoleLibrary.jobs.map(function(job) { return job.name + ': ' + job.state })"
+    for kind in ("ps5", "ps4"):
+        files = {"homebrew/old.elf": payload_up_to(0x1422), "homebrew/new.elf": payload_up_to(0x1442)}
+        with start(files, kind=kind, view="games", firmware=0x1442) as console:
+            console.until("payloads.online", bool)
+            console.ask("shelf.addPlace('/data/homebrew', 'console')")
+            console.ask("(shelf.onlyGames = false)")
+            cards = "(function(found) { for (var i = 0; i < shelf.count; ++i) found.push(shelf.card(i)); return found })([])"
+            at = lambda path: lambda seen: [card for card in seen if card.get("path") == path]
+            console.until(cards, at("/data/homebrew"))
+            console.ask(f"shelf.openCard({cards}.findIndex(function(card) {{ return card.path === '/data/homebrew' }}))")
+            key = {name: at(f"/data/homebrew/{name}")(console.until(cards, at(f"/data/homebrew/{name}")))[0]["key"]
+                   for name in ("old.elf", "new.elf")}
+            # Nothing listens on the loader's port here: one that goes ends with that.
+            console.ask(f"shelf.act('{key['new.elf']}', 'run')")
+            console.until(job, lambda jobs: jobs and "new: error" in str(jobs))
+            assert not console.ask(said)
+            console.ask(f"shelf.act('{key['old.elf']}', 'run')")
+            if kind == "ps5":
+                asked = console.until(said, bool)
+                assert "up to 14.22" in str(asked) and "has 14.42" in str(asked) and "old" not in str(console.ask(job)), asked
+                console.ask(button % "Send anyway" + ".clicked()")
+            console.until(job, lambda jobs: "old: error" in str(jobs))
+            assert not console.ask(said)
+
+
+def closing_asks_first_only_while_something_runs(start) -> None:
+    asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).map(function(item) { return item.text })"
+    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    for agrees in (True, False):
+        with start({}, "--no-api", "--ftp-slow", "20") as console:
+            console.until("payloads.online", bool)
+            if agrees:
+                path = os.path.join(console.folder.name, "big.bin")
+                with open(path, "wb") as out:
+                    out.write(bytes(1 << 20))
+                console.ask(f"app.addPaths(['{path}'], 1)")
+                console.until("app.closingQuestion()", bool)
+                console.ask("window.close()")
+                text = console.until(asked, bool)
+                assert "big.bin" in str(text), text
+                console.ask(button % "Cancel" + ".clicked()")
+                console.until(asked, lambda texts: not texts)
+                assert console.ask("window.visible")
+                console.ask("window.close()")
+                console.until(asked, bool)
+                console.app.stdin.write(button % "Close" + ".clicked()\n")
+            else:
+                assert console.ask("app.closingQuestion()") == ""
+                console.app.stdin.write("window.close()\n")
+            console.app.stdin.flush()
+            assert console.app.wait(15) == 0
+
+
 TESTS = [
+    a_payload_run_from_the_library_is_asked_about_too,
+    closing_asks_first_only_while_something_runs,
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,

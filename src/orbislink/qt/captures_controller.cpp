@@ -350,6 +350,7 @@ void CapturesController::run(const QString &what, Job job, bool list)
 		return;
 	}
 	busy_ = true;
+	working_ = static_cast<bool>(job);
 	status_ = what;
 	progress_ = 0.0;
 	emit busyChanged();

@@ -39,7 +39,7 @@ inline QString translateMessage(const std::string &message)
 	if(named != std::string::npos)
 	{
 		const std::string rest = message.substr(named + 2);
-		const QString translated = QCoreApplication::translate("Messages", rest.c_str());
+		const QString translated = translateMessage(rest);
 		if(translated != QString::fromStdString(rest))
 			return QString::fromStdString(message.substr(0, named + 2)) + translated;
 	}

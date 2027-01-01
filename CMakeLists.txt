@@ -393,6 +393,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/one_window.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
+			src/orbislink/qt/stay_awake.cpp
 			src/orbislink/qt/window_chrome.cpp
 			src/orbislink/qt/web_remote_controller.cpp
 			src/orbislink/qt/nova_controller.cpp
@@ -422,8 +423,8 @@ if(ORBISLINK_BUILD_GUI)
 		if(TARGET orbislink_nova)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_nova)
 		endif()
-		# The desktop's notifications on Linux and the like (org.freedesktop.Notifications).
-		# Optional: without Qt D-Bus the window flashes instead.
+		# The desktop's notifications on Linux and the like (org.freedesktop.Notifications), and its sleep held back.
+		# Optional: without Qt D-Bus the window flashes instead, and the PC sleeps when it is set to.
 		if(UNIX AND NOT APPLE)
 			find_package(Qt6 COMPONENTS DBus QUIET)
 			if(TARGET Qt6::DBus)

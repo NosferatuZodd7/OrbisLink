@@ -126,6 +126,10 @@ public:
 	// or file:// URL), to the loader port given (0: the usual one for it).
 	Q_INVOKABLE void sendFromConsole(const QString &path, int port);
 	Q_INVOKABLE void sendFromPc(const QString &file, int port);
+	// What to ask before a PS5 with `firmware` (0: not known) is sent a payload that does not know it; "" for nothing.
+	static QString firmwareQuestion(const std::vector<uint8_t> &payload, uint16_t firmware);
+	// The same question for who sends by itself (the Library's Run): `anyway` is what sendAnyway() does then.
+	void askFirst(const QString &name, const QString &question, std::function<void()> anyway);
 	// The payload firmwareAsked() was about, all the same.
 	Q_INVOKABLE void sendAnyway();
 	// The loader port a file usually goes to on the console shown.
@@ -225,6 +229,7 @@ private:
 		QString name;
 		int port = 0;
 		QString address;
+		std::function<void()> anyway = nullptr; // of askFirst(): done instead of sending it from here
 	};
 	Unsent unsent_;
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);

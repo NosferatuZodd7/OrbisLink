@@ -245,7 +245,7 @@ private:
 			result.message = json["error"].toString();
 		else
 			result.message = QT_TRANSLATE_NOOP("Messages", "The remote installer rejected the request.");
-		logError("Remote installer: " + path + " -> " + result.message);
+		logError("Remote installer: " + path + " not accepted (HTTP " + std::to_string(response.status) + "): " + result.message);
 		return result;
 	}
 
@@ -286,9 +286,9 @@ public:
 
 		// No version to check: the API answering with its own JSON is what
 		// was checked (tests/fixtures/providers/goldhen_rpi.json).
-		const char *silent = asked != facts.installers.end() && asked->second.detail.rfind("HTTP ", 0) == 0
-			? QT_TRANSLATE_NOOP("Messages", "Another installer answers on its port.")
-			: QT_TRANSLATE_NOOP("Messages", "The Remote Package Installer did not answer: open it on the console.");
+		std::string silent = answeredInstead(facts, id());
+		if(silent.empty())
+			silent = QT_TRANSLATE_NOOP("Messages", "The Remote Package Installer did not answer: open it on the console.");
 		for(Capability capability : { Capability::Install, Capability::Uninstall, Capability::InstallQueue })
 		{
 			CapabilityInfo &item = report.capabilities[capability];

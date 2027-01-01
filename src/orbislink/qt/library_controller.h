@@ -130,6 +130,8 @@ signals:
 	void jobsChanged();
 	void busyChanged();
 	void finished(const QString &message, bool error);
+	// "run" sent nothing yet: the payload does not know this PS5's firmware (`item` without "firmware" goes all the same).
+	void runAsked(const QVariantMap &item, const QString &question);
 
 private:
 	// A job on the action thread; refreshes after when asked. With a `kind`,

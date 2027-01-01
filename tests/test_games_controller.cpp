@@ -320,6 +320,35 @@ ORBISLINK_TEST(a_package_made_and_in_no_queue_is_offered_and_not_made_again)
 	CHECK_EQ(fs::file_size(rig.dir / "out/Plain_SLUS30002.pkg"), uintmax_t(3));
 }
 
+// The same with the disc, or the archive, deleted or on a drive that was taken out since.
+ORBISLINK_TEST(a_package_made_is_offered_without_what_it_was_made_of)
+{
+	Rig rig;
+	const auto out = [&rig](const char *name) { return (rig.dir / "out" / name).generic_u8string(); };
+	for(const char *name : { "Plain_SLUS30002.pkg", "Game.pkg", "Update.pkg" })
+		rig.write(std::string("out/") + name, { 1, 2, 3 });
+	const std::string gone = (rig.dir / "games" / "Gone").generic_u8string();
+	fs::create_directories(fs::u8path(SettingsStore::defaultDirectory()));
+	std::ofstream(fs::u8path(SettingsStore::defaultDirectory()) / "conversions.json")
+		<< R"([{"title":"Plain","platform":"ps2","install":true,"path":")" << gone << R"(.iso","listedPath":")" << gone
+		<< R"(.iso","pkgPath":")" << out("Plain_SLUS30002.pkg") << R"(","packages":{")" << out("Plain_SLUS30002.pkg") << R"(":""}},)"
+		<< R"({"title":"Pack","install":true,"path":")" << gone << R"(.7z","archiveFirst":")" << gone << R"(.7z","packages":{")"
+		<< out("Game.pkg") << R"(":"",")" << out("Update.pkg") << R"(":""}},)"
+		<< R"({"title":"Never made","platform":"ps2","path":")" << gone << R"(.iso","reusePath":")" << out("None.pkg") << "\"}]";
+	rig.open();
+	CHECK_EQ(rig.games->conversions().size(), qsizetype(3));
+	for(const QVariant &card : rig.games->conversions())
+		rig.games->retryConversion(card.toMap()["id"].toString());
+	Rig::until([&rig]() { return !rig.games->converting() && rig.app.sent.size() == 3; });
+	for(const QVariant &card : rig.games->conversions())
+		CHECK_EQ(card.toMap()["state"].toString().toStdString(), std::string("done"));
+	QStringList sent;
+	for(const QString &path : rig.app.sent)
+		sent << path.section(QLatin1Char('/'), -1);
+	sent.sort();
+	CHECK_EQ(sent.join(QLatin1Char(' ')).toStdString(), std::string("Game.pkg Plain_SLUS30002.pkg Update.pkg"));
+}
+
 ORBISLINK_TEST(a_ps1_disc_without_a_serial_says_what_to_do)
 {
 	Rig rig;

@@ -54,6 +54,8 @@ public:
 	bool scanned() const { return scanned_; }
 	bool thumbnailing() const { return thumbnailing_; }
 	bool busy() const { return busy_; }
+	// Busy with more than reading what is there.
+	bool working() const { return busy_ && working_; }
 	QString status() const { return status_; }
 	double progress() const { return progress_; }
 	// Where on the console they are looked for.
@@ -106,6 +108,7 @@ private:
 	std::atomic<bool> thumbStop_ { false };
 	bool scanned_ = false;
 	bool busy_ = false;
+	bool working_ = false;
 	QString status_;
 	double progress_ = 0.0;
 	std::thread worker_;

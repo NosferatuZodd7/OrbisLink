@@ -198,9 +198,20 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 	return (ia & im) == (ib & im);
 }
 
-std::string localAddressForConsole(const std::string &consoleIp)
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, bool offered,
+	const std::vector<LocalInterface> &interfaces)
 {
-	const auto interfaces = localInterfaces();
+	const std::string best = localAddressForConsole(consoleIp, interfaces);
+	if(best.empty() || best == serving) // with no network at all it waits for one
+		return ServeMove::Stay;
+	for(const LocalInterface &iface : interfaces)
+		if(!iface.loopback && iface.address == serving)
+			return offered ? ServeMove::Stay : ServeMove::WhenFree;
+	return ServeMove::Now;
+}
+
+std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces)
+{
 	for(const auto &iface : interfaces)
 	{
 		if(iface.loopback)

@@ -16,6 +16,7 @@
 #include "orbislink/qt/saves_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/shelf_controller.h"
+#include "orbislink/qt/stay_awake.h"
 #include "orbislink/qt/payloads_controller.h"
 #ifdef ORBISLINK_HAS_STORE
 #include "orbislink/qt/store_controller.h"
@@ -145,7 +146,7 @@ int main(int argc, char **argv)
 			char byte = 0;
 			const ssize_t got = ::read(quitPipe[0], &byte, 1);
 			(void)got;
-			QCoreApplication::quit();
+			QCoreApplication::exit(0); // not quit(): the window would ask about what still runs, and nobody may be there
 		});
 		struct sigaction action {};
 		action.sa_handler = onQuitSignal;
@@ -429,6 +430,29 @@ int main(int argc, char **argv)
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
 	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
 #endif
+	// What the window's close asks about, and the PC does not sleep through.
+	controller->setOtherWork([&]() {
+		QStringList work;
+		if(games->converting())
+			work << AppController::tr("Converting or unpacking a game");
+		for(const QVariant &job : consoleLibrary->jobs())
+			if(job.toMap().value(QStringLiteral("state")).toString() == QLatin1String("working"))
+				work << AppController::tr("Work on %1").arg(job.toMap().value(QStringLiteral("name")).toString());
+		if(saves->working())
+			work << AppController::tr("Work on the saves");
+		if(captures->working())
+			work << AppController::tr("Work on the screenshots and videos");
+#ifdef ORBISLINK_HAS_STORE
+		if(!store->working().isEmpty())
+			work << AppController::tr("Installing an app");
+#endif
+		return work;
+	});
+	StayAwake awake;
+	QTimer awakeCheck;
+	QObject::connect(&awakeCheck, &QTimer::timeout, controller.get(),
+		[&awake, app = controller.get()]() { awake.keep(!app->underWay().isEmpty()); });
+	awakeCheck.start(2000);
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
@@ -884,7 +908,7 @@ int main(int argc, char **argv)
 					puts(asked.hasError() ? qPrintable(asked.error().toString()) : answer.constData());
 					fflush(stdout);
 				}, Qt::QueuedConnection);
-			QMetaObject::invokeMethod(&app, &QCoreApplication::quit, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(&app, []() { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 		}).detach();
 	}
 	if(selfTestJailbreak)

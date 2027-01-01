@@ -395,6 +395,53 @@ ORBISLINK_TEST(reads_the_counters_of_the_interface_towards_an_address)
 	CHECK(!linkCountersForConsole("203.0.113.7").ok);
 }
 
+// What the ports said while there was no FTP would call closed one that answers now.
+ORBISLINK_TEST(a_search_for_ftp_is_forgotten_once_it_answers)
+{
+	orbislink::test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	Settings settings;
+	settings.consoleAddress = "127.0.0.1";
+	settings.ftpPort = settings.installerPort = orbislink::test::closedPort();
+	ConsoleManager manager(settings);
+	manager.setNovaPort(0);
+	CHECK(!manager.checkNow().ftpSearch.empty());
+	settings.ftpPort = ftp.port();
+	manager.setSettings(settings);
+	const ConsoleStatus status = manager.checkNow();
+	CHECK(status.canUseFtp());
+	CHECK(status.ftpSearch.empty());
+}
+
+// The PC got another address (a new lease, another network): files are served there, but never in the middle of a
+// download that still works.
+ORBISLINK_TEST(files_are_served_where_the_pc_is_now)
+{
+	const auto with = [](const std::vector<std::string> &addresses) {
+		std::vector<LocalInterface> interfaces(1);
+		interfaces[0].address = "127.0.0.1";
+		interfaces[0].netmask = "255.0.0.0";
+		interfaces[0].loopback = true;
+		for(const std::string &address : addresses)
+		{
+			interfaces.emplace_back();
+			interfaces.back().address = address;
+			interfaces.back().netmask = "255.255.255.0";
+		}
+		return interfaces;
+	};
+	const std::string console = "192.0.2.30", old = "192.0.2.10", now = "192.0.2.11", elsewhere = "198.51.100.5";
+	for(const bool offered : { false, true })
+	{
+		CHECK(serveMove(old, console, offered, with({ old, elsewhere })) == ServeMove::Stay);
+		CHECK(serveMove(old, console, offered, with({ now })) == ServeMove::Now);
+		CHECK(serveMove("127.0.0.1", console, offered, with({ now })) == ServeMove::Now); // it was opened with no network
+		CHECK(serveMove(old, console, offered, with({})) == ServeMove::Stay);             // nowhere to go yet
+		// Two at once, and the other one is the console's: what is being downloaded goes on.
+		CHECK(serveMove(elsewhere, console, offered, with({ elsewhere, now })) == (offered ? ServeMove::Stay : ServeMove::WhenFree));
+	}
+}
+
 // The setting is one for every console: a PS4's 9090 is a payload loader's, and
 // a console of unknown kind may be a PS4.
 ORBISLINK_TEST(only_a_ps5_is_asked_on_9090)

@@ -352,14 +352,25 @@ bool AppController::asSettings(const ConsolePost &post, const ConsoleEntry &cons
 		&& ftp.advancedMode == now.ftpAdvancedMode && post.installerPort == now.installerPort && post.ps5 == consoleIsPs5(console.address);
 }
 
+ServeMove AppController::fileServerMove() const
+{
+	if(!httpServer_ || !httpServer_->running() || !settings_.httpBindAddress.empty())
+		return ServeMove::Stay;
+	return serveMove(httpServer_->bindAddress(), settings_.consoleAddress, !httpServer_->allStats().empty(), localInterfaces());
+}
+
 bool AppController::settle()
 {
 	bool again = false, waits = false;
 	// One file server for all: another address or port of it waits for the installs of every console.
-	bool serve = httpServer_ && served_ != fileServerOf(settings_), installing = false;
+	const ServeMove moved = fileServerMove();
+	const bool asked = httpServer_ && served_ != fileServerOf(settings_);
+	bool serve = asked || moved != ServeMove::Stay, installing = false;
 	for(auto &[id, post] : posts_)
 		installing = post.queue->holdInstalls(serve) || installing;
-	if(serve && !installing)
+	if(installing && !asked && moved == ServeMove::WhenFree)
+		serve = false; // where it is still works: another time
+	if(serve && (!installing || moved == ServeMove::Now))
 	{
 		httpServer_->stop();
 		serveFiles();
@@ -722,6 +733,11 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// the list does not keep showing what is no longer reachable.
 	else if(ftpWas && !status.canUseFtp())
 		refreshFtpListing(false);
+	if(fileServerMove() != ServeMove::Stay) // this PC has another address
+	{
+		settle();
+		emit statusChanged(); // the address shown
+	}
 }
 
 void AppController::useConsole()
@@ -1738,8 +1754,8 @@ QString AppController::installerState() const
 }
 QString AppController::installerHint() const
 {
-	// A provider that installs was found but cannot now: its own reason.
-	bool told = false;
+	// A provider that installs was found but cannot now, or what answers refuses: its own reason.
+	bool told = startsWith(status_.installer.hint, provider::kNotAccepted);
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
 	if(activeTakenForPs5() && status_.installer.state != ServiceState::Available && !told)
@@ -2801,6 +2817,30 @@ QString AppController::ps5StartHint(uint16_t version) const
 }
 
 bool AppController::queueBusy() const { return queue_ && queue_->working(); }
+
+QStringList AppController::underWay() const
+{
+	QStringList work;
+	for(const auto &[id, post] : posts_)
+		if(QueueTask task; post.queue->needsThisPc(&task))
+		{
+			const QString name = QString::fromStdString(task.title.empty() ? baseName(task.localPath) : task.title);
+			work << (task.mode == TransferMode::FtpUpload ? tr("Copying %1 to the console").arg(name)
+														  : tr("Installing %1 from this PC").arg(name));
+		}
+	if(downloadActive_)
+		work << (downloadMoving_ ? tr("Moving %1").arg(downloadName_) : tr("Copying %1").arg(downloadName_));
+	return otherWork_ ? work + otherWork_() : work;
+}
+
+QString AppController::closingQuestion() const
+{
+	const QStringList work = underWay();
+	return work.isEmpty() ? QString()
+		: work.size() == 1 ? tr("%1 is still running. Closing stops it.").arg(work.first())
+						   : tr("These are still running, and closing stops them:") + QLatin1String("\n• ")
+			+ work.join(QLatin1String("\n• "));
+}
 
 bool AppController::workLeft() const
 {

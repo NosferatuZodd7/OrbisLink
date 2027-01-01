@@ -11,6 +11,7 @@
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/games_controller.h"
+#include "orbislink/qt/payloads_controller.h"
 #include "orbislink/qt/shadowmount_control.h"
 #include "orbislink/providers/provider_router.h"
 #include "orbislink/qt/translate_message.h"
@@ -529,8 +530,12 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 			emit busyChanged();
 			emit itemsChanged();
 			if(!jobId.isEmpty())
+			{
 				updateJob(jobId, { { QStringLiteral("state"), error ? QStringLiteral("error") : QStringLiteral("done") },
 					{ QStringLiteral("message"), message } });
+				if(message.isEmpty())
+					removeJob(jobId); // it asked something first: nothing was done
+			}
 			else if(!message.isEmpty())
 				emit finished(message, error);
 			if(rescan)
@@ -660,13 +665,19 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 	{
 		const int port = item.value(QStringLiteral("port")).toInt();
 		const int64_t size = static_cast<int64_t>(item.value(QStringLiteral("size")).toDouble());
-		runAction(tr("Sending %1…").arg(name), [this, path, name, port, size, address](FtpClient &ftp, bool *error) {
+		const auto firmware = static_cast<uint16_t>(item.value(QStringLiteral("firmware")).toInt());
+		runAction(tr("Sending %1…").arg(name), [this, item, path, name, port, size, address, firmware](FtpClient &ftp, bool *error) {
 			std::vector<uint8_t> bytes;
 			const FtpResult got = ftp.read(path.toStdString(), 0, static_cast<size_t>(std::max<int64_t>(size, 1)), &bytes);
 			if(!got.ok || bytes.empty())
 			{
 				*error = true;
 				return tr("Could not read %1 on the console: %2").arg(name, translateMessage(got.message));
+			}
+			if(const QString question = PayloadsController::firmwareQuestion(bytes, firmware); !question.isEmpty())
+			{
+				QMetaObject::invokeMethod(this, [this, item, question]() { emit runAsked(item, question); }, Qt::QueuedConnection);
+				return QString();
 			}
 			PayloadSender::Options options;
 			options.mayChange = ftp.config().mayChange;

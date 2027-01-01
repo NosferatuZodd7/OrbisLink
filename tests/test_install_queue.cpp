@@ -1043,9 +1043,13 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
 	queue.start();
 	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+	QueueTask now;
+	CHECK(queue.needsThisPc(&now) && now.id == id);
 	// The console takes the whole package from the PC.
 	const HttpResponse taken = HttpClient(4000).get(installer.lastUrls.at(0));
 	CHECK(taken.transportOk);
+	CHECK(waitFor([&]() { return !queue.needsThisPc(&now); })); // the console has it all: it goes on by itself
+	CHECK(queue.working());
 	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
 	CHECK(waitFor([&]() {
 		QueueTask task;
@@ -1497,6 +1501,8 @@ ORBISLINK_TEST(a_ps5_that_refused_a_path_is_not_asked_for_another)
 		CHECK(asked.size() > before && before > 0);
 		CHECK_EQ(asked.at(0).front(), '/');
 		CHECK_EQ(asked.at(before).front() == '/', first == AnotherDrive); // the second one
+		// Once that is known, nothing is copied there only to be deleted.
+		CHECK_EQ(console.count("STOR"), first == FromItsFiles ? 0 : 1);
 	}
 }
 
@@ -2374,10 +2380,14 @@ ORBISLINK_TEST(uploads_wait_for_a_console_that_is_gone)
 	slow.blockDelayMs = 200;
 	console->setFaults(slow);
 	installer.available = false;
+	QueueTask now;
+	CHECK(!queue.needsThisPc(&now));
 	queue.start();
 	CHECK(waitFor([&]() { return stateOf(0).doneBytes > 0; }));
+	CHECK(queue.needsThisPc(&now) && now.id == ids[0]);
 	console->stop();
 	CHECK(waitFor([&]() { return queue.paused(); }));
+	CHECK(waitFor([&]() { return !queue.needsThisPc(&now); })); // the PC may sleep while it waits
 	CHECK(queue.waitingForService() && queue.waitingForFtp());
 	CHECK(stateOf(0).state == TaskState::Pending && stateOf(1).state == TaskState::Pending);
 	CHECK(queue.pauseReason().find("does not answer") != std::string::npos);

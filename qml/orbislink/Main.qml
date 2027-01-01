@@ -770,6 +770,26 @@ ApplicationWindow {
         onConfirmed: (id) => app.retryTask(id, true)
     }
 
+    // Before closing stops what still runs: asked once, and not at all when nothing does.
+    property bool closeAgreed: false
+    onClosing: (close) => {
+        const question = closeAgreed ? "" : app.closingQuestion()
+        if (question.length === 0)
+            return
+        close.accepted = false
+        if (visibility === Window.Minimized)
+            showNormal()
+        closeConfirm.body = question
+        closeConfirm.open()
+    }
+    ConfirmDialog {
+        id: closeConfirm
+        objectName: "closeConfirm"
+        heading: qsTr("Close OrbisLink?")
+        confirmText: qsTr("Close")
+        onConfirmed: { window.closeAgreed = true; window.close() }
+    }
+
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }

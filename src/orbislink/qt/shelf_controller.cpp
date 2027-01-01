@@ -375,6 +375,17 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 			}
 	});
 
+	connect(consoleLibrary_, &LibraryController::runAsked, this, [this](QVariantMap item, const QString &question) {
+		const QString name = item.value(QStringLiteral("name")).toString();
+		item.remove(QStringLiteral("firmware"));
+		payloads_->askFirst(name, question, [this, item, name, asked = app_->settings().consoleAddress]() {
+			if(app_->settings().consoleAddress == asked)
+				consoleLibrary_->perform(item, QStringLiteral("run"));
+			else
+				emit consoleLibrary_->finished(
+					PayloadsController::tr("%1 was not sent: another console was chosen meanwhile.").arg(name), true);
+		});
+	});
 	// The console coming and going changes what can be opened.
 	connect(app_, &AppController::statusChanged, this, [this]() {
 		if(consoleAnswered_ == consoleUsable())
@@ -2362,6 +2373,10 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 		// The library's own picture travels to its card in the installs panel.
 		const QString picture = card.value(QStringLiteral("picture")).toString();
 		item[QStringLiteral("icon")] = picture;
+		// Of a PS5: a payload that does not know it is asked about first.
+		const QString address = QString::fromStdString(app_->settings().consoleAddress);
+		if(payloads_->kindOf(address) == QLatin1String("ps5"))
+			item[QStringLiteral("firmware")] = ps5FirmwareOf(app_->settings(), address.toStdString());
 		consoleLibrary_->perform(item, action);
 		return;
 	}

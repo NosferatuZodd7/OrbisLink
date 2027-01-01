@@ -103,7 +103,7 @@ private:
 			if(hex != std::string::npos)
 				result.errorCode = static_cast<uint32_t>(std::strtoul(error.c_str() + hex + 2, nullptr, 16));
 			result.message = result.errorCode != 0 ? describeConsoleError(result.errorCode) : error;
-			logError("Remote installer (Prospero Manager): " + target + " -> " + error.substr(0, 200));
+			logError("Remote installer (Prospero Manager): " + target + " not accepted: " + error.substr(0, 200));
 			return result;
 		};
 

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/providers/console_provider.h"
 
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/ftp/ftp_client.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <mutex>
 #include <thread>
 
@@ -180,6 +182,23 @@ std::vector<ProviderListing> listConsoleProviders()
 	for(const auto &provider : makeConsoleProviders(ProviderTarget()))
 		listing.push_back({ provider->id(), provider->displayName(), provider->versionsChecked() });
 	return listing;
+}
+
+const char *const kNotAccepted = QT_TRANSLATE_NOOP("Messages",
+	"Something answers on the installer port, but the request was not accepted");
+
+std::string answeredInstead(const ProviderFacts &facts, const std::string &id)
+{
+	for(const auto &[asked, answer] : facts.installers)
+	{
+		const size_t code = answer.detail.find("HTTP ");
+		if((!id.empty() && asked != id) || answer.ok || code == std::string::npos)
+			continue;
+		const int status = std::atoi(answer.detail.c_str() + code + 5);
+		return status == 200 ? std::string(QT_TRANSLATE_NOOP("Messages", "Another installer answers on its port."))
+							 : std::string(kNotAccepted) + " (HTTP " + std::to_string(status) + ")";
+	}
+	return std::string();
 }
 
 void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_ptr<ConsoleProvider>> &providers,

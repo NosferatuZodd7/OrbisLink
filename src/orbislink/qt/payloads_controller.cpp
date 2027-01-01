@@ -868,6 +868,20 @@ PayloadsController::Loader PayloadsController::loaderAt(int port) const
 	return { port, consoleKind() == Kind::Ps5, kind() == QLatin1String("ps4"), static_cast<uint16_t>(ps5Firmware()), false };
 }
 
+QString PayloadsController::firmwareQuestion(const std::vector<uint8_t> &payload, uint16_t firmware)
+{
+	const uint16_t knows = firmware != 0 ? newestFirmware(payload) : 0;
+	return knows == 0 || firmware <= knows ? QString()
+		: tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
+			  .arg(QString::fromStdString(firmwareText(knows)), QString::fromStdString(firmwareText(firmware)));
+}
+
+void PayloadsController::askFirst(const QString &name, const QString &question, std::function<void()> anyway)
+{
+	unsent_ = Unsent { {}, name, 0, QString(), std::move(anyway) };
+	emit firmwareAsked(name, question);
+}
+
 QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 	const FtpClient &console, const std::atomic<bool> *cancel, bool *error)
 {
@@ -877,9 +891,8 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	QStringList asks;
 	if(const QString note = activatorNote(name); !loader.ps4 && !note.isEmpty())
 		asks << note;
-	if(knows != 0 && loader.firmware > knows)
-		asks << tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
-					.arg(QString::fromStdString(firmwareText(knows)), firmware);
+	if(const QString note = loader.ps5 ? firmwareQuestion(payload, loader.firmware) : QString(); !note.isEmpty())
+		asks << note;
 	if(!loader.anyway && !asks.isEmpty())
 	{
 		const QString question = asks.join(QStringLiteral("\n\n"));
@@ -955,6 +968,8 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 
 void PayloadsController::sendAnyway()
 {
+	if(unsent_.anyway)
+		return std::exchange(unsent_, {}).anyway();
 	if(unsent_.payload.empty())
 		return;
 	// The page may have begun to read the folders while the question was open.

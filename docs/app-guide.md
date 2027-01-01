@@ -552,9 +552,19 @@ that failed or was cancelled, a copy to this PC — and the same ✕.
 Closing the app keeps what was not finished: the queue, and the conversions
 and copies to this PC under way or waiting. They come back the next time as
 cards *Stopped when the app closed*, with ⟲ to go on — a copy from where it
-was (what was copied is kept), a conversion from the start. They do not start
+was (what was copied is kept), a conversion from the start. One whose package
+was already made goes on with that package, also when its disc or archive is
+not there any more. They do not start
 on their own: the console may be off. Logging out or shutting down the
 computer (SIGTERM on Linux and macOS) closes the app the same way.
+
+While something runs that stops without this PC — a copy, a conversion, an
+archive being unpacked, a package the console is downloading from here — closing
+the window asks first, and says what it is. With nothing like that running it
+closes at once; an install the console does from its own disk goes on without
+OrbisLink, so it is not asked about. For as long as it runs, the PC does not go
+to sleep by itself either (on Windows, and on Linux desktops that take the
+request; the screen may turn off).
 
 When a long job comes to its end — an install or upload, a conversion, a copy
 to this PC, a store install, a download — with the window in the background,
@@ -664,7 +674,9 @@ refusal comes back with the console's code.
 
 When the console's installer does not answer, an install is not lost: it
 waits in the queue — the bar at the top says what to do — and
-goes on by itself once the installer answers. As the queue starts waiting, a
+goes on by itself once the installer answers. When something answers on its port
+and refuses, the app, its log and the diagnostics say *not accepted*, with the
+code (*HTTP 403*), and not that nothing answers. As the queue starts waiting, a
 window says it in steps, for the console in use and the jailbreak it runs
 (each one's way when it is not known which):
 
@@ -802,7 +814,8 @@ console — nothing is sent twice. nexHEN's queue is followed to the end, and th
 card says *Installed* once the console does. If the console's installer
 does not take a path, or refuses it before it begins, the package is installed
 from this PC instead (a PS5 that refuses a path of its own disk is not asked for
-another until the app restarts); one that began and then failed is not begun again.
+another until the app restarts, and a package only there to be installed and then
+deleted is not copied to it first); one that began and then failed is not begun again.
 Before that the app looks at the size of the copy on the console: when it is
 not the package's, or cannot be read, that copy is not installed either, but the
 package from this PC. If this PC no longer has it, the install fails and says so:
@@ -1625,8 +1638,8 @@ Windows loaders: entries with those names are dropped when it is read.
 
 #### Sending a payload to a PS5
 
-The same for ▶ in a console's folder, ▶ in the library and **Send from this
-PC…**. A PS4, or a console whose kind is not known, is sent the file as ever,
+The same for ▶ in a console's folder, ▶ in the library, **Send from this
+PC…** and, for the firmware, **Run** on the Library page. A PS4, or a console whose kind is not known, is sent the file as ever,
 but for an account activator (below).
 
 - **Before.** Most PS5 payloads hold the list of firmwares they start on (the
@@ -1723,7 +1736,7 @@ to start afresh delete the `settings.json.copy-…` files as well.
 |---|---|
 | Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server, jailbreak from what answers or, failing that, its folder in `/data`, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
-| Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
+| Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server (with no address chosen it follows this PC's when that changes: another Wi-Fi, a cable; a download from the old address that still works ends first). While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
 | Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit, **Background** has the **Orbit palette** (Graphite or Indigo) and **Background animation** (On, Reduced at 15 fps, Off; see [Orbit](#orbit)) instead of the rows below. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |

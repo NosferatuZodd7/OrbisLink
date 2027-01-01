@@ -95,6 +95,8 @@ public:
 
 	QVariantList saves() const { return saves_; }
 	bool busy() const { return busy_; }
+	// Busy with more than reading what is there.
+	bool working() const { return busy_ && working_; }
 	QString status() const { return status_; }
 	double progress() const { return progress_; }
 	bool scanned() const { return scanned_; }
@@ -298,6 +300,7 @@ private:
 	std::vector<SaveInfo> current_;
 	mutable std::mutex mutex_;
 	bool busy_ = false;
+	bool working_ = false;
 	bool scanned_ = false;
 	int unread_ = 0;
 	QString status_;

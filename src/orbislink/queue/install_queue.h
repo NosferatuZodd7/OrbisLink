@@ -192,6 +192,8 @@ public:
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
 	bool working() const;
+	// The one under way, when it stops without this PC: an upload, or a package the console still downloads from here.
+	bool needsThisPc(QueueTask *task) const;
 	bool running() const { return running_.load(); }
 	// The same, and what is left to do on the console once one ended: taking off it what a cancelled one sent.
 	bool atWork() const { return atWork_.load(); }

@@ -30,7 +30,14 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 // Picks the local IP whose subnet contains `consoleIp` (§5.3). If no
 // interface matches it returns the first non-loopback one; an empty string if
 // there is none.
-std::string localAddressForConsole(const std::string &consoleIp);
+std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces = localInterfaces());
+
+// Whether files served to `consoleIp` at `serving` are to be served at another of this PC's addresses: it changed (a new
+// lease, another network). Now when `serving` is no longer the PC's, as nothing gets there any more; while it is, only with
+// no file `offered`, and WhenFree.
+enum class ServeMove { Stay, WhenFree, Now };
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, bool offered,
+	const std::vector<LocalInterface> &interfaces);
 
 // The bytes this PC's network interface has received and sent so far, for
 // the interface that reaches `consoleIp` (the one in its subnet): the whole

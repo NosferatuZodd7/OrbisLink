@@ -380,6 +380,20 @@ bool InstallQueue::working() const
 	return !currentId_.empty();
 }
 
+bool InstallQueue::needsThisPc(QueueTask *task) const
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto now = std::find_if(tasks_.begin(), tasks_.end(), [this](const QueueTask &one) { return one.id == currentId_; });
+		if(currentId_.empty() || now == tasks_.end() || now->mode == TransferMode::ConsoleInstall)
+			return false;
+		*task = *now;
+	}
+	ServedFileStats served;
+	return task->httpToken.empty() || !deps_.httpServer || !deps_.httpServer->statsForToken(task->httpToken, &served)
+		|| served.bytesCovered < served.size;
+}
+
 bool InstallQueue::holdInstalls(bool hold)
 {
 	std::vector<QueueTask> told;
@@ -1902,6 +1916,23 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	const bool passing = !inFolder && installAfter && deleteAfter && !own.empty();
 	if(passing)
 		task.remotePath = own + "/" + baseName(task.remotePath);
+	// A PS5 that refused a path gets it from this PC in any case: the copy there would only be deleted.
+	if(passing && deps_.installer && deps_.installer->installsFromConsole() && refusesPaths(cfg.consoleAddress))
+	{
+		if(!task.sending.empty()) // what an earlier try left there
+		{
+			deps_.ftp->removeFile(library::stagingPath(task.remotePath, task.id));
+			removeCopy(*deps_.ftp, task.remotePath);
+			dropJobFolder(*deps_.ftp, task.remotePath);
+			task.sending.clear();
+			task.placing.clear();
+		}
+		logInfo("This PS5 refuses packages of its own disk: " + task.title + " is installed from the PC.");
+		task.mode = TransferMode::DirectInstall;
+		task.remotePath.clear();
+		requeue(&task, std::string()); // an install waits its turn among the consoles', an upload does not
+		return;
+	}
 	const std::string folder = parentFolder(task.remotePath);
 	const bool replaces = task.replaces && !image && !passing;
 	bool beside = false;
