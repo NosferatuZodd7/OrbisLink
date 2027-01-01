@@ -762,6 +762,54 @@ jobs:
             só os menus do Digimon Rumble Arena 2 foram vistos numa consola, uma
             PS4.*
 
+            **New in this build, patches for PS1 and PS2 games** (a game's *Game
+            settings*): for a PS2 disc, those that PCSX2's collection has for it: 50 or 60
+            FPS, 480p, no blur, no black bars, and 16:9 put right. They are fetched from
+            github.com/PCSX2/pcsx2_patches when needed, name their authors, and are off
+            until you turn them on. For a PS1 disc: 60 Hz for a European game, no logos,
+            and the key of a protected game read from its `.sbi` or `.sub`, one for each
+            disc. A game already converted has to be converted again. Not yet tried on a
+            console: a patch may slow a game down or spoil its picture, so turn on one at
+            a time.
+            *(pt) Patches para jogos de PS1 e PS2 (em «Definições do jogo»). Num disco de
+            PS2, os que a coleção do PCSX2 tem para ele: 50 ou 60 imagens por segundo,
+            480p, sem desfoque, sem barras pretas, e o 16:9 corrigido. São descarregados
+            de github.com/PCSX2/pcsx2_patches quando é preciso, dizem os autores, e estão
+            desligados até os ligares. Num disco de PS1: 60 Hz num jogo europeu, sem os
+            logótipos, e a chave de um jogo protegido, lida do `.sbi` ou do `.sub`, uma
+            para cada disco. Um jogo já convertido tem de ser convertido outra vez. Ainda
+            não experimentados numa consola: um patch pode tornar o jogo mais lento ou
+            estragar a imagem, por isso liga um de cada vez.*
+
+            **New in this build, payloads from their makers:** payloads come from their
+            authors' own GitHub first, with their pictures, and always with a SHA-256.
+            The kstuff-ng files and nexHEN are in the list. Nothing is sent or updated by
+            itself. The app knows account activators by name and warns before sending one.
+            On a PS5 with 14.00 or newer it warns about rest mode.
+            *(pt) Os payloads vêm primeiro do GitHub de quem os faz, com as imagens, e
+            sempre com SHA-256. Os ficheiros do kstuff-ng e o nexHEN estão na lista. Nada
+            é enviado nem atualizado sozinho. A app reconhece pelo nome os ativadores de
+            contas e avisa antes de enviar um. Numa PS5 com 14.00 ou mais recente, avisa
+            sobre o modo de repouso.*
+
+            **New in this build, saves and the phone page:** choose which kept copy of a
+            save goes back to the console, by its date. A QR code opens the phone page.
+            *(pt) Escolhe que cópia guardada de um save volta para a consola, pela data.
+            Um código QR abre a página do telemóvel.*
+
+            **Fixed in this build, the PS5 and large archives:** with nexHEN, a package
+            already on the PS5 should install without the error `0x80B2150F`. Closing the
+            app just as an install ends no longer leaves the package's copy on the
+            console. Unpacking shows its true speed and time left, and says when the
+            archive and the output folder are on the same hard disk. Tried with simulated
+            consoles, not yet on a real one.
+            *(pt) Com o nexHEN, um pacote que já está na PS5 deve instalar-se sem o erro
+            `0x80B2150F`. Fechar a app mesmo quando uma instalação acaba já não deixa a
+            cópia do pacote na consola. Ao desempacotar, a velocidade e o tempo que falta
+            são os verdadeiros, e a app diz quando o arquivo e a pasta de saída estão no
+            mesmo disco rígido. Experimentado com consolas simuladas, ainda não numa
+            real.*
+
             **New in this build, Remote Play comes back by itself:** when the
             connection is lost, the app goes back to the game for up to a minute,
             with *Cancel* at hand. It never wakes a console that went to rest.
