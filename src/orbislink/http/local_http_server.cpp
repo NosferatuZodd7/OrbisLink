@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/net/net_utils.h"
+#include "orbislink/net/send_budget.h"
 
 #ifndef _WIN32
 #	include <poll.h>
@@ -580,8 +581,8 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 	int64_t sentTotal = 0;
 	while(remaining > 0 && !stopping_.load())
 	{
-		const std::streamsize want =
-			static_cast<std::streamsize>(std::min<int64_t>(remaining, static_cast<int64_t>(buffer.size())));
+		const std::streamsize want = static_cast<std::streamsize>(
+			sendBudget().take(static_cast<size_t>(std::min<int64_t>(remaining, static_cast<int64_t>(buffer.size())))));
 		file.read(buffer.data(), want);
 		const std::streamsize got = file.gcount();
 		if(got <= 0)

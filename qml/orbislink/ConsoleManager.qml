@@ -384,15 +384,7 @@ ColumnLayout {
                             text: qsTr("Use")
                             iconName: "check"
                             chip: true
-                            // The same rule as the console menus: not while
-                            // transfers or a conversion would be cut.
-                            onClicked: {
-                                var block = app.consoleSwitchBlock()
-                                if (block.length > 0)
-                                    toast.show(block, true)
-                                else
-                                    app.selectConsole(row.modelData.address)
-                            }
+                            onClicked: app.selectConsole(row.modelData.address)
                         }
                         StyledButton {
                             readonly property bool locked: manager.inSession(row.modelData)

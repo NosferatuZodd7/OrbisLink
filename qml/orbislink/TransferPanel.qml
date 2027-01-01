@@ -709,13 +709,13 @@ Item {
                                     }
                                     CancelButton {
                                         visible: r.active === true
-                                        onClicked: app.cancelTask(r.taskId)
+                                        onClicked: cancelDialog.ask(r)
                                     }
                                     RowButton {
                                         visible: r.active !== true
                                         iconName: "close"
                                         hint: stops ? qsTr("Cancel") : qsTr("Remove")
-                                        onClicked: stops ? app.cancelTask(r.taskId) : app.removeTask(r.taskId)
+                                        onClicked: stops ? cancelDialog.ask(r) : app.removeTask(r.taskId)
                                     }
                                 }
                             }
@@ -1113,4 +1113,27 @@ Item {
     }
 
     ArchivePasswordDialog { id: archivePassword }
+
+    // The same package on its way to more consoles: only this one's, or all of them. Else it is just cancelled.
+    ConfirmDialog {
+        id: cancelDialog
+        objectName: "cancelDialog"
+        property string here: ""
+        function ask(row) {
+            var others = app.alsoGoingTo(row.taskId)
+            if (others.length === 0) {
+                app.cancelTask(row.taskId)
+                return
+            }
+            here = row.console || app.consoleName
+            payload = row.taskId
+            body = qsTr("%1 is also on its way to %2.").arg(row.title).arg(others.join(", "))
+            open()
+        }
+        heading: qsTr("Cancel it on every console?")
+        otherText: qsTr("Only on %1").arg(here)
+        confirmText: qsTr("On all of them")
+        onOtherChosen: (id) => app.cancelTask(id)
+        onConfirmed: (id) => app.cancelEverywhere(id)
+    }
 }

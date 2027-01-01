@@ -1418,8 +1418,10 @@ const PaneSurface kPaneSurfaces[] = {
 		"if (!root.busy) { app.addPaths(['%1/a-instalar.pkg'], 0); app.addPaths([1, 2, 3, 4, 5, 6].map(n => '%1/a-seguir-' + n + '.pkg'), 0) }",
 		"root.runningCount > 0 && root.waitingCount > 4 && root.finishedCount > 1", "", false},
 	{"queue-paused", "TransferPanel", "", "app.pauseQueue()", "app.queuePaused", "app.resumeQueue()", false},
-	{"console-blocked", "ConsoleSwitch", "", "root.open()", "menu.opened && root.block.length > 0", "menu.close()", true},
 	{"password", "TransferPanel", "", "tabs.currentIndex = 0; archivePassword.ask('Jogo de Exemplo.7z', true, null)", "archivePassword.opened", "archivePassword.close()", true},
+	{"queue-cancel-all", "TransferPanel", "", "cancelDialog.here = 'Uma consola com um nome mesmo muito comprido'; cancelDialog.body = "
+		"'Um jogo de exemplo com um título mesmo muito comprido também vai a caminho de Sala PS4, Quarto PS5.'; cancelDialog.open()",
+		"cancelDialog.opened", "cancelDialog.close()", true},
 	{"conflict", "", "", "app.addPaths(['%1/leia-me.txt', '%1/Jogo-de-Exemplo.pkg'], 1, '/data/pkg/')", "uploadConflictDialog.opened",
 		"uploadConflictDialog.close()", true},
 	// The pane closed: its jobs in a narrow column.
@@ -1662,9 +1664,10 @@ const PaneSurface kPaneSurfaces[] = {
 	{"details-more", "ShelfView", "", "gameMore.clicked()", "moreMenu.opened", "moreMenu.close(); detailsDialog.close()", true},
 	// A game with nothing more to send: the other consoles.
 	{"details-whole", "ShelfView", "", FIND_CARD("shelf.card(i).state === 'complete'") "view.activate(card, 0)",
-		"(view.inspecting || detailsDialog.opened) && gameParts.elsewhereButton.visible", "", false},
-	{"details-elsewhere", "ShelfView", "", "gameParts.elsewhereButton.clicked()", "gameParts.elsewhereMenu.opened",
-		"gameParts.elsewhereMenu.close(); detailsDialog.close()", true},
+		"(view.inspecting || detailsDialog.opened) && gameParts.consolesButton.visible", "", false},
+	{"details-consoles", "ShelfView", "", "gameParts.consolesButton.clicked()",
+		"consolesDialog.opened && !consolesDialog.choices.some(function (one) { return one.reading })",
+		"consolesDialog.close(); detailsDialog.close()", true},
 	{"details-ps5", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'PPSA00003'") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
 	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",

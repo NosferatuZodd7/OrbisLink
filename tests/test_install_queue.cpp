@@ -632,6 +632,58 @@ ORBISLINK_TEST(what_another_device_is_at_waits_and_the_rest_goes_on)
 	server.stop();
 }
 
+// Dependencies::turns: three consoles, two at a time; a queue that stops gives its turn back.
+ORBISLINK_TEST(two_consoles_are_sent_to_at_a_time_and_the_third_says_why_it_waits)
+{
+	PkgFile game("turns.pkg", gameOptions("CUSA00010", "Turns"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	const auto turns = std::make_shared<SendTurns>(2);
+	std::atomic<bool> goOn { false };
+	FakeInstaller installers[3];
+	std::vector<std::unique_ptr<InstallQueue>> queues;
+	std::vector<std::string> ids;
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	const auto stateOf = [&](size_t i) {
+		QueueTask task;
+		return queues[i]->task(ids[i], &task) ? task : QueueTask();
+	};
+	for(size_t i = 0; i < 3; ++i)
+	{
+		installers[i].totalBytes.store(fileSize(game.path));
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installers[i];
+		deps.turns = turns;
+		deps.mayBegin = [&goOn, i](const QueueTask &, std::string *) {
+			while(!goOn && i < 2)
+				std::this_thread::sleep_for(std::chrono::milliseconds(5));
+			return 0;
+		};
+		queues.push_back(std::make_unique<InstallQueue>(deps, settings, fastTuning()));
+		ids.push_back(queues[i]->enqueueOne(game.path, TransferMode::DirectInstall));
+		queues[i]->start();
+		if(i < 2)
+			CHECK(waitFor([&]() { return queues[i]->working(); }));
+	}
+	CHECK(waitFor([&]() { return startsWith(stateOf(2).message, "It waits its turn"); }));
+	CHECK(stateOf(2).state == TaskState::Pending && stateOf(2).attempts == 0);
+	CHECK_EQ(installers[2].installCalls.load(), 0);
+	goOn = true;
+	for(size_t i = 0; i < 3; ++i)
+		CHECK(waitFor([&]() { return stateOf(i).state == TaskState::Completed; }));
+	CHECK(stateOf(2).attempts == 1 && !startsWith(stateOf(2).message, "It waits its turn"));
+	queues.clear();
+	CHECK(turns->take() && turns->take() && !turns->take());
+	server.stop();
+}
+
 ORBISLINK_TEST(a_cancel_while_the_others_are_asked_about_is_kept)
 {
 	PkgFile game("other-device-c.pkg", gameOptions("CUSA00010", "Asked"));

@@ -6,6 +6,7 @@
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/library/activity_keeper.h"
 #include "orbislink/net/console_locator.h"
+#include "orbislink/net/send_budget.h"
 #include "orbislink/net/who_answers.h"
 #include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/provider_router.h"
@@ -412,7 +413,11 @@ public:
 	// would load the console's network (an automatic save backup, a console
 	// switch) waits for it to end.
 	bool streaming() const { return streaming_; }
-	void setStreaming(bool on) { streaming_ = on; }
+	void setStreaming(bool on)
+	{
+		streaming_ = on;
+		sendBudget().setPlaying(on);
+	}
 	// The consoles Remote Play sessions are on (none, one or two): they can
 	// be others than the one in use. Their networks are the busy ones.
 	QStringList streamingAddresses() const { return streamingAddresses_; }
@@ -426,10 +431,9 @@ public:
 	bool queueBusy() const;
 	// Any console of the list still has something to do.
 	bool workLeft() const;
-	// Work elsewhere (a conversion or a packing) whose result is sent to the
-	// console in use once it is made: a console switch waits for it too.
-	void setSendsPending(std::function<bool()> check) { sendsPending_ = std::move(check); }
-	bool sendsPending() const { return sendsPending_ && sendsPending_(); }
+	// Work elsewhere (a conversion, a download) whose result is sent to that
+	// console once it is made: the console stays in the list until then.
+	void setSendsPending(std::function<bool(const std::string &console)> check) { sendsPending_ = std::move(check); }
 	// A dialog or a menu is open (a tooltip does not count): the app does not
 	// change the console in use by itself under a question about it.
 	Q_INVOKABLE static bool windowOpen();
@@ -448,6 +452,9 @@ public:
 	void setVideoProbe(std::function<QString()> probe);
 	QString videoProbe() const;
 	Q_INVOKABLE void cancelTask(const QString &id);
+	// The other consoles this app is still to send that same package to, by name; and given up on all of them.
+	Q_INVOKABLE QStringList alsoGoingTo(const QString &id) const;
+	Q_INVOKABLE void cancelEverywhere(const QString &id);
 	// One the console refused for a task this app did not start asks first
 	// (foreignTaskAsked), and goes on only with `clearForeignTask`.
 	Q_INVOKABLE void retryTask(const QString &id, bool clearForeignTask = false);
@@ -475,7 +482,7 @@ public:
 	void sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string());
 	// What was got ready for `console`, put in its queue to install, whichever is in use by now.
 	// False: it is no longer in the list, and it was said.
-	bool installOn(const std::string &console, const QString &pkg);
+	bool installOn(const std::string &console, const QStringList &packages);
 	// The identifier of the console in use; empty before there is any.
 	std::string consoleInUse() const { return consoleAt(settings_.consoleAddress); }
 	// The identifier of the console of the list at `address`, and where one of the list is now; empty for none.
@@ -617,13 +624,9 @@ public:
 
 	Q_INVOKABLE QVariantMap settingsMap() const;
 	Q_INVOKABLE void applySettings(const QVariantMap &values);
-	// Switches to the console with this address (it must be in the list).
+	// Switches to the console with this address (it must be in the list), at any time: what is under way goes on, each
+	// job on its own console, and so does a Remote Play session.
 	Q_INVOKABLE void selectConsole(const QString &address);
-	// What stops another console being made the one in use now ("" when
-	// nothing): transfers or a conversion under way would be cut, or what
-	// they make sent to the other one. A Remote Play session is not a
-	// reason: it keeps its own console.
-	Q_INVOKABLE QString consoleSwitchBlock() const;
 	// A network error as it came, in plain words (translate_message.h).
 	Q_INVOKABLE QString plainNetworkError(const QString &raw) const;
 	// Adds a console to the list and, with `select`, switches to it. If the
@@ -892,6 +895,8 @@ private:
 	const std::shared_ptr<WhoAnswers> who_ = std::make_shared<WhoAnswers>(askWho);
 	void knowConsoles(); // who_, as the settings have them now
 	uint64_t lastPost_ = 0;
+	// A third console at once makes each one later and none sooner where the network is the limit.
+	const std::shared_ptr<SendTurns> sendTurns_ = std::make_shared<SendTurns>(2);
 	ConsolePost *postNumber(uint64_t number);
 	bool pausedByPerson_ = false;
 	void pauseByPerson(InstallQueue &queue);
@@ -917,6 +922,8 @@ private:
 	static bool unfinished(const InstallQueue &queue);
 	static bool takingOff(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
+	// Each unfinished job with the package of that one, that one too.
+	std::vector<std::pair<const ConsolePost *, std::string>> jobsOfItsPackage(const QString &id) const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
 	// is no longer in the list. workIfAny() after, for the job to go.
 	std::shared_ptr<InstallQueue> queueFor(const std::string &console);
@@ -1039,7 +1046,7 @@ private:
 	QSet<QString> ps5Followed_;
 	QString titanCoreReport_;
 	bool streaming_ = false;
-	std::function<bool()> sendsPending_;
+	std::function<bool(const std::string &console)> sendsPending_;
 	QHash<QString, PackageFacts> packageFacts_;
 	void refreshPackageWarnings();
 	QString lastRemotePlayDetail_;

@@ -597,6 +597,7 @@ void AppController::makePost(const SavedQueue &saved)
 	activity.changed = [this, life = lifeline_]() { life->post([this]() { readOthers(); }); };
 	post.activity = std::make_shared<library::ActivityKeeper>(std::move(activity));
 	deps.mayBegin = askOthers(post.activity);
+	deps.turns = sendTurns_;
 	post.queue = std::make_shared<InstallQueue>(deps, its);
 	*itsQueue = post.queue;
 	if(!saved.jobs.empty())
@@ -1104,15 +1105,6 @@ bool AppController::windowOpen()
 	return false;
 }
 
-QString AppController::consoleSwitchBlock() const
-{
-	if(queueBusy())
-		return tr("Transfers under way: choose another once they are done.");
-	if(sendsPending())
-		return tr("A conversion or a download is to be sent here: choose another once it is done.");
-	return QString();
-}
-
 QString AppController::plainNetworkError(const QString &raw) const
 {
 	return orbislink::plainNetworkError(raw);
@@ -1531,10 +1523,11 @@ void AppController::openFiles()
 QString AppController::staysInList(const QString &address) const
 {
 	const std::string at = address.trimmed().toStdString();
-	QString block = at == settings_.consoleAddress ? consoleSwitchBlock() : QString();
-	const auto post = posts_.find(consoleAt(at));
-	if(block.isEmpty() && post != posts_.end() && !post->second.gone && unfinished(*post->second.queue))
-		block = tr("It has jobs in the queue: finish or remove them first.");
+	const std::string console = consoleAt(at);
+	const auto post = posts_.find(console);
+	const QString block = post != posts_.end() && !post->second.gone && unfinished(*post->second.queue)
+		? tr("It has jobs in the queue: finish or remove them first.")
+		: sendsPending_ && sendsPending_(console) ? tr("A conversion or a download is to be sent there: wait until it is done.") : QString();
 	if(block.isEmpty())
 		return QString();
 	const auto its = std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
@@ -3517,14 +3510,14 @@ void AppController::installFromConsole(const QString &remotePath)
 	}).detach();
 }
 
-bool AppController::installOn(const std::string &console, const QString &pkg)
+bool AppController::installOn(const std::string &console, const QStringList &packages)
 {
 	if(console.empty() || console == consoleInUse())
-		addPaths({ pkg }, 0);
+		addPaths(packages, 0);
 	else if(!queueFor(console))
 		return false;
 	else
-		enqueueFiles(console, { pkg }, TransferMode::DirectInstall);
+		enqueueFiles(console, packages, TransferMode::DirectInstall);
 	return true;
 }
 
@@ -4015,6 +4008,36 @@ void AppController::cancelTask(const QString &id)
 {
 	if(InstallQueue *const queue = queueWith(id); queue && queue->cancel(id.toStdString()))
 		refreshQueueModel();
+}
+
+std::vector<std::pair<const AppController::ConsolePost *, std::string>> AppController::jobsOfItsPackage(const QString &id) const
+{
+	std::vector<std::pair<const ConsolePost *, std::string>> jobs;
+	QueueTask asked;
+	if(const InstallQueue *const queue = queueWith(id); !queue || !queue->task(id.toStdString(), &asked) || asked.localPath.empty())
+		return jobs;
+	for(const auto &[console, post] : posts_)
+		for(const QueueTask &task : post.queue->tasks())
+			if(task.localPath == asked.localPath && task.mode == asked.mode && !task.isTerminal())
+				jobs.emplace_back(&post, task.id);
+	return jobs;
+}
+
+QStringList AppController::alsoGoingTo(const QString &id) const
+{
+	QStringList names;
+	for(const auto &[post, task] : jobsOfItsPackage(id))
+		if(post->queue.get() != queueWith(id))
+			names << shownName(*post);
+	names.removeDuplicates();
+	return names;
+}
+
+void AppController::cancelEverywhere(const QString &id)
+{
+	for(const auto &[post, task] : jobsOfItsPackage(id))
+		post->queue->cancel(task);
+	refreshQueueModel();
 }
 
 InstallQueue *AppController::queueWith(const QString &taskId) const

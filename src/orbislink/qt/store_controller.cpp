@@ -1371,7 +1371,7 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 
 void StoreController::endWork(const QString &message, bool error)
 {
-	willSend_ = false;
+	willSendTo_.clear();
 	if(toldTo_)
 		toldTo_->end(toldAs_, stopped_ ? "cancelled" : error ? "failed" : "done");
 	working_.clear();
@@ -1473,7 +1473,8 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	const auto mayInstall = app_->mayInstallOn(app_->consoleInUse());
 	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
-	willSend_ = willSend_ || working_.isEmpty();
+	if(working_.isEmpty())
+		willSendTo_ = app_->consoleInUse();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
 		[this, app, name, console, storeName, file, replace, before, address, scratch, mayInstall, installer,
 			ftpConfig = app_->ftpClientConfigFor(address), forConsole = app_->consoleInUse()]() {
@@ -1485,7 +1486,7 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole, notInstalled, onlyHere]() {
 					// The console installs it from the queue, beside the rest: the one it was asked for, whose
 					// older version may be gone already.
-					if(!queued.isEmpty() && !app_->installOn(forConsole, queued))
+					if(!queued.isEmpty() && !app_->installOn(forConsole, { queued }))
 						return endWork(onlyHere.isEmpty() ? notInstalled(tr("it is no longer in the list")) : onlyHere, true);
 					endWork(message, error);
 				}, Qt::QueuedConnection);

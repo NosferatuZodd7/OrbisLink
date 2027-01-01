@@ -7,6 +7,7 @@
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_options.h"
 #include "orbislink/net/curl_global.h"
+#include "orbislink/net/send_budget.h"
 
 #include <algorithm>
 #include <cctype>
@@ -130,7 +131,7 @@ size_t writeToStream(char *data, size_t size, size_t count, void *userdata)
 size_t readFromStream(char *buffer, size_t size, size_t count, void *userdata)
 {
 	auto *stream = static_cast<std::ifstream *>(userdata);
-	stream->read(buffer, static_cast<std::streamsize>(size * count));
+	stream->read(buffer, static_cast<std::streamsize>(sendBudget().take(size * count)));
 	return static_cast<size_t>(stream->gcount());
 }
 

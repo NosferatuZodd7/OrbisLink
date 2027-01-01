@@ -65,6 +65,7 @@ void ActivityKeeper::stop()
 	}
 	wake_.notify_all();
 	ftp_.stop();
+	std::lock_guard<std::mutex> lock(ending_); // it may be told twice at once, and each waits for the end
 	if(thread_.joinable())
 		thread_.join();
 }

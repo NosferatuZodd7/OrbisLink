@@ -14,6 +14,7 @@
 #include <deque>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
@@ -137,6 +138,24 @@ struct QueueTask
 };
 
 // Sequential queue of installs/uploads (§5.6).
+// At most so many send at the same time, of the queues that share it.
+class SendTurns
+{
+public:
+	explicit SendTurns(int most) : left_(most) {}
+	bool take()
+	{
+		for(int left = left_.load(); left > 0;)
+			if(left_.compare_exchange_weak(left, left - 1))
+				return true;
+		return false;
+	}
+	void give() { ++left_; }
+
+private:
+	std::atomic<int> left_;
+};
+
 class InstallQueue
 {
 public:
@@ -150,6 +169,8 @@ public:
 		// Asked as each task that installs, or carries a game, is about to start: 0, or, with why, how long until it is asked
 		// about again. Those after it go on meanwhile. It may take some seconds.
 		std::function<int(const QueueTask &task, std::string *why)> mayBegin;
+		// Shared with the other consoles' queues. None: it never waits for them.
+		std::shared_ptr<SendTurns> turns;
 	};
 
 	struct Tuning

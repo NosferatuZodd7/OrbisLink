@@ -365,9 +365,8 @@ that console; the picture stays where it is, and the stream bar then names the
 console it comes from. So one console can stream (a PS5, say) while files go to
 another (a PS4). The session's console cannot be edited, forgotten or removed
 until the session ends; once it ends, Remote Play follows the console in use
-again. A switch waits while transfers to the console in use are under way, a
-paused queue still holds jobs, or a conversion is sending there — the menu says
-which.
+again. Nothing has to end first: each transfer, conversion or download goes on
+with the console it was asked for, and its card names that console.
 
 Video apps (YouTube, Netflix…) and other protected screens are not sent over
 Remote Play. While the console shows one, the picture stays dark with a
@@ -567,11 +566,25 @@ before something begins. So:
 The file has titles, title IDs, sizes, progress and places on the console:
 never the name or address of a device, nor an account.
 
+**On several consoles.** A game's details have **Install on several consoles**
+(**Install on another console** once all of it is on the one in use). It lists
+every console of the list: what each would get (only what it lacks), its free
+space when it says so, and, apart, those that cannot take it now, with why. None
+comes ticked, and the console in use stays the same. What each has is read again
+before anything goes to it, and each is a job of its own: one that fails, or is
+cancelled, leaves the others alone. Two consoles are sent to at a time; a third
+waits its turn, and its card says so.
+
+While a Remote Play session is open here, everything that is sent to consoles
+together (uploads, and packages served to an installer) goes at half of the best
+speed seen since the app opened, or 5 MB/s until one is known: the picture keeps
+the other half of the network. It ends with the session.
+
 | On a card | Does |
 |---|---|
 | ↑ ↓ | Moves a waiting task up or down; greyed out when it cannot go that way (never past the task under way), hidden when it cannot move at all. |
 | ⟲ | Tries a failed or cancelled task again. |
-| ✕ | Cancels a running task; removes a finished one. |
+| ✕ | Cancels a running task; removes a finished one. While the same package is on its way to other consoles too, it asks: only on this one, or on all of them. |
 
 Footer: how far the jobs of this round have got (a percentage of all of them,
 done ones too, so it never goes back when one more is added), *n jobs to go*,
@@ -970,12 +983,9 @@ here.
 **Copy to <console>** (under **…**, one entry for each other console in the
 list: a PS4 game to any console, as a PS5 runs PS4 games; a PS5 game to
 another PS5) copies the game, its update and its add-ons to this PC as above,
-then makes that console the one in use and queues them there: game first,
-then update, then add-ons — once nothing runs on the console in use (its
-install queue, a conversion or packing that sends there, a Remote Play
-session), so nothing under way is cut or sent to the wrong console; the copy's
-card says what it waits for. If that console is no longer in the list, its
-queue is paused with jobs in it, or OrbisLink is closed before then, nothing
+then queues them on that console: game first, then update, then add-ons. The
+console in use stays the one it was, and what runs there goes on. If that
+console is no longer in the list, or OrbisLink is closed before then, nothing
 is installed and the copy stays on this PC (the notice says where). A copy
 cut short and carried on later, or tried again, still reads the console it
 started from and still goes on to the other one. The same licence rule

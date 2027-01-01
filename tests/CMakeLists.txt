@@ -19,6 +19,7 @@ set(ORBISLINK_TESTS
 	test_title_groups
 	test_activity
 	test_activity_keeper
+	test_send_budget
 	test_game_parts
 	test_install_rules
 	test_phone_library
@@ -640,7 +641,7 @@ if(TARGET orbislink-gui)
 		row-menu folder-menu rename permissions editor delete delete-many server-stop server-writable move-to
 		move-new-folder console-menu files-empty files-loading files-error files-error-details)
 	set(layout_pane_done queue-done)
-	set(layout_pane_queue queue queue-paused console-blocked files-tabs password conflict rail)
+	set(layout_pane_queue queue queue-paused queue-cancel-all files-tabs password conflict rail)
 	set(layout_pane_waiting queue-waiting installer-help files-waiting)
 	set(layout_pane_gone ftp-gone ftp-help)
 	set(layout_pane_empty queue-empty)
@@ -695,7 +696,7 @@ if(TARGET orbislink-gui)
 		trophies-offline trophies-none)
 	set(layout_full_pages
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
+		details-package details-more details-whole details-consoles details-ps5 details-payload run-payload console-folder places
 		organise-reading organise archive-password installed details-installed installed-picked uninstall
 		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
 		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings

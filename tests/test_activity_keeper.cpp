@@ -11,6 +11,7 @@
 #include <atomic>
 #include <filesystem>
 #include <functional>
+#include <future>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -235,6 +236,21 @@ ORBISLINK_TEST(a_console_that_does_not_answer_holds_nobody)
 	CHECK(monotonicMillis() - from < 8000);
 	pc.keeper->stop();
 	CHECK(pc.keeper->others().empty() && !pc.keeper->unsure());
+}
+
+ORBISLINK_TEST(a_keeper_told_twice_to_stop_at_the_same_time_ends_once)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	for(int turn = 0; turn < 30; ++turn)
+	{
+		App pc("11111111", console.port());
+		std::vector<std::future<void>> ends;
+		for(int i = 0; i < 4; ++i)
+			ends.push_back(std::async(std::launch::async, [keeper = pc.keeper.get()]() { keeper->stop(); }));
+		for(std::future<void> &end : ends)
+			end.get(); // what it threw, if it did
+	}
 }
 
 TEST_MAIN()

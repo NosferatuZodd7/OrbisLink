@@ -43,7 +43,7 @@ public:
 
 	void start();
 	void setPort(uint16_t port); // where its FTP answers now
-	// Ends the thread, without waiting for a console that does not answer.
+	// Ends the thread, without waiting for a console that does not answer. From any thread, more than once.
 	void stop();
 
 	struct Other
@@ -112,6 +112,7 @@ private:
 	std::condition_variable wake_;
 	std::mutex wakeMutex_;
 	bool stopping_ = false;
+	std::mutex ending_;
 	std::thread thread_;
 };
 

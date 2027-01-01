@@ -90,6 +90,8 @@
         <file alias="SectionOverlay.qml">SectionOverlay.qml</file>
         <file alias="OrganizeDialog.qml">OrganizeDialog.qml</file>
         <file alias="GameParts.qml">GameParts.qml</file>
+        <file alias="ConsolesDialog.qml">ConsolesDialog.qml</file>
+        <file alias="PickRow.qml">PickRow.qml</file>
         <file alias="SkeletonRow.qml">SkeletonRow.qml</file>
         <file alias="SkeletonTile.qml">SkeletonTile.qml</file>
         <file alias="Spinner.qml">Spinner.qml</file>

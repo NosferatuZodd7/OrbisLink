@@ -135,6 +135,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/shelf.cpp
 	src/orbislink/library/title_groups.cpp
 	src/orbislink/net/curl_global.cpp
+	src/orbislink/net/send_budget.cpp
 	src/orbislink/net/http_client.cpp
 	src/orbislink/net/klog_client.cpp
 	src/orbislink/net/console_locator.cpp

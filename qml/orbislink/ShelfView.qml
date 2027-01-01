@@ -1202,7 +1202,7 @@ FocusScope {
                 shelf.installPieces(details.card.key, paths)
                 details.close()
             }
-            onElsewhere: (consoleId) => shelf.installElsewhere(details.card.key, consoleId)
+            onConsoles: consolesDialog.ask(details.card)
         }
 
         // What it is, as a ledger: the names in one column, the values in
@@ -1621,6 +1621,11 @@ FocusScope {
             shelf.act(removal.card.key, "delete", removal.address)
             details.close()
         }
+    }
+
+    ConsolesDialog {
+        id: consolesDialog
+        objectName: "consolesDialog"
     }
 
     // ── a payload of this PC, run on the console: any file, after the warning

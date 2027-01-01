@@ -52,18 +52,13 @@ Item {
     readonly property var consoleInUse: app.consoles.find(one => one.active)
     readonly property string addressInUse: consoleInUse ? consoleInUse.address : ""
     readonly property string idInUse: consoleInUse ? consoleInUse.id : ""
-    // What makes a card's console the one in use, unless something under way would be cut (the console chip says the same).
+    // What makes a card's console the one in use. What is under way goes on, on its own console.
     // Not the second half of a double click: the cards have changed places, and it finds another one under the mouse.
     function useConsole(address) {
         if (address === root.addressInUse)
             return true
         if (justUsed.running)
             return false
-        var block = app.consoleSwitchBlock()
-        if (block.length > 0) {
-            toast.show(block, "warn")
-            return false
-        }
         justUsed.start()
         app.selectConsole(address)
         return true

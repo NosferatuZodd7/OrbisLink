@@ -20,7 +20,7 @@ ColumnLayout {
     onKeyChanged: byHand = ({})
 
     signal install(var paths)
-    signal elsewhere(string consoleId)
+    signal consoles()
 
     readonly property string consoleName: app.consoleName || ""
     // A PS4 with only its installer answering takes packages too.
@@ -40,8 +40,7 @@ ColumnLayout {
     readonly property real chosenBytes: chosen.reduce(function (sum, p) { return sum + p.size }, 0)
     readonly property bool noRoom: open && chosen.length > 0 && shelf.room >= 0 && chosenBytes > shelf.room
     readonly property alias button: installButton
-    readonly property alias elsewhereButton: elsewhereButton
-    readonly property alias elsewhereMenu: elsewhereMenu
+    readonly property alias consolesButton: consolesButton
 
     function toggle(piece) {
         var next = Object.assign({}, byHand)
@@ -96,94 +95,21 @@ ColumnLayout {
     spacing: Theme.space2
 
     // One package: its mark, or the icon of why it stays; its name; its size.
-    component PartRow: AbstractButton {
-        id: row
+    component PartRow: PickRow {
         property var piece: ({})
         readonly property string reason: parts.why(piece)
-        readonly property bool goes: reason === "" && parts.idOf(piece).length > 0
-        readonly property string note: parts.says(piece)
-        readonly property string name: piece.kind === "addon" ? (piece.title || qsTr("DLC"))
-                                     : piece.version ? qsTr("Version %1").arg(parts.plain(piece.version))
-                                     : piece.kind === "update" ? qsTr("Update") : qsTr("Game")
-        enabled: goes && parts.open
-        implicitHeight: Math.max(Theme.rowHeight, words.implicitHeight + 2 * Theme.space2)
-        Accessible.role: goes ? Accessible.CheckBox : Accessible.StaticText
-        Accessible.checked: goes && parts.wanted(piece)
-        Accessible.name: [name, note, piece.sizeText || ""].filter(function (t) { return t.length > 0 }).join(", ")
+        can: reason === "" && parts.idOf(piece).length > 0
+        on: parts.wanted(piece)
+        enabled: can && parts.open
+        name: piece.kind === "addon" ? (piece.title || qsTr("DLC"))
+              : piece.version ? qsTr("Version %1").arg(parts.plain(piece.version))
+              : piece.kind === "update" ? qsTr("Update") : qsTr("Game")
+        note: parts.says(piece)
+        size: piece.sizeText || ""
+        iconName: reason === "installed" ? "check" : reason === "queued" ? "arrow-up-down" : "minus"
+        iconColor: reason === "installed" ? Theme.ok : reason === "queued" ? Theme.info : Theme.textSecondary
+        noteColor: reason === "installed" ? Theme.okText : reason === "queued" ? Theme.infoText : Theme.textSecondary
         onClicked: parts.toggle(piece)
-        HoverHandler { cursorShape: row.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor }
-        background: Rectangle {
-            radius: Theme.radiusRow
-            color: row.enabled && row.hovered ? Theme.hoverFill : "transparent"
-            FocusRing {
-                visible: row.visualFocus
-                gap: 0
-                radius: Theme.radiusRow
-            }
-        }
-        contentItem: Item {
-            Rectangle {
-                id: mark
-                readonly property bool on: parts.wanted(row.piece)
-                visible: row.goes
-                x: Theme.space2
-                y: Theme.space2 + Math.round((Theme.lineBody - height) / 2)
-                width: Theme.space5
-                height: width
-                radius: width / 2
-                color: on ? (parts.open ? Theme.buttonPrimaryFill : Theme.trackFill) : "transparent"
-                border.width: on ? 0 : 2 * Theme.hairline
-                border.color: Theme.strokeControl
-                Icon {
-                    anchors.centerIn: parent
-                    visible: mark.on
-                    name: "check"
-                    size: Theme.iconInline
-                    color: parts.open ? Theme.buttonPrimaryText : Theme.textSecondary
-                }
-            }
-            Icon {
-                visible: !row.goes
-                anchors.centerIn: mark
-                name: row.reason === "installed" ? "check" : row.reason === "queued" ? "arrow-up-down" : "minus"
-                size: Theme.iconInline
-                color: row.reason === "installed" ? Theme.ok : row.reason === "queued" ? Theme.info : Theme.textSecondary
-            }
-            Column {
-                id: words
-                anchors.left: mark.right
-                anchors.leftMargin: Theme.space3
-                anchors.right: size.left
-                anchors.rightMargin: Theme.space2
-                y: Theme.space2
-                ElideText {
-                    width: parent.width
-                    text: row.name
-                    color: row.goes ? Theme.textPrimary : Theme.textSecondary
-                    font: Theme.typeBodyStrong
-                }
-                ElideText {
-                    width: parent.width
-                    visible: text.length > 0
-                    text: row.note
-                    color: row.reason === "installed" ? Theme.okText : row.reason === "queued" ? Theme.infoText : Theme.textSecondary
-                    font: Theme.typeCaption
-                    wrapMode: Text.WordWrap
-                    maximumLineCount: 2
-                }
-            }
-            Text {
-                id: size
-                textFormat: Text.PlainText
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.space2
-                y: Theme.space2 + Math.round((Theme.lineBody - height) / 2)
-                text: row.piece.sizeText || ""
-                color: Theme.textSecondary
-                font: Theme.typeMonoSmall
-            }
-        }
-        padding: 0
     }
 
     Repeater {
@@ -278,33 +204,14 @@ ColumnLayout {
         text: parts.chosen.length === 0 ? what : what + " · " + app.queue.bytesText(parts.chosenBytes)
         onClicked: parts.install(parts.chosen.map(parts.idOf))
     }
-    // All of it is here: only another console may still want it.
     StyledButton {
-        id: elsewhereButton
-        visible: parts.card.state === "complete" && parts.otherConsoles.length > 0
-                 && parts.pieces.some(function (p) { return parts.idOf(p).length > 0 })
+        id: consolesButton
+        visible: parts.otherConsoles.length > 0 && parts.pieces.some(function (p) { return parts.idOf(p).length > 0 })
         Layout.fillWidth: true
         Layout.topMargin: Theme.space1
         iconName: "gamepad"
-        opensMenu: true
-        text: qsTr("Install on another console")
-        onClicked: elsewhereMenu.openFrom(elsewhereButton)
-    }
-    StyledMenu {
-        id: elsewhereMenu
-        Instantiator {
-            model: parts.otherConsoles
-            delegate: StyledMenuItem {
-                required property var modelData
-                // Two of the same name are told apart by the end of the address.
-                readonly property bool twin: app.consoles.filter(function (c) { return c.name === modelData.name }).length > 1
-                text: (modelData.name || modelData.address)
-                      + (twin && modelData.name ? " · " + modelData.address.replace(/^.*[.:]/, "…") : "")
-                iconName: "gamepad"
-                onTriggered: parts.elsewhere(modelData.id)
-            }
-            onObjectAdded: (index, object) => elsewhereMenu.insertItem(index, object)
-            onObjectRemoved: (index, object) => elsewhereMenu.removeItem(object)
-        }
+        // All of it is here: only another console may still want it.
+        text: parts.card.state === "complete" ? qsTr("Install on another console") : qsTr("Install on several consoles")
+        onClicked: parts.consoles()
     }
 }

@@ -78,6 +78,7 @@ constexpr const char *kAlreadyInstalled = QT_TRANSLATE_NOOP("Messages", "This pa
 	"TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.");
 constexpr const char *kHeldWords = QT_TRANSLATE_NOOP("Messages", "It waits for an install under way: the settings changed, and "
 	"are used once that one ends.");
+constexpr const char *kTurnWords = QT_TRANSLATE_NOOP("Messages", "It waits its turn: two other consoles are being sent to.");
 
 // How fast it goes, measured at most twice a second from the bytes done.
 void samplePace(QueueTask &task, int64_t nowMs, int64_t *lastBytes, int64_t *lastSampleMs)
@@ -229,7 +230,7 @@ QueueTask taskFromJson(const Json &json)
 	task.gameTask = json["game_task"].toString();
 	task.installedFromConsole = json["installed_from_console"].toLooseBool(false);
 	task.message = json["message"].toString();
-	if(task.message == kHeldWords)
+	if(task.message == kHeldWords || task.message == kTurnWords)
 		task.message.clear(); // true only until the app closes
 	task.errorCode = static_cast<uint32_t>(json["error_code"].toInt());
 	task.attempts = static_cast<int>(json["attempts"].toInt());
@@ -1144,6 +1145,16 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 			}
 			continue;
 		}
+		// shortcut: what it takes the console to install once sent counts too, when a third console waits long for nothing
+		if(deps_.turns && queued.mode != TransferMode::ConsoleInstall && !deps_.turns->take())
+		{
+			if(queued.message != kTurnWords)
+			{
+				queued.message = kTurnWords;
+				held->push_back(queued);
+			}
+			return false;
+		}
 		currentId_ = queued.id;
 		cancelCurrent_.store(false); // from here on, cancelling is about this one
 		askAgainAtMs_.erase(queued.id);
@@ -1240,6 +1251,15 @@ void InstallQueue::workerLoop()
 			continue;
 		}
 
+		struct Turn
+		{
+			~Turn()
+			{
+				if(turns)
+					turns->give();
+			}
+			std::shared_ptr<SendTurns> turns;
+		} const turn { task.mode != TransferMode::ConsoleInstall ? deps_.turns : nullptr };
 		if(!mayBegin(task))
 			continue;
 

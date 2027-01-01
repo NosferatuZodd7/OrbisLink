@@ -43,12 +43,14 @@ def one_game_from_two(start, packages: dict[str, str]) -> None:
 
         # The same game waits and says who is at it; another one does not.
         second.ask(f"(app.addPaths([{json.dumps(packages['CUSA00001'])}, {json.dumps(packages['CUSA00002'])}], 0), 0)")
-        now = rows(second, lambda now: now.get("CUSA00001", {}).get("held") and now.get("CUSA00002", {}).get("state") == "completed", 60)
+        now = rows(second, lambda now: now.get("CUSA00001", {}).get("held"))
         assert now["CUSA00001"]["said"].startswith("Another PC is working on this game"), now
         seen = second.until("app.otherDevices", lambda jobs: len(jobs) == 1)[0]
         assert (seen["titleId"], seen["who"], seen["silent"]) == ("CUSA00001", "pc", False), seen
-        whose = {kept["by"]: [job["titleId"] for job in kept["jobs"]] for kept in activity(first)}
-        assert sorted(whose.values()) == [["CUSA00001"], ["CUSA00001"]], whose
+        kept = activity(first)
+        assert len({one["by"] for one in kept}) == 2 and all("CUSA00001" in [job["titleId"] for job in one["jobs"]] for one in kept), kept
+        now = rows(second, lambda now: now["CUSA00002"]["state"] == "completed", 60)
+        assert now["CUSA00001"]["held"], now
 
         # Once it is there, it is not sent again by itself: the person says so, and then it goes.
         rows(first, lambda now: now["CUSA00001"]["state"] == "completed", 90)

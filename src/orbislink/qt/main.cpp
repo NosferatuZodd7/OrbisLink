@@ -484,7 +484,7 @@ int main(int argc, char **argv)
 	// PS1/PS2 discs: found, sent or converted. Made before the engine, so it
 	// outlives the interface that reads it when the application closes.
 	auto games = std::make_unique<GamesController>(controller.get());
-	controller->setSendsPending([games = games.get()]() { return games->willSend(); });
+	controller->setSendsPending([games = games.get()](const std::string &console) { return games->willSendTo(console); });
 	// The save vault, the same way.
 	auto saves = std::make_unique<SavesController>(controller.get());
 	// The payloads and plugins of a jailbroken console, the same way.
@@ -508,7 +508,7 @@ int main(int argc, char **argv)
 	auto store = std::make_unique<StoreController>(controller.get());
 	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
-	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
+	controller->setSendsPending([games = games.get(), store = store.get()](const std::string &console) { return games->willSendTo(console) || store->willSendTo(console); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
