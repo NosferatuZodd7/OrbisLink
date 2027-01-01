@@ -63,6 +63,13 @@ public:
 	bool scanned() const { return scanned_; }
 	bool busy() const { return busy_; }
 
+	// Whether names that differ only in case are one file on this PC. Tests turn it.
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+	static inline bool foldsCase = true;
+#else
+	static inline bool foldsCase = false;
+#endif
+
 	// The copies not finished when the app closes, kept for the next time
 	// (copies.json beside the settings) and shown then, stopped, to go on.
 	void saveUnfinishedCopies();
@@ -90,6 +97,8 @@ public:
 		// The one here already of its name, of another size than the one listed: the same after all if the console, asked
 		// again (FtpClient::Config::asStored), says that size.
 		QString there;
+		// Another of the same folder has its name and ".part": what is there is not the beginning of this one.
+		bool fresh = false;
 	};
 	// Copies a title's files from the console into `folder`, as they are:
 	// one card in the installs panel. Of each console as many files at the
@@ -211,7 +220,7 @@ private:
 	std::condition_variable copyWake_;
 	std::map<std::string, Line> lines_;
 	std::vector<std::weak_ptr<Copying>> copying_; // each may still need room on its disk
-	QSet<QString> writing_;       // the local files being written, by nameKey(): no two copies write the same one
+	QSet<QString> writing_;       // the local files being written, by keysOf(): no two copies write the same one
 	std::map<QString, std::shared_ptr<std::atomic<bool>>> copyCancels_;
 	// Every copy's recipe, by its card (interface thread only): to go again.
 	QMap<QString, CopyJob> copyRecipes_;

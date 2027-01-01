@@ -637,13 +637,18 @@ start; when it goes down the ones under way end and no other starts. The files
 of a folder, several files picked together and several games of one console all
 count, and so do the copies between two disks of the console; copies from two
 consoles go side by side, each with its own number. With more than one on its
-way, the card says how far each is. A file that fails is said, with the reason,
-the others go on, and ⟲ copies only what is missing. What this PC **sends** to
-the console still goes one at a time, and so do installs. Many small files gain
-the most; one big file gets no faster, and some consoles' FTP servers fail with
-many. When a console refuses one more, the app goes on with as many as it took
-and says so once (*The console took only 3 at a time*). Checked against test
-servers only: not tried on a real console.
+way, the card says how far each is, and a file that fails is said, with the
+reason, while the others go on; one at a time, the first that fails ends the
+copy, as always. Either way ⟲ copies only what is missing. What this PC
+**sends** to the console still goes one at a time, and so do installs. Many
+small files gain the most; one big file gets no faster, and some consoles' FTP
+servers fail with many. When a console refuses one more, the app goes on with as
+many as it took and says so once (*The console took only 3 at a time*); a page
+that finds all its places taken by the copies says that fewer files leave room.
+Checked against test servers only: not tried on a real console.
+
+On Windows and macOS, where names that differ only in case are one file, the
+second of two such files of a folder is copied as *name (2)*.
 
 On a PS5 whose installer is etaHEN's **DPI v2** (it only starts installs and
 reports nothing back), a direct install is followed by what the PC has served:

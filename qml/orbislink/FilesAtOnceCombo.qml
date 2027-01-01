@@ -10,6 +10,7 @@ StyledCombo {
                                         + "one big file gets no faster.")
     model: Array.from({ length: app.ftpMostAtOnce }, function (_, i) { return String(i + 1) })
     Accessible.name: qsTr("Files at the same time")
+    Accessible.description: note
     Binding on currentIndex { value: app.ftpAtOnce - 1 }
     onActivated: function (index) { app.ftpAtOnce = index + 1 }
 }

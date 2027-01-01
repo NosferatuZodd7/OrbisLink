@@ -1048,8 +1048,8 @@ private:
 	void askAtOnce(FtpClient::Config *config, const std::string &address) const; // gives it to `config`
 	void tellAtOnce(); // as the settings have them now
 	// Its server took no more than `most`: said once for each number asked for, when it is the last word.
-	void tookOnly(const std::string &console, int most);
-	std::map<std::string, int> took_, tookTold_;
+	void tookFewer(const std::string &console);
+	std::set<std::string> tookTold_;
 	// Move or copy on the console (ftpMoveMany / ftpCopyMany).
 	void transferOnConsole(const QStringList &paths, const QString &destinationDir, bool copy);
 	// Each download's own flag, shared with its thread.

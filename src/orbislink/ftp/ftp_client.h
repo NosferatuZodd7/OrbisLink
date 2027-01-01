@@ -83,9 +83,8 @@ public:
 		// How many files at the same time: none is 1. Shared with whoever keeps it, and looked at before each file: more
 		// begin at once when it goes up; when it goes down those under way end, and no other begins.
 		std::shared_ptr<const std::atomic<int>> atOnce;
-		// The server took no more than `most` files at a time, fewer than asked for; called from any thread,
-		// and a later call, of a smaller number, may come first.
-		std::function<void(int most)> tookOnly;
+		// The server refused one file more while it took others: mostLetIn() says how many, a moment later. From any thread.
+		std::function<void()> tookFewer;
 		bool advancedMode = false;   // desbloqueia as zonas protegidas
 		// For copies, and only of a console known to be a PS5: its files as they are on its disk. ftpsrv, the FTP server
 		// of most PS5 jailbreaks, sends a program (a SELF: eboot.bin, .prx) decrypted, and says that size, until it is told
@@ -102,6 +101,8 @@ public:
 	static constexpr int kMostAtOnce = 10;
 	// What `config` asks for, from 1 to that.
 	static int filesAtOnce(const Config &config);
+	// The most files its server had under way at the same time, since the program started.
+	static int mostLetIn(const Config &config);
 
 	explicit FtpClient(Config config);
 	~FtpClient();
@@ -259,6 +260,7 @@ private:
 	void giveBack(void *handle, bool reusable, bool slot = false); // `slot`: whoever calls holds one
 	// A server that lets no more in is asked for no more than it takes, for a while, and the one turned away waits its turn:
 	// true when to try again. `refusals`: how many in a row this file had; 0 is not a file, and the next one leaves room.
+	// With none of the others let in, it is not for lack of room that nothing answers: false.
 	bool askForFewer(int refusals);
 
 	mutable std::mutex mutex_;

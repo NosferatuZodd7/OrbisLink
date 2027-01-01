@@ -1513,15 +1513,15 @@ Item {
                 font.pixelSize: Theme.fontSmall
                 elide: Text.ElideRight
             }
-            FilesAtOnceCombo { id: filesAtOnce; Layout.preferredWidth: 76; implicitHeight: 32 }
-        }
-        Text {
-            textFormat: Text.PlainText
-            Layout.fillWidth: true
-            text: filesAtOnce.note
-            color: Theme.textSecondary
-            font.pixelSize: Theme.fontCaption
-            wrapMode: Text.WordWrap
+            // Its note pops up: as text here it would take the cards' place in a low window.
+            FilesAtOnceCombo {
+                id: filesAtOnce
+                Layout.preferredWidth: 92
+                implicitHeight: 32
+                ToolTip.visible: hovered && !popup.visible
+                ToolTip.delay: 500
+                ToolTip.text: note
+            }
         }
         }
         }

@@ -1903,8 +1903,8 @@ void AppController::askAtOnce(FtpClient::Config *config, const std::string &addr
 	if(!files)
 		files = std::make_shared<std::atomic<int>>(settingsFor(settings_, address).ftpMaxConnections);
 	config->atOnce = files;
-	config->tookOnly = [self = const_cast<AppController *>(this), life = lifeline_, console](int most) {
-		life->post([self, console, most]() { self->tookOnly(console, most); });
+	config->tookFewer = [self = const_cast<AppController *>(this), life = lifeline_, console]() {
+		life->post([self, console]() { self->tookFewer(console); });
 	};
 }
 
@@ -1912,10 +1912,7 @@ void AppController::tellAtOnce()
 {
 	for(auto &[console, files] : atOnce_)
 		if(const int now = settingsFor(settings_, addressOf(console)).ftpMaxConnections; files->exchange(now) != now)
-		{
-			took_.erase(console);
 			tookTold_.erase(console);
-		}
 }
 
 void AppController::setFtpAtOnce(int files)
@@ -1928,14 +1925,13 @@ void AppController::setFtpAtOnce(int files)
 	emit settingsChanged();
 }
 
-void AppController::tookOnly(const std::string &console, int most)
+void AppController::tookFewer(const std::string &console)
 {
-	int &least = took_.try_emplace(console, most).first->second;
-	least = std::min(least, most);
-	// Several are refused in a row, each leaving one less: the last of them is what it takes.
-	QTimer::singleShot(3000, this, [this, console, most]() {
-		const auto last = took_.find(console);
-		if(last == took_.end() || last->second != most || !tookTold_.emplace(console, most).second)
+	// The first is refused before the others are all in: how many it takes is known a moment later.
+	QTimer::singleShot(3000, this, [this, console]() {
+		const FtpClient::Config config = ftpClientConfigFor(addressOf(console));
+		const int most = FtpClient::mostLetIn(config);
+		if(most < 1 || most >= FtpClient::filesAtOnce(config) || !tookTold_.insert(console).second)
 			return;
 		emit notify(tr("FTP"), tr("The console took only %1 at a time. The other files wait for their turn.").arg(most), false);
 	});
@@ -4536,6 +4532,8 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 				else
 					files[file] = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
 			} };
+			if(copy && stored && FtpClient::filesAtOnce(ftp->config()) > 1)
+				ftp->dropIdleHandles();
 			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress, many)
 										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get(), many);
 			std::lock_guard<std::mutex> lock(mutex);
@@ -4561,6 +4559,13 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 				return {};
 			return [&one, index = next++]() { one(index); };
 		});
+		// At one at a time they are kept for what comes next, as ever; as many as files would keep the other pages out.
+		if(FtpClient::filesAtOnce(ftp->config()) > 1)
+		{
+			ftp->dropIdleHandles();
+			if(stored)
+				stored->dropIdleHandles();
+		}
 		const int count = static_cast<int>(moves.size());
 		life->post(
 			[this, moved, count, cancelled, failure, lastTarget, shown, copy]() {

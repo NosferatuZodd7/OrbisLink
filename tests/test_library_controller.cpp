@@ -81,7 +81,7 @@ struct Page
 	}
 	// How many files of each console at the same time.
 	std::map<std::string, std::shared_ptr<std::atomic<int>>> most;
-	std::atomic<int> took { 0 };
+	std::atomic<int> refused { 0 }; // how often a console said it took fewer
 	void add(const std::string &address, Console *other)
 	{
 		other->server.start(app.consoles_.try_emplace(address).first->first.c_str()); // it keeps the pointer
@@ -91,10 +91,7 @@ struct Page
 		config.port = other->server.port();
 		config.maxRetries = 1;
 		config.atOnce = most[address] = std::make_shared<std::atomic<int>>(1);
-		config.tookOnly = [this](int files) {
-			for(int before = took; (before == 0 || files < before) && !took.compare_exchange_weak(before, files);)
-				;
-		};
+		config.tookFewer = [this]() { ++refused; };
 		app.consoles_[address] = config;
 	}
 	// Asks for files or folders of the console in use, as the Files page does.
@@ -267,7 +264,8 @@ ORBISLINK_TEST(a_console_that_takes_fewer_gets_as_many_as_it_takes)
 		CHECK_EQ(whole(page, "game", 30), 30);
 		CHECK_EQ(page.state("game"), std::string("done"));
 		CHECK_EQ(page.console.server.mostFiles(), 2);
-		CHECK_EQ(page.took.load(), 2);
+		CHECK(page.refused > 0);
+		CHECK_EQ(FtpClient::mostLetIn(page.app.consoles_[kHere]), 2);
 		CHECK(page.console.server.sentAway() <= 20); // asked for six at a time all along, one or more for each file
 	}
 }
@@ -346,40 +344,132 @@ ORBISLINK_TEST(one_cancelled_leaves_the_others_and_all_cancelled_stops_all)
 
 ORBISLINK_TEST(a_file_that_fails_is_said_and_the_rest_go_on)
 {
+	Page page;
+	*page.most[kHere] = 4;
+	test::FakeFtpServer &server = page.console.server;
+	page.console.set([](Faults &f) {
+		f.instead = [](const std::string &line) { return std::string(line == "RETR 3.bin" ? "550 no such file here" : ""); };
+	});
+	fill(server, "game", 10);
+	page.get({ "/data/game" }, true);
+	CHECK(page.wait([&] { return page.over(); }));
+	CHECK_EQ(page.state("game"), std::string("error"));
+	const QString said = page.card("game").value(QStringLiteral("message")).toString();
+	CHECK(said.contains(QStringLiteral("3.bin")) && said.contains(QStringLiteral("550")));
+	CHECK_EQ(whole(page, "game", 10), 9);
+	CHECK_EQ(page.app.ended.size(), 1);
+
+	page.console.set([](Faults &f) { f.instead = nullptr; });
+	const int before = server.count("RETR");
+	page.library->retryJob(page.card("game").value(QStringLiteral("id")).toString());
+	CHECK(page.wait([&] { return page.over(); }));
+	CHECK_EQ(page.state("game"), std::string("done"));
+	CHECK_EQ(whole(page, "game", 10), 10);
+	CHECK_EQ(server.count("RETR"), before + 1);
+
+	// Several: how many, and the first of them.
+	Page other;
+	*other.most[kHere] = 4;
+	other.console.set([](Faults &f) { f.refusedName.clear(); f.brokenRead = true; f.readRefusal = "550 no"; });
+	fill(other.console.server, "game", 5);
+	other.get({ "/data/game" }, true);
+	CHECK(other.wait([&] { return other.over(); }));
+	CHECK(other.card("game").value(QStringLiteral("message")).toString().contains(QStringLiteral("5 file")));
+	CHECK_EQ(other.console.server.count("RETR"), 5);
+}
+
+// As it always was: the first that fails ends the copy, with nothing more asked of the console.
+ORBISLINK_TEST(one_at_a_time_a_file_that_fails_ends_the_copy)
+{
+	Page page;
+	test::FakeFtpServer &server = page.console.server;
+	page.console.set([](Faults &f) {
+		f.instead = [](const std::string &line) { return std::string(line == "RETR b.bin" ? "550 no such file here" : ""); };
+	});
+	for(const char *name : { "a.bin", "b.bin", "c.bin" })
+		server.putFile(std::string("/data/game/") + name, name);
+	server.makeFolder("/data/game");
+	page.get({ "/data/game" }, true);
+	CHECK(page.wait([&] { return page.over(); }));
+	CHECK_EQ(page.state("game"), std::string("error"));
+	CHECK(page.card("game").value(QStringLiteral("message")).toString().startsWith(QStringLiteral("Could not copy b.bin: ")));
+	CHECK_EQ(server.count("RETR"), 2);
+	CHECK_EQ(server.log().back(), std::string("RETR b.bin"));
+	CHECK_EQ(server.count("USER"), 1);
+}
+
+ORBISLINK_TEST(a_file_named_as_another_while_it_comes_is_not_taken_for_it)
+{
+	for(const int most : { 1, 4 })
+		for(const bool folder : { true, false })
+		{
+			Page page;
+			*page.most[kHere] = most;
+			test::FakeFtpServer &server = page.console.server;
+			page.console.set([](Faults &f) { f.readDelayMs = 20; });
+			const std::string one(300000, 'x'), other(100000, 'y');
+			server.makeFolder("/data/game");
+			server.putFile("/data/game/game.pkg", one);
+			server.putFile("/data/game/game.pkg.part", other);
+			page.get(folder ? QStringList { "/data/game" } : QStringList { "/data/game/game.pkg.part", "/data/game/game.pkg" }, folder);
+			CHECK(page.wait([&] { return page.over(); }));
+			std::multiset<std::string> here;
+			for(const fs::directory_entry &entry : fs::recursive_directory_iterator(page.dir))
+				if(entry.is_regular_file())
+					here.insert(page.here(fs::relative(entry.path(), page.dir).u8string()));
+			CHECK(here == (std::multiset<std::string> { one, other }));
+			if(folder)
+				CHECK(page.here("game/game.pkg") == one && page.here("game/game.pkg.part") == other);
+		}
+}
+
+// As on Windows and macOS.
+ORBISLINK_TEST(names_that_differ_only_in_case_are_two_files_here)
+{
+	const orbislink_test::Instead folds(LibraryController::foldsCase, true);
 	for(const int most : { 1, 4 })
 	{
 		Page page;
 		*page.most[kHere] = most;
 		test::FakeFtpServer &server = page.console.server;
-		page.console.set([](Faults &f) {
-			f.instead = [](const std::string &line) { return std::string(line == "RETR 3.bin" ? "550 no such file here" : ""); };
-		});
-		fill(server, "game", 10);
+		server.makeFolder("/data/game");
+		server.putFile("/data/game/DATA.bin", std::string(200000, 'x'));
+		server.putFile("/data/game/Data (2).bin", "here already");
+		server.putFile("/data/game/data.bin", std::string(300000, 'y'));
+		page.console.set([](Faults &f) { f.readStopsAt = 100000; f.readDelayMs = 5; }); // part of each, and no more
 		page.get({ "/data/game" }, true);
 		CHECK(page.wait([&] { return page.over(); }));
 		CHECK_EQ(page.state("game"), std::string("error"));
-		const QString said = page.card("game").value(QStringLiteral("message")).toString();
-		CHECK(said.contains(QStringLiteral("3.bin")) && said.contains(QStringLiteral("550")));
-		CHECK_EQ(whole(page, "game", 10), 9);
-		CHECK_EQ(page.app.ended.size(), 1);
-
-		page.console.set([](Faults &f) { f.instead = nullptr; });
-		const int before = server.count("RETR");
+		page.console.set([](Faults &f) { f.readStopsAt = -1; });
 		page.library->retryJob(page.card("game").value(QStringLiteral("id")).toString());
 		CHECK(page.wait([&] { return page.over(); }));
 		CHECK_EQ(page.state("game"), std::string("done"));
-		CHECK_EQ(whole(page, "game", 10), 10);
-		CHECK_EQ(server.count("RETR"), before + 1);
+		CHECK(page.here("game/DATA.bin") == std::string(200000, 'x'));
+		CHECK_EQ(page.here("game/Data (2).bin"), std::string("here already"));
+		CHECK(page.here("game/data (3).bin") == std::string(300000, 'y'));
+		CHECK(!partsHere(page));
 	}
-	// Several: how many, and the first of them.
+}
+
+ORBISLINK_TEST(what_others_still_have_to_write_is_not_free_for_a_copy)
+{
+	const orbislink_test::Instead free(freeBytesOn, [](const std::string &) -> int64_t { return 1500000; });
 	Page page;
 	*page.most[kHere] = 4;
-	page.console.set([](Faults &f) { f.refusedName.clear(); f.brokenRead = true; f.readRefusal = "550 no"; });
-	fill(page.console.server, "game", 5);
-	page.get({ "/data/game" }, true);
+	page.console.set([](Faults &f) { f.readDelayMs = 60; });
+	fill(page.console.server, "one", 1, 1000000);
+	fill(page.console.server, "two", 1, 1000000);
+	page.get({ "/data/one" }, true);
+	CHECK(page.wait([&] { return page.console.server.count("RETR") == 1; }));
+	page.get({ "/data/two" }, true);
 	CHECK(page.wait([&] { return page.over(); }));
-	CHECK(page.card("game").value(QStringLiteral("message")).toString().contains(QStringLiteral("5 file")));
-	CHECK_EQ(page.console.server.count("RETR"), 5);
+	CHECK_EQ(page.state("one"), std::string("done"));
+	CHECK_EQ(page.state("two"), std::string("error"));
+	CHECK(page.card("two").value(QStringLiteral("message")).toString().startsWith(QStringLiteral("Not enough room")));
+	// The first is over, and needs no more.
+	page.library->retryJob(page.card("two").value(QStringLiteral("id")).toString());
+	CHECK(page.wait([&] { return page.over(); }));
+	CHECK_EQ(page.state("two"), std::string("done"));
 }
 
 ORBISLINK_TEST(a_console_gone_ends_the_copy_and_not_one_file_after_another)

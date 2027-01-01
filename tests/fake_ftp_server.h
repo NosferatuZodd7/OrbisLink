@@ -86,6 +86,7 @@ public:
 		// How the one too many is sent away: this instead of the greeting or, when it is a 530, of the answer to its
 		// password; "" hangs up without a word.
 		std::string tooMany = "421 too many connections";
+		const std::atomic<bool> *mute = nullptr; // while true, a new connection gets no word
 		int commandDelayMs = 0;    // a pause before each answer, as a console far away
 		int readDelayMs = 0;       // a pause before each 64 KB of a RETR
 		bool disks = false;        // no rename from one top folder, or mounted folder, to another
@@ -422,11 +423,15 @@ private:
 		++made_;
 		int most = 0;
 		std::string tooMany;
+		const std::atomic<bool> *mute = nullptr;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
+			mute = faults_.mute;
 			most = faults_.most;
 			tooMany = faults_.tooMany;
 		}
+		while(mute && *mute && running_ && !readable(client, 50)) // readable: whoever it is hung up
+			;
 		const bool away = most > 0 && in_.load() >= most;
 		if(away)
 			++sentAway_;

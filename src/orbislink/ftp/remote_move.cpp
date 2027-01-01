@@ -127,9 +127,8 @@ constexpr int64_t kSpare = 64LL * 1024 * 1024;
 
 int64_t roomIn(const std::string &folder)
 {
-	std::error_code ec;
-	const fs::space_info room = fs::space(fs::u8path(folder), ec);
-	return ec ? INT64_MAX : static_cast<int64_t>(room.available);
+	const int64_t room = freeBytesOn(folder);
+	return room < 0 ? INT64_MAX : room;
 }
 
 // What a copy cut by a crash left there, of no use to anybody.
@@ -174,6 +173,7 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 	size_t next = 0;
 	int under = 0;
 	FtpResult result = FtpResult::success(); // the first that was not
+	std::string half; // what could not be taken off the console again
 
 	// Down, up, and its size asked there. `told`: how far it is, of twice its size.
 	const auto copyFile = [&](const Item &item, const std::string &local, const std::function<bool(int64_t)> &told) {
@@ -186,6 +186,7 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 			return told(got);
 		});
 		stillNeeded -= needs;
+		const bool sent = step.ok;
 		if(step.ok)
 			step = ftp.upload(local, target, [&](int64_t sent, int64_t) { return told(item.size + sent); });
 		int64_t landed = -1;
@@ -196,7 +197,11 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 		fs::remove(fs::u8path(local), ignored);
 		// The half-made copy goes; the original was never touched.
 		if(!step.ok)
-			ftp.removeFile(target);
+			if(const FtpResult removed = ftp.removeFile(target); sent && !removed.ok && !removed.final)
+			{
+				std::lock_guard<std::mutex> lock(mutex);
+				half += (half.empty() ? "" : ", ") + target;
+			}
 		return step;
 	};
 	const auto oneFile = [&](const Item &item, const std::string &local) {
@@ -254,6 +259,13 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 	else
 		while(const AtOnce::Work work = begin())
 			work();
+	if(FtpClient::filesAtOnce(ftp.config()) > 1)
+	{
+		ftp.dropIdleHandles(); // as many as files went: the console may have no other place
+		if(!half.empty() && !result.cancelled)
+			result.message = std::string(QT_TRANSLATE_NOOP("Messages", "Only part of these arrived, and they have to be "
+				"deleted there by hand")) + ": " + half + ": " + result.message;
+	}
 	return result;
 }
 
@@ -311,6 +323,8 @@ FtpResult moveOnConsole(FtpClient &ftp, const std::string &fromPath, const std::
 
 	// The sizes are read by the client that copies: a server that decrypts says others.
 	FtpClient &copier = stored ? *stored : ftp;
+	if(stored && FtpClient::filesAtOnce(ftp.config()) > 1)
+		ftp.dropIdleHandles(); // each has its own connections, and the console may have few places
 	if(const FtpResult ready = copier.ready(progress); !ready.ok)
 		return ready;
 	std::vector<Item> items;

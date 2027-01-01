@@ -895,12 +895,19 @@ QString nameKey(const QString &path)
 	return QDir::cleanPath(path).toLower();
 }
 
-// `wanted`, or "name (2).ext" and on when something is there already or
-// a copy not finished goes there (`taken`, which gets the name given).
-QString freeLocalName(const QString &wanted, QSet<QString> *taken)
+// The two names a copy to `local` writes to.
+QSet<QString> keysOf(const QString &local)
 {
-	auto unused = [taken](const QString &path) {
-		return !QFileInfo::exists(path) && !taken->contains(nameKey(path));
+	return { nameKey(local), nameKey(local + QStringLiteral(".part")) };
+}
+
+// `wanted`, or "name (2).ext" and on when something is there already (not
+// looked at without `onDisk`) or a copy not finished goes there (`taken`,
+// which gets the name given).
+QString freeLocalName(const QString &wanted, QSet<QString> *taken, bool onDisk = true)
+{
+	auto unused = [taken, onDisk](const QString &path) {
+		return !(onDisk && QFileInfo::exists(path)) && !taken->intersects(keysOf(path));
 	};
 	QString chosen = wanted;
 	if(!unused(wanted))
@@ -1276,16 +1283,16 @@ AtOnce::Work LibraryController::nextFile(Line &line)
 			}
 			const size_t index = copy->next;
 			const CopyItem &file = copy->files[index];
-			const QString key = nameKey(file.local);
+			const QSet<QString> keys = keysOf(file.local);
 			{
 				std::lock_guard<std::mutex> lock(copyMutex_);
-				if(writing_.contains(key))
+				if(writing_.intersects(keys))
 					return {};
-				writing_.insert(key);
+				writing_.unite(keys);
 			}
 			const auto notWritten = [&]() {
 				std::lock_guard<std::mutex> lock(copyMutex_);
-				writing_.remove(key);
+				writing_.subtract(keys);
 			};
 			const QFileInfo whole(file.local);
 			if(whole.exists() && whole.size() == file.size)
@@ -1317,7 +1324,7 @@ AtOnce::Work LibraryController::nextFile(Line &line)
 					copy->meterBytes = copy->brought;
 					copy->meterTime = std::chrono::steady_clock::now();
 				}
-				copy->going[index] = { whole.fileName(), part.exists() ? std::min(file.size, part.size()) : 0, 0, file.size,
+				copy->going[index] = { whole.fileName(), !file.fresh && part.exists() ? std::min(file.size, part.size()) : 0, 0, file.size,
 					copy->files.size() > 1 ? tr("Copying %1 (%2 of %3)").arg(what).arg(index + 1).arg(copy->files.size())
 										   : tr("Copying %1").arg(what) };
 				stage = howFar(*copy);
@@ -1416,6 +1423,9 @@ bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
 		for(const std::string &relative : folders)
 			QDir().mkpath(QDir(job.folder).filePath(QString::fromStdString(relative)));
 		copy.files.clear();
+		QSet<QString> names, given;
+		for(const std::string &relative : folders)
+			given.insert(nameKey(QDir(job.folder).filePath(QString::fromStdString(relative))));
 		for(const RemoteTreeFile &file : files)
 		{
 			CopyItem item;
@@ -1423,8 +1433,23 @@ bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
 			item.local = QDir(job.folder).filePath(QString::fromStdString(file.relative));
 			item.size = file.size;
 			item.what = QStringLiteral("file");
+			names.insert(nameKey(item.local));
 			copy.files.push_back(item);
 		}
+		names.unite(given);
+		for(CopyItem &file : copy.files)
+		{
+			// The same name each time, whatever is on the disk: what came of it before goes on.
+			if(foldsCase && given.contains(nameKey(file.local)))
+				file.local = freeLocalName(file.local, &names, false);
+			given.insert(nameKey(file.local));
+		}
+		for(CopyItem &file : copy.files)
+			file.fresh = given.contains(nameKey(file.local + QStringLiteral(".part")));
+		// Before the one whose name its part has, which would be written over.
+		std::stable_sort(copy.files.begin(), copy.files.end(), [](const CopyItem &a, const CopyItem &b) {
+			return a.fresh && (!b.fresh || a.local.size() < b.local.size());
+		});
 	}
 
 	if(job.config.asStored)
@@ -1440,7 +1465,7 @@ bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
 				file.local = file.there;
 			std::lock_guard<std::mutex> lock(copyMutex_);
 			if(const QString part = file.local + QStringLiteral(".part");
-				!writing_.contains(nameKey(file.local)) && isProgramFile(part.toStdString()))
+				!writing_.intersects(keysOf(file.local)) && isProgramFile(part.toStdString()))
 				QFile::remove(part);
 		}
 	}
@@ -1454,17 +1479,17 @@ bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
 		const QFileInfo whole(file.local);
 		if(whole.exists() && whole.size() == file.size)
 			already += file.size;
-		else if(QFileInfo::exists(file.local + QStringLiteral(".part")))
+		else if(!file.fresh && QFileInfo::exists(file.local + QStringLiteral(".part")))
 			already += std::min(file.size, QFileInfo(file.local + QStringLiteral(".part")).size());
 	}
 	if(!QDir().mkpath(job.folder))
 	{
 		return finish(QStringLiteral("error"), tr("Could not make the folder %1.").arg(QDir::toNativeSeparators(job.folder)));
 	}
-	const QStorageInfo space(job.folder);
 	const qint64 needs = copy.total - already;
-	qint64 room = space.bytesAvailable();
-	copy.disk = space.rootPath();
+	const qint64 free = freeBytesOn(job.folder.toStdString());
+	qint64 room = free;
+	copy.disk = QStorageInfo(job.folder).rootPath();
 	copy.shown.start();
 	{
 		// What the others on their way there still have to write is not there for this one.
@@ -1477,7 +1502,7 @@ bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
 		copy.missing = needs; // none, once it is said to be over
 		copying_.push_back(copying);
 	}
-	if(space.isValid() && space.bytesAvailable() > 0 && room < needs)
+	if(free > 0 && room < needs)
 		return finish(QStringLiteral("error"), tr("Not enough room in %1: it needs %2 and has %3.")
 				.arg(QDir::toNativeSeparators(job.folder), QString::fromStdString(humanBytes(needs)),
 					QString::fromStdString(humanBytes(std::max<qint64>(0, room)))));
@@ -1529,12 +1554,13 @@ void LibraryController::copyFile(Copying &copy, size_t index)
 	CopyJob &job = copy.job;
 	CopyItem &file = copy.files[index];
 	FtpClient &ftp = *copy.ftp;
-	const QString key = nameKey(file.local);
+	const QSet<QString> keys = keysOf(file.local);
 	const QString part = file.local + QStringLiteral(".part");
-	const bool resume = QFileInfo::exists(part);
+	const bool resume = !file.fresh && QFileInfo::exists(part);
 	QString failure; // as the card says it
 	QString reason;
-	bool lost = false; // nothing says that the others would do better
+	const bool several = FtpClient::filesAtOnce(job.config) > 1;
+	bool lost = !several; // nothing says that the others would do better; one at a time, the first ends it, as ever
 	const FtpResult got = ftp.download(file.remote.toStdString(), QDir::toNativeSeparators(part).toStdString(),
 		[&](int64_t done, int64_t) {
 			QVariantMap fields;
@@ -1576,10 +1602,14 @@ void LibraryController::copyFile(Copying &copy, size_t index)
 		failure = tr("Could not copy %1: %2").arg(QFileInfo(file.remote).fileName(), reason);
 		// The console gone, or no room left here, and the others would only fail too. One that lets nobody else in while it
 		// sends others is not gone.
-		const bool answers = got.final || got.refused || ftp.probe();
-		std::lock_guard<std::mutex> lock(copy.mutex);
-		lost = QStorageInfo(job.folder).bytesAvailable() < 1024 * 1024 || (!answers && (FtpClient::filesAtOnce(job.config) == 1
-			|| std::chrono::steady_clock::now() - copy.lastByte > std::chrono::seconds(10)));
+		if(several)
+		{
+			const bool answers = got.final || got.refused || ftp.probe();
+			const qint64 free = freeBytesOn(job.folder.toStdString());
+			std::lock_guard<std::mutex> lock(copy.mutex);
+			lost = (free >= 0 && free < 1024 * 1024)
+				|| (!answers && std::chrono::steady_clock::now() - copy.lastByte > std::chrono::seconds(10));
+		}
 	}
 	// It may have changed since it was listed: then it is what the console says now, if all of it came now.
 	else if(file.size > 0 && QFileInfo(part).size() != file.size
@@ -1598,7 +1628,7 @@ void LibraryController::copyFile(Copying &copy, size_t index)
 			if(file.what == QLatin1String("file") && job.remoteFolder.isEmpty())
 			{
 				QSet<QString> others = writing_;
-				others.remove(key);
+				others.subtract(keys);
 				file.local = freeLocalName(file.local, &others);
 			}
 			else
@@ -1606,7 +1636,7 @@ void LibraryController::copyFile(Copying &copy, size_t index)
 			if(!QFile::rename(part, file.local))
 				reason = failure = tr("Could not name the copy %1.").arg(QDir::toNativeSeparators(file.local));
 		}
-		writing_.remove(key);
+		writing_.subtract(keys);
 	}
 	// At one at a time the connection is kept for the next, as ever; with several, one at rest may keep another out.
 	if(FtpClient::filesAtOnce(job.config) > 1 && copy.next == copy.files.size())

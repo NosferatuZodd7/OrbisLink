@@ -36,6 +36,19 @@ struct Registrar
 	}
 };
 
+// Another value for as long as the test lasts, however it ends: the tests after it need the real one.
+template<typename T>
+struct Instead
+{
+	T &what;
+	T before;
+	template<typename U>
+	Instead(T &changed, U now) : what(changed), before(changed) { what = now; }
+	~Instead() { what = before; }
+	Instead(const Instead &) = delete;
+	Instead &operator=(const Instead &) = delete;
+};
+
 struct Failure
 {
 	std::string message;

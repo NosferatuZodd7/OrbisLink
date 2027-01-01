@@ -998,63 +998,80 @@ Item {
         // A move between two disks of the console (through this PC), or a
         // file brought here to be dragged out: one at a time, here.
         // Downloads go to the queue.
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 8
+            Layout.maximumHeight: implicitHeight
+            spacing: 0
             visible: app.downloadActive
-
-            Text {
-                textFormat: Text.PlainText
-                text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
-                    : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
-                    : qsTr("Downloading %1").arg(app.downloadName)
-                color: Theme.textSecondary
-                font.pixelSize: Theme.fontCaption
-                elide: Text.ElideMiddle
-                Layout.maximumWidth: 150
-            }
-            // The same thin bar as the queue's.
-            Rectangle {
+            RowLayout {
                 Layout.fillWidth: true
-                height: 3
-                radius: 1.5
-                color: Theme.light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09)
+                spacing: 8
+
+                Text {
+                    textFormat: Text.PlainText
+                    text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
+                        : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
+                        : qsTr("Downloading %1").arg(app.downloadName)
+                    color: Theme.textSecondary
+                    font.pixelSize: Theme.fontCaption
+                    elide: Text.ElideMiddle
+                    Layout.maximumWidth: 150
+                }
+                // The same thin bar as the queue's.
                 Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, app.downloadProgress))
-                    height: parent.height
-                    radius: parent.radius
-                    color: Theme.accent
-                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                    Layout.fillWidth: true
+                    height: 3
+                    radius: 1.5
+                    color: Theme.light ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.09)
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, app.downloadProgress))
+                        height: parent.height
+                        radius: parent.radius
+                        color: Theme.accent
+                        Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                    }
+                }
+                Text {
+                    textFormat: Text.PlainText
+                    text: Math.round(app.downloadProgress * 100) + "%"
+                    color: Theme.ink
+                    font.family: Theme.fontMono
+                    font.pixelSize: Theme.fontCaption
+                }
+                StyledToolButton {
+                    iconName: "close"
+                    iconSize: 14
+                    implicitWidth: 28; implicitHeight: 28
+                    danger: true
+                    Accessible.name: qsTr("Cancel")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Cancel")
+                    onClicked: app.cancelDownload()
                 }
             }
-            Text {
-                textFormat: Text.PlainText
-                text: Math.round(app.downloadProgress * 100) + "%"
-                color: Theme.ink
-                font.family: Theme.fontMono
-                font.pixelSize: Theme.fontCaption
-            }
-            StyledToolButton {
-                iconName: "close"
-                iconSize: 14
-                implicitWidth: 28; implicitHeight: 28
-                danger: true
-                Accessible.name: qsTr("Cancel")
-                ToolTip.visible: hovered
-                ToolTip.text: qsTr("Cancel")
-                onClicked: app.cancelDownload()
-            }
-        }
-        // Several files on their way: how far each is.
-        GridLayout {
-            Layout.fillWidth: true
-            visible: app.downloadFiles.length > 1
-            columns: 2
-            columnSpacing: 16
-            rowSpacing: 2
-            Repeater {
-                model: app.downloadFiles.length > 1 ? app.downloadFiles : []
-                FileProgressLine { file: modelData }
+            // Several files on their way: how far each is. Four are seen, or as many as a low window leaves room for.
+            Flickable {
+                id: eachFile
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                Layout.preferredHeight: Math.min(contentHeight, 68)
+                Layout.maximumHeight: Layout.preferredHeight
+                visible: app.downloadFiles.length > 1
+                contentHeight: lines.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ColumnLayout {
+                    id: lines
+                    width: eachFile.width - 10
+                    spacing: 2
+                    Repeater {
+                        // Their number, not the list: told five times a second, that would scroll back each time.
+                        model: app.downloadFiles.length
+                        FileProgressLine { file: app.downloadFiles[index] || { name: "", percent: 0 } }
+                    }
+                }
             }
         }
 
