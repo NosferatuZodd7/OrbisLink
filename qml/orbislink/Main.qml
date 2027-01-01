@@ -772,13 +772,15 @@ ApplicationWindow {
 
     // Before closing stops what still runs: asked once, and not at all when nothing does.
     property bool closeAgreed: false
+    property int shownAs: Window.Windowed
+    onVisibilityChanged: if (visibility !== Window.Minimized && visibility !== Window.Hidden) shownAs = visibility
     onClosing: (close) => {
         const question = closeAgreed ? "" : app.closingQuestion()
         if (question.length === 0)
             return
         close.accepted = false
         if (visibility === Window.Minimized)
-            showNormal()
+            visibility = shownAs
         closeConfirm.body = question
         closeConfirm.open()
     }
@@ -788,6 +790,12 @@ ApplicationWindow {
         heading: qsTr("Close OrbisLink?")
         confirmText: qsTr("Close")
         onConfirmed: { window.closeAgreed = true; window.close() }
+    }
+    Timer { // what it asks about may end meanwhile
+        interval: 1000
+        repeat: true
+        running: closeConfirm.opened
+        onTriggered: if (app.closingQuestion().length === 0) closeConfirm.close()
     }
 
     Connections {

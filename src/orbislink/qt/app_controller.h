@@ -420,8 +420,10 @@ public:
 	QStringList underWay() const;
 	// What runs in the other controllers, for underWay().
 	void setOtherWork(std::function<QStringList()> check) { otherWork_ = std::move(check); }
-	// What to ask before the window closes; "" when nothing stops with it.
+	// What to ask before the window closes; "" when nothing stops with it, or nobody is there to answer.
 	Q_INVOKABLE QString closingQuestion() const;
+	// The app is being ended, and not by its window: by itself (an update), or with the session.
+	void endsByItself();
 	// A dialog or a menu is open (a tooltip does not count): the app does not
 	// change the console in use by itself under a question about it.
 	static bool windowOpen();
@@ -1016,6 +1018,7 @@ private:
 	bool streaming_ = false;
 	std::function<bool()> sendsPending_;
 	std::function<QStringList()> otherWork_;
+	bool sessionEnds_ = false;
 	QHash<QString, PackageFacts> packageFacts_;
 	void refreshPackageWarnings();
 	QString lastRemotePlayDetail_;

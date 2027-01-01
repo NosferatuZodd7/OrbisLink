@@ -9,6 +9,7 @@
 #	include <net/if_dl.h>
 #endif
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -198,16 +199,30 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 	return (ia & im) == (ib & im);
 }
 
-ServeMove serveMove(const std::string &serving, const std::string &consoleIp, bool offered,
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, const std::vector<std::string> &offeredTo,
 	const std::vector<LocalInterface> &interfaces)
 {
+	if(serving.empty())
+		return ServeMove::Now;
 	const std::string best = localAddressForConsole(consoleIp, interfaces);
 	if(best.empty() || best == serving) // with no network at all it waits for one
 		return ServeMove::Stay;
+	bool there = false, reached = false;
 	for(const LocalInterface &iface : interfaces)
-		if(!iface.loopback && iface.address == serving)
-			return offered ? ServeMove::Stay : ServeMove::WhenFree;
-	return ServeMove::Now;
+	{
+		if(iface.loopback)
+			continue;
+		reached = reached || (iface.address == best && sameSubnet(best, consoleIp, iface.netmask));
+		if(iface.address != serving)
+			continue;
+		there = true;
+		for(const std::string &console : offeredTo)
+			if(sameSubnet(serving, console, iface.netmask))
+				return ServeMove::Stay;
+	}
+	if(offeredTo.empty())
+		return there ? ServeMove::WhenFree : ServeMove::Now;
+	return reached && std::find(offeredTo.begin(), offeredTo.end(), consoleIp) != offeredTo.end() ? ServeMove::Now : ServeMove::Stay;
 }
 
 std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces)

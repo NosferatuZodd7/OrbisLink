@@ -208,6 +208,20 @@ inline std::vector<uint8_t> buildPs5Pkg(const PkgOptions &options, bool official
 	return pkg;
 }
 
+// One of a PS5's own types (0x20 a game, or an update with the patch bits; 0x21 an add-on).
+inline std::vector<uint8_t> buildPs5Pkg(uint32_t contentType, uint32_t contentFlags, const std::string &label,
+	const std::string &title, const std::string &version)
+{
+	PkgOptions options;
+	options.contentId = "UP9000-PPSA01234_00-" + label;
+	options.contentType = contentType;
+	options.contentFlags = contentFlags;
+	options.includeSfo = false;
+	options.paramJson = R"({"titleId":"PPSA01234","contentId":")" + options.contentId + R"(","contentVersion":")" + version
+		+ R"(","localizedParameters":{"defaultLanguage":"en-US","en-US":{"titleName":")" + title + R"("}}})";
+	return buildPs5Pkg(options, false);
+}
+
 inline std::string writeTempFile(const std::string &nameHint, const std::vector<uint8_t> &data)
 {
 	const std::string path = std::string(".orbislink-test-") + nameHint;

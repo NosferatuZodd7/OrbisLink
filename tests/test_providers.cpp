@@ -250,6 +250,22 @@ ORBISLINK_TEST(rpi_is_not_asked_again_by_work_that_is_over)
 	CHECK(took < 3000); // on Windows, a closed port takes two to say so
 }
 
+// Nor with an address that is not this PC's any more: the queue asks with the new one. The first time it goes as it was given.
+ORBISLINK_TEST(rpi_is_not_asked_again_for_a_package_that_moved)
+{
+	ProviderTarget target = targetAt(closedPort());
+	target.maxAttempts = 3;
+	target.backoffBaseMs = 1;
+	for(const bool moved : { true, false })
+	{
+		int looked = 0;
+		InstallTaskHandle handle;
+		handle.moved = [&]() { ++looked; return moved; };
+		CHECK(makeGoldHenRpiProvider(target)->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).kind == ErrorKind::Unreachable);
+		CHECK_EQ(looked, moved ? 1 : 2);
+	}
+}
+
 ORBISLINK_TEST(rpi_console_errors_are_described)
 {
 	FakeHttpServer server;

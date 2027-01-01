@@ -966,19 +966,20 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 							  : tr("This version may not know this PS5's firmware (%1): look for a newer one.").arg(firmware));
 }
 
-void PayloadsController::sendAnyway()
+void PayloadsController::sendAnyway() { sendUnsent(std::exchange(unsent_, {})); }
+
+void PayloadsController::sendUnsent(const Unsent &unsent)
 {
-	if(unsent_.anyway)
-		return std::exchange(unsent_, {}).anyway();
-	if(unsent_.payload.empty())
+	if(unsent.anyway)
+		return unsent.anyway();
+	if(unsent.payload.empty())
 		return;
-	// The page may have begun to read the folders while the question was open.
+	// The page may have begun to read the folders while the question was open. Another question may be asked until it is done.
 	if(busy_)
 	{
-		connect(this, &PayloadsController::busyChanged, this, &PayloadsController::sendAnyway, Qt::SingleShotConnection);
+		connect(this, &PayloadsController::busyChanged, this, [this, unsent]() { sendUnsent(unsent); }, Qt::SingleShotConnection);
 		return;
 	}
-	const Unsent unsent = std::exchange(unsent_, {});
 	if(unsent.address != target())
 	{
 		emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(unsent.name), true);

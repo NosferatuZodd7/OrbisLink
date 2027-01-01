@@ -354,9 +354,15 @@ bool AppController::asSettings(const ConsolePost &post, const ConsoleEntry &cons
 
 ServeMove AppController::fileServerMove() const
 {
-	if(!httpServer_ || !httpServer_->running() || !settings_.httpBindAddress.empty())
+	if(!httpServer_ || (httpServer_->running() && !settings_.httpBindAddress.empty()))
 		return ServeMove::Stay;
-	return serveMove(httpServer_->bindAddress(), settings_.consoleAddress, !httpServer_->allStats().empty(), localInterfaces());
+	std::vector<std::string> offeredTo;
+	for(const auto &[id, post] : posts_)
+		for(const QueueTask &task : post.queue->needThisPc())
+			if(!task.httpToken.empty())
+				offeredTo.push_back(post.entry.address);
+	return serveMove(httpServer_->running() ? httpServer_->bindAddress() : std::string(), settings_.consoleAddress, offeredTo,
+		localInterfaces());
 }
 
 bool AppController::settle()
@@ -2822,7 +2828,7 @@ QStringList AppController::underWay() const
 {
 	QStringList work;
 	for(const auto &[id, post] : posts_)
-		if(QueueTask task; post.queue->needsThisPc(&task))
+		for(const QueueTask &task : post.queue->needThisPc())
 		{
 			const QString name = QString::fromStdString(task.title.empty() ? baseName(task.localPath) : task.title);
 			work << (task.mode == TransferMode::FtpUpload ? tr("Copying %1 to the console").arg(name)
@@ -2835,7 +2841,7 @@ QStringList AppController::underWay() const
 
 QString AppController::closingQuestion() const
 {
-	const QStringList work = underWay();
+	const QStringList work = sessionEnds_ ? QStringList() : underWay();
 	return work.isEmpty() ? QString()
 		: work.size() == 1 ? tr("%1 is still running. Closing stops it.").arg(work.first())
 						   : tr("These are still running, and closing stops them:") + QLatin1String("\n• ")
@@ -5503,12 +5509,19 @@ void AppController::loadDemoUpdate()
 		tr("There is a new version: %1.").arg(updateVersion_));
 }
 
-// The app closes to be updated: a console that is installing from this PC would begin anew.
+void AppController::endsByItself()
+{
+	sessionEnds_ = true;
+	QTimer::singleShot(60000, this, [this]() { sessionEnds_ = false; }); // another program may have stopped the session's end
+}
+
+// The app closes to be updated: what is under way would stop, and a console that is installing from this PC begin anew.
 bool AppController::updateWaitsForWork()
 {
-	if(std::none_of(posts_.begin(), posts_.end(), [](const auto &post) { return post.second.queue->atWork(); }))
+	if(underWay().isEmpty()
+		&& std::none_of(posts_.begin(), posts_.end(), [](const auto &post) { return post.second.queue->atWork(); }))
 		return false;
-	const QString message = tr("The app closes to be updated, and it is sending or installing now. Update it when that ends.");
+	const QString message = tr("The app closes to be updated, and something is still running. Update it when that ends.");
 	setUpdateState(QStringLiteral("error"), message);
 	emit notify(tr("Update"), message, true);
 	return true;
@@ -5622,6 +5635,7 @@ void AppController::installUpdate()
 					return;
 				}
 				logInfo("Update installer launched; closing the app.");
+				endsByItself();
 				QTimer::singleShot(500, qApp, &QCoreApplication::quit);
 			});
 	}).detach();

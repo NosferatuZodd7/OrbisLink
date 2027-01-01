@@ -378,8 +378,8 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 	connect(consoleLibrary_, &LibraryController::runAsked, this, [this](QVariantMap item, const QString &question) {
 		const QString name = item.value(QStringLiteral("name")).toString();
 		item.remove(QStringLiteral("firmware"));
-		payloads_->askFirst(name, question, [this, item, name, asked = app_->settings().consoleAddress]() {
-			if(app_->settings().consoleAddress == asked)
+		payloads_->askFirst(name, question, [this, item, name]() {
+			if(QString::fromStdString(app_->settings().consoleAddress) == item.value(QStringLiteral("askedOf")).toString())
 				consoleLibrary_->perform(item, QStringLiteral("run"));
 			else
 				emit consoleLibrary_->finished(
@@ -2375,6 +2375,7 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 		item[QStringLiteral("icon")] = picture;
 		// Of a PS5: a payload that does not know it is asked about first.
 		const QString address = QString::fromStdString(app_->settings().consoleAddress);
+		item[QStringLiteral("askedOf")] = address; // another console may be in use by the time of the answer
 		if(payloads_->kindOf(address) == QLatin1String("ps5"))
 			item[QStringLiteral("firmware")] = ps5FirmwareOf(app_->settings(), address.toStdString());
 		consoleLibrary_->perform(item, action);

@@ -32,11 +32,12 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 // there is none.
 std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces = localInterfaces());
 
-// Whether files served to `consoleIp` at `serving` are to be served at another of this PC's addresses: it changed (a new
-// lease, another network). Now when `serving` is no longer the PC's, as nothing gets there any more; while it is, only with
-// no file `offered`, and WhenFree.
+// Whether the files served at `serving` ("": nowhere, it did not start) are to be served where localAddressForConsole() says:
+// this PC's address changed (a new lease, another network). `offeredTo`: the consoles that may still ask for a file. While
+// there are any it stays where one of them reaches it, and leaves only for an address in the subnet of the console in use,
+// `consoleIp`: a cable or a Wi-Fi that is out for a moment comes back, and the download goes on.
 enum class ServeMove { Stay, WhenFree, Now };
-ServeMove serveMove(const std::string &serving, const std::string &consoleIp, bool offered,
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, const std::vector<std::string> &offeredTo,
 	const std::vector<LocalInterface> &interfaces);
 
 // The bytes this PC's network interface has received and sent so far, for

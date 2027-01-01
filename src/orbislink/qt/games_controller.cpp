@@ -2053,8 +2053,9 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	schedulePublish();
 	dropHalfMade(job->outputFolder);
 
-	// Made already, and what it was made of is not on this PC any more.
-	if(!job->reusePath.isEmpty() && QFileInfo::exists(job->reusePath) && !sourceHere(*job))
+	// Made already, and what it was made of is not on this PC any more, or is an archive: that one may hold other packages,
+	// each with its own card (loadUnfinished).
+	if(!job->reusePath.isEmpty() && QFileInfo::exists(job->reusePath) && (!job->archiveFirst.isEmpty() || !sourceHere(*job)))
 	{
 		finishJob(job, true, job->reusePath.toStdString(), {});
 		return;

@@ -245,7 +245,7 @@ PkgInfo PkgInspector::inspect(const std::string &path, int64_t size, const ByteR
 		ps5.ps5 = true;
 		ps5.backport = lih;
 		ps5.official = official;
-		// What is inside has no PS4 type to go by: a game unless it says otherwise.
+		// Of a type not known, and with no category as a PS4's: a game.
 		if(ps5.valid && ps5.kind == PkgCategory::Unknown)
 			ps5.kind = PkgCategory::Game;
 		return ps5;
@@ -393,10 +393,13 @@ PkgInfo PkgInspector::inspect(const std::string &path, int64_t size, const ByteR
 	switch(info.contentType)
 	{
 		case kContentTypeGd:
+		case kContentTypePs5Game:
+		case kContentTypePs5App:
 			info.kind = info.isPatch ? PkgCategory::Patch : PkgCategory::Game;
 			break;
 		case kContentTypeAc:
 		case kContentTypeAl:
+		case kContentTypePs5Extra:
 			info.kind = PkgCategory::Dlc;
 			break;
 		case kContentTypeDp:
