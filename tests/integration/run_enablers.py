@@ -564,7 +564,7 @@ def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
         console.ask(f"({button}.clicked(), 0)")
         console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
         time.sleep(2)
-        assert loader.taken == [first] and not console.ask(f"{button}.visible"), [len(one) for one in loader.taken]
+        assert loader.taken == [first] and not console.ask(f"!!({button} && {button}.visible)"), [len(one) for one in loader.taken]
         # Over: the other one goes, and is asked about for itself.
         console.ask(f"(shelf.act({json.dumps(keys[1])}, 'run'), 0)")
         console.until(f"!!({button} && {button}.visible)", bool)
