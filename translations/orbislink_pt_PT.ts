@@ -726,7 +726,7 @@
 <context>
     <name>CheatsController</name>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="133"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="134"/>
         <source>The server answered %1.</source>
         <translation>O servidor respondeu %1.</translation>
     </message>
@@ -903,16 +903,21 @@
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="487"/>
+        <source>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</source>
+        <translation>O etaHEN 3.0 procura os ficheiros de cheats quando os cheats do jogo são abertos; só funcionam na versão do jogo que indicam.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="490"/>
         <source>etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; they only work for the version of the game they say.</source>
         <translation>O etaHEN lê os ficheiros de cheats novos quando arranca, ou depois de “Reload cheats” na toolbox dele; só funcionam na versão do jogo que indicam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="489"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="492"/>
         <source>In the game, hold Share for GoldHEN&apos;s cheat menu. A cheat file only works for the version of the game it says, and GoldHEN loads one format per version.</source>
         <translation>No jogo, mantém Share premido para o menu de cheats do GoldHEN. Um ficheiro de cheats só funciona na versão do jogo que indica, e o GoldHEN carrega um formato por versão.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="532"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="535"/>
         <source>%n patch(es) on</source>
         <translation>
             <numerusform>%n patch ligado</numerusform>
@@ -920,7 +925,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="533"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="536"/>
         <source>%n file(s) for the version installed</source>
         <translation>
             <numerusform>%n ficheiro para a versão instalada</numerusform>
@@ -928,12 +933,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="544"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="547"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="550"/>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="553"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
@@ -4545,7 +4550,7 @@
 <context>
     <name>Messages</name>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1538"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1550"/>
         <source>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</source>
         <translation>A cópia na consola não está completa, ou não se conseguiu ler o tamanho dela, por isso não foi instalada. Envia-a outra vez.</translation>
     </message>
@@ -4555,22 +4560,22 @@
         <translation>O servidor FTP da consola pode enviar os programas decifrados, e não disse que isso está desligado agora: nada foi copiado, porque a cópia podia não ser igual ao original</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="43"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="53"/>
         <source>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open.</source>
         <translation>A consola parou de transferir o pacote. Vê a lista de Transferências dela: pode estar em pausa. Pode continuar enquanto esta app estiver aberta.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="45"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="55"/>
         <source>Cancelled here. The console could not be told: see its Downloads list for what it has of it.</source>
         <translation>Cancelado aqui. Não foi possível avisar a consola: vê na lista de Transferências dela o que ficou.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1844"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1856"/>
         <source>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</source>
         <translation>O FTP da consola não responde. O que falta continua sozinho assim que responder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="47"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="57"/>
         <source>The console&apos;s installer does not list this install. See on the console whether it ended: if not, try again.</source>
         <translation>O instalador da consola não mostra esta instalação. Vê na consola se terminou: se não, tenta de novo.</translation>
     </message>
@@ -5251,17 +5256,17 @@
         <translation>O que responde na porta do instalador não é o servidor de pacotes do nexHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="336"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="338"/>
         <source>nexHEN refused the install</source>
         <translation>O nexHEN recusou a instalação</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="389"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="391"/>
         <source>nexHEN&apos;s package server did not answer on the installer port: set it to 12800 on a PS4 or 9090 on a PS5.</source>
         <translation>O servidor de pacotes do nexHEN não respondeu na porta do instalador: define-a como 12800 numa PS4 ou 9090 numa PS5.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="394"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="396"/>
         <source>Open the Remote Package Installer on the PS4 and try again.</source>
         <translation>Abre o Remote Package Installer na PS4 e tenta de novo.</translation>
     </message>
@@ -5277,7 +5282,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="202"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="300"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="301"/>
         <source>nexHEN&apos;s package server no longer lists this install.</source>
         <translation>O servidor de pacotes do nexHEN já não mostra esta instalação.</translation>
     </message>
@@ -5438,113 +5443,113 @@
         <translation>Não foi possível ler a tabela de entradas do pkg.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="61"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="69"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="71"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="79"/>
         <source>Pending</source>
         <translation>Pendente</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="62"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="72"/>
         <source>Validating</source>
         <translation>A validar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="63"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="73"/>
         <source>Sending</source>
         <translation>A enviar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="64"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="74"/>
         <source>Installing</source>
         <translation>A instalar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="65"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="75"/>
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="66"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="76"/>
         <source>Error</source>
         <translation>Erro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="67"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="77"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="74"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="84"/>
         <source>It waits for an install under way: the settings changed, and are used once that one ends.</source>
         <translation>Espera por uma instalação em curso: as definições mudaram, e só se usam quando ela acabar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="445"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="455"/>
         <source>File rejected.</source>
         <translation>Ficheiro recusado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="497"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1136"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="507"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1146"/>
         <source>This file is not a valid PS4 pkg.</source>
         <translation>Este ficheiro não é um pkg PS4 válido.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="509"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1143"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="519"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1153"/>
         <source>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</source>
         <translation>Um pacote PS5: só uma PS5 o instala, e a consola em uso é uma PS4.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="78"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="629"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1178"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1267"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1593"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1707"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="639"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1188"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1277"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1605"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1719"/>
         <source>Cancelled by the user.</source>
         <translation>Cancelado pelo utilizador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1125"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1485"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1135"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1495"/>
         <source>Direct install unavailable (HTTP server or installer missing).</source>
         <translation>Instalação direta indisponível (servidor HTTP ou instalador em falta).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1167"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1177"/>
         <source>Already on the console — skipped.</source>
         <translation>Já existe na consola — saltado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1189"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1199"/>
         <source>Could not expose the file to the local HTTP server.</source>
         <translation>Não foi possível expor o ficheiro ao servidor HTTP local.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1306"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1390"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1671"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1316"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1400"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1683"/>
         <source>Installation complete.</source>
         <translation>Instalação concluída.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1379"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1389"/>
         <source>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</source>
         <translation>A consola não conseguiu descarregar do PC. Verifica a firewall do Windows e se estão na mesma rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1442"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1452"/>
         <source>The console already has a task for this that this app did not start, so nothing was changed. Try again to choose whether to remove it.</source>
         <translation>A consola já tem uma tarefa para isto, e não foi esta app que a começou, por isso nada foi mudado. Tenta de novo para escolheres se a retiras.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1460"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1470"/>
         <source>This package is already installed on the console, and the console will not install it over itself (BGFT TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.</source>
         <translation>Este pacote já está instalado na consola, e a consola não o instala por cima de si mesmo (BGFT TASK_DUPLICATED). Para o reinstalar, apaga-o primeiro na consola e depois instala de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="41"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="51"/>
         <source>The console stopped answering while it installed this. See on it whether it ended.</source>
         <translation>A consola deixou de responder enquanto instalava isto. Vê nela se a instalação acabou.</translation>
     </message>
@@ -5554,108 +5559,108 @@
         <translation>A consola está a instalá-lo: acompanha nas notificações dela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1307"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1726"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1317"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1738"/>
         <source>Sent: the console finishes installing it (see its notifications).</source>
         <translation>Enviado: a consola acaba de o instalar (vê as notificações dela).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1740"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1752"/>
         <source>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</source>
         <translation>O instalador da consola aceitou o pacote, mas ainda não o pediu a este PC: pode estar ocupado com outro. Mantém a app aberta e vê a consola. Se nunca começar, verifica a firewall do Windows.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1765"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1777"/>
         <source>FTP client unavailable.</source>
         <translation>Cliente FTP indisponível.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1801"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1813"/>
         <source>Could not see what is in that folder of the console, so nothing was put there. Try again.</source>
         <translation>Não foi possível ver o que há nessa pasta da consola, por isso nada foi lá posto. Tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="627"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="637"/>
         <source>Cancelled by the user. An earlier try was cut as it replaced the file on the console: if that one is not in its place, it is beside it, with a name that ends in -old.</source>
         <translation>Cancelado pelo utilizador. Uma tentativa anterior foi cortada enquanto substituía o ficheiro da consola: se ele não estiver no lugar, está ao lado, com um nome que acaba em -old.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="656"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="666"/>
         <source>It was already being put in its place when it was cancelled: it ends once the console answers.</source>
         <translation>Já estava a ser posto no lugar quando foi cancelado: acaba quando a consola responder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1927"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1939"/>
         <source>A file of that name is already there: nothing was overwritten. Delete or rename the one on the console first.</source>
         <translation>Já existe aí um ficheiro com esse nome: nada foi substituído. Apaga ou muda o nome ao que está na consola primeiro.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1947"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1959"/>
         <source>Not sent: another file of its folder did not arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in</source>
         <translation>Não enviado: outro ficheiro da mesma pasta não chegou, por isso a pasta não é posta no sítio. Tentar de novo envia o que falta; o que chegou está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2076"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2088"/>
         <source>The folder was not put in place: what is on the console does not add up to what was sent. Try again sends what is missing; what arrived is in</source>
         <translation>A pasta não foi posta no sítio: o que está na consola não corresponde ao que foi enviado. Tentar de novo envia o que falta; o que chegou está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2111"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2123"/>
         <source>Sent to the console. An older file of that name, set aside as one took its place, is still beside it; delete it when you no longer want it. It is in</source>
         <translation>Enviado para a consola. Um ficheiro mais antigo com esse nome, posto de lado quando outro ficou no lugar dele, ainda está ao lado; apaga-o quando já não o quiseres. Está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2120"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2132"/>
         <source>Sent, and its folder put in place. The size of each file was checked; their contents were not read back</source>
         <translation>Enviado, e a pasta dele foi posta no sítio. O tamanho de cada ficheiro foi verificado; o conteúdo não foi lido de volta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2123"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2135"/>
         <source>Sent. It waits outside where ShadowMountPlus looks until its folder is whole</source>
         <translation>Enviado. Fica fora dos sítios onde o ShadowMountPlus procura até a pasta dele estar completa</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2126"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2138"/>
         <source>Sent. Its size was checked; its contents were not read back</source>
         <translation>Enviado. O tamanho foi verificado; o conteúdo não foi lido de volta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1907"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1919"/>
         <source>The name is too long for the console&apos;s drive.</source>
         <translation>O nome é demasiado longo para a unidade da consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="942"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="952"/>
         <source>Waiting for an installer on the console. The install goes on by itself once one answers.</source>
         <translation>À espera de um instalador na consola. A instalação continua sozinha assim que um responder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1954"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1966"/>
         <source>A folder of that name is already there: nothing was sent over it. Delete or rename the one on the console first</source>
         <translation>Já existe uma pasta com esse nome: nada foi enviado por cima dela. Primeiro apaga ou muda o nome da que está na consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2030"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2042"/>
         <source>A file of that name appeared there meanwhile: nothing was overwritten.</source>
         <translation>Entretanto apareceu aí um ficheiro com esse nome: nada foi substituído.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2080"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2092"/>
         <source>A folder of that name appeared there meanwhile: nothing was written over. What was sent is in</source>
         <translation>Entretanto apareceu lá uma pasta com esse nome: nada foi escrito por cima. O que foi enviado está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2114"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2126"/>
         <source>Copied to the console (not a PS4 package, so not installed)</source>
         <translation>Copiado para a consola (não é um pacote de PS4, por isso não foi instalado)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2117"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2129"/>
         <source>Copied to the console (a PS5 package: a PS4 does not install it)</source>
         <translation>Copiado para a consola (um pacote PS5: uma PS4 não o instala)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2128"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2140"/>
         <source>Sent to the console</source>
         <translation>Enviado para a consola</translation>
     </message>
@@ -5928,17 +5933,17 @@
         <translation>Ainda não há lançamentos publicados.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="538"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="548"/>
         <source>Firmware library overrides are not sent by this app.</source>
         <translation>Esta app não envia substituições de bibliotecas do firmware.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5224"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5235"/>
         <source>FTP is not answering</source>
         <translation>o FTP não responde</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5429"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5440"/>
         <location filename="../src/orbislink/update/update_checker.cpp" line="267"/>
         <source>A new version is available</source>
         <translation>Há uma versão nova</translation>
@@ -6001,7 +6006,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1439"/>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="186"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="195"/>
         <source>Could not write a file on this PC.</source>
         <translation>Não foi possível escrever um ficheiro neste PC.</translation>
     </message>
@@ -6813,8 +6818,8 @@
     </message>
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="82"/>
-        <source>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN (DPI_v2=1 in config.ini).</source>
-        <translation>O DPI v2 do etaHEN não responde: liga-o no etaHEN (DPI_v2=1 no config.ini).</translation>
+        <source>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</source>
+        <translation>O DPI v2 do etaHEN não responde: liga-o na toolbox do etaHEN, em Services.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="104"/>
@@ -6835,9 +6840,14 @@
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="138"/>
         <location filename="../src/orbislink/providers/goldhen_rpi_provider.cpp" line="285"/>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="372"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="374"/>
         <source>Its folder in /data, over FTP.</source>
         <translation>A pasta em /data, por FTP.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="145"/>
+        <source>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</source>
+        <translation>O instalador DPI v2 do etaHEN não respondeu: liga-o na toolbox do etaHEN, em Services.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="135"/>
@@ -6845,12 +6855,7 @@
         <translation>O instalador DPI v2 respondeu.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="145"/>
-        <source>etaHEN&apos;s DPI v2 installer did not answer: turn it on (DPI_v2=1 in config.ini).</source>
-        <translation>O instalador DPI v2 do etaHEN não respondeu: liga-o (DPI_v2=1 no config.ini).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="371"/>
+        <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="373"/>
         <source>Its package server answered.</source>
         <translation>O servidor de pacotes respondeu.</translation>
     </message>
@@ -6890,140 +6895,166 @@
         <translation>Nada nesta consola o oferece.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="81"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="129"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="82"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="143"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="172"/>
         <source>ELF loader</source>
         <translation>Carregador de ELF</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="82"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="84"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="83"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="85"/>
         <source>runs any payload sent to it</source>
         <translation>corre qualquer payload que lhe enviem</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="83"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="84"/>
         <source>BIN loader</source>
         <translation>Carregador de BIN</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="85"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="115"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="86"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="126"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="158"/>
         <source>FTP server</source>
         <translation>Servidor FTP</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="86"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="116"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="87"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="128"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="159"/>
         <source>reads and writes the console&apos;s files</source>
         <translation>lê e escreve os ficheiros da consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="87"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="117"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="88"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="129"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="160"/>
         <source>Kernel log</source>
         <translation>Registo do kernel</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="88"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="118"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="89"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="130"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="161"/>
         <source>shows the console&apos;s log</source>
         <translation>mostra o registo da consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="89"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="90"/>
         <source>Web server</source>
         <translation>Servidor web</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="90"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="91"/>
         <source>starts ELFs, and lets anyone on the network browse and download any file</source>
         <translation>inicia ELFs e deixa qualquer pessoa da rede navegar e descarregar qualquer ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="91"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="92"/>
         <source>Shell server</source>
         <translation>Servidor de shell</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="92"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="93"/>
         <source>a shell on the console that runs commands and payloads</source>
         <translation>uma shell na consola que corre comandos e payloads</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="93"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="94"/>
         <source>Debug server</source>
         <translation>Servidor de depuração</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="94"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="95"/>
         <source>a debugger that attaches to the console&apos;s processes</source>
         <translation>um depurador que se liga aos processos da consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="95"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="123"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="96"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="166"/>
         <source>Discord RPC server</source>
         <translation>Servidor de Discord RPC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="96"/>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="124"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="97"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="167"/>
         <source>tells anyone who asks which game is running</source>
         <translation>diz a quem perguntar que jogo está a correr</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="102"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="103"/>
         <source>Package server</source>
         <translation>Servidor de pacotes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="103"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="104"/>
         <source>installs packages it is sent; not a setting</source>
         <translation>instala os pacotes que lhe enviem; não é uma definição</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="105"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="106"/>
         <source>Daemon IPC</source>
         <translation>IPC do daemon</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="106"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="107"/>
         <source>launches payloads, installs packages and changes nexHEN&apos;s settings for anyone on the network; it cannot be turned off</source>
         <translation>executa payloads, instala pacotes e muda as definições do nexHEN para qualquer pessoa na rede; não pode ser desligado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="119"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="131"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="162"/>
         <source>Package installer</source>
         <translation>Instalador de pacotes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="120"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="132"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="163"/>
         <source>installs packages from any address it is sent</source>
         <translation>instala pacotes de qualquer endereço que lhe enviem</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="121"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="133"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="164"/>
         <source>Package installer web page</source>
         <translation>Página web do instalador de pacotes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="122"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="135"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="165"/>
         <source>installs packages from a web page anyone on the network can open</source>
         <translation>instala pacotes a partir de uma página web que qualquer pessoa na rede pode abrir</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="130"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="137"/>
+        <source>lets any app on the console jailbreak itself; it answers the console only, not the network</source>
+        <translation>deixa qualquer app da consola desbloquear-se a si própria; só responde à própria consola, não à rede</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="144"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="173"/>
         <source>runs any payload sent to it; not a setting</source>
         <translation>executa qualquer payload que lhe enviem; não é uma definição</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="131"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="136"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="174"/>
         <source>Command IPC</source>
         <translation>IPC de comandos</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="132"/>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="145"/>
+        <source>Shutdown port</source>
+        <translation>Porta de encerramento</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="146"/>
+        <source>lets anyone on the network shut etaHEN down; it cannot be turned off</source>
+        <translation>deixa qualquer pessoa na rede encerrar o etaHEN; não se pode desligar</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="175"/>
         <source>launches and stops apps and controls etaHEN; it cannot be turned off</source>
         <translation>abre e fecha apps e controla o etaHEN; não pode ser desligado</translation>
     </message>
@@ -13577,8 +13608,8 @@
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="1319"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1550"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1694"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1553"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1698"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
@@ -13618,45 +13649,45 @@
         <translation>Clica na tecla que queres mudar e depois carrega na tecla nova. Se ela já tiver uma função, as duas trocam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1562"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1565"/>
         <source>Close the game completely first: going to the home screen is not enough. With a game from a fake package open or suspended, the PS5 may crash when it wakes and lose the jailbreak.</source>
         <translation>Fecha primeiro o jogo por completo: ir para o ecrã principal não chega. Com um jogo de um pacote falso aberto ou suspenso, a PS5 pode bloquear ao acordar e perder o jailbreak.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1695"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1699"/>
         <source>Console PIN</source>
         <translation>PIN da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1775"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1779"/>
         <source>Register this PC on that console first, from its card, then connect a second session.</source>
         <translation>Regista primeiro este PC nessa consola, a partir do cartão dela, e depois liga uma segunda sessão.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="212"/>
         <location filename="../qml/orbislink/StreamArea.qml" line="253"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1577"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1710"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1581"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1714"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1715"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1719"/>
         <source>Send</source>
         <translation>Enviar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1734"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1738"/>
         <source>The console refused that PIN. Type the right one: it replaces the one saved for this console.</source>
         <translation>A consola recusou esse PIN. Escreve o correto: substitui o que está guardado para esta consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1737"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1741"/>
         <source>The console is asking for the login PIN of %1.</source>
         <translation>A consola está a pedir o PIN de início de sessão de %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1738"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1742"/>
         <source>The console is asking for the account&apos;s login PIN.</source>
         <translation>A consola pede o PIN de início de sessão da conta.</translation>
     </message>
@@ -13666,17 +13697,17 @@
         <translation>Pôr a consola em repouso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1551"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1554"/>
         <source>Put the console in rest mode?</source>
         <translation>Pôr a consola em repouso?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1559"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1562"/>
         <source>The session ends and the console enters rest mode, like choosing it in its power menu. Anything unsaved in the game is lost. Wake it again from its card.</source>
         <translation>A sessão termina e a consola entra em repouso, como ao escolhê-lo no menu de energia dela. O que não estiver guardado no jogo perde-se. Acorda-a de novo a partir do cartão dela.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1582"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1586"/>
         <source>Rest mode</source>
         <translation>Repouso</translation>
     </message>
@@ -14909,27 +14940,27 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
 <context>
     <name>orbislink::AppController</name>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3360"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3371"/>
         <source>it is not all there: its copy to the console may have stopped, or still be going on.</source>
         <translation>não está completo: a cópia para a consola pode ter parado, ou ainda estar a decorrer.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3570"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3581"/>
         <source>Transfers</source>
         <translation>Transferências</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3570"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3581"/>
         <source>The console&apos;s FTP answers: what was left goes on.</source>
         <translation>O FTP da consola já responde: o que faltava continua.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5470"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5481"/>
         <source>The app closes to be updated, and it is sending or installing now. Update it when that ends.</source>
         <translation>A app fecha-se para ser atualizada, e agora está a enviar ou a instalar. Atualiza-a quando isso acabar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5523"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5534"/>
         <source>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</source>
         <translation>Não foi possível ler o SHA-256 desta versão, por isso não é instalada. Tenta mais tarde, ou descarrega-a na página dela.</translation>
     </message>
@@ -14964,11 +14995,6 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>• Com o nexHEN, o serviço de FTP dele (porta 2121) vem ligado por omissão: confirma-o na toolbox.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1690"/>
-        <source>• In etaHEN, turn on its FTP (FTP=1 in config.ini).</source>
-        <translation>• No etaHEN, liga o FTP dele (FTP=1 no config.ini).</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1692"/>
         <source>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</source>
         <translation>• Com o OnionHEN, adiciona o plugin de FTP dele (FTPS00001.elf, porta 1337).</translation>
@@ -15001,48 +15027,43 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>O OrbisLink encontra-o sozinho nas portas habituais (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2785"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2786"/>
         <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</source>
         <translation>Um pacote fake PS5 arranca com o kstuff carregado no firmware até ao 11.60; do 12.00 ao 13.60, com o kstuff-ng 1.00 ou mais recente ou com o payload Titan Core, não com os dois; do 14.00 ao 14.42 é experimental e precisa de um kstuff feito para o 14.x.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2789"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2790"/>
         <source>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</source>
         <translation>Instalado: no firmware %1 arranca com o kstuff carregado (kstuff-lite, kstuff-ng, ou o que o teu jailbreak carrega).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2792"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2793"/>
         <source>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</source>
         <translation>No firmware %1 arranca com o kstuff-ng 1.00 ou mais recente, ou com o payload Titan Core, carregado na consola: um deles, não os dois.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2795"/>
-        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official kstuff-ng stop at 13.60. Load it again after every restart.</source>
-        <translation>Experimental no firmware %1: precisa de um kstuff feito para o 14.x. O que vem no nexHEN e o kstuff-ng oficial param no 13.60. Volta a carregá-lo depois de cada reinício.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2798"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2802"/>
         <source>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</source>
         <translation>No firmware %1 esta app não conhece nenhum método que arranque um pacote fake PS5 (verificado em dezembro de 2026).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3982"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4789"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3993"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4800"/>
         <source>FTP is not connected. Check the console IP and that its FTP server is running.</source>
         <translation>O FTP não está ligado. Confirma o IP da consola e que o servidor FTP dela está a correr.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4032"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4043"/>
         <source>The console&apos;s FTP is not answering: start it on the console and try again.</source>
         <translation>O FTP da consola não está a responder: ativa-o na consola e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5201"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5212"/>
         <source>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</source>
         <translation>Definições que esta app sabe ler: as do nexHEN e as do etaHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5202"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5213"/>
         <source>Settings this app can read: nexHEN&apos;s.</source>
         <translation>Definições que esta app sabe ler: as do nexHEN.</translation>
     </message>
@@ -15132,13 +15153,13 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>%1 removida do topo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3363"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3570"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3374"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3581"/>
         <source>Install</source>
         <translation>Instalar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3126"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3137"/>
         <location filename="../src/orbislink/qt/games_controller.cpp" line="1280"/>
         <source>None of the dropped files can be used.</source>
         <translation>Nenhum ficheiro utilizável foi largado.</translation>
@@ -15175,42 +15196,42 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>Não foi possível guardar a imagem na pasta de dados.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2659"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2660"/>
         <source>nexHEN did not take the command: %1</source>
         <translation>O nexHEN não aceitou o comando: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2755"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2756"/>
         <source>An official store package: it installs only with its licence. A jailbroken console installs fake packages (fpkg).</source>
         <translation>Um pacote oficial da loja: só instala com a licença. Uma consola desbloqueada instala pacotes falsos (fpkg).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2760"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2761"/>
         <source>A PS5 package: only a PS5 installs it.</source>
         <translation>Um pacote PS5: só uma PS5 o instala.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2763"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2764"/>
         <source>Needs firmware %1, and this PS5 runs %2: it installs, but does not start. Look for a backport of it.</source>
         <translation>Precisa do firmware %1, e esta PS5 tem o %2: instala, mas não arranca. Procura uma versão adaptada (backport).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2772"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2773"/>
         <source>Needs firmware %1, and this PS4 runs %2: it installs, but does not start. Look for a version backported to %2.</source>
         <translation>Precisa do firmware %1, e esta PS4 tem o %2: instala, mas não arranca. Procura uma versão adaptada (backport) ao %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2831"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2842"/>
         <source>ShadowMountPlus: asking it to look…</source>
         <translation>ShadowMountPlus: a pedir-lhe que procure…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2861"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2872"/>
         <source>ShadowMountPlus: it puts it on the home screen now.</source>
         <translation>ShadowMountPlus: põe-na no ecrã inicial agora.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2856"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2867"/>
         <source>ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs (load it in Payloads).</source>
         <translation>O ShadowMountPlus não respondeu: põe-na no ecrã inicial na próxima procura, se estiver a correr (carrega-o nos Payloads).</translation>
     </message>
@@ -15235,97 +15256,127 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>• Não se sabe se é uma PS4 ou uma PS5, por isso foi perguntado na porta 12800 e não na 9090. A app fica a saber quando encontrar a consola na rede, ligada.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1664"/>
+        <source>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</source>
+        <translation>• No etaHEN, liga o DPI v2 (Direct Package Installer V2) na toolbox dele, em Services.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1690"/>
+        <source>• In etaHEN, turn on FTP in its toolbox, under Services.</source>
+        <translation>• No etaHEN, liga o FTP na toolbox dele, em Services.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1746"/>
         <source>No installer is running on the console:</source>
         <translation>Não há nenhum instalador a correr na consola:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2842"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2795"/>
+        <source>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</source>
+        <translation>Alguns utilizadores dizem que o kstuff-ng 1.06 faz a consola deles ir abaixo no firmware 13.60 ou anterior, e que o 1.05 não.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2798"/>
+        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</source>
+        <translation>Experimental no firmware %1: precisa de um kstuff feito para o 14.x. No kstuff-ng oficial 1.06 é o ficheiro kstuff-14xx.elf, não o kstuff.elf. O que vem no nexHEN 1.50 para no 13.60. Volta a carregá-lo depois de cada reinício.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2801"/>
+        <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
+        <translation>Os jogos de PS5 comprados podem continuar a não arrancar (CE-100096-6) com algumas versões do kstuff carregadas.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2809"/>
+        <source>On firmware 14.x some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</source>
+        <translation>No firmware 14.x, alguns utilizadores dizem que a PS5 se desligou sozinha no modo de repouso e depois precisou de uma reparação do armazenamento ou de uma reposição de fábrica, que apaga tudo. Desligá-la por completo é mais seguro. Guarda uma cópia dos teus saves.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2853"/>
         <source>ShadowMountPlus was asked to look: waiting for it to list the image…</source>
         <translation>Pediu-se ao ShadowMountPlus que procurasse: à espera de que mostre a imagem na lista dele…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2858"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2869"/>
         <source>ShadowMountPlus lists the image: it puts it on the home screen.</source>
         <translation>O ShadowMountPlus já mostra a imagem na lista dele: põe-na no ecrã inicial.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2859"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2870"/>
         <source>ShadowMountPlus was asked to look, but does not list the image yet: it may still be checking it. Look at the console&apos;s home screen in a minute.</source>
         <translation>Pediu-se ao ShadowMountPlus que procurasse, mas ainda não mostra a imagem na lista dele: pode estar ainda a verificá-la. Vê o ecrã inicial da consola daqui a um minuto.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2887"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2898"/>
         <source>Starting ShadowMountPlus again…</source>
         <translation>A iniciar o ShadowMountPlus de novo…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2901"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2912"/>
         <source>ShadowMountPlus&apos;s file is not on the console: nothing was sent.</source>
         <translation>O ficheiro do ShadowMountPlus não está na consola: nada foi enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2903"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2914"/>
         <source>ShadowMountPlus was started again: it scans everything in a few seconds.</source>
         <translation>O ShadowMountPlus foi iniciado de novo: procura tudo dentro de poucos segundos.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2965"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2976"/>
         <source>Titan Core: looking for it…</source>
         <translation>Titan Core: à procura dele…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3023"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3034"/>
         <source>Titan Core has not found it yet: once the console finishes installing it, Titan Core prepares it.</source>
         <translation>O Titan Core ainda não o encontrou: quando a consola acabar de o instalar, o Titan Core prepara-o.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3038"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3049"/>
         <source>Titan Core: ready — it starts from the home screen.</source>
         <translation>Titan Core: pronto — arranca a partir do ecrã inicial.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3045"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3056"/>
         <source>Titan Core could not prepare it: the game was moved (to the M.2?) after it was prepared. Move it back to the console&apos;s storage.</source>
         <translation>O Titan Core não o conseguiu preparar: o jogo foi movido (para o M.2?) depois de preparado. Volta a pô-lo no armazenamento da consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3047"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3058"/>
         <source>Titan Core could not prepare it: %1</source>
         <translation>O Titan Core não o conseguiu preparar: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3052"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3063"/>
         <source>Titan Core: another copy of this game is already there.</source>
         <translation>Titan Core: já lá está outra cópia deste jogo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3055"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3066"/>
         <source>Titan Core: preparing it to start (building its cache)…</source>
         <translation>Titan Core: a prepará-lo para arrancar (a criar a cache)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3056"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3067"/>
         <source>Titan Core: checking it…</source>
         <translation>Titan Core: a verificá-lo…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3225"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3236"/>
         <source>%1 was not sent: firmware library overrides are not sent by this app.</source>
         <translation>%1 não foi enviado: esta app não envia substituições de bibliotecas do firmware.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3227"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3238"/>
         <source>Upload</source>
         <translation>Envio</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3239"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3250"/>
         <source>The dropped folder has no files to send.</source>
         <translation>A pasta largada não tem ficheiros para enviar.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3263"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3274"/>
         <source>%n file(s) queued, with their folders, for %1.</source>
         <translation>
             <numerusform>%n ficheiro na fila, com as pastas dele, para %1.</numerusform>
@@ -15333,12 +15384,12 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3314"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3325"/>
         <source>To copy a file as it is, drop it on Send over FTP.</source>
         <translation>Para copiar um ficheiro tal como está, larga-o em Enviar por FTP.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3317"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3328"/>
         <source>%n file(s) queued.</source>
         <translation>
             <numerusform>%n ficheiro na fila.</numerusform>
@@ -15346,27 +15397,27 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3359"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3370"/>
         <source>%1 was not installed: %2</source>
         <translation>%1 não foi instalado: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3374"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3385"/>
         <source>%1: queued to install on the console.</source>
         <translation>%1: na fila para instalar na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3430"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3441"/>
         <source>Checking what is already on the console…</source>
         <translation>A ver o que já está na consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3491"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3502"/>
         <source>queued</source>
         <translation>na fila</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3505"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3516"/>
         <source>%n file(s) already on the console.</source>
         <translation>
             <numerusform>%n ficheiro já está na consola.</numerusform>
@@ -15374,15 +15425,15 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3551"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3562"/>
         <source>Nothing was sent: every file was skipped.</source>
         <translation>Nada foi enviado: todos os ficheiros foram saltados.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="141"/>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="488"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3809"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3860"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3820"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3871"/>
         <source>Consoles</source>
         <translation>Consolas</translation>
     </message>
@@ -15448,7 +15499,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1153"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5760"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5771"/>
         <source>Settings saved. What changed in the connection is used once the install under way ends.</source>
         <translation>Definições guardadas. O que mudou na ligação passa a ser usado quando a instalação em curso acabar.</translation>
     </message>
@@ -15463,201 +15514,196 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>• Carrega o zftpd 1.7.3 ou mais recente (porta 2120), ou o ftpsrv 1.16.1-ng do drakmor ou mais recente (porta 2121), com o teu carregador de payloads ou a partir deste PC em Payloads → Enviar deste PC…. O ftpsrv oficial 0.23 para no firmware 14.23.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2782"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2783"/>
         <source>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</source>
         <translation>Depois de carregares o kstuff, espera pela mensagem dele que começa por &quot;FPKG patch installed successfully&quot; antes de enviares mais alguma coisa ou de abrires um jogo (cerca de 20 segundos no 14.x).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2797"/>
-        <source>Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.</source>
-        <translation>Os jogos de PS5 comprados podem não arrancar (CE-100096-6) enquanto ele estiver carregado: é uma falha conhecida do kstuff.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3810"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3821"/>
         <source>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</source>
         <translation>Uma consola guardada responde agora em %1, que outra consola guardada também usa. Confirma os endereços em Definições → Consolas.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3833"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3844"/>
         <source>%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.</source>
         <translation>%1 tem um novo endereço na rede: estava em %2 e está agora em %3. Atualizado automaticamente.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3956"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3967"/>
         <source>Paused by you.</source>
         <translation>Pausado pelo utilizador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3988"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3999"/>
         <source>FTP is busy with another operation. Wait for it to finish.</source>
         <translation>O FTP está ocupado com outra operação. Espera que acabe.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4091"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4102"/>
         <source>%1 is not on this console: showing %2.</source>
         <translation>%1 não existe nesta consola: a mostrar %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4099"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4110"/>
         <source>%1: %2 entries</source>
         <translation>%1: %2 entradas</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4112"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4230"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4261"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4299"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4462"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4520"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4523"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4846"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4123"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4241"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4272"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4310"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4473"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4531"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4534"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4857"/>
         <source>FTP: %1</source>
         <translation>FTP: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4113"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4124"/>
         <source>FTP</source>
         <translation>FTP</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4114"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4125"/>
         <source>I could not list %1: %2</source>
         <translation>Não consegui listar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4190"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4232"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4201"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4243"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4220"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4439"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4511"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4231"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4450"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4522"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4230"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4241"/>
         <source>Deleted.</source>
         <translation>Apagado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4235"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4246"/>
         <source>I could not delete it: %1</source>
         <translation>Não consegui apagar: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4246"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4249"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4262"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4257"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4260"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4273"/>
         <source>Create folder</source>
         <translation>Criar pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4246"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4257"/>
         <source>Type the folder name first.</source>
         <translation>Escreve primeiro o nome da pasta.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4261"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4263"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4272"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4274"/>
         <source>Folder created.</source>
         <translation>Pasta criada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4263"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4274"/>
         <source>I could not create the folder: %1</source>
         <translation>Não consegui criar a pasta: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4276"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4284"/>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="4287"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4301"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4295"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4298"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4312"/>
         <source>Rename</source>
         <translation>Mudar o nome</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4276"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4287"/>
         <source>Type the new name.</source>
         <translation>Escreve o nome novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4283"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4284"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4294"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4295"/>
         <source>The name cannot contain slashes.</source>
         <translation>O nome não pode conter barras.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4299"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4310"/>
         <source>Renamed.</source>
         <translation>Nome mudado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4302"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4313"/>
         <source>I could not rename it: %1</source>
         <translation>Não consegui mudar o nome: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4326"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4467"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4337"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4478"/>
         <source>Move</source>
         <translation>Mover</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4326"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4464"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4337"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4475"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4330"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4341"/>
         <source>Type the folder to move it to.</source>
         <translation>Escreve a pasta para onde o mover.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4330"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4341"/>
         <source>Type the folder to copy it to.</source>
         <translation>Escreve a pasta para onde o copiar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4420"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4431"/>
         <source>Copying %1 through this PC…</source>
         <translation>A copiar %1 através deste PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4421"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4432"/>
         <source>Moving %1 to another disk through this PC…</source>
         <translation>A mover %1 para outro disco através deste PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4458"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4469"/>
         <source>Copy cancelled: the original is where it was.</source>
         <translation>Cópia cancelada: o original ficou onde estava.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4459"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4470"/>
         <source>Move cancelled: the original is where it was.</source>
         <translation>Mover cancelado: o original ficou onde estava.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4464"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4475"/>
         <source>%1 of %2 copied. I could not copy %3</source>
         <translation>%1 de %2 copiados. Não consegui copiar %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4465"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4476"/>
         <source>I could not copy it: %1</source>
         <translation>Não consegui copiar: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4467"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4478"/>
         <source>%1 of %2 moved. I could not move %3</source>
         <translation>%1 de %2 movidos. Não consegui mover %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4471"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4482"/>
         <source>%n item(s) copied.</source>
         <translation>
             <numerusform>%n item copiado.</numerusform>
@@ -15665,100 +15711,100 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4471"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4482"/>
         <source>Copied to %1</source>
         <translation>Copiado para %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4473"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4484"/>
         <source>Moved to %1</source>
         <translation>Movido para %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4468"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4479"/>
         <source>I could not move it: %1</source>
         <translation>Não consegui mover: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4709"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4731"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4720"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4742"/>
         <source>FTP is not connected.</source>
         <translation>O FTP não está ligado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4780"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4791"/>
         <source>A download is already running.</source>
         <translation>Já há uma transferência a decorrer.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4781"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4788"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4792"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4799"/>
         <source>Bring to the PC</source>
         <translation>Trazer para o PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4379"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4782"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4390"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4793"/>
         <source>A transfer is already running (%1). Wait for it to finish.</source>
         <translation>Já há uma transferência a decorrer (%1). Espera que acabe.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4799"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5495"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4810"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5506"/>
         <source>Downloading %1…</source>
         <translation>A descarregar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4840"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4851"/>
         <source>Download cancelled.</source>
         <translation>Transferência cancelada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4847"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4848"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4858"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4859"/>
         <source>Download failed</source>
         <translation>Transferência falhou</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4854"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4865"/>
         <source>%1 is ready to drag.</source>
         <translation>%1 pronto para arrastar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4859"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4860"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4870"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4871"/>
         <source>%1 saved to %2</source>
         <translation>%1 guardado em %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4861"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4862"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4872"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4873"/>
         <source>Download finished</source>
         <translation>Transferência concluída</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4920"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4931"/>
         <source>FTP uploads will now go to %1</source>
         <translation>Envios por FTP passam a ir para %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5288"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5299"/>
         <source>Could not write the diagnostics file: %1</source>
         <translation>Não consegui escrever o diagnóstico: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5289"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5293"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5300"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5304"/>
         <source>Diagnostics</source>
         <translation>Diagnóstico</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5292"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5303"/>
         <source>Diagnostics saved to %1</source>
         <translation>Diagnóstico guardado em %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5293"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5304"/>
         <source>Saved to %1</source>
         <translation>Guardado em %1</translation>
     </message>
@@ -15788,11 +15834,6 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>• Em Payloads, carrega em ▶ no Prospero Manager (quando está na consola).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1664"/>
-        <source>• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).</source>
-        <translation>• No etaHEN, liga o DPI v2 (DPI_v2=1 no config.ini).</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1669"/>
         <source>• With GoldHEN, open Remote Package Installer on the PS4 and keep it in the foreground: in the background it does not answer.</source>
         <translation>• Com o GoldHEN, abre o Remote Package Installer na PS4 e deixa-o em primeiro plano: em segundo plano não responde.</translation>
@@ -15818,22 +15859,22 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>Para instalar pacotes, a PS5 precisa de um instalador a correr. Faz uma destas:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2904"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2915"/>
         <source>ShadowMountPlus could not be started again: the log says why.</source>
         <translation>Não foi possível iniciar o ShadowMountPlus de novo: o registo diz porquê.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3137"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3148"/>
         <source>%1 is neither a .pkg nor a PS1/PS2 disc image — only the FTP zone takes it.</source>
         <translation>%1 não é um .pkg nem uma imagem de disco PS1/PS2 — só a zona FTP o aceita.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3331"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3342"/>
         <source>Reading %1 on the console…</source>
         <translation>A ler %1 na consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3571"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3582"/>
         <source>The console&apos;s installer answers: the install goes on.</source>
         <translation>O instalador da consola responde: a instalação continua.</translation>
     </message>
@@ -15843,7 +15884,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>Isto era para %1: escolhe primeiro essa consola.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4233"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4244"/>
         <source>%n item(s) deleted from the console.</source>
         <translation>
             <numerusform>%n item apagado da consola.</numerusform>
@@ -15851,12 +15892,12 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4234"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4245"/>
         <source>%1 of %2 deleted. I could not delete %3</source>
         <translation>%1 de %2 apagados. Não consegui apagar %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4473"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4484"/>
         <source>%n item(s) moved.</source>
         <translation>
             <numerusform>%n item movido.</numerusform>
@@ -15864,24 +15905,24 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4484"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4487"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4521"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4495"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4498"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4532"/>
         <source>Permissions</source>
         <translation>Permissões</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4484"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4495"/>
         <source>The permissions are three digits from 0 to 7, as 755 or 777.</source>
         <translation>As permissões são três algarismos de 0 a 7, como 755 ou 777.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4522"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4533"/>
         <source>The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.</source>
         <translation>A consola não mudou as permissões: %1. O servidor FTP dela pode não ter SITE CHMOD.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4527"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4538"/>
         <source>Permissions %1 set on %n item(s).</source>
         <translation>
             <numerusform>Permissões %1 aplicadas a %n item.</numerusform>
@@ -15889,199 +15930,199 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4546"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4565"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4557"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4576"/>
         <source>It is too big to edit here (%1; up to 1 MB).</source>
         <translation>É demasiado grande para editar aqui (%1; até 1 MB).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4565"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4576"/>
         <source>over 1 MB</source>
         <translation>mais de 1 MB</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4569"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4580"/>
         <source>It is not a text file.</source>
         <translation>Não é um ficheiro de texto.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4571"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4582"/>
         <source>It is not UTF-8 text: saving it from here could spoil it.</source>
         <translation>Não é texto UTF-8: guardá-lo a partir daqui podia estragá-lo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4582"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4607"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4593"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4618"/>
         <source>Save</source>
         <translation>Guardar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4592"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4603"/>
         <source>Could not write a temporary file on this PC.</source>
         <translation>Não foi possível escrever um ficheiro temporário neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4605"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4616"/>
         <source>%1 saved on the console.</source>
         <translation>%1 guardado na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4607"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4618"/>
         <source>Could not save %1: %2</source>
         <translation>Não foi possível guardar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4620"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4629"/>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="4631"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4640"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4642"/>
         <source>FTP server</source>
         <translation>Servidor FTP</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4629"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4640"/>
         <source>The console&apos;s FTP server answered %1: %2</source>
         <translation>O servidor FTP da consola respondeu a %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4632"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4643"/>
         <source>The console&apos;s FTP server does not take %1 (%2). Only ftpsrv on a PS5 has it.</source>
         <translation>O servidor FTP da consola não aceita %1 (%2). Só o ftpsrv numa PS5 o tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5073"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5084"/>
         <source>Could not write the report: %1</source>
         <translation>Não foi possível escrever o relatório: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5076"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5087"/>
         <source>Report to share saved to %1 (addresses, ids and names taken out)</source>
         <translation>Relatório para partilhar guardado em %1 (sem endereços, identificadores e nomes)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5100"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5111"/>
         <source>This app&apos;s firmware table could not be read.</source>
         <translation>Não foi possível ler a tabela de firmware desta app.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5138"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5149"/>
         <source>Its settings put ShadowMountPlus&apos;s API on port %1, which another service on the console uses: this app sends nothing there.</source>
         <translation>As definições do ShadowMountPlus põem a API dele na porta %1, que outro serviço da consola usa: esta app não envia nada para lá.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5141"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5152"/>
         <source>Give its API a free port (port under [api]; 10101 is its default), then start it again.</source>
         <translation>Dá à API dele uma porta livre (port em [api]; 10101 é a predefinida) e depois inicia-o de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5146"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5157"/>
         <source>ShadowMountPlus is installed, and its settings turn its API off. To let this PC use it, set enabled = on under [api] in /data/shadowmount/config.ini (1.7beta1: api_enabled=1), then start ShadowMountPlus again.</source>
         <translation>O ShadowMountPlus está instalado e as definições dele desligam a API. Para este PC a poder usar, põe enabled = on em [api] no /data/shadowmount/config.ini (1.7beta1: api_enabled=1) e depois inicia o ShadowMountPlus de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5152"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5163"/>
         <source>ShadowMountPlus&apos;s settings let only the console itself use its API (bind address 127.0.0.1), so it does not answer this PC. To let this PC use it, set bind_address = 0.0.0.0 under [api] in /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0), then start ShadowMountPlus again. Any device on your network can then use its API, with no password.</source>
         <translation>As definições do ShadowMountPlus deixam só a própria consola usar a API dele (endereço 127.0.0.1), por isso não responde a este PC. Para este PC a poder usar, põe bind_address = 0.0.0.0 em [api] no /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0) e depois inicia o ShadowMountPlus de novo. Qualquer dispositivo na tua rede passa então a poder usar a API dele, sem palavra-passe.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5156"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5167"/>
         <source>ShadowMountPlus is installed, but its API does not answer this PC: it may not be running. If it is not, start it from Payloads.</source>
         <translation>O ShadowMountPlus está instalado, mas a API dele não responde a este PC: pode não estar a correr. Se não estiver, inicia-o em Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5162"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5173"/>
         <source>ShadowMountPlus was not found: there is no settings file at /data/shadowmount/config.ini, and its API does not answer this PC. If it is installed, start it from Payloads.</source>
         <translation>O ShadowMountPlus não foi encontrado: não há ficheiro de definições em /data/shadowmount/config.ini e a API dele não responde a este PC. Se estiver instalado, inicia-o em Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5184"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5195"/>
         <source>not known</source>
         <translation>desconhecido</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5208"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5219"/>
         <source>FTP is not answering: its settings cannot be read.</source>
         <translation>O FTP não está a responder: não é possível ler as definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5131"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5142"/>
         <source>ShadowMountPlus %1 answers this PC on port %2.</source>
         <translation>O ShadowMountPlus %1 responde a este PC na porta %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5134"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5145"/>
         <source>ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.</source>
         <translation>O ShadowMountPlus respondeu com a versão %1 da API, que esta app não conhece: não se envia mais nada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5144"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5155"/>
         <source>Port %1 answered, but not as ShadowMountPlus&apos;s API: nothing more is sent.</source>
         <translation>A porta %1 respondeu, mas não como a API do ShadowMountPlus: não se envia mais nada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5159"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5170"/>
         <source>Can&apos;t tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not answering.</source>
         <translation>Não é possível saber se o ShadowMountPlus está instalado: a API dele não responde a este PC e o FTP não responde.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5167"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5178"/>
         <source>Can&apos;t tell whether ShadowMountPlus is installed: its settings file could not be read, and its API does not answer this PC.</source>
         <translation>Não é possível saber se o ShadowMountPlus está instalado: não foi possível ler o ficheiro de definições dele, e a API dele não responde a este PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5256"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5267"/>
         <source>Its settings file (%1) could not be read: %2. Its defaults are shown.</source>
         <translation>Não foi possível ler o ficheiro de definições (%1): %2. São mostrados os valores de origem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5300"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5311"/>
         <source>Diagnostics copied.</source>
         <translation>Diagnóstico copiado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5355"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5366"/>
         <source>Looking for new versions…</source>
         <translation>A procurar versões novas…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5371"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5388"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5382"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5399"/>
         <source>Updates</source>
         <translation>Actualizações</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5462"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5473"/>
         <source>There is a new version: %1.</source>
         <translation>Há uma versão nova: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5550"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5561"/>
         <source>The download failed: %1</source>
         <translation>A descarga falhou: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5553"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5564"/>
         <source>The downloaded file does not match the published SHA-256. I will not install it.</source>
         <translation>O ficheiro descarregado não corresponde ao SHA-256 publicado. Não vou instalá-lo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5472"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5526"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5564"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5483"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5537"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5575"/>
         <source>Update</source>
         <translation>Actualização</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5570"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5581"/>
         <source>Downloaded. The installer will open and the app will close.</source>
         <translation>Descarregado. O instalador vai abrir e a aplicação fecha-se.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5580"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5591"/>
         <source>I could not open the installer at %1.</source>
         <translation>Não consegui abrir o instalador em %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5762"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5773"/>
         <source>Settings saved.</source>
         <translation>Definições guardadas.</translation>
     </message>
@@ -16214,104 +16255,109 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
 <context>
     <name>orbislink::CheatsController</name>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="634"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="659"/>
         <source>%1 is on the console, in its cheats folder: %2.</source>
         <translation>%1 está na consola, na pasta de cheats dela: %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="221"/>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="296"/>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="366"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="230"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="307"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="378"/>
         <source>Looking for cheats…</source>
         <translation>A procurar cheats…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="303"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="314"/>
         <source>Fetching the lists again…</source>
         <translation>A buscar as listas de novo…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="328"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="339"/>
         <source>The console&apos;s FTP is not answering: nothing was changed on it.</source>
         <translation>O FTP da consola não está a responder: nada foi alterado nela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="608"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="630"/>
         <source>Sending %1…</source>
         <translation>A enviar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="622"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="644"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>Não foi possível descarregar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="623"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="645"/>
         <source>the server answered %1.</source>
         <translation>o servidor respondeu %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="631"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="654"/>
         <source>%1 could not be sent: %2</source>
         <translation>Não foi possível enviar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="646"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="657"/>
+        <source>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</source>
+        <translation>%1 está na consola. O etaHEN procura-o quando os cheats do jogo são abertos.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="671"/>
         <source>%1 is on the console, but etaHEN&apos;s list of cheats could not be changed, so etaHEN does not show it yet: %2. Send it again.</source>
         <translation>%1 está na consola, mas não foi possível alterar a lista de cheats do etaHEN, por isso o etaHEN ainda não o mostra: %2. Envia-o outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="650"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="675"/>
         <source>%1 is on the console. etaHEN loads it the next time it starts, or after “Reload cheats” in its toolbox.</source>
         <translation>%1 está na consola. O etaHEN carrega-o da próxima vez que arrancar, ou depois de “Reload cheats” na toolbox dele.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="654"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="679"/>
         <source>%1 is on the console: in the game, hold Share for GoldHEN&apos;s cheat menu.</source>
         <translation>%1 está na consola: no jogo, mantém Share premido para o menu de cheats do GoldHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="668"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="693"/>
         <source>Deleting %1…</source>
         <translation>A apagar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="677"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="702"/>
         <source>%1 could not be deleted: %2</source>
         <translation>Não foi possível apagar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="685"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="710"/>
         <source>%1 is off the console, but it is still in etaHEN&apos;s list of cheats, which could not be changed: %2</source>
         <translation>%1 saiu da consola, mas continua na lista de cheats do etaHEN, que não pôde ser mudada: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="689"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="714"/>
         <source>%1 is off the console.</source>
         <translation>%1 saiu da consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="706"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="731"/>
         <source>Turning on %1…</source>
         <translation>A ligar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="706"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="731"/>
         <source>Turning off %1…</source>
         <translation>A desligar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="718"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="743"/>
         <source>The patch could not be changed: %1</source>
         <translation>Não foi possível mudar o patch: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="720"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="745"/>
         <source>“%1” is on: it applies the next time the game starts.</source>
         <translation>“%1” está ligado: aplica-se da próxima vez que o jogo arrancar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="721"/>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="746"/>
         <source>“%1” is off from the next time the game starts.</source>
         <translation>“%1” fica desligado a partir da próxima vez que o jogo arrancar.</translation>
     </message>
@@ -17422,47 +17468,32 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>%1 é agora %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="198"/>
-        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). No public release since December 2025.</source>
-        <translation>etaHEN: um desbloqueio da PS5 (FTP, instalador de pacotes, cheats, plugins). Sem nenhuma versão pública desde dezembro de 2025.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="244"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="245"/>
         <source>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</source>
         <translation>ps5debug-NG: um depurador para ferramentas de cheats da PS5 que funciona com os clientes do ps5debug (porta 744). Os autores indicam o firmware 3.00 a 14.42.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="248"/>
-        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 13.60.</source>
-        <translation>OnionHEN: um desbloqueio da PS5 com uma Toolbox nas definições (payloads, plugins, cheats). Carrega primeiro o teu próprio kstuff; o autor indica o firmware 4.03 a 13.60.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="252"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="253"/>
         <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer).</source>
         <translation>nexHEN: um desbloqueio da PS5 e da PS4, com uma toolbox nas definições (payloads, plugins, cheats, FTP, instalador de pacotes).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="202"/>
-        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 13.60.</source>
-        <translation>kstuff-ng: patches ao kernel que deixam correr pacotes falsos (fPKG). Os autores indicam o firmware 1.00 a 13.60.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="207"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="208"/>
         <source>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</source>
         <translation>Kraken Mount: monta pastas, imagens e pacotes de jogos, cada um com um ícone no ecrã principal. Não o corras ao mesmo tempo que o ShadowMountPlus.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="209"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="210"/>
         <source>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</source>
         <translation>Payload Manager: guarda payloads na PS5, corre-os e arranca sozinho os escolhidos, a partir da página dele na porta 8084.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1119"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1126"/>
         <source>GitHub did not say what is newer than this list: refresh it later.</source>
         <translation>O GitHub não disse o que há de mais recente do que esta lista: atualiza-a mais tarde.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1124"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1131"/>
         <source>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</source>
         <translation>Outras versões nos autores, que só aparecem quando a lista as tiver (entre parênteses, as da lista): %1.</translation>
     </message>
@@ -17595,387 +17626,412 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>Este ficheiro conhece firmware até ao %1 e esta PS5 tem o %2: o mais provável é não arrancar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="930"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="885"/>
+        <source>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</source>
+        <translation>Pelo que tem lá dentro, este kstuff é para o firmware 13.60 ou anterior, e esta PS5 tem o %1. Do 14.00 ao 14.42 usa um feito para o 14.x (no kstuff-ng 1.06, o ficheiro kstuff-14xx.elf). O errado pode fazer a consola ir abaixo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="888"/>
+        <source>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</source>
+        <translation>Este é o kstuff-14xx.elf, o ficheiro do kstuff-ng 1.06 para o firmware 14.00 a 14.42, e esta PS5 tem o %1: no 13.60 ou anterior usa o outro ficheiro dele, o kstuff.elf. O errado pode fazer a consola ir abaixo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="937"/>
         <source>%1 did not go: %2 (port %3)</source>
         <translation>%1 não foi: %2 (porta %3)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="934"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="941"/>
         <source>%1 sent to the console.</source>
         <translation>%1 enviado para a consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="945"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="952"/>
         <source>%1 was sent. This app cannot see whether it started.</source>
         <translation>%1 foi enviado. Esta app não consegue ver se arrancou.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="948"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="955"/>
         <source>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</source>
         <translation>%1 foi enviado, mas parece que não arrancou: nada responde na porta dele, a %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="941"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="948"/>
         <source>%1 started on the console (port %2).</source>
         <translation>%1 arrancou na consola (porta %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="952"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="959"/>
         <source>This version may not know this PS5&apos;s firmware: look for a newer one.</source>
         <translation>Esta versão pode não conhecer o firmware desta PS5: procura uma mais recente.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="953"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="960"/>
         <source>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</source>
         <translation>Esta versão pode não conhecer o firmware desta PS5 (%1): procura uma mais recente.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="969"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1013"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="976"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1020"/>
         <source>%1 was not sent: another console was chosen meanwhile.</source>
         <translation>%1 não foi enviado: entretanto foi escolhida outra consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="974"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="987"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1020"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1514"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="981"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="994"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1027"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1521"/>
         <source>→ %1 to %2:%3</source>
         <translation>→ %1 para %2:%3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="975"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="988"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1021"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1515"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="982"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="995"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1028"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1522"/>
         <source>Sending %1…</source>
         <translation>A enviar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="996"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1003"/>
         <source>Could not read %1 from the console: %2</source>
         <translation>Não consegui ler %1 da consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1026"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1033"/>
         <source>Could not read %1 on this PC.</source>
         <translation>Não consegui ler %1 neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1080"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1382"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1087"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1389"/>
         <source>the site answered %1</source>
         <translation>o site respondeu %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1082"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1089"/>
         <source>The payload list could not be read: %1</source>
         <translation>Não foi possível ler a lista de payloads: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1160"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1167"/>
         <source>%1 is not offered: its release could not be checked. The log says why.</source>
         <translation>O %1 não é oferecido: não foi possível verificar a versão publicada. O registo diz porquê.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="171"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="172"/>
         <source>Redirects a game&apos;s files to /data/, for mods (Application File Redirector).</source>
         <translation>Redireciona os ficheiros de um jogo para /data/, para mods (Application File Redirector).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="172"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="173"/>
         <source>Swaps the X and O buttons, as on consoles of Asian regions.</source>
         <translation>Troca os botões X e O, como nas consolas das regiões asiáticas.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="173"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="174"/>
         <source>Tells games the console is connected to a 1080p display.</source>
         <translation>Diz aos jogos que a consola está ligada a um ecrã 1080p.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="174"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="175"/>
         <source>Makes any game run at 30 FPS.</source>
         <translation>Faz qualquer jogo correr a 30 FPS.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="175"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="176"/>
         <source>Removes the frame-rate limit of games that set it with sceVideoOutSetFlipRate.</source>
         <translation>Tira o limite de fotogramas dos jogos que o definem com sceVideoOutSetFlipRate.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="176"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="177"/>
         <source>Logs frame-time statistics.</source>
         <translation>Regista estatísticas do tempo de cada fotograma.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="177"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="178"/>
         <source>Dead zones, touchpad button, button mapping and vibration strength of your own.</source>
         <translation>Zonas mortas, botão do touchpad, mapeamento dos botões e força da vibração à tua medida.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="178"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="179"/>
         <source>Applies GoldHEN&apos;s game patches (/data/GoldHEN/patches) before a game starts.</source>
         <translation>Aplica os patches de jogos do GoldHEN (/data/GoldHEN/patches) antes de o jogo arrancar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="179"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="180"/>
         <source>Removes the watermark, and the video and screenshot blocks, of games.</source>
         <translation>Tira a marca de água e os bloqueios de vídeo e de capturas de ecrã dos jogos.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="180"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="181"/>
         <source>GoldHEN itself: the PS4&apos;s homebrew enabler, loaded again at every boot.</source>
         <translation>O próprio GoldHEN: o desbloqueio da PS4, carregado de novo em cada arranque.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="181"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="182"/>
         <source>A debugger for PS4 cheat and trainer tools (PS4 Cheater, Reaper…).</source>
         <translation>Um depurador para ferramentas de cheats e trainers da PS4 (PS4 Cheater, Reaper…).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="182"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="183"/>
         <source>An FTP server on the console, to reach its files from a PC.</source>
         <translation>Um servidor FTP na consola, para chegar aos ficheiros dela a partir de um PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="183"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="184"/>
         <source>Moves installed games to a USB drive, linked back so they still start.</source>
         <translation>Move jogos instalados para um disco USB, ligados de volta para continuarem a arrancar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="184"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="185"/>
         <source>Copies installed games out of the console (to a USB drive).</source>
         <translation>Copia jogos instalados para fora da consola (para um disco USB).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="185"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="186"/>
         <source>Backs up the console&apos;s system databases to a USB drive.</source>
         <translation>Faz backup das bases de dados do sistema da consola para um disco USB.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="186"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="187"/>
         <source>Puts back the system databases a backup payload saved.</source>
         <translation>Repõe as bases de dados do sistema que um payload de backup guardou.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="187"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="188"/>
         <source>Stops the console from downloading system updates.</source>
         <translation>Impede a consola de descarregar atualizações do sistema.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="188"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="189"/>
         <source>Lets the console download system updates again.</source>
         <translation>Deixa a consola descarregar atualizações do sistema outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="189"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="190"/>
         <source>Stops the web browser from keeping its history.</source>
         <translation>Impede o navegador de guardar o histórico.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="190"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="191"/>
         <source>Copies the console&apos;s kernel to a USB drive.</source>
         <translation>Copia o kernel da consola para um disco USB.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="191"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="192"/>
         <source>Copies the system&apos;s modules to a USB drive.</source>
         <translation>Copia os módulos do sistema para um disco USB.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="192"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="193"/>
         <source>Sets the temperature at which the fan speeds up.</source>
         <translation>Define a temperatura a partir da qual a ventoinha acelera.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="193"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="194"/>
         <source>Makes the console report itself as a test kit (DEX).</source>
         <translation>Faz a consola apresentar-se como uma consola de testes (DEX).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="194"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="195"/>
         <source>Mira: an older homebrew enabler, with plugins of its own.</source>
         <translation>Mira: um desbloqueio mais antigo, com plugins próprios.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="195"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="196"/>
         <source>HEN: an older homebrew enabler.</source>
         <translation>HEN: um desbloqueio mais antigo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="196"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="197"/>
         <source>Turns off address space randomisation, for debugging.</source>
         <translation>Desliga a aleatorização do espaço de endereços, para depuração.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="197"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="198"/>
         <source>Takes the console out of its demo (kiosk) mode.</source>
         <translation>Tira a consola do modo de demonstração (quiosque).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="200"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="199"/>
+        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</source>
+        <translation>etaHEN: um desbloqueio da PS5 (FTP, instalador de pacotes, cheats, plugins). O 3.0 Beta é para o firmware 14.00 a 14.42: no 13.60 ou anterior, o autor diz para ficar no 2.5B.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="201"/>
         <source>Kernel patches that let fake packages (fPKG) run, and turn on the debug settings.</source>
         <translation>Patches ao kernel que deixam correr pacotes falsos (fPKG) e ligam as definições de depuração.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="204"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="203"/>
+        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf).</source>
+        <translation>kstuff-ng: patches ao kernel que deixam correr pacotes falsos (fPKG). Os autores indicam o firmware 1.00 a 14.42; a versão 1.06 tem um ficheiro à parte para o 14.x (kstuff-14xx.elf).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="205"/>
         <source>The ELF loader: it takes payloads on port 9021.</source>
         <translation>O carregador de ELF: recebe payloads na porta 9021.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="205"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="206"/>
         <source>Mounts game images, and puts homebrew app folders on the home screen.</source>
         <translation>Monta imagens de jogos e põe pastas de apps homebrew no ecrã inicial.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="212"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="213"/>
         <source>A debugger for PS5 cheat tools.</source>
         <translation>Um depurador para ferramentas de cheats da PS5.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="214"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="215"/>
         <source>Sends the kernel&apos;s log over the network.</source>
         <translation>Envia o registo do kernel pela rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="216"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="217"/>
         <source>Byepervisor: a hypervisor exploit. OrbisLink does not provide, run or link to exploits.</source>
         <translation>Byepervisor: um exploit do hipervisor. O OrbisLink não fornece, não corre nem indica exploits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="217"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="218"/>
         <source>Starts installed PS5 fake packages on firmware up to 13.60, with kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental.</source>
         <translation>Arranca pacotes fake PS5 instalados no firmware até ao 13.60, com o kstuff-lite e o ShadowMountPlus incluídos: carrega-o sozinho, não com eles nem com o Kraken Mount. Experimental.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="220"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="221"/>
         <source>A GDB debugging server on the console.</source>
         <translation>Um servidor de depuração GDB na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="222"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="223"/>
         <source>Activates a PSN account on the console offline.</source>
         <translation>Ativa uma conta PSN na consola sem ligação à rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="223"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="224"/>
         <source>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</source>
         <translation>Pelo nome, que é tudo em que a app se baseia aqui, este ficheiro é o OffAct. Se o utilizador atual da consola não tiver Account ID, escreve um no registo do sistema da consola, sem ligação à rede. Não é possível desfazer isto a partir da app. O README dele diz que não ativa o Remote Play nem a exportação ou a importação de saves. Não é preciso quando a conta já está ativada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="227"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="228"/>
         <source>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
         <translation>Um ativador de contas: escreve um Account ID e um início de sessão falso na PSN para o utilizador atual da consola. Não é preciso quando a conta já está ativada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="230"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="231"/>
         <source>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
         <translation>Pelo nome, que é tudo em que a app se baseia aqui, este ficheiro é um ativador de contas. Se o utilizador atual da consola não tiver Account ID, escreve um, sem ligação à rede. Se essa conta ainda não estiver marcada como tendo sessão iniciada, escreve também um início de sessão falso na PSN: substitui o auth.dat e o config.dat do utilizador sem guardar cópia, e muda definições no registo do sistema da consola, incluindo as do primeiro utilizador quando o atual é outro. Não é possível desfazer isto a partir da app. Não é preciso quando a conta já está ativada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="235"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="236"/>
         <source>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
         <translation>Escreve um início de sessão falso na PSN para o utilizador atual da consola. Não é preciso quando a conta já está ativada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="237"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="238"/>
         <source>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
         <translation>Pelo nome, que é tudo em que a app se baseia aqui, este ficheiro escreve um início de sessão falso na PSN. Se a conta do utilizador atual ainda não estiver marcada como tendo sessão iniciada, substitui o auth.dat e o config.dat do utilizador sem guardar cópia, e muda definições no registo do sistema da consola, incluindo as do primeiro utilizador quando o atual é outro. Não é possível desfazer isto a partir da app. Não é preciso quando a conta já está ativada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="249"/>
+        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</source>
+        <translation>OnionHEN: um desbloqueio da PS5 com uma Toolbox nas definições (payloads, plugins, cheats). Carrega primeiro o teu próprio kstuff; o autor indica o firmware 4.03 a 14.42.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="257"/>
         <source>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</source>
         <translation>HyperHEN: um homebrew enabler para a PS5 feito sobre o OnionHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="258"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="259"/>
         <source>Relapse: a PS5 exploit. OrbisLink does not provide, run or link to exploits.</source>
         <translation>Relapse: um exploit da PS5. O OrbisLink não fornece, não corre nem indica exploits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1248"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1255"/>
         <source>A GoldHEN plugin: games load it while it is on.</source>
         <translation>Um plugin do GoldHEN: os jogos carregam-no enquanto está ligado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1249"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1251"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1256"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1258"/>
         <source>A plugin, loaded by the homebrew enabler.</source>
         <translation>Um plugin, carregado pelo desbloqueio.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1254"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1261"/>
         <source>An ELF payload: the ELF loader runs it (port %1).</source>
         <translation>Um payload ELF: o carregador de ELF corre-o (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1256"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1263"/>
         <source>A payload: GoldHEN&apos;s loader runs it (port %1).</source>
         <translation>Um payload: o loader do GoldHEN corre-o (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1257"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1264"/>
         <source>A payload for the exploit&apos;s loader (port %1).</source>
         <translation>Um payload para o loader do exploit (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1259"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1266"/>
         <source>A script for its loader (port %1).</source>
         <translation>Um script para o loader dele (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1391"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1398"/>
         <source>it is not the file the list vouches for (its checksum differs)</source>
         <translation>não é o ficheiro que a lista garante (o checksum é diferente)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1392"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1399"/>
         <source>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</source>
         <translation>o SHA-256 dele não é o que a versão publicada em %1 indica, por isso não foi usado. Nada foi enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1431"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1438"/>
         <source>%1 is not in the payload list.</source>
         <translation>%1 não está na lista de payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1436"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1443"/>
         <source>the payload list gives no SHA-256 for %1, so it is not downloaded.</source>
         <translation>a lista de payloads não indica nenhum SHA-256 para %1, por isso não é descarregado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1452"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1459"/>
         <source>%1 %2 was not used: the file published for this version changed since you first downloaded it, which a release should never do. Nothing was sent.</source>
         <translation>%1 %2 não foi usado: o ficheiro publicado para esta versão mudou desde que o descarregaste pela primeira vez, o que uma versão publicada nunca deve fazer. Nada foi enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1461"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1468"/>
         <source>%1 %2 is downloaded only once you agree to it.</source>
         <translation>O %1 %2 só é descarregado depois de concordares.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1521"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1576"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1528"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1583"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>Não foi possível transferir %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1570"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1577"/>
         <source>Installing %1…</source>
         <translation>A instalar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1597"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1604"/>
         <source>Could not copy %1 to the console: %2</source>
         <translation>Não foi possível copiar %1 para a consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1639"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1646"/>
         <source>%1 %2 is in %3, and still starts by itself.</source>
         <translation>%1 %2 está em %3, e continua a arrancar sozinho.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1641"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1648"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 está em %3.</translation>
     </message>
@@ -18229,8 +18285,8 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
     </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="1345"/>
-        <source>This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. For now, use garlic-savemgr v2.0.8-sdk-src on the console (its page is on port 8082).</source>
-        <translation>Este auxiliar de saves conhece firmware até ao %1 e esta PS5 tem o %2: não ia arrancar, por isso não foi enviado. Para já, usa o garlic-savemgr v2.0.8-sdk-src na consola (a página dele está na porta 8082).</translation>
+        <source>This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. For now, use garlic-savemgr v2.0.20 or newer on the console (its page is on port 8082).</source>
+        <translation>Este auxiliar de saves conhece firmware até ao %1 e esta PS5 tem o %2: não ia arrancar, por isso não foi enviado. Para já, usa o garlic-savemgr v2.0.20 ou mais recente na consola (a página dele está na porta 8082).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="1354"/>

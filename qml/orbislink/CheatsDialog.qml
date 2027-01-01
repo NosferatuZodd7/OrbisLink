@@ -483,6 +483,9 @@ Dialog {
                            + "the version of the game they say.")
                       + (parseFloat(app.consoleFirmware) >= 14
                          ? " " + qsTr("On this firmware, some PS5 games are reported to refuse cheats.") : "")
+                  : cheats.etaHen3
+                    ? qsTr("etaHEN 3.0 looks for the cheat files when the game's cheats are opened; they only work for "
+                           + "the version of the game they say.")
                   : cheats.ps5
                     ? qsTr("etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; "
                            + "they only work for the version of the game they say.")

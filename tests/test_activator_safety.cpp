@@ -87,6 +87,51 @@ ORBISLINK_TEST(etahen_services_from_its_settings)
 	CHECK(!find(services, "DPI")->enabled && find(services, "DPI")->fromDefault);
 }
 
+// etaHEN 3.0's file has sections, and says which layout it is.
+ORBISLINK_TEST(etahen_3_services_from_its_settings)
+{
+	const std::string meta = "# etaHEN configuration\n\n[meta]\nschema_version=1\n\n";
+	CHECK(etaHen3Settings(meta));
+	CHECK(!etaHen3Settings("") && !etaHen3Settings("[Settings]\nFTP=1\nschema_version=1\n"));
+
+	// Nothing said: every service off, FTP too.
+	std::vector<ActivatorService> services = etaHenServices(meta);
+	for(const char *off : { "ftp.autoload", "services.klog_autoload", "services.package_installer_autoload",
+			 "services.package_installer_v2_autoload", "app_jailbreak.legacy_cmd_server" })
+		CHECK(!find(services, off)->enabled && find(services, off)->fromDefault && !find(services, off)->caution);
+	CHECK_EQ(find(services, "ftp.autoload")->port, static_cast<uint16_t>(1337));
+	CHECK_EQ(find(services, "services.klog_autoload")->port, static_cast<uint16_t>(9081));
+	CHECK_EQ(find(services, "services.package_installer_autoload")->port, static_cast<uint16_t>(9090));
+	CHECK_EQ(find(services, "services.package_installer_v2_autoload")->port, static_cast<uint16_t>(12800));
+	CHECK_EQ(find(services, "app_jailbreak.legacy_cmd_server")->port, static_cast<uint16_t>(9028));
+	CHECK(find(services, "discord_rpc") == nullptr);
+	// Always on: the ELF loader it relies on, and the port that shuts it down.
+	CHECK_EQ(services.size(), size_t(7));
+	CHECK(services[5].alwaysOn && services[5].port == 9021);
+	CHECK(services[6].alwaysOn && services[6].caution && services[6].port == 9048);
+
+	services = etaHenServices(meta + "[app_jailbreak]\nenabled=true\nlegacy_cmd_server=true\n[ftp]\nautoload=true\nport=2100\n"
+		"[services]\r\nklog_autoload=true\r\npackage_installer_autoload=false\r\npackage_installer_v2_autoload=true\r\n");
+	CHECK(find(services, "ftp.autoload")->enabled && !find(services, "ftp.autoload")->fromDefault);
+	CHECK_EQ(find(services, "ftp.autoload")->port, static_cast<uint16_t>(2100));
+	CHECK(find(services, "services.klog_autoload")->enabled);
+	CHECK(!find(services, "services.package_installer_autoload")->enabled);
+	CHECK(find(services, "services.package_installer_v2_autoload")->enabled);
+	// It answers the console alone: never red.
+	CHECK(find(services, "app_jailbreak.legacy_cmd_server")->enabled);
+	for(const ActivatorService &service : services)
+		CHECK(!service.warn);
+
+	// The old file's keys say nothing here, nor does a port that is none.
+	for(const char *port : { "0", "65536", "-1", "x", "" })
+	{
+		services = etaHenServices(meta + "[Settings]\nFTP=1\nDPI_v2=1\n[ftp]\nport=" + port + "\n");
+		CHECK(!find(services, "ftp.autoload")->enabled);
+		CHECK_EQ(find(services, "ftp.autoload")->port, static_cast<uint16_t>(1337));
+		CHECK(!find(services, "services.package_installer_v2_autoload")->enabled);
+	}
+}
+
 ORBISLINK_TEST(a_report_to_share_hides_addresses_ids_and_names)
 {
 	const std::string report =

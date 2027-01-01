@@ -293,7 +293,7 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | 📷 | A screenshot of the picture (F12): a PNG at the stream's full size, in the captures folder (Settings → Remote Play; *Pictures/OrbisLink* when empty). Right-click opens the folder. |
 | ● Record | Records the stream (F10) into an MKV file in the same folder, exactly as it arrives (H.264 picture and Opus sound, nothing re-encoded): its quality is the resolution and bitrate asked for. Red with the time while recording; the dot blinks while it waits for the console's next full picture to start the file. Stops by itself when the session ends, when less than 1 GB is left on the disk or when the file cannot be written, the file finished either way. With two sessions, F10 and F12 act on the picture played. |
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
-| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. |
+| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. On a PS5 known to have firmware 14.00 or newer it says too that some users report a PS5 that turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything: turning it off completely is safer. |
 | **End the session** | Disconnects. |
 
 **When the connection is lost.** After 8 seconds with neither picture nor
@@ -645,10 +645,12 @@ home screen*, or why it could not (another copy already there; moved to the
 M.2 after it was prepared). With no Titan Core answering, the card says what
 starts a PS5 fake package on that firmware: up to 11.60, kstuff (kstuff-lite,
 kstuff-ng, or the one the jailbreak loads); from 12.00 to 13.60, kstuff-ng 1.00
-or newer, or Titan Core, not both; from 14.00 to 14.42 it is experimental and
-needs a kstuff made for 14.x, loaded again after every restart (the one inside
-nexHEN and the official kstuff-ng stop at 13.60), and bought PS5 games may
-refuse to start (CE-100096-6) while it is loaded. From 12.00 on, the card also
+or newer, or Titan Core, not both (some users report that kstuff-ng 1.06 crashes
+their console on 13.60 and below, and that 1.05 does not); from 14.00 to 14.42 it
+is experimental and needs a kstuff made for 14.x, loaded again after every
+restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
+`kstuff.elf`; the one inside nexHEN 1.50 stops at 13.60), and bought PS5 games may
+still refuse to start (CE-100096-6) with some versions of it. From 12.00 on, the card also
 says to wait for kstuff's *FPKG patch installed successfully* before anything
 else. Above 14.42 the app knows of no method (checked December 2026).
 A package made here by Packwright (below) shows the same on its conversion
@@ -683,7 +685,7 @@ window says it in steps, for the console in use and the jailbreak it runs
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. The jailbreak has to be loaded again after
 the console restarts, with its FTP server on: GoldHEN's and nexHEN's are by
-default; etaHEN's is turned on with `FTP=1` in its `config.ini`; OnionHEN's is a
+default; etaHEN's is turned on in its toolbox, under *Services*; OnionHEN's is a
 plugin, `FTPS00001.elf` (port 1337). On a PS5 the ftpsrv payload works too (with
 the payload loader, or **Send from this PC…** in Payloads); on one known to have
 firmware 14.40 or newer, zftpd (1.7.3 or newer, port 2120) or drakmor's ftpsrv
@@ -1065,7 +1067,11 @@ on a PS4; on a PS5 the folder of the jailbreak found — `/data/nexHEN/cheats/`,
 only OnionHEN's folder is there, and not etaHEN's),
 `/data/etaHEN/cheats/<format>/`, where the file is also added to etaHEN's list
 (`/data/etaHEN/cheats/<format>.txt`) — etaHEN reads it when it starts, or after
-**Reload cheats** in its toolbox. nexHEN reads etaHEN's folders and the ones
+**Reload cheats** in its toolbox. etaHEN 3.0, told by its settings file
+(`/data/etaHEN/config.ini`), has one folder, `/data/etaHEN/cheats/`, and no list:
+it looks for the file when the game's cheats are opened. A copy left in 2.5B's
+folders shows under *Also on the console for this game*, since 3.0 does not see
+it. nexHEN reads etaHEN's folders and the ones
 inside its own too: what is there is listed, and **Delete** takes every copy off.
 The dialog says whose folder it is and how to
 open the cheats there; with nexHEN on firmware 14.00 or newer, also that some
@@ -1485,7 +1491,7 @@ on a decrypted save has that PS5 encrypt a copy re-signed for an account,
 keeps the result in the vault ("Encrypted by" names the PS5) and can send it
 to a console afterwards. The helper knows firmware up to 14.22 (read from its
 file): on a PS5 known to have a newer one it is not sent, and the message says
-so and names garlic-savemgr v2.0.8-sdk-src, used on the console (port 8082).
+so and names garlic-savemgr v2.0.20 or newer, used on the console (port 8082).
 
 ## Homebrew store
 
@@ -1637,9 +1643,16 @@ but for an account activator (below).
   no such list (a payload without the kit, a packed one, or one whose check was
   changed by hand) or does not know the firmware. The firmware is the one the
   PS5 last gave to the network search while it was the console in use.
+- **Before the wrong kstuff.** A file whose name starts with `kstuff` is looked
+  into when the PS5's firmware is known. On 14.00 or newer, one without the part
+  that the kstuffs made for 14.x have is asked about: *By what is in it, this
+  kstuff is for firmware 13.60 and below…* On an older firmware only
+  `kstuff-14xx.elf` of kstuff-ng 1.06 is, by its SHA-256. The firmware list above
+  does not tell them apart.
 - **Before an account activator.** A file named as one of the three the app
   knows (`AIO-Activator.elf`, `np-fake-signin.elf`, `offact.elf`, whatever the
-  version in the name or the number of a copy: `AIO-Activator (2).elf`) is asked about each time, in the same question as the
+  version in the name, the mark of a copy or the type: `AIO-Activator (2).elf`,
+  `offact - Copy.elf`, `AIO-Activator.plugin`) is asked about each time, in the same question as the
   firmware: what it changes, that it cannot be undone from the app, and that it
   is not needed when the account is already activated. The same is asked when it
   is run from the Library page, before it is switched on to start by itself or
@@ -1751,7 +1764,11 @@ safety** also reads:
   size first: some console FTP servers do not know `SIZE`. It lists FTP (1337), Klog
   (9081), DPI (9090), DPI v2 (12800) and Discord RPC (8000) as the file
   sets them. The ELF loader (9021, amber) and the command IPC (9028, red)
-  are always on.
+  are always on. With etaHEN 3.0's file (the one with sections) FTP is off
+  unless the file turns it on, on the port it gives; there is no Discord RPC;
+  the command IPC is a setting, off by default, that answers the console only
+  (amber when on); and what is always on is the ELF loader and port 9048
+  (amber), where anyone on the network can shut etaHEN down.
 - **ShadowMountPlus** on a PS5: the API values of its `config.ini`, read
   into memory, and one `/api/v1/version` request on its port. It says
   whether its API answers this PC, and warns in red when it does, because
@@ -1767,7 +1784,7 @@ safety** also reads:
   table's date shows, and it is called old after 180 days.
 
 Colours: amber for the usual services (FTP, the loader), red only for a
-shell, a debugger, the command IPC on 9028 (etaHEN's, and nexHEN's daemon,
+shell, a debugger, the command IPC on 9028 (etaHEN 2.5B's, and nexHEN's daemon,
 which launches payloads, installs packages and changes its settings for
 anyone on the network, with no password) or ShadowMountPlus answering the
 network. No port is probed for this: what is known comes from the status

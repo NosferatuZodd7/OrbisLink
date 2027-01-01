@@ -2,6 +2,7 @@
 #include "orbislink/qt/cheats_controller.h"
 
 #include "orbislink/common/util.h"
+#include "orbislink/console/activator_safety.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/translate_message.h"
@@ -175,6 +176,14 @@ bool readRemote(FtpClient &ftp, const std::string &path, std::string *text)
 	return true;
 }
 
+// The same, or etaHEN 3.0 when etaHEN's settings file is 3.0's; one that cannot be read says nothing.
+cheats::Console withLayout(FtpClient &ftp, cheats::Console console)
+{
+	std::string ini;
+	return console == cheats::Console::EtaHen && readRemote(ftp, kEtaHenConfigPath, &ini) && etaHen3Settings(ini)
+		? cheats::Console::EtaHen3 : console;
+}
+
 // Text onto the console, through a file of this PC.
 FtpResult writeRemote(FtpClient &ftp, const std::string &path, const std::string &text)
 {
@@ -239,7 +248,8 @@ QString CheatsController::enabler() const
 	switch(context_.console)
 	{
 		case cheats::Console::GoldHen: break;
-		case cheats::Console::EtaHen: return QStringLiteral("etaHEN");
+		case cheats::Console::EtaHen:
+		case cheats::Console::EtaHen3: return QStringLiteral("etaHEN");
 		case cheats::Console::NexHen: return QStringLiteral("nexHEN");
 		case cheats::Console::OnionHen: return QStringLiteral("OnionHEN");
 	}
@@ -276,6 +286,7 @@ void CheatsController::open(const QVariantMap &card)
 	offline_ = false;
 	error_.clear();
 	consoleRead_ = false;
+	etaHen3_ = false;
 	cheats_.clear();
 	exactCheats_ = 0;
 	otherFiles_.clear();
@@ -345,6 +356,7 @@ void CheatsController::run(const QString &what, Job job, bool forceLists)
 					offline_ = snapshot.offline;
 					error_ = snapshot.error;
 					consoleRead_ = snapshot.consoleRead;
+					etaHen3_ = snapshot.etaHen3;
 					cheats_ = snapshot.cheats;
 					exactCheats_ = snapshot.exactCheats;
 					otherFiles_ = snapshot.otherFiles;
@@ -425,8 +437,13 @@ CheatsController::Snapshot CheatsController::read(FtpClient &ftp, const Context 
 	snapshot.consoleRead = context.ftp && !cancel.load() && ftp.list("/data/", &top).ok;
 	std::map<std::string, std::pair<std::string, Format>> onConsole; // lower-case name → name, format
 	std::vector<std::string> folders;
+	cheats::Console console = context.console;
 	if(snapshot.consoleRead)
-		folders = cheats::cheatFolders(context.console);
+	{
+		console = withLayout(ftp, console);
+		folders = cheats::cheatFolders(console);
+	}
+	snapshot.etaHen3 = console == cheats::Console::EtaHen3;
 	for(size_t i = 0; i < folders.size(); ++i)
 	{
 		const std::string folder = folders[i];
@@ -480,7 +497,12 @@ CheatsController::Snapshot CheatsController::read(FtpClient &ftp, const Context 
 			}
 		}
 		const std::string consoleName = listing.item.consoleName();
-		const bool installed = onConsole.erase(toLower(consoleName)) > 0;
+		// etaHEN 3.0 does not look in 2.5B's folders: a copy only there stays with the other files, to be deleted, and
+		// this one can be sent.
+		const auto copies = snapshot.paths.find(toLower(consoleName));
+		const bool unseen = snapshot.etaHen3 && copies != snapshot.paths.end()
+			&& copies->second.front().rfind('/') != folders.front().size();
+		const bool installed = !unseen && onConsole.erase(toLower(consoleName)) > 0;
 		const bool exact = !version.empty() && listing.item.version == version;
 		snapshot.exactCheats += exact ? 1 : 0;
 		snapshot.cheats << QVariantMap { { QStringLiteral("key"), toQ(consoleName) },
@@ -622,7 +644,8 @@ void CheatsController::installCheat(const QString &key)
 				return tr("%1 could not be downloaded: %2").arg(toQ(name),
 					reply.transportOk ? tr("the server answered %1.").arg(reply.status) : toQ(reply.error));
 			}
-			const std::string folder = cheats::cheatFolder(context.console, listing.item.format);
+			const cheats::Console console = withLayout(ftp, context.console);
+			const std::string folder = cheats::cheatFolder(console, listing.item.format);
 			makeFolders(ftp, folder);
 			const FtpResult sent = writeRemote(ftp, folder + "/" + name, reply.body);
 			if(!sent.ok)
@@ -630,9 +653,11 @@ void CheatsController::installCheat(const QString &key)
 				*error = true;
 				return tr("%1 could not be sent: %2").arg(toQ(name), translateMessage(sent.message));
 			}
-			if(context.console == cheats::Console::NexHen || context.console == cheats::Console::OnionHen)
+			if(console == cheats::Console::EtaHen3)
+				return tr("%1 is on the console. etaHEN looks for it when the game's cheats are opened.").arg(toQ(name));
+			if(console == cheats::Console::NexHen || console == cheats::Console::OnionHen)
 				return tr("%1 is on the console, in its cheats folder: %2.").arg(toQ(name), toQ(folder));
-			if(context.console == cheats::Console::EtaHen)
+			if(console == cheats::Console::EtaHen)
 			{
 				// etaHEN knows only the files its list names.
 				const FtpResult listed = ftp.editText(cheats::etaHenList(listing.item.format),

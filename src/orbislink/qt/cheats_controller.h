@@ -39,6 +39,8 @@ class CheatsController : public QObject
 	// found there, or the likely one when it is not known which.
 	Q_PROPERTY(QString enabler READ enabler NOTIFY gameChanged)
 	Q_PROPERTY(bool enablerKnown READ enablerKnown NOTIFY gameChanged)
+	// It is etaHEN 3.0, by its settings file: one folder, and no list of cheats.
+	Q_PROPERTY(bool etaHen3 READ etaHen3 NOTIFY listsChanged)
 	Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
 	Q_PROPERTY(QString status READ status NOTIFY busyChanged)
 	// The lists were read (from the internet or this PC's copy).
@@ -77,6 +79,7 @@ public:
 	bool ps5() const { return context_.console != cheats::Console::GoldHen; }
 	QString enabler() const;
 	bool enablerKnown() const { return enablerKnown_; }
+	bool etaHen3() const { return etaHen3_; }
 	bool busy() const { return busy_; }
 	QString status() const { return status_; }
 	bool loaded() const { return loaded_; }
@@ -136,6 +139,7 @@ private:
 		bool offline = false;
 		QString error;
 		bool consoleRead = false;
+		bool etaHen3 = false;
 		QVariantList cheats;
 		int exactCheats = 0;
 		QVariantList otherFiles;
@@ -169,6 +173,7 @@ private:
 	bool offline_ = false;
 	QString error_;
 	bool consoleRead_ = false;
+	bool etaHen3_ = false;
 	QVariantList cheats_;
 	int exactCheats_ = 0;
 	QVariantList otherFiles_;

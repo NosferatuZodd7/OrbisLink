@@ -880,6 +880,13 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	if(knows != 0 && loader.firmware > knows)
 		asks << tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
 					.arg(QString::fromStdString(firmwareText(knows)), firmware);
+	if(loader.ps5 && wrongKstuff(name.toStdString(), payload, loader.firmware))
+		asks << (loader.firmware >= 0x1400
+				? tr("By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 "
+					 "use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the "
+					 "console.").arg(firmware)
+				: tr("This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: "
+					 "on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.").arg(firmware));
 	if(!loader.anyway && !asks.isEmpty())
 	{
 		const QString question = asks.join(QStringLiteral("\n\n"));

@@ -274,6 +274,8 @@ ORBISLINK_TEST(ftp_port_candidates_start_with_the_set_port)
 	CHECK(knownPortUse(9090, true).find("nexHEN") != std::string::npos);
 	CHECK(knownPortUse(1337, true).find("etaHEN") != std::string::npos);
 	CHECK(knownPortUse(1337, true).find("OnionHEN") != std::string::npos);
+	// 2.5B's toolbox and 3.0's have the same Services; their config.ini do not have the same keys.
+	CHECK(knownPortUse(1337, true).find("under Services") != std::string::npos);
 	CHECK(knownPortUse(2121, true).find("nexHEN") != std::string::npos);
 	CHECK(knownPortUse(12800, true).find("etaHEN") != std::string::npos);
 	CHECK(knownPortUse(2120, true).find("zftpd") != std::string::npos);

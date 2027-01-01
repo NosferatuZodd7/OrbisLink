@@ -1,0 +1,58 @@
+# What a payload is called, whatever its version, its type or the number of a copy. Shared by the PC app and the TV app.
+# file: the file's name
+# key: its name in lower case, without what comes at its end: first its types (.elf, .bin, .self, .prx, .sprx, .plugin, .lua,
+#   .jar, .js, .so), then, as often as they are there and in any order, a version, "(2)" and Windows' " - Copy" in English,
+#   Portuguese and Spanish. Never empty.
+# activator: yes when it is an account activator by that name, which a PS5 is sent only after a question
+file	key	activator
+AIO-Activator.elf	aio-activator	yes
+AIO-Activator.plugin	aio-activator	yes
+AIO-ACTIVATOR.PLUGIN	aio-activator	yes
+AIO-Activator.plugin.elf	aio-activator	yes
+aio-activator_v1.2.elf	aio-activator	yes
+AIO-Activator (2).elf	aio-activator	yes
+AIO-Activator - Copy.plugin	aio-activator	yes
+ps5-account-activator.elf	ps5-account-activator	yes
+ps5-account-activator-1.0.3.elf	ps5-account-activator	yes
+np-fake-signin.elf	np-fake-signin	yes
+np-fake-signin(1) (2).elf	np-fake-signin	yes
+np-fake-signin_v1.5 - Copia.elf	np-fake-signin	yes
+OffAct.elf	offact	yes
+offact_v0.3.elf	offact	yes
+offact_v0.1 (1).elf	offact	yes
+offact (1)_v0.1.elf	offact	yes
+offact (1)_v0.1 (2).elf	offact	yes
+offact - Copy.elf	offact	yes
+offact - Cópia.elf	offact	yes
+offact - Copia.elf	offact	yes
+offact - COPY.elf	offact	yes
+offact - Copy (2).elf	offact	yes
+offact - Cópia (3).elf	offact	yes
+offact - Copia(4).elf	offact	yes
+offact - Copy - Copy.elf	offact	yes
+offact - Copy (2) - Cópia.elf	offact	yes
+offact_v0.1 - Copy.elf	offact	yes
+offact - Copy_v0.1.elf	offact	yes
+offact (1)_v0.1 - Cópia (2)_v0.2.elf	offact	yes
+offact	offact	yes
+my-activator.elf	my-activator	no
+offact-copy.elf	offact-copy	no
+offact copy.elf	offact copy	no
+offact - Copyright.elf	offact - copyright	no
+kstuff-lite_v1.10.elf	kstuff-lite	no
+kstuff - Copy.elf	kstuff	no
+GoldHEN_v2.4b18.3.bin	goldhen	no
+etaHEN-2.5B.bin	etahen	no
+Fan Threshold 1.0.bin	fan threshold	no
+afr.prx	afr	no
+ftpsrv.self	ftpsrv	no
+force_30_fps.prx	force_30_fps	no
+ps4debug.bin	ps4debug	no
+ps5-app-dumper.elf	ps5-app-dumper	no
+.elf	.elf	no
+.plugin	.plugin	no
+(1).elf	(1)	no
+ (1).elf	 (1)	no
+ - Copy.elf	 - copy	no
+v1.0.elf	v1.0	no
+(1) (2).elf	(1)	no

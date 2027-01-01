@@ -177,7 +177,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 | NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `0872317` | the Bridge's `hello` event (`bridge` and `protocol`) |
 | nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50 | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
-| etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
+| etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b`; 3.0 Beta, commit `eed3b244` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
 | Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"`; the install relies on the shape of `/api/pkg/status`. Asked only where no other installer answers, or when chosen |
 | Generic | any FTP server, and the console's own installer by hand | — | — |
 
@@ -311,6 +311,21 @@ Source: `github.com/etaHEN/etaHEN`, commit `dafa13b` (etaHEN 2.5B).
 Files: `Source Code/util/source/DirectPKGInstaller.cpp`, `klog.c`,
 `ftp.c`, `shellui/include/defs.h`, `README.md`. Only the installer, kernel log
 and loader parts were read.
+
+Read again at commit `eed3b244` (3.0 Beta, 1 January 2027; not tried on a
+console): what the table below says is the same. What changed:
+
+- `config.ini` has sections, and `[meta]` `schema_version` tells it from 2.5B's.
+  FTP is `[ftp]` `autoload` and `port` (1337); the kernel log, DPI v1 and DPI v2
+  are `klog_autoload`, `package_installer_autoload` and
+  `package_installer_v2_autoload` in `[services]`. All are off by default. In the
+  toolbox they are under *Services*, as in 2.5B.
+- Cheats are files right in `/data/etaHEN/cheats/`, with no list
+  (`cheat_repository.cpp`). 2.5B reads `json/`, `shn/` and `mc4/` there, and the
+  lists beside them.
+- The command IPC (9028) answers only the console itself, and only with
+  `legacy_cmd_server=true` in `[app_jailbreak]`. 9048 always listens, on the whole
+  network: one fixed message shuts etaHEN down (`daemon/source/msg.cpp`).
 
 Used:
 

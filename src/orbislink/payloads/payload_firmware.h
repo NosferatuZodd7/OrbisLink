@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace orbislink {
@@ -19,6 +20,16 @@ namespace payloads {
 // neither does a file whose list was changed by hand to take newer ones.
 // Tried on some 90 released payloads and 3500 other programs (December 2026).
 uint16_t newestFirmware(const std::vector<uint8_t> &file);
+
+// Whether a kstuff, by its file's name, is the one for other firmware than
+// this PS5's (0: not known, so false). Its own list of firmwares does not say:
+// both files of kstuff-ng 1.06 have 14.42 in it. The ones made for 14.x have
+// the name of their part for it, "kelf_notf", left in them (kstuff-14xx.elf,
+// kstuff-ng-p2k 1.06.4, ElKerninoStuff 0.1.4 and 0.2.0), and kstuff-lite 1.11,
+// kstuff-ng 1.05 and 1.06's kstuff.elf do not (January 2027). One file for
+// every firmware has it too, so below 14.00 only 1.06's kstuff-14xx.elf
+// itself is wrong, by its SHA-256.
+bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware);
 
 } // namespace payloads
 } // namespace orbislink

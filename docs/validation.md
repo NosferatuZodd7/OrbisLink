@@ -40,9 +40,10 @@ confirms "BinLoader Server on 9090 port", "Klog Server on 3232 port" and
 **Confirmed: port 2121 and `/data/pkg` as the natural destination for pkg
 files.**
 
-On the PS5, etaHEN's FTP server listens on **1337** and is off by default
-(`FTP=1` in `config.ini`); its DPI v2 installer listens on **12800**
-(`DPI_v2=1`) and takes a form `POST /` with `url=` (an address, or a path on
+On the PS5, etaHEN's FTP server listens on **1337** (2.5B has it on by
+default, `FTP=1` in `config.ini`; 3.0 Beta off, `autoload=true` in `[ftp]`);
+its DPI v2 installer listens on **12800** (`DPI_v2=1`; in 3.0 Beta
+`package_installer_v2_autoload=true` in `[services]`) and takes a form `POST /` with `url=` (an address, or a path on
 the console) and answers `SUCCESS: …` or `FAILED: … (0x…)` in plain text: it is
 not the API below. (Corrected on 2026-12-11 from etaHEN's
 `DirectPKGInstaller.cpp`; every payload OrbisLink installs through is in
