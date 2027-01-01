@@ -3,10 +3,9 @@
 // ps5upload's converter downloaded from its author's release: only the file
 // whose SHA-256 is written in the source ever gets its name, whatever the
 // server or the connection does. Everything here is made up, on 127.0.0.1.
-#include "orbislink/net/socket_compat.h"
 #include "orbislink/pkg/ps5_converter.h"
 #include "orbislink/update/sha256.h"
-#include "test_support.h"
+#include "stepped_server.h"
 
 #include <chrono>
 #include <filesystem>
@@ -15,74 +14,17 @@
 #include <set>
 #include <thread>
 
+#ifdef __linux__
+#include <sys/resource.h>
+#endif
+
 using namespace orbislink;
+using namespace orbislink_test;
 namespace fs = std::filesystem;
 
 namespace {
 
 const std::string kProgram = std::string(200000, 'p') + "the converter, made up";
-
-// Each connection gets the next of `steps`: what to do with it, once it asked.
-struct Server
-{
-	using Step = std::function<void(socket_t client, const std::string &request)>;
-	socket_t listening = ORBISLINK_INVALID_SOCKET;
-	std::vector<Step> steps;
-	std::vector<std::string> asked;
-	std::string address;
-	std::thread thread;
-
-	explicit Server(std::vector<Step> all) : steps(std::move(all))
-	{
-		initSocketsOnce();
-		listening = ::socket(AF_INET, SOCK_STREAM, 0);
-		struct sockaddr_in at {};
-		at.sin_family = AF_INET;
-		at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-		socklen_t length = sizeof(at);
-		CHECK(::bind(listening, reinterpret_cast<struct sockaddr *>(&at), length) == 0 && ::listen(listening, 4) == 0);
-		CHECK(::getsockname(listening, reinterpret_cast<struct sockaddr *>(&at), &length) == 0);
-		address = "http://127.0.0.1:" + std::to_string(ntohs(at.sin_port)) + "/";
-		thread = std::thread([this]() {
-			for(const Step &step : steps)
-			{
-				const socket_t client = ::accept(listening, nullptr, nullptr);
-				if(client == ORBISLINK_INVALID_SOCKET)
-					return;
-				std::string request;
-				char byte;
-				while(request.find("\r\n\r\n") == std::string::npos && ::recv(client, &byte, 1, 0) == 1)
-					request += byte;
-				asked.push_back(request);
-				step(client, request);
-				closeSocketHandle(client);
-			}
-		});
-	}
-	~Server() { end(); }
-	// Once every step was taken.
-	void end()
-	{
-		if(thread.joinable())
-			thread.join();
-		if(listening != ORBISLINK_INVALID_SOCKET)
-			closeSocketHandle(listening);
-		listening = ORBISLINK_INVALID_SOCKET;
-	}
-};
-
-void say(socket_t client, const std::string &text)
-{
-	::send(client, text.data(), static_cast<int>(text.size()), 0);
-}
-std::string head(size_t length, const std::string &status = "200 OK", const std::string &more = {})
-{
-	return "HTTP/1.1 " + status + "\r\nContent-Length: " + std::to_string(length) + "\r\n" + more + "Connection: close\r\n\r\n";
-}
-Server::Step whole(const std::string &body)
-{
-	return [body](socket_t client, const std::string &) { say(client, head(body.size()) + body); };
-}
 
 struct Rig
 {
@@ -152,7 +94,7 @@ ORBISLINK_TEST(the_right_file_gets_its_place_and_the_version_before_goes)
 	CHECK(last <= of);
 	CHECK(rig.files() == Files({ kPlace }));
 	const std::string place = converterPath(rig.dir.u8string(), Rig::release({}));
-	CHECK(isConverter(place, Rig::release({})));
+	CHECK(converterFile(place, Rig::release({})) == ConverterFile::Right);
 #ifndef _WIN32
 	CHECK((fs::status(place).permissions() & fs::perms::owner_exec) != fs::perms::none);
 #endif
@@ -160,7 +102,7 @@ ORBISLINK_TEST(the_right_file_gets_its_place_and_the_version_before_goes)
 	CHECK(rig.fetch("http://127.0.0.1:1/"));
 	// Changed by anyone since: not it any more, though as long as before.
 	rig.write(kPlace, std::string(kProgram.size(), 'x'));
-	CHECK(!isConverter(place, Rig::release({})));
+	CHECK(converterFile(place, Rig::release({})) == ConverterFile::Other);
 }
 
 ORBISLINK_TEST(another_file_is_never_used)
@@ -198,11 +140,7 @@ ORBISLINK_TEST(a_redirect_out_of_https_is_not_followed)
 ORBISLINK_TEST(a_download_cut_short_goes_on_from_there)
 {
 	Rig rig;
-	Server server({ [](socket_t client, const std::string &) { say(client, head(kProgram.size()) + kProgram.substr(0, 90000)); },
-		[](socket_t client, const std::string &) {
-			say(client, head(kProgram.size() - 90000, "206 Partial Content", "Content-Range: bytes 90000-"
-				+ std::to_string(kProgram.size() - 1) + "/" + std::to_string(kProgram.size()) + "\r\n") + kProgram.substr(90000));
-		} });
+	Server server({ cut(kProgram, 90000), rest(kProgram) });
 	CHECK(!rig.fetch(server.address));
 	CHECK(!rig.error.empty());
 	CHECK(rig.files() == Files({ kPlace + ".part" }));
@@ -233,18 +171,13 @@ ORBISLINK_TEST(a_slow_server_is_waited_for_and_a_silent_one_is_not)
 	CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(10));
 }
 
-ORBISLINK_TEST(a_cancel_leaves_nothing)
+ORBISLINK_TEST(a_cancel_keeps_what_came_for_the_next_time)
 {
 	Rig rig;
-	Server server({ [](socket_t client, const std::string &) {
-		say(client, head(kProgram.size()) + kProgram.substr(0, 90000));
-		char byte;
-		while(::recv(client, &byte, 1, 0) > 0)
-			;
-	} });
+	Server server({ held(kProgram, 90000) });
 	CHECK(!rig.fetch(server.address, [](int64_t done, int64_t) { return done < 50000; }));
 	CHECK_EQ(rig.error, std::string("cancelled"));
-	CHECK(rig.files().empty());
+	CHECK(rig.files() == Files({ kPlace + ".part" }));
 }
 
 ORBISLINK_TEST(a_disk_without_room_is_said_before_anything_is_asked)
@@ -259,6 +192,66 @@ ORBISLINK_TEST(a_disk_without_room_is_said_before_anything_is_asked)
 	CHECK(!rig.fetch("http://127.0.0.1:1/"));
 	CHECK(rig.error.find("could not write") != std::string::npos);
 }
+
+// More than it can be: not taken until the disk is full.
+ORBISLINK_TEST(a_download_longer_than_it_can_be_is_stopped)
+{
+	Rig rig;
+	size_t sent = 0;
+	Server server({ [&sent](socket_t client, const std::string &) {
+		say(client, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+		for(const std::string more(1 << 20, 'x'); sent < 256u << 20; sent += more.size())
+			if(say(client, more) < 0)
+				break;
+	} });
+	CHECK(!rig.fetch(server.address));
+	CHECK(rig.error.find("what came is not the file") != std::string::npos);
+	server.end();
+	CHECK(sent < 64u << 20);
+	CHECK(rig.files().empty());
+}
+
+// An antivirus took it, or it is not there for any other reason: not "another file".
+ORBISLINK_TEST(a_file_that_goes_as_it_comes_is_said_so)
+{
+	Rig rig;
+	Server server({ whole(kProgram) });
+	CHECK(!rig.fetch(server.address, [&rig](int64_t done, int64_t total) {
+		if(done == total)
+			fs::remove(rig.dir / (kPlace + ".part"));
+		return true;
+	}));
+	CHECK_EQ(rig.error, std::string(kConverterTaken));
+}
+
+#ifdef __linux__
+// What cannot be read for now is neither deleted nor downloaded again.
+ORBISLINK_TEST(a_file_another_program_holds_is_waited_for_and_left)
+{
+	Rig rig;
+	rig.write(kPlace, kProgram);
+	const std::string place = converterPath(rig.dir.u8string(), Rig::release({}));
+	rlimit files {};
+	::getrlimit(RLIMIT_NOFILE, &files);
+	const auto openable = [&files](rlim_t count) {
+		const rlimit now { count, files.rlim_max };
+		::setrlimit(RLIMIT_NOFILE, &now);
+	};
+	openable(0);
+	const ConverterFile seen = converterFile(place, Rig::release({}));
+	const bool fetched = rig.fetch("http://127.0.0.1:1/");
+	const std::string why = rig.error;
+	// For a moment only: it is the right one after all.
+	std::thread later([&]() { std::this_thread::sleep_for(std::chrono::milliseconds(600)); openable(files.rlim_cur); });
+	const ConverterFile after = converterFile(place, Rig::release({}));
+	later.join();
+	CHECK(seen == ConverterFile::Unread);
+	CHECK(!fetched);
+	CHECK_EQ(why, std::string(kConverterInUse));
+	CHECK(after == ConverterFile::Right);
+	CHECK(rig.files() == Files({ kPlace }));
+}
+#endif
 
 int main()
 {

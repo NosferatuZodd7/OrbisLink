@@ -72,6 +72,14 @@ ConverterTool::Found ConverterTool::find(const QString &chosen, bool ownFirst, c
 	if(own.own)
 		return own;
 
+	// Who has Packwright, and chose nothing, keeps it.
+	other.program = findPackwright({});
+	if(!other.program.isEmpty())
+	{
+		other.kind = Kind::Packwright;
+		return other;
+	}
+
 	// ps5upload's app takes its converter out to its own local data, under another
 	// name when the usual one is in use. An old one does not convert.
 	const QDir app(QDir(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation))
@@ -80,15 +88,18 @@ ConverterTool::Found ConverterTool::find(const QString &chosen, bool ownFirst, c
 	{
 		other.program = QDir::toNativeSeparators(file.filePath());
 		other.kind = runnable(other.program) ? ask(other.program, stop) : Kind::None;
-		other.installed = true;
 		if(other.kind == Kind::Ps5upload)
 			return other;
 	}
+	return {};
+}
 
-	other.installed = false;
-	other.program = findPackwright({});
-	other.kind = other.program.isEmpty() ? Kind::None : Kind::Packwright;
-	return other;
+const ConverterRelease *ConverterTool::toFetch(const Found &found, bool ownFirst)
+{
+	if(converterReleases().empty())
+		return nullptr;
+	const ConverterRelease *newest = &converterReleases().front();
+	return found.kind == Kind::None || (found.own ? found.own != newest : ownFirst) ? newest : nullptr;
 }
 
 ConverterTool::Kind ConverterTool::ask(const QString &program, const std::function<bool()> &stop)
@@ -116,8 +127,8 @@ ConverterTool::Kind ConverterTool::ask(const QString &program, const std::functi
 		: said.contains(QStringLiteral("packwright"), Qt::CaseInsensitive)
 			|| file.fileName().contains(QStringLiteral("packwright"), Qt::CaseInsensitive) ? Kind::Packwright
 		: Kind::None;
-	// One that did not start (held by an antivirus, say) is asked again the next time.
-	if(!end.started)
+	// One that did not start (held by an antivirus, say), or had not ended, is asked again the next time.
+	if(!end.started || end.stopped)
 		return kind;
 	const QMutexLocker lock(&mutex);
 	known.insert(key, kind);

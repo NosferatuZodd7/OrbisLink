@@ -287,7 +287,7 @@ struct Settings
 	// and images, as the user chose it: Packwright (itsmemac/Packwright) or
 	// ps5upload's (phantomptr/ps5upload), both GPL-3.0. Empty: looked for.
 	std::string packwrightPath;
-	// ps5upload's was downloaded here after that choice, and is used before it.
+	// ps5upload's own, downloaded here, was asked for after that choice, and is used before it.
 	bool ownConverterFirst = false;
 	// A package the converter made (from a disc, or a folder) stays in the
 	// output folder once it is on the console; off, it is deleted then

@@ -152,7 +152,7 @@ own code (`src/orbislink/saves/garlic_helper.{h,cpp}`,
 
 `ps5upload-engine`, which makes a PS5 package or image of a game folder. **It is
 not part of OrbisLink and is not in any OrbisLink package**; none of its code is.
-When the user asks (*Download the converter*), OrbisLink downloads it from its
+When a PS5 game is converted and no converter is there, OrbisLink downloads it from its
 author's release, runs it as a program of its own (`convert … --json`), and only
 if it is this exact file:
 

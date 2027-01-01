@@ -29,16 +29,17 @@ public:
 		QString program;
 		// Set: the one downloaded here, which is only run with its SHA-256 right.
 		const ConverterRelease *own = nullptr;
-		bool installed = false; // ps5upload's own, from its app on this PC
 	};
 
 	// Where the one downloaded here is kept.
 	static QString ownFolder();
-	// The one to use: what the user chose, the one downloaded here, the one of
-	// ps5upload's app on this PC, Packwright. `ownFirst`: the one downloaded here
-	// before the one chosen (it was downloaded after). Programs are asked what
+	// The one to use: what the user chose, the one downloaded here, Packwright,
+	// the one of ps5upload's app on this PC. `ownFirst`: the one downloaded here
+	// before the one chosen (asked for after it). Programs are asked what
 	// they are, so never on the interface's thread; `stop` gives up.
 	static Found find(const QString &chosen, bool ownFirst, const std::function<bool()> &stop);
+	// The release to download before converting, given what find() found; null for none.
+	static const ConverterRelease *toFetch(const Found &found, bool ownFirst);
 	// What a program is, by what it says (kept while the file stays the same).
 	static Kind ask(const QString &program, const std::function<bool()> &stop);
 	// Packwright's program: the one chosen, else where its installers put it,

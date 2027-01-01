@@ -1140,7 +1140,7 @@ A game's buttons:
 | `.pkg` (PS4 or PS5; its details say which) | **Install on the console** (it downloads it from this PC), **Send to the console** (FTP, to the upload folder), **Show in its folder**. A PS5 package with a PS4 in use: only **Send to the console**, and its details say only a PS5 installs it. | **Install** (PS5: from where it is, followed in the Queue tab; a PS4 installs from Debug Settings → Package Installer, which the details say), **Delete from the console…**. |
 | PS1/PS2 disc | **Convert and install**, **Only convert** (the package goes to the output folder), **Send the disc file**, **Show in its folder**. | **Convert and install**, **Only convert** (the package goes back beside the disc), **Delete…**. |
 | PS4 app or game folder (`sce_sys/param.sfo`; what a converter leaves before packing, often with a `.gp4`) | **Pack and install**: made into a `.pkg` in the output folder, then sent and installed like a converted game (its card in the Queue tab: Pack, Send, Install); **Only pack**: the package stays in the output folder; **Show in its folder**. The `.gp4` in the folder (or beside it, named after it) is followed when there is one: its files, where each goes in the package, its content ID; paths of the PC it was made on are found again in the folder by their place in the package, and what it leaves out (the converter's notes) stays out. Without one, the whole folder goes in but for the tools' leftovers (`.gp4`, `.complete`, `desktop.ini`…), under the content ID of its `param.sfo`. | — (on the console, a PS4 folder is not packed: copy it to this PC first). |
-| PS5 image or app folder | A **folder**: **Make an image and mount it**: made by the converter into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by the converter, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). The converter is not part of OrbisLink: the details say which one is used, and have **Download the converter** and **Choose…** (see *The converter for PS5 games* below). The game must be decrypted already. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
+| PS5 image or app folder | A **folder**: **Make an image and mount it**: made by the converter into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by the converter, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). The converter is not part of OrbisLink: the first conversion downloads it, or you choose one in the ⋮ menu (see *The converter for PS5 games* below). The game must be decrypted already. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
 | Payload | **Run on the console** (sent from this PC to its loader). | **Run**, **Delete…**. An [account activator](#sending-a-payload-to-a-ps5) asks first on a PS5. |
 
 Nothing is installed, sent or run by itself: only these buttons do. Every
@@ -1310,36 +1310,47 @@ config, unchanged. `scripts/make-classic-games.py` writes the table
 A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into a
 PS5 fake package or a `.ffpkg` image by a converter, a program of its own that
 is not part of OrbisLink. **The game must be decrypted already: neither
-OrbisLink nor the converter does that.** The game's details say which converter
-is used, the first of these there is:
+OrbisLink nor the converter does that.** The converter used is the first of
+these there is:
 
-1. the one you showed with **Choose…** (ps5upload's or Packwright: each is asked
-   what it is, whatever its name);
-2. [ps5upload](https://github.com/phantomptr/ps5upload)'s (GPL-3.0), downloaded
-   with **Download the converter** in the same place. Once downloaded it comes
-   before a program chosen earlier;
-3. the same one from the ps5upload app, when it has run on this PC (its portable
-   version too: it keeps its converter in the same folder of the user);
-4. [Packwright](https://github.com/itsmemac/Packwright) (GPL-3.0), where its
-   installer puts it or on the PATH.
+1. the one you showed with **Use another converter…**, in the ⋮ menu of the game's
+   details (ps5upload's or Packwright: each is asked what it is, whatever its name);
+2. [ps5upload](https://github.com/phantomptr/ps5upload)'s (GPL-3.0), downloaded by
+   OrbisLink;
+3. [Packwright](https://github.com/itsmemac/Packwright) (GPL-3.0), where its
+   installer puts it or on the PATH;
+4. ps5upload's from its own app, when that has run on this PC (its portable
+   version too: it keeps its converter in the same folder of the user).
 
-**Download the converter** gets one version, the one tried with this version of
-OrbisLink, from its author's GitHub: 130 to 170 MB, kept with OrbisLink's local
-data and not in the games folder. Its SHA-256 is written in OrbisLink, checked
-when it comes and again before each conversion: another file is deleted and not
-run. A download cut short goes on from there the next time; **Cancel** deletes
-it. OrbisLink never downloads it, or a newer one, by itself: when a new version
-of OrbisLink knows a newer converter, the same place offers it, and the one
-there goes on until then.
+**When there is none, the first conversion downloads ps5upload's** and then
+converts, in one go: the game's details say so before, and the card shows
+*Downloading the converter…* first. Several conversions share the one download,
+and nothing is downloaded for a folder that is not a PS5 game. With Packwright in
+use, **Use ps5upload's converter** in the same menu makes the next conversion
+download that one instead. On a system ps5upload makes no converter for, choose one.
+
+It is one version, the one tried with this version of OrbisLink, from its author's
+GitHub: 130 to 170 MB, kept with OrbisLink's local data and not in the games
+folder. Its SHA-256 is written in OrbisLink, checked when it comes and again before
+each conversion: another file is deleted, not run, and the right one downloaded
+again. A download cut short, by the app closing too, goes on from there the next
+time; a cancelled one goes, unless another conversion waits for it. An antivirus
+that holds the file or takes it away is said so on the card, and it is not
+downloaded again until you ask for a conversion again. When a new version of
+OrbisLink knows a newer converter, the next conversion downloads it; if it cannot,
+it goes on with the one there.
 
 The progress shows on the card; cancelling stops the converter and deletes what
 was half made. ps5upload's works in a folder of its own inside the output folder
 (`.orbislink-converter-…`, deleted at the end), so nothing else there is touched,
 and a package already there under the same name is replaced only once the new one
-is complete. The game's folder is only read. The package is read back to name the
+is complete (when another program holds it, the new one gets " (2)" in its name, and
+the card says so). Two games whose folders have the same name, made one after the
+other, become two files too. The game's folder is only read. The package is read back to name the
 card from its `param.json`, and an image must start with the file system its name
 says. When the converter refuses a game, the card shows its reason, in English. An
-image's name is cut to 63 bytes, the longest ShadowMountPlus mounts.
+image's name has at most 63 bytes, the longest ShadowMountPlus mounts: a longer one
+is cut and ends in a short code, so that two of them stay apart.
 
 ## Trophy vault
 

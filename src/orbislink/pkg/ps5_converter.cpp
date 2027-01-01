@@ -6,7 +6,9 @@
 #include "orbislink/net/http_client.h"
 #include "orbislink/update/sha256.h"
 
+#include <chrono>
 #include <filesystem>
+#include <thread>
 
 namespace fs = std::filesystem;
 
@@ -45,10 +47,25 @@ std::string converterPath(const std::string &folder, const ConverterRelease &rel
 	return (fs::u8path(folder) / fs::u8path(release.version) / name).u8string();
 }
 
-bool isConverter(const std::string &path, const ConverterRelease &release)
+ConverterFile converterFile(const std::string &path, const ConverterRelease &release)
 {
-	std::error_code ec;
-	return fs::file_size(fs::u8path(path), ec) == static_cast<uintmax_t>(release.size) && !ec && sha256File(path) == release.sha256;
+	for(int tries = 12; tries > 0; --tries)
+	{
+		std::error_code ec;
+		const fs::file_status status = fs::status(fs::u8path(path), ec);
+		if(status.type() == fs::file_type::not_found)
+			return ConverterFile::Missing;
+		if(!ec && !fs::is_regular_file(status))
+			return ConverterFile::Other;
+		const uintmax_t size = ec ? 0 : fs::file_size(fs::u8path(path), ec);
+		if(!ec && size != static_cast<uintmax_t>(release.size))
+			return ConverterFile::Other;
+		const std::string sum = ec ? std::string() : sha256File(path);
+		if(!sum.empty())
+			return sum == release.sha256 ? ConverterFile::Right : ConverterFile::Other;
+		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+	}
+	return ConverterFile::Unread;
 }
 
 bool fetchConverter(const std::string &folder, const ConverterRelease &release,
@@ -59,7 +76,13 @@ bool fetchConverter(const std::string &folder, const ConverterRelease &release,
 	const fs::path home = fs::u8path(place).parent_path();
 	std::error_code ec;
 	fs::create_directories(home, ec);
-	if(!isConverter(place, release))
+	const ConverterFile there = converterFile(place, release);
+	if(there == ConverterFile::Unread)
+	{
+		*error = kConverterInUse;
+		return false;
+	}
+	if(there != ConverterFile::Right)
 	{
 		const fs::space_info room = fs::space(home, ec);
 		const int64_t needed = release.size + (64 << 20);
@@ -69,7 +92,8 @@ bool fetchConverter(const std::string &folder, const ConverterRelease &release,
 				+ std::to_string(room.available >> 20) + " / " + std::to_string(needed >> 20) + " MB)";
 			return false;
 		}
-		if(!isConverter(part, release))
+		ConverterFile came = converterFile(part, release);
+		if(came == ConverterFile::Missing || came == ConverterFile::Other)
 		{
 			HttpClient::DownloadOptions options;
 			options.resume = true;
@@ -83,14 +107,21 @@ bool fetchConverter(const std::string &folder, const ConverterRelease &release,
 				}, options);
 			if(!got.ok && !tooLong)
 			{
-				if(got.error == "cancelled")
-					fs::remove(fs::u8path(part), ec);
-				*error = got.error;
+				*error = got.error == "cancelled" || got.error.rfind("could not write", 0) == 0 ? got.error
+					: std::string(got.status >= 400 ? QT_TRANSLATE_NOOP("Messages", "its author's GitHub did not give it")
+						: QT_TRANSLATE_NOOP("Messages", "the connection failed or was cut, so see that this PC is on the internet"))
+						+ " (" + got.error + ")";
 				return false;
 			}
+			came = converterFile(part, release);
 		}
 		// Seen before it gets its name, and again where it is run from, each time it is.
-		if(!isConverter(part, release))
+		if(came == ConverterFile::Unread || came == ConverterFile::Missing)
+		{
+			*error = came == ConverterFile::Unread ? kConverterInUse : kConverterTaken;
+			return false;
+		}
+		if(came == ConverterFile::Other)
 		{
 			logWarning("Converter: " + release.url + " gave a file with another SHA-256; deleted.");
 			fs::remove(fs::u8path(part), ec);

@@ -47,11 +47,13 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStorageInfo>
+#include <QThread>
 #include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <map>
 #include <set>
 #include <vector>
@@ -333,6 +335,27 @@ QString converterWorkFolder(const QString &output)
 	return QDir(output).filePath(QStringLiteral(".orbislink-converter-%1").arg(QString::fromStdString(installationId())));
 }
 
+void removeWorkFolder(const QString &folder)
+{
+	// A link put under its name goes, and not what it points at.
+	const QFileInfo is(folder);
+	if(!is.isSymLink() && !is.isJunction())
+		QDir(folder).removeRecursively();
+	else if(!QFile::remove(folder))
+		QDir().rmdir(folder);
+}
+
+// `name` in at most `limit` bytes: a longer one ends in a mark of the whole, so that two cut short stay apart.
+QString fittingName(QString name, qsizetype limit)
+{
+	const QByteArray whole = name.toUtf8();
+	const QString mark = whole.size() > limit
+		? QLatin1Char(' ') + QString::fromStdString(sha256Hex(whole.toStdString()).substr(0, 8)) : QString();
+	while(name.toUtf8().size() + mark.size() > limit || name.endsWith(QLatin1Char(' ')))
+		name.chop(name.back().isLowSurrogate() ? 2 : 1);
+	return name + mark;
+}
+
 // What a crash left of a package half made, by this app and not by another that keeps its packages in that folder too. Never while one is being made.
 void dropHalfMade(const QString &folder)
 {
@@ -344,7 +367,7 @@ void dropHalfMade(const QString &folder)
 	for(const QFileInfo &file : QDir(folder).entryInfoList({ QStringLiteral("*.pkg.building"), QLatin1Char('*') + mine }, QDir::Files))
 		if(file.fileName().endsWith(mine) || file.lastModified() < anHourAgo)
 			QFile::remove(file.filePath());
-	QDir(converterWorkFolder(folder)).removeRecursively();
+	removeWorkFolder(converterWorkFolder(folder));
 }
 
 } // namespace
@@ -411,6 +434,7 @@ struct GamesController::Job
 	QString outputFolder;
 	QString converterChosen;
 	bool ownConverterFirst = false;
+	std::chrono::steady_clock::time_point askedAt;
 	QString sevenZip;
 	FtpClient::Config ftp;
 	std::atomic<bool> cancel { false };
@@ -543,8 +567,6 @@ GamesController::~GamesController()
 		assetsThread_.join();
 	if(converterLook_.joinable())
 		converterLook_.join();
-	if(converterFetch_.joinable())
-		converterFetch_.join();
 }
 
 bool GamesController::available() const
@@ -609,6 +631,7 @@ void GamesController::takeSettings(Job &job) const
 	job.sevenZip = job.archiveFirst.isEmpty() ? QString() : sevenZip();
 	job.converterChosen = QString::fromStdString(settings.packwrightPath);
 	job.ownConverterFirst = settings.ownConverterFirst;
+	job.askedAt = std::chrono::steady_clock::now();
 	if(job.install || job.sendBack)
 		job.console = app_->consoleInUse();
 	job.ftp = app_->ftpClientConfigFor(settings.consoleAddress);
@@ -788,51 +811,28 @@ void GamesController::setPackwrightPath(const QString &program)
 	lookForConverter();
 }
 
+void GamesController::useOwnConverter()
+{
+	app_->updateSettings([](Settings &s) { s.ownConverterFirst = true; });
+	lookForConverter();
+}
+
 QVariantMap GamesController::converter() const
 {
+	const QString chosen = QDir::toNativeSeparators(QString::fromStdString(app_->settings().packwrightPath));
+	const bool ownFirst = app_->settings().ownConverterFirst;
+	const ConverterRelease *fetch = converterLooked_ ? ConverterTool::toFetch(converter_, ownFirst) : nullptr;
 	QStringList text;
-	QString button;
-	const auto path = [](const QString &program) { return QDir::toNativeSeparators(program); };
-	const QString chosen = QString::fromStdString(app_->settings().packwrightPath);
-	const bool found = converter_.kind != ConverterTool::Kind::None;
-	const ConverterRelease *newest = converterReleases().empty() ? nullptr : &converterReleases().front();
-	const QString size = newest ? sizeText(static_cast<quint64>(newest->size)) : QString();
-	const QString version = newest ? QString::fromStdString(newest->version) : QString();
-	if(!converterLooked_)
-		text << tr("Looking for a converter on this PC…");
-	else
-	{
-		if(!chosen.isEmpty() && !app_->settings().ownConverterFirst
-			&& !path(converter_.program).startsWith(path(chosen)))
-			text << tr("The program chosen is not a converter OrbisLink knows, so it is not used: %1.").arg(path(chosen));
-		if(converter_.own)
-			text << tr("Made by ps5upload's converter %1, downloaded here.").arg(QString::fromStdString(converter_.own->version));
-		else if(converter_.installed)
-			text << tr("Made by the converter of the ps5upload on this PC: %1").arg(converter_.program);
-		else if(converter_.kind == ConverterTool::Kind::Ps5upload)
-			text << tr("Made by ps5upload's converter: %1").arg(converter_.program);
-		else if(found)
-			text << tr("Made by Packwright: %1").arg(converter_.program);
-		if(newest && converter_.own != newest && (!found || converter_.own || converter_.kind == ConverterTool::Kind::Packwright))
-		{
-			button = converter_.own ? tr("Download version %1").arg(version) : tr("Download the converter");
-			text << (converter_.own ? tr("A newer one is ready to download: %1, %2.").arg(version, size)
-				: found ? tr("ps5upload's converter can be used instead: a free program by phantomptr (GPL-3.0), %1, downloaded "
-							 "from its author's GitHub.").arg(size)
-				: tr("Packages and images are made by ps5upload's converter, a free program by phantomptr (GPL-3.0) that is not "
-					 "on this PC yet: %1, downloaded from its author's GitHub.").arg(size));
-		}
-		else if(!found)
-			text << tr("No converter is on this PC: choose where Packwright or ps5upload's converter is.");
-	}
-	if(!converterProblem_.isEmpty())
-		text << tr("The converter could not be downloaded: %1.").arg(converterProblem_);
-	if(converterPercent_ >= 0)
-		text = QStringList { tr("Downloading ps5upload's converter %1 (%2)… %3%").arg(version, size).arg(converterPercent_) };
-	text << tr("The game must be decrypted already: OrbisLink does not do that.");
-	return { { QStringLiteral("text"), text.join(QLatin1Char(' ')) }, { QStringLiteral("found"), found },
-		{ QStringLiteral("button"), converterPercent_ >= 0 ? tr("Cancel") : button },
-		{ QStringLiteral("downloading"), converterPercent_ >= 0 } };
+	if(converterLooked_ && !chosen.isEmpty() && !ownFirst && !converter_.program.startsWith(chosen))
+		text << tr("The program chosen is not a converter OrbisLink knows, so it is not used: %1.").arg(chosen);
+	if(fetch && !converter_.own)
+		text << tr("The first time, OrbisLink downloads ps5upload's converter (%1; free, by phantomptr, GPL-3.0) from its "
+				   "author's GitHub, then converts.").arg(sizeText(static_cast<quint64>(fetch->size)));
+	else if(converterLooked_ && converter_.kind == ConverterTool::Kind::None)
+		text << tr("No converter can be downloaded for this system: choose one in the ⋮ menu.");
+	text << tr("The game must be decrypted already.");
+	return { { QStringLiteral("text"), text.join(QLatin1Char(' ')) },
+		{ QStringLiteral("offersOwn"), converter_.kind == ConverterTool::Kind::Packwright && !fetch && !converterReleases().empty() } };
 }
 
 void GamesController::lookForConverter()
@@ -854,51 +854,6 @@ void GamesController::lookForConverter()
 				return lookForConverter();
 			converter_ = found;
 			converterLooked_ = true;
-			emit converterChanged();
-		}, Qt::QueuedConnection);
-	});
-}
-
-void GamesController::downloadConverter()
-{
-	if(converterPercent_ >= 0)
-	{
-		converterCancel_ = true;
-		return;
-	}
-	if(converterReleases().empty())
-		return;
-	if(converterFetch_.joinable())
-		converterFetch_.join();
-	converterPercent_ = 0;
-	converterProblem_.clear();
-	converterCancel_ = false;
-	emit converterChanged();
-	converterFetch_ = std::thread([this, &release = converterReleases().front(), folder = ConverterTool::ownFolder().toStdString()]() {
-		std::string why;
-		int shown = 0;
-		const bool ok = fetchConverter(folder, release, [&](int64_t done, int64_t total) {
-			const int percent = static_cast<int>(100 * done / std::max<int64_t>(1, total));
-			if(percent != shown)
-				QMetaObject::invokeMethod(this, [this, percent]() {
-					converterPercent_ = percent;
-					emit converterChanged();
-				}, Qt::QueuedConnection);
-			shown = percent;
-			return !stopping_ && !converterCancel_;
-		}, &why);
-		if(!ok && why != "cancelled")
-			logWarning("Games: the converter could not be downloaded: " + why);
-		QMetaObject::invokeMethod(this, [this, ok, why]() {
-			converterPercent_ = -1;
-			if(ok)
-			{
-				// Asked for after whatever was chosen before, which still joins the parts of a package when it is Packwright.
-				app_->updateSettings([](Settings &s) { s.ownConverterFirst = true; });
-				lookForConverter();
-			}
-			else if(why != "cancelled")
-				converterProblem_ = translateMessage(why);
 			emit converterChanged();
 		}, Qt::QueuedConnection);
 	});
@@ -1656,7 +1611,7 @@ void GamesController::saveUnfinished(bool forGood)
 				{ QStringLiteral("remotePath"), job->remotePath },
 				{ QStringLiteral("storageFolder"), job->storageFolder }, { QStringLiteral("ps5Pack"), job->ps5Pack },
 				{ QStringLiteral("ps5Target"), job->ps5Target }, { QStringLiteral("joinFirst"), job->joinFirst },
-				{ QStringLiteral("archiveFirst"), job->archiveFirst },
+				{ QStringLiteral("archiveFirst"), job->archiveFirst }, { QStringLiteral("outputFolder"), job->outputFolder },
 				{ QStringLiteral("console"), QString::fromStdString(job->console) } });
 		}
 	}
@@ -1744,6 +1699,9 @@ void GamesController::loadUnfinished()
 		// A disc or folder of this PC that is not there any more stays behind.
 		else if(job->path.isEmpty() || !QFileInfo::exists(job->listedPath.isEmpty() ? job->path : job->listedPath))
 			continue;
+		// Half made in the folder of that time, which may not be today's.
+		if(const QString folder = saved.value(QStringLiteral("outputFolder")).toString(); !folder.isEmpty())
+			dropHalfMade(folder);
 		job->state = QStringLiteral("cancelled");
 		job->interrupted = true;
 		job->id = QString::number(nextId_++);
@@ -3035,38 +2993,57 @@ ConverterTool::End GamesController::runConverter(const std::shared_ptr<Job> &job
 bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::function<void()> &tick,
 	std::string *pkgPath, std::string *error)
 {
-	const ConverterTool::Found converter = ConverterTool::find(job->converterChosen, job->ownConverterFirst,
-		[this, &job]() { return job->cancel.load() || stopping_.load(); });
-	if(converter.kind == ConverterTool::Kind::None)
-	{
-		logWarning("Games: no converter found (chosen: " + (job->converterChosen.isEmpty() ? "none" : job->converterChosen.toStdString())
-			+ "; the one downloaded, ps5upload's app, Packwright's install folders and the PATH looked in too).");
-		*error = QT_TRANSLATE_NOOP("Messages", "No converter is on this PC: it makes PS5 packages and images. Get it with "
-			"\"Download the converter\" in the game's details, or show where one is with Choose….");
+	const auto stop = [this, &job]() { return job->cancel.load() || stopping_.load(); };
+	ConverterTool::Found converter = ConverterTool::find(job->converterChosen, job->ownConverterFirst, stop);
+	const ConverterFile own = converter.own ? converterFile(converter.program.toStdString(), *converter.own) : ConverterFile::Right;
+	const auto unusable = [&](const char *why) {
+		*error = std::string(QT_TRANSLATE_NOOP("Messages", "The converter cannot be used")) + ": " + why;
 		return false;
-	}
-	if(converter.own && !isConverter(converter.program.toStdString(), *converter.own))
+	};
+	if(own == ConverterFile::Unread)
+		return unusable(kConverterInUse);
+	if(own == ConverterFile::Missing)
+		converter = {};
+	const bool changed = own == ConverterFile::Other;
+	if(changed)
 	{
 		logWarning("Games: " + converter.program.toStdString() + " has another SHA-256 than when it was downloaded; deleted, not run.");
 		QFile::remove(converter.program);
-		QMetaObject::invokeMethod(this, [this]() { lookForConverter(); }, Qt::QueuedConnection);
-		*error = QT_TRANSLATE_NOOP("Messages", "The converter was changed since it was downloaded, so it was deleted and not run: "
-			"download it again in the game's details");
+	}
+	const ConverterRelease *fetch = changed ? &converterReleases().front() : ConverterTool::toFetch(converter, job->ownConverterFirst);
+	// Else the one there, older, will do.
+	const bool mustFetch = fetch && (changed || !converter.own);
+	if(converter.kind == ConverterTool::Kind::None && !fetch)
+	{
+		logWarning("Games: no converter found (chosen: " + (job->converterChosen.isEmpty() ? "none" : job->converterChosen.toStdString())
+			+ "; ps5upload's app, Packwright's install folders and the PATH looked in too), and none to download for this system.");
+		*error = QT_TRANSLATE_NOOP("Messages", "No converter is on this PC, and none can be downloaded for this system: choose one "
+			"in the ⋮ menu of the game's details");
 		return false;
 	}
-	const bool ps5upload = converter.kind == ConverterTool::Kind::Ps5upload;
-	const std::string maker = ps5upload ? "ps5upload's converter" : "Packwright";
+	// Downloaded since this was asked for, and gone or changed already: not again and again.
+	if(mustFetch && job->askedAt < converterFetchedAt_)
+		return unusable(kConverterTaken);
+	// The start of an image read, to be the file system its name says.
+	const auto notTheImage = [](const QString &path, const QString &extension) {
+		QFile image(path);
+		if(!image.open(QIODevice::ReadOnly))
+			return true;
+		const QByteArray head = image.read(static_cast<qint64>(library::kImageHeadBytes));
+		return library::checkImageHead(extension.toStdString(), { head.constBegin(), head.constEnd() }) == library::ImageCheck::Differs;
+	};
+	const QFileInfo source(job->packFolder);
+	if(fetch && (source.isDir() ? !QFileInfo::exists(QDir(job->packFolder).filePath(QStringLiteral("sce_sys/param.json")))
+				: notTheImage(job->packFolder, QLatin1Char('.') + source.suffix().toLower())))
+	{
+		*error = QT_TRANSLATE_NOOP("Messages", "This is not a whole PS5 game (a folder has sce_sys/param.json in it), so the "
+			"converter was not downloaded for it");
+		return false;
+	}
 	const QDir output(job->outputFolder);
 	output.mkpath(QStringLiteral("."));
-	const QFileInfo source(job->packFolder);
-	QString base = source.isDir() ? source.fileName() : source.completeBaseName();
-	const QString target = job->ps5Target.isEmpty() ? QStringLiteral("pkg") : job->ps5Target;
-	// Where it mounts an image, ShadowMountPlus has room for 63 bytes of its name.
-	while(ps5upload && target != QLatin1String("pkg") && (base.toUtf8().size() > 63 || base.endsWith(QLatin1Char(' '))))
-		base.chop(base.back().isLowSurrogate() ? 2 : 1);
-	*pkgPath = QDir::toNativeSeparators(output.filePath(base + QLatin1Char('.') + target)).toStdString();
 	// What it is made from, for the panel's totals, and room for what is made
-	// (about as big), checked before minutes are spent on it.
+	// (about as big) and for the converter, checked before minutes are spent on it.
 	uint64_t bytes = 0;
 	if(source.isDir())
 	{
@@ -3080,18 +3057,80 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 	else
 		bytes = static_cast<uint64_t>(std::max<qint64>(0, source.size()));
 	const QStorageInfo space(output.absolutePath());
-	const uint64_t needed = bytes + bytes / 20 + (64ull << 20);
+	const uint64_t needed = bytes + bytes / 20 + (64ull << 20) + (mustFetch ? static_cast<uint64_t>(fetch->size) : 0);
 	if(space.isValid() && space.bytesAvailable() > 0 && static_cast<uint64_t>(space.bytesAvailable()) < needed)
 	{
 		*error = "not enough free space in the output folder (needs about " + std::to_string(needed >> 20)
 			+ " MB, has " + std::to_string(space.bytesAvailable() >> 20) + " MB)";
 		return false;
 	}
+	if(fetch)
+	{
+		logInfo("Games: ps5upload's converter " + fetch->version + " is downloaded first.");
+		const std::string folder = ConverterTool::ownFolder().toStdString();
+		const auto progress = [&](int64_t done, int64_t total) {
+			{
+				std::lock_guard<std::mutex> lock(mutex_);
+				job->stage = QStringLiteral("converter");
+				job->percent = 100.0 * double(done) / double(total);
+				job->measure(static_cast<uint64_t>(done), static_cast<uint64_t>(total));
+			}
+			tick();
+			return !stop();
+		};
+		progress(0, fetch->size);
+		std::string why;
+		if(fetchConverter(folder, *fetch, progress, &why))
+		{
+			converterFetchedAt_ = std::chrono::steady_clock::now();
+			converter = { ConverterTool::Kind::Ps5upload, QDir::toNativeSeparators(QString::fromStdString(converterPath(folder, *fetch))), fetch };
+		}
+		else if(stop())
+		{
+			// Kept when the app is closing, or another conversion waits for it.
+			std::lock_guard<std::mutex> lock(mutex_);
+			if(!stopping_ && std::none_of(jobs_.begin(), jobs_.end(), [](const std::shared_ptr<Job> &other) {
+				   return other->ps5Pack && other->state == QLatin1String("waiting"); }))
+				QFile::remove(QString::fromStdString(converterPath(folder, *fetch) + ".part"));
+			*error = "cancelled";
+			return false;
+		}
+		else if(mustFetch)
+		{
+			*error = std::string(QT_TRANSLATE_NOOP("Messages", "The converter could not be downloaded")) + ": " + why;
+			return false;
+		}
+		else
+			logWarning("Games: the newer converter could not be downloaded, so the one there goes on: " + why);
+	}
+	const bool ps5upload = converter.kind == ConverterTool::Kind::Ps5upload;
+	const std::string maker = ps5upload ? "ps5upload's converter" : "Packwright";
+	const QString base = source.isDir() ? source.fileName() : source.completeBaseName();
+	const QString target = job->ps5Target.isEmpty() ? QStringLiteral("pkg") : job->ps5Target;
+	// Where it mounts an image, ShadowMountPlus has room for 63 bytes of its name; a disk, for 255 with what goes around it.
+	const qsizetype limit = ps5upload && target != QLatin1String("pkg") ? 63 : 220;
+	const auto numbered = [&](int n) {
+		const QString number = n > 1 ? QStringLiteral(" (%1)").arg(n) : QString();
+		return output.filePath(fittingName(base, limit - number.size()) + number + QLatin1Char('.') + target);
+	};
+	// What another game made in this session became keeps its name, as a folder does.
+	QSet<QString> taken;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(const auto &other : jobs_)
+			if(other->path != job->path && other->state == QLatin1String("done") && !other->pkgRemoved && QFileInfo::exists(other->pkgPath))
+				taken.insert(QFileInfo(other->pkgPath).fileName().toLower());
+	}
+	int number = 1;
+	while(taken.contains(QFileInfo(numbered(number)).fileName().toLower()) || QFileInfo(numbered(number)).isDir())
+		++number;
+	*pkgPath = QDir::toNativeSeparators(numbered(number)).toStdString();
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		job->stage = QStringLiteral("image");
 		job->percent = 0;
 		job->sourceBytes = bytes;
+		job->doneNote = changed ? tr("The converter had been changed since it was downloaded, so it was deleted and downloaded again.") : QString();
 	}
 	tick();
 
@@ -3104,12 +3143,12 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		~Work()
 		{
 			if(!folder.isEmpty())
-				QDir(folder).removeRecursively();
+				removeWorkFolder(folder);
 		}
 	} work { ps5upload ? converterWorkFolder(job->outputFolder) : QString() };
 	const QString made = ps5upload ? QDir(work.folder).filePath(QStringLiteral("game.") + target) : result;
 	if(ps5upload)
-		QDir(work.folder).removeRecursively();
+		removeWorkFolder(work.folder);
 	const QStringList arguments = ps5upload
 		? QStringList { QStringLiteral("convert"), QStringLiteral("--to"), target, QStringLiteral("--out"),
 			  QDir::toNativeSeparators(work.folder), QStringLiteral("--name"), QStringLiteral("game"), QStringLiteral("--json"),
@@ -3130,6 +3169,8 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 	const int code = end.code;
 	if(!end.started)
 	{
+		if(converter.own && !QFileInfo::exists(converter.program))
+			return unusable(kConverterTaken);
 		*error = maker + " did not start (" + end.problem.toStdString() + ")";
 		return false;
 	}
@@ -3140,8 +3181,35 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		return false;
 	}
 	const auto put = [&]() {
-		if(made == result || ((!QFileInfo::exists(result) || QFile::remove(result)) && QFile::rename(made, result)))
+		if(made == result)
 			return true;
+#ifdef Q_OS_WIN
+		int tries = 20; // an antivirus, or this PC's own server, lets go of the old one soon
+#else
+		int tries = 1;
+#endif
+		for(std::error_code ec; tries > 0; --tries)
+		{
+			// Over the old one in one step: it is there until the new one is.
+			std::filesystem::rename(std::filesystem::u8path(made.toStdString()), std::filesystem::u8path(result.toStdString()), ec);
+			if(!ec)
+				return true;
+			if(tries > 1)
+				QThread::msleep(250);
+		}
+		// Not thrown away for a name: another one.
+		int next = 2;
+		while(QFileInfo::exists(numbered(next)))
+			++next;
+		if(QFile::rename(made, numbered(next)))
+		{
+			*pkgPath = QDir::toNativeSeparators(numbered(next)).toStdString();
+			logWarning("Games: " + result.toStdString() + " could not be replaced; the new one is " + *pkgPath);
+			std::lock_guard<std::mutex> lock(mutex_);
+			job->doneNote = (job->doneNote + QLatin1Char(' ') + tr("%1 could not be replaced, as another program holds it, so this one is %2.")
+				.arg(QFileInfo(result).fileName(), QFileInfo(numbered(next)).fileName())).trimmed();
+			return true;
+		}
 		*error = std::string(QT_TRANSLATE_NOOP("Messages", "What was made could not take its name in the output folder; is the one "
 			"there in use?")) + " (" + QFileInfo(result).fileName().toStdString() + ")";
 		return false;
@@ -3151,16 +3219,7 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		// An image: its start read back, to be the file system its name says
 		// (a UFS2 superblock for .ffpkg) before it goes to the console; the
 		// card keeps the folder's name and title ID.
-		std::vector<uint8_t> head;
-		{
-			QFile image(made);
-			if(image.open(QIODevice::ReadOnly))
-			{
-				const QByteArray bytes = image.read(static_cast<qint64>(library::kImageHeadBytes));
-				head.assign(bytes.constBegin(), bytes.constEnd());
-			}
-		}
-		if(library::checkImageHead("." + target.toStdString(), head) == library::ImageCheck::Differs)
+		if(notTheImage(made, QLatin1Char('.') + target))
 		{
 			logWarning("Games: what " + maker + " made is not a " + target.toStdString()
 				+ " image (no such file system at its start); not used: " + *pkgPath);
@@ -3170,7 +3229,7 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		}
 		if(!put())
 			return false;
-		logInfo("Games: " + maker + " made the image " + *pkgPath + " (" + humanBytes(QFileInfo(result).size()) + ").");
+		logInfo("Games: " + maker + " made the image " + *pkgPath + " (" + humanBytes(QFileInfo(QString::fromStdString(*pkgPath)).size()) + ").");
 		std::lock_guard<std::mutex> lock(mutex_);
 		job->percent = 100;
 		return true;
