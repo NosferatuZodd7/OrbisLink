@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// The item that shows a scene drawn with letters: it moves only when it may,
+// asks for less when a frame costs too much, and can go at any moment.
+#include "orbislink/ascii/ascii_scene.h"
+#include "orbislink/qt/ascii_item.h"
+#include "test_support.h"
+
+#include <QElapsedTimer>
+#include <QEventLoop>
+#include <QFontDatabase>
+#include <QGuiApplication>
+#include <QImage>
+#include <QQuickWindow>
+
+using orbislink::qt::AsciiItem;
+
+namespace {
+
+bool until(const std::function<bool()> &met, int milliseconds = 20000)
+{
+	QElapsedTimer clock;
+	clock.start();
+	while(!met() && clock.elapsed() < milliseconds)
+		QCoreApplication::processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents, 10);
+	return met();
+}
+
+void wait(int milliseconds)
+{
+	until([] { return false; }, milliseconds);
+}
+
+// Made by hand, as the QML engine would: the values first, then complete.
+struct Shown {
+	QQuickWindow window;
+	AsciiItem *item = nullptr;
+
+	Shown(int width, int height, double letter, bool running)
+	{
+		window.setColor(Qt::black);
+		window.resize(width, height);
+		item = new AsciiItem(window.contentItem());
+		static_cast<QQmlParserStatus *>(item)->classBegin();
+		item->setSize(QSizeF(width, height));
+		item->setProperty("scene", QStringLiteral("bonfire"));
+		item->setProperty("fontFamily", QStringLiteral("JetBrains Mono"));
+		item->setProperty("letterSize", letter);
+		item->setProperty("running", running);
+		static_cast<QQmlParserStatus *>(item)->componentComplete();
+		window.show();
+	}
+};
+
+int litPixels(const QImage &image)
+{
+	int lit = 0;
+	for(int y = 0; y < image.height(); ++y)
+		for(int x = 0; x < image.width(); ++x)
+			lit += qGray(image.pixel(x, y)) > 60;
+	return lit;
+}
+
+} // namespace
+
+ORBISLINK_TEST(the_still_is_drawn_once_and_shown)
+{
+	Shown shown(360, 300, 10, false);
+	CHECK(until([&] { return shown.item->frames() > 0 && !shown.item->busy(); }));
+	wait(300);
+	const int made = shown.item->frames();
+	wait(300);
+	CHECK_EQ(shown.item->frames(), made);
+	CHECK(shown.item->time() < 0);
+	const QImage picture = shown.window.grabWindow();
+	CHECK(litPixels(picture) > 500);
+	// The fire stands on the foot of the item, not at its top.
+	CHECK(litPixels(picture.copy(0, picture.height() / 2, picture.width(), picture.height() / 2))
+		> 4 * litPixels(picture.copy(0, 0, picture.width(), picture.height() / 2)));
+}
+
+ORBISLINK_TEST(it_moves_while_it_may_and_rests_when_it_may_not)
+{
+	Shown shown(360, 300, 10, true);
+	CHECK(until([&] { return shown.item->frames() > 10; }));
+	const double second = shown.item->time();
+	CHECK(second > orbislink::ascii::stillSecond("bonfire"));
+
+	shown.item->setProperty("running", false);
+	CHECK(until([&] { return !shown.item->busy(); }));
+	wait(100);
+	int made = shown.item->frames();
+	const double stopped = shown.item->time();
+	wait(300);
+	CHECK_EQ(shown.item->frames(), made);
+	// The picture it stopped at stays, and it goes on from there.
+	CHECK(shown.item->time() == stopped);
+	CHECK(litPixels(shown.window.grabWindow()) > 500);
+	shown.item->setProperty("running", true);
+	CHECK(until([&] { return shown.item->frames() > made + 5; }));
+	CHECK(shown.item->time() > stopped && shown.item->time() < stopped + 20);
+
+	shown.item->setVisible(false);
+	CHECK(until([&] { return !shown.item->busy(); }));
+	wait(100);
+	made = shown.item->frames();
+	wait(300);
+	CHECK_EQ(shown.item->frames(), made);
+}
+
+ORBISLINK_TEST(an_unknown_scene_draws_nothing)
+{
+	Shown shown(360, 300, 10, true);
+	shown.item->setProperty("scene", QStringLiteral("no such scene"));
+	wait(300);
+	CHECK_EQ(litPixels(shown.window.grabWindow()), 0);
+	shown.item->setProperty("scene", QStringLiteral("bonfire"));
+	CHECK(until([&] { return litPixels(shown.window.grabWindow()) > 500; }));
+}
+
+ORBISLINK_TEST(frames_that_cost_too_much_bring_it_down)
+{
+	Shown shown(2400, 1600, 4, true);
+	CHECK(until([&] { return shown.item->level() > 0; }, 60000));
+}
+
+ORBISLINK_TEST(it_can_go_while_a_frame_is_being_made)
+{
+	for(int i = 0; i < 30; ++i)
+	{
+		Shown shown(900, 700, 7, true);
+		until([&] { return shown.item->busy() && shown.item->frames() > i % 3; }, 2000);
+		delete shown.item;
+	}
+	wait(200);
+}
+
+int main(int argc, char **argv)
+{
+	qputenv("QT_QPA_PLATFORM", "offscreen");
+	QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+	QGuiApplication app(argc, argv);
+	QFontDatabase::addApplicationFont(QStringLiteral(ASCII_FONT));
+	return orbislink_test::runAll();
+}

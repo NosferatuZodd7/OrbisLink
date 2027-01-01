@@ -18,6 +18,7 @@ set(ORBISLINK_TESTS
 	test_console_leftovers
 	test_title_groups
 	test_game_parts
+	test_ascii_scene
 	test_install_rules
 	test_phone_library
 	test_console_reading
@@ -275,6 +276,16 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_orbit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_orbit PRIVATE ORBIT_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_orbit COMMAND test_orbit)
+	# The scene drawn with letters, on screen.
+	add_executable(test_ascii_item test_ascii_item.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/ascii_item.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/ascii_item.h)
+	set_target_properties(test_ascii_item PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_ascii_item PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_ascii_item PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_ascii_item PRIVATE
+		ASCII_FONT="${CMAKE_SOURCE_DIR}/third-party/jetbrains-mono/JetBrainsMono-Regular.ttf")
+	add_test(NAME test_ascii_item COMMAND test_ascii_item)
 	add_executable(test_folder_picker test_folder_picker.cpp)
 	target_link_libraries(test_folder_picker PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

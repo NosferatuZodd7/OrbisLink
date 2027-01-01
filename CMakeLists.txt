@@ -124,6 +124,9 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/console_leftovers.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
+	src/orbislink/ascii/ascii_scene.cpp
+	src/orbislink/ascii/bloom.cpp
+	src/orbislink/ascii/bonfire.cpp
 	src/orbislink/library/game_parts.cpp
 	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp
@@ -411,6 +414,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/confirm_selftest.cpp
 			src/orbislink/qt/design_selftest.cpp
 			src/orbislink/qt/layout_report.cpp
+			src/orbislink/qt/ascii_item.cpp
 			src/orbislink/qt/consoles_selftest.cpp
 			src/orbislink/qt/one_window.cpp
 			src/orbislink/qt/diagnostics.cpp
