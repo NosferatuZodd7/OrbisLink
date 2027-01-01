@@ -973,9 +973,33 @@ void PayloadsController::sendAnyway()
 	}, false);
 }
 
+bool PayloadsController::later(const QString &name, std::function<void()> again)
+{
+	if(!busy_)
+		return false;
+	connect(this, &PayloadsController::busyChanged, this, [this, name, again, asked = target()]() {
+		if(asked == target())
+			again();
+		else
+			emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(name), true);
+	}, Qt::SingleShotConnection);
+	return true;
+}
+
+void PayloadsController::sendToTheOneInUse(const QString &path, bool onConsole)
+{
+	setTarget(QString::fromStdString(app_->settings().consoleAddress));
+	if(onConsole)
+		sendFromConsole(path, 0);
+	else
+		sendFromPc(path, 0);
+}
+
 void PayloadsController::sendFromConsole(const QString &path, int port)
 {
 	const QString name = QFileInfo(path).fileName();
+	if(later(name, [this, path, port]() { sendFromConsole(path, port); }))
+		return;
 	const int chosen = port > 0 ? port : portFor(name);
 	const std::string host = target().toStdString();
 	const std::string remote = path.toStdString();
@@ -999,17 +1023,8 @@ void PayloadsController::sendFromPc(const QString &file, int port)
 {
 	const QString local = localPathOf(file);
 	const QString name = QFileInfo(local).fileName();
-	// The page may be reading the folders: it goes right after.
-	if(busy_)
-	{
-		connect(this, &PayloadsController::busyChanged, this, [this, file, port, name, asked = target()]() {
-			if(asked == target())
-				sendFromPc(file, port);
-			else
-				emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(name), true);
-		}, Qt::SingleShotConnection);
+	if(later(name, [this, file, port]() { sendFromPc(file, port); }))
 		return;
-	}
 	const int chosen = port > 0 ? port : portFor(name);
 	const std::string host = target().toStdString();
 	const auto cancel = cancel_;

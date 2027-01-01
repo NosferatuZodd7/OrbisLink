@@ -58,10 +58,10 @@ def payload_up_to(newest: int) -> bytes:
 class Loader:
     """The console's ELF loader: keeps what it is sent, and starts one that knows the console's firmware, which takes a while."""
 
-    def __init__(self, opens: int, knows: bytes) -> None:
+    def __init__(self, opens: int, knows: bytes, at: tuple[str, int] = ("127.0.0.1", 0)) -> None:
         self.taken: list[bytes] = []
         self.opens, self.knows, self.running = opens, knows, None
-        self.server = socket.create_server(("127.0.0.1", 0))
+        self.server = socket.create_server(at)
         self.port = self.server.getsockname()[1]
         threading.Thread(target=self._serve, daemon=True).start()
 
@@ -124,7 +124,8 @@ class Console:
     """The app with one console, and that console."""
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
-                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0) -> None:
+                 view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
+                 others: dict[str, str] = {}) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
@@ -145,7 +146,9 @@ class Console:
         with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
             json.dump({"check_for_updates": False, "first_run_done": True, "stable_channel_defaulted": True, "language": "en",
                        "console_name": "Console", "console_address": "127.0.0.1", "http_port": free_port(),
-                       "consoles": [console | ({"type": kind} if kind else {})]}, out)
+                       # The others of the list, by name: their addresses, on the same ports.
+                       "consoles": [console | ({"type": kind} if kind else {})]
+                       + [console | {"name": name, "address": address, "type": "ps4"} for name, address in others.items()]}, out)
         # The payload list and its files, as kept on this PC.
         kept = os.path.join(home, "cache", "OrbisLink", "OrbisLink", "payloads")
         os.makedirs(os.path.join(kept, "files"))
@@ -506,8 +509,38 @@ def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
             assert loader.taken[2:] == [ELF] and "seems not to have started" in said, said
 
 
+def run_in_the_library_is_asked_about_and_goes_to_the_console_in_use(start) -> None:
+    old = payload_up_to(0x1422)
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    here, other = Loader(0, b"", ("127.0.0.1", 9021)), Loader(0, b"", ("127.0.0.2", 9021))
+    with start({"OrbisLinkFPKG/there.elf": old}, firmware=0x1442, others={"Other": "127.0.0.2"}) as console:
+        folder = os.path.join(console.folder.name, "Payloads")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "mine.elf"), "wb") as out:
+            out.write(old)
+        console.until("app.ftpState", lambda state: state == "available")
+        console.ask("(shelf.onlyGames = false, 0)")
+        console.ask(f"(shelf.addFolder({json.dumps('file://' + folder)}), 0)")
+        mine = console.until(f"(shelf.locations.filter(function (one) {{ return one.path === {json.dumps(folder)} }})[0] || {{}}).id || ''", bool)
+        for place, name, action in ((mine, "mine.elf", "runPayload"), ("console-library", "there.elf", "run")):
+            # Another console was being looked at on the Payloads page.
+            console.ask("(payloads.setTarget('127.0.0.2'), shelf.home(), 0)")
+            console.until("shelf.count > 0 && shelf.level === 'home'", bool)
+            console.ask(f"(function () {{ for (var i = 0; i < shelf.count; ++i) if (shelf.card(i).id === '{place}') shelf.openCard(i); return 0 }})()")
+            key = console.until("(function () { for (var i = 0; i < shelf.count; ++i) if (shelf.level !== 'home' && shelf.card(i).name === '"
+                                + name + "') return shelf.card(i).key; return '' })()", bool)
+            taken = len(here.taken)
+            console.ask(f"(shelf.act({json.dumps(key)}, '{action}'), 0)")
+            console.until(f"!!({button} && {button}.visible)", bool)
+            assert len(here.taken) == taken, "sent before the answer"
+            console.ask(f"({button}.clicked(), 0)")
+            console.until("payloads.busy", lambda busy: not busy and len(here.taken) > taken)
+            assert here.taken[taken:] == [old] and not other.taken, (place, len(here.taken), len(other.taken))
+
+
 TESTS = [
     a_payload_that_does_not_know_the_firmware_is_asked_about,
+    run_in_the_library_is_asked_about_and_goes_to_the_console_in_use,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,
     cheats_nexhen_has_elsewhere_are_listed_and_deleted,

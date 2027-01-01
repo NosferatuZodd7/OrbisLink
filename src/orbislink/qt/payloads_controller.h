@@ -126,6 +126,8 @@ public:
 	// or file:// URL), to the loader port given (0: the usual one for it).
 	Q_INVOKABLE void sendFromConsole(const QString &path, int port);
 	Q_INVOKABLE void sendFromPc(const QString &file, int port);
+	// From another page, of the console in use: this one goes back to it. `onConsole`: the file is there, not on this PC.
+	void sendToTheOneInUse(const QString &path, bool onConsole);
 	// The payload firmwareAsked() was about, all the same.
 	Q_INVOKABLE void sendAnyway();
 	// The loader port a file usually goes to on the console shown.
@@ -192,6 +194,8 @@ private:
 	};
 	Loader loaderAt(int port) const;
 	// On the worker: the payload to the loader, its words into the output.
+	// While the page reads the folders: `again` right after, if its console is still the same. False when nothing is under way.
+	bool later(const QString &name, std::function<void()> again);
 	QString deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 		const FtpClient &console, const std::atomic<bool> *cancel, bool *error);
 	payloads::Kind consoleKind() const;

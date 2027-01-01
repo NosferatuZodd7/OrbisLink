@@ -180,7 +180,7 @@ Item {
                 fraction: l.state === "done" ? 1 : (l.percent || 0) / 100,
                 failed: l.state === "error" || l.state === "cancelled",
                 thumb: { title: l.name || "", picture: l.icon ? l.icon.toString() : "", icon: libraryIcon(l),
-                         stage: jobStage(l, l.kind === "copy" ? "receiving" : l.kind === "run" ? "sending" : "installing"),
+                         stage: jobStage(l, l.kind === "copy" ? "receiving" : "installing"),
                          percent: l.percent || 0, waiting: lWorking && l.queued === true, text: l.stageText || "" }
             }
             items.push(key)
@@ -326,8 +326,7 @@ Item {
              : job.state === "cancelled" ? "cancelled" : under
     }
     function libraryIcon(job) {
-        return job.kind === "run" ? "zap"
-             : job.kind === "copy" ? (job.itemKind === "folder" ? "folder" : job.itemKind === "file" ? "file" : "laptop")
+        return job.kind === "copy" ? (job.itemKind === "folder" ? "folder" : job.itemKind === "file" ? "file" : "laptop")
              : job.kind === "uninstall" ? "trash"
              : job.itemKind === "folder" ? "folder" : "package"
     }
@@ -812,7 +811,6 @@ Item {
                                           : (job.state === "error" ? qsTr("Failed")
                                              : job.state === "cancelled" ? (job.interrupted ? qsTr("Stopped") : qsTr("Cancelled"))
                                              : working && (job.stageText || "").length > 0 && !job.queued ? job.stageText
-                                             : job.kind === "run" ? (job.state === "done" ? qsTr("Sent") : qsTr("Sending"))
                                              : job.kind === "copy" ? (job.state === "done" ? qsTr("On this PC")
                                                                       : job.queued ? qsTr("Waiting") : qsTr("Copying"))
                                              : job.kind === "uninstall" ? (job.state === "done" ? qsTr("Uninstalled") : qsTr("Uninstalling"))
@@ -838,7 +836,7 @@ Item {
                                     RowButton {
                                         // Any library job that failed goes again from its row.
                                         visible: !fromStore && (job.kind === "copy" || job.kind === "uninstall"
-                                                                || job.kind === "mount" || job.kind === "run")
+                                                                || job.kind === "mount")
                                                  && (job.state === "error" || job.state === "cancelled")
                                         iconName: "rotate-ccw"
                                         hint: qsTr("Try again")

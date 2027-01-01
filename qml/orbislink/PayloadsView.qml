@@ -1148,8 +1148,11 @@ Item {
                                 title: payload.name + (payload.version.length > 0 ? "  " + payload.version : "")
                                 titleMono: true
                                 // A tool from its author's own release: where from and its
-                                // licence; else what it does, its kind and date.
-                                meta: (payload.origin || "").length > 0
+                                // licence; else what it does, its kind and date. First of
+                                // all, what this console's firmware may not take.
+                                readonly property bool tooOld: (payload.newestFirmware || 0) > 0 && payloads.ps5Firmware > payload.newestFirmware
+                                metaColor: tooOld ? Theme.warnText : Theme.textSecondary
+                                meta: tooOld ? qsTr("May not work on this console's firmware") : (payload.origin || "").length > 0
                                       ? qsTr("From %1 · licence: %2").arg(payload.origin || "")
                                             .arg((payload.licence || "").length > 0 ? payload.licence
                                                                                     : qsTr("none stated in its repository"))
@@ -1173,14 +1176,6 @@ Item {
                                     ToolTip.delay: Theme.tooltipDelay
                                     Accessible.description: ToolTip.text
                                     HoverHandler { id: installedHover }
-                                }
-                                Tag {
-                                    visible: (payloadRow.payload.newestFirmware || 0) > 0
-                                             && payloads.ps5Firmware > payloadRow.payload.newestFirmware
-                                    maximumWidth: Theme.placeCard
-                                    tone: "warn"
-                                    iconName: "warning"
-                                    text: qsTr("May not work on this console's firmware")
                                 }
                                 // New versions without asking again, once agreed to.
                                 StyledCheck {

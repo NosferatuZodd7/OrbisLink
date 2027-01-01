@@ -118,7 +118,7 @@ const char *kPayloadSays =
 constexpr payloads::OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE", "", "", "GPL-3.0",
 	"", "", "" };
 constexpr payloads::OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite", "", "", "",
-	"", "", "" };
+	"", "", "", 0x1400 };
 constexpr payloads::OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN", "", "", "GPL-3.0", "", "", "" };
 
 // Each tool with how its releases are named: a file of it, a tag, a newer
