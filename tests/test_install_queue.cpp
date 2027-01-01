@@ -736,6 +736,28 @@ ORBISLINK_TEST(what_is_done_while_another_device_is_asked_about_counts)
 		queue.resume();
 		CHECK(ends(queue, id, TaskState::Completed) && asked == 2 && task.attempts == 1);
 	}
+	{ // A folder too, of which nothing went yet: the other device began on it meanwhile.
+		asked = 0;
+		console.makeFolder("/data/homebrew");
+		InstallQueue *asking = nullptr;
+		InstallQueue::Dependencies folders = deps;
+		folders.mayBegin = [&](const QueueTask &) {
+			if(++asked > 1)
+				return HeldByOther { 60000, "the TV", false };
+			asking->pause();
+			return HeldByOther();
+		};
+		InstallQueue queue(folders, settings, fastTuning());
+		asking = &queue;
+		const std::string id = queue.enqueue({ game.path, update.path }, TransferMode::FtpUpload, nullptr, nullptr, [](QueueTask &file) {
+			file.finalFolder = "/data/homebrew/Game";
+			file.stagedFolder = file.remoteDirectory = "/data/orbislink/staging/" + installationId() + "/b/Game";
+		}).at(0);
+		queue.start();
+		CHECK(waitFor([&]() { return asked == 1 && queue.task(id, &task) && task.attempts == 0; }));
+		queue.resume();
+		CHECK(waitFor([&]() { return queue.task(id, &task) && task.heldByOther; }) && asked == 2 && queue.history().empty());
+	}
 	{ // Cancelled, and the other device had put the game there: its update stays, as when cancelled before.
 		asked = 0;
 		answer = putThere;

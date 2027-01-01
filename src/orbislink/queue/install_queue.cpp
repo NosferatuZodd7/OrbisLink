@@ -1340,10 +1340,12 @@ void InstallQueue::workerLoop()
 			~Turn() { queue->giveTurn(); }
 			InstallQueue *queue;
 		} const turn { this };
+		const std::string letGo = folderLetGo_;
 		if(!mayBegin(&task))
 			continue;
 		if(stands())
 		{
+			folderLetGo_ = letGo; // nothing of it went: asked about again, as another device may begin on it meanwhile
 			task.attempts -= 1;
 			task.startedAtUnix = 0;
 			if(requeue(&task, std::string()))
