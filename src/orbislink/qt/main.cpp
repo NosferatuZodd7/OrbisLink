@@ -798,7 +798,7 @@ int main(int argc, char **argv)
 #else
 			fputs("ShadowMountPlus page: not in this build\n", stdout);
 #endif
-			// Titan Core and kstuff-lite from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
+			// Titan Core, the kstuffs and nexHEN from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 			fputs("Payloads from their authors' releases: offered\n", stdout);
 #else

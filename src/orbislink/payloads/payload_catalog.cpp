@@ -4,6 +4,7 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/payloads/payload_layout.h"
 #include "orbislink/update/sha256.h"
 #include "orbislink/update/version.h"
 
@@ -46,6 +47,19 @@ bool hasWord(const std::string &text, const std::string &word)
 			return true;
 	}
 	return false;
+}
+
+// 64 hex digits, lower-cased; "" for anything else.
+std::string hexSha256(const std::string &text)
+{
+	const std::string hex = toLower(text);
+	return hex.size() == 64 && hex.find_first_not_of("0123456789abcdef") == std::string::npos ? hex : std::string();
+}
+
+std::string extensionOf(const std::string &file)
+{
+	const size_t dot = file.rfind('.');
+	return dot == std::string::npos ? std::string() : toLower(file.substr(dot));
 }
 
 } // namespace
@@ -102,10 +116,55 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 		if(p.category.empty())
 			p.category = "Uncategorized";
 		p.checksum = toLower(trim(item["checksum"].toString()));
+		p.picture = hexSha256(item["icon_key"].toString());
 		if(!barredFromList(p))
 			list.push_back(p);
 	}
 	return list;
+}
+
+bool authorHasIt(const CatalogPayload &payload)
+{
+	return payload.sourceDirect.rfind("https://", 0) == 0 && payload.sourceDirect != payload.url && !payload.checksum.empty()
+		&& extensionOf(payload.sourceDirect) == extensionOf(payload.filename);
+}
+
+HttpResponse downloadPayload(const CatalogPayload &payload, const Fetch &fetch, std::string *why)
+{
+	if(authorHasIt(payload))
+	{
+		const HttpResponse reply = fetch(payload.sourceDirect);
+		const bool read = reply.transportOk && reply.status == 200;
+		std::string differs;
+		if(read && matchesChecksum(payload, reply.body, &differs))
+		{
+			logInfo("Payloads: " + payload.filename + " downloaded from its author's, " + payload.sourceDirect + ".");
+			return reply;
+		}
+		logWarning("Payloads: " + payload.filename + " is taken from the list's mirror, not from " + payload.sourceDirect + ": "
+			+ (read ? differs : reply.transportOk ? "HTTP " + std::to_string(reply.status) : reply.error) + ".");
+	}
+	const HttpResponse reply = fetch(payload.url);
+	if(reply.transportOk && reply.status == 200 && !reply.body.empty() && matchesChecksum(payload, reply.body, why))
+		logInfo("Payloads: " + payload.filename + " downloaded from " + payload.url + ".");
+	return reply;
+}
+
+std::map<std::string, std::string> picturesOf(const std::string &iconsJson, const std::vector<std::string> &keys)
+{
+	std::map<std::string, std::string> pictures;
+	if(iconsJson.size() > kMaxIcons)
+		return pictures;
+	const Json root = Json::parse(iconsJson);
+	const Json &icons = root["icons"];
+	for(const std::string &key : keys)
+	{
+		const std::string uri = icons[key].toString();
+		for(const std::string start : { "data:image/png;base64,", "data:image/jpeg;base64,", "data:image/svg+xml;base64," })
+			if(uri.compare(0, start.size(), start) == 0 && uri.size() - start.size() <= (kMaxPicture + 2) / 3 * 4)
+				pictures[key] = uri.substr(start.size());
+	}
+	return pictures;
 }
 
 std::string detailsJson(const CatalogPayload &p, const std::string &downloadedAt)
@@ -137,10 +196,23 @@ void readDetails(const std::string &json, std::string *name, std::string *versio
 		*version = details["version"].toString();
 }
 
+std::string versionInName(const std::string &payload, const std::string &fileName)
+{
+	const size_t at = payload.size() + 1;
+	if(fileName.size() <= at || toLower(fileName.substr(0, payload.size())) != toLower(payload)
+		|| (fileName[at - 1] != '_' && fileName[at - 1] != '-'))
+		return std::string();
+	const size_t digit = fileName[at] == 'v' || fileName[at] == 'V' ? at + 1 : at;
+	const size_t dot = fileName.rfind('.');
+	return dot != std::string::npos && dot > digit && std::isdigit(static_cast<unsigned char>(fileName[digit]))
+		? fileName.substr(at, dot - at) : std::string();
+}
+
 bool isFileOf(const CatalogPayload &payload, const std::string &fileName)
 {
 	const std::string file = toLower(fileName);
-	if(file == toLower(payload.filename))
+	if(file == toLower(payload.filename)
+		|| (!payload.releaseFile.empty() && payloadKey(fileName) == payloadKey(payload.releaseFile)))
 		return true;
 	const std::string name = toLower(payload.name);
 	if(file.size() <= name.size() || file.compare(0, name.size(), name) != 0)
@@ -224,24 +296,27 @@ Json releaseOf(const std::string &json)
 	return parsed;
 }
 
-const Json *releaseAsset(const Json &release, bool elf)
+const Json *checksumsAsset(const Json &release)
 {
 	for(const Json &asset : release["assets"].items())
 	{
-		const std::string name = asset["name"].toString();
-		const std::string lowered = toLower(name);
-		if(elf ? (lowered.size() > 4 && lowered.compare(lowered.size() - 4, 4, ".elf") == 0)
-			   : lowered == "sha256sums" || lowered == "sha256sums.txt")
+		const std::string name = toLower(asset["name"].toString());
+		if(name == "sha256sums" || name == "sha256sums.txt")
 			return &asset;
 	}
 	return nullptr;
 }
 
-// 64 hex digits, lower-cased; "" for anything else.
-std::string hexSha256(const std::string &text)
+// Its .elf whose name begins as `start`.
+const Json *elfAsset(const Json &release, const std::string &start)
 {
-	const std::string hex = toLower(text);
-	return hex.size() == 64 && hex.find_first_not_of("0123456789abcdef") == std::string::npos ? hex : std::string();
+	for(const Json &asset : release["assets"].items())
+	{
+		const std::string name = toLower(asset["name"].toString());
+		if(name.size() > 4 && extensionOf(name) == ".elf" && name.rfind(toLower(start), 0) == 0)
+			return &asset;
+	}
+	return nullptr;
 }
 
 // The SHA-256 a SHA256SUMS text gives `file` ("<sha256>  <file>" or
@@ -295,7 +370,7 @@ bool fromItsRepository(const OfficialTool &tool, const std::string &tag, const s
 std::string checksumsUrl(const OfficialTool &tool, const std::string &releaseJson)
 {
 	const Json release = releaseOf(releaseJson);
-	const Json *sums = release.isObject() ? releaseAsset(release, false) : nullptr;
+	const Json *sums = release.isObject() ? checksumsAsset(release) : nullptr;
 	if(!sums)
 		return std::string();
 	const std::string url = (*sums)["browser_download_url"].toString();
@@ -307,11 +382,11 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	CatalogPayload *out, std::string *error)
 {
 	const Json release = releaseOf(releaseJson);
-	const Json *elf = release.isObject() ? releaseAsset(release, true) : nullptr;
+	const Json *elf = release.isObject() ? elfAsset(release, tool.file) : nullptr;
 	if(!elf)
 	{
 		if(error)
-			*error = "the release has no .elf";
+			*error = std::string("the release has no ") + (*tool.file ? tool.file : ".elf");
 		return false;
 	}
 	const std::string file = (*elf)["name"].toString();
@@ -328,7 +403,7 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	std::string checksum;
 	std::string why;
 	const Json &digest = (*elf)["digest"];
-	const Json *sumsAsset = releaseAsset(release, false);
+	const Json *sumsAsset = checksumsAsset(release);
 	if(sumsAsset)
 	{
 		// A release with a checksums file is checked against it, never
@@ -370,9 +445,12 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	payload.source = release["html_url"].toString(std::string(tool.repository) + "/releases");
 	payload.sourceDirect = url;
 	payload.description = tool.description;
-	payload.newestFirmware = tool.newestFirmware;
+	payload.newestFirmware = *tool.file14 && elfAsset(release, tool.file14) ? 0x1360 : tool.newestFirmware;
+	payload.oldestFirmware = tool.oldestFirmware;
+	payload.picture = pictureKey(tool);
 	payload.lastUpdate = release["published_at"].toString().substr(0, 10);
-	std::string version = tag;
+	const std::string inFile = tool.versionInFile ? versionInName(tool.name, file) : std::string();
+	std::string version = inFile.empty() ? tag : inFile;
 	if(!version.empty() && (version.front() == 'v' || version.front() == 'V'))
 		version.erase(0, 1);
 	payload.version = version;
@@ -381,8 +459,19 @@ bool fromRelease(const OfficialTool &tool, const std::string &releaseJson, const
 	payload.origin = tool.repository;
 	payload.licence = tool.licence;
 	payload.tag = tag;
+	if(tool.renamed)
+	{
+		payload.filename = payload.name + "_" + tag + ".elf";
+		if(payloadKey(file) != "kstuff") // any of them may be called that
+			payload.releaseFile = file;
+	}
 	*out = payload;
 	return true;
+}
+
+std::string pictureKey(const OfficialTool &tool)
+{
+	return *tool.picture ? sha256Hex(tool.picture) : std::string();
 }
 
 bool matchesChecksum(const CatalogPayload &payload, const std::string &bytes, std::string *why)
@@ -441,12 +530,6 @@ std::string nameWithoutVersion(const std::string &file, const std::string &tag)
 	const std::string version = versionOfTag(tag);
 	const size_t at = version.empty() ? std::string::npos : name.rfind(version);
 	return at == std::string::npos ? name : name.erase(at, version.size());
-}
-
-std::string extensionOf(const std::string &file)
-{
-	const size_t dot = file.rfind('.');
-	return dot == std::string::npos ? std::string() : toLower(file.substr(dot));
 }
 
 // Digits of any length as numbers: "010" is 10, and "48007192576" does not overflow.
@@ -597,6 +680,13 @@ bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJso
 	return true;
 }
 
+std::string latestReleaseUrl(const CatalogPayload &listed)
+{
+	std::string repository, tag;
+	return releaseOfFile(listed.sourceDirect, &repository, &tag)
+		? "https://api.github.com/repos/" + repository.substr(19) + "/releases/latest" : std::string();
+}
+
 std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask, bool *allAsked,
 	const std::vector<CatalogPayload> &before)
 {
@@ -647,7 +737,7 @@ std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list,
 			const std::string tag = latest.redirect.substr(at + mark.size());
 			if(versionOrder(tag, listedTag).value_or(1) <= 0)
 				continue;
-			const HttpResponse release = ask("https://api.github.com/repos/" + repository.substr(19) + "/releases/latest", true);
+			const HttpResponse release = ask(latestReleaseUrl(payload), true);
 			if(!gone(release) && (!release.transportOk || release.status != 200))
 			{
 				answered[i] = false;
@@ -688,6 +778,92 @@ std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list,
 	from += reached;
 	notTaken.erase(std::remove(notTaken.begin(), notTaken.end(), std::string()), notTaken.end());
 	return notTaken;
+}
+
+std::string keptAnswersText(const KeptAnswers &kept)
+{
+	Json all = Json::makeObject();
+	for(const auto &answer : kept)
+	{
+		Json one = Json::makeObject();
+		one.set("at", Json::fromInt(answer.second.at));
+		one.set("body", Json::fromString(answer.second.body));
+		all.set(answer.first, one);
+	}
+	return all.dump() + "\n";
+}
+
+KeptAnswers readKeptAnswers(const std::string &text)
+{
+	KeptAnswers kept;
+	const Json all = Json::parse(text);
+	for(const auto &answer : all.members())
+		if(const std::string body = answer.second["body"].toString(); !body.empty())
+			kept[answer.first] = { body, answer.second["at"].toInt() };
+	return kept;
+}
+
+HttpResponse AuthorAsker::operator()(const std::string &url, bool followRedirects)
+{
+	static const std::string api = "https://api.github.com/repos/", page = "https://github.com/", mark = "/releases/tag/";
+	if(!followRedirects)
+	{
+		const HttpResponse reply = ask_(url, false);
+		if(const size_t at = reply.redirect.find(mark); reply.transportOk && at != std::string::npos)
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			tags_[url] = reply.redirect.substr(at + mark.size());
+		}
+		return reply;
+	}
+	HttpResponse had; // kept, and not known to be of another tag
+	int64_t age = -1;
+	bool sameTag = false;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto kept = kept_.find(url);
+		const auto tag = url.rfind(api, 0) == 0 ? tags_.find(page + url.substr(api.size())) : tags_.end();
+		if(kept != kept_.end())
+		{
+			sameTag = tag != tags_.end() && Json::parse(kept->second.body)["tag_name"].toString() == tag->second;
+			if(sameTag || tag == tags_.end())
+			{
+				had.transportOk = true;
+				had.status = 200;
+				had.body = kept->second.body;
+				age = now_ - kept->second.at;
+			}
+		}
+	}
+	if(age >= 0 && age < 3600)
+		return had;
+	const HttpResponse reply = ask_(url, true);
+	const bool gone = reply.transportOk && (reply.status == 404 || reply.status == 410 || reply.status == 451);
+	std::lock_guard<std::mutex> lock(mutex_);
+	if(reply.transportOk && reply.status == 200 && reply.body.size() <= (1u << 20))
+		kept_[url] = { reply.body, now_ };
+	else if(gone)
+		kept_.erase(url);
+	else if(sameTag)
+		return had;
+	return reply;
+}
+
+std::string AuthorAsker::keptBody(const std::string &url) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	const auto kept = kept_.find(url);
+	return kept == kept_.end() ? std::string() : kept->second.body;
+}
+
+KeptAnswers AuthorAsker::kept() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	KeptAnswers recent;
+	for(const auto &answer : kept_)
+		if(now_ - answer.second.at < 30 * 24 * 3600)
+			recent.insert(answer);
+	return recent;
 }
 
 void keepNewer(std::vector<CatalogPayload> *list, const std::vector<CatalogPayload> &before)

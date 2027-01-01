@@ -236,6 +236,17 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_backdrop COMMAND test_backdrop)
 endif()
 
+# The pictures of payloads: what of them is decoded, and how.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_payload_picture
+		test_payload_picture.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/payload_picture.cpp)
+	target_link_libraries(test_payload_picture PRIVATE orbislink_core Qt6::Core Qt6::Gui)
+	target_include_directories(test_payload_picture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_payload_picture COMMAND test_payload_picture)
+	set_tests_properties(test_payload_picture PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # The Files tab's list (order, filter and dates), and the queue's cards.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_executable(test_ftp_model
@@ -422,7 +433,7 @@ if(TARGET orbislink-gui)
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${gui_home}-smp;XDG_CONFIG_HOME=${gui_home}-smp/config"
 		PASS_REGULAR_EXPRESSION "ShadowMountPlus page: ${shadowmount_page}\n"
 		TIMEOUT 60)
-	# Titan Core and kstuff-lite from their authors' releases likewise: exactly
+	# Titan Core, the kstuffs and nexHEN from their authors' releases likewise: exactly
 	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
 	if(ORBISLINK_WITH_PAYLOAD_FETCH)
 		set(payload_fetch "offered")

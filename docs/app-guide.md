@@ -1608,19 +1608,36 @@ Without FTP the page says so; payloads from this PC can still be sent.
 
 The community's PS5 payloads: the list PLK's Payload Manager reads
 (itsPLK/ps5-payloads-mirror), each payload's latest release mirrored, with
-its SHA-256 and where it comes from. The list is read when the tab first
-opens (⟳ reads it again) and kept: when the site does not answer, the last
-one is shown and said so. It is made once a day, and the page says when: each
-payload's author (GitHub) is then asked for their latest release, for about
-half a minute at most, and one that is newer is offered in place of the
-list's, from the author, marked so. Its file must be the same one (its name
+its SHA-256 and where it comes from. What this PC knew last, pictures
+included, shows as soon as the tab opens; the list is then read again if it
+was last read more than an hour before (⟳ reads it at any time). When the
+site does not answer, the last one stays and the page says so. The list is
+made once a day, and the page says when: each payload's author (GitHub) is
+then asked for their latest release, for about half a minute at most, and one
+that is newer is offered in place of the list's, from the author, marked so.
+GitHub answers 60 such questions an hour for one address: an answer less than
+an hour old is not asked for again. Its file must be the same one (its name
 but for the version, in the same repository) and come with GitHub's SHA-256,
 and its version must be a later one beyond doubt; else the page names both
 versions and the list's stays. When GitHub does not answer or refuses, the
 page says so, and what an author gave before stays (refreshed again, it begins
 with those left out); a release its author has taken down since gives way to
-the list's. A payload is downloaded once to this PC and used only if its
-SHA-256 matches. The list is never used for kstuff (in any form), Titan Core,
+the list's.
+
+A payload is downloaded once to this PC and used only if its SHA-256 matches.
+It comes from its author's own release; the list's mirror is used when the
+author's does not answer or is not the file the list names, and for what the
+mirror took out of an archive. The row says which of the two it is to come
+from, and the log which one it came from.
+
+Each payload has the picture the list gives it, in its row and beside its
+file on the console; the tools of the testing builds have the one in their
+author's repository, and what has none a drawn sign. Pictures are only ever
+PNG, JPEG or plain SVG drawings, checked and made small before they are kept
+on this PC; none comes with OrbisLink. A console's folders have them once the
+library was opened on this PC.
+
+The list is never used for kstuff (in any form), Titan Core,
 firmware-library loaders, exploits, the hypervisor exploit, or the Linux and
 Windows loaders: entries with those names are dropped when it is read.
 
@@ -1676,10 +1693,10 @@ but for an account activator (below).
   for ten seconds and says whether the payload started, or that it seems not to
   have. For the others it says that it cannot see it.
 
-#### Titan Core and kstuff-lite (testing builds)
+#### Tools from their authors (testing builds)
 
 Built with `ORBISLINK_WITH_PAYLOAD_FETCH` (the testing builds turn it on; the
-stable ones do not have it). Two tools are added to the library from their
+stable ones do not have it). Six tools are added to the library from their
 authors' own latest GitHub release, never from the list above and never
 shipped with OrbisLink (not in the repository, its releases or the
 installer):
@@ -1688,12 +1705,22 @@ installer):
 |---|---|
 | **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
+| **kstuff-ng**: the same, in version 1.06 for firmware 13.60 and older | `github.com/EchoStretch/kstuff-ng`, `kstuff.elf` (GPL-3.0) |
+| **kstuff-14xx**: kstuff-ng for firmware 14.00–14.42 | the same release, `kstuff-14xx.elf`, for as long as it has one |
+| **kstuff-ng-p2k**: another author's build of kstuff-ng, one file for firmware 1.00–14.42 | `github.com/Pharaoh2k/kstuff-ng-p2k`, its latest release's `.elf` (GPL-3.0) |
+| **nexHEN**: a homebrew enabler, with kstuff-ng inside | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
 
-Each has a newest firmware (Titan Core 13.60, kstuff-lite 14.00, checked at
-v1.11): on a PS5 known to have a newer one, its row says that it may not work
-there. kstuff-lite is not to be loaded together with another kstuff.
+Each says which firmware it is for (Titan Core up to 13.60; kstuff-lite up to
+14.00, checked at v1.11; the two files of kstuff-ng as above; the others up to
+14.42): on a PS5 known to have another, its row says that it may not work
+there. Only one kstuff is to be loaded, and none is an update of another: a
+console with kstuff-ng-p2k is told of a newer kstuff-ng-p2k only. kstuff-ng's
+and nexHEN's files have no version in their names, so they are saved with it
+(`kstuff-ng_v1.06.elf`); a file called just `kstuff.elf` on the console could
+be anyone's, and no row counts it as its own. When GitHub does not answer,
+what it said last stays; one of them that fails does not hide the others.
 
-Both are checked the same way. The SHA-256 the file must have comes from, in
+All are checked the same way. The SHA-256 the file must have comes from, in
 this order: a checksums file (`SHA256SUMS`) in the same release; else the
 SHA-256 GitHub itself gives for the file in that release (its `digest`, which
 must read `sha256:` and 64 hex digits); else one pinned in OrbisLink for that
@@ -1720,7 +1747,7 @@ with no checksums file). There
 is no way to accept it from the app. A new release is a new version: it is
 asked about as below, checked, and its own SHA-256 kept.
 
-The first time either is used, a question shows where it comes from (the
+The first time one of them is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
 downloaded until **Download** is chosen. The answer is kept for that tool and
 that exact release tag. Any other tag asks again (even one that reads as the

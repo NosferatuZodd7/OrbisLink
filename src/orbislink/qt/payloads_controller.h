@@ -5,6 +5,7 @@
 #include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -51,8 +52,9 @@ class PayloadsController : public QObject
 	//    configPath, extensions, enabler ("" for no enabler's), leftover (of
 	//    one that is not running), readOnly (Payload Manager's slots),
 	//    files: [{ name, path, size, autoStart, sendable, critical, port,
-	//    detailsName, version }] }] — the last two from PLDMGR's own file on
-	//    the payload, when there is one.
+	//    detailsName, version, picture }] }] — detailsName and version from
+	//    PLDMGR's own file on the payload, when there is one; picture (an
+	//    address on this PC, "" for none) of one the library knows by its name.
 	Q_PROPERTY(QVariantList folders READ folders NOTIFY foldersChanged)
 	// [{ path, name, exists }]
 	Q_PROPERTY(QVariantList configs READ configs NOTIFY foldersChanged)
@@ -69,10 +71,12 @@ class PayloadsController : public QObject
 	// The community payload library (PS5): [{ name, version, category,
 	// description, lastUpdate, source, filename, port, sendable, installed,
 	// installedVersion, update (a copy is older), copies: [{ folder, path,
-	// name, version, autoStart }] }]. A tool taken from its author's own
+	// name, version, autoStart }], picture (an address on this PC, "" for
+	// none), from (where its file is taken from, in words) }]. A tool taken from its author's own
 	// release (ORBISLINK_WITH_PAYLOAD_FETCH) also has origin, licence,
-	// askFirst (not agreed to this version yet), agreed, autoUpdate and
-	// newestFirmware (the newest PS5 firmware it is for, 0 when not known).
+	// askFirst (not agreed to this version yet), agreed, autoUpdate,
+	// newestFirmware and oldestFirmware (of the PS5 firmwares it is for, 0
+	// when not known).
 	Q_PROPERTY(QVariantList catalog READ catalog NOTIFY catalogChanged)
 	// Why a tool taken from its author's release is not offered ("" for none).
 	Q_PROPERTY(QString catalogNote READ catalogNote NOTIFY catalogChanged)
@@ -138,6 +142,8 @@ public:
 	Q_INVOKABLE QString kindOf(const QString &address) const;
 	Q_INVOKABLE void clearOutput();
 
+	// The library is looked at: what was known shows at once, and it is read again when that was over an hour ago.
+	Q_INVOKABLE void openCatalog();
 	// The library: read again; run one now; put one in a folder (its id) on
 	// the console, replacing an older one there (its auto-start follows). A
 	// copy there that may be newer is asked about first (replaceAsked), and
@@ -242,8 +248,17 @@ private:
 	void describeFiles();
 	QString knownDescription(const QString &fileName) const;
 	QString typeDescription(const QString &fileName, const QString &folderId) const;
-	// Where this PC keeps the list and the payloads it downloaded.
+	// Where this PC keeps the list, its pictures, what the authors' releases said and the payloads it downloaded.
 	static QString cacheRoot();
+	// The list as it was last known, from there: what it had and what its authors' releases said.
+	static std::vector<payloads::CatalogPayload> keptCatalog(const payloads::AuthorAsker &asker);
+	// On the worker: the pictures of these that this PC does not have yet; those of none of them are deleted.
+	static void fetchPictures(const std::vector<payloads::CatalogPayload> &list, const std::atomic<bool> *cancel);
+	// The pictures this PC has: key → its address.
+	static QHash<QString, QString> keptPictures();
+	// The same by the name (payloadKey) each payload goes by on a console, which is a PS5.
+	QHash<QString, QString> picturesByName() const;
+	static QString descriptionOf(const payloads::CatalogPayload &payload);
 	// On the worker: the payload's file, from this PC's copy when its
 	// checksum still matches, else downloaded and checked.
 	static bool fetchPayload(const payloads::CatalogPayload &payload, const std::atomic<bool> *cancel,
@@ -266,6 +281,7 @@ private:
 	qint64 catalogMadeAt_ = -1;
 	QString catalogError_;
 	QString catalogNote_;
+	qint64 catalogReadAt_ = 0; // when the list last came from its site (ms since 1970)
 	std::thread catalogThread_;
 };
 

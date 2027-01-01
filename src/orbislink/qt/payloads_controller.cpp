@@ -9,9 +9,11 @@
 #include "orbislink/payloads/payload_firmware.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/payload_picture.h"
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/update/sha256.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -186,18 +188,29 @@ QString autoStartName(AutoStart style)
 	return QStringLiteral("none");
 }
 
-// The version in a file named the library's way ("kstuff-lite_v1.10.elf":
-// "v1.10"); "" when its name has none.
-QString versionInName(const CatalogPayload &payload, const QString &fileName)
+bool keepLocal(const QString &path, const QByteArray &data)
 {
-	const QString name = QString::fromStdString(payload.name);
-	if(fileName.size() <= name.size() + 1 || !fileName.startsWith(name, Qt::CaseInsensitive))
-		return QString();
-	const QChar separator = fileName[name.size()];
-	if(separator != QLatin1Char('_') && separator != QLatin1Char('-'))
-		return QString();
-	const int dot = fileName.lastIndexOf(QLatin1Char('.'));
-	return dot > name.size() + 1 ? fileName.mid(name.size() + 1, dot - name.size() - 1) : QString();
+	QDir().mkpath(QFileInfo(path).path());
+	QSaveFile file(path);
+	return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit();
+}
+
+QByteArray bytesFrom(const std::string &text)
+{
+	return QByteArray(text.data(), static_cast<int>(text.size()));
+}
+
+std::string textFrom(const QByteArray &bytes)
+{
+	return std::string(bytes.constData(), static_cast<size_t>(bytes.size()));
+}
+
+// A tool from its author's release, in the list; never beside an entry of the same name.
+void addTool(std::vector<CatalogPayload> *list, const CatalogPayload &tool)
+{
+	list->erase(std::remove_if(list->begin(), list->end(),
+		[&tool](const CatalogPayload &payload) { return toLower(payload.name) == toLower(tool.name); }), list->end());
+	list->push_back(tool);
 }
 
 // A folder name made of a payload's name.
@@ -1073,6 +1086,124 @@ QString PayloadsController::cacheRoot()
 	return QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("payloads"));
 }
 
+std::vector<CatalogPayload> PayloadsController::keptCatalog(const AuthorAsker &asker)
+{
+	std::vector<CatalogPayload> list = parseCatalog(textFrom(readLocal(QDir(cacheRoot()).filePath(QStringLiteral("catalog.json")))), nullptr);
+	for(CatalogPayload &payload : list)
+	{
+		CatalogPayload newer;
+		const std::string release = latestReleaseUrl(payload);
+		if(!release.empty() && newerFromAuthor(payload, asker.keptBody(release), &newer, nullptr))
+			payload = newer;
+	}
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+	for(const OfficialTool *tool : kOfficialTools)
+	{
+		const std::string latest = asker.keptBody(tool->latest);
+		const std::string release = latest.empty() ? asker.keptBody(tool->newest) : latest;
+		CatalogPayload payload;
+		if(fromRelease(*tool, release, asker.keptBody(checksumsUrl(*tool, release)), &payload, nullptr))
+			addTool(&list, payload);
+	}
+#endif
+	return list;
+}
+
+QHash<QString, QString> PayloadsController::keptPictures()
+{
+	QHash<QString, QString> pictures;
+	for(const QFileInfo &file : QDir(cacheRoot() + QStringLiteral("/pictures")).entryInfoList({ QStringLiteral("*.png") }, QDir::Files))
+		pictures[file.completeBaseName()] = QUrl::fromLocalFile(file.filePath()).toString();
+	return pictures;
+}
+
+QHash<QString, QString> PayloadsController::picturesByName() const
+{
+	QHash<QString, QString> byName;
+	const QHash<QString, QString> kept = keptPictures();
+	if(consoleKind() != Kind::Ps5 || kept.isEmpty())
+		return byName;
+	const auto add = [&byName, &kept](const std::string &picture, std::initializer_list<std::string> names) {
+		const QString address = kept.value(QString::fromStdString(picture));
+		for(const std::string &name : names)
+			if(const std::string key = payloadKey(name); !address.isEmpty() && !key.empty() && key != "kstuff") // any of them
+				byName[QString::fromStdString(key)] = address;
+	};
+	// Before the library is opened, the list kept.
+	const std::vector<CatalogPayload> list = !catalogList_.empty() ? catalogList_
+		: parseCatalog(textFrom(readLocal(QDir(cacheRoot()).filePath(QStringLiteral("catalog.json")))), nullptr);
+	for(const CatalogPayload &payload : list)
+		add(payload.picture, { payload.name, payload.filename });
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+	for(const OfficialTool *tool : kOfficialTools)
+		add(pictureKey(*tool), { tool->name, tool->file });
+#endif
+	return byName;
+}
+
+void PayloadsController::fetchPictures(const std::vector<CatalogPayload> &list, const std::atomic<bool> *cancel)
+{
+	const QDir folder(cacheRoot() + QStringLiteral("/pictures"));
+	const auto pathOf = [&folder](const std::string &key) { return folder.filePath(QString::fromStdString(key) + QStringLiteral(".png")); };
+	const auto keep = [&pathOf](const std::string &key, const QByteArray &bytes, const QRect &part) {
+		const QImage picture = payloadPicture(bytes, part);
+		QByteArray png;
+		QBuffer buffer(&png);
+		buffer.open(QIODevice::WriteOnly);
+		if(picture.isNull() || !picture.save(&buffer, "PNG") || !keepLocal(pathOf(key), png))
+			logInfo("Payloads: the picture " + key + " could not be used.");
+	};
+	HttpClient http(15000);
+	HttpClient::FetchOptions options;
+	options.cancel = cancel;
+	options.httpsRedirectsOnly = true;
+	std::vector<std::string> missing;
+	QSet<QString> wanted;
+	for(const CatalogPayload &payload : list)
+	{
+		wanted << pathOf(payload.picture);
+		if(payload.origin.empty() && !payload.picture.empty() && !QFileInfo::exists(pathOf(payload.picture)))
+			missing.push_back(payload.picture);
+	}
+	if(!missing.empty())
+	{
+		options.maxBytes = kMaxIcons;
+		const HttpResponse icons = http.fetch(kIconsUrl, options);
+		if(!icons.transportOk || icons.status != 200)
+			logInfo("Payloads: the list's pictures could not be read ("
+				+ (icons.transportOk ? "HTTP " + std::to_string(icons.status) : icons.error) + ").");
+		else
+			for(const auto &picture : picturesOf(icons.body, missing))
+				keep(picture.first, QByteArray::fromBase64(bytesFrom(picture.second)), QRect());
+	}
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+	options.maxBytes = kMaxPicture;
+	for(const OfficialTool *tool : kOfficialTools)
+	{
+		const std::string key = pictureKey(*tool);
+		wanted << pathOf(key);
+		if(key.empty() || QFileInfo::exists(pathOf(key)) || cancel->load())
+			continue;
+		// shortcut: kept for good by its address, so a picture its author changes is not seen until the address changes too.
+		const HttpResponse picture = http.fetch(tool->picture, options);
+		if(!picture.transportOk)
+			break; // the others are in the same place: asked for the next time
+		if(picture.status == 200)
+			keep(key, bytesFrom(picture.body), QRect(tool->pictureX, tool->pictureY, tool->pictureSide, tool->pictureSide));
+	}
+#endif
+	for(const QFileInfo &file : folder.entryInfoList({ QStringLiteral("*.png") }, QDir::Files))
+		if(!wanted.contains(file.filePath()))
+			QFile::remove(file.filePath());
+}
+
+void PayloadsController::openCatalog()
+{
+	const qint64 since = QDateTime::currentMSecsSinceEpoch() - catalogReadAt_;
+	if(catalogList_.empty() || since < 0 || since > 3600 * 1000)
+		refreshCatalog();
+}
+
 void PayloadsController::refreshCatalog()
 {
 	if(catalogLoading_)
@@ -1084,11 +1215,42 @@ void PayloadsController::refreshCatalog()
 	emit catalogChanged();
 
 	const QString kept = QDir(cacheRoot()).filePath(QStringLiteral("catalog.json"));
+	const QString answers = QDir(cacheRoot()).filePath(QStringLiteral("releases.json"));
 	const auto cancel = cancel_;
-	catalogThread_ = std::thread([this, kept, cancel, before = catalogList_]() {
-		HttpClient http(20000);
+	catalogThread_ = std::thread([this, kept, answers, cancel, before = catalogList_]() mutable {
 		HttpClient::FetchOptions options;
 		options.cancel = cancel.get();
+		HttpClient github(15000);
+		QElapsedTimer asking;
+		AuthorAsker asker([&](const std::string &url, bool follow) {
+			if(asking.hasExpired(20000))
+			{
+				HttpResponse late;
+				late.error = "20 seconds have gone by";
+				return late;
+			}
+			HttpClient::FetchOptions author = options;
+			author.followRedirects = follow;
+			author.httpsRedirectsOnly = true;
+			author.maxBytes = 4u << 20;
+			return github.fetch(url, author);
+		}, readKeptAnswers(textFrom(readLocal(answers))), QDateTime::currentSecsSinceEpoch());
+		const auto show = [this](const std::vector<CatalogPayload> &list, qint64 madeAt) {
+			QMetaObject::invokeMethod(this, [this, list, madeAt]() {
+				catalogList_ = list;
+				catalogOffline_ = false;
+				catalogMadeAt_ = madeAt;
+				publishCatalog();
+			}, Qt::QueuedConnection);
+		};
+		// At once, what was known.
+		if(before.empty())
+		{
+			before = keptCatalog(asker);
+			if(!before.empty())
+				show(before, -1);
+		}
+		HttpClient http(20000);
 		const HttpResponse reply = http.fetch(kCatalogUrl, options);
 		std::string why;
 		std::vector<CatalogPayload> list;
@@ -1098,20 +1260,11 @@ void PayloadsController::refreshCatalog()
 		const qint64 madeAt = reply.modified;
 		QString error;
 		if(!list.empty())
-		{
-			QDir().mkpath(QFileInfo(kept).path());
-			QSaveFile file(kept);
-			if(file.open(QIODevice::WriteOnly))
-			{
-				file.write(reply.body.data(), static_cast<qint64>(reply.body.size()));
-				file.commit();
-			}
-		}
+			keepLocal(kept, bytesFrom(reply.body));
 		else
 		{
 			// The list from last time, said to be so.
-			const QByteArray saved = readLocal(kept);
-			list = parseCatalog(std::string(saved.constData(), static_cast<size_t>(saved.size())), nullptr);
+			list = parseCatalog(textFrom(readLocal(kept)), nullptr);
 			offline = !list.empty();
 			const QString reason = !reply.transportOk ? translateMessage(reply.error)
 				: reply.status != 200 ? tr("the site answered %1").arg(reply.status)
@@ -1121,39 +1274,23 @@ void PayloadsController::refreshCatalog()
 			keepNewer(&list, before);
 		}
 		QStringList notes;
-		HttpClient github(15000);
+		bool allAsked = true;
 		if(!offline && !list.empty())
 		{
 			// Shown while its payloads' authors are asked, with the tools of
 			// before, asked for after them.
 			std::vector<CatalogPayload> meanwhile = list;
 			keepNewer(&meanwhile, before);
-			std::copy_if(before.begin(), before.end(), std::back_inserter(meanwhile),
-				[](const CatalogPayload &payload) { return !payload.origin.empty(); });
-			QMetaObject::invokeMethod(this, [this, meanwhile, madeAt]() {
-				catalogList_ = meanwhile;
-				catalogOffline_ = false;
-				catalogMadeAt_ = madeAt;
-				publishCatalog();
-			}, Qt::QueuedConnection);
-			bool allAsked = true;
-			QElapsedTimer asking;
+			for(const CatalogPayload &payload : before)
+				if(!payload.origin.empty())
+					addTool(&meanwhile, payload);
+			show(meanwhile, madeAt);
+			fetchPictures(meanwhile, cancel.get());
+			show(meanwhile, madeAt); // with their pictures
 			asking.start();
-			const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, [&](const std::string &url, bool follow) {
-				if(asking.hasExpired(20000))
-				{
-					HttpResponse late;
-					late.error = "20 seconds have gone by";
-					return late;
-				}
-				HttpClient::FetchOptions author = options;
-				author.followRedirects = follow;
-				author.httpsRedirectsOnly = true;
-				author.maxBytes = 4u << 20;
-				return github.fetch(url, author);
-			}, &allAsked, before);
-			if(!allAsked)
-				notes << tr("GitHub did not say what is newer than this list: refresh it later.");
+			const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, std::ref(asker), &allAsked, before);
+			logInfo("Payloads: the authors of " + std::to_string(list.size()) + " payloads were asked in "
+				+ std::to_string(asking.elapsed() / 1000) + " s.");
 			QStringList names;
 			for(const std::string &name : notTaken)
 				names << QString::fromStdString(name);
@@ -1161,27 +1298,29 @@ void PayloadsController::refreshCatalog()
 				notes << tr("Other versions at their authors, not offered until the list has them (the list's in brackets): %1.")
 							 .arg(names.join(QStringLiteral(", ")));
 		}
-		// The bypass tools are never taken from the community list: each from
-		// its author's own latest release, offered only with a SHA-256 to
-		// check it against (its release's checksums file, else GitHub's digest
-		// of the file, else one pinned here).
+		// The bypass tools and nexHEN are never taken from the community list:
+		// each from its author's own latest release, offered only with a
+		// SHA-256 to check it against (its release's checksums file, else
+		// GitHub's digest of the file, else one pinned here).
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+		asking.start(); // a time of their own: what one author does not say in it stays as it was
 		for(const OfficialTool *tool : kOfficialTools)
 		{
 			if(cancel->load())
 				break;
-			HttpResponse release = github.fetch(tool->latest, options);
+			asker(std::string(tool->repository) + "/releases/latest", false);
+			HttpResponse release = asker(tool->latest, true);
 			if(release.transportOk && release.status == 404)
-				release = github.fetch(tool->newest, options);
+				release = asker(tool->newest, true);
 			const bool read = release.transportOk && release.status == 200;
 			const std::string sums = read ? checksumsUrl(*tool, release.body) : std::string();
-			const HttpResponse checksums = sums.empty() ? HttpResponse() : github.fetch(sums, options);
+			const HttpResponse checksums = sums.empty() ? HttpResponse() : asker(sums, true);
 			CatalogPayload payload;
 			std::string why;
 			if(read && (sums.empty() || (checksums.transportOk && checksums.status == 200))
 				&& fromRelease(*tool, release.body, sums.empty() ? std::string() : checksums.body, &payload, &why))
 			{
-				list.push_back(payload);
+				addTool(&list, payload);
 				logInfo("Payloads: " + payload.name + " " + payload.version + " (" + payload.filename
 					+ ") from its release, SHA-256 known.");
 				continue;
@@ -1194,15 +1333,30 @@ void PayloadsController::refreshCatalog()
 				: !why.empty() ? why
 				: "its SHA256SUMS: " + status(checksums);
 			logInfo("Payloads: " + std::string(tool->name) + "'s release could not be used (" + what + ").");
+			// Made for some firmwares only: its author's other file is for all of them since.
+			if(read && tool->oldestFirmware && why.rfind("the release has no ", 0) == 0)
+				continue;
+			const auto had = std::find_if(before.begin(), before.end(),
+				[tool](const CatalogPayload &payload) { return !payload.origin.empty() && payload.name == tool->name; });
+			if(had != before.end() && why.empty() && !(release.transportOk && release.status == 404))
+			{
+				addTool(&list, *had);
+				allAsked = false;
+				continue;
+			}
 			notes << tr("%1 is not offered: its release could not be checked. The log says why.")
 						 .arg(QString::fromLatin1(tool->name));
 		}
 #endif
 		if(cancel->load())
 			return;
+		if(!allAsked && !offline)
+			notes.prepend(tr("GitHub did not say what is newer than this list: refresh it later."));
+		keepLocal(answers, bytesFrom(keptAnswersText(asker.kept())));
 		QMetaObject::invokeMethod(this, [this, list, offline, error, notes, madeAt]() {
 			catalogList_ = list;
 			catalogMadeAt_ = offline ? -1 : madeAt;
+			catalogReadAt_ = offline || list.empty() ? 0 : QDateTime::currentMSecsSinceEpoch();
 			catalogLoading_ = false;
 			catalogOffline_ = offline;
 			catalogError_ = error;
@@ -1249,7 +1403,7 @@ QVariantList PayloadsController::copiesOf(const CatalogPayload &payload) const
 			QString version = file.value(QStringLiteral("version")).toString();
 			if(version.isEmpty())
 				version = fileName.compare(latestFile, Qt::CaseInsensitive) == 0 ? QString::fromStdString(payload.version)
-																				  : versionInName(payload, fileName);
+																				  : QString::fromStdString(versionInName(payload.name, fileName.toStdString()));
 			QVariantMap copy;
 			copy[QStringLiteral("folder")] = folder.value(QStringLiteral("id"));
 			copy[QStringLiteral("path")] = file.value(QStringLiteral("path"));
@@ -1261,6 +1415,12 @@ QVariantList PayloadsController::copiesOf(const CatalogPayload &payload) const
 		}
 	}
 	return copies;
+}
+
+// The list's words as it has them; the ones written here (payload_catalog.h), translated.
+QString PayloadsController::descriptionOf(const CatalogPayload &payload)
+{
+	return payload.origin.empty() ? QString::fromStdString(payload.description) : tr(payload.description.c_str());
 }
 
 QString PayloadsController::knownDescription(const QString &fileName) const
@@ -1299,6 +1459,7 @@ QString PayloadsController::typeDescription(const QString &fileName, const QStri
 
 void PayloadsController::describeFiles()
 {
+	const QHash<QString, QString> pictures = picturesByName();
 	for(QVariant &f : folders_)
 	{
 		QVariantMap folder = f.toMap();
@@ -1317,13 +1478,15 @@ void PayloadsController::describeFiles()
 					: detailsName.compare(QString::fromStdString(payload.name), Qt::CaseInsensitive) == 0;
 				if(same && !payload.description.empty())
 				{
-					description = QString::fromStdString(payload.description);
+					description = descriptionOf(payload);
 					break;
 				}
 			}
 			if(description.isEmpty())
 				description = knownDescription(name);
 			file[QStringLiteral("description")] = description;
+			file[QStringLiteral("picture")] = pictures.value(QString::fromStdString(
+				payloadKey(detailsName.isEmpty() ? name.toStdString() : detailsName.toStdString())));
 			// Its authors' page, where it is known (never a download).
 			const KnownPayload *known = knownPayload(name.toStdString());
 			file[QStringLiteral("source")] = known ? QString::fromLatin1(known->source) : QString();
@@ -1340,6 +1503,7 @@ void PayloadsController::publishCatalog()
 {
 	QVariantList items;
 	const Kind kind = consoleKind();
+	const QHash<QString, QString> pictures = keptPictures();
 	for(const CatalogPayload &payload : catalogList_)
 	{
 		const QVariantList copies = copiesOf(payload);
@@ -1364,9 +1528,15 @@ void PayloadsController::publishCatalog()
 		item[QStringLiteral("name")] = QString::fromStdString(payload.name);
 		item[QStringLiteral("version")] = QString::fromStdString(payload.version);
 		item[QStringLiteral("category")] = QString::fromStdString(payload.category);
-		item[QStringLiteral("description")] = QString::fromStdString(payload.description);
+		item[QStringLiteral("description")] = descriptionOf(payload);
+		item[QStringLiteral("picture")] = pictures.value(QString::fromStdString(payload.picture));
 		item[QStringLiteral("lastUpdate")] = QString::fromStdString(payload.lastUpdate);
 		item[QStringLiteral("newerThanList")] = payload.newerThanList;
+		// A tool's row names its author's page.
+		item[QStringLiteral("from")] = !payload.origin.empty() ? QString()
+			: payload.newerThanList ? tr("from its author, newer than the list")
+			: authorHasIt(payload) ? tr("from its author")
+								   : tr("from the list's mirror");
 		item[QStringLiteral("source")] = QString::fromStdString(payload.source);
 		item[QStringLiteral("filename")] = QString::fromStdString(payload.filename);
 		item[QStringLiteral("port")] = loaderPort(kind, payload.filename);
@@ -1384,6 +1554,7 @@ void PayloadsController::publishCatalog()
 			item[QStringLiteral("agreed")] = !agreedTag.empty();
 			item[QStringLiteral("autoUpdate")] = autoUpdate;
 			item[QStringLiteral("newestFirmware")] = payload.newestFirmware;
+			item[QStringLiteral("oldestFirmware")] = payload.oldestFirmware;
 			item[QStringLiteral("tag")] = QString::fromStdString(payload.tag);
 			item[QStringLiteral("askFirst")] = !fetchAgreed(agreedTag, autoUpdate, payload.tag);
 		}
@@ -1396,9 +1567,6 @@ void PayloadsController::publishCatalog()
 bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::atomic<bool> *cancel,
 	std::vector<uint8_t> *bytes, QString *error)
 {
-	const auto vouched = [&payload](const QByteArray &data, std::string *why = nullptr) {
-		return matchesChecksum(payload, std::string(data.constData(), static_cast<size_t>(data.size())), why);
-	};
 	// Without a checksum to tell versions apart, the copy kept is named after
 	// the address and version it came from: an update under the same file
 	// name is downloaded again.
@@ -1408,20 +1576,22 @@ bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::
 	const QString kept = QDir(cacheRoot()).filePath(
 		QStringLiteral("files/%1%2").arg(prefix, QString::fromStdString(payload.filename)));
 	QByteArray data = readLocal(kept);
-	if(data.isEmpty() || !vouched(data))
+	if(data.isEmpty() || !matchesChecksum(payload, textFrom(data), nullptr))
 	{
-		HttpClient http(120000);
-		HttpClient::FetchOptions options;
-		options.cancel = cancel;
-		const HttpResponse reply = http.fetch(payload.url, options);
+		std::string why;
+		const HttpResponse reply = downloadPayload(payload, [cancel](const std::string &url) {
+			HttpClient http(120000);
+			HttpClient::FetchOptions options;
+			options.cancel = cancel;
+			options.maxBytes = 256u << 20;
+			return http.fetch(url, options);
+		}, &why);
 		if(!reply.transportOk || reply.status != 200 || reply.body.empty())
 		{
 			*error = !reply.transportOk ? translateMessage(reply.error) : tr("the site answered %1").arg(reply.status);
 			return false;
 		}
-		data = QByteArray(reply.body.data(), static_cast<int>(reply.body.size()));
-		std::string why;
-		if(!vouched(data, &why))
+		if(!why.empty())
 		{
 			logWarning("Payloads: " + why + "; not used.");
 			*error = payload.origin.empty()
@@ -1430,13 +1600,8 @@ bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::
 					  .arg(QString::fromStdString(payload.origin));
 			return false;
 		}
-		QDir().mkpath(QFileInfo(kept).path());
-		QSaveFile file(kept);
-		if(file.open(QIODevice::WriteOnly))
-		{
-			file.write(data);
-			file.commit();
-		}
+		data = bytesFrom(reply.body);
+		keepLocal(kept, data);
 	}
 	*bytes = bytesOf(data);
 	return true;

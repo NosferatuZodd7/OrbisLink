@@ -192,7 +192,7 @@ Item {
     // Shown from the start (a page opened by --demo-view).
     Component.onCompleted: if (visible) visibleChanged()
     // The list is read the first time the library is opened.
-    onLibraryChanged: if (library && payloads.catalog.length === 0 && !payloads.catalogLoading) payloads.refreshCatalog()
+    onLibraryChanged: if (library) payloads.openCatalog()
     // FTP came back (or went): read again.
     onOnlineChanged: if (visible && online && !payloads.busy) payloads.refresh()
     // Another console, that answers already or was chosen during a job.
@@ -794,6 +794,27 @@ Item {
                                                     color: Theme.textSecondary
                                                 }
                                             }
+                                            // Its picture, from the library; a drawn sign for one it does not know.
+                                            Item {
+                                                visible: payloads.kind === "ps5"
+                                                Layout.preferredWidth: 28
+                                                Layout.preferredHeight: 28
+                                                CoverArt {
+                                                    id: fileArt
+                                                    anchors.fill: parent
+                                                    visible: ready
+                                                    picture: fileRow.modelData.picture || ""
+                                                    radius: 7
+                                                    edge: false
+                                                }
+                                                Icon {
+                                                    anchors.centerIn: parent
+                                                    visible: !fileArt.ready
+                                                    name: "zap"
+                                                    size: 15
+                                                    color: Theme.textSecondary
+                                                }
+                                            }
                                             ColumnLayout {
                                                 Layout.fillWidth: true
                                                 spacing: 2
@@ -1277,13 +1298,23 @@ Item {
                                 Layout.alignment: Qt.AlignTop
                                 implicitWidth: 40
                                 implicitHeight: 40
-                                radius: 20
+                                radius: payloadArt.ready ? 10 : 20
                                 color: Theme.controlFill
                                 border.width: 1
                                 border.color: payloadCard.modelData.installed ? Theme.alpha(Theme.accent, 0.55)
                                             : Theme.light ? Qt.rgba(1, 1, 1, 0.95) : Qt.rgba(1, 1, 1, Theme.glassBorder + 0.10)
+                                CoverArt {
+                                    id: payloadArt
+                                    anchors.fill: parent
+                                    anchors.margins: 1
+                                    visible: ready
+                                    picture: payloadCard.modelData.picture || ""
+                                    radius: 9
+                                    edge: false
+                                }
                                 Icon {
                                     anchors.centerIn: parent
+                                    visible: !payloadArt.ready
                                     name: "zap"
                                     size: 17
                                     color: payloadCard.modelData.installed ? (Theme.light ? Qt.darker(Theme.accent, 1.3) : Theme.accent) : Theme.ink
@@ -1326,8 +1357,10 @@ Item {
                                                 : qsTr("Installed", "a payload on the console")
                                     }
                                     Tag {
-                                        visible: (payloadCard.modelData.newestFirmware || 0) > 0
-                                                 && payloads.ps5Firmware > payloadCard.modelData.newestFirmware
+                                        visible: payloads.ps5Firmware > 0
+                                                 && ((payloadCard.modelData.newestFirmware || 0) > 0
+                                                     && payloads.ps5Firmware > payloadCard.modelData.newestFirmware
+                                                     || payloads.ps5Firmware < (payloadCard.modelData.oldestFirmware || 0))
                                         tone: "warn"
                                         iconName: "warning"
                                         text: qsTr("May not work on this console's firmware")
@@ -1363,8 +1396,8 @@ Item {
                                     }
                                     Text {
                                         textFormat: Text.PlainText
-                                        visible: payloadCard.modelData.newerThanList === true
-                                        text: qsTr("from its author, newer than the list")
+                                        visible: payloadCard.modelData.from.length > 0
+                                        text: payloadCard.modelData.from
                                         color: Theme.textSecondary
                                         font.pixelSize: 11
                                     }

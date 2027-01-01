@@ -10,6 +10,7 @@ counts is what is on the console's disk afterwards, what the pages are given and
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
 import hashlib
 import http.server
@@ -677,7 +678,73 @@ def an_account_activator_is_asked_about(start) -> None:
             assert len(console.ask(said)) == (0 if kind else 1), (kind, console.ask(said))
 
 
+def release(repository: str, tag: str, *files: str) -> dict:
+    """What GitHub's API says of a release, as the app keeps it: read at the time it is asked for, and the day before."""
+    return {f"https://api.github.com/repos/{repository}/releases/latest": {"at": int(time.time()) - 86400, "body": json.dumps({
+        "tag_name": tag, "published_at": "2026-12-26T10:00:00Z", "assets": [
+            {"name": file, "digest": "sha256:" + hashlib.sha256(NEW).hexdigest(),
+             "browser_download_url": f"https://github.com/{repository}/releases/download/{tag}/{file}"} for file in files]})}}
+
+
+def what_was_known_shows_at_once_with_the_kstuffs_apart(start) -> None:
+    files = {"ps5_autoloader/kstuff-ng-p2k-1.06.3.elf": ELF, "ps5_autoloader/kstuff.elf": ELF, "ps5_autoloader/ftpsrv_v0.21.elf": ELF,
+             "ps5_autoloader/nexHEN-PS5.elf": ELF, "ps5_autoloader/autoload.txt": b"kstuff-ng-p2k-1.06.3.elf\n"}
+    with start(files, view="payloads", firmware=0x1442) as console:
+        console.read_payloads()
+        kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+        with open(os.path.join(kept, "releases.json"), "w", encoding="utf-8") as out:
+            json.dump(release("EchoStretch/kstuff-ng", "v1.06", "kstuff-14xx.elf", "kstuff.elf")
+                      | release("Pharaoh2k/kstuff-ng-p2k", "v1.06-p2k.4", "kstuff-ng-p2k-1.06.4.elf")
+                      | release("ItsJokerZz/nexHEN", "v1.50", "nexHEN-PS4.elf", "nexHEN-PS5.elf")
+                      | release("someone/ftpsrv", "v0.23", "ftpsrv.elf"), out)
+        # The list's ftpsrv has its author's address and a picture, which this PC has.
+        listed, key = os.path.join(kept, "catalog.json"), "ab" * 32
+        with open(listed, encoding="utf-8") as read:
+            catalog = json.load(read)
+        catalog["payloads"][1] |= {"source_direct": "https://github.com/someone/ftpsrv/releases/download/v0.22/ftpsrv.elf",
+                                   "last_update": "2026-12-01", "icon_key": key}
+        with open(listed, "w", encoding="utf-8") as out:
+            json.dump(catalog, out)
+        os.makedirs(os.path.join(kept, "pictures"))
+        with open(os.path.join(kept, "pictures", key + ".png"), "wb") as out:
+            out.write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
+        # The folders have the picture before the library is opened.
+        console.job("payloads.refresh()", "payloads")
+        pictures = {file["name"]: file["picture"] for file in console.folder_card("autoloader")["files"]}
+        assert pictures["ftpsrv_v0.21.elf"].endswith(key + ".png") and not pictures["kstuff.elf"], pictures
+        page = ITEMS + ".filter(function(item) { return item.tab !== undefined && item.unknownKind !== undefined })[0]"
+        console.ask(f"({page}.tab = 1)")
+        rows = console.until("payloads.catalogLoading ? [] : payloads.catalog", bool)
+        by_name = {row["name"]: row for row in rows}
+        assert len(by_name) == len(rows), rows
+        # Nothing answers here: what was known stays, and nobody is said to have been asked.
+        ftpsrv = by_name["ftpsrv"]
+        assert ftpsrv["version"] == "v0.23" and ftpsrv["update"] and ftpsrv["picture"].endswith(key + ".png"), ftpsrv
+        assert ftpsrv["from"] == "from its author, newer than the list", ftpsrv
+        assert by_name["local"]["from"] == "from the list's mirror", by_name["local"]
+        if "kstuff-ng" not in by_name:  # a stable build has none of them
+            assert not any("kstuff" in name or name == "nexHEN" for name in by_name), by_name
+            return
+        p2k = by_name["kstuff-ng-p2k"]
+        assert p2k["update"] and (p2k["installedVersion"], p2k["version"]) == ("1.06.3", "1.06.4"), p2k
+        for name in ("kstuff-ng", "kstuff-14xx"):
+            assert not by_name[name]["installed"] and "Load only one kstuff." in by_name[name]["description"], by_name[name]
+        nexhen = by_name["nexHEN"]
+        assert nexhen["installed"] and not nexhen["update"] and nexhen["copies"][0]["version"] == "", nexhen
+        # Said on the row before anyone presses: of the two files of kstuff-ng, the one for older firmware.
+        warned = OVER + (".filter(function(item) { return item.visible && item.modelData && item.modelData.askFirst !== undefined"
+                         " && item.stacked !== undefined }).filter(function(card) { return (function has(item) { return item.visible"
+                         " && (item.text === \"May not work on this console's firmware\" || Array.prototype.some.call(item.children, has)) })(card) })"
+                         ".map(function(card) { return card.modelData.name })")
+        console.ask("(window.height = 1600)")
+        console.until(warned, lambda names: names == ["kstuff-ng"])
+        # Asked first, as ever: nothing is downloaded before.
+        said = console.job("payloads.runFromCatalog('kstuff-ng-p2k')", "payloads")
+        assert "only once you agree" in said, said
+
+
 TESTS = [
+    what_was_known_shows_at_once_with_the_kstuffs_apart,
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
