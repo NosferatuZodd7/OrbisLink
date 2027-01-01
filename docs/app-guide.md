@@ -1315,8 +1315,9 @@ these there is:
 
 1. the one you showed with **Use another converter…**, in the ⋮ menu of the game's
    details (ps5upload's or Packwright: each is asked what it is, whatever its name).
-   When it is not there any more (moved, or its drive is not connected), nothing is
-   converted or downloaded until you choose again;
+   When it is not there any more (moved, or its drive is not connected), a Packwright
+   that is installed is used; without one, nothing is converted or downloaded until
+   you choose again;
 2. [ps5upload](https://github.com/phantomptr/ps5upload)'s (GPL-3.0), downloaded by
    OrbisLink;
 3. [Packwright](https://github.com/itsmemac/Packwright) (GPL-3.0), where its
@@ -1348,13 +1349,16 @@ was half made. ps5upload's works in a folder of its own inside the output folder
 (`.orbislink-converter-…`, deleted at the end), so nothing else there is touched,
 and a package already there under the same name is replaced only once the new one
 is complete. With ps5upload's the title ID from the game's `param.json` is added to the
-file's name when the folder's name has none (`app0 [PPSA01234].pkg`), so that two games
-in folders of the same name never meet. Where there is no title ID to read, or an image
-is converted, a file already there is left alone unless a card in the list made it from
-the same game: the new one gets " (2)" in its name, and the card says so; so it does
-when the old one cannot be replaced. Two folders with the same name **and** title ID
-(two versions of a game) are one game once their cards are gone: the later takes the
-file's place. So does any second game of the same folder name with Packwright. The game's folder is only read. The package is read back to name the
+file's name when the folder's name has none (`app0 [PPSA01234].pkg`).
+
+**A file already there is replaced only when it is known to be the same game's**: a card
+in the list made it from the same folder or image, or it is a fake package with the same
+title ID and version as the game's `param.json`. Anything else stays, and the new one gets
+" (2)" in its name, which the card says; so it does when the old one cannot be replaced.
+An image does not say what it is, so one made again after OrbisLink was closed, or after
+**Clear finished**, is a second file: delete the old one yourself.
+
+The game's folder is only read. The package is read back to name the
 card from its `param.json`, and an image must start with the file system its name
 says. When the converter refuses a game, the card shows its reason, in English. An
 image's name has at most 63 bytes, the longest ShadowMountPlus mounts: a longer one

@@ -837,9 +837,9 @@ QVariantMap GamesController::converter() const
 	const bool ownFirst = app_->settings().ownConverterFirst;
 	const ConverterRelease *fetch = converterLooked_ ? ConverterTool::toFetch(converter_, ownFirst) : nullptr;
 	QStringList text;
-	if(converter_.chosenGone)
+	if(converter_.chosenGone && converter_.kind == ConverterTool::Kind::None)
 		text << translateMessage(std::string(kChosenConverterGone) + ": " + chosen.toStdString()) + QLatin1Char('.');
-	else if(converterLooked_ && !chosen.isEmpty() && !ownFirst && !converter_.program.startsWith(chosen))
+	else if(converterLooked_ && !chosen.isEmpty() && !ownFirst && !converter_.chosenGone && !converter_.program.startsWith(chosen))
 		text << tr("The program chosen is not a converter OrbisLink knows, so it is not used: %1.").arg(chosen);
 	if(fetch && !converter_.own)
 		text << tr("The first time, OrbisLink downloads ps5upload's converter (%1; free, by phantomptr, GPL-3.0) from its "
@@ -3012,7 +3012,7 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 {
 	const auto stop = [this, &job]() { return job->cancel.load() || stopping_.load(); };
 	ConverterTool::Found converter = ConverterTool::find(job->converterChosen, job->ownConverterFirst, stop);
-	if(converter.chosenGone)
+	if(converter.chosenGone && converter.kind == ConverterTool::Kind::None)
 	{
 		*error = std::string(kChosenConverterGone) + ": " + QDir::toNativeSeparators(job->converterChosen).toStdString();
 		return false;
@@ -3139,10 +3139,11 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 	const QString target = job->ps5Target.isEmpty() ? QStringLiteral("pkg") : job->ps5Target;
 	// Where it mounts an image, ShadowMountPlus has room for 63 bytes of its name; a disk, for 255 with what goes around it.
 	const qsizetype limit = ps5upload && target != QLatin1String("pkg") ? 63 : 220;
-	// The title ID tells two games in folders of one name apart, also once the app has forgotten them.
+	// The title ID tells two games in folders of one name apart.
+	const library::AppParams params = ps5Params(job->packFolder);
 	std::string titleId = library::titleIdInName(base.toStdString());
-	if(titleId.empty() && ps5upload && source.isDir())
-		titleId = library::titleIdInName(ps5Params(job->packFolder).titleId);
+	if(titleId.empty() && ps5upload)
+		titleId = library::titleIdInName(params.titleId);
 	const auto numbered = [&](int n) {
 		const QString number = n > 1 ? QStringLiteral(" (%1)").arg(n) : QString();
 		QString name = fittingName(base, limit - number.size());
@@ -3157,31 +3158,39 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		job->doneNote = (job->doneNote + QLatin1Char(' ') + tr("%1 was not replaced, so this one is %2.")
 			.arg(QFileInfo(numbered(1)).fileName(), QFileInfo(file).fileName())).trimmed();
 	};
-	// A file there is replaced by the same game only: the one a card in the list made it from, else the one its title ID names.
-	const auto replaceable = [&](const QString &file) { // with mutex_ held
+	// Only what is known to be the same game's is replaced: made from it by a card in the list, or a package that says so.
+	const auto replaceable = [&](const QString &file) {
 		if(!QFileInfo::exists(file) || QFileInfo(file).isDir())
 			return !QFileInfo::exists(file);
-		bool its = false;
-		for(const auto &other : jobs_)
-			if(other->state == QLatin1String("done") && !other->pkgRemoved
-				&& QFileInfo(other->pkgPath).absoluteFilePath().compare(QFileInfo(file).absoluteFilePath(), Qt::CaseInsensitive) == 0)
-			{
-				if(other->path != job->path)
-					return false;
-				its = true;
-			}
-		// shortcut: Packwright's names are as they always were, so there another game's file of before is still replaced.
-		return its || !ps5upload || (source.isDir() && !titleId.empty());
+		{
+			bool its = false;
+			std::lock_guard<std::mutex> lock(mutex_);
+			for(const auto &other : jobs_)
+				if(other->state == QLatin1String("done") && !other->pkgRemoved
+					&& QFileInfo(other->pkgPath).absoluteFilePath().compare(QFileInfo(file).absoluteFilePath(), Qt::CaseInsensitive) == 0)
+				{
+					if(other->path != job->path)
+						return false;
+					its = true;
+				}
+			if(its)
+				return true;
+		}
+		if(target != QLatin1String("pkg") || params.titleId.empty() || params.version.empty())
+			return false;
+		const PkgInfo there = PkgInspector(PkgInspector::Options { false, 4u * 1024 * 1024, 0 }).inspect(file.toStdString());
+		return there.valid && there.ps5 && !there.official && !there.backport
+			&& there.titleId == params.titleId && there.appVersion == params.version;
 	};
 	int number = 1;
+	while(!replaceable(numbered(number)))
+		++number;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		job->stage = QStringLiteral("image");
 		job->percent = 0;
 		job->sourceBytes = bytes;
 		job->doneNote = changed ? tr("The converter had been changed since it was downloaded, so it was deleted and downloaded again.") : QString();
-		while(!replaceable(numbered(number)))
-			++number;
 		if(number > 1)
 			beside(numbered(number));
 	}
@@ -3238,9 +3247,9 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		if(made == result)
 			return true;
 #ifdef Q_OS_WIN
-		int tries = 20; // an antivirus, or this PC's own server, lets go of the old one soon
+		int tries = replaceable(result) ? 20 : 0; // an antivirus, or this PC's own server, lets go of the old one soon
 #else
-		int tries = 1;
+		int tries = replaceable(result) ? 1 : 0; // another file may have come there meanwhile
 #endif
 		for(std::error_code ec; tries > 0; --tries)
 		{

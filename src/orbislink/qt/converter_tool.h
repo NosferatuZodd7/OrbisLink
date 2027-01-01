@@ -29,7 +29,7 @@ public:
 		QString program;
 		// Set: the one downloaded here, which is only run with its SHA-256 right.
 		const ConverterRelease *own = nullptr;
-		// The one chosen was moved, or its drive is not there: nothing takes its place unasked.
+		// The one chosen was moved, or its drive is not there: an installed Packwright takes its place, nothing else unasked.
 		bool chosenGone = false;
 	};
 

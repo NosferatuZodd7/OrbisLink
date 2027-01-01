@@ -218,12 +218,7 @@ struct ConverterRig : Rig
 	explicit ConverterRig(bool downloaded = true)
 	{
 		qputenv("HERE", QByteArray::fromStdString(dir.u8string()));
-		orbislink_test::PkgOptions options;
-		options.contentId = "UP9999-PPSA77777_00-ORBISLINKPS5TEST";
-		options.includeSfo = false;
-		options.paramJson = R"({"titleId":"PPSA77777","contentId":"UP9999-PPSA77777_00-ORBISLINKPS5TEST",)"
-							R"("localizedParameters":{"defaultLanguage":"en-US","en-US":{"titleName":"Made up"}}})";
-		write("made.pkg", orbislink_test::buildPs5Pkg(options, false));
+		write("made.pkg", package("PPSA77777", "01.000.000"));
 		std::vector<uint8_t> image(65536 + 2048);
 		orbislink_test::putLE32(image, 65536 + 1372, 0x19540119);
 		write("made.ffpkg", image);
@@ -232,6 +227,28 @@ struct ConverterRig : Rig
 			program(own, kPs5upload);
 		write("dumps/" + game + "/sce_sys/param.json", { '{', '}' });
 		does("done");
+	}
+	static std::string param(const std::string &id, const std::string &version)
+	{
+		return R"({"titleId":")" + id + R"(","contentId":"UP9999-)" + id + R"(_00-ORBISLINKPS5TEST",)"
+			+ (version.empty() ? "" : R"("contentVersion":")" + version + "\",")
+			+ R"("localizedParameters":{"defaultLanguage":"en-US","en-US":{"titleName":"Made up"}}})";
+	}
+	static std::vector<uint8_t> package(const std::string &id, const std::string &version, bool official = false, bool backport = false)
+	{
+		orbislink_test::PkgOptions options;
+		options.contentId = "UP9999-" + id + "_00-ORBISLINKPS5TEST";
+		options.includeSfo = false;
+		options.paramJson = param(id, version);
+		return orbislink_test::buildPs5Pkg(options, official, backport);
+	}
+	// The game to convert, and what it becomes.
+	void dump(const std::string &name, const std::string &id, const std::string &version)
+	{
+		game = name;
+		const std::string text = param(id, version);
+		write("dumps/" + game + "/sce_sys/param.json", { text.begin(), text.end() });
+		write("made.pkg", package(id, version));
 	}
 	void serve(const orbislink_test::Server &server) const { releases[0].url = server.address; }
 	void does(const std::string &what) const { std::ofstream(dir / "does") << what; }
@@ -509,9 +526,8 @@ ORBISLINK_TEST(a_ps5_game_is_made_by_the_converter_downloaded_here)
 {
 	ConverterRig rig;
 	rig.open();
-	// What is not ours in the output folder stays, half-made names too; an older one of the same name is replaced.
+	// What is not ours in the output folder stays, half-made names too.
 	rig.write("out/Other.pkg.partial", { 1 });
-	rig.write("out/" + rig.game + ".pkg", { 1, 2, 3 });
 	CHECK_EQ(rig.make(), std::string("done: "));
 	CHECK_EQ(rig.card()["title"].toString().toStdString(), std::string("Made up"));
 	CHECK_EQ(rig.make(true), std::string("done: "));
@@ -563,7 +579,7 @@ ORBISLINK_TEST(names_that_meet_are_kept_apart)
 	CHECK(fs::exists(rig.dir / "out/Folder (2).pkg"));
 }
 
-// Nothing tells where a file came from after a restart or a cleared list, but the title ID in its name.
+// After a restart or a cleared list no card tells where a file came from: a package is asked, an image cannot be.
 ORBISLINK_TEST(another_game_never_takes_the_place_of_a_file_of_before)
 {
 	const std::string longName(70, 'x');
@@ -572,23 +588,55 @@ ORBISLINK_TEST(another_game_never_takes_the_place_of_a_file_of_before)
 		{
 			ConverterRig rig;
 			rig.open();
-			const auto again = [&]() { restart ? rig.open() : rig.games->clearFinishedConversions(); };
-			for(const char *id : { "PPSA11111", "PPSA22222", "PPSA11111" })
-				for(const std::string &name : { std::string("app0"), longName })
-				{
-					rig.game = std::string(id) + "/" + name;
-					const std::string param = std::string(R"({"titleId":")") + id + "\"}";
-					rig.write("dumps/" + rig.game + "/sce_sys/param.json", { param.begin(), param.end() });
-					CHECK_EQ(rig.make(image), std::string("done: "));
-					CHECK_EQ(rig.card()["note"].toString().toStdString(), std::string());
-					const std::string made = fs::u8path(rig.card()["pkgPath"].toString().toStdString()).stem().u8string();
-					CHECK(has(made, std::string(" [") + id + "]"));
-					CHECK(!image || made.size() <= 63);
-					again();
-				}
-			CHECK_EQ(rig.output().size(), size_t(4));
-			CHECK(fs::exists(rig.dir / "out" / (image ? "app0 [PPSA22222].ffpkg" : "app0 [PPSA22222].pkg")));
+			const auto make = [&](const std::string &name, const std::string &id, const std::string &version) {
+				rig.dump(id + "-" + version + "/" + name, id, version);
+				CHECK_EQ(rig.make(image), std::string("done: "));
+				const QVariantMap card = rig.card();
+				restart ? rig.open() : rig.games->clearFinishedConversions();
+				const std::string file = fs::u8path(card["pkgPath"].toString().toStdString()).filename().u8string();
+				CHECK_EQ(card["note"].toString().isEmpty(), file.find(" (") == std::string::npos);
+				return file.substr(0, file.rfind('.'));
+			};
+			CHECK_EQ(make("app0", "PPSA11111", "01.000.000"), std::string("app0 [PPSA11111]"));
+			CHECK_EQ(make("app0", "PPSA22222", "01.000.000"), std::string("app0 [PPSA22222]"));
+			CHECK_EQ(make("app0", "PPSA11111", "01.000.000"), std::string(image ? "app0 [PPSA11111] (2)" : "app0 [PPSA11111]"));
+			CHECK_EQ(make("app0", "PPSA11111", "02.000.000"), std::string(image ? "app0 [PPSA11111] (3)" : "app0 [PPSA11111] (2)"));
+			CHECK_EQ(rig.output().size(), size_t(image ? 4 : 3));
+			const std::string cut = make(longName, "PPSA11111", "01.000.000");
+			CHECK(has(cut, " [PPSA11111]"));
+			CHECK(!image || cut.size() <= 63);
+			CHECK(make(longName, "PPSA22222", "01.000.000") != cut);
 		}
+
+	// Somebody else's package under the name it would have: only the same game, made the same way, gives its place up.
+	const std::string name = "Game [PPSA00001]", version = "01.000.000";
+	const auto fate = [&](const std::vector<uint8_t> &there, const std::string &sourceVersion, bool packwright = false) {
+		ConverterRig rig;
+		if(packwright)
+			rig.app.saved.packwrightPath = ConverterRig::program(rig.at("a/packwright"), kPackwright).toStdString();
+		rig.open();
+		rig.dump(name, "PPSA00001", sourceVersion);
+		rig.write("made.pkg", ConverterRig::package("PPSA00001", sourceVersion));
+		rig.write("out/" + name + ".pkg", there);
+		CHECK_EQ(rig.make(), std::string("done: "));
+		CHECK_EQ(fs::exists(rig.dir / (packwright ? "asked-packwright" : "asked")), true);
+		const bool beside = fs::exists(rig.dir / "out" / (name + " (2).pkg"));
+		CHECK_EQ(rig.card()["note"].toString().isEmpty(), !beside);
+		CHECK(!beside || rig.read("out/" + name + ".pkg") == std::string(there.begin(), there.end()));
+		return std::string(beside ? "kept" : "replaced");
+	};
+	std::vector<uint8_t> same = ConverterRig::package("PPSA00001", version);
+	same.push_back(0);
+	for(const bool packwright : { false, true })
+	{
+		CHECK_EQ(fate(same, version, packwright), std::string("replaced"));
+		CHECK_EQ(fate(ConverterRig::package("PPSA00001", "02.000.000"), version, packwright), std::string("kept"));
+	}
+	CHECK_EQ(fate({ 1, 2, 3 }, version), std::string("kept"));
+	CHECK_EQ(fate(ConverterRig::package("PPSA00002", version), version), std::string("kept"));
+	CHECK_EQ(fate(ConverterRig::package("PPSA00001", version, true), version), std::string("kept"));
+	CHECK_EQ(fate(ConverterRig::package("PPSA00001", version, false, true), version), std::string("kept"));
+	CHECK_EQ(fate(ConverterRig::package("PPSA00001", ""), ""), std::string("kept")); // no version says nothing
 
 	// One with no title ID to read, and an image: beside what no card here knows, and over its own.
 	ConverterRig rig;
@@ -623,6 +671,16 @@ ORBISLINK_TEST(what_was_made_is_kept_when_its_name_cannot_be_had)
 	CHECK(has(rig.card()["pkgPath"].toString().toStdString(), rig.game + " (2).pkg"));
 	CHECK(rig.read("out/" + rig.game + " (2).pkg") == rig.read("made.pkg"));
 	CHECK(fs::exists(rig.dir / "out" / (rig.game + ".pkg") / "mine"));
+
+	// Nor a file that came there meanwhile.
+	rig.game = "Other [PPSA00001]";
+	rig.write("dumps/" + rig.game + "/sce_sys/param.json", { '{', '}' });
+	rig.start(false);
+	Rig::until([&]() { return rig.card()["percent"].toDouble() == 70; });
+	rig.write("out/" + rig.game + ".pkg", { 7 });
+	rig.ended();
+	CHECK_EQ(rig.read("out/" + rig.game + ".pkg"), std::string("\7"));
+	CHECK(has(rig.card()["pkgPath"].toString().toStdString(), rig.game + " (2).pkg"));
 }
 
 // Nothing is deleted through a link, and a folder used before is tidied too.
@@ -969,6 +1027,15 @@ ORBISLINK_TEST(a_chosen_converter_that_is_not_there_is_said_so)
 		CHECK(rig.games->converter()["offersOwn"].toBool());
 		CHECK(has(rig.make(), "error: " + said));
 		CHECK_EQ(server.asked.size(), size_t(0));
+		// One that is installed does instead, as where parts are joined.
+		const QByteArray path = qgetenv("PATH");
+		qputenv("PATH", QByteArray::fromStdString((rig.dir / "bin").u8string()) + ":" + path);
+		ConverterRig::program(rig.at("bin/packwright"), kPackwright);
+		const std::string text = rig.converterText(), made = rig.make();
+		qputenv("PATH", path);
+		CHECK_EQ(text, std::string("The game must be decrypted already."));
+		CHECK_EQ(made, std::string("done: "));
+		CHECK(fs::remove(rig.dir / "asked-packwright"));
 		// Back again, then ps5upload's instead.
 		ConverterRig::program(gone, kPackwright);
 		CHECK_EQ(rig.make(), std::string("done: "));

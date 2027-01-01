@@ -66,7 +66,11 @@ ConverterTool::Found ConverterTool::find(const QString &chosen, bool ownFirst, c
 	Found other;
 	other.chosenGone = !ownFirst && !chosen.isEmpty() && !QFileInfo::exists(chosen);
 	if(other.chosenGone)
+	{
+		other.program = findPackwright({});
+		other.kind = other.program.isEmpty() ? Kind::None : Kind::Packwright;
 		return other;
+	}
 	other.program = programAt(chosen, { QStringLiteral("ps5upload-engine.exe"), QStringLiteral("ps5upload-engine"),
 		QStringLiteral("Packwright.exe"), QStringLiteral("Packwright"), QStringLiteral("packwright") });
 	other.kind = other.program.isEmpty() ? Kind::None : ask(other.program, stop);
