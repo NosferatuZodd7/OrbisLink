@@ -2,8 +2,8 @@
 #include "orbislink/stream/chiaki_log_bridge.h"
 
 #include "orbislink/common/log.h"
+#include "orbislink/installer/error_codes.h"
 
-#include <atomic>
 #include <cctype>
 #include <chrono>
 #include <csignal>
@@ -12,12 +12,13 @@
 #include <map>
 #include <mutex>
 #include <string>
+#include <utility>
 
 namespace orbislink {
 
 namespace {
 
-std::atomic<uint32_t> reason { 0 };
+thread_local ConsoleReply reply;
 
 void write(ChiakiLogLevel level, const std::string &line)
 {
@@ -115,7 +116,18 @@ void forward(ChiakiLogLevel level, const char *message, void *)
 
 	static const char prefix[] = "Reported Application Reason: ";
 	if(std::strncmp(message, prefix, sizeof(prefix) - 1) == 0)
-		reason.store(static_cast<uint32_t>(std::strtoul(message + sizeof(prefix) - 1, nullptr, 16)));
+		reply = { true, true, static_cast<uint32_t>(std::strtoul(message + sizeof(prefix) - 1, nullptr, 16)) };
+	const auto starts = [message](const char *line) { return std::strncmp(message, line, std::strlen(line)) == 0; };
+	// What chiaki says when the console answered, and not with a reason: to a
+	// registration's search, and to a session request (another version first
+	// asked for, or an answer that made no sense).
+	for(const char *line : { "Regist received search response", "Reported RP-Version mismatch",
+			"Failed to parse session request response", "Nonce invalid" })
+		if(starts(line))
+			reply.answered = true;
+	// And when it is at least there: it took a session's connection, or refused a registration's search.
+	if(starts("Connected to ") || starts("The console refused the registration search"))
+		reply.reached = true;
 
 	constexpr int kShown = 3;
 	constexpr auto kWindow = std::chrono::seconds(5);
@@ -172,7 +184,12 @@ void setChiakiVerbose(bool verbose)
 		: (CHIAKI_LOG_INFO | CHIAKI_LOG_WARNING | CHIAKI_LOG_ERROR);
 }
 
-uint32_t takeApplicationReason() { return reason.exchange(0); }
+std::string ConsoleReply::code() const
+{
+	return reason ? " (" + formatErrorCode(reason) + ")" : std::string();
+}
+
+ConsoleReply takeConsoleReply() { return std::exchange(reply, {}); }
 
 void surviveDroppedConnections()
 {

@@ -116,8 +116,11 @@ GlassDialog {
             Layout.fillWidth: true
             Layout.minimumHeight: implicitHeight
             tone: "warn"
+            // An account activator by its name says so here: this window is its question.
+            readonly property string activator: typeof payloads !== "undefined" && payloads.kindOf(dialog.address) !== "ps4"
+                                                ? payloads.activatorNote(dialog.elfName) : ""
             text: qsTr("There is no checksum this app knows for a file you choose: it is sent as it is. Use only a "
-                       + "NOVA ELF you built or trust.")
+                       + "NOVA ELF you built or trust.") + (activator.length > 0 ? "\n\n" + activator : "")
         }
         // What is sent: the release, or the chosen file's name. Only that name is
         // cut (in the middle, whole in a tooltip).

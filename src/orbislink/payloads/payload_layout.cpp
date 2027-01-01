@@ -146,11 +146,15 @@ std::string payloadKey(const std::string &fileName)
 			}
 		}
 	}
+	// The number a second copy gets, from a browser or from this app: "x (2)".
+	static const std::regex copy(R"(^(.+?)(\s*\(\d+\))+$)");
+	std::smatch found;
+	if(std::regex_match(key, found, copy))
+		key = found[1].str();
 	// Then a version at the end, after "-", "_", " " or ".": "-2.5b",
 	// "_v1.10", " 1.0", "_v2.4b18.3" — a "v" or a dot in it, so "_30_fps"
 	// stays part of the name.
 	static const std::regex version(R"(^(.+?)[-_ .](v\d+(\.\d+)*[a-z]*\d*(\.\d+)*|\d+(\.\d+)+[a-z]*\d*(\.\d+)*)$)");
-	std::smatch found;
 	if(std::regex_match(key, found, version))
 		key = found[1].str();
 	return key;
@@ -214,7 +218,27 @@ const KnownPayload kKnown[] = {
 		"kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental."),
 		"https://github.com/devchmod/TITAN-CORE" },
 	{ "gdbsrv", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A GDB debugging server on the console."), "" },
-	{ "offact", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Activates a PSN account on the console offline."), "" },
+	// Account activators: no link to an author's page, and a question before one is sent.
+	{ "offact", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Activates a PSN account on the console offline."), "",
+		QT_TRANSLATE_NOOP("orbislink::PayloadsController", "By its name, which is all the app goes by here, this file is OffAct. "
+			"If the console's current user has no Account ID, it writes one in the console's registry, offline. This cannot be "
+			"undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is "
+			"not needed when the account is already activated.") },
+	{ "aio-activator|ps5-account-activator", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "An account activator: writes "
+		"an Account ID and a fake PSN sign-in for the console's current user. Not needed when the account is already "
+		"activated."), "",
+		QT_TRANSLATE_NOOP("orbislink::PayloadsController", "By its name, which is all the app goes by here, this file is an "
+			"account activator. If the console's current user has no Account ID, it writes one, offline. Unless that account is "
+			"already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user's auth.dat and config.dat "
+			"without keeping a copy, and changes settings in the console's registry, including the first user's when another "
+			"is the current one. This cannot be undone from the app. It is not needed when the account is already activated.") },
+	{ "np-fake-signin", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Writes a fake PSN sign-in for the console's current "
+		"user. Not needed when the account is already activated."), "",
+		QT_TRANSLATE_NOOP("orbislink::PayloadsController", "By its name, which is all the app goes by here, this file writes a "
+			"fake PSN sign-in. Unless the current user's account is already marked as signed in, it overwrites the user's "
+			"auth.dat and config.dat without keeping a copy, and changes settings in the console's registry, including the "
+			"first user's when another is the current one. This cannot be undone from the app. It is not needed when the "
+			"account is already activated.") },
 	// Pharaoh2k/ps5debug-NG README: command server on TCP 744, wire-compatible
 	// with ps5debug 1.0b5, its firmware table 3.00–14.42.
 	{ "ps5debug-ng|ps5debug_ng", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug's clients "

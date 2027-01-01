@@ -163,6 +163,7 @@ public:
 			if(refusesPaths && !lastUrls.empty() && lastUrls.front().front() == '/')
 			{
 				progress->errorText = "Install failed to start";
+				progress->errorResult = static_cast<int>(0x80B2150Fu);
 				progress->notStarted = true;
 				progress->transferredTotal = progress->transferred = 0;
 			}
@@ -1737,6 +1738,71 @@ ORBISLINK_TEST(a_package_sent_to_a_ps5_is_installed_only_once_the_console_says_s
 	removeTempFile(local);
 }
 
+ORBISLINK_TEST(a_ps5_that_refused_a_path_is_not_asked_for_another)
+{
+	enum { Sent, FromItsFiles, AnotherDrive };
+	for(const int first : { Sent, FromItsFiles, AnotherDrive })
+	{
+		FakeInstaller installer;
+		installer.ps5 = true;
+		installer.refusesPaths = true;
+		std::vector<std::string> asked;
+		installer.whenAsked = [&]() {
+			if(asked.empty() || asked.back() != installer.lastUrls.at(0))
+				asked.push_back(installer.lastUrls.at(0));
+		};
+		LocalHttpServer server;
+		LocalHttpServer::Config config;
+		config.bindAddress = "127.0.0.1";
+		config.port = 0;
+		config.autoSelectPort = false;
+		CHECK(server.start(config, nullptr));
+		test::FakeFtpServer console;
+		CHECK(console.start());
+		console.makeFolder("/mnt/ext1/pkg");
+		FtpClient::Config at;
+		at.host = "127.0.0.1";
+		at.port = console.port();
+		FtpClient ftp(at);
+		InstallQueue::Dependencies deps;
+		deps.installer = &installer;
+		deps.httpServer = &server;
+		deps.ftp = &ftp;
+		Settings settings;
+		settings.consoleAddress = "192.0.2." + std::to_string(20 + first); // it is remembered while the app runs
+		size_t before = 0;
+		for(const char *title : { "CUSA00031", "CUSA00032" })
+		{
+			const bool again = std::string(title) == "CUSA00032";
+			before = asked.size();
+			InstallQueue queue(deps, settings, fastTuning()); // one more, as when another console was in use meanwhile
+			queue.start();
+			const std::string file = writeTempFile(std::string(title) + ".pkg", buildPkg(gameOptions(title, title)));
+			installer.totalBytes = fileSize(file);
+			if(!again && first == FromItsFiles)
+				queue.enqueueConsoleInstall("/data/pkg/there.pkg", PkgInspector().inspect(file));
+			else if(!again && first == AnotherDrive)
+			{
+				console.putFile("/mnt/ext1/pkg/there.pkg", std::string(static_cast<size_t>(fileSize(file)), 'x'));
+				queue.enqueue({ file }, TransferMode::ConsoleInstall, nullptr, nullptr,
+					[](QueueTask &task) { task.remotePath = "/mnt/ext1/pkg/there.pkg"; });
+			}
+			else
+				CHECK(!queue.enqueueUploadTo(file, "/data/pkg/", true, nullptr).empty());
+			CHECK(waitFor([&]() {
+				const auto over = queue.history();
+				return !over.empty() && over.front().mode != TransferMode::FtpUpload && over.front().titleId == title;
+			}));
+			queue.stop();
+			removeTempFile(file);
+		}
+		server.stop();
+		CHECK(asked.size() > before && before > 0);
+		CHECK_EQ(asked.at(0).front(), '/');
+		CHECK_EQ(asked.at(before).front() == '/', first == AnotherDrive); // the second one
+	}
+}
+
 namespace {
 
 // A PS5 with a package just sent to it, to be installed from there and then deleted.
@@ -1749,9 +1815,10 @@ struct SentToPs5
 	test::FakeFtpServer console;
 	std::unique_ptr<FtpClient> ftp;
 	std::unique_ptr<InstallQueue> queue;
+	std::string address; // one that refused paths is remembered by it
 	std::string id;
 
-	SentToPs5()
+	explicit SentToPs5(const std::string &consoleAddress = "") : address(consoleAddress)
 	{
 		installer.ps5 = true;
 		installer.totalBytes = fileSize(local);
@@ -1786,7 +1853,9 @@ struct SentToPs5
 		deps.installer = &installer;
 		deps.httpServer = &server;
 		deps.ftp = ftp.get();
-		queue = std::make_unique<InstallQueue>(deps, Settings {}, fastTuning());
+		Settings settings;
+		settings.consoleAddress = address;
+		queue = std::make_unique<InstallQueue>(deps, settings, fastTuning());
 	}
 	QueueTask now() const
 	{
@@ -2003,7 +2072,7 @@ ORBISLINK_TEST(a_cancelled_install_on_a_ps5_says_whether_the_console_was_told)
 
 ORBISLINK_TEST(a_copy_sent_to_a_ps5_and_never_given_to_it_is_not_said_to_be)
 {
-	SentToPs5 ps5;
+	SentToPs5 ps5("192.0.2.30");
 	CHECK(ps5.queue->remove(ps5.id));
 	const std::string upload = ps5.queue->enqueueUploadTo(ps5.local, "/data/pkg/", true);
 	ps5.queue->setListener([&](const QueueTask &task) {

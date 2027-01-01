@@ -1114,10 +1114,11 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
         """A path of its own disk is queued whatever happens next, and shows a percentage only. nexHEN looks at it once a
         second, and the console goes on by itself: it needs the file to the end, and only a /cancel that nexHEN still has in
         its list when it looks stops it. With --paths refuse it fails at its turn, as v1.50 did on a real PS5 (0x80B2150F);
+        so does any path in /data, which the PS5 only takes as /user/data (ps5upload's and Kraken Mount's notes, not measured here);
         with hand-over and no-progress (v1.50's source) nexHEN soon stops following what the console goes on with.
         refuse-hand-over: refused, and what then comes over HTTP is handed over. fail: it ends for lack of room."""
         state = NexHenHandler.state
-        local = os.path.join(InstallerApiHandler.root, target.lstrip("/"))
+        local = os.path.join(InstallerApiHandler.root, (target[5:] if target.startswith("/user/data/") else target).lstrip("/"))
         title, title_id = read_pkg_title(local) if os.path.isfile(local) else ("", "")
         task = {"urls": [target], "transferred": 0, "length": 0, "error": 0, "title": title or os.path.basename(target),
                 "title_id": title_id, "paused": False, "stopped": False, "ranges": 0, "phase": "waiting"}
@@ -1147,7 +1148,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
             with state.lock:
                 if task_id not in state.tasks:
                     return
-                if NexHenHandler.paths.startswith("refuse") or not title_id:
+                if NexHenHandler.paths.startswith("refuse") or not title_id or target.startswith("/data/"):
                     task.update(error=0x80B2150F, phase="error", message="Install failed to start")
                     with open(os.path.join(InstallerApiHandler.root, "data", "nexHEN", "logs", "daemon.txt"), "a",
                               encoding="utf-8") as log:

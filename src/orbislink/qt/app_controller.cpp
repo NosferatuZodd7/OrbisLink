@@ -2737,7 +2737,8 @@ bool AppController::toldByItsCard(const provider::NexHenItem &item, const std::v
 		if(job.consoleTask != number && !asking)
 			continue;
 		// One served by this PC is known by its name: the address may have changed since.
-		if(job.mode == TransferMode::ConsoleInstall ? item.target != job.remotePath
+		if(job.mode == TransferMode::ConsoleInstall
+				? item.target != job.remotePath && item.target != provider::asThePs5NamesIt(job.remotePath)
 				: !startsWith(item.target, "http://") || !endsWith(item.target, "/" + urlEncodePath(baseName(job.localPath))))
 			continue;
 		if(!job.isTerminal())
