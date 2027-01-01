@@ -196,12 +196,12 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.space1
             RowLayout {
-                Layout.leftMargin: Theme.space2
+                Layout.leftMargin: Theme.accentLabels ? 0 : Theme.space2
                 spacing: Theme.space2
                 Text {
                     textFormat: Text.PlainText
                     text: group.modelData[1]
-                    color: Theme.textSecondary
+                    color: Theme.groupLabelText
                     font: Theme.typeGroupLabel
                 }
                 Tag {

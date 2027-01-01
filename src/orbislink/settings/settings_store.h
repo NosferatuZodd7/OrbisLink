@@ -268,6 +268,7 @@ struct Settings
 		int glow = 100;
 		int speed = 100;
 		bool light = false;
+		std::string theme = "ember"; // the last one in use: what the quick switch goes back to
 	} scene;
 	std::string language = "en";    // "en" or "pt_PT"
 	bool debugLogging = false;
@@ -387,6 +388,7 @@ struct Settings
 // "glass", "light", "orbit-graphite", "orbit-indigo", "tactical", "ember" and
 // "bloom".
 bool knownTheme(const std::string &theme);
+bool sceneTheme(const std::string &theme); // one with a scene drawn with letters
 
 // Makes sure the console in use is in the list (at the front, if it is not)
 // and that the list has no empty or repeated addresses. This is what carries

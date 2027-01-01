@@ -28,13 +28,17 @@ Rectangle {
 
     readonly property bool jailbreak: tone === "brass"
     readonly property bool neutral: tone === "neutral" || jailbreak
-    readonly property color toneColor: tone === "accent" || tone === "info" ? tag.look.info
+    // A count or a version in a theme's accent, where the accent names things; else in the colour of information.
+    readonly property bool accented: tone === "accent" && Theme.accentLabels
+    readonly property color toneColor: accented ? tag.look.accent
+                                     : tone === "accent" || tone === "info" ? tag.look.info
                                      : tone === "ok" ? tag.look.ok
                                      : tone === "warn" ? tag.look.warn
                                      : tone === "error" ? tag.look.error
                                      : tag.look.textSecondary
     readonly property color inkColor: neutral ? tag.look.tagText
                                     : solid ? tag.look.surfaceBase
+                                    : accented ? tag.look.accentText
                                     : tone === "accent" || tone === "info" ? tag.look.infoText
                                     : tone === "ok" ? tag.look.okText
                                     : tone === "warn" ? tag.look.warnText
@@ -47,11 +51,13 @@ Rectangle {
     radius: Theme.corner(height)
     color: neutral ? tag.look.tagFill
          : solid ? toneColor
+         : accented ? tag.look.accentSubtle
          : tone === "accent" || tone === "info" ? tag.look.infoFill
          : tone === "ok" ? tag.look.okFill
          : tone === "warn" ? tag.look.warnFill
          : tag.look.errorFill
-    border.width: neutral || Theme.marks ? Theme.hairline : 0
+    // A frame is for what can be pressed: there a fact has none, and in Tactical a state has.
+    border.width: (neutral ? !Theme.accentLabels : Theme.marks && !accented) ? Theme.hairline : 0
     border.color: neutral ? tag.look.strokeSubtle : toneColor
 
     Accessible.role: Accessible.StaticText
@@ -85,8 +91,9 @@ Rectangle {
             color: tag.inkColor
             font.family: tag.mono ? Theme.fontMono : Theme.fontSans
             font.pixelSize: Theme.typeCaption.pixelSize
-            font.weight: Font.DemiBold
-            font.capitalization: tag.mono || tag.asIs ? Font.MixedCase : Theme.typeChip.capitalization
+            font.weight: Theme.typeChip.weight
+            font.letterSpacing: tag.mono ? 0 : Theme.typeChip.letterSpacing
+            font.capitalization: tag.mono || tag.asIs || tag.jailbreak ? Font.MixedCase : Theme.typeChip.capitalization
             elide: Text.ElideRight
         }
     }

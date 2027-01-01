@@ -162,7 +162,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Theme.stateWord(chip.mood)
                 color: Theme.stateText(chip.mood)
-                font: Theme.typeChip
+                font: Theme.typeChipAsIs
             }
         }
 

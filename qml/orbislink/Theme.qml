@@ -70,8 +70,6 @@ QtObject {
     // One device pixel: the width of every border and divider, so at 150 %
     // it stays sharp instead of a blurred 1.5.
     readonly property real hairline: Math.max(1, Math.floor(dpr * strokeWidth)) / dpr
-    // A button's outline.
-    readonly property real controlLine: Math.max(1, Math.floor(dpr * controlStroke)) / dpr
 
     // ── Backdrop and surfaces
     property color backdropBase
@@ -195,14 +193,13 @@ QtObject {
 
     // ── What makes a theme a look of its own
     // How much of a control's height its corners take: 0.5 is a pill, 0 is
-    // square. Controls and tags ask corner(height); what is round by nature
-    // (a dot, a disc, a spinner) stays round.
+    // square. Everything asks corner(size): only the logo, a disc, the controller's
+    // drawing, a spinner and a progress ring are round in every theme.
     property real cornerShare: 0.5
     function corner(height) { return height * cornerShare }
     // The corner of a line drawn `gap` outside another: square around what is square.
     function around(radius, gap) { return radius > 0 ? radius + gap : 0 }
     property real strokeWidth: 1
-    property real controlStroke: 1
     // The names of groups in the accent (Eyebrow).
     property bool accentLabels: false
     readonly property color groupLabelText: accentLabels ? accentText : textSecondary
@@ -353,6 +350,7 @@ QtObject {
     readonly property font typeTitle: fontOf("typeTitle")
     readonly property font typeConsoleKind: fontOf("typeConsoleKind")
     readonly property font typeHeading: fontOf("typeHeading")
+    readonly property font typeDialogTitle: fontOf("typeDialogTitle") // and an empty page's
     readonly property font typeCardTitle: fontOf("typeCardTitle")
     readonly property font typeBodyStrong: fontOf("typeBodyStrong")
     readonly property font typeLabel: fontOf("typeLabel")
@@ -371,6 +369,7 @@ QtObject {
     readonly property int lineBody: typeSet.typeBody.line
     readonly property int lineCaption: typeSet.typeCaption.line
     readonly property int lineHeading: typeSet.typeHeading.line
+    readonly property int lineDialogTitle: typeSet.typeDialogTitle.line
 
     function fontOf(role, asIs) {
         var t = typeSet[role]

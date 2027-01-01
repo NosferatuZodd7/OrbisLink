@@ -235,11 +235,11 @@ Item {
     }
 
     // The console an app is for, as a tag: the PS4 in the accent, the PS5
-    // in the ink.
+    // in the ink (both in the ink where the accent names things).
     component PlatformTag: Tag {
         required property string platform
         text: platform === "ps4" ? "PS4" : "PS5"
-        tone: platform === "ps4" ? "accent" : "neutral"
+        tone: platform === "ps4" && !Theme.accentLabels ? "accent" : "neutral"
     }
 
     onVisibleChanged: if (visible && (store.apps.length === 0 || store.consoleUnread) && !store.loading) store.refresh()
@@ -567,7 +567,7 @@ Item {
                     spacing: 0
                     model: root.shown
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
                     delegate: ListRow {
                         id: appRow
@@ -652,7 +652,7 @@ Item {
                         boundsBehavior: Flickable.StopAtBounds
                         // In the card's padding, and always in sight when there
                         // is more than shows.
-                        ScrollBar.vertical: ScrollBar {
+                        ScrollBar.vertical: ThemedScrollBar {
                             parent: inspector
                             x: inspector.width - width - Theme.space1
                             y: Theme.cardPadding
@@ -710,7 +710,7 @@ Item {
                     spacing: 0
                     model: store.localApps
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     delegate: ListRow {
                         id: localRow
                         required property var modelData
@@ -1419,6 +1419,7 @@ Item {
     // Or an app over a folder that may be another app's, with the same ID.
     GlassDialog {
         id: replaceDialog
+        warns: true
         property var app: ({})
         function ask(app) {
             replaceDialog.app = app
@@ -1581,6 +1582,7 @@ Item {
                             implicitHeight: Math.max(Theme.rowHeightTwoLine, storeRowLayout.implicitHeight + 2 * Theme.space2)
                             EngravedRule {
                                 visible: storeRow.index > 0
+                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: Theme.rowPadding

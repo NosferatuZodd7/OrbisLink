@@ -147,7 +147,7 @@ Plate {
             color: item.selected ? Theme.selectionText
                  : item.muted ? Theme.textTertiary
                  : item.hovered ? Theme.textPrimary : Theme.textSecondary
-            font: Theme.typeLabel
+            font: Theme.typeLabelAsIs
             elide: Text.ElideRight
         }
         Row {
@@ -157,21 +157,6 @@ Plate {
             anchors.rightMargin: Theme.space3
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.space2
-            Item {
-                // Only where nothing else is said at the right, and it fits.
-                visible: sign.text.length > 0 && item.note.length === 0 && item.mark.length === 0
-                         && item.badge === 0 && !item.live
-                         && Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
-                            + Theme.space2 + width + Theme.space3 <= item.width
-                anchors.verticalCenter: parent.verticalCenter
-                width: sign.span
-                height: sign.implicitHeight
-                SignText {
-                    id: sign
-                    page: item.page
-                    color: item.selected ? Theme.selectionText : Theme.textTertiary
-                }
-            }
             Rectangle {
                 visible: item.note.length > 0 && !nav.notesFit && item.badge === 0
                 anchors.verticalCenter: parent.verticalCenter
@@ -222,6 +207,24 @@ Plate {
                     text: qsTr("live")
                     color: Theme.okText
                     font: Theme.typeCaption
+                }
+            }
+            // Last, so the signs make one column; the first to go where the row has no room.
+            Item {
+                id: signBox
+                readonly property real beside: Array.from(marks.children).reduce(function (sum, one) {
+                    return one !== signBox && one.visible ? sum + one.width + marks.spacing : sum
+                }, 0)
+                visible: sign.text.length > 0
+                         && Theme.space4 + Theme.iconNav + Theme.space3 + navLabel.implicitWidth
+                            + Theme.space2 + beside + width + Theme.space3 <= item.width
+                anchors.verticalCenter: parent.verticalCenter
+                width: sign.span
+                height: sign.implicitHeight
+                SignText {
+                    id: sign
+                    page: item.page
+                    color: item.selected ? Theme.selectionText : Theme.textSecondary
                 }
             }
         }
@@ -348,7 +351,7 @@ Plate {
                         contentY = Math.max(0, Math.min(item.y, Math.max(contentY, item.y + item.height - height)))
                 }
                 // In the pane's inner edge, clear of the items.
-                ScrollBar.vertical: ScrollBar {
+                ScrollBar.vertical: ThemedScrollBar {
                     parent: room
                     x: room.width + Math.round((nav.inset - width) / 2)
                     height: pages.height
@@ -498,6 +501,7 @@ Plate {
                     }
                     NavItem {
                         iconName: "arrow-up-down"
+                        page: "transfers"
                         text: qsTr("Transfers")
                         hint: nav.transfersAllowed ? qsTr("The queue and the console's files (F9)") : window.panelLockReason
                         // Open or shut is the toolbar button's to show: one pill in the list.
@@ -509,6 +513,7 @@ Plate {
                     }
                     NavItem {
                         iconName: "log"
+                        page: "log"
                         text: qsTr("Log and diagnostics")
                         hint: qsTr("Ctrl+L")
                         onClicked: nav.logRequested()

@@ -11,6 +11,7 @@ import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
+    warns: true
 
     // What came from app.uploadConflicts, and the answers so far.
     property var conflicts: []

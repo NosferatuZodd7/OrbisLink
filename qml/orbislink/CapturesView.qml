@@ -180,7 +180,7 @@ Item {
                 cellWidth: Theme.gameTile + 2 * Theme.space2 + Theme.gameTileGap
                 cellHeight: Math.round(Theme.gameTile * 9 / 16) + 3 * Theme.space2 + Theme.gameTileNames + Theme.gameTileGap
                 model: captures.captures
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 boundsBehavior: Flickable.StopAtBounds
 
                 delegate: Item {

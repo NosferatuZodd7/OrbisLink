@@ -29,6 +29,9 @@ Button {
     property bool danger: false
     // With danger: solid, for the one destructive action that must stand out.
     property bool solid: false
+    // One of a few, the one in use: as the chosen segment of the theme, where that is not a primary button's look.
+    property bool chosen: false
+    readonly property bool filled: chosen && enabled && Theme.accentLabels && !Theme.solidChoice
     property bool chip: false
     property bool large: false
     // A name somebody gave is in it: never in a theme's capitals.
@@ -89,7 +92,9 @@ Button {
     readonly property color fillColor: {
         if (!enabled)
             return "transparent"
-        if (primary)
+        if (filled)
+            return button.look.selectionFill
+        if (primary || chosen)
             return down ? button.look.buttonPrimaryPressed : hovered ? button.look.buttonPrimaryHover : button.look.buttonPrimaryFill
         if (danger && solid)
             return button.look.buttonDangerSolidFill
@@ -97,12 +102,16 @@ Button {
             return "transparent"
         return button.look.buttonSecondaryFill
     }
-    readonly property color edgeColor: !enabled ? (subtle && link ? "transparent" : button.look.strokeSubtle)
-                                     : primary || solid || subtle ? "transparent"
-                                     : danger ? button.look.buttonDangerEdge
+    // Where every button has an outline (Tactical) the small ones' is dim: the page's own actions come first.
+    readonly property color edgeColor: !enabled ? (subtle && link ? "transparent" : Theme.marks ? button.look.divider : button.look.strokeSubtle)
+                                     : filled ? button.look.selectionEdge
+                                     : primary || chosen || solid || subtle ? "transparent"
+                                     : danger ? (Theme.marks && chip ? Theme.alpha(button.look.buttonDangerEdge, 0.55) : button.look.buttonDangerEdge)
+                                     : Theme.marks && chip ? button.look.strokeControl
                                      : button.look.buttonSecondaryEdge
     readonly property color textColor: !enabled ? button.look.textDisabled
-                                     : primary ? button.look.buttonPrimaryText
+                                     : filled ? button.look.selectionText
+                                     : primary || chosen ? button.look.buttonPrimaryText
                                      : danger && solid ? button.look.buttonDangerSolidText
                                      : danger ? button.look.buttonDangerText
                                      : subtle && link ? button.look.accentText
@@ -130,7 +139,7 @@ Button {
     background: Rectangle {
         radius: Theme.corner(height)
         color: button.fillColor
-        border.width: Theme.controlLine
+        border.width: button.filled ? 2 * Theme.hairline : Theme.hairline
         border.color: button.edgeColor
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -139,7 +148,7 @@ Button {
         Rectangle {
             anchors.fill: parent
             radius: Theme.corner(height)
-            visible: button.enabled && !button.primary
+            visible: button.enabled && !button.primary && !(button.chosen && !button.filled)
             color: button.down ? button.look.pressedFill : button.look.hoverFill
             opacity: button.down || button.hovered ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }

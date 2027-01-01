@@ -86,7 +86,7 @@ FocusScope {
                 anchors.fill: parent
                 anchors.margins: holder.ringRoom
             }
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: ThemedScrollBar {
                 // In the panel's margin, clear of the page.
                 parent: panel
                 x: panel.width - width

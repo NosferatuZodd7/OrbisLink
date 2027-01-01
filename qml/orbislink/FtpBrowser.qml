@@ -486,7 +486,7 @@ Item {
                 anchors.margins: Theme.space1
                 clip: true
                 model: app.files
-                ScrollBar.vertical: ScrollBar { }
+                ScrollBar.vertical: ThemedScrollBar { }
                 // Reached by Tab or a click, not held from the start: the
                 // pane may be hidden, and a dialog closing must not hand it the keys.
                 activeFocusOnTab: true
@@ -649,7 +649,7 @@ Item {
                                         ElideText {
                                             Layout.fillWidth: true
                                             text: model.name
-                                            font: model.isDirectory ? Theme.typeBodyStrong : Theme.typeBody
+                                            font: Theme.marks ? Theme.typeMono : model.isDirectory ? Theme.typeBodyStrong : Theme.typeBody
                                             elide: Text.ElideMiddle
                                         }
                                         // A symbolic link: where it leads is elsewhere.
@@ -1334,6 +1334,7 @@ Item {
     // Deleting on the console always asks first.
     GlassDialog {
         id: confirmDelete
+        warns: true
         // [{ path, name, isDirectory }], and the console they are on
         property var targets: []
         property string address: ""
@@ -1387,7 +1388,7 @@ Item {
                     visible: confirmDelete.single
                     text: confirmDelete.single ? confirmDelete.targets[0].name : ""
                     color: Theme.textPrimary
-                    font: Theme.typeBodyStrong
+                    font: Theme.marks ? Theme.typeMono : Theme.typeBodyStrong
                     wrapMode: Text.WrapAnywhere
                 }
                 Repeater {
@@ -1396,7 +1397,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         text: modelData.name
-                        font: Theme.typeBodyStrong
+                        font: Theme.marks ? Theme.typeMono : Theme.typeBodyStrong
                         elide: Text.ElideMiddle
                     }
                 }
@@ -1557,6 +1558,7 @@ Item {
     // A server command always asks first: both act on the console itself.
     GlassDialog {
         id: serverConfirm
+        warns: true
         property string command: ""
         function ask(name) {
             command = name
@@ -1667,7 +1669,7 @@ Item {
                         required property var modelData
                         chip: true
                         text: modelData.mode
-                        primary: modeField.text.trim() === modelData.mode
+                        chosen: modeField.text.trim() === modelData.mode
                         ToolTip.visible: hovered
                         ToolTip.delay: Theme.tooltipDelay
                         ToolTip.text: modelData.hint

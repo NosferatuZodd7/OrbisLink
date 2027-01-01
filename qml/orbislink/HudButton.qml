@@ -22,6 +22,8 @@ Rectangle {
     property string tip: ""
     property color tone: Theme.onStage
     property bool on: false
+    // A unit is in its words ("720p"): never in a theme's capitals.
+    property bool asIs: false
     property bool danger: false
     property bool lit: false
     property bool dot: false
@@ -60,7 +62,7 @@ Rectangle {
 
     TextMetrics {
         id: metrics
-        font: Theme.typeLabel
+        font: button.asIs ? Theme.typeLabelAsIs : Theme.typeLabel
         text: button.text
     }
 
@@ -104,7 +106,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.text
                 color: button.lit || button.danger ? button.ink : Theme.onStage
-                font: Theme.typeLabel
+                font: metrics.font
             }
             Icon {
                 visible: button.trailingIcon.length > 0

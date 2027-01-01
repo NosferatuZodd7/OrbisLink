@@ -83,6 +83,7 @@ GlassDialog {
                     && stream.registeredAccounts.indexOf(modelData.accountId) >= 0
                 Layout.fillWidth: true
                 title: modelData.label
+                metaMono: Theme.marks
                 meta: dialog.shown(modelData.accountId) + "  ·  "
                       + (modelData.remotePlayPin.length > 0 ? qsTr("PIN saved") : qsTr("no PIN saved"))
                 selected: dialog.selected === modelData.accountId

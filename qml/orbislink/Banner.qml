@@ -32,7 +32,9 @@ Rectangle {
                                      : tone === "error" ? Theme.error : Theme.info
     readonly property color toneText: tone === "ok" ? Theme.okText : tone === "warn" ? Theme.warnText
                                     : tone === "error" ? Theme.errorText : Theme.infoText
-    readonly property color toneFill: tone === "ok" ? Theme.okFill : tone === "warn" ? Theme.warnFill
+    // Where the accent names things a message is calm: the words in the normal ink, the tone in the icon and the edge.
+    readonly property bool calm: Theme.accentLabels
+    readonly property color toneFill: calm ? Theme.withAlpha(toneColor, 0.08) : tone === "ok" ? Theme.okFill : tone === "warn" ? Theme.warnFill
                                     : tone === "error" ? Theme.errorFill : Theme.infoFill
 
     // The text's column, and whether the action needs its own line.
@@ -43,9 +45,9 @@ Rectangle {
 
     implicitHeight: content.implicitHeight + 2 * Theme.space2
     radius: Theme.radiusRow
-    color: Theme.over(toneFill, Theme.surfaceRaised)
+    color: calm && tone === "info" ? Theme.surfaceSunken : Theme.over(toneFill, Theme.surfaceRaised)
     border.width: Theme.hairline
-    border.color: Theme.withAlpha(toneColor, Theme.toneEdgeAlpha)
+    border.color: calm && tone === "info" ? Theme.strokeSubtle : Theme.withAlpha(toneColor, Theme.toneEdgeAlpha)
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: text
@@ -85,7 +87,7 @@ Rectangle {
             verticalAlignment: Text.AlignVCenter
             text: banner.text
             textFormat: Text.PlainText
-            color: banner.toneText
+            color: banner.calm ? Theme.textPrimary : banner.toneText
             font: Theme.typeBody
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.lineBody

@@ -467,7 +467,7 @@ Item {
                 contentWidth: width
                 contentHeight: column.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { }
+                ScrollBar.vertical: ThemedScrollBar { }
 
                 // The rows in a column: placed again whenever one changes
                 // size or place — a row that moves slides there.

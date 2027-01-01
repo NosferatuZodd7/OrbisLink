@@ -20,13 +20,15 @@ Grid {
     // A column, for the folded sidebar.
     property bool vertical: false
 
+    // The theme with a scene: the one in use, else the last that was.
+    readonly property string scene: Theme.scene.length > 0 ? Theme.name : app.scene.theme
     readonly property var themes: [
         { name: "dark", icon: "moon", tip: qsTr("Graphite") },
         { name: "glass", icon: "droplet", tip: qsTr("Glass") },
         { name: "light", icon: "sun", tip: qsTr("Light") },
         { name: "orbit", icon: "orbit", tip: Theme.name === "orbit-indigo" ? qsTr("Orbit · Indigo") : qsTr("Orbit · Graphite") },
         { name: "tactical", icon: "hexagon", tip: qsTr("Tactical") },
-        { name: "scene", icon: Theme.name === "bloom" ? "rose" : "flame", tip: Theme.name === "bloom" ? qsTr("Bloom") : qsTr("Ember") }
+        { name: "scene", icon: scene === "bloom" ? "rose" : "flame", tip: scene === "bloom" ? qsTr("Bloom") : qsTr("Ember") }
     ]
     // The segment of the theme in use.
     readonly property string here: Theme.orbit ? "orbit" : Theme.scene.length > 0 ? "scene" : Theme.name
@@ -47,7 +49,7 @@ Grid {
         onActivated: (index) => {
             const name = switcher.themes[index].name
             app.setTheme(name === switcher.here ? Theme.name
-                         : name === "orbit" ? "orbit-graphite" : name === "scene" ? "ember" : name)
+                         : name === "orbit" ? "orbit-graphite" : name === "scene" ? switcher.scene : name)
         }
     }
     // The look in use (none while the custom look is on), also after a change elsewhere.

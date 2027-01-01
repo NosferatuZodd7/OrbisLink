@@ -180,7 +180,7 @@ GlassDialog {
                 textFormat: Text.PlainText
                 text: qsTr("Start with")
                 color: Theme.textPrimary
-                font: Theme.typeLabel
+                font: Theme.typeLabelAsIs
             }
             StyledCombo {
                 id: startBox

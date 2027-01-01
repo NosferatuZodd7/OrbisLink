@@ -655,7 +655,7 @@ FocusScope {
                     focus: true
                     model: shelf.rows
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     activeFocusOnTab: true
                     Accessible.role: Accessible.List
                     Accessible.name: shelf.title
@@ -738,7 +738,7 @@ FocusScope {
                             Text {
                                 textFormat: Text.PlainText
                                 text: view.sectionLabel(row.header)
-                                color: Theme.textPrimary
+                                color: Theme.accentLabels ? Theme.groupLabelText : Theme.textPrimary
                                 font: Theme.typeGroupLabel
                                 Accessible.role: Accessible.Heading
                             }
@@ -993,7 +993,7 @@ FocusScope {
                     boundsBehavior: Flickable.StopAtBounds
                     // In the card's padding, and always in sight when there
                     // is more than shows.
-                    ScrollBar.vertical: ScrollBar {
+                    ScrollBar.vertical: ThemedScrollBar {
                         parent: inspector
                         x: inspector.width - width - Theme.space1
                         y: Theme.cardPadding
@@ -1949,7 +1949,7 @@ FocusScope {
                     clip: true
                     model: shelf.locations
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     delegate: Item {
                         id: placeRow
                         required property var modelData
@@ -1968,7 +1968,9 @@ FocusScope {
                                 Layout.preferredHeight: Theme.space8
                                 Layout.rightMargin: Theme.space2
                                 radius: Theme.radiusRow
-                                color: placeRow.onConsole ? Theme.accentSubtle : Theme.surfaceRaised
+                                color: Theme.accentLabels ? Theme.surfaceSunken : placeRow.onConsole ? Theme.accentSubtle : Theme.surfaceRaised
+                                border.width: Theme.accentLabels ? Theme.hairline : 0
+                                border.color: Theme.strokeSubtle
                                 Icon {
                                     anchors.centerIn: parent
                                     name: placeRow.onConsole ? "gamepad"
@@ -1976,7 +1978,7 @@ FocusScope {
                                         : placeRow.modelData.kind === "usb" ? "usb"
                                         : placeRow.modelData.kind === "pc" ? "laptop" : "folder"
                                     size: Theme.iconControl
-                                    color: placeRow.onConsole ? Theme.accentText : Theme.textPrimary
+                                    color: Theme.accentLabels ? Theme.textSecondary : placeRow.onConsole ? Theme.accentText : Theme.textPrimary
                                 }
                             }
                             // Its name (renamed in place) and where it is.
@@ -1988,6 +1990,7 @@ FocusScope {
                                     text: placeRow.modelData.name || ""
                                     // The style draws it, as markup when it looks like some: a word joiner keeps a folder's "<b>" or "&lt;" as it is.
                                     placeholderText: placeRow.modelData.shownName.replace(/[<&]/g, "$&\u2060")
+                                    placeholderTextColor: Theme.accentLabels ? Theme.textPrimary : Theme.textTertiary
                                     font: Theme.typeBodyStrong
                                     Accessible.name: qsTr("Name of %1").arg(placeRow.modelData.shownName)
                                     onEditingFinished: if (text !== (placeRow.modelData.name || ""))

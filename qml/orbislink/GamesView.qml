@@ -389,7 +389,7 @@ Item {
                 contentHeight: gamesFlow.height
                 bottomMargin: Theme.space4
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
                 // The same tiles as the library's, in the same grid.
                 Grid {

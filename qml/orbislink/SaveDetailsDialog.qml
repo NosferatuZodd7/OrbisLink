@@ -54,7 +54,7 @@ GlassDialog {
         return qsTr("Neutral")
     }
     function signTone(says) {
-        return says === "ps4" || says === "ps5" ? "accent" : says === "damaged" ? "error"
+        return says === "ps4" || says === "ps5" ? (Theme.accentLabels ? "neutral" : "accent") : says === "damaged" ? "error"
              : says === "unsupported" ? "warn" : "neutral"
     }
     function accountShown(accountId) {
@@ -218,18 +218,19 @@ GlassDialog {
                     width: parent.width
                     implicitHeight: Math.max(signTag.implicitHeight, signWords.implicitHeight) + Theme.space3
                     EngravedRule {
+                        y: Theme.accentLabels ? -Math.round(height / 2) : 0
                         width: parent.width
                     }
                     Tag {
                         id: signTag
                         y: Theme.space2
-                        width: Theme.space10 * 2
+                        width: Theme.accentLabels ? Math.min(implicitWidth, Theme.space10 * 2) : Theme.space10 * 2
                         text: dialog.signText(parent.modelData.says)
                         tone: dialog.signTone(parent.modelData.says)
                     }
                     Column {
                         id: signWords
-                        x: signTag.width + Theme.space3
+                        x: Theme.space10 * 2 + Theme.space3
                         y: Theme.space2
                         width: parent.width - x
                         spacing: 0

@@ -447,7 +447,7 @@ FocusScope {
                 iconName: "user"
                 visible: trophies.users.length > 0
                 opensMenu: trophies.users.length > 1
-                asIs: true
+                asIs: (root.me.name || root.me.folder || "").length > 0
                 text: root.me.name || root.me.folder || qsTr("User")
                 width: Math.min(implicitWidth, 220)
                 enabled: !trophies.busy
@@ -501,7 +501,7 @@ FocusScope {
                 rightMargin: Theme.space4
                 model: root.games
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: GameSummary {
                     required property var modelData
                     required property int index
@@ -526,10 +526,25 @@ FocusScope {
                 spacing: 14
                 TrophyGlyph {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: !Theme.lowWindow // the words and the button keep the room
+                    visible: !Theme.lowWindow && !Theme.accentLabels // the words and the button keep the room
                     grade: "silver"
                     size: 54
                     dim: true
+                }
+                // As every other empty page where the theme has a colour of its own.
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !Theme.lowWindow && Theme.accentLabels
+                    width: Theme.space12 + Theme.space2
+                    height: width
+                    radius: Theme.corner(width)
+                    color: Theme.tagFill
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "trophy"
+                        size: Theme.iconEmpty
+                        color: Theme.textSecondary
+                    }
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -585,7 +600,7 @@ FocusScope {
                     rightMargin: Theme.space4
                     model: root.shown
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     delegate: Plate {
                         id: trow
                         required property var modelData
@@ -1065,7 +1080,7 @@ FocusScope {
                 clip: true
                 visible: compareDialog.rows.length > 1
                 model: root.allTrophies
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: RowLayout {
                     id: crow
                     required property var modelData

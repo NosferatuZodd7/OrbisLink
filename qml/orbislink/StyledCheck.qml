@@ -10,6 +10,8 @@ import QtQuick.Layouts
 CheckBox {
     id: control
     property color labelColor: Theme.textPrimary
+    // Off in grey where on is a solid square of the accent: side by side they say nothing else.
+    readonly property color offColor: !enabled ? Theme.strokeSubtle : Theme.solidChoice ? Theme.textTertiary : Theme.strokeControl
 
     implicitHeight: Math.max(Theme.chipHeight, label.implicitHeight)
     // No label, no gap: a switch alone centres on its column.
@@ -33,8 +35,8 @@ CheckBox {
         y: Math.round((control.height - height) / 2)
         radius: Theme.corner(height)
         color: control.checked ? (control.enabled ? Theme.buttonPrimaryFill : Theme.trackFill) : "transparent"
-        border.width: control.checked ? 0 : 2 * Theme.hairline
-        border.color: control.enabled ? Theme.strokeControl : Theme.strokeSubtle
+        border.width: control.checked ? 0 : (Theme.solidChoice ? 1 : 2) * Theme.hairline
+        border.color: control.offColor
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
         FocusRing {
@@ -47,8 +49,7 @@ CheckBox {
             radius: Theme.corner(height)
             y: Theme.space1
             x: control.checked ? parent.width - width - Theme.space1 : Theme.space1
-            color: control.checked ? Theme.buttonPrimaryText
-                 : control.enabled ? Theme.strokeControl : Theme.strokeSubtle
+            color: control.checked ? Theme.buttonPrimaryText : control.offColor
             Behavior on x { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         }
     }

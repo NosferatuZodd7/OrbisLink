@@ -829,7 +829,7 @@ Item {
                     asIs: true
                     Accessible.name: qsTr("Accounts")
                     model: [{ text: qsTr("Everyone") + "  " + root.groups.reduce(function (n, e) { return n + e.count }, 0),
-                              icon: "users", tip: qsTr("Accounts") }]
+                              icon: "users", tip: qsTr("Accounts"), asIs: false }]
                            .concat(root.groups.map(function (e) {
                                return { text: root.groupLabel(e) + "  " + e.count, icon: "user", tip: root.groupTip(e) }
                            }))
@@ -937,7 +937,7 @@ Item {
                 spacing: 0
                 model: root.rows
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
                 delegate: Item {
                     id: entry
@@ -1019,7 +1019,7 @@ Item {
                                             id: platformTag
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: entry.modelData.platform === "ps5" ? "PS5" : "PS4"
-                                            tone: entry.modelData.platform === "ps5" ? "accent" : "neutral"
+                                            tone: entry.modelData.platform === "ps5" && !Theme.accentLabels ? "accent" : "neutral"
                                             Accessible.name: entry.modelData.platform === "ps5" ? qsTr("PS5 game")
                                                                                                : qsTr("PS4 game")
                                         }
@@ -1141,16 +1141,21 @@ Item {
                                 }
                             }
                             // Where it stands.
-                            Tag {
+                            Item {
                                 Layout.preferredWidth: tagSizer.implicitWidth
-                                tone: root.syncTone(row.save)
-                                iconName: root.syncIcon(row.save)
-                                text: root.syncText(row.save)
-                                ToolTip.visible: badgeHover.hovered && row.save.backedUpAt.length > 0
-                                ToolTip.text: qsTr("Last backup: %1 (%n kept)", "", row.save.versions)
-                                              .arg(row.save.backedUpAt)
-                                ToolTip.delay: Theme.tooltipDelay
-                                HoverHandler { id: badgeHover }
+                                implicitHeight: Theme.tagHeight
+                                Tag {
+                                    anchors.right: parent.right
+                                    width: Theme.accentLabels ? implicitWidth : parent.width
+                                    tone: root.syncTone(row.save)
+                                    iconName: root.syncIcon(row.save)
+                                    text: root.syncText(row.save)
+                                    ToolTip.visible: badgeHover.hovered && row.save.backedUpAt.length > 0
+                                    ToolTip.text: qsTr("Last backup: %1 (%n kept)", "", row.save.versions)
+                                                  .arg(row.save.backedUpAt)
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    HoverHandler { id: badgeHover }
+                                }
                             }
                             // What its files say about it, read only.
                             StyledToolButton {
@@ -1190,7 +1195,8 @@ Item {
                 anchors.fill: parent
                 anchors.rightMargin: root.lane
                 visible: root.shown.length === 0 && !saves.busy && parent.height > Theme.space10 * 2
-                kind: "empty"
+                // What could not be read is no empty vault: no scene over it.
+                kind: Theme.accentLabels && !root.narrowed && root.online && saves.unread > 0 ? "offline" : "empty"
                 title: root.narrowed ? qsTr("Nothing here")
                      : root.online && saves.unread > 0
                        ? qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
@@ -1515,6 +1521,7 @@ Item {
     // taking the files away over FTP would leave it with a broken entry.
     GlassDialog {
         id: confirmDelete
+        warns: true
         size: "small"
         readonly property int inVault: root.countWhere(function (s) { return s.inVault })
         // Saves the vault is the only copy of.
@@ -1584,6 +1591,7 @@ Item {
     // Sending asks first: to which console, to whom there, and what it needs.
     GlassDialog {
         id: confirmSend
+        warns: true
         property var keys: []
         property string address: ""
         readonly property var targetConsole: {

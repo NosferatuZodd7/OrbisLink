@@ -67,7 +67,8 @@ Item {
         x: Math.ceil(titleMetrics.advanceWidth) + Theme.space3
         anchors.baseline: titleText.baseline
         visible: text.length > 0 && titleText.visible && x + span <= titleText.width
-        font.pixelSize: Theme.typeHeading.pixelSize
+        color: Theme.textSecondary
+        font.pixelSize: Math.round(Theme.typeTitle.pixelSize * 0.78)
     }
     Text {
         id: summary

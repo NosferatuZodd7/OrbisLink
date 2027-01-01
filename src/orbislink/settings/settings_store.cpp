@@ -264,6 +264,7 @@ std::string Settings::toJson() const
 	drawn.set("glow", Json::fromInt(scene.glow));
 	drawn.set("speed", Json::fromInt(scene.speed));
 	drawn.set("light", Json::fromBool(scene.light));
+	drawn.set("theme", Json::fromString(scene.theme));
 	root.set("theme_scene", drawn);
 	root.set("language", Json::fromString(language));
 	root.set("debug_logging", Json::fromBool(debugLogging));
@@ -561,6 +562,8 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	const Json &drawn = root["theme_scene"];
 	settings.scene.shown = drawn["shown"].toBool(settings.scene.shown);
 	settings.scene.light = drawn["light"].toBool(settings.scene.light);
+	if(sceneTheme(drawn["theme"].toString()))
+		settings.scene.theme = drawn["theme"].toString();
 	for(const auto &[name, value] : { std::pair<const char *, int *>{ "sparks", &settings.scene.sparks },
 			{ "glow", &settings.scene.glow }, { "speed", &settings.scene.speed } })
 		*value = std::clamp(static_cast<int>(drawn[name].toInt(*value)), 0, 200);
@@ -742,7 +745,12 @@ std::string activeProviderChoice(const Settings &settings)
 bool knownTheme(const std::string &theme)
 {
 	return theme == "dark" || theme == "glass" || theme == "light" || theme == "orbit-graphite"
-		|| theme == "orbit-indigo" || theme == "tactical" || theme == "ember" || theme == "bloom";
+		|| theme == "orbit-indigo" || theme == "tactical" || sceneTheme(theme);
+}
+
+bool sceneTheme(const std::string &theme)
+{
+	return theme == "ember" || theme == "bloom";
 }
 
 void normaliseConsoles(Settings &settings)

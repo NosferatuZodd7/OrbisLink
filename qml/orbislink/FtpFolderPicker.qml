@@ -262,7 +262,7 @@ GlassDialog {
                     anchors.margins: Theme.space2
                     model: rows
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { }
+                    ScrollBar.vertical: ThemedScrollBar { }
 
                     delegate: ItemDelegate {
                         id: node

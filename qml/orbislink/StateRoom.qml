@@ -21,7 +21,7 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     // "Details" opened past the foot: shown.
     onContentHeightChanged: contentY = state.detailsOpen ? contentHeight - height : 0
-    ScrollBar.vertical: ScrollBar {
+    ScrollBar.vertical: ThemedScrollBar {
         // Off, not AsNeeded, which would fade it out each time it opens.
         policy: room.contentHeight > room.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
     }

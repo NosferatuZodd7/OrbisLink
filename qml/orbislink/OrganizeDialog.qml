@@ -176,7 +176,7 @@ GlassDialog {
                 model: dialog.steps
                 spacing: 0
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: Item {
                     id: stepRow
                     required property var modelData

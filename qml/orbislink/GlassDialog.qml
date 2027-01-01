@@ -37,6 +37,9 @@ Dialog {
 
     // A group label over the title.
     property string eyebrow: ""
+    // It warns, asks before deleting, or writes over something: Tactical's
+    // stripes are for these, its other dialogs have a plain line.
+    property bool warns: false
     property string size: "medium"
     readonly property int sizeWidth: size === "small" ? Theme.dialogSmall
                                    : size === "large" ? Theme.dialogLarge
@@ -70,9 +73,18 @@ Dialog {
     background: Plate {
         level: "dialog"
         CautionBand {
+            visible: Theme.caution.length > 0 && dialog.warns
             x: Theme.hairline
             y: Theme.hairline
             width: parent.width - 2 * Theme.hairline
+        }
+        Rectangle {
+            visible: Theme.caution.length > 0 && !dialog.warns
+            x: Theme.hairline
+            y: Theme.hairline
+            width: parent.width - 2 * Theme.hairline
+            height: 2 * Theme.hairline
+            color: Theme.accent
         }
     }
     header: DialogHeader {
@@ -121,7 +133,7 @@ Dialog {
             interactive: more
             clip: more
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: ThemedScrollBar {
                 parent: bodyItem
                 x: bodyItem.width + Math.round((Theme.dialogPadding - width) / 2)
                 height: bodyItem.height

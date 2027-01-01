@@ -681,11 +681,12 @@ Item {
                                         && videoStage.width >= 800 && videoStage.height >= 460
                                         ? Math.round(videoStage.width * 0.36) : 0
     SceneSlot {
-        visible: cardScroll.visible && root.sceneColumn > 0
+        // At rest while another page is over this one.
+        visible: cardScroll.visible && root.sceneColumn > 0 && window.overSection.length === 0
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: Theme.hairline
-        width: root.sceneColumn + 2 * Theme.space6
+        width: root.sceneColumn + Theme.space6
         height: Math.round(videoStage.height - overview.height + Theme.space3)
     }
 
@@ -702,7 +703,7 @@ Item {
         contentWidth: width
         contentHeight: homeColumn.height + Theme.space3
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
         Column {
             id: homeColumn
@@ -745,6 +746,8 @@ Item {
                         id: queueTag
                         anchors.verticalCenter: parent.verticalCenter
                         tone: "accent"
+                        // A speed is in it: "KB/s" stays as it is written.
+                        asIs: true
                         iconName: "package"
                         text: qsTr("%n in the queue", "", parent.active)
                               + (app.queue.totalSpeedText.length > 0 ? "  ·  " + app.queue.totalSpeedText : "")
@@ -1097,6 +1100,7 @@ Item {
             HudButton {
                 id: qualityButton
                 on: true
+                asIs: true
                 text: root.built ? qsTr("%1p · %2").arg(root.cur.requestedResolution).arg(root.cur.requestedFps) : ""
                 trailingIcon: "chevron-down"
                 tip: (streamToolbar.elsewhere.length > 0 ? streamToolbar.elsewhere + "\n" : "")
@@ -1479,7 +1483,7 @@ Item {
             // Told outright, so the end is always in reach (see SettingsPage).
             contentHeight: keysColumn.implicitHeight
             // In the dialog's padding, as GlassDialog.Body's.
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: ThemedScrollBar {
                 parent: keysScroll.parent
                 x: keysScroll.x + keysScroll.width + Math.round((Theme.dialogPadding - width) / 2)
                 y: keysScroll.y

@@ -168,7 +168,7 @@ GlassDialog {
                     ElideText {
                         Layout.fillWidth: true
                         text: qsTr("Welcome to OrbisLink")
-                        font: Theme.typeHeading
+                        font: Theme.typeDialogTitle
                     }
                 }
             }
@@ -275,7 +275,7 @@ GlassDialog {
             Layout.fillWidth: true
             text: stepHead.title
             color: Theme.textPrimary
-            font: Theme.typeHeading
+            font: Theme.typeDialogTitle
             wrapMode: Text.WordWrap
         }
     }
@@ -284,7 +284,7 @@ GlassDialog {
     component FormLabel: Text {
         textFormat: Text.PlainText
         color: Theme.textPrimary
-        font: Theme.typeLabel
+        font: Theme.typeLabelAsIs
         Layout.preferredWidth: 130
     }
 

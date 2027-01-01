@@ -55,7 +55,7 @@ ColumnLayout {
     // free room above the view; with too little of it the mark stays.
     Item {
         id: emblem
-        readonly property real room: Math.min(220, height + view.y - Theme.space4)
+        readonly property real room: Math.min(320, height + view.y - Theme.space4)
         Layout.alignment: Qt.AlignHCenter
         visible: view.kind === "empty" && view.iconName.length === 0 && !view.brief
         implicitWidth: Theme.space12 + Theme.space4
@@ -70,7 +70,7 @@ ColumnLayout {
         }
         SceneSlot {
             id: scene
-            wanted: emblem.room >= 120
+            wanted: emblem.room >= 200
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.round(height * 1.25)
@@ -109,7 +109,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         text: view.title
         color: view.loading ? Theme.textSecondary : Theme.textPrimary
-        font: view.loading ? Theme.typeBody : Theme.typeHeading
+        font: view.loading ? Theme.typeBody : Theme.typeDialogTitle
         Accessible.role: view.loading ? Accessible.StaticText : Accessible.Heading
         Accessible.name: text
     }

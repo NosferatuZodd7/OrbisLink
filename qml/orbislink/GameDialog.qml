@@ -267,7 +267,7 @@ GlassDialog {
                     verticalAlignment: Text.AlignVCenter
                     text: qsTr("On the console:")
                     color: Theme.textSecondary
-                    font: Theme.typeBody
+                    font: Theme.marks ? Theme.typeLabelAsIs : Theme.typeBody
                 }
                 Flow {
                     id: storageRow
@@ -284,8 +284,7 @@ GlassDialog {
                             chip: true
                             maximumWidth: storageRow.width
                             iconName: games.storage === modelData.id ? "check" : modelData.icon
-                            primary: games.storage === modelData.id
-                            asIs: true
+                            chosen: games.storage === modelData.id
                             text: modelData.label + (dialog.driveMissing(modelData.id) ? "  ·  " + qsTr("not found") : "")
                             ToolTip.visible: hovered
                             ToolTip.delay: Theme.tooltipDelay

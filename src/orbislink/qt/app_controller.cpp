@@ -2183,7 +2183,7 @@ QVariantMap AppController::scene() const
 	const Settings::Scene &scene = settings_.scene;
 	return { { QStringLiteral("shown"), scene.shown }, { QStringLiteral("sparks"), scene.sparks },
 		{ QStringLiteral("glow"), scene.glow }, { QStringLiteral("speed"), scene.speed },
-		{ QStringLiteral("light"), scene.light } };
+		{ QStringLiteral("light"), scene.light }, { QStringLiteral("theme"), QString::fromStdString(scene.theme) } };
 }
 
 void AppController::setScene(const QString &name, const QVariant &value)
@@ -5887,8 +5887,11 @@ void AppController::setTheme(const QString &theme)
 	}
 	if(settings_.theme == themeName && !hadCustom)
 		return;
+	if(sceneTheme(settings_.theme))
+		settings_.scene.theme = settings_.theme;
 	settings_.theme = themeName;
 	store_.save(settings_);
+	emit backgroundChanged(); // the scene's last theme
 	if(hadCustom)
 		emit themeColorsChanged();
 	emit settingsChanged();

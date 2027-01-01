@@ -107,7 +107,7 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Drop to…")
-                color: Theme.textPrimary
+                color: Theme.titleText
                 font: Theme.typeTitle
             }
 

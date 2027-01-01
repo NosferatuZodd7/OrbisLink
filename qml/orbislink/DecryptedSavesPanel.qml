@@ -98,7 +98,7 @@ Item {
             spacing: Theme.cardGap
             model: panel.items
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
             delegate: Plate {
                 id: card
@@ -423,6 +423,7 @@ Item {
 
     GlassDialog {
         id: deleteDialog
+        warns: true
         size: "small"
         property var item: null
         function ask(it) {

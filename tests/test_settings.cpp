@@ -531,7 +531,8 @@ ORBISLINK_TEST(the_scene_a_theme_draws_is_kept_as_the_person_set_it)
 	CHECK(settings.scene.shown && !settings.scene.light);
 	CHECK_EQ(settings.scene.sparks, 100);
 	settings.theme = "ember";
-	settings.scene = { false, 170, 50, 0, true };
+	CHECK_EQ(settings.scene.theme, std::string("ember"));
+	settings.scene = { false, 170, 50, 0, true, "bloom" };
 	bool ok = false;
 	Settings restored = Settings::fromJson(settings.toJson(), &ok);
 	CHECK(ok);
@@ -540,10 +541,12 @@ ORBISLINK_TEST(the_scene_a_theme_draws_is_kept_as_the_person_set_it)
 	CHECK_EQ(restored.scene.sparks, 170);
 	CHECK_EQ(restored.scene.glow, 50);
 	CHECK_EQ(restored.scene.speed, 0);
+	CHECK_EQ(restored.scene.theme, std::string("bloom"));
 	// Hand-edited values are brought back into reach; a file without them gets the defaults.
-	restored = Settings::fromJson(R"({"theme":"tactical","theme_scene":{"sparks":-4,"glow":9999,"speed":"x"}})", &ok);
+	restored = Settings::fromJson(R"({"theme":"tactical","theme_scene":{"sparks":-4,"glow":9999,"speed":"x","theme":"dark"}})", &ok);
 	CHECK_EQ(restored.theme, std::string("tactical"));
 	CHECK(restored.scene.shown);
+	CHECK_EQ(restored.scene.theme, std::string("ember")); // one with no scene is not taken
 	CHECK_EQ(restored.scene.sparks, 0);
 	CHECK_EQ(restored.scene.glow, 200);
 	CHECK_EQ(restored.scene.speed, 100);

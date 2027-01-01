@@ -353,8 +353,9 @@ GlassDialog {
                 Layout.fillWidth: true
                 visible: page.title.length > 0
                 text: page.title
-                color: Theme.textPrimary
-                font: Theme.typeConsoleKind
+                // A section is a place: where the theme titles places in its own way, as a page.
+                color: Theme.titleText
+                font: Theme.marks ? Theme.typeTitle : Theme.typeConsoleKind
                 elide: Text.ElideRight
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
@@ -593,7 +594,7 @@ GlassDialog {
             text: railItem.text
             color: railItem.selected ? Theme.selectionText
                  : railMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
-            font: Theme.typeLabel
+            font: Theme.typeLabelAsIs
         }
         MouseArea {
             id: railMouse
@@ -1284,6 +1285,12 @@ GlassDialog {
                     subtitle: qsTr("The theme, what is behind the panes, and the colours on top. Everything "
                                    + "changes at once; a look can be saved to come back to.")
 
+                    function bringIntoView(item) {
+                        const flick = lookPage.contentItem
+                        const end = item.mapToItem(flick.contentItem, 0, item.height).y + 2 * Theme.space10
+                        flick.contentY = Math.max(flick.contentY, Math.min(end, flick.contentHeight) - flick.height)
+                    }
+
                     // The colours one can change; everything else is made from them.
                     // `key` is the saved name, `token` the Theme colour it sets when they differ.
                     readonly property var colourKeys: [
@@ -1352,6 +1359,10 @@ GlassDialog {
                                 // Each theme is drawn from its own tokens (not the
                                 // theme in use); the custom look from the colours in use.
                                 readonly property var tk: Theme.tokensOf(custom ? Theme.name : modelData.name)
+                                // Square in a square theme, whatever the theme in use.
+                                readonly property bool ownShape: Theme.accentLabels || tk.accentLabels
+                                readonly property real boxRadius: ownShape ? tk.radiusRow : Theme.radiusRow
+                                readonly property real cornerShare: ownShape ? tk.cornerShare : Theme.cornerShare
                                 readonly property bool chosen: custom ? app.customLook
                                                                : Theme.name === modelData.name && !app.customLook
                                 function choose() {
@@ -1363,6 +1374,10 @@ GlassDialog {
                                     else
                                         app.setTheme(modelData.name)
                                 }
+                                // In sight with the start of what comes after it, when the
+                                // page opens and after a choice; what is already is not moved.
+                                readonly property bool sought: chosen && lookPage.visible && height > 0 && lookPage.height > 0
+                                onSoughtChanged: if (sought) Qt.callLater(lookPage.bringIntoView, themeCard)
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 1
@@ -1392,7 +1407,7 @@ GlassDialog {
                                         id: thumb
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: Theme.previewHeight
-                                        radius: Theme.radiusRow
+                                        radius: themeCard.boxRadius
                                         color: themeCard.custom ? Theme.backdropBase : themeCard.tk.backdropBase
                                         Image {
                                             anchors.fill: parent
@@ -1408,7 +1423,7 @@ GlassDialog {
                                             y: Theme.space2
                                             width: Theme.space8
                                             height: parent.height - 2 * Theme.space2
-                                            radius: Theme.radiusRow / 2
+                                            radius: themeCard.boxRadius / 2
                                             color: themeCard.custom ? Theme.surfaceChrome : themeCard.tk.surfaceChrome
                                             opacity: Theme.previewPaneOpacity
                                         }
@@ -1418,16 +1433,17 @@ GlassDialog {
                                             y: Theme.space2
                                             width: parent.width - x - Theme.space2
                                             height: parent.height - 2 * Theme.space2
-                                            radius: Theme.radiusRow / 2
+                                            radius: themeCard.boxRadius / 2
                                             color: themeCard.custom ? Theme.surfaceChrome : themeCard.tk.surfaceChrome
-                                            opacity: Theme.previewPaneOpacity
+                                            // The scene stands on the page, so it is seen through it.
+                                            opacity: themeCard.tk.scene.length > 0 ? Theme.standbyAlpha : Theme.previewPaneOpacity
                                         }
                                         Rectangle {
                                             x: thumbPane.x + Theme.space2
                                             y: thumbPane.y + Theme.space2
                                             width: Math.min(Theme.space10 + Theme.space1, thumbPane.width - 2 * Theme.space2)
                                             height: Theme.space1
-                                            radius: Theme.corner(height)
+                                            radius: height * themeCard.cornerShare
                                             color: themeCard.custom ? Theme.textPrimary : themeCard.tk.textPrimary
                                         }
                                         Rectangle {
@@ -1435,7 +1451,7 @@ GlassDialog {
                                             y: thumbPane.y + thumbPane.height - height - Theme.space2
                                             width: Theme.space8
                                             height: Theme.space3
-                                            radius: Theme.corner(height)
+                                            radius: height * themeCard.cornerShare
                                             color: themeCard.custom ? Theme.buttonPrimaryFill : themeCard.tk.buttonPrimaryFill
                                         }
                                         // The custom look's colours, at a glance.
@@ -1450,7 +1466,7 @@ GlassDialog {
                                                     required property color modelData
                                                     width: Theme.space3
                                                     height: width
-                                                    radius: Theme.corner(width)
+                                                    radius: width * themeCard.cornerShare
                                                     color: modelData
                                                 }
                                             }

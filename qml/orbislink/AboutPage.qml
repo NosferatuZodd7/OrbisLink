@@ -69,7 +69,8 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             text: "OrbisLink"
             color: Theme.textPrimary
-            font: Theme.typeTitle
+            // A name, not a place.
+            font: Theme.marks ? Theme.typeConsoleKind : Theme.typeTitle
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -156,7 +157,7 @@ ColumnLayout {
     Plate {
         Layout.fillWidth: true
         Layout.topMargin: Theme.space6
-        selected: true
+        selected: !Theme.accentLabels
         implicitHeight: makersColumn.implicitHeight + 56
         color: Theme.surfaceRaised
 

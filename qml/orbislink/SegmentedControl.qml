@@ -23,7 +23,7 @@ FocusScope {
     property bool slim: false
     property bool vertical: false
     property real segmentWidth: 0
-    // Names somebody gave: never in a theme's capitals.
+    // Names somebody gave: never in a theme's capitals. An entry of `model` may say otherwise for itself.
     property bool asIs: false
     // Where its colours come from: Theme, or Theme.stageLook on the stage.
     property var look: Theme
@@ -42,8 +42,9 @@ FocusScope {
 
     function entry(i) {
         var m = model[i]
-        return typeof m === "string" ? { text: m, icon: "", tip: "" }
-                                     : { text: m.text || "", icon: m.icon || "", tip: m.tip || "" }
+        return typeof m === "string" ? { text: m, icon: "", tip: "", asIs: asIs }
+                                     : { text: m.text || "", icon: m.icon || "", tip: m.tip || "",
+                                         asIs: m.asIs === undefined ? asIs : m.asIs }
     }
     function choose(i) {
         if (i < 0 || i >= model.length || i === currentIndex)
@@ -135,7 +136,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: segment.info.text
                         color: segment.chosen ? control.chosenText : control.look.textPrimary
-                        font: control.chip ? (control.asIs ? Theme.typeChipAsIs : Theme.typeChip) : control.asIs ? Theme.typeLabelAsIs : Theme.typeLabel
+                        font: control.chip ? (segment.info.asIs ? Theme.typeChipAsIs : Theme.typeChip) : segment.info.asIs ? Theme.typeLabelAsIs : Theme.typeLabel
                     }
                 }
                 HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

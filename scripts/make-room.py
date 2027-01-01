@@ -101,12 +101,12 @@ def hexfield():
             cx, cy = (column + (row % 2) / 2) * step_x, row * step_y
             if random.random() < 0.05:
                 d.polygon([(cx + x * r * 0.9, cy + y * r * 0.9) for x, y in corners], fill=36)
-            d.line([(cx + x * r * 0.94, cy + y * r * 0.94) for x, y in corners], fill=150, width=3)
+            d.line([(cx + x * r, cy + y * r) for x, y in corners], fill=150, width=3)
     lines = np.asarray(lines.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     # Strong at the top right, gone towards the bottom left.
     reach = np.clip(1.15 - np.hypot((x - W) / W, y / H), 0.10, 1)
-    light = (lines * reach * 0.62)[..., None]
+    light = (lines * reach * 0.38)[..., None]
     a = np.array((6, 4, 5), np.float32) + (np.array((240, 135, 36), np.float32) - np.array((6, 4, 5), np.float32)) * light
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).quantize(64)
 
@@ -119,8 +119,8 @@ def caution():
     return Image.fromarray(a).resize((w, h), Image.BOX)
 
 MAKERS = {
-    "ember-still": lambda: still((13, 14, 17), (9, 9, 11), [(1.0, 1.05, 0.85, 0.95, (150, 82, 28), 0.34)]),
-    "bloom-still": lambda: still((16, 13, 16), (11, 9, 11), [(1.0, 1.05, 0.85, 0.95, (150, 44, 84), 0.30)]),
+    "ember-still": lambda: still((16, 14, 12), (11, 10, 9), [(1.0, 1.05, 0.85, 0.95, (150, 82, 28), 0.22)]),
+    "bloom-still": lambda: still((16, 13, 16), (11, 9, 11), [(1.0, 1.05, 0.85, 0.95, (150, 44, 84), 0.20)]),
     "hexfield": hexfield,
     "caution": caution,
     "room-orbis": orbis_room,
