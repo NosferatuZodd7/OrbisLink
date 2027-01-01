@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+// This app's activity file on one console, kept up to date, and what the files of the other devices there say
+// (library/activity.h). On a connection of its own, never the one that sends. What fails here stops no work.
+
+#include "orbislink/ftp/ftp_client.h"
+#include "orbislink/library/activity.h"
+
+#include <condition_variable>
+#include <cstdint>
+#include <functional>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace orbislink::library {
+
+class ActivityKeeper
+{
+public:
+	struct Setup
+	{
+		FtpClient::Config ftp;
+		std::string me;  // installationId()
+		std::string run; // new each time the app starts
+		std::string draft; // a file on this computer, this console's own: written there before it goes
+		std::function<Activity()> mine; // the jobs and the history; asked on any thread
+		std::function<void()> changed;  // what the others say is another thing by now; told on the keeper's thread
+		int tickMs = 500;
+		int writeMs = 10 * 1000;       // news of a job under way
+		int readMs = 30 * 1000;        // the folder, while nobody else has a file there
+		int readOthersMs = 5 * 1000;   // and once somebody has
+		int beginMs = 5 * 1000;        // for a job told it may begin to say so itself
+	};
+	explicit ActivityKeeper(Setup setup);
+	~ActivityKeeper();
+	ActivityKeeper(const ActivityKeeper &) = delete;
+	ActivityKeeper &operator=(const ActivityKeeper &) = delete;
+
+	// Ends the thread, without waiting for a console that does not answer.
+	void stop();
+
+	struct Other
+	{
+		Activity activity;
+		bool silent = false; // no news of what it had under way
+	};
+	std::vector<Other> others() const;
+	// Something there cannot be read: what the others do is not all known.
+	bool unsure() const;
+
+	// Right before job `id` begins: says on the console that it does, then reads what the others say. False when another
+	// device that still gives news is at work on the same game or place, which is `whose`: the job waits, and nothing of it was begun.
+	// Two that ask in the same second both wait; the caller asks again after askAgainMs().
+	bool mayBegin(const std::string &id, const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose);
+	// Not the same on two devices, so that one of them goes first.
+	int askAgainMs() const;
+
+private:
+	struct File
+	{
+		int64_t size = -1;
+		std::string date; // as the listing says it: only compared with itself
+		Activity activity;
+		bool good = false;
+		int bad = 0;    // readings in a row that were no use
+		int absent = 0; // listings in a row without it: its writer may be changing it
+		uint64_t readAt = 0; // the turn
+	};
+	void loop();
+	// With work_ held.
+	bool write(bool evenIfSame);
+	bool read(bool all); // or only those that may say something new
+	bool inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const;
+
+	const Setup setup_;
+	FtpClient ftp_;
+
+	std::mutex work_; // one at a time on the connection
+	std::string said_;       // what was written last, but for the numbers that only grow
+	bool mineThere_ = false; // a file of this installation is on the console
+	bool looked_ = false;    // the folder was read once
+	int64_t count_ = 0;
+	int64_t wroteMs_ = INT64_MIN / 2, readMs_ = 0;
+	bool failed_ = false;  // the last time it was written
+	bool answers_ = false; // its FTP did, at the last reading
+	uint64_t turn_ = 0;
+	std::string beginning_; // the job that mayBegin() was asked about last: said to be under way until then
+	int64_t beginningUntilMs_ = 0;
+
+	mutable std::mutex mutex_; // what is below, for whoever asks
+	std::map<std::string, File> files_;
+	ActivityNews news_;
+	bool tooMany_ = false;
+
+	std::condition_variable wake_;
+	std::mutex wakeMutex_;
+	bool stopping_ = false;
+	std::thread thread_;
+};
+
+} // namespace orbislink::library

@@ -125,6 +125,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
 	src/orbislink/library/activity.cpp
+	src/orbislink/library/activity_keeper.cpp
 	src/orbislink/library/game_parts.cpp
 	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp

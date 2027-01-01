@@ -18,6 +18,7 @@ set(ORBISLINK_TESTS
 	test_console_leftovers
 	test_title_groups
 	test_activity
+	test_activity_keeper
 	test_game_parts
 	test_install_rules
 	test_phone_library

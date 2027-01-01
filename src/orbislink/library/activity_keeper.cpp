@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "orbislink/library/activity_keeper.h"
+#include "orbislink/common/log.h"
+#include "orbislink/common/util.h"
+
+#include <algorithm>
+
+namespace orbislink::library {
+
+namespace {
+
+constexpr size_t kFiles = 32;    // more than that in the folder are not all read
+constexpr size_t kEachTurn = 8;  // of them, in one reading, unless all are asked for
+
+bool anyRunning(const Activity &activity)
+{
+	return std::any_of(activity.jobs.begin(), activity.jobs.end(), [](const ActivityJob &job) { return job.running(); });
+}
+
+// What it says, without what only grows: the same text, nothing new to tell.
+std::string gist(Activity activity)
+{
+	activity.count = 0;
+	for(ActivityJob &job : activity.jobs)
+		job.percent = -1;
+	return writeActivity(std::move(activity));
+}
+
+} // namespace
+
+ActivityKeeper::ActivityKeeper(Setup setup)
+	: setup_(std::move(setup))
+	, ftp_([this]() {
+		FtpClient::Config config = setup_.ftp;
+		config.maxConnections = 1;
+		config.maxRetries = 1;
+		config.connectTimeoutSeconds = std::min(config.connectTimeoutSeconds, 5);
+		return config;
+	}())
+	, thread_([this]() { loop(); })
+{
+}
+
+ActivityKeeper::~ActivityKeeper() { stop(); }
+
+void ActivityKeeper::stop()
+{
+	{
+		std::lock_guard<std::mutex> lock(wakeMutex_);
+		stopping_ = true;
+	}
+	wake_.notify_all();
+	ftp_.stop();
+	if(thread_.joinable())
+		thread_.join();
+}
+
+void ActivityKeeper::loop()
+{
+	for(;;)
+	{
+		{
+			std::unique_lock<std::mutex> lock(wakeMutex_);
+			if(wake_.wait_for(lock, std::chrono::milliseconds(setup_.tickMs), [this]() { return stopping_; }))
+				return;
+		}
+		bool news = false;
+		{
+			std::lock_guard<std::mutex> lock(work_);
+			const int64_t now = monotonicMillis();
+			bool somebody;
+			{
+				std::lock_guard<std::mutex> state(mutex_);
+				somebody = !files_.empty();
+			}
+			if(!looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs))
+				news = read(false);
+			write(false);
+		}
+		if(news && setup_.changed)
+			setup_.changed();
+	}
+}
+
+bool ActivityKeeper::write(bool evenIfSame)
+{
+	const int64_t now = monotonicMillis();
+	Activity mine = setup_.mine();
+	mine.by = setup_.me;
+	mine.run = setup_.run;
+	for(ActivityJob &job : mine.jobs)
+		if(job.id == beginning_ && !job.running() && now < beginningUntilMs_)
+			job.state = "sending";
+	const std::string says = gist(mine);
+	// Viewing writes nothing: with no job and no history there is a file only when one of an earlier run has to be put right.
+	if(mine.jobs.empty() && mine.history.empty() && !mineThere_)
+		return true;
+	const bool due = says != said_ ? now - wroteMs_ >= (failed_ ? setup_.writeMs : 1000) : anyRunning(mine) && now - wroteMs_ >= setup_.writeMs;
+	if(!evenIfSame && !due)
+		return true;
+	if(!answers_)
+		return false; // asked again at the next reading
+	mine.count = ++count_;
+	wroteMs_ = now;
+	failed_ = true;
+	if(!writeFileReplacing(setup_.draft, writeActivity(mine)))
+		return false;
+	const std::string folder = kActivityFolder, path = folder + "/" + setup_.me + ".json";
+	FtpResult put = ftp_.replaceFile(setup_.draft, path);
+	if(!put.ok && !mineThere_)
+	{
+		ftp_.makeDirectory(folder.substr(0, folder.rfind('/')));
+		ftp_.makeDirectory(folder);
+		put = ftp_.replaceFile(setup_.draft, path);
+	}
+	if(!put.ok)
+	{
+		logDebug("Activity: not written on the console: " + put.message);
+		return false;
+	}
+	failed_ = false;
+	mineThere_ = true;
+	said_ = says;
+	return true;
+}
+
+bool ActivityKeeper::read(bool all)
+{
+	readMs_ = monotonicMillis();
+	std::vector<FtpEntry> entries;
+	const FtpResult listed = ftp_.list(kActivityFolder, &entries);
+	looked_ = true;
+	answers_ = listed.ok || listed.refused;
+	if(!listed.ok)
+		return false; // no folder, or no FTP: nobody has said anything new, and what was known goes silent by itself
+	++turn_;
+	std::vector<std::string> names; // those to read, the more pressing first
+	std::map<std::string, File> files;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		files = files_;
+	}
+	std::map<std::string, File> kept;
+	bool tooMany = false;
+	for(const FtpEntry &entry : entries)
+	{
+		const std::string by = entry.isDirectory || entry.isSymlink ? std::string() : activityOf(entry.name);
+		if(by.empty())
+			continue;
+		if(by == setup_.me)
+		{
+			mineThere_ = true;
+			continue;
+		}
+		if(kept.size() >= kFiles)
+		{
+			tooMany = true;
+			break;
+		}
+		File file = files.count(by) ? files[by] : File();
+		file.absent = 0;
+		// "waiting" and "sending" are as long, and a listing may say only the minute.
+		if(all || !file.good || file.size != entry.size || file.date != entry.modified || !file.activity.jobs.empty())
+			names.push_back(by);
+		file.size = entry.size;
+		file.date = entry.modified;
+		kept[by] = std::move(file);
+	}
+	for(auto &[by, file] : files)
+		if(!kept.count(by) && file.absent < 1)
+		{
+			++file.absent;
+			kept[by] = file;
+		}
+	// In turn: files that are always new cannot keep the places of the others.
+	std::stable_sort(names.begin(), names.end(), [&kept](const std::string &one, const std::string &other) { return kept[one].readAt < kept[other].readAt; });
+	if(!all && names.size() > kEachTurn)
+		names.resize(kEachTurn);
+	for(const std::string &by : names)
+	{
+		File &file = kept[by];
+		file.readAt = turn_;
+		std::vector<uint8_t> bytes;
+		Activity activity;
+		if(ftp_.read(std::string(kActivityFolder) + "/" + by + ".json", 0, kActivityReadBytes + 1, &bytes).ok
+			&& readActivity(std::string(bytes.begin(), bytes.end()), by, &activity) == ActivityRead::Good)
+		{
+			file.activity = std::move(activity);
+			file.good = true;
+			file.bad = 0;
+		}
+		else
+			++file.bad; // it may have been caught halfway: what it said before stands for now
+	}
+	std::lock_guard<std::mutex> lock(mutex_);
+	const auto picture = [this]() {
+		std::string all = tooMany_ ? "many" : "";
+		for(const auto &[by, file] : files_)
+			all += by + (file.bad >= 2 ? "?" : "") + (news_.silent(by, readMs_) ? "-" : "+") + writeActivity(file.activity);
+		return all;
+	};
+	const std::string before = picture();
+	tooMany_ = tooMany;
+	files_ = std::move(kept);
+	for(const auto &[by, file] : files_)
+		if(file.good)
+			news_.read(file.activity, readMs_);
+	return picture() != before;
+}
+
+std::vector<ActivityKeeper::Other> ActivityKeeper::others() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	std::vector<Other> others;
+	for(const auto &[by, file] : files_)
+		if(file.good && file.bad < 2)
+			others.push_back({ file.activity, anyRunning(file.activity) && news_.silent(by, monotonicMillis()) });
+	return others;
+}
+
+bool ActivityKeeper::unsure() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return tooMany_ || std::any_of(files_.begin(), files_.end(), [](const auto &one) { return one.second.bad >= 2 || one.second.activity.more > 0; });
+}
+
+bool ActivityKeeper::inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const
+{
+	for(const Other &other : others())
+		if(!other.silent)
+			for(const ActivityJob &job : other.activity.jobs)
+				if(job.running() && activityTouches(job, titleId, paths))
+				{
+					*whose = job;
+					return true;
+				}
+	return false;
+}
+
+bool ActivityKeeper::mayBegin(const std::string &id, const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose)
+{
+	std::lock_guard<std::mutex> lock(work_);
+	if(!looked_ || inTheWay(titleId, paths, whose))
+		read(true);
+	if(inTheWay(titleId, paths, whose))
+		return false;
+	// Said first and read after: of two that begin together, at least one sees the other.
+	beginning_ = id;
+	beginningUntilMs_ = INT64_MAX;
+	write(true);
+	read(true);
+	const bool waits = inTheWay(titleId, paths, whose);
+	beginningUntilMs_ = waits ? 0 : monotonicMillis() + setup_.beginMs; // until its own state says it
+	if(waits)
+		write(true); // it did not begin after all
+	return !waits;
+}
+
+int ActivityKeeper::askAgainMs() const
+{
+	return 3000 + static_cast<int>(std::stoul(setup_.me.substr(0, 4), nullptr, 16) % 12) * 1000;
+}
+
+} // namespace orbislink::library
