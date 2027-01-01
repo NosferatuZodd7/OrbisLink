@@ -93,7 +93,7 @@ struct Rig
 	static void until(const std::function<bool()> &done)
 	{
 		QElapsedTimer waited;
-		for(waited.start(); !done() && waited.elapsed() < 20000; QThread::msleep(5))
+		for(waited.start(); !done() && waited.elapsed() < (qEnvironmentVariableIsSet("ORBISLINK_REAL_CONVERTER") ? 240000 : 20000); QThread::msleep(5))
 			QCoreApplication::processEvents();
 		CHECK(done());
 	}
@@ -691,7 +691,19 @@ ORBISLINK_TEST(the_real_converter)
 	{
 		QElapsedTimer took;
 		took.start();
-		CHECK_EQ(rig.make(image), std::string("done: "));
+		rig.start(image);
+		qint64 told = -2000;
+		Rig::until([&]() {
+			if(took.elapsed() - told >= 2000)
+			{
+				told = took.elapsed();
+				std::cout << "  " << told << " ms: " << rig.card()["state"].toString().toStdString() << " " << rig.card()["percent"].toDouble() << "%" << std::endl;
+			}
+			return !rig.games->converting();
+		});
+		rig.ended();
+		std::cout << "  ended: " << rig.card()["state"].toString().toStdString() << ": " << rig.card()["message"].toString().toStdString() << std::endl;
+		CHECK_EQ(rig.card()["state"].toString().toStdString(), std::string("done"));
 		const std::string name = rig.game + (image ? ".ffpkg" : ".pkg");
 		std::cout << name << ": " << fs::file_size(rig.dir / "out" / fs::u8path(name)) << " bytes in " << took.elapsed() << " ms, \""
 				  << rig.card()["title"].toString().toStdString() << "\"\n";

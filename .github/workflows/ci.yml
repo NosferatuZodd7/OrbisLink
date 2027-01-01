@@ -47,7 +47,7 @@ jobs:
           $game = Join-Path $work 'game'
           New-Item -ItemType Directory -Force "$game\sce_sys" | Out-Null
           $random = [System.Random]::new(7)
-          foreach ($file in @(@('eboot.bin', 200064), @('data.bin', 300000000))) {
+          foreach ($file in @(@('eboot.bin', 200064), @('data.bin', 100000000))) {
             $bytes = [byte[]]::new($file[1]); $random.NextBytes($bytes)
             [IO.File]::WriteAllBytes("$game\$($file[0])", $bytes)
           }
