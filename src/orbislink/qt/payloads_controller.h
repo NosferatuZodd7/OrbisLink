@@ -204,7 +204,7 @@ private:
 	};
 	Loader loaderAt(int port) const;
 	// One payload at a time, so that an answer is always about the one that was asked about. False when another is on its way.
-	bool takesOne(const QString &file);
+	bool takesOne(const QString &file, const QString &address);
 	// What takesOne() took goes: now, or once the page has read the folders, if its console is still the same by then.
 	void sendWhenFree(const QString &file, const QString &address, std::function<void()> send);
 	// What to ask before a kstuff made for other firmware than that console's; "" for any other file.
@@ -238,7 +238,7 @@ private:
 		QString address;
 	};
 	Unsent unsent_;
-	QString sending_; // from when it is asked for until it ends or asks
+	std::pair<QString, QString> sending_; // the file and its console, from when it is asked for until it ends or asks
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
 
