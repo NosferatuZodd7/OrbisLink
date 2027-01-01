@@ -19191,8 +19191,8 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1386"/>
-        <source>%1 is not offered: its release could not be checked. The log says why.</source>
-        <translation>%1 is not offered: its release could not be checked. The log says why.</translation>
+        <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
+        <translation>Not offered, because what their authors released could not be checked (the log says why): %1.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="169"/>

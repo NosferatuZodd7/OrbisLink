@@ -1342,6 +1342,7 @@ void PayloadsController::refreshCatalog()
 		// SHA-256 to check it against (its release's checksums file, else
 		// GitHub's digest of the file, else one pinned here).
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+		QStringList unchecked;
 		asking.start(); // a time of their own: what one author does not say in it stays as it was
 		for(const OfficialTool *tool : kOfficialTools)
 		{
@@ -1383,9 +1384,11 @@ void PayloadsController::refreshCatalog()
 				allAsked = false;
 				continue;
 			}
-			notes << tr("%1 is not offered: its release could not be checked. The log says why.")
-						 .arg(QString::fromLatin1(tool->name));
+			unchecked << QString::fromLatin1(tool->name);
 		}
+		if(!unchecked.isEmpty())
+			notes << tr("Not offered, because what their authors released could not be checked (the log says why): %1.")
+						 .arg(unchecked.join(QStringLiteral(", ")));
 #endif
 		if(cancel->load())
 			return;

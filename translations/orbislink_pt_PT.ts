@@ -19191,8 +19191,8 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1386"/>
-        <source>%1 is not offered: its release could not be checked. The log says why.</source>
-        <translation>O %1 não é oferecido: não foi possível verificar a versão publicada. O registo diz porquê.</translation>
+        <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
+        <translation>Não oferecidos, porque não foi possível verificar o que os autores publicaram (o registo diz porquê): %1.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="169"/>
@@ -19539,7 +19539,7 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="227"/>
         <source>etaHEN: a PS5 homebrew enabler.</source>
-        <translation>etaHEN: um homebrew enabler para a PS5.</translation>
+        <translation>etaHEN: um desbloqueio da PS5.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="235"/>
