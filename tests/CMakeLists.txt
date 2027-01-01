@@ -975,7 +975,9 @@ endforeach()
 set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
-target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+foreach(test_name test_install_rules test_activity)
+	target_compile_definitions(${test_name} PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+endforeach()
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")

@@ -5,9 +5,12 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
 #include "orbislink/library/activity.h"
+#include "orbislink/update/sha256.h"
 #include "test_support.h"
 
+#include <fstream>
 #include <functional>
+#include <iterator>
 
 using namespace orbislink;
 using namespace orbislink::library;
@@ -141,21 +144,100 @@ ORBISLINK_TEST(a_file_that_is_not_right_is_not_used)
 	CHECK(read.jobs.empty());
 }
 
+namespace {
+
+// The table's own writing: %HH is that byte, %*N(x) is x N times.
+std::string unfold(const std::string &text)
+{
+	std::string out;
+	for(size_t i = 0; i < text.size(); ++i)
+		if(text[i] != '%')
+			out += text[i];
+		else if(text[i + 1] == '*')
+		{
+			const size_t open = text.find('(', i), close = text.find(')', open);
+			const std::string one = unfold(text.substr(open + 1, close - open - 1));
+			for(int left = std::atoi(text.c_str() + i + 2); left > 0; --left)
+				out += one;
+			i = close;
+		}
+		else
+		{
+			out += static_cast<char>(std::stoi(text.substr(i + 1, 2), nullptr, 16));
+			i += 2;
+		}
+	return out;
+}
+
+std::string idsOf(const std::vector<ActivityJob> &jobs)
+{
+	std::string ids;
+	for(const ActivityJob &job : jobs)
+		ids += (ids.empty() ? "" : ",") + job.id;
+	return ids.empty() ? "-" : ids;
+}
+
+std::string readOf(const std::string &name, const std::string &content)
+{
+	const std::string by = activityOf(name);
+	if(by.empty())
+		return "never\t-\t-\t-\t-\t-\t-";
+	Activity read;
+	const ActivityRead how = readActivity(content, by, &read);
+	if(how != ActivityRead::Good)
+		return std::string(how == ActivityRead::Newer ? "newer" : "damaged") + "\t-\t-\t-\t-\t-\t-";
+	std::string first = "-";
+	if(!read.jobs.empty())
+	{
+		const ActivityJob &job = read.jobs.front();
+		first = job.op + "|" + job.from + "|" + job.state + "|" + job.why + "|" + job.title + "|" + job.titleId + "|"
+			+ std::to_string(job.percent) + "|" + std::to_string(job.bytes) + "|" + job.target;
+		for(const std::string &path : job.paths)
+			first += "|" + path;
+	}
+	return "ok\t" + read.run + "\t" + std::to_string(read.count) + "\t" + std::to_string(read.more) + "\t" + idsOf(read.jobs)
+		+ "\t" + idsOf(read.history) + "\t" + first;
+}
+
+} // namespace
+
+// The same table as the TV app's, byte for byte.
+ORBISLINK_TEST(every_case_of_the_table)
+{
+	std::ifstream file(RULES_FIXTURES "/activity_cases.tsv", std::ios::binary);
+	const std::string table((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	CHECK_EQ(sha256Hex(table), std::string("4bf4d00a504a41b23253b8c1d3a9de60d6ad6657c3179564ce594d6e1b49f840"));
+	int cases = 0;
+	for(const std::string &line : split(table, '\n', false))
+	{
+		if(startsWith(line, "#") || startsWith(line, "case\t"))
+			continue;
+		const std::vector<std::string> row = split(line, '\t', true);
+		CHECK_EQ(row.size(), size_t(10));
+		std::string expected;
+		for(size_t i = 3; i < row.size(); ++i)
+			expected += (i > 3 ? "\t" : "") + (i == 9 ? unfold(row[i]) : row[i]);
+		const std::string got = readOf(unfold(row[1]), unfold(row[2]));
+		if(got != expected)
+			orbislink_test::failCheck(row[0].c_str(), __FILE__, __LINE__, "got: " + got.substr(0, 300) + "\n        expected: " + expected.substr(0, 300));
+		++cases;
+	}
+	CHECK_EQ(cases, 170);
+}
+
+// What hides in a title is taken out of it, and a reason nobody knows is none: the job stays (the table says it).
 ORBISLINK_TEST(a_job_that_makes_no_sense_is_left_out_and_counted)
 {
 	Activity read;
 	CHECK(readActivity(with([](Json &) {}), kMe, &read) == ActivityRead::Good);
 	CHECK_EQ(read.jobs.size(), size_t(1));
 	const std::function<void(Json &)> hostile[] = {
-		[](Json &one) { one.set("title", Json::fromString("gpj.\xE2\x80\xAE" "exe")); }, // turned around on screen
-		[](Json &one) { one.set("title", Json::fromString("a\nb")); },
 		[](Json &one) { one.set("title", Json::fromString(std::string(121, 'a'))); },
 		[](Json &one) { one.set("titleId", Json::fromString("../../../")); },
 		[](Json &one) { one.set("op", Json::fromString("format_disk")); },
 		[](Json &one) { one.set("state", Json::fromString("done")); }, // ended, among those that are not
 		[](Json &one) { one.set("percent", Json::fromInt(int64_t(1) << 40)); },
 		[](Json &one) { one.set("bytes", Json::fromInt(INT64_MAX)); },
-		[](Json &one) { one.set("why", Json::fromString("The console said no")); },
 		[](Json &one) { one.set("id", Json::fromString("1")); },
 		[](Json &one) { one.set("target", Json::fromString("1")); },
 		[](Json &one) { Json paths = Json::makeArray(); paths.push(Json::fromString("/data/../user")); one.set("paths", paths); },

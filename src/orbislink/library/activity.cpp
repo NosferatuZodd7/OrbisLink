@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <set>
 
 namespace orbislink::library {
 
@@ -36,9 +37,19 @@ bool isHex(const std::string &text, size_t length)
 	return text.size() == length && text.find_first_not_of("0123456789abcdef") == std::string::npos;
 }
 
-bool isCode(const std::string &text)
+// The reasons of operation_cases.tsv, a space on each side of each.
+const char *const kReasons = " "
+	"address_refused another_console app_changed boot boot_off cancel cancel_all cancel_game cheat close_first "
+	"console_not_saved convert delete extra_address firmware_low history in_use install installed installer_cannot_stop "
+	"installer_cannot_uninstall installer_silent leftover leftover_handed list_changed list_not_read may_not_read name_taken "
+	"needs_pc needs_pc_or_phone needs_ps4 needs_ps5 never_by_ftp no_cheats_here no_game no_loader no_space no_update "
+	"not_a_package not_a_payload nova nova_remove nova_settings older open_rpi other other_no_news other_version over_older "
+	"own_task patch patch_off payload payload_too_big place_unknown playing previous_copy ps5_original_stays put_back_other "
+	"queued remove replace restart_first task_of_nobody unconfirmed uninstall uninstall_update where_it_was_started ";
+
+bool isReason(const std::string &text)
 {
-	return text.size() <= 40 && text.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_") == std::string::npos;
+	return text.find(' ') == std::string::npos && std::string(kReasons).find(" " + text + " ") != std::string::npos;
 }
 
 bool isTitleId(const std::string &text)
@@ -48,7 +59,21 @@ bool isTitleId(const std::string &text)
 
 bool isPath(const std::string &path)
 {
-	return startsWith(path, "/") && path == shownText(path, kPathChars) && path == normalizeRemotePath(path);
+	return path.size() > 1 && startsWith(path, "/") && path == shownText(path, kPathChars) && path == normalizeRemotePath(path);
+}
+
+// As it is shown, of at most kTitleChars as it came. Half a surrogate pair (three bytes, the first ED, which is not UTF-8)
+// becomes U+FFFD.
+bool cleanTitle(std::string *title)
+{
+	for(size_t i = 0; i + 2 < title->size(); ++i)
+		if(static_cast<unsigned char>((*title)[i]) == 0xED && static_cast<unsigned char>((*title)[i + 1]) >= 0xA0)
+			title->replace(i, 3, "\xEF\xBF\xBD");
+	std::vector<uint32_t> characters;
+	if(!decodeUtf8(*title, &characters) || characters.size() > kTitleChars)
+		return false;
+	*title = shownText(*title, kTitleChars);
+	return true;
 }
 
 bool makesSense(const ActivityJob &job, bool ended)
@@ -56,7 +81,7 @@ bool makesSense(const ActivityJob &job, bool ended)
 	return isHex(job.id, 16) && isOperation(job.op) && oneOf(job.from, { "pc", "tv", "phone-pc", "phone-tv" })
 		&& (ended ? oneOf(job.state, { "done", "failed", "cancelled", "unconfirmed" })
 			: oneOf(job.state, { "waiting", "paused", "sending", "installing", "handed", "removing", "asking" }))
-		&& isCode(job.why) && job.title == shownText(job.title, kTitleChars) && isTitleId(job.titleId)
+		&& isTitleId(job.titleId)
 		&& job.percent >= -1 && job.percent <= 100 && job.bytes >= -1 && job.bytes <= kMaxCount
 		&& job.paths.size() <= kPaths && std::all_of(job.paths.begin(), job.paths.end(), isPath)
 		&& (job.target.empty() || isHex(job.target, 16));
@@ -89,13 +114,13 @@ bool fromJson(const Json &one, bool ended, ActivityJob *job)
 		if(!one[text].isString())
 			return false;
 	if(one["percent"].type() != Json::Type::Int || one["bytes"].type() != Json::Type::Int || !one["paths"].isArray()
-		|| one["paths"].size() > kPaths || (one.contains("why") && !one["why"].isString()))
+		|| one["paths"].size() > kPaths)
 		return false;
 	job->id = one["id"].toString();
 	job->op = one["op"].toString();
 	job->from = one["from"].toString();
 	job->state = one["state"].toString();
-	job->why = one["why"].toString();
+	job->why = isReason(one["why"].toString()) ? one["why"].toString() : std::string();
 	job->title = one["title"].toString();
 	job->titleId = one["titleId"].toString();
 	job->bytes = one["bytes"].toInt();
@@ -104,7 +129,7 @@ bool fromJson(const Json &one, bool ended, ActivityJob *job)
 	for(const Json &path : one["paths"].items())
 		job->paths.push_back(path.toString()); // what is no text is empty, and no path
 	job->target = one["target"].toString();
-	return makesSense(*job, ended);
+	return cleanTitle(&job->title) && makesSense(*job, ended);
 }
 
 std::string dump(const Activity &activity)
@@ -165,10 +190,11 @@ std::string writeActivity(Activity activity)
 ActivityRead readActivity(const std::string &text, const std::string &by, Activity *activity)
 {
 	*activity = Activity();
-	if(text.size() > kActivityReadBytes)
+	std::vector<uint32_t> characters;
+	if(text.size() > kActivityReadBytes || !decodeUtf8(text, &characters))
 		return ActivityRead::Damaged;
-	const Json file = Json::parse(text);
-	if(!file.isObject() || file["format"].type() != Json::Type::Int || file["format"].toInt() < kFormat)
+	const Json file = Json::parseStrict(text);
+	if(!file.isObject() || file["format"].type() != Json::Type::Int || file["format"].toInt() < kFormat || file["format"].toInt() > kMaxCount)
 		return ActivityRead::Damaged;
 	if(file["format"].toInt() > kFormat)
 		return ActivityRead::Newer;
@@ -181,20 +207,15 @@ ActivityRead readActivity(const std::string &text, const std::string &by, Activi
 	activity->run = file["run"].toString();
 	activity->count = count;
 	activity->more = more;
-	for(const Json &one : file["jobs"].items())
-	{
-		ActivityJob job;
-		if(activity->jobs.size() < kJobs && fromJson(one, false, &job))
-			activity->jobs.push_back(std::move(job));
-		else
-			++activity->more;
-	}
-	for(const Json &one : file["history"].items())
-	{
-		ActivityJob job;
-		if(activity->history.size() < kHistory && fromJson(one, true, &job))
-			activity->history.push_back(std::move(job));
-	}
+	std::set<std::string> known;
+	const auto take = [&known](const Json &list, size_t most, bool ended, std::vector<ActivityJob> *out) {
+		for(size_t i = 0; i < list.size() && i < most; ++i)
+			if(ActivityJob job; fromJson(list.at(i), ended, &job) && known.insert(job.id).second)
+				out->push_back(std::move(job));
+	};
+	take(file["jobs"], kJobs, false, &activity->jobs);
+	activity->more += static_cast<int64_t>(file["jobs"].size() - activity->jobs.size());
+	take(file["history"], kHistory, true, &activity->history);
 	return ActivityRead::Good;
 }
 
