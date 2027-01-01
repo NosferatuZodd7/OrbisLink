@@ -23,6 +23,8 @@ FocusScope {
     property bool slim: false
     property bool vertical: false
     property real segmentWidth: 0
+    // Names somebody gave: never in a theme's capitals.
+    property bool asIs: false
     // Where its colours come from: Theme, or Theme.stageLook on the stage.
     property var look: Theme
     signal activated(int index)
@@ -133,7 +135,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: segment.info.text
                         color: segment.chosen ? control.chosenText : control.look.textPrimary
-                        font: control.chip ? Theme.typeChip : Theme.typeLabel
+                        font: control.chip ? (control.asIs ? Theme.typeChipAsIs : Theme.typeChip) : control.asIs ? Theme.typeLabelAsIs : Theme.typeLabel
                     }
                 }
                 HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

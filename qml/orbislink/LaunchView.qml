@@ -234,6 +234,7 @@ FocusScope {
                         chip: true
                         opensMenu: true
                         iconName: "user"
+                        asIs: true
                         text: view.card ? view.card.accountLabel : ""
                         maximumWidth: content.width / 2
                         ToolTip.visible: hovered

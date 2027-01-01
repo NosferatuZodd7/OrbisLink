@@ -346,6 +346,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 iconName: "gamepad"
                 opensMenu: payloads.consoles.length > 1
+                asIs: true
                 text: payloads.targetName
                 maximumWidth: Theme.sideNavWidth
                 enabled: !payloads.busy

@@ -31,6 +31,8 @@ Button {
     property bool solid: false
     property bool chip: false
     property bool large: false
+    // A name somebody gave is in it: never in a theme's capitals.
+    property bool asIs: false
     // Name of an icon from Icons.js, drawn before the text.
     property string iconName: ""
     // A picker: a chevron after the text says a menu opens.
@@ -79,7 +81,7 @@ Button {
     }
     topPadding: 0
     bottomPadding: 0
-    font: chip ? Theme.typeChip : Theme.typeLabel
+    font: chip ? (asIs ? Theme.typeChipAsIs : Theme.typeChip) : asIs ? Theme.typeLabelAsIs : Theme.typeLabel
 
     scale: down ? Theme.pressScale : 1.0
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }

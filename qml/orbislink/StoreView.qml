@@ -301,6 +301,7 @@ Item {
                 visible: store.consoles.length > 0
                 iconName: "gamepad"
                 opensMenu: store.consoles.length > 1
+                asIs: true
                 text: store.targetName
                 maximumWidth: Theme.sideNavWidth
                 enabled: store.working.length === 0
@@ -358,6 +359,7 @@ Item {
                         required property var modelData
                         visible: modelData.enabled
                         maximumWidth: Theme.listRowWidth
+                        asIs: true
                         text: modelData.name + (modelData.count > 0 ? "  " + modelData.count : "")
                         tone: modelData.error.length > 0 ? "warn" : "ok"
                         iconName: modelData.error.length > 0 ? "warning"
@@ -1067,6 +1069,7 @@ Item {
             primary: true
             maximumWidth: detailsBody.width
             iconName: appInfo.listed.update ? "arrow-up" : "download"
+            asIs: true
             text: (appInfo.listed.update ? qsTr("Update on %1").arg(store.targetName)
                 : appInfo.listed.installed ? qsTr("Install again")
                 : store.targetName.length > 0 ? qsTr("Install on %1").arg(store.targetName) : qsTr("Install"))
@@ -1229,6 +1232,7 @@ Item {
                     Tag {
                         Layout.alignment: Qt.AlignTop
                         maximumWidth: Theme.factLabelWidth
+                        asIs: true
                         text: parent.modelData.storeName
                     }
                     Text {

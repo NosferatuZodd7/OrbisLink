@@ -80,7 +80,7 @@ nothing. `paint()` turns cells into premultiplied pixels with letters drawn befo
 nothing, in its monospaced font). A scene is a function of the second alone, so a picture may be skipped at any time.
 
 - **Where:** the home page, in a place of its own beside the cards or behind them where nothing is read through it; and
-  pages that are empty or loading. Never over or under Remote Play, a video, or a list.
+  pages that are empty (the TV and the phone page may also use one that loads). Never over or under Remote Play, a video, or a list.
 - **Nothing to read:** the scene is a drawing. It takes no focus, no click, and a screen reader skips it.
 - **When it stops:** Remote Play on, app or window not in front, page not showing it, reduced motion (then one still
   picture, `stillSecond(name)`), or turned off by the person.
@@ -91,7 +91,7 @@ nothing, in its monospaced font). A scene is a function of the second alone, so 
 | Letters | what fits at 9 px | 96 × 54 | 48 × 40 |
 | Pictures a second | 60 | 30 (Bloom 24) | 20 |
 | Time for one (`draw` + `paint`) | half of its interval | a third of its interval | a third of its interval |
-| When over it, for 40 pictures | 30, then 20, then letters 1.4 times larger | 20, then 12, then the still picture | the still picture |
+| When over it, or a third of them not shown in time, for 40 pictures | 30, then 20, then letters 1.4 times larger | 20, then 12, then the still picture | the still picture |
 
 One picture on the development PC, one core: bonfire 96 × 54, 0.3 + 0.3 ms; bloom 96 × 54, 1.1 + 0.3 ms. A slow TV's
 core takes about ten times as long: to be measured there, and the ceiling lowered if it needs it.

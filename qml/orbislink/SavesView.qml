@@ -524,6 +524,7 @@ Item {
                 visible: root.area === "vault"
                 iconName: "gamepad"
                 opensMenu: saves.consoles.length > 1
+                asIs: true
                 text: saves.sourceName
                 maximumWidth: Theme.sideNavWidth
                 enabled: !saves.busy
@@ -676,6 +677,7 @@ Item {
                 maximumWidth: Math.min(Theme.listRowWidth, parent.width)
                 tone: "warn"
                 iconName: "gamepad"
+                asIs: true
                 text: qsTr("%1 is open: its saves wait until it closes.")
                       .arg(root.openGameName.length > 0 ? root.openGameName : root.openGame)
             }
@@ -824,6 +826,7 @@ Item {
                     objectName: "ownerTabs"
                     visible: root.groups.length > 1 && implicitWidth <= filterBar.width
                     slim: true
+                    asIs: true
                     Accessible.name: qsTr("Accounts")
                     model: [{ text: qsTr("Everyone") + "  " + root.groups.reduce(function (n, e) { return n + e.count }, 0),
                               icon: "users", tip: qsTr("Accounts") }]
@@ -1239,6 +1242,7 @@ Item {
                     chip: true
                     primary: true
                     iconName: "upload"
+                    asIs: true
                     text: root.sendConsole !== null ? qsTr("Send to %1").arg(root.sendConsole.name)
                                                    : qsTr("Send to a console")
                     enabled: root.sendConsole !== null && root.countWhere(function (s) { return s.inVault || s.onUsb }) > 0
@@ -1748,6 +1752,7 @@ Item {
                                 required property var modelData
                                 chip: true
                                 iconName: "user"
+                                asIs: true
                                 text: confirmSend.userName(modelData)
                                 onClicked: saves.linkPsid(modelData.user, ownerLine.modelData.psidFolder)
                             }
@@ -1809,6 +1814,7 @@ Item {
                 onClicked: confirmSend.close()
             }
             StyledButton {
+                asIs: true
                 text: qsTr("The game is closed — send to %1").arg(confirmSend.name)
                 iconName: "upload"
                 primary: true

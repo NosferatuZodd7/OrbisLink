@@ -148,6 +148,14 @@ void AsciiItem::settle()
 	if(runs)
 	{
 		const int interval = std::max(1, 1000 / std::min(fps_, kLevels[level_].fps));
+		if(!timer_.isActive() && level_ > 0)
+		{
+			// It had stopped: the machine may not be as busy as it was.
+			level_ = measured_ = late_ = 0;
+			cost_ = 0;
+			emit levelChanged();
+			return settle();
+		}
 		if(!timer_.isActive() || timer_.interval() != interval)
 			timer_.start(interval);
 		if(!clock_.isValid())
@@ -163,12 +171,15 @@ void AsciiItem::settle()
 
 void AsciiItem::tick()
 {
-	if(busy_)
+	if(busy_ || !shown_)
 		return;
 	if(time_ < 0)
 		time_ = ascii::stillSecond(scene_.toStdString());
+	const qint64 since = clock_.restart();
+	if(since > timer_.interval() * 1.5)
+		++late_;
 	// A long stall (a busy machine) does not jump the scene ahead.
-	time_ += std::min(0.1, clock_.restart() / 1000.0) * speed_;
+	time_ += std::min(0.1, since / 1000.0) * speed_;
 	ask();
 }
 
@@ -218,6 +229,7 @@ void AsciiItem::arrived(double milliseconds)
 		studio.front = QImage();
 	++frames_;
 	emit framesChanged();
+	shown_ = false;
 	update();
 
 	if(again_)
@@ -227,14 +239,17 @@ void AsciiItem::arrived(double milliseconds)
 	}
 	if(!timer_.isActive())
 		return;
-	// Judged by what frames cost here, not by how many were shown: a hidden
-	// or throttled window is not a slow machine.
+	// Judged by what frames cost here, and by how many came late because the
+	// window was not done with the one before. A hidden window makes one late.
 	if(++measured_ > kTrial / 4)
 		cost_ = cost_ == 0 ? milliseconds : cost_ * 0.9 + milliseconds * 0.1;
-	if(measured_ >= kTrial && level_ < kLastLevel && cost_ > timer_.interval() * 0.5)
+	if(measured_ < kTrial)
+		return;
+	const bool slow = cost_ > timer_.interval() * 0.5 || late_ > measured_ / 2;
+	measured_ = late_ = 0;
+	if(slow && level_ < kLastLevel)
 	{
 		++level_;
-		measured_ = 0;
 		cost_ = 0;
 		emit levelChanged();
 		settle();
@@ -245,6 +260,7 @@ void AsciiItem::paint(QPainter *painter)
 {
 	// The window's thread is stopped while this runs, and the pool thread
 	// never touches `front`.
+	shown_ = true;
 	const QImage &picture = studio_->front;
 	if(picture.isNull() || !window())
 		return;

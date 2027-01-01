@@ -80,10 +80,12 @@ private:
 	double time_ = -1; // not started: the first frame is the scene's still
 	bool busy_ = false;
 	bool again_ = false; // something changed while a frame was being made
+	bool shown_ = true;  // the last one made is on screen: until then there is no use for another
 	int level_ = 0;
 	int frames_ = 0;
 	double cost_ = 0; // milliseconds a frame takes, evened out
 	int measured_ = 0;
+	int late_ = 0; // of those
 };
 
 } // namespace orbislink::qt

@@ -18,6 +18,8 @@ Rectangle {
     property string text: ""
     property string tone: "neutral"
     property bool mono: false
+    // A name somebody gave is in it: never in a theme's capitals.
+    property bool asIs: false
     property bool solid: false
     property string iconName: ""
     property real maximumWidth: Infinity
@@ -84,7 +86,7 @@ Rectangle {
             font.family: tag.mono ? Theme.fontMono : Theme.fontSans
             font.pixelSize: Theme.typeCaption.pixelSize
             font.weight: Font.DemiBold
-            font.capitalization: tag.mono ? Font.MixedCase : Theme.typeChip.capitalization
+            font.capitalization: tag.mono || tag.asIs ? Font.MixedCase : Theme.typeChip.capitalization
             elide: Text.ElideRight
         }
     }

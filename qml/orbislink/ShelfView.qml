@@ -533,6 +533,7 @@ FocusScope {
                             chip: true
                             leftPadding: Theme.space2
                             rightPadding: Theme.space2
+                            asIs: true
                             text: crumbRow.modelData.title
                             maximumWidth: Theme.footerStatusMin
                             onClicked: {

@@ -56,6 +56,7 @@ Item {
         visible: !root.heading
         iconName: "gamepad"
         opensMenu: root.several
+        asIs: true
         text: app.consoleName
         maximumWidth: Theme.sideNavWidth
         width: implicitWidth

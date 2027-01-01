@@ -359,6 +359,9 @@ QtObject {
     readonly property font typeCaption: fontOf("typeCaption")
     // The label of a 28 px chip button.
     readonly property font typeChip: fontOf("typeChip")
+    // The same two for a name somebody gave: never in a theme's capitals.
+    readonly property font typeLabelAsIs: fontOf("typeLabel", true)
+    readonly property font typeChipAsIs: fontOf("typeChip", true)
     readonly property font typeMono: fontOf("typeMono")
     readonly property font typeMonoSmall: fontOf("typeMonoSmall")
     readonly property font typeGroupLabel: fontOf("typeGroupLabel")
@@ -368,7 +371,7 @@ QtObject {
     readonly property int lineCaption: typeSet.typeCaption.line
     readonly property int lineHeading: typeSet.typeHeading.line
 
-    function fontOf(role) {
+    function fontOf(role, asIs) {
         var t = typeSet[role]
         return Qt.font({
             family: t.family === "display" ? fontDisplay : t.family === "mono" ? fontMono : fontSans,
@@ -376,7 +379,7 @@ QtObject {
             // A theme's larger titles are for windows with the height for them.
             pixelSize: lowWindow && t.family === "display" ? Math.min(t.size, Tokens.TOKENS.type[role].size) : t.size,
             letterSpacing: t.spacing || 0,
-            capitalization: t.capitals ? Font.AllUppercase : Font.MixedCase
+            capitalization: t.capitals && !asIs ? Font.AllUppercase : Font.MixedCase
         })
     }
 

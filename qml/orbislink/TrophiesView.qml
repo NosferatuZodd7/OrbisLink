@@ -445,6 +445,7 @@ FocusScope {
                 iconName: "user"
                 visible: trophies.users.length > 0
                 opensMenu: trophies.users.length > 1
+                asIs: true
                 text: root.me.name || root.me.folder || qsTr("User")
                 width: Math.min(implicitWidth, 220)
                 enabled: !trophies.busy

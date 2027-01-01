@@ -11,7 +11,9 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QImage>
+#include <QPainter>
 #include <QQuickWindow>
+#include <QThread>
 
 using orbislink::qt::AsciiItem;
 
@@ -122,6 +124,35 @@ ORBISLINK_TEST(frames_that_cost_too_much_bring_it_down)
 {
 	Shown shown(2400, 1600, 4, true);
 	CHECK(until([&] { return shown.item->level() > 0; }, 60000));
+}
+
+// What costs is the window here, and not the scene: no more are made than it shows, and it is asked for fewer. After a rest it is
+// as asked again, for the machine may not be as busy as it was.
+ORBISLINK_TEST(a_window_that_is_slow_to_draw_brings_it_down_until_it_rests)
+{
+	struct Slow : QQuickPaintedItem {
+		using QQuickPaintedItem::QQuickPaintedItem;
+		int drawn = 0;
+		void paint(QPainter *) override
+		{
+			++drawn;
+			QThread::msleep(40);
+		}
+	};
+	Shown shown(360, 300, 10, true);
+	auto *slow = new Slow(shown.window.contentItem());
+	slow->setSize(QSizeF(20, 20));
+	QObject::connect(shown.item, &AsciiItem::framesChanged, slow, [slow] { slow->update(); });
+	CHECK(until([&] { return shown.item->level() > 0; }));
+	CHECK(shown.item->frames() - slow->drawn < 5);
+
+	shown.item->setProperty("running", false);
+	delete slow;
+	shown.item->setProperty("running", true);
+	CHECK_EQ(shown.item->level(), 0);
+	const int made = shown.item->frames();
+	CHECK(until([&] { return shown.item->frames() > made + 100; }));
+	CHECK_EQ(shown.item->level(), 0);
 }
 
 ORBISLINK_TEST(it_can_go_while_a_frame_is_being_made)

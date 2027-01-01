@@ -171,7 +171,7 @@ private:
 		const Noise &noise = Noise::shared();
 		spot.x = x;
 		spot.y = y;
-		spot.grain = 0.11f * (chance(std::uint32_t(x * 4096 + 65536), std::uint32_t(y * 4096)) - 0.5f);
+		spot.grain = 0.11f * (chance(std::uint32_t(int(x * 4096) + 65536), std::uint32_t(y * 4096)) - 0.5f);
 		const float aside = x - axisAt(y);
 		const float top = heapTop(x);
 		const float fromBlade = std::fabs(aside);

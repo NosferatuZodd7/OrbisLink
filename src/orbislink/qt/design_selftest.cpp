@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QFont>
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -387,6 +388,16 @@ int themes(QQmlApplicationEngine &engine)
 					++faults;
 				}
 			}
+			// What a person wrote is never put in capitals.
+			const QString named = app->property("consoleName").toString();
+			for(const QQuickItem *text : findAll(window->contentItem(), [&named](QQuickItem *at) {
+					return !named.isEmpty() && typeIs(at, "QQuickText") && at->property("text").toString().contains(named);
+				}))
+				if(text->property("font").value<QFont>().capitalization() == QFont::AllUppercase)
+				{
+					say(QStringLiteral("Themes: %1 put the console's name in capitals").arg(name));
+					++faults;
+				}
 			if(motion == QLatin1String("off") && !orbits.isEmpty())
 			{
 				const int before = orbits.first()->property("frames").toInt();
