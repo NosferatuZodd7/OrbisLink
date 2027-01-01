@@ -30,7 +30,7 @@ def first(test: str) -> str:
     """The first item shown in the window, dialogs too, for which `test` is true."""
     return ("(function look(item) { if (!item.visible) return null; if (" + test + ") return item;"
             " for (var i = 0; i < item.children.length; ++i) { var found = look(item.children[i]); if (found) return found }"
-            " return null })(window.contentItem.parent)")
+            " return null })((function top(item) { return item.parent ? top(item.parent) : item })(window.contentItem))")
 
 
 def write_save(folder: str, image: str, fill: str) -> None:
