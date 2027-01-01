@@ -129,6 +129,9 @@ ORBISLINK_TEST(a_silent_server_is_given_up_and_a_slow_one_is_not)
 	const std::string url = "http://127.0.0.1:" + std::to_string(ntohs(at.sin_port)) + "/";
 	std::thread serving([server] {
 		const socket_t slow = ::accept(server, nullptr, nullptr);
+		// Closed with the request unread, Windows resets the connection and the last of the answer is lost.
+		char asked[4096];
+		::recv(slow, asked, sizeof(asked), 0);
 		const std::string head = "HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n";
 		::send(slow, head.data(), static_cast<int>(head.size()), 0);
 		for(int i = 0; i < 8; ++i)
@@ -146,13 +149,14 @@ ORBISLINK_TEST(a_silent_server_is_given_up_and_a_slow_one_is_not)
 	HttpClient::FetchOptions options;
 	options.silenceSeconds = 2;
 	const HttpResponse slow = HttpClient(1000).fetch(url, options); // past the time of a whole request
-	CHECK(slow.transportOk);
-	CHECK_EQ(slow.body, std::string("xxxxxxxx"));
 	const auto start = std::chrono::steady_clock::now();
 	const HttpResponse silent = HttpClient(60000).fetch(url, options);
-	CHECK(!silent.transportOk && std::chrono::steady_clock::now() - start < std::chrono::seconds(10));
-	serving.join();
+	const auto took = std::chrono::steady_clock::now() - start;
+	serving.join(); // before any check: one that fails would leave the thread running, and end the program
 	closeSocketHandle(server);
+	CHECK_EQ(slow.error, std::string());
+	CHECK_EQ(slow.body, std::string("xxxxxxxx"));
+	CHECK(!silent.transportOk && took < std::chrono::seconds(10));
 }
 
 ORBISLINK_TEST(cancel_stops_a_slow_reply)
