@@ -100,11 +100,13 @@ await Promise.all([
 	// With the keyboard, on a narrow and on a wide phone: the focus comes back to the row that opened a sheet, also when the row was made again under it.
 	...[360, 412].map((width) => run('busy', async (p, wait) => {
 		await p.setViewportSize({ width, height: 740 }); const at = () => p.evaluate(() => (document.activeElement.matches('button') && document.activeElement.querySelector('.title') || {}).textContent || document.activeElement.tagName);
+		// Waited for, not timed: a whole browser slows the pages that are not in front.
+		const soon = async (test) => { for (let k = 0; k < 40; ++k) { if (await test()) return true; await wait(150); } return false; };
 		const open = async (row) => { await row.focus(); await p.keyboard.press('Enter'); await wait(600); };
-		await open(p.locator('#queue .row').first()); await p.evaluate(() => demoSim.fail(demoSim.api('GET', '/api/state').data.app.queue[0].id, 'The console did not answer. Check that it is on.')); await wait(1600); await p.keyboard.press('Escape'); await wait(300); check(width + ': back to the job, now in the history', await at() === 'Jogo de Exemplo' && await p.evaluate(() => !!document.activeElement.closest('#history')), await at());
+		await open(p.locator('#queue .row').first()); await p.evaluate(() => demoSim.fail(demoSim.api('GET', '/api/state').data.app.queue[0].id, 'The console did not answer. Check that it is on.')); await wait(1600); await p.keyboard.press('Escape'); await wait(300); check(width + ': back to the job, now in the history', await soon(async () => await at() === 'Jogo de Exemplo' && await p.evaluate(() => !!document.activeElement.closest('#history'))), await at());
 		await p.locator('#tab-0').tap(); await wait(600); const game = p.locator('#games button', { hasText: 'Ilha de Papelão' }); await open(game); await game.evaluate((row) => { window.before = row; });
-		await p.evaluate(() => { for (const t of demoSim.api('GET', '/api/state').data.app.queue) demoSim.api('POST', '/api/queue', { action: 'cancel', ids: [t.id] }); }); await wait(1600); check(width + ': the row was made again', await p.evaluate(() => !window.before.isConnected && document.getElementById('game').open));
-		await p.keyboard.press('Escape'); await wait(300); check(width + ': back to the same game', await at() === 'Ilha de Papelão', await at());
+		await p.evaluate(() => { for (const t of demoSim.api('GET', '/api/state').data.app.queue) demoSim.api('POST', '/api/queue', { action: 'cancel', ids: [t.id] }); }); await wait(1600); check(width + ': the row was made again', await soon(() => p.evaluate(() => !window.before.isConnected && document.getElementById('game').open)));
+		await p.keyboard.press('Escape'); await wait(300); check(width + ': back to the same game', await soon(async () => await at() === 'Ilha de Papelão'), await at());
 		await game.tap(); await wait(600); await p.locator('#game-close').tap(); await wait(400); check(width + ': by touch too', await at() === 'Ilha de Papelão', await at());
 	})),
 	...[360, 412].map((width) => run('busy', async (p, wait) => { // discs that are there and cannot be used are told of, beside the games and when there are none
