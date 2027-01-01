@@ -119,7 +119,7 @@ const char *kPayloadSays =
 constexpr payloads::OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE", "", "", "GPL-3.0",
 	"", "", "" };
 constexpr payloads::OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite", "", "", "",
-	"", "", "", 0x1400 };
+	"", "", "", 0x1400, 0, "", "", true };
 constexpr payloads::OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN", "", "", "GPL-3.0", "", "", "" };
 
 // Each tool with how its releases are named: a file of it, a tag, a newer
@@ -136,23 +136,23 @@ struct ToolCase
 // The app's own entries in a build that has them, else the tests'.
 std::vector<ToolCase> toolCases()
 {
-	std::vector<ToolCase> cases = {
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+	return {
+		{ &payloads::kTitanCore, "TITAN-CORE-v1.0.elf", "v1.0.0", "v1.0.1", { "V1.0.0", "1.0.0" } },
+		{ &payloads::kKstuffLite, "kstuff.elf", "v1.11", "v1.12", { "V1.11", "1.11" } },
+		{ &payloads::kKstuffNg, "kstuff.elf", "v1.06", "v1.07", { "V1.06", "1.06" } },
+		{ &payloads::kKstuffNg14, "kstuff-14xx.elf", "v1.06", "v1.07", { "V1.06", "1.06" } },
+		{ &payloads::kKstuffNgP2k, "kstuff-ng-p2k-1.06.4.elf", "v1.06-p2k.4", "v1.06-p2k.5", { "V1.06-p2k.4", "1.06-p2k.4" } },
+		{ &payloads::kEtaHen, "etaHEN-2.5B.bin", "2.5B", "2.6B", { "2.5b", "v2.5B" } },
+		{ &payloads::kNexHen, "nexHEN-PS5.elf", "v1.50", "v1.51", { "V1.50", "1.50" } },
+	};
+#else
+	return {
 		{ &kTitanCore, "TITAN-CORE-v1.0.elf", "v1.0.0", "v1.0.1", { "V1.0.0", "1.0.0" } },
 		{ &kKstuffLite, "kstuff.elf", "v1.11", "v1.12", { "V1.11", "1.11" } },
 		{ &kEtaHen, "etaHEN-2.5B.bin", "2.5B", "2.6B", { "2.5b", "v2.5B" } },
 	};
-#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
-	CHECK_EQ(std::size(payloads::kOfficialTools), cases.size());
-	for(size_t i = 0; i < cases.size(); ++i)
-	{
-		const payloads::OfficialTool &offered = *payloads::kOfficialTools[i];
-		CHECK_EQ(std::string(offered.name), std::string(cases[i].tool->name));
-		CHECK_EQ(std::string(offered.repository), std::string(cases[i].tool->repository));
-		CHECK_EQ(std::string(offered.licence), std::string(cases[i].tool->licence));
-		cases[i].tool = &offered;
-	}
 #endif
-	return cases;
 }
 
 } // namespace
@@ -160,6 +160,7 @@ std::vector<ToolCase> toolCases()
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 ORBISLINK_TEST(each_tool_offered_is_read_from_its_own_releases_with_no_hash_of_ours)
 {
+	CHECK_EQ(toolCases().size(), std::size(payloads::kOfficialTools));
 	for(const ToolCase &tool : toolCases())
 	{
 		const std::string api = "https://api.github.com/repos/" + std::string(tool.tool->repository).substr(std::string("https://github.com/").size());
@@ -211,7 +212,8 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK_EQ(payloads::checksumsUrl(kKstuffLite, release), base + "SHA256SUMS");
 	CHECK(payloads::fromRelease(kKstuffLite, release, hash + "  kstuff.elf\n", &kstuff, &why));
 	CHECK_EQ(kstuff.name, std::string("kstuff-lite"));
-	CHECK_EQ(kstuff.filename, std::string("kstuff.elf"));
+	// Saved under a name of its own: several different kstuffs are called "kstuff.elf".
+	CHECK_EQ(kstuff.filename, std::string("kstuff-lite_v1.11.elf"));
 	CHECK_EQ(kstuff.version, std::string("1.11"));
 	CHECK_EQ(kstuff.url, base + "kstuff.elf");
 	CHECK_EQ(kstuff.checksum, hash);
@@ -219,8 +221,7 @@ ORBISLINK_TEST(kstuff_lite_comes_only_from_its_own_release_with_a_known_checksum
 	CHECK_EQ(kstuff.newestFirmware, 0x1400);
 	// Its repository states no licence: shown as such, never made up.
 	CHECK(kstuff.licence.empty());
-	// The file the payload page finds on the console is still this one.
-	CHECK(payloads::isFileOf(kstuff, "kstuff.elf"));
+	CHECK(!payloads::isFileOf(kstuff, "kstuff.elf"));
 	CHECK(payloads::isFileOf(kstuff, "KSTUFF-LITE_v1.10.elf"));
 
 	CHECK_EQ(kstuff.tag, std::string("v1.11"));
@@ -443,14 +444,14 @@ ORBISLINK_TEST(a_release_whose_file_changed_since_first_use_is_refused)
 		CHECK(payloads::keepsItsPin(settings.payloadPins, first, &why));
 		// The wrong bytes: refused, saying so.
 		CHECK(!payloads::matchesChecksum(first, "something else", &why));
-		CHECK(why.find(tool.file + "'s SHA-256 is " + sha256Hex("something else")) == 0);
+		CHECK(why.find(first.filename + "'s SHA-256 is " + sha256Hex("something else")) == 0);
 
 		// The same tag published again with another file: refused before any
 		// download, whatever was agreed, and the pin stays.
 		const payloads::CatalogPayload changed = releaseOf(tool.tag, "first file, replaced");
 		CHECK(payloads::fetchAgreed(tool.tag, true, changed.tag));
 		CHECK(!payloads::keepsItsPin(settings.payloadPins, changed, &why));
-		CHECK_EQ(why, name + " " + tool.tag + ": its release now gives " + tool.file + " the SHA-256 "
+		CHECK_EQ(why, name + " " + tool.tag + ": its release now gives " + first.filename + " the SHA-256 "
 			+ sha256Hex("first file, replaced") + "; " + sha256Hex("first file") + " was verified when " + tool.tag
 			+ " was first downloaded");
 		payloads::pinOnFirstUse(&settings.payloadPins, changed);
@@ -1300,6 +1301,261 @@ ORBISLINK_TEST(tells_a_kstuff_for_other_firmware)
 	// A switch for kstuff, not one.
 	for(const char *name : { "kstuff-toggle-1.elf", "kstuff-toggle-ps5.elf", "kstuff_toggle.elf" })
 		CHECK(!wrongKstuff(name, older, 0x1442));
+}
+
+namespace {
+
+// A release as GitHub's API tells it, with a made-up SHA-256 of each file.
+std::string releaseWith(const std::string &repository, const std::string &tag, const std::vector<std::string> &files)
+{
+	std::string assets;
+	for(const std::string &file : files)
+		assets += std::string(assets.empty() ? "" : ",") + R"({"name":")" + file + R"(","digest":"sha256:)" + sha256Hex(file)
+			+ R"(","browser_download_url":"https://github.com/)" + repository + "/releases/download/" + tag + "/" + file + "\"}";
+	return R"({"tag_name":")" + tag + R"(","published_at":"2026-12-26T10:00:00Z","assets":[)" + assets + "]}";
+}
+
+HttpResponse answered(long status, const std::string &body = std::string())
+{
+	HttpResponse reply;
+	reply.transportOk = status != 0;
+	reply.status = status;
+	reply.body = body;
+	return reply;
+}
+
+} // namespace
+
+#ifdef ORBISLINK_HAS_PAYLOAD_FETCH
+// The files and tags of the releases of January 2027.
+ORBISLINK_TEST(each_kstuff_and_nexhen_is_its_own_authors)
+{
+	using namespace payloads;
+	std::string why;
+	CatalogPayload ng, ng14, p2k, nexhen;
+	const std::string split = releaseWith("EchoStretch/kstuff-ng", "v1.06",
+		{ "kstuff-14xx.elf", "kstuff-14xx.elf.sha256", "kstuff.elf", "kstuff.elf.sha256" });
+	CHECK(fromRelease(kKstuffNg, split, "", &ng, &why));
+	CHECK_EQ(ng.filename, std::string("kstuff-ng_v1.06.elf"));
+	CHECK_EQ(ng.checksum, sha256Hex("kstuff.elf"));
+	CHECK_EQ(ng.newestFirmware, 0x1360);
+	CHECK_EQ(ng.oldestFirmware, 0);
+	CHECK(fromRelease(kKstuffNg14, split, "", &ng14, &why));
+	CHECK_EQ(ng14.filename, std::string("kstuff-14xx_v1.06.elf"));
+	CHECK_EQ(ng14.checksum, sha256Hex("kstuff-14xx.elf"));
+	CHECK_EQ(ng14.newestFirmware, 0x1442);
+	CHECK_EQ(ng14.oldestFirmware, 0x1400);
+	// One file for all since.
+	const std::string whole = releaseWith("EchoStretch/kstuff-ng", "v1.07", { "kstuff.elf" });
+	CHECK(fromRelease(kKstuffNg, whole, "", &ng, &why));
+	CHECK_EQ(ng.newestFirmware, 0x1442);
+	CHECK(!fromRelease(kKstuffNg14, whole, "", &ng14, &why));
+	CHECK_EQ(why, std::string("the release has no kstuff-14xx.elf"));
+	CHECK(fromRelease(kKstuffNg14, split, "", &ng14, &why));
+
+	// Its version is in the file's name; the file is known by it even beside another.
+	CHECK(fromRelease(kKstuffNgP2k, releaseWith("Pharaoh2k/kstuff-ng-p2k", "v1.06-p2k.4",
+		{ "kstuff.elf", "kstuff-ng-p2k-1.06.4-debug.elf", "kstuff-ng-p2k-1.06.4.elf", "repo.json" }), "", &p2k, &why));
+	CHECK_EQ(p2k.filename, std::string("kstuff-ng-p2k-1.06.4.elf"));
+	CHECK_EQ(p2k.version, std::string("1.06.4"));
+	CHECK_EQ(p2k.tag, std::string("v1.06-p2k.4"));
+	CHECK_EQ(versionInName(p2k.name, "kstuff-ng-p2k-1.06.3.elf"), std::string("1.06.3"));
+	CHECK(versionOrder(p2k.version, "1.06.3") == 1);
+
+	// The PS5's file, never the PS4's.
+	CHECK(fromRelease(kNexHen, releaseWith("ItsJokerZz/nexHEN", "v1.50", { "nexHEN-PS4.elf", "nexHEN-PS5.elf", "payload.bin" }),
+		"", &nexhen, &why));
+	CHECK_EQ(nexhen.checksum, sha256Hex("nexHEN-PS5.elf"));
+	CHECK_EQ(nexhen.filename, std::string("nexHEN_v1.50.elf"));
+	CHECK(!fromRelease(kNexHen, releaseWith("ItsJokerZz/nexHEN", "v1.51", { "nexHEN-PS4.elf" }), "", &nexhen, &why));
+	CHECK(isFileOf(nexhen, "nexHEN-PS5 (1).elf") && isFileOf(nexhen, "nexHEN_PS5.elf") && !isFileOf(nexhen, "nexHEN-PS4.elf"));
+	CHECK(versionInName(nexhen.name, "nexHEN-PS5.elf").empty()); // not told by its name
+
+	// No file is two of them, and a bare "kstuff.elf" is none: it may be any.
+	CatalogPayload lite;
+	CHECK(fromRelease(payloads::kKstuffLite, releaseWith("EchoStretch/kstuff-lite", "v1.11", { "kstuff.elf" }), "", &lite, &why));
+	const std::vector<CatalogPayload> all { lite, ng, ng14, p2k, nexhen };
+	for(const auto &[file, owner] : std::vector<std::pair<std::string, std::string>> { { "kstuff.elf", "" },
+			{ "kstuff-lite_v1.10.elf", "kstuff-lite" }, { "kstuff-ng_v1.05.elf", "kstuff-ng" }, { "kstuff-14xx.elf", "kstuff-14xx" },
+			{ "kstuff-14xx_v1.06.elf", "kstuff-14xx" }, { "kstuff-ng-p2k-1.06.3.elf", "kstuff-ng-p2k" },
+			{ "kstuff-toggle.elf", "" }, { "nexHEN-PS5.elf", "nexHEN" }, { "nexHEN_v1.10.elf", "nexHEN" } })
+		for(const CatalogPayload &payload : all)
+			CHECK_EQ(isFileOf(payload, file), payload.name == owner);
+
+	// Each has words of its own, one picture at its author's or none, and the kstuffs say that one is enough.
+	for(const OfficialTool *tool : kOfficialTools)
+	{
+		const std::string repository = std::string(tool->repository).substr(19);
+		CHECK_EQ(std::string(tool->latest), "https://api.github.com/repos/" + repository + "/releases/latest");
+		CHECK_EQ(std::string(tool->newest), "https://api.github.com/repos/" + repository + "/releases?per_page=1");
+		if(*tool->picture)
+			CHECK_EQ(std::string(tool->picture).rfind("https://raw.githubusercontent.com/" + repository + "/", 0), size_t(0));
+		if(isKstuff(tool->name))
+			CHECK(std::string(tool->description).find("Load only one kstuff.") != std::string::npos);
+	}
+}
+
+#endif
+
+ORBISLINK_TEST(a_listed_payload_is_downloaded_from_its_author_first)
+{
+	using namespace payloads;
+	const std::string mirror = "https://example.org/mirror/a_v1.elf", author = "https://github.com/someone/a/releases/download/v1/a-v1.elf";
+	CatalogPayload listed;
+	listed.filename = "a_v1.elf";
+	listed.url = mirror;
+	listed.sourceDirect = author;
+	listed.checksum = sha256Hex("the file");
+	std::vector<std::string> asked;
+	std::string why;
+	const auto with = [&](const HttpResponse &fromAuthor, const HttpResponse &fromMirror) {
+		asked.clear();
+		why.clear();
+		return downloadPayload(listed, [&](const std::string &url) {
+			asked.push_back(url);
+			return url == author ? fromAuthor : fromMirror;
+		}, &why);
+	};
+	CHECK_EQ(with(answered(200, "the file"), answered(200, "the file")).body, std::string("the file"));
+	CHECK(asked == std::vector<std::string>({ author }) && why.empty());
+	// The author's does not answer, or is another file: the mirror's, checked as well.
+	for(const HttpResponse &no : { answered(0), answered(404), answered(200, "another file"), answered(200, "") })
+	{
+		CHECK_EQ(with(no, answered(200, "the file")).body, std::string("the file"));
+		CHECK(asked == std::vector<std::string>({ author, mirror }) && why.empty());
+	}
+	// Neither has it: nothing of what came is handed on.
+	CHECK_EQ(with(answered(200, "another file"), answered(200, "a third")).body, std::string());
+	CHECK(why.find("SHA-256 is " + sha256Hex("a third")) != std::string::npos);
+	// Cancelled meanwhile: nobody else is asked.
+	HttpResponse stopped = answered(0);
+	stopped.cancelled = true;
+	CHECK(with(stopped, answered(200, "the file")).cancelled);
+	CHECK(asked == std::vector<std::string>({ author }));
+	CHECK_EQ(with(answered(404), answered(503)).status, 503L);
+	CHECK(why.empty());
+	// Unpacked from an archive, or with nothing to tell that it is the same: only the mirror has it.
+	listed.sourceDirect = "https://github.com/someone/a/releases/download/v1/a-v1.zip";
+	CHECK(!authorHasIt(listed));
+	with(answered(200, "x"), answered(200, "the file"));
+	CHECK(asked == std::vector<std::string>({ mirror }));
+	listed.sourceDirect = author;
+	listed.checksum.clear();
+	CHECK(!authorHasIt(listed));
+	listed.checksum = sha256Hex("the file");
+	listed.sourceDirect = "http://example.org/a-v1.elf";
+	CHECK(!authorHasIt(listed));
+}
+
+ORBISLINK_TEST(only_one_kstuff_starts_by_itself)
+{
+	using payloads::otherKstuffs;
+	using Names = std::vector<std::string>;
+	const Names starting { "ftpsrv.elf", "kstuff.elf", "kstuff-toggle.elf" };
+	for(const char *name : { "kstuff-lite_v1.11.elf", "kstuff-ng-p2k-1.06.5.elf", "nexHEN_PS5.elf", "nexHEN_v1.50.elf", "TITAN-CORE-v1.0.elf" })
+		CHECK(otherKstuffs(name, starting, 0x1360) == Names({ "kstuff.elf" }));
+	for(const char *name : { "kstuff.elf", "KSTUFF.ELF", "kstuff-toggle.elf", "ftpsrv.elf", "etaHEN.elf" })
+		CHECK(otherKstuffs(name, starting, 0x1360).empty());
+	CHECK(otherKstuffs("kstuff-ng_v1.06.elf", { "kstuff-ng-p2k-1.06.3.elf", "/mnt/usb0/nexHEN-PS5.elf" }, 0)
+		== Names({ "kstuff-ng-p2k-1.06.3.elf", "nexHEN-PS5.elf" }));
+	// The one inside nexHEN 1.50 stops at 13.60: on 14.x one made for it goes with it.
+	for(const char *made14 : { "kstuff-14xx.elf", "kstuff-14xx_v1.06.elf", "kstuff-ng-p2k-1.06.5.elf" })
+		for(const char *nexHen : { "nexHEN-PS5.elf", "nexHEN_v1.50.elf" })
+		{
+			CHECK(otherKstuffs(made14, { nexHen }, 0x1442).empty() && otherKstuffs(nexHen, { made14 }, 0x1400).empty());
+			CHECK_EQ(otherKstuffs(made14, { nexHen }, 0x1360).size(), size_t(1));
+			CHECK_EQ(otherKstuffs(made14, { "nexHEN_v1.51.elf" }, 0x1442).size(), size_t(1)); // it may have one for 14.x
+		}
+	CHECK(otherKstuffs("kstuff-14xx.elf", { "nexHEN-PS5.elf" }, 0).empty()); // for 14.x only
+	CHECK_EQ(otherKstuffs("kstuff-ng-p2k.elf", { "nexHEN-PS5.elf" }, 0).size(), size_t(1));
+	CHECK_EQ(otherKstuffs("kstuff-14xx.elf", { "kstuff-ng-p2k.elf" }, 0x1442).size(), size_t(1));
+}
+
+ORBISLINK_TEST(a_name_windows_cannot_keep_is_no_payloads)
+{
+	const auto taken = [](const std::string &name) {
+		return payloads::parseCatalog("[{\"name\":\"a\",\"filename\":\"" + name + "\",\"url\":\"https://example.org/a\"}]", nullptr).size() == 1;
+	};
+	for(const char *good : { "a.elf", "con-tool.elf", "console.elf", "com10.elf", "a (1)_v1.0.elf" })
+		CHECK(taken(good));
+	for(const char *bad : { "a.elf:b", "C:a.elf", "a\\u0001.elf", "a\\n.elf", "CON", "nul.elf", "Com1.v2.elf", "lpt9 .elf", "a.elf." })
+		CHECK(!taken(bad));
+}
+
+ORBISLINK_TEST(what_github_said_is_kept_and_not_asked_twice_in_an_hour)
+{
+	using namespace payloads;
+	const std::string page = "https://github.com/a/b/releases/latest", api = "https://api.github.com/repos/a/b/releases/latest";
+	std::string tag = "v1", file = "x.elf";
+	int counted = 0;
+	long status = 200;
+	const AskAuthor github = [&](const std::string &url, bool follow) {
+		if(!follow)
+		{
+			HttpResponse reply = answered(302);
+			reply.redirect = "https://github.com/a/b/releases/tag/" + tag;
+			return reply;
+		}
+		++counted;
+		return answered(status, status == 200 ? releaseWith("a/b", tag, { file }) : "no");
+	};
+	const auto ask = [&](KeptAnswers *kept, int64_t now) {
+		AuthorAsker asker(github, *kept, now);
+		asker(page, false);
+		const HttpResponse reply = asker(api, true);
+		*kept = readKeptAnswers(keptAnswersText(asker.kept()));
+		return reply;
+	};
+	KeptAnswers kept;
+	const int64_t noon = 1'798'800'000;
+	const std::string first = ask(&kept, noon).body;
+	CHECK_EQ(counted, 1);
+	CHECK_EQ(kept[api].body, first);
+	// The same one within the hour: not asked. Later: asked. A new one: asked at once.
+	CHECK_EQ(ask(&kept, noon + 3599).body, first);
+	CHECK_EQ(counted, 1);
+	ask(&kept, noon + 3600);
+	CHECK_EQ(counted, 2);
+	tag = "v2";
+	CHECK(ask(&kept, noon + 3700).body != first);
+	CHECK_EQ(counted, 3);
+	// A clock put back does not keep it for ever.
+	ask(&kept, noon - 90000);
+	CHECK_EQ(counted, 4);
+	// GitHub refuses: what was said of that same one stands; of a newer one, nothing is known.
+	status = 403;
+	CHECK_EQ(ask(&kept, noon + 9000).status, 200L);
+	tag = "v3";
+	CHECK_EQ(ask(&kept, noon + 9000).status, 403L);
+	CHECK(AuthorAsker(github, kept, noon).keptBody(api).find("v2") != std::string::npos);
+	// Taken down: forgotten. And so is what nobody asked about for a month.
+	KeptAnswers old = kept;
+	CHECK(AuthorAsker(github, old, noon + 40 * 86400).kept().empty());
+	status = 404;
+	ask(&kept, noon + 9000);
+	CHECK(kept.empty());
+	CHECK(readKeptAnswers("not json").empty() && readKeptAnswers("[1]").empty() && readKeptAnswers(R"({"a":3})").empty());
+}
+
+ORBISLINK_TEST(reads_the_pictures_of_the_list)
+{
+	using namespace payloads;
+	const std::string key(64, 'a'), svg(64, 'b'), big(64, 'c'), html(64, 'd');
+	const std::string icons = R"({"icons":{")" + key + R"(":"data:image/png;base64,AAAA",")" + svg
+		+ R"(":"data:image/svg+xml;base64,BBBB",")" + big + R"(":"data:image/png;base64,)" + std::string(kMaxPicture * 2, 'A')
+		+ R"(",")" + html + R"(":"data:text/html;base64,AAAA","other":"data:image/png;base64,CCCC"}})";
+	const std::map<std::string, std::string> pictures = picturesOf(icons, { key, svg, big, html, std::string(64, 'e') });
+	CHECK_EQ(pictures.size(), size_t(2));
+	CHECK_EQ(pictures.at(key) + pictures.at(svg), std::string("AAAABBBB"));
+	CHECK(picturesOf(icons + std::string(kMaxIcons, ' '), { key }).empty());
+	CHECK(picturesOf("not json", { key }).empty() && picturesOf("[]", { key }).empty());
+	// A key names a file on this PC: only a SHA-256 is one.
+	const auto pictureOf = [](const std::string &iconKey) {
+		return parseCatalog(R"([{"name":"a","filename":"a.elf","url":"https://example.org/a.elf","icon_key":")" + iconKey + R"("}])", nullptr)
+			.at(0).picture;
+	};
+	CHECK_EQ(pictureOf(key), key);
+	CHECK(pictureOf("../../" + key.substr(6)).empty() && pictureOf("").empty());
 }
 
 ORBISLINK_TEST(reads_the_payload_catalog)

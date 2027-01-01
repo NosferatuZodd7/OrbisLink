@@ -245,6 +245,17 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_backdrop COMMAND test_backdrop)
 endif()
 
+# The pictures of payloads: what of them is decoded, and how.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_payload_picture
+		test_payload_picture.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/payload_picture.cpp)
+	target_link_libraries(test_payload_picture PRIVATE orbislink_core Qt6::Core Qt6::Gui)
+	target_include_directories(test_payload_picture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_payload_picture COMMAND test_payload_picture)
+	set_tests_properties(test_payload_picture PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endif()
+
 # The Files tab's list (order, filter and dates), and the queue's cards.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_executable(test_ftp_model
@@ -449,10 +460,10 @@ if(TARGET orbislink-gui)
 		PASS_REGULAR_EXPRESSION "Layout: every page measured\n"
 		FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window"
 		TIMEOUT 60)
-	# Titan Core, kstuff-lite and etaHEN from their authors' releases likewise: exactly
+	# Titan Core, the kstuffs, etaHEN and nexHEN from their authors' releases likewise: exactly
 	# when ORBISLINK_WITH_PAYLOAD_FETCH is on; a stable build has none of it.
 	if(ORBISLINK_WITH_PAYLOAD_FETCH)
-		set(payload_fetch "offered \\(TITAN-CORE, kstuff-lite, etaHEN\\)")
+		set(payload_fetch "offered \\(TITAN-CORE, kstuff-lite, kstuff-ng, kstuff-14xx, kstuff-ng-p2k, etaHEN, nexHEN\\)")
 	else()
 		set(payload_fetch "not in this build")
 	endif()

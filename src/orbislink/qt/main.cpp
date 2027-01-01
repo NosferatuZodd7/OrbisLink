@@ -881,7 +881,7 @@ int main(int argc, char **argv)
 #else
 			fputs("ShadowMountPlus page: not in this build\n", stdout);
 #endif
-			// Titan Core, kstuff-lite and etaHEN from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
+			// Titan Core, the kstuffs, etaHEN and nexHEN from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 			QStringList tools;
 			for(const payloads::OfficialTool *tool : payloads::kOfficialTools)

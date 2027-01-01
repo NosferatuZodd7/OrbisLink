@@ -93,11 +93,16 @@ def trophies(root, user, name, done):
     db.close()
 
 
+PICTURED = {"exemplo-ftp.elf": "a1" * 32, "exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf": "b2" * 32,
+            "shadowmountplus.elf": "c3" * 32}  # payload → its picture's key
+
+
 def catalog():
     def item(name, version, category, text):
         return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name,
                 "source": "https://example.com/" + name.split(".")[0], "description": text,
-                "last_update": "2026-11-14", "version": version, "category": category}
+                "last_update": "2026-11-14", "version": version, "category": category,
+                "icon_key": PICTURED.get(name, "")}
     return json.dumps({"payloads": [
         item("exemplo-ftp.elf", "v1.2", "Tools", "An FTP server on the console"),
         item("exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf", "v1.1", "Menus",
@@ -246,6 +251,8 @@ def full(root4, root5, vault, cache, files, web):
     cheat_files(web)
     (cache / "payloads").mkdir(parents=True, exist_ok=True)
     (cache / "payloads/catalog.json").write_text(catalog())
+    for n, key in enumerate(PICTURED.values()):  # one wide, as some are
+        png(cache / f"payloads/pictures/{key}.png", 40 + n * 80, (128, 72) if n == 1 else (128, 128))
     emulator = files / "classics/emus/Jak v2"
     emulator.mkdir(parents=True, exist_ok=True)
     (emulator / "eboot.bin").write_bytes(os.urandom(4096))

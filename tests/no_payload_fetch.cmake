@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # A build without ORBISLINK_WITH_PAYLOAD_FETCH (the stable releases) has none
-# of it: the app holds no address of Titan Core's, kstuff-lite's or etaHEN's
+# of it: the app holds no address of Titan Core's, a kstuff's, etaHEN's or nexHEN's
 # releases. Nor of NOVA-HEN's (REPOSITORIES), without ORBISLINK_WITH_NOVA.
 #   cmake -DBINARY=<orbislink-gui> [-DREPOSITORIES=<regex>] -P no_payload_fetch.cmake
 if(NOT REPOSITORIES)
-	set(REPOSITORIES "EchoStretch/kstuff-lite|devchmod/TITAN-CORE|etaHEN/etaHEN")
+	set(REPOSITORIES "EchoStretch/kstuff|Pharaoh2k/kstuff|devchmod/TITAN-CORE|ItsJokerZz/nexHEN|etaHEN/etaHEN")
 endif()
 file(STRINGS "${BINARY}" found REGEX "api\\.github\\.com/repos/(${REPOSITORIES})")
 if(found)

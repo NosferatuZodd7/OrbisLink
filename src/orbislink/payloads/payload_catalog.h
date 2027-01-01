@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/common/tr.h"
 #include "orbislink/net/http_client.h"
 
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -17,6 +19,8 @@ namespace payloads {
 // (itsPLK/ps5-payloads-mirror): each one's latest release, mirrored, with
 // its SHA-256 and where it really comes from.
 constexpr const char *kCatalogUrl = "https://itsplk.github.io/ps5-payloads-mirror/payloads.json";
+// Its pictures: { "icons": { "<icon_key>": "data:image/…;base64,…" } }. A key is a SHA-256: its picture never changes.
+constexpr const char *kIconsUrl = "https://itsplk.github.io/ps5-payloads-mirror/icons.json";
 
 struct CatalogPayload
 {
@@ -38,13 +42,33 @@ struct CatalogPayload
 	// The newest PS5 firmware it is for, as its author gives it (0x1360 is
 	// 13.60); 0 when that is not known.
 	uint16_t newestFirmware = 0;
+	uint16_t oldestFirmware = 0; // and the oldest, 0 when nothing says
 	bool newerThanList = false; // from its author's release: the list has an older one (below)
+	// Its picture's key, 64 hex digits: the list's icon_key, or the SHA-256 of where its author has it. "" for none.
+	std::string picture;
+	// The name its release gives the file, when it is saved under another and nothing else goes by that one.
+	std::string releaseFile;
 };
 
 // The list as published; entries without a name, file or address are
 // left out, and so is anything but a plain file name, and anything
 // barredFromList says.
 std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *error);
+
+// Whether the list's own file is at its author's too, to be taken from there first: not one the list unpacks from an
+// archive, and only with a SHA-256 that tells it is the same.
+bool authorHasIt(const CatalogPayload &payload);
+
+// The payload's file, from its author's when authorHasIt, and from the list's mirror when the author's does not answer or
+// has another SHA-256; the log says which. Back: the last answer, its body the file; empty, with `why`, when its SHA-256 is another one.
+using Fetch = std::function<HttpResponse(const std::string &url)>;
+HttpResponse downloadPayload(const CatalogPayload &payload, const Fetch &fetch, std::string *why);
+
+// The pictures of `keys` in icons.json: key → its bytes in base64, as they come. One over the limit, or given as anything
+// but a PNG, a JPEG or an SVG, is left out.
+constexpr size_t kMaxIcons = 4u << 20;
+constexpr size_t kMaxPicture = 512u << 10;
+std::map<std::string, std::string> picturesOf(const std::string &iconsJson, const std::vector<std::string> &keys);
 
 // What the community list is never used for, whatever it lists: the bypass
 // tools (kstuff in every form, Titan Core) and etaHEN (each only from its
@@ -71,6 +95,9 @@ std::optional<int> versionOrder(const std::string &a, const std::string &b);
 // told or checked.
 bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJson, CatalogPayload *out, std::string *why);
 
+// Where GitHub's API gives the latest release of `listed`'s author; "" when that is not on GitHub.
+std::string latestReleaseUrl(const CatalogPayload &listed);
+
 // Asks each entry's author (GitHub) for their latest release, and puts the newer ones in the list. Only those with
 // another version than the list's cost a request to GitHub's API, which answers 60 an hour. Back: "name version (the
 // list's)" of what their authors have, not known to be older, and was not taken. `allAsked` is false when GitHub was out
@@ -78,6 +105,37 @@ bool newerFromAuthor(const CatalogPayload &listed, const std::string &releaseJso
 using AskAuthor = std::function<HttpResponse(const std::string &url, bool followRedirects)>;
 std::vector<std::string> takeNewerFromAuthors(std::vector<CatalogPayload> *list, const AskAuthor &ask,
 	bool *allAsked = nullptr, const std::vector<CatalogPayload> &before = {});
+
+// What GitHub said of each release, by the address asked, kept on this PC.
+struct KeptAnswer
+{
+	std::string body;
+	int64_t at = 0; // seconds since 1970
+};
+using KeptAnswers = std::map<std::string, KeptAnswer>;
+std::string keptAnswersText(const KeptAnswers &kept);
+KeptAnswers readKeptAnswers(const std::string &text);
+
+// Asks GitHub through `ask` and keeps what it says. Its API answers 60 an hour: what it said less than an hour ago is not
+// asked again, unless the page of the latest release (asked first, not counted) names another tag since; and when it
+// refuses, what was kept of that same tag stands.
+class AuthorAsker
+{
+public:
+	AuthorAsker(AskAuthor ask, KeptAnswers kept, int64_t now) : ask_(std::move(ask)), kept_(std::move(kept)), now_(now) {}
+	HttpResponse operator()(const std::string &url, bool followRedirects);
+	// What was kept of that address, however old; "" for nothing.
+	std::string keptBody(const std::string &url) const;
+	// Without what nobody asked about for a month.
+	KeptAnswers kept() const;
+
+private:
+	AskAuthor ask_;
+	mutable std::mutex mutex_;
+	KeptAnswers kept_;
+	std::map<std::string, std::string> tags_; // repository → its latest release's tag, as its page said now
+	int64_t now_;
+};
 
 // The list read again keeps what it had from an author that is newer still, for as long as the author is not asked.
 void keepNewer(std::vector<CatalogPayload> *list, const std::vector<CatalogPayload> &before);
@@ -97,7 +155,23 @@ struct OfficialTool
 	const char *pinnedTag;
 	const char *pinnedSums;
 	uint16_t newestFirmware = 0; // CatalogPayload's
+	uint16_t oldestFirmware = 0;
+	// How its file's name begins, for a release with several; "": its .elf.
+	const char *file = "";
+	// A file of the same release that takes over from firmware 14.00 on: with it there, this one is for 13.60 at most.
+	const char *file14 = "";
+	// Saved as "<name>_<tag>.elf", as the list names its own: the release's name has no version, and
+	// "kstuff.elf" is what several different ones are called.
+	bool renamed = false;
+	// The version is the one in the file's name: its tags read otherwise ("v1.06-p2k.5" is 1.06.5).
+	bool versionInFile = false;
+	// Its picture in its author's repository ("" for none), and the square of it to show (x, y, side; side 0: all of it).
+	const char *picture = "";
+	int pictureX = 0, pictureY = 0, pictureSide = 0;
 };
+
+// The key a tool's picture is kept under; "" when it has none.
+std::string pictureKey(const OfficialTool &tool);
 
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 // The tools offered, in builds with ORBISLINK_WITH_PAYLOAD_FETCH only: a
@@ -109,27 +183,61 @@ struct OfficialTool
 constexpr OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE",
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases/latest",
 	"https://api.github.com/repos/devchmod/TITAN-CORE/releases?per_page=1", "GPL-3.0",
-	"Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). "
-	"Experimental.",
-	"", "", 0x1360 };
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Starts installed PS5 fake packages on firmware up to 13.60 "
+		"(kstuff-lite and ShadowMountPlus inside). Load it alone, with no kstuff. Experimental."),
+	"", "", 0x1360, 0, "", "", false, false, "https://raw.githubusercontent.com/devchmod/TITAN-CORE/HEAD/ps5/icon0.png" };
+// The kstuffs are different payloads, each from its own author: none is the update of another, and one only is to be loaded.
 // kstuff-lite (EchoStretch/kstuff-lite): the kernel patches that let PS5 fake
-// packages run. Its repository has no licence file (checked at v1.11). Like
+// packages run. Its repository has no licence file (checked at v1.11), nor a picture. Like
 // Titan Core, offered only when its release gives a SHA-256 (a checksums
 // file, or GitHub's digest of the asset); never unchecked.
 constexpr OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite",
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases/latest",
 	"https://api.github.com/repos/EchoStretch/kstuff-lite/releases?per_page=1", "",
-	"Kernel patches that let PS5 fake packages (fPKG) run. Not for firmware 14.10 or newer (checked at v1.11). Do not "
-	"load it together with another kstuff. Experimental.",
-	"", "", 0x1400 };
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let PS5 fake packages (fPKG) run. Not for "
+		"firmware 14.10 or newer (checked at v1.11). Load only one kstuff. Experimental."),
+	"", "", 0x1400, 0, "", "", true };
+// kstuff-ng (EchoStretch/kstuff-ng): its README at v1.06 gives kstuff.elf for 13.60 and below and kstuff-14xx.elf for
+// 14.00 to 14.42, neither in place of the other; after it, one kstuff.elf for 1.00 to 14.42.
+constexpr const char *kKstuffNgPicture = "https://raw.githubusercontent.com/EchoStretch/kstuff-ng/HEAD/.github/assets/kstuff-ng.svg";
+constexpr OfficialTool kKstuffNg { "kstuff-ng", "https://github.com/EchoStretch/kstuff-ng",
+	"https://api.github.com/repos/EchoStretch/kstuff-ng/releases/latest",
+	"https://api.github.com/repos/EchoStretch/kstuff-ng/releases?per_page=1", "GPL-3.0",
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let fake packages (fPKG) run. In version 1.06 "
+		"this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Some users report that 1.06 crashes "
+		"their console on 13.60 and older, and that 1.05 does not. Load only one kstuff."),
+	"", "", 0x1442, 0, "kstuff.elf", "kstuff-14xx.elf", true, false, kKstuffNgPicture, 984, 53, 320 };
+constexpr OfficialTool kKstuffNg14 { "kstuff-14xx", kKstuffNg.repository, kKstuffNg.latest, kKstuffNg.newest, kKstuffNg.licence,
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng for firmware 14.00 to 14.42 only: on 13.60 and older, take "
+		"kstuff-ng. Load only one kstuff."),
+	"", "", 0x1442, 0x1400, "kstuff-14xx.elf", "", true, false, kKstuffNgPicture, 984, 53, 320 };
+// kstuff-ng-p2k (Pharaoh2k/kstuff-ng-p2k): a build of kstuff-ng with changes of its own, one file for 1.00 to 14.42.
+constexpr OfficialTool kKstuffNgP2k { "kstuff-ng-p2k", "https://github.com/Pharaoh2k/kstuff-ng-p2k",
+	"https://api.github.com/repos/Pharaoh2k/kstuff-ng-p2k/releases/latest",
+	"https://api.github.com/repos/Pharaoh2k/kstuff-ng-p2k/releases?per_page=1", "GPL-3.0",
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Pharaoh2k's build of kstuff-ng: one file for firmware 1.00 to 14.42. "
+		"Load only one kstuff."),
+	"", "", 0x1442, 0, "kstuff-ng-p2k-", "", false, true,
+	"https://raw.githubusercontent.com/Pharaoh2k/kstuff-ng-p2k/HEAD/.github/assets/kstuff-ng.svg", 984, 53, 320 };
 // etaHEN (etaHEN/etaHEN, GPL-3.0 as its README says): its releases hold a
 // .bin ("etaHEN-2.5B.bin", tag "2.5B").
 constexpr OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN",
 	"https://api.github.com/repos/etaHEN/etaHEN/releases/latest",
 	"https://api.github.com/repos/etaHEN/etaHEN/releases?per_page=1", "GPL-3.0",
-	"etaHEN: a PS5 homebrew enabler.",
-	"", "" };
-constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite, &kEtaHen };
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "etaHEN: a PS5 homebrew enabler."),
+	"", "", 0, 0, "", "", false, false, "https://raw.githubusercontent.com/etaHEN/etaHEN/HEAD/etaHEN-Icon.jpg" };
+// nexHEN (ItsJokerZz/nexHEN): its release has a file for the PS4 too. By its changelog and docs/features.md at v1.50,
+// firmware 14.00 to 14.42 is supported, and kstuff-ng is bundled and loaded with it on a PS5; the one in 1.50 is for
+// 13.60 and below all the same: its file has nothing of the part made for 14.x (wrongKstuff()).
+constexpr OfficialTool kNexHen { "nexHEN", "https://github.com/ItsJokerZz/nexHEN",
+	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases/latest",
+	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases?per_page=1", "GPL-3.0-or-later",
+	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A homebrew enabler with a toolbox in the settings (payloads, plugins, "
+		"cheats, FTP, package installer). It has kstuff-ng inside and loads it, but the one in version 1.50 stops at "
+		"firmware 13.60: up to there, load no other kstuff; on 14.00 to 14.42, load kstuff-14xx too."),
+	"", "", 0x1442, 0, "nexHEN-PS5.elf", "", true, false,
+	"https://raw.githubusercontent.com/ItsJokerZz/nexHEN/HEAD/source/bootstrapper/assets/images/icons/logo.png" };
+constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite, &kKstuffNg, &kKstuffNg14, &kKstuffNgP2k, &kEtaHen, &kNexHen };
 #endif
 
 // The release as GitHub describes it, and its checksums file ("" when it
@@ -181,7 +289,10 @@ std::string detailsJson(const CatalogPayload &payload, const std::string &downlo
 // The name and version in such a file ("" when it has none).
 void readDetails(const std::string &json, std::string *name, std::string *version);
 
-// Whether a file on the console is this payload: its catalog file name,
+// The version in a file named after the payload ("kstuff-lite_v1.10.elf": "v1.10"); "" when its name has none.
+std::string versionInName(const std::string &payload, const std::string &fileName);
+
+// Whether a file on the console is this payload: its catalog file name, the one of its release (releaseFile),
 // or its name followed by a version or the extension
 // ("kstuff-lite_v1.10.elf", "ftpsrv.elf"), whatever the case.
 bool isFileOf(const CatalogPayload &payload, const std::string &fileName);

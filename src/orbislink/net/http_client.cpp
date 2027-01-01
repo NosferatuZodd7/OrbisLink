@@ -215,8 +215,11 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 		curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, cappedWrite);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &capped);
-	curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, static_cast<long>(timeoutMs_));
-	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(timeoutMs_));
+	const bool whole = options.silenceSeconds <= 0;
+	curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, whole ? static_cast<long>(timeoutMs_) : 0L);
+	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, whole ? static_cast<long>(timeoutMs_) : options.silenceSeconds * 1000L);
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, whole ? 0L : 1L);
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, whole ? 0L : static_cast<long>(options.silenceSeconds));
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, "OrbisLink");
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, options.followRedirects ? 1L : 0L);
@@ -255,7 +258,10 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 		response.error = "response too large";
 	}
 	else
-		response.error = options.cancel && options.cancel->load() ? "cancelled" : curl_easy_strerror(code);
+	{
+		response.cancelled = options.cancel && options.cancel->load();
+		response.error = response.cancelled ? "cancelled" : curl_easy_strerror(code);
+	}
 
 	if(headers)
 		curl_slist_free_all(headers);

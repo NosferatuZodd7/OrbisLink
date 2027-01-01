@@ -5,6 +5,7 @@
 #include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -51,8 +52,9 @@ class PayloadsController : public QObject
 	//    configPath, extensions, enabler ("" for no enabler's), leftover (of
 	//    one that is not running), readOnly (Payload Manager's slots),
 	//    files: [{ name, path, size, autoStart, sendable, critical, port,
-	//    detailsName, version }] }] — the last two from PLDMGR's own file on
-	//    the payload, when there is one.
+	//    detailsName, version, picture }] }] — detailsName and version from
+	//    PLDMGR's own file on the payload, when there is one; picture (an
+	//    address on this PC, "" for none) of one the library knows by its name.
 	Q_PROPERTY(QVariantList folders READ folders NOTIFY foldersChanged)
 	// [{ path, name, exists }]
 	Q_PROPERTY(QVariantList configs READ configs NOTIFY foldersChanged)
@@ -69,10 +71,12 @@ class PayloadsController : public QObject
 	// The community payload library (PS5): [{ name, version, category,
 	// description, lastUpdate, source, filename, port, sendable, installed,
 	// installedVersion, update (a copy is older), copies: [{ folder, path,
-	// name, version, autoStart }] }]. A tool taken from its author's own
+	// name, version, autoStart }], picture (an address on this PC, "" for
+	// none), from (where its file is taken from, in words) }]. A tool taken from its author's own
 	// release (ORBISLINK_WITH_PAYLOAD_FETCH) also has origin, licence,
-	// askFirst (not agreed to this version yet), agreed, autoUpdate and
-	// newestFirmware (the newest PS5 firmware it is for, 0 when not known).
+	// askFirst (not agreed to this version yet), agreed, autoUpdate,
+	// newestFirmware and oldestFirmware (of the PS5 firmwares it is for, 0
+	// when not known).
 	Q_PROPERTY(QVariantList catalog READ catalog NOTIFY catalogChanged)
 	// Why a tool taken from its author's release is not offered ("" for none).
 	Q_PROPERTY(QString catalogNote READ catalogNote NOTIFY catalogChanged)
@@ -116,7 +120,8 @@ public:
 	Q_INVOKABLE void remove(const QString &path);
 	// Renames a file in its folder; its auto-start goes with it.
 	Q_INVOKABLE void rename(const QString &path, const QString &newName);
-	// Turning on a kstuff made for other firmware than this PS5's asks first (autoStartAsked), unless `anyway`.
+	// Turning on a kstuff made for other firmware than this PS5's, or beside another one, asks first (autoStartAsked),
+	// unless `anyway`.
 	Q_INVOKABLE void setAutoStart(const QString &path, bool on, bool anyway = false);
 	// Copies a file to this PC's downloads folder and shows it.
 	Q_INVOKABLE void download(const QString &path);
@@ -136,18 +141,24 @@ public:
 	// What to say before a PS5 is sent the account activator a file is by its
 	// name; "" for any other name.
 	Q_INVOKABLE QString activatorNote(const QString &fileName) const;
+	// What to say before a PS5 starts this file by itself beside `starting`: that two of them load a kstuff; else "".
+	Q_INVOKABLE QString kstuffBeside(const QString &fileName, const QStringList &starting) const;
 	// `kind` for any console: the pages that use the active one ask by its address.
 	Q_INVOKABLE QString kindOf(const QString &address) const;
 	Q_INVOKABLE void clearOutput();
 
+	// The library is looked at: what was known shows at once, and it is read again when that was over an hour ago.
+	Q_INVOKABLE void openCatalog();
 	// The library: read again; run one now; put one in a folder (its id) on
 	// the console, replacing an older one there (its auto-start follows). A
 	// copy there that may be newer is asked about first (replaceAsked), and
-	// replaced once both versions come back as seen.
+	// replaced once both versions come back as seen. Before that, a kstuff
+	// where another starts by itself is asked about (autoStartAsked, the
+	// folder's id for its path), unless `anyway`.
 	Q_INVOKABLE void refreshCatalog();
 	Q_INVOKABLE void runFromCatalog(const QString &name);
 	Q_INVOKABLE void installFromCatalog(const QString &name, const QString &folderId, const QString &seenThere = QString(),
-		const QString &seenVersion = QString());
+		const QString &seenVersion = QString(), bool anyway = false);
 	// A tool from its author's release: the user agrees to download this
 	// version (asked first, origin, version and licence shown); and whether
 	// newer ones may come without asking again. Run and install refuse it
@@ -179,7 +190,7 @@ signals:
 	// and the console's is newer; or it is an account activator by its name;
 	// or both, in one question.
 	void firmwareAsked(const QString &name, const QString &question);
-	// Nothing was changed: a kstuff for other firmware was to start by itself.
+	// Nothing was changed: a kstuff for other firmware, or beside another one, was to start by itself.
 	void autoStartAsked(const QString &name, const QString &path, const QString &question);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
@@ -249,8 +260,21 @@ private:
 	void describeFiles();
 	QString knownDescription(const QString &fileName) const;
 	QString typeDescription(const QString &fileName, const QString &folderId) const;
-	// Where this PC keeps the list and the payloads it downloaded.
+	// The files of a folder that start by themselves, as last read, but for those at `except`.
+	QStringList startingIn(const QString &folderId, const QStringList &except) const;
+	// Where this PC keeps the list, its pictures, what the authors' releases said and the payloads it downloaded.
 	static QString cacheRoot();
+	// The file beside a payload kept there that has its checksum when the list's mirror gave it for want of its author.
+	static QString mirrorMark(const payloads::CatalogPayload &payload);
+	// The list as it was last known, from there: what it had and what its authors' releases said.
+	static std::vector<payloads::CatalogPayload> keptCatalog(const payloads::AuthorAsker &asker);
+	// On the worker: the pictures of these that this PC does not have yet; those of none of them are deleted.
+	static void fetchPictures(const std::vector<payloads::CatalogPayload> &list, const std::atomic<bool> *cancel);
+	// The pictures this PC has: key → its address.
+	static QHash<QString, QString> keptPictures();
+	// The same by the name (payloadKey) each payload goes by on a console, which is a PS5.
+	QHash<QString, QString> picturesByName() const;
+	static QString descriptionOf(const payloads::CatalogPayload &payload);
 	// On the worker: the payload's file, from this PC's copy when its
 	// checksum still matches, else downloaded and checked.
 	static bool fetchPayload(const payloads::CatalogPayload &payload, const std::atomic<bool> *cancel,
@@ -273,6 +297,7 @@ private:
 	qint64 catalogMadeAt_ = -1;
 	QString catalogError_;
 	QString catalogNote_;
+	qint64 catalogReadAt_ = 0; // when the list last came from its site (ms since 1970)
 	std::thread catalogThread_;
 };
 

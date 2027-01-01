@@ -64,6 +64,8 @@ public:
 		std::vector<std::string> headers;
 		// Set: the request stops ("cancelled") once it turns true.
 		const std::atomic<bool> *cancel = nullptr;
+		// Set: given up after so long connecting or with nothing coming, in place of a limit on the whole.
+		int silenceSeconds = 0;
 	};
 	HttpResponse fetch(const std::string &url, const FetchOptions &options) const;
 

@@ -199,6 +199,9 @@ const KnownPayload kKnown[] = {
 	// EchoStretch/kstuff-ng README and v1.06 notes; its own files are named kstuff.elf and, in 1.06, kstuff-14xx.elf.
 	{ "kstuff-ng|kstuff-14xx", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware "
 		"1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf)."), "" },
+	// Pharaoh2k/kstuff-ng-p2k README and v1.06.5 notes.
+	{ "kstuff-ng-p2k", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Pharaoh2k's build of kstuff-ng: one file for firmware 1.00 to 14.42. "
+		"Load only one kstuff."), "" },
 	{ "elfldr|elf-loader|elfloader", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "The ELF loader: it takes payloads on port 9021."), "" },
 	{ "shadowmountplus|shadowmount", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Mounts game images, and puts homebrew app folders on the home screen."), "" },
 	// quer3q/kraken-mount README.
@@ -247,7 +250,7 @@ const KnownPayload kKnown[] = {
 		"Load your own kstuff first; its author lists firmware 4.03 to 14.42."),
 		"https://github.com/aydencharles/onionHEN" },
 	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name.
-	{ "nexhen|nexhen-ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
+	{ "nexhen|nexhen-ps5|nexhen_ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
 		"(payloads, plugins, cheats, FTP, package installer)."), "https://github.com/ItsJokerZz/nexHEN" },
 	// Described in a line, with no link: it carries firmware-library loaders
 	// and a hypervisor exploit, and its page gives exploit steps.
