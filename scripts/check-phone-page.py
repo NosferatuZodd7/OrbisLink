@@ -18,6 +18,10 @@
 - A phone that opens the page while the PC is silent gets in when it answers.
 - On its side, a phone shows the state above the buttons; zooming in is not
   taken for the keyboard.
+- A theme is worn at once and kept, and a name that is not one of them is the
+  default. The scene of a theme draws 20 pictures a second at most, of 48 x 40
+  letters at most, and stands still on a slow phone, with reduced motion, out of
+  sight and when it is turned off.
 - Every text is there in both languages, and nothing breaks the PC's own
   Content-Security-Policy, which also refuses any request to somewhere else.
 
@@ -81,6 +85,7 @@ PAGE = r"""
 	}
 	const job = (percent) => ({ id: 'a', title: pc.title, state: 'sending', stateLabel: 'Sending', percent, sizeText: '4 GB / 10 GB', speedText: '90.0 MB/s', etaText: '60 s', message: pc.message, install: true, active: true });
 	const name = location.hash.slice(1);
+	localStorage.setItem('orbislink-theme', { themes: 'no such theme', scene: 'ember', 'scene-slow': 'bloom', 'scene-calm': 'bloom' }[name] || '');
 	const pc = { status: 200, paired: true, stuck: false, percent: 40, title: 'Jogo de Exemplo', message: '', uploads: [], mute: name === 'login', fault: false, asked: 0, refuse: '', state: () => ({ app: { console: { name: 'Sala PS4', address: '192.0.2.10' }, services: { remotePlay: { state: 'available' }, ftp: { state: 'available' }, installer: { state: 'available' } }, canUseFtp: true, queue: pc.percent === null ? [] : [job(pc.percent)], history: [] }, uploads: pc.uploads, maxUploadBytes: 1e9 }) };
 	window.fetch = async (path, options) => {
 		++pc.asked;
@@ -125,7 +130,60 @@ PAGE = r"""
 	const bright = (p) => { let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i + 2] > 150 && p[i + 2] > p[i] + 60 && p[i + 2] > p[i + 1] + 20) ++n; return n; };
 	const tap = () => { const b = canvas().getBoundingClientRect(); document.getElementById('app-stage').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: b.left + b.width / 2, clientY: b.top + b.height / 3 })); };
 
+	// The scene: its letters as they are, and how many times they change while the time goes on.
+	const letters = () => { const c = document.querySelector('#scene canvas'); return c.width ? Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data) : []; };
+	const lit = (p) => { let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i] > 150 && p[i + 3] > 150) ++n; return n; };
+	const changes = async (ms) => { let n = 0, was = letters(); for (let t = 0; t < ms; t += 20) { await pass(20); const now = letters(); if (now.length !== was.length || now.some((v, i) => v !== was[i])) ++n; was = now; } return n; };
+
 	const CHECKS = {
+		async themes() {
+			const root = document.documentElement, ground = () => document.querySelector('meta[name=theme-color]').content, scene = document.getElementById('scene');
+			check('a name that is not a theme is not the default', !root.dataset.theme && ground() === '#06050D', root.dataset.theme + ' ' + ground());
+			check('the default theme has a scene', !scene.checkVisibility());
+			document.getElementById('look-open').click(); await pass(1000);
+			const boxes = [...document.querySelectorAll('#look [type=radio]')], drawing = document.getElementById('look-scene');
+			check('not every theme is offered', boxes.map((box) => box.value).join() === 'glass,tactical,ember,bloom', boxes.map((box) => box.value).join());
+			check('the theme that is worn is not the one marked', boxes[0].checked);
+			const before = picture();
+			for (const [box, colour] of [[boxes[1], '#060405'], [boxes[2], '#090A0C'], [boxes[3], '#0B090B']]) {
+				box.click(); await pass(1500);
+				check(box.value + ' is not worn, or not kept', root.dataset.theme === box.value && localStorage.getItem('orbislink-theme') === box.value, root.dataset.theme);
+				check(box.value + ' does not change the colour of the bars of the browser', ground() === colour, ground());
+				check(box.value + ' has the glass of the default', !same(before, picture()));
+				check(box.value + ': the scene, or its switch, where it should not be', (box.value !== 'tactical') === scene.checkVisibility() && (box.value !== 'tactical') === drawing.checkVisibility());
+			}
+			boxes[0].click(); await pass(1500);
+			check('the default does not come back', !root.dataset.theme && ground() === '#06050D' && !scene.checkVisibility(), root.dataset.theme);
+			check('the signs of a theme are in the text', !/[\u3040-\u9fff]/.test(document.body.innerText));
+		},
+		async scene() {
+			const box = document.getElementById('scene'), canvas = box.querySelector('canvas');
+			check('the theme chosen before is not worn', document.documentElement.dataset.theme === 'ember', document.documentElement.dataset.theme);
+			check('the scene is read, pressed or reached with the keyboard', box.getAttribute('aria-hidden') === 'true' && getComputedStyle(box).pointerEvents === 'none' && !box.querySelector('[tabindex], button, a, input') && !box.textContent.trim());
+			check('the scene has no letters', lit(letters()) > 300, lit(letters()));
+			check('more letters than the phone should draw', canvas.cells[0] <= 48 && canvas.cells[1] <= 40 && canvas.cells[0] > 20 && canvas.cells[1] > 12, canvas.cells);
+			const many = await changes(3000); check('not 20 pictures a second, at most', many > 40 && many <= 61, many / 3);
+			let hidden = true; Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden }); document.dispatchEvent(new Event('visibilitychange')); await pass(500);
+			check('it is drawn with the page out of sight', await changes(2000) === 0); hidden = false; document.dispatchEvent(new Event('visibilitychange'));
+			check('it does not go on when the page is back', await changes(1000) > 10);
+			document.body.style.paddingBottom = '3000px'; scrollTo(0, 2000); dispatchEvent(new Event('scroll')); await real(100); await pass(300);
+			check('it is drawn under the list', await changes(2000) === 0); scrollTo(0, 0); dispatchEvent(new Event('scroll')); await real(100);
+			check('it does not go on at the top', await changes(1000) > 10);
+			const still = document.querySelector('#look-scene input'); document.getElementById('look-open').click(); await pass(600); still.click(); await pass(600);
+			check('it is not turned off, or that is not kept', !box.checkVisibility() && localStorage.getItem('orbislink-scene') === 'off');
+			check('it is drawn when turned off', await changes(1000) === 0);
+			still.click(); await pass(600); check('it does not come back', box.checkVisibility() && await changes(1000) > 10 && localStorage.getItem('orbislink-scene') !== 'off');
+			document.querySelector('#look [value=tactical]').click(); await pass(600); check('a theme without a scene draws one', await changes(1000) === 0 && !box.checkVisibility());
+		},
+		async 'scene-slow'() {
+			check('it does not start on a slow phone', await changes(500) > 5);
+			gap = 120; await pass(12000);
+			check('a slow phone is not left with a still picture', await changes(3000) === 0 && lit(letters()) > 300, lit(letters()));
+		},
+		async 'scene-calm'() {
+			check('it moves with reduced motion', await changes(5000) === 0);
+			check('nothing is drawn with reduced motion', lit(letters()) > 300, lit(letters()));
+		},
 		async steady() {
 			const sharp = canvas().width;
 			await pass(20000);
@@ -403,7 +461,8 @@ def main():
 
     tell("languages", languages())
     checks = (("steady",), ("slow",), ("calm", "--force-prefers-reduced-motion"), ("unseen",), ("silent",), ("login",),
-              ("words",), ("uploads",), ("low", "--window-size=667,560"))
+              ("words",), ("uploads",), ("low", "--window-size=667,560"), ("themes",), ("scene",), ("scene-slow",),
+              ("scene-calm", "--force-prefers-reduced-motion"))
     with concurrent.futures.ThreadPoolExecutor(3) as several:  # each in a browser of its own, with its own clock
         for (name, *_), failed in zip(checks, several.map(lambda one: run(browser, *one), checks)):
             tell(name, failed)

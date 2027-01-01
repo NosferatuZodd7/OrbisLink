@@ -4,7 +4,8 @@
 import { open as openBrowser } from './browser.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const file = path.resolve(process.argv[2]), held = path.join(path.dirname(file), '.coherent-' + process.pid + '.html');
 fs.writeFileSync(held, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>body{margin:0;background:#fff;color:#000;font:14px/1.5 system-ui}</style></head><body>' + fs.readFileSync(file, 'utf8') + '</body></html>');
-const browser = await openBrowser(), context = await browser.newContext({ viewport: { width: 390, height: 740 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
+// So tall that every row is made: the page makes only the ones near the screen.
+const browser = await openBrowser(), context = await browser.newContext({ viewport: { width: 390, height: 1400 }, isMobile: true, hasTouch: true, locale: 'pt-PT', reducedMotion: 'reduce' });
 let faults = 0, seen = 0; const fault = (...what) => { ++faults; console.log(...what); };
 async function walk(scene, place, unit) {
 	const p = await context.newPage(), where = [scene, unit, place].filter(Boolean).join(' '); p.setDefaultTimeout(4000); p.on('pageerror', (e) => fault('error', where, e.message));

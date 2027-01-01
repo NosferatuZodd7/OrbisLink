@@ -70,6 +70,8 @@ jobs:
           python3 tools/phone-drawing/demo.py "$RUNNER_TEMP/page.html"
           node tools/phone-drawing/queue.mjs "$RUNNER_TEMP/page.html"
           node tools/phone-drawing/coherent.mjs "$RUNNER_TEMP/page.html"
+          node tools/phone-drawing/themes.mjs "$RUNNER_TEMP/page.html"
+          for theme in tactical ember bloom; do THEME=$theme node tools/phone-drawing/queue.mjs "$RUNNER_TEMP/page.html"; done
       - name: Confirm that Remote Play was really built
         run: |
           # ChiakiLib.cmake turns itself off if something is missing; here
