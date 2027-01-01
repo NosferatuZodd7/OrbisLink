@@ -347,6 +347,7 @@ QtObject {
     property string fontMono: "JetBrains Mono"
     property string fontMarks: "Shippori Mincho B1 ExtraBold" // SignText.qml only
     property var typeSet: Tokens.TOKENS.type
+    property bool lowWindow: false // Main.qml says it
     readonly property font typeHero: fontOf("typeHero")
     readonly property font typeTitle: fontOf("typeTitle")
     readonly property font typeConsoleKind: fontOf("typeConsoleKind")
@@ -363,16 +364,17 @@ QtObject {
     readonly property font typeGroupLabel: fontOf("typeGroupLabel")
     // Line heights for paragraphs (lineHeightMode: Text.FixedHeight), so
     // baselines sit on the grid.
-    readonly property int lineBody: Tokens.TOKENS.type.typeBody.line
-    readonly property int lineCaption: Tokens.TOKENS.type.typeCaption.line
-    readonly property int lineHeading: Tokens.TOKENS.type.typeHeading.line
+    readonly property int lineBody: typeSet.typeBody.line
+    readonly property int lineCaption: typeSet.typeCaption.line
+    readonly property int lineHeading: typeSet.typeHeading.line
 
     function fontOf(role) {
         var t = typeSet[role]
         return Qt.font({
             family: t.family === "display" ? fontDisplay : t.family === "mono" ? fontMono : fontSans,
             weight: t.weight,
-            pixelSize: t.size,
+            // A theme's larger titles are for windows with the height for them.
+            pixelSize: lowWindow && t.family === "display" ? Math.min(t.size, Tokens.TOKENS.type[role].size) : t.size,
             letterSpacing: t.spacing || 0,
             capitalization: t.capitals ? Font.AllUppercase : Font.MixedCase
         })

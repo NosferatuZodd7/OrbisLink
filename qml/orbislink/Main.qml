@@ -411,6 +411,7 @@ ApplicationWindow {
     // ("on" is Full), for the whole interface; the pixel ratio; the renderer.
     Binding { target: Theme; property: "motion"; value: ["reduced", "off"].indexOf(app.backgroundAnimation) >= 0 ? app.backgroundAnimation : "full" }
     Binding { target: Theme; property: "dpr"; value: Screen.devicePixelRatio }
+    Binding { target: Theme; property: "lowWindow"; value: window.height < 600 }
     Binding { target: Theme; property: "software"; value: typeof softwareRendering !== "undefined" && softwareRendering === true }
     // Nobody sees what moves behind the panes: a picture on the stage, or a
     // window hidden, folded or behind another.

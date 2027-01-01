@@ -374,6 +374,7 @@ export const TOKENS = {
         "fontSans": "Barlow Condensed",
         "fontDisplay": "Barlow Condensed",
         "fontMono": "Share Tech Mono",
+        "pageShortHeight": 800,
         "typeSet": {
             "typeHero": { "size": 50, "spacing": 1.5, "capitals": true },
             "typeTitle": { "size": 36, "spacing": 1.3, "capitals": true },
@@ -383,7 +384,7 @@ export const TOKENS = {
             "typeBodyStrong": { "size": 16, "spacing": 0.3 },
             "typeBody": { "size": 16, "weight": 500, "spacing": 0.2 },
             "typeLabel": { "size": 14, "weight": 700, "spacing": 0.8, "capitals": true },
-            "typeCaption": { "size": 14, "weight": 500, "spacing": 0.2 },
+            "typeCaption": { "size": 14, "line": 17, "weight": 500, "spacing": 0.2 },
             "typeGroupLabel": { "size": 14, "spacing": 1.1, "capitals": true },
             "typeChip": { "size": 14, "weight": 700, "spacing": 0.8, "capitals": true }
         }
@@ -473,6 +474,7 @@ export const TOKENS = {
         "accentLabels": true,
         "scene": "bonfire",
         "fontDisplay": "EB Garamond",
+        "pageShortHeight": 800,
         "typeSet": {
             "typeHero": { "weight": 600, "size": 48, "spacing": 0.2 },
             "typeTitle": { "weight": 600, "size": 37, "spacing": 0.2 },

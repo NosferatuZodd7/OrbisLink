@@ -398,7 +398,7 @@ Item {
                      && (app.installerState === "unavailable" || app.installerState === "not-applicable")
             // In a short window how to turn one on is behind a button: the
             // lines would leave no room for the apps.
-            readonly property bool brief: root.height < 520
+            readonly property bool brief: root.height < 600
             // It has a jailbreak, but one that runs on both.
             readonly property bool needType: store.targetType === "" && app.jailbreaks[store.target] !== undefined
             visible: store.consoles.length === 0 || needFtp || needType || needInstaller

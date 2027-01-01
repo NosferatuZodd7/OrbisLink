@@ -523,6 +523,7 @@ FocusScope {
                 spacing: 14
                 TrophyGlyph {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !Theme.lowWindow // the words and the button keep the room
                     grade: "silver"
                     size: 54
                     dim: true
