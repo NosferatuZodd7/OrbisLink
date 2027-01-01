@@ -782,6 +782,8 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 			task.foreignTaskId = -1;
 			task.installedFromConsole = false; // the person says to ask for it again
 			task.gameTask.clear();
+			task.heldByOther = task.putThereByOther = false; // asked about again, and at once
+			askAgainAtMs_.erase(task.id);
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
 			tasks_.push_back(task);
@@ -811,6 +813,8 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 					again.doneBytes = 0;
 					again.finishedAtUnix = 0;
 					again.gameTask.clear();
+					again.heldByOther = again.putThereByOther = false;
+					askAgainAtMs_.erase(again.id);
 					folder.push_back(again);
 				}
 			history_.erase(std::remove_if(history_.begin(), history_.end(), goesToo), history_.end());
@@ -1178,7 +1182,7 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		}
 		if(const auto game = heldGames.find(queued.titleId); game != heldGames.end() && goesIn && isExtra(queued))
 		{
-			if(queued.message != game->second)
+			if(queued.message != game->second || !queued.heldByOther) // read back from disk, it has the words alone
 			{
 				queued.message = game->second;
 				queued.heldByOther = true;
@@ -1221,8 +1225,9 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 	return false;
 }
 
-bool InstallQueue::mayBegin(const QueueTask &task)
+bool InstallQueue::mayBegin(QueueTask *taken)
 {
+	QueueTask &task = *taken;
 	// A loose file is nobody else's: it goes up under a name of this app's own.
 	if(!deps_.mayBegin || task.overOther || (task.titleId.empty() && task.finalFolder.empty() && !installs(task, settings()))
 		|| (!task.stagedFolder.empty() && task.stagedFolder == folderLetGo_))
@@ -1235,6 +1240,9 @@ bool InstallQueue::mayBegin(const QueueTask &task)
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			for(QueueTask &one : tasks_)
+			{
+				if(one.id == task.id)
+					task.overOther = one.overOther; // said meanwhile: kept to its end, also when it is cut and goes on later
 				if(one.heldByOther && !one.putThereByOther && !task.titleId.empty() && one.titleId == task.titleId)
 				{
 					one.heldByOther = false;
@@ -1242,6 +1250,7 @@ bool InstallQueue::mayBegin(const QueueTask &task)
 					askAgainAtMs_.erase(one.id);
 					free.push_back(one);
 				}
+			}
 		}
 		for(const QueueTask &one : free)
 			notify(one);
@@ -1252,7 +1261,11 @@ bool InstallQueue::mayBegin(const QueueTask &task)
 		std::lock_guard<std::mutex> lock(mutex_);
 		const auto its = std::find_if(tasks_.begin(), tasks_.end(), [&task](const QueueTask &one) { return one.id == task.id; });
 		if(its == tasks_.end() || cancelCurrent_.load() || its->overOther)
+		{
+			task.overOther = its != tasks_.end() && its->overOther;
+			task.putThereByOther = !task.overOther && held.putThere; // what goes with it need not end with it
 			return true; // cancelled meanwhile: it ends as one under way does
+		}
 		its->attempts -= 1;
 		its->startedAtUnix = 0;
 		for(QueueTask &one : tasks_)
@@ -1327,8 +1340,16 @@ void InstallQueue::workerLoop()
 			~Turn() { queue->giveTurn(); }
 			InstallQueue *queue;
 		} const turn { this };
-		if(!mayBegin(task))
+		if(!mayBegin(&task))
 			continue;
+		if(stands())
+		{
+			task.attempts -= 1;
+			task.startedAtUnix = 0;
+			if(requeue(&task, std::string()))
+				notify(task);
+			continue;
+		}
 
 		if(task.mode == TransferMode::DirectInstall)
 			runDirectInstall(task);
@@ -2385,6 +2406,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		const std::vector<std::string> ids = enqueue({ task.localPath },
 			byPath ? TransferMode::ConsoleInstall : TransferMode::DirectInstall, nullptr, nullptr, [&](QueueTask &install) {
 				install.next = true;
+				install.overOther = task.overOther; // said for this package, not for its copy alone
 				if(byPath)
 					install.remotePath = remotePath;
 				if(deleteAfter)

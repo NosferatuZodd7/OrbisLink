@@ -276,7 +276,7 @@ private:
 	bool takeNextTask(QueueTask *task);
 	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
-	bool mayBegin(const QueueTask &task); // Dependencies::mayBegin; when not, it is back among those that wait, and says why
+	bool mayBegin(QueueTask *task); // Dependencies::mayBegin; when not, it is back among those that wait, and says why
 	void giveTurn(); // this PC sends nothing more for the task at hand; on the worker's thread
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a

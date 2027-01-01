@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <atomic>
 #include <functional>
+#include <mutex>
 #include <chrono>
 #include <sstream>
 #include <thread>
@@ -643,6 +644,139 @@ ORBISLINK_TEST(what_another_device_is_at_waits_and_the_rest_goes_on)
 	CHECK(waitFor([&]() { return queue.task(id, &task) && task.heldByOther; }));
 	CHECK(queue.cancel(id));
 	CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Cancelled; }));
+	server.stop();
+}
+
+// What the person does while the other device is being asked about counts as if done before or after it.
+ORBISLINK_TEST(what_is_done_while_another_device_is_asked_about_counts)
+{
+	PkgFile game("asked-game.pkg", gameOptions("CUSA00010", "Asked"));
+	PkgFile update("asked-update.pkg", patchOptions("CUSA00010", "Asked"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data/pkg");
+	FtpClient::Config ftpConfig;
+	ftpConfig.host = "127.0.0.1";
+	ftpConfig.port = console.port();
+	FtpClient ftp(ftpConfig);
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(game.path));
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	std::atomic<int> asked { 0 }, standsFrom { 2 }; // the question from which on `during` runs, once
+	std::function<void()> during;
+	std::mutex duringMutex;
+	const auto set = [&](std::function<void()> what) {
+		std::lock_guard<std::mutex> lock(duringMutex);
+		during = std::move(what);
+	};
+	HeldByOther answer;
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.ftp = &ftp;
+	deps.mayBegin = [&](const QueueTask &task) {
+		std::function<void()> now;
+		if(++asked >= standsFrom)
+		{
+			std::lock_guard<std::mutex> lock(duringMutex);
+			now.swap(during);
+		}
+		if(now)
+			now();
+		return task.category == PkgCategory::Game ? answer : HeldByOther { 60000, "the TV", false };
+	};
+	const HeldByOther held { 50, "the TV", false }, putThere { 50, "the TV", true };
+	QueueTask task;
+	const auto ends = [&](InstallQueue &queue, const std::string &id, TaskState state) {
+		return waitFor([&]() { return queue.task(id, &task) && task.state == state; });
+	};
+
+	{ // Sent all the same: that holds when it fails and is tried again.
+		answer = held;
+		installer.failWithCode = 5;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		set([&]() { CHECK(queue.goOverOther(id)); });
+		queue.start();
+		CHECK(ends(queue, id, TaskState::Error));
+		installer.failWithCode = 0;
+		const int before = asked;
+		CHECK(queue.retry(id));
+		CHECK(ends(queue, id, TaskState::Completed) && asked == before);
+	}
+	{ // And for the install that follows the upload.
+		asked = 0;
+		InstallQueue queue(deps, settings, fastTuning());
+		const int before = installer.installCalls;
+		const std::string id = queue.enqueueUploadTo(game.path, "/data/pkg", true);
+		set([&]() { CHECK(queue.goOverOther(id)); });
+		queue.start();
+		CHECK(ends(queue, id, TaskState::Completed));
+		CHECK(waitFor([&]() { return queue.tasks().empty(); }) && installer.installCalls == before + 1 && asked == 2);
+	}
+	{ // Paused: it does not begin, and is asked about again once the queue goes on.
+		asked = 0;
+		answer = HeldByOther();
+		standsFrom = 1;
+		InstallQueue queue(deps, settings, fastTuning());
+		const int before = installer.installCalls;
+		const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		set([&]() { queue.pause(); });
+		queue.start();
+		CHECK(waitFor([&]() { return asked == 1 && queue.task(id, &task) && task.attempts == 0; }));
+		std::this_thread::sleep_for(std::chrono::milliseconds(700));
+		CHECK(installer.installCalls == before && queue.task(id, &task) && task.state == TaskState::Pending);
+		queue.resume();
+		CHECK(ends(queue, id, TaskState::Completed) && asked == 2 && task.attempts == 1);
+	}
+	{ // Cancelled, and the other device had put the game there: its update stays, as when cancelled before.
+		asked = 0;
+		answer = putThere;
+		standsFrom = 3;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::vector<std::string> ids = queue.enqueue({ game.path, update.path }, TransferMode::DirectInstall);
+		set([&]() { CHECK(queue.cancel(ids.at(0))); });
+		queue.start();
+		CHECK(ends(queue, ids.at(0), TaskState::Cancelled));
+		CHECK(queue.task(ids.at(1), &task) && task.state == TaskState::Pending);
+		// Tried again: nothing of before is said of it, and it is asked about at once.
+		const int before = asked;
+		std::atomic<bool> said { true }, looked { false };
+		set([&]() {
+			QueueTask again;
+			said = queue.task(ids.at(0), &again) && (again.heldByOther || !again.message.empty());
+			looked = true;
+		});
+		CHECK(queue.retry(ids.at(0)));
+		CHECK(waitFor([&]() { return looked.load(); }) && asked > before && !said);
+	}
+	{ // Read back from disk: the game pressed takes its update along, as before.
+		answer = HeldByOther { 60000, "the TV", false };
+		std::string saved;
+		{
+			InstallQueue queue(deps, settings, fastTuning());
+			const std::vector<std::string> ids = queue.enqueue({ game.path, update.path }, TransferMode::DirectInstall);
+			queue.start();
+			CHECK(waitFor([&]() { return queue.task(ids.at(1), &task) && task.heldByOther; }));
+			queue.stop();
+			saved = queue.toJson();
+		}
+		InstallQueue queue(deps, settings, fastTuning());
+		CHECK(queue.fromJson(saved));
+		const std::vector<QueueTask> both = queue.tasks();
+		CHECK_EQ(both.size(), static_cast<size_t>(2));
+		queue.start();
+		CHECK(waitFor([&]() { return queue.task(both.at(0).id, &task) && task.heldByOther && queue.task(both.at(1).id, &task) && task.heldByOther; }));
+		CHECK(queue.goOverOther(both.at(0).id));
+		CHECK(ends(queue, both.at(1).id, TaskState::Completed));
+	}
 	server.stop();
 }
 
