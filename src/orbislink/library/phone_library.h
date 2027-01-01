@@ -105,6 +105,7 @@ public:
 	std::pair<std::string, std::string> stands(const InstallPackage &package) const;
 	// What is left of the free space once all that is queued is there; -1 when not known.
 	int64_t room() const;
+	bool known() const; // what the console has was read
 	// Packages that are not of the list (the window's library), by game, as each stands on the console.
 	std::vector<GameParts> games(const std::vector<NamedPackage> &packages) const;
 	// Why a thing that is not of the list does not go by itself: refusalCode(); empty when it may.

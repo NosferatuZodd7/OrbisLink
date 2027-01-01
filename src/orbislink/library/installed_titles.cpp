@@ -60,8 +60,9 @@ std::string cleanName(const std::string &text)
 	return clean;
 }
 
-// The packages directly in a folder; `whole` is made false when it did not list.
-std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, bool *whole)
+// The packages directly in a folder; `whole` is made false when it did not list,
+// and `bare` says whether it listed with nothing at all in it.
+std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, bool *whole, bool *bare = nullptr)
 {
 	std::vector<ShelfEntry> entries;
 	std::vector<ShelfEntry> found;
@@ -70,6 +71,8 @@ std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, b
 		*whole = false;
 		return found;
 	}
+	if(bare)
+		*bare = entries.empty();
 	for(const ShelfEntry &entry : entries)
 		if(!entry.directory && toLower(fileExtensionLower(entry.name)) == ".pkg")
 			found.push_back(entry);
@@ -184,8 +187,11 @@ std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string 
 	// "external/" for the extended storage; /user/appmeta has the pictures.
 	const std::string systemMeta = at("system_data/priv/appmeta");
 	const std::string externalMeta = source.join(systemMeta, "external");
-	const std::set<std::string> inSystem = foldersIn(source, systemMeta);
-	const std::set<std::string> inExternal = foldersIn(source, externalMeta);
+	bool knows = true, knowsExternal = true;
+	const std::set<std::string> inSystem = foldersIn(source, systemMeta, &knows);
+	const std::set<std::string> inExternal = foldersIn(source, externalMeta, &knowsExternal);
+	// Whether what is in neither is known not to be installed: an empty list may be one that is not let be read.
+	knows = knows && !inSystem.empty() && (knowsExternal || !inSystem.count("external"));
 
 	for(const std::string &id : apps)
 	{
@@ -212,9 +218,12 @@ std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string 
 		if(title.platform.empty())
 			title.platform = "ps4";
 
-		bool app = true, patch = true, addon = true;
-		for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/app"), id), &app))
+		bool app = true, patch = true, addon = true, bare = false;
+		for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/app"), id), &app, &bare))
 			title.parts.push_back({ "app", entry.path, entry.name, std::string(), entry.size });
+		// The folder alone stayed of a game that is gone. One mounted from elsewhere has no package, but is not bare.
+		if(bare && knows && !inSystem.count(id) && !inExternal.count(id))
+			continue;
 		if(patched.count(id))
 			for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/patch"), id), &patch))
 				title.parts.push_back({ "patch", entry.path, entry.name, std::string(), entry.size });

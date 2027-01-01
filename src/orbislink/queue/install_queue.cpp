@@ -591,6 +591,9 @@ std::vector<std::string> InstallQueue::enqueue(const std::vector<std::string> &p
 				tasks_.push_back(task);
 			ids.push_back(task.id);
 		}
+		// Asked for from two places at once, an update may come in before its game.
+		for(const QueueTask &task : batch)
+			putExtrasAfter(task);
 	}
 	for(const QueueTask &task : batch)
 	{
@@ -760,14 +763,11 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 			task.gameTask.clear();
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
+			task.createdAtUnix = nowUnixSeconds(); // asked for now: its game may be there since (fromJson)
 			tasks_.push_back(task);
 			// Put in the queue again by hand while its game was out of it: after the game.
-			const auto waits = [&](const QueueTask &other) {
-				return isExtra(other) && other.titleId == task.titleId && other.state == TaskState::Pending && other.id != currentId_
-					&& installs(other, settings_);
-			};
-			if(task.category == PkgCategory::Game && !task.titleId.empty() && installs(task, settings_))
-				std::stable_partition(tasks_.begin(), tasks_.end(), [&waits](const QueueTask &other) { return !waits(other); });
+			const auto waits = [&](const QueueTask &other) { return waitsForGame(other, task); };
+			putExtrasAfter(task);
 			const auto goesToo = [&task](const QueueTask &other) {
 				return (missingFromFolder(other) && other.stagedFolder == task.stagedFolder) || other.gameTask == task.id;
 			};
@@ -786,6 +786,7 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 					again.errorCode = 0;
 					again.doneBytes = 0;
 					again.finishedAtUnix = 0;
+					again.createdAtUnix = task.createdAtUnix;
 					again.gameTask.clear();
 					folder.push_back(again);
 				}
@@ -965,6 +966,22 @@ void InstallQueue::finishTask(QueueTask task)
 		notify(ended);
 }
 
+bool InstallQueue::waitsForGame(const QueueTask &extra, const QueueTask &game) const
+{
+	return isExtra(extra) && extra.titleId == game.titleId && extra.state == TaskState::Pending && extra.id != currentId_
+		&& installs(extra, settings_);
+}
+
+void InstallQueue::putExtrasAfter(const QueueTask &game)
+{
+	if(game.category != PkgCategory::Game || game.titleId.empty() || !installs(game, settings_))
+		return;
+	const auto its = std::find_if(tasks_.begin(), tasks_.end(), [&](const QueueTask &task) { return task.id == game.id; });
+	const auto after = std::stable_partition(tasks_.begin(), its, [&](const QueueTask &task) { return !waitsForGame(task, game); });
+	if(its != tasks_.end())
+		std::rotate(after, its, std::next(its));
+}
+
 std::vector<QueueTask> InstallQueue::endWithGame(const QueueTask &game)
 {
 	std::vector<QueueTask> ended;
@@ -976,7 +993,8 @@ std::vector<QueueTask> InstallQueue::endWithGame(const QueueTask &game)
 		return ended;
 	for(auto it = tasks_.begin(); it != tasks_.end();)
 	{
-		if(!isExtra(*it) || it->titleId != game.titleId || it->state != TaskState::Pending || it->id == currentId_ || !installs(*it, settings_))
+		// One asked for after that was asked for without it (a saved queue: fromJson).
+		if(!waitsForGame(*it, game) || (game.finishedAtUnix > 0 && it->createdAtUnix > game.finishedAtUnix))
 		{
 			++it;
 			continue;
@@ -2305,6 +2323,15 @@ bool InstallQueue::fromJson(const std::string &text)
 		std::lock_guard<std::mutex> lock(mutex_);
 		tasks_ = std::move(tasks);
 		history_ = std::move(history);
+		// Saved by a version that let an update go on without the game that had just failed, or cut between the two.
+		// The last try of each game says how it ended.
+		std::set<std::string> seen;
+		std::vector<QueueTask> games;
+		for(const QueueTask &task : history_)
+			if(task.category == PkgCategory::Game && installs(task, settings_) && seen.insert(task.titleId).second)
+				games.push_back(task);
+		for(const QueueTask &game : games)
+			endWithGame(game);
 		trimHistory();
 	}
 	wakeup_.notify_all();

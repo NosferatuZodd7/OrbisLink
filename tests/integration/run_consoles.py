@@ -1011,10 +1011,11 @@ def main() -> int:
             with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
                 json.dump(kept, out)
 
-            def on_console(version: str) -> None:
+            def on_console(version: str, disk: str = "") -> None:
+                shutil.rmtree(os.path.join(home, "A", "system_data/priv/appmeta"), ignore_errors=True)
                 for folder, name, content in (
                         (f"user/app/{title}", "app.pkg", b"what was there"),
-                        (f"system_data/priv/appmeta/{title}", "param.sfo",
+                        (f"system_data/priv/appmeta/{disk}{title}", "param.sfo",
                          make_test_pkg.build_sfo({"APP_VER": version, "CATEGORY": "gd", "TITLE": "A-stored", "TITLE_ID": title,
                                                   "VERSION": "01.00"}))):
                     os.makedirs(os.path.join(home, "A", folder), exist_ok=True)
@@ -1036,16 +1037,16 @@ def main() -> int:
             app.wait("it answers", ready)
             app.ask("install " + older)
             app.wait("the older one is there", lambda seen: states(seen).get("A-older") == "completed")
-            for version, meanwhile, said in (("01.00", lambda: on_console("01.05"), "01.05"),
-                                             ("01.01", forget, "list"),
-                                             ("01.01", lambda: None, "")):
+            for version, disk, meanwhile, said in (("01.00", "", lambda: on_console("01.05"), "01.05"),
+                                                   ("01.01", "", forget, "list"),
+                                                   ("01.01", "external/", lambda: None, "")):
                 if CONSOLES["A"] not in app.seen["saved"].values():
                     app.quit()
                     with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
                         json.dump(kept, out)
                     app = App(arguments.gui, home)
                     app.wait("it answers", ready)
-                on_console(version)
+                on_console(version, disk)
                 app.ask("store")
                 app.wait("the store and what is installed are read", lambda seen: seen["store"].get(title) == version)
                 asked_for.clear()

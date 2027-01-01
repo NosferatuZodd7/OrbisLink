@@ -3486,12 +3486,14 @@ std::string freeName(const std::string &name, const std::set<std::string> &taken
 void AppController::checkUploadConflicts(const QStringList &files, const QString &into)
 {
 	setStatusMessage(tr("Checking what is already on the console…"));
-	std::thread([this, life = lifeline_, ftp = ftp_, question = UploadQuestion { files, consoleInUse(), into, {}, nowUnixSeconds() }]() mutable {
+	const auto check = uploadChecks_.insert(uploadChecks_.end(), UploadQuestion { files, consoleInUse(), into, {}, nowUnixSeconds() });
+	std::thread([this, life = lifeline_, ftp = ftp_, check, question = *check]() mutable {
 		std::vector<FtpEntry> entries;
 		const bool listed = ftp->list(question.directory.toStdString(), &entries).ok;
 		for(const FtpEntry &entry : entries)
 			question.there[entry.name] = entry.size;
-		life->post([this, question, listed]() {
+		life->post([this, check, question, listed]() {
+			uploadChecks_.erase(check);
 			// Without a listing there is nothing to compare with: the files
 			// go as they always did (the upload itself will report a problem).
 			if(listed)
@@ -3500,6 +3502,18 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 				enqueueFiles(question.console, question.files, TransferMode::FtpUpload, {}, question.directory);
 		});
 	}).detach();
+}
+
+QStringList AppController::aboutToUpload() const
+{
+	QStringList files;
+	for(const UploadQuestion &one : uploadChecks_)
+		if(one.console == consoleInUse())
+			files << one.files;
+	for(const UploadQuestion &one : uploadQuestions_)
+		if(one.console == consoleInUse())
+			files << one.files;
+	return files;
 }
 
 void AppController::askNextQuestion()

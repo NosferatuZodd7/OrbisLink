@@ -291,6 +291,12 @@ int64_t PhoneLibrary::room() const
 	return freeBytes_ < 0 ? -1 : std::max<int64_t>(0, room);
 }
 
+bool PhoneLibrary::known() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return installed_ != nullptr;
+}
+
 std::string PhoneLibrary::rev(const std::string &folders) const { return folders + "." + std::to_string(changes_); }
 
 std::shared_ptr<const Json> PhoneLibrary::made() const
