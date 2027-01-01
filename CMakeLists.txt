@@ -92,6 +92,7 @@ endif()
 add_library(orbislink_core STATIC
 	src/orbislink/captures/console_captures.cpp
 	src/orbislink/cheats/cheats.cpp
+	src/orbislink/common/disk.cpp
 	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp

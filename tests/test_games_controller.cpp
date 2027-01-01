@@ -4,10 +4,13 @@
 // written down in tests/games_controller: which packages made before are
 // offered, what each disc becomes, and what is left in the output folder.
 // Every disc and emulator here is made up.
+#include "orbislink/common/disk.h"
 #include "orbislink/common/installation.h"
+#include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/fpkg/param_sfo.h"
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/archive_tool.h"
 #include "orbislink/qt/games_controller.h"
 #include "disc_image.h"
 #include "fpkg_reader.h"
@@ -314,7 +317,8 @@ ORBISLINK_TEST(a_package_made_and_in_no_queue_is_offered_and_not_made_again)
 	CHECK_EQ(card["state"].toString().toStdString(), std::string("cancelled"));
 	CHECK(card["interrupted"].toBool());
 	rig.games->retryConversion(card["id"].toString());
-	Rig::until([&rig]() { return !rig.games->converting(); });
+	// The card is published a moment after the work ends.
+	Rig::until([&rig]() { return !rig.games->converting() && rig.games->conversions()[0].toMap()["state"] == "done"; });
 	CHECK_EQ(rig.games->conversions()[0].toMap()["state"].toString().toStdString(), std::string("done"));
 	CHECK(rig.output() == Names({ "Plain_SLUS30002.pkg" }));
 	CHECK_EQ(fs::file_size(rig.dir / "out/Plain_SLUS30002.pkg"), uintmax_t(3));
@@ -346,6 +350,100 @@ ORBISLINK_TEST(an_app_folder_is_packed_as_before)
 	CHECK(rig.output() == Names({ "Example-App_TEST00001.pkg" }));
 	CHECK(rig.holds("Example-App_TEST00001.pkg", "sce_sys/trophy/trophy00.trp"));
 }
+
+#ifndef _WIN32
+namespace {
+
+// A 7-Zip that goes on by 1% every `pause` seconds, rewriting its line as the
+// real one does (backspaces, or carriage returns on Windows), of an archive
+// of 100 MB. The package's name has a percentage too.
+void fakeSevenZip(const Rig &rig, const std::string &rewrite, const std::string &pause)
+{
+	const std::string script = "#!/bin/sh\ncase \"$1\" in\n"
+		"l) printf 'Path = Game 50%% off.pkg\\nSize = 104857600\\n\\n' ;;\n"
+		"x) for a; do case \"$a\" in -o*) out=${a#-o} ;; esac; done\n"
+		"printf '  0%%'\n"
+		"for p in 1 2 3 4; do sleep " + pause + "; printf '" + rewrite + "    " + rewrite + "  '$p'%% - Game 50%% off.pkg'; done\n"
+		"sleep " + pause + "\n"
+		"echo x > \"$out/Game 50% off.pkg\" ;;\n"
+		"*) echo 7-Zip ;;\nesac\n";
+	rig.write("7z", { script.begin(), script.end() });
+	fs::permissions(rig.dir / "7z", fs::perms::owner_all);
+	qputenv("ORBISLINK_7ZIP", QByteArray::fromStdString((rig.dir / "7z").u8string()));
+}
+
+} // namespace
+
+ORBISLINK_TEST(unpacking_says_each_percentage_once)
+{
+	for(const char *rewrite : { "\\b\\b\\b\\b", "\\r" })
+	{
+		Rig rig;
+		fakeSevenZip(rig, rewrite, "0.4");
+		std::vector<double> told;
+		std::string said;
+		const int code = ArchiveTool::extract(ArchiveTool::find(), QStringLiteral("game.zip"),
+			QString::fromStdString((rig.dir / "out").u8string()), {}, {}, [&told](double percent) { told.push_back(percent); }, &said);
+		CHECK_EQ(code, 0);
+		CHECK(told == std::vector<double>({ 0, 1, 2, 3, 4 }));
+		CHECK_EQ(said.find_first_of("\b\r"), std::string::npos);
+	}
+}
+
+ORBISLINK_TEST(unpacking_shows_its_true_speed_and_logs_how_it_went)
+{
+	Rig rig;
+	fakeSevenZip(rig, "\\r", "1");
+	// A large archive that takes no room.
+	const fs::path archive = rig.dir / "game.zip";
+	rig.write("game.zip", {});
+	fs::resize_file(archive, 11ull << 30);
+	rig.open();
+	Logger::instance().setLevel(LogLevel::Info);
+	std::vector<double> speeds;
+	QString note;
+	QObject::connect(rig.games.get(), &GamesController::conversionsChanged, [&]() {
+		const QVariantMap card = rig.games->conversions()[0].toMap();
+		if(card["bytesPerSecond"].toDouble() > 0)
+			speeds.push_back(card["bytesPerSecond"].toDouble());
+		if(card["stage"].toString() == "extract" && card["state"].toString() == "converting")
+			note = card["note"].toString();
+	});
+	rig.games->extractArchive(QString::fromStdString(archive.u8string()), "Game", false);
+	rig.idle();
+	Logger::instance().setLevel(LogLevel::Off);
+	std::string log;
+	for(const std::string &line : Logger::instance().recent(0))
+		log += line + "\n";
+	CHECK(!speeds.empty());
+	for(const double speed : speeds) // 1 MB each second
+		CHECK(speed > 0.5 * (1 << 20) && speed < 1.5 * (1 << 20));
+	const Disk from = diskOf(archive.u8string()), to = diskOf((rig.dir / "out").u8string());
+	CHECK_EQ(note.isEmpty(), !sameMechanicalDisk(from, to));
+	CHECK(log.find("Games: unpacked game: 100.0 MB in ") != std::string::npos);
+	CHECK(log.find("MB/s on average), " + disksInWords(from, to)) != std::string::npos);
+	CHECK(rig.output() == Names({ "Game 50% off.pkg" }));
+}
+
+ORBISLINK_TEST(unpacking_given_up_half_way_logs_how_it_went)
+{
+	Rig rig;
+	fakeSevenZip(rig, "\\r", "0.5");
+	rig.write("given-up.zip", {});
+	rig.open();
+	Logger::instance().setLevel(LogLevel::Info);
+	rig.games->extractArchive(QString::fromStdString((rig.dir / "given-up.zip").u8string()), "Game", false);
+	Rig::until([&rig]() { return rig.games->conversions()[0].toMap()["percent"].toDouble() >= 2; });
+	rig.games->cancelConversion(rig.games->conversions()[0].toMap()["id"].toString());
+	Rig::until([&rig]() { return !rig.games->converting(); });
+	Logger::instance().setLevel(LogLevel::Off);
+	std::string log;
+	for(const std::string &line : Logger::instance().recent(0))
+		log += line + "\n";
+	CHECK(log.find("Games: stopped unpacking given-up: 2.0 MB in 1 s (") != std::string::npos);
+	CHECK(rig.output().empty());
+}
+#endif
 
 int main(int argc, char **argv)
 {

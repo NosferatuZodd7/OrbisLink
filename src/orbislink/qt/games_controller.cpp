@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/qt/games_controller.h"
 
+#include "orbislink/common/disk.h"
 #include "orbislink/common/installation.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/tr.h"
@@ -51,6 +52,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <map>
 #include <set>
 #include <vector>
@@ -371,6 +373,8 @@ struct GamesController::Job
 	// conversions.json or the log.
 	QString archiveFirst;
 	QString password;
+	// The archive is large and on the same hard disk as the output folder.
+	bool oneHardDisk = false;
 	// Stopped by the password (none given, or a wrong one): the panel asks
 	// for it.
 	bool needsPassword = false;
@@ -1790,6 +1794,8 @@ void GamesController::publish()
 				? (job->ps5Pack && job->ps5Target != QLatin1String("pkg")
 					? tr("The image was deleted from the output folder: the console has it.")
 					: tr("The package was deleted from the output folder: the console has it."))
+				: job->state == QLatin1String("converting") && job->oneHardDisk
+				? tr("The archive and the output folder are on the same hard disk. Choosing another disk is faster.")
 				: job->state == QLatin1String("done") ? job->doneNote : QString();
 			m[QStringLiteral("install")] = job->install;
 			m[QStringLiteral("send")] = job->install || job->sendBack;
@@ -2613,15 +2619,20 @@ bool GamesController::runExtract(const std::shared_ptr<Job> &job, const std::fun
 		~Scratch() { QDir(path).removeRecursively(); }
 	} cleanup { scratch };
 
+	const Disk from = diskOf(volumes.paths.front()), to = diskOf(scratch.toStdString());
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		job->stage = QStringLiteral("extract");
+		job->oneHardDisk = volumes.totalSize >= (10ll << 30) && sameMechanicalDisk(from, to);
 	}
 	tick();
+	const auto started = std::chrono::steady_clock::now();
+	double reached = 0;
 	std::string said;
 	const int code = ArchiveTool::extract(job->sevenZip, job->archiveFirst, scratch, password,
 		[&]() { return job->cancel.load() || stopping_.load(); },
 		[&](double percent) {
+			reached = percent;
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				job->percent = std::min(99.0, percent);
@@ -2630,6 +2641,16 @@ bool GamesController::runExtract(const std::shared_ptr<Job> &job, const std::fun
 			tick();
 		},
 		&said);
+	if(code != ArchiveTool::kNotStarted)
+	{
+		// Said of one given up half way too: that is the one that was slow.
+		const bool whole = code == 0 || code == 1;
+		const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+		const double bytes = whole ? double(contents) : double(contents) * reached / 100.0;
+		logInfo("Games: " + std::string(whole ? "unpacked " : "stopped unpacking ") + volumes.base + ": "
+			+ humanBytes(static_cast<int64_t>(bytes)) + " in " + std::to_string(std::llround(seconds)) + " s ("
+			+ humanBytes(static_cast<int64_t>(bytes / std::max(seconds, 0.001))) + "/s on average), " + disksInWords(from, to));
+	}
 	if(code == ArchiveTool::kStopped)
 	{
 		*error = "cancelled";

@@ -302,7 +302,9 @@ int ArchiveTool::extract(const QString &program, const QString &archive, const Q
 			*output = "7-Zip did not start (" + process.errorString().toStdString() + ")";
 		return kNotStarted;
 	}
-	static const QRegularExpression percent(QStringLiteral("(\\d{1,3})%"));
+	// At the start of its line: the file's name after it may have a "50%" too.
+	static const QRegularExpression percent(QStringLiteral("(?:^|[\\n\\r\\x08]) *(\\d{1,3})%"));
+	int told = -1;
 	QByteArray said;
 	QByteArray pending;
 	while(process.state() != QProcess::NotRunning)
@@ -317,21 +319,25 @@ int ArchiveTool::extract(const QString &program, const QString &archive, const Q
 		process.waitForReadyRead(250);
 		const QByteArray chunk = process.readAll();
 		pending += chunk;
-		// Its progress line is rewritten with backspaces: the last
-		// percentage in what came is the one.
+		// Its progress line is rewritten with backspaces (on Windows with
+		// carriage returns): the last percentage in what came is the one.
 		QRegularExpressionMatchIterator it = percent.globalMatch(QString::fromUtf8(pending));
 		int last = -1;
 		while(it.hasNext())
 			last = it.next().captured(1).toInt();
-		if(last >= 0 && progress)
+		// Once each: told again it would count as no progress made.
+		if(last >= 0 && last != told && progress)
 			progress(std::min(100, last));
+		if(last >= 0)
+			told = last;
 		// Kept: what is not progress (its errors), at most a few kilobytes.
 		QByteArray text = chunk;
 		text.replace('\b', "");
+		text.replace('\r', "");
 		said += text;
 		if(said.size() > 64 * 1024)
 			said.remove(0, said.size() - 64 * 1024);
-		const int lastBreak = std::max(pending.lastIndexOf('\n'), pending.lastIndexOf('\b'));
+		const int lastBreak = std::max({ pending.lastIndexOf('\n'), pending.lastIndexOf('\b'), pending.lastIndexOf('\r') });
 		if(lastBreak >= 0)
 			pending.remove(0, lastBreak + 1);
 	}
