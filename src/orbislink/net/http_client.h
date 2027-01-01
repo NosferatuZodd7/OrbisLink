@@ -91,6 +91,9 @@ public:
 		// server that sends it all again gets it written from the start. A
 		// download that breaks keeps what came, for the next try.
 		bool resume = false;
+		// As in FetchOptions.
+		bool httpsRedirectsOnly = false;
+		int silenceSeconds = 60;
 	};
 	// With progress counting what the file already had.
 	DownloadResult download(const std::string &url, const std::string &destinationPath,

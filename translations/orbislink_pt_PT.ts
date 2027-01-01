@@ -4877,7 +4877,7 @@
         <translation>isto não é um disco de PS1 nem de PS2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2107"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2189"/>
         <source>this file is another game now; read the games folder again</source>
         <translation>este ficheiro agora é outro jogo; volta a ler a pasta dos jogos</translation>
     </message>
@@ -6011,39 +6011,54 @@
         <translation>Não foi possível escrever um ficheiro neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2539"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2621"/>
         <source>The archive is not there any more.</source>
         <translation>O arquivo já não está lá.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2550"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2632"/>
         <source>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</source>
         <translation>O 7-Zip não está disponível: é ele que abre os arquivos (.zip, .7z, .rar). Volta a instalar o OrbisLink (vem com ele) ou instala o 7-Zip de 7-zip.org (gratuito).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2565"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2647"/>
         <source>7-Zip could not open it</source>
         <translation>O 7-Zip não o conseguiu abrir</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2571"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2653"/>
         <source>The archive needs a password.</source>
         <translation>O arquivo precisa de uma palavra-passe.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2708"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2790"/>
         <source>No package (.pkg) is in the archive; what it holds is in</source>
         <translation>O arquivo não tem nenhum pacote (.pkg); o que contém está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2841"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2926"/>
         <source>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</source>
         <translation>Um pacote de PS5 em partes é juntado pelo Packwright, que não está instalado. Obtém-no em github.com/itsmemac/Packwright (gratuito, GPL-3.0), ou indica onde está nas definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2999"/>
-        <source>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</source>
-        <translation>O Packwright não está instalado: é ele que faz os pacotes PS5. Obtém-no em github.com/itsmemac/Packwright (gratuito, GPL-3.0), ou indica onde está com Escolher… nos detalhes do jogo.</translation>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3044"/>
+        <source>No converter is on this PC: it makes PS5 packages and images. Get it with &quot;Download the converter&quot; in the game&apos;s details, or show where one is with Choose….</source>
+        <translation>Não há nenhum conversor neste PC: é ele que faz os pacotes e as imagens PS5. Obtém-no com &quot;Descarregar o conversor&quot; nos detalhes do jogo, ou indica onde está um com Escolher….</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3053"/>
+        <source>The converter was changed since it was downloaded, so it was deleted and not run: download it again in the game&apos;s details</source>
+        <translation>O conversor foi alterado desde que foi descarregado, por isso foi apagado e não foi executado: descarrega-o outra vez nos detalhes do jogo</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3145"/>
+        <source>What was made could not take its name in the output folder; is the one there in use?</source>
+        <translation>Não foi possível dar o nome certo ao que foi feito, na pasta de saída; o ficheiro que já lá está está a ser usado?</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3219"/>
+        <source>The converter did not make it, and left nothing behind. What it said</source>
+        <translation>O conversor não conseguiu fazê-lo, e não deixou nada para trás. O que ele disse</translation>
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="134"/>
@@ -6116,7 +6131,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="231"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2544"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2626"/>
         <source>A volume of the archive is missing</source>
         <translation>Falta um volume do arquivo</translation>
     </message>
@@ -6138,8 +6153,8 @@
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="243"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2596"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2849"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2678"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2934"/>
         <source>Not enough free space for the whole package</source>
         <translation>Não há espaço livre suficiente para o pacote inteiro</translation>
     </message>
@@ -6185,7 +6200,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="395"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2886"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2977"/>
         <source>The joined package could not be read back</source>
         <translation>Não foi possível voltar a ler o pacote juntado</translation>
     </message>
@@ -7198,6 +7213,21 @@
         <location filename="../src/orbislink/net/who_answers.cpp" line="100"/>
         <source>This console has another address by now: nothing was written at the one it had before. Try again.</source>
         <translation>Esta consola já tem outro endereço: nada foi escrito no que tinha antes. Tenta outra vez.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/pkg/ps5_converter.cpp" line="68"/>
+        <source>there is not enough free space on this PC</source>
+        <translation>não há espaço livre suficiente neste PC</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/pkg/ps5_converter.cpp" line="97"/>
+        <source>what came is not the file OrbisLink knows, so it was not used</source>
+        <translation>o que chegou não é o ficheiro que o OrbisLink conhece, por isso não foi usado</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/pkg/ps5_converter.cpp" line="104"/>
+        <source>it could not be put in its folder</source>
+        <translation>não foi possível pô-lo na pasta dele</translation>
     </message>
 </context>
 <context>
@@ -11444,7 +11474,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="184"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1623"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1633"/>
         <source>Copy to this PC</source>
         <translation>Copiar para este PC</translation>
     </message>
@@ -11547,29 +11577,14 @@
         <translation>Extraído pelo 7-Zip para a pasta de saída; o arquivo fica como está</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="217"/>
-        <source>Made into a PS5 fake package on this PC by Packwright, sent and installed</source>
-        <translation>Transformado num pacote fake PS5 neste PC pelo Packwright, enviado e instalado</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="218"/>
-        <source>Made into a PS5 fake package by Packwright, kept in the output folder</source>
-        <translation>Transformado num pacote fake PS5 pelo Packwright, guardado na pasta de saída</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="2057"/>
+        <source>The converter&apos;s program</source>
+        <translation>O programa do conversor</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="219"/>
         <source>The update and add-ons in this PC&apos;s places that the console does not have: %1</source>
         <translation>A atualização e os extras nos locais deste PC que a consola não tem: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="221"/>
-        <source>Made into one .ffpkg image on this PC by Packwright, copied to /data/homebrew and mounted by ShadowMountPlus: nothing is installed</source>
-        <translation>Transformado numa imagem .ffpkg neste PC pelo Packwright, copiado para /data/homebrew e montado pelo ShadowMountPlus: nada é instalado</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="223"/>
-        <source>Made into a .ffpkg image by Packwright, kept in the output folder</source>
-        <translation>Transformado numa imagem .ffpkg pelo Packwright, guardado na pasta de saída</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="224"/>
@@ -11724,19 +11739,9 @@
         <translation>Atualizações e extras neste PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1202"/>
-        <source>Packwright is not installed: it makes the PS5 packages and images (free, from github.com/itsmemac/Packwright).</source>
-        <translation>O Packwright não está instalado: é ele que faz os pacotes e as imagens PS5 (gratuito, em github.com/itsmemac/Packwright).</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1586"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1596"/>
         <source>Send anyway</source>
         <translation>Enviar mesmo assim</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="2047"/>
-        <source>Packwright&apos;s program</source>
-        <translation>O programa do Packwright</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="448"/>
@@ -11788,6 +11793,26 @@
         <location filename="../qml/orbislink/ShelfView.qml" line="533"/>
         <source>Name</source>
         <translation>Nome</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="217"/>
+        <source>Made into a PS5 fake package on this PC, sent and installed</source>
+        <translation>Transformado num pacote fake PS5 neste PC, enviado e instalado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="218"/>
+        <source>Made into a PS5 fake package, kept in the output folder</source>
+        <translation>Transformado num pacote fake PS5, guardado na pasta de saída</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="221"/>
+        <source>Made into one .ffpkg image on this PC, copied to /data/homebrew and mounted by ShadowMountPlus: nothing is installed</source>
+        <translation>Transformado numa imagem .ffpkg neste PC, copiado para /data/homebrew e montado pelo ShadowMountPlus: nada é instalado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="223"/>
+        <source>Made into a .ffpkg image, kept in the output folder</source>
+        <translation>Transformado numa imagem .ffpkg, guardado na pasta de saída</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="533"/>
@@ -11954,10 +11979,10 @@
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="1038"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1392"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1488"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1564"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1784"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1402"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1498"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1574"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1794"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -12057,42 +12082,37 @@
         <translation>Onde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1201"/>
-        <source>Packwright: %1</source>
-        <translation>Packwright: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1210"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1220"/>
         <source>Choose…</source>
         <translation>Escolher…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1357"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1432"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1525"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1622"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1821"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1367"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1442"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1535"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1632"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1831"/>
         <source>Library</source>
         <translation>Biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1358"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1368"/>
         <source>Delete %1 from the console?</source>
         <translation>Apagar %1 da consola?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1370"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1380"/>
         <source>The file goes from the console. What was installed from it stays installed.</source>
         <translation>O ficheiro sai da consola. O que foi instalado a partir dele continua instalado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1396"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1492"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1406"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1502"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShelfView.qml" line="1433"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1443"/>
         <source>Delete %n file(s) from the console?</source>
         <translation>
             <numerusform>Apagar %n ficheiro da consola?</numerusform>
@@ -12100,7 +12120,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShelfView.qml" line="1447"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1457"/>
         <source>and %n more</source>
         <translation>
             <numerusform>e mais %n</numerusform>
@@ -12108,37 +12128,37 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1465"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1475"/>
         <source>The files go from the console. What was installed from them stays installed.</source>
         <translation>Os ficheiros saem da consola. O que foi instalado a partir deles continua instalado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1526"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1536"/>
         <source>Uninstall the update of %1?</source>
         <translation>Desinstalar a atualização de %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1527"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1537"/>
         <source>Uninstall %1?</source>
         <translation>Desinstalar %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1540"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1550"/>
         <source>The update goes from the console, and the game is back at the version it was installed with.</source>
         <translation>A atualização sai da consola, e o jogo volta à versão com que foi instalado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1541"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1551"/>
         <source>The game, its update and its add-ons go from the console, through Remote Package Installer. Its saves stay. Copy it to this PC first to keep it.</source>
         <translation>O jogo, a atualização e os extras saem da consola, pelo Remote Package Installer. Os saves ficam. Copia-o primeiro para este PC para o guardares.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1568"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1578"/>
         <source>Uninstall</source>
         <translation>Desinstalar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShelfView.qml" line="1649"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1659"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n jogo</numerusform>
@@ -12146,7 +12166,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ShelfView.qml" line="1659"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1669"/>
         <source>%n file(s)</source>
         <translation>
             <numerusform>%n ficheiro</numerusform>
@@ -12154,135 +12174,135 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1674"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1684"/>
         <source>With its update</source>
         <translation>Com a atualização</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1674"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1684"/>
         <source>With their updates</source>
         <translation>Com as atualizações</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1680"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1690"/>
         <source>With its add-ons</source>
         <translation>Com os extras</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1680"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1690"/>
         <source>With their add-ons</source>
         <translation>Com os extras</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1721"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1731"/>
         <source>%1 to copy  ·  %2 free</source>
         <translation>%1 a copiar  ·  %2 livres</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1723"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1733"/>
         <source>%1 to copy</source>
         <translation>%1 a copiar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1729"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1739"/>
         <source>Change…</source>
         <translation>Alterar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1740"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1750"/>
         <source>Not enough room on that drive: free some space or choose another folder.</source>
         <translation>Não há espaço suficiente nesse disco: liberta espaço ou escolhe outra pasta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1750"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1760"/>
         <source>Each game in a folder of its own, its files named after it. One game at a time, as fast as the network goes; a copy stopped goes on from where it was the next time. A fake package installs again on any console with a homebrew enabler; a game from the PlayStation Store or a disc stays tied to its licence.</source>
         <translation>Cada jogo numa pasta própria, com os ficheiros com o nome dele. Um jogo de cada vez, à velocidade máxima da rede; uma cópia interrompida continua de onde parou na vez seguinte. Um pacote fake volta a instalar em qualquer consola com homebrew ativo; um jogo da PlayStation Store ou de disco fica preso à licença dele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1778"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1788"/>
         <source>Open the folder</source>
         <translation>Abrir a pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1788"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1798"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1803"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1813"/>
         <source>Where games copied from the console go</source>
         <translation>Onde ficam os jogos copiados da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1822"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1832"/>
         <source>Places in the library</source>
         <translation>Locais da biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1837"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1847"/>
         <source>Renaming or taking a place off the library never touches the folder itself. USB drives and the console&apos;s own library show up by themselves.</source>
         <translation>Mudar o nome ou tirar um local da biblioteca nunca mexe na pasta em si. As pens USB e a biblioteca da consola aparecem sozinhas.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1965"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1975"/>
         <source>Favourite: shown first</source>
         <translation>Favorito: aparece primeiro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1966"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1976"/>
         <source>Make it a favourite</source>
         <translation>Marcar como favorito</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1950"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1960"/>
         <source>not found</source>
         <translation>não encontrado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1248"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1258"/>
         <source>More can be done with it once a console&apos;s FTP answers.</source>
         <translation>Há mais a fazer com ele quando o FTP de uma consola responder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1279"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1289"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1849"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1859"/>
         <source>Place</source>
         <translation>Local</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1857"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1867"/>
         <source>Search</source>
         <translation>Pesquisa</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1857"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1867"/>
         <source>Favourite</source>
         <translation>Favorito</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1980"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1990"/>
         <source>Looked in by the library&apos;s search</source>
         <translation>Incluído na pesquisa da biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1991"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="2001"/>
         <source>Take it off the library (the folder stays)</source>
         <translation>Tirar da biblioteca (a pasta fica)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="829"/>
         <location filename="../qml/orbislink/ShelfView.qml" line="990"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="2030"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="2040"/>
         <source>Add a place</source>
         <translation>Adicionar local</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="448"/>
-        <location filename="../qml/orbislink/ShelfView.qml" line="2036"/>
+        <location filename="../qml/orbislink/ShelfView.qml" line="2046"/>
         <source>Done</source>
         <translation>Concluído</translation>
     </message>
@@ -15169,7 +15189,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3137"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1280"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1362"/>
         <source>None of the dropped files can be used.</source>
         <translation>Nenhum ficheiro utilizável foi largado.</translation>
     </message>
@@ -16374,17 +16394,17 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2191"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2273"/>
         <source>No cover was found for this game: the console shows the emulator&apos;s picture.</source>
         <translation>Não se encontrou a capa deste jogo: a consola mostra a imagem do emulador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1215"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1297"/>
         <source>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</source>
         <translation>Estes pacotes precisam de cerca de %1 e o disco da pasta de saída tem %2 livres: os últimos podem não caber.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1069"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1151"/>
         <source>%n in a format that cannot be converted yet: %1</source>
         <translation>
             <numerusform>%n num formato que ainda não se pode converter: %1</numerusform>
@@ -16392,52 +16412,52 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="940"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1022"/>
         <source>what came is not the file OrbisLink knows, and it was not used</source>
         <translation>o que chegou não é o ficheiro que o OrbisLink conhece, e não foi usado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="904"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="986"/>
         <source>There is not enough free space for the emulator files (they need %1 in %2).</source>
         <translation>Não há espaço livre que chegue para os ficheiros do emulador (precisam de %1 em %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="746"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="754"/>
         <source>The picture chosen for this game could not be read: %1</source>
         <translation>Não foi possível ler a imagem escolhida para este jogo: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="704"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="712"/>
         <source>The settings could not be saved: %1</source>
         <translation>Não foi possível guardar as definições: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="671"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="679"/>
         <source>This disc has no serial to keep settings under.</source>
         <translation>Este disco não tem número de série para guardar as definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="936"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1018"/>
         <source>the server answered %1</source>
         <translation>o servidor respondeu %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="968"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1050"/>
         <source>Could not get the emulator files: %1</source>
         <translation>Não foi possível obter os ficheiros do emulador: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1011"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1093"/>
         <source>Looking for games…</source>
         <translation>A procurar jogos…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1064"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1146"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>Não há discos de PS1 ou PS2 nesta pasta.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1065"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1147"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n jogo</numerusform>
@@ -16445,87 +16465,167 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1188"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1215"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2261"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1270"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1297"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1398"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2343"/>
         <source>Convert</source>
         <translation>Converter</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1188"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1270"/>
         <source>Choose where the packages go first.</source>
         <translation>Escolhe primeiro onde ficam os pacotes.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="218"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="214"/>
         <source>Not a PS1/PS2 disc this can convert.</source>
         <translation>Não é um disco PS1/PS2 que se possa converter.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1317"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="802"/>
+        <source>Looking for a converter on this PC…</source>
+        <translation>A procurar um conversor neste PC…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="807"/>
+        <source>The program chosen is not a converter OrbisLink knows, so it is not used: %1.</source>
+        <translation>O programa escolhido não é um conversor que o OrbisLink conheça, por isso não é usado: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="809"/>
+        <source>Made by ps5upload&apos;s converter %1, downloaded here.</source>
+        <translation>Feito pelo conversor do ps5upload %1, descarregado aqui.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="811"/>
+        <source>Made by the converter of the ps5upload on this PC: %1</source>
+        <translation>Feito pelo conversor do ps5upload que está neste PC: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="813"/>
+        <source>Made by ps5upload&apos;s converter: %1</source>
+        <translation>Feito pelo conversor do ps5upload: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="815"/>
+        <source>Made by Packwright: %1</source>
+        <translation>Feito pelo Packwright: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="818"/>
+        <source>Download version %1</source>
+        <translation>Descarregar a versão %1</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="818"/>
+        <source>Download the converter</source>
+        <translation>Descarregar o conversor</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="819"/>
+        <source>A newer one is ready to download: %1, %2.</source>
+        <translation>Há um mais recente para descarregar: %1, %2.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="820"/>
+        <source>ps5upload&apos;s converter can be used instead: a free program by phantomptr (GPL-3.0), %1, downloaded from its author&apos;s GitHub.</source>
+        <translation>Em vez dele podes usar o conversor do ps5upload: um programa gratuito de phantomptr (GPL-3.0), %1, descarregado do GitHub do autor.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="822"/>
+        <source>Packages and images are made by ps5upload&apos;s converter, a free program by phantomptr (GPL-3.0) that is not on this PC yet: %1, downloaded from its author&apos;s GitHub.</source>
+        <translation>Os pacotes e as imagens são feitos pelo conversor do ps5upload, um programa gratuito de phantomptr (GPL-3.0) que ainda não está neste PC: %1, descarregado do GitHub do autor.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="826"/>
+        <source>No converter is on this PC: choose where Packwright or ps5upload&apos;s converter is.</source>
+        <translation>Não há nenhum conversor neste PC: indica onde está o Packwright ou o conversor do ps5upload.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="829"/>
+        <source>The converter could not be downloaded: %1.</source>
+        <translation>Não foi possível descarregar o conversor: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="831"/>
+        <source>Downloading ps5upload&apos;s converter %1 (%2)… %3%</source>
+        <translation>A descarregar o conversor do ps5upload %1 (%2)… %3%</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="832"/>
+        <source>The game must be decrypted already: OrbisLink does not do that.</source>
+        <translation>O jogo tem de já estar desencriptado: o OrbisLink não faz isso.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="834"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1399"/>
         <source>%1 is not a PS1/PS2 disc this can convert.</source>
         <translation>%1 não é um disco PS1/PS2 que isto converta.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1396"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1478"/>
         <source>Could not read %1 on the console.</source>
         <translation>Não foi possível ler %1 na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1401"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1483"/>
         <source>The cue sheet names no file.</source>
         <translation>O ficheiro .cue não indica nenhum ficheiro.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1426"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1508"/>
         <source>Could not bring %1 from the console: %2</source>
         <translation>Não foi possível trazer %1 da consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1437"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1519"/>
         <source>%1 is not a PS1/PS2 disc this can convert (%2).</source>
         <translation>%1 não é um disco PS1/PS2 que isto consiga converter (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1791"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1873"/>
         <source>The image was deleted from the output folder: the console has it.</source>
         <translation>A imagem foi apagada da pasta de saída: a consola já a tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1792"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1874"/>
         <source>The package was deleted from the output folder: the console has it.</source>
         <translation>O pacote foi apagado da pasta de saída: a consola já o tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2259"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2341"/>
         <source>Extract</source>
         <translation>Extrair</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2260"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2342"/>
         <source>Join the parts</source>
         <translation>Juntar as partes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2262"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2344"/>
         <source>Pack</source>
         <translation>Empacotar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2262"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2344"/>
         <source>Image</source>
         <translation>Imagem</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2300"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2301"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2382"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2383"/>
         <source>%1 is ready in the output folder.</source>
         <translation>%1 está pronto na pasta de saída.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2305"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2306"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2387"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2388"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -19040,13 +19140,13 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1304"/>
-        <source>A PS5 game image: copied to /data/homebrew on the PS5, where ShadowMountPlus mounts it and puts it on the home screen — or made into a PS5 fake package here (by Packwright) and installed.</source>
-        <translation>Uma imagem de jogo PS5: copiada para /data/homebrew na PS5, onde o ShadowMountPlus a monta e a põe no ecrã inicial — ou transformada aqui num pacote fake PS5 (pelo Packwright) e instalada.</translation>
+        <source>A PS5 game image: copied to /data/homebrew on the PS5, where ShadowMountPlus mounts it and puts it on the home screen — or made into a PS5 fake package here and installed.</source>
+        <translation>Uma imagem de jogo PS5: copiada para /data/homebrew na PS5, onde o ShadowMountPlus a monta e a põe no ecrã inicial — ou transformada aqui num pacote fake PS5 e instalada.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1307"/>
-        <source>A PS5 game: made here (by Packwright) into one image that ShadowMountPlus mounts — much faster to send than the folder&apos;s files — or into a PS5 fake package the console installs.</source>
-        <translation>Um jogo PS5: transformado aqui (pelo Packwright) numa imagem que o ShadowMountPlus monta — muito mais rápida de enviar do que os ficheiros da pasta — ou num pacote fake PS5 que a consola instala.</translation>
+        <source>A PS5 game: made here into one image that ShadowMountPlus mounts — much faster to send than the folder&apos;s files — or into a PS5 fake package the console installs.</source>
+        <translation>Um jogo PS5: transformado aqui numa imagem que o ShadowMountPlus monta — muito mais rápida de enviar do que os ficheiros da pasta — ou num pacote fake PS5 que a consola instala.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="1312"/>

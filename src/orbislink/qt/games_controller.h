@@ -11,6 +11,7 @@
 // them).
 #pragma once
 
+#include "orbislink/qt/converter_tool.h"
 #include "orbislink/qt/lifeline.h"
 
 #include <QElapsedTimer>
@@ -52,9 +53,10 @@ class GamesController : public QObject
 	Q_PROPERTY(bool available READ available CONSTANT)
 	Q_PROPERTY(QString gamesFolder READ gamesFolder NOTIFY foldersChanged)
 	Q_PROPERTY(QString outputFolder READ outputFolder NOTIFY foldersChanged)
-	// Packwright's program, as found (the settings' choice, else where its
-	// installers put it, else on the PATH); "" when it is not there.
-	Q_PROPERTY(QString packwright READ packwright NOTIFY foldersChanged)
+	// What makes PS5 packages and images here, as found by lookForConverter():
+	// { text, found, button, downloading }, the button's words being empty when
+	// there is nothing to download (downloadConverter() is what it does).
+	Q_PROPERTY(QVariantMap converter READ converter NOTIFY converterChanged)
 	// Where on the console a game goes to be installed ("internal", "usb",
 	// "ext"), its folder there, and which drives the console has:
 	// { checked, usb, ext } (checked: false until it was asked).
@@ -118,13 +120,16 @@ public:
 	// Folders come as paths or file:// URLs (what FolderDialog gives).
 	Q_INVOKABLE void setGamesFolder(const QString &folder);
 	Q_INVOKABLE void setOutputFolder(const QString &folder);
-	// Where Packwright's program is (a path or file:// URL; "" looks for it).
+	// Where the converter is, ps5upload's or Packwright (a path or file:// URL;
+	// "" looks for one).
 	Q_INVOKABLE void setPackwrightPath(const QString &program);
-	QString packwright() const;
-	// The places Packwright is looked for, the setting first.
-	static QString findPackwright(const QString &configured);
+	QVariantMap converter() const;
+	// Which converter there is, in `converter` once found. Programs are asked what they are, once.
+	Q_INVOKABLE void lookForConverter();
+	// ps5upload's converter downloaded from its author's release; asked again while it is, cancelled.
+	Q_INVOKABLE void downloadConverter();
 	// A PS5 game (a dump folder, or an .exfat, .ffpkg, .ffpfs(c) or .zar
-	// image) made into a PS5 fake package by Packwright, in the output
+	// image) made into a PS5 fake package by the converter, in the output
 	// folder; then, with `install`, sent and installed like any package.
 	Q_INVOKABLE void packPs5(const QString &source, bool install);
 	// A package split into parts (<name>_0.pkg, _1.pkg…): checked against its
@@ -141,7 +146,7 @@ public:
 	Q_INVOKABLE void retryWithPassword(const QString &id, const QString &password);
 	// The 7-Zip that comes with OrbisLink (else an installed one); empty: none.
 	QString sevenZip() const;
-	// The same game made by Packwright into an image ShadowMountPlus mounts
+	// The same game made by the converter into an image ShadowMountPlus mounts
 	// (.ffpkg, UFS2, the kind it recommends), in the output folder; then,
 	// with `send`, copied to /data/homebrew on the PS5 (one file, not the
 	// thousands of the folder) and ShadowMountPlus asked to look.
@@ -219,6 +224,7 @@ signals:
 	void progressChanged();
 	void assetsChanged();
 	void drivesChanged();
+	void converterChanged();
 	// What findDiscs found, never empty: a disc image dropped as it is (with
 	// `problem` set when it is not a disc this converts), and the discs in a
 	// folder. Each entry: path, fileName, title, titleId, platform, problem.
@@ -259,25 +265,21 @@ private:
 	void finishJob(const std::shared_ptr<Job> &job, bool ok, const std::string &pkgPath, const std::string &error);
 	bool runPack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
-	// The same for a PS5 game, through Packwright's command line.
 	bool runJoin(const std::shared_ptr<Job> &job, const QString &firstPart, const std::function<void()> &tick,
 		std::string *pkgPath, std::string *error);
 	// An archive extracted (then joined); `extras` gets the other packages
 	// it held, moved beside the first.
 	bool runExtract(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		QStringList *extras, std::string *error);
-	// Runs Packwright with `arguments`, following its "NN%" lines into the
-	// job, and stops it (with whatever it started) on a cancel. Its exit
-	// code, or one of these; `said` gets its last lines, `crashed` whether it
-	// crashed.
 	// A PS5 package's parts joined by Packwright (`packwright merge`), what it
 	// wrote read back.
 	bool runPs5Join(const std::shared_ptr<Job> &job, const PkgPartSet &set, const QString &target,
 		const std::function<void()> &tick, std::string *error);
-	static constexpr int kPackwrightNotStarted = -1000;
-	static constexpr int kPackwrightCancelled = -1001;
-	int runPackwright(const std::shared_ptr<Job> &job, const QString &program, const QStringList &arguments,
-		const std::function<void()> &tick, QStringList *said, bool *crashed, std::string *error);
+	// Runs a converter, following what it says into the job, and stops it on a
+	// cancel; `said` gets its last lines, why it failed the last of them.
+	ConverterTool::End runConverter(const std::shared_ptr<Job> &job, const ConverterTool::Found &converter,
+		const QStringList &arguments, const std::function<void()> &tick, QStringList *said);
+	// The same as runPack for a PS5 game, by the converter there is.
 	bool runPs5Pack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
 	// On the worker: a job's disc from the console to this PC.
@@ -335,6 +337,15 @@ private:
 	// downloadAssets(): joined on the way out, as it works on this object.
 	std::thread assetsThread_;
 	std::atomic<bool> assetsBusy_ { false };
+	ConverterTool::Found converter_;
+	bool converterLooked_ = false;
+	bool converterLooking_ = false;
+	bool converterLookAgain_ = false;
+	int converterPercent_ = -1; // of its download, while there is one
+	QString converterProblem_;
+	std::atomic<bool> converterCancel_ { false };
+	std::thread converterLook_;
+	std::thread converterFetch_;
 	QVariantMap drives_;
 	int nextId_ = 1;
 	bool savedForGood_ = false;

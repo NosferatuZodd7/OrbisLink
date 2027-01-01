@@ -203,8 +203,10 @@ still has to be confirmed on a real PS5.
 
 PS5 fake packages (`PPSA…`) install on a PS5 like PS4 ones, and the app
 follows Titan Core preparing them when it runs. A PS5 game folder or image
-on the PC is made into one with [Packwright](https://github.com/itsmemac/Packwright),
-installed separately (it is not part of OrbisLink).
+on the PC, already decrypted, is made into one by the converter of
+[ps5upload](https://github.com/phantomptr/ps5upload), which a button downloads
+from its author's GitHub, or by [Packwright](https://github.com/itsmemac/Packwright),
+installed separately (neither is part of OrbisLink).
 
 A game downloaded as an archive (`.zip`, `.7z`, `.rar`, or its volumes such
 as `.part1.rar` and `.7z.001`) shows in the Games section as one game, read

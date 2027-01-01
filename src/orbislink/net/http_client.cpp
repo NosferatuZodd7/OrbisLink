@@ -191,6 +191,15 @@ int downloadProgress(void *userdata, curl_off_t total, curl_off_t done, curl_off
 	return 0;
 }
 
+CURLcode redirectToHttpsOnly(CURL *curl)
+{
+#if LIBCURL_VERSION_NUM >= 0x075500
+	return curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
+#else
+	return curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTPS));
+#endif
+}
+
 } // namespace
 
 HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &options) const
@@ -230,13 +239,7 @@ HttpResponse HttpClient::fetch(const std::string &url, const FetchOptions &optio
 	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
 	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
 
-	CURLcode code = CURLE_OK;
-	if(options.httpsRedirectsOnly)
-#if LIBCURL_VERSION_NUM >= 0x075500
-		code = curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR, "https");
-#else
-		code = curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS, static_cast<long>(CURLPROTO_HTTPS));
-#endif
+	CURLcode code = options.httpsRedirectsOnly ? redirectToHttpsOnly(curl) : CURLE_OK;
 	if(code == CURLE_OK)
 		code = runCurl(curl, [&] { return options.cancel && options.cancel->load(); });
 	curl_off_t modified = -1;
@@ -323,7 +326,7 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 	// as it takes. What is watched is the connection stopping altogether.
 	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(timeoutMs_));
 	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
-	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 60L);
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, static_cast<long>(options.silenceSeconds));
 	curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, options.userAgent.empty() ? "OrbisLink" : options.userAgent.c_str());
 	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
@@ -334,7 +337,9 @@ HttpClient::DownloadResult HttpClient::download(const std::string &url, const st
 		curl_easy_setopt(curl, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(state.from));
 
 	// Before the answer the progress function may not be called: asked here.
-	const CURLcode code = runCurl(curl, [&] { return !state.answerSeen && downloadProgress(&state, 0, 0, 0, 0) != 0; });
+	CURLcode code = options.httpsRedirectsOnly ? redirectToHttpsOnly(curl) : CURLE_OK;
+	if(code == CURLE_OK)
+		code = runCurl(curl, [&] { return !state.answerSeen && downloadProgress(&state, 0, 0, 0, 0) != 0; });
 	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &result.status);
 	curl_slist_free_all(headers);
 	endCurl(curl);

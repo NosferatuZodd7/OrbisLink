@@ -653,7 +653,7 @@ restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
 still refuse to start (CE-100096-6) with some versions of it. From 12.00 on, the card also
 says to wait for kstuff's *FPKG patch installed successfully* before anything
 else. Above 14.42 the app knows of no method (checked December 2026).
-A package made here by Packwright (below) shows the same on its conversion
+A package made here from a game folder (below) shows the same on its conversion
 card.
 
 On a PS5 with no installer on port 12800 the app looks for the **Prospero
@@ -969,8 +969,8 @@ download often ends with a `<name>_sc.pkg` part, its metadata container,
 joined last) is found the same way, its details read across the parts, and
 checked here that no part is missing and that the numbered parts end where
 its header says the container starts. It is joined by Packwright
-(`packwright merge`, when it is installed: the same one that makes PS5
-packages), which also checks the container's and the image's digests; what
+(`packwright merge`, when it is installed; ps5upload's converter does not
+join parts), which also checks the container's and the image's digests; what
 it wrote is read back here (its size and content ID). Without Packwright the
 card says where to get it. A `_sc` part beside a PS4 package is not guessed
 at: the card says so.
@@ -1140,7 +1140,7 @@ A game's buttons:
 | `.pkg` (PS4 or PS5; its details say which) | **Install on the console** (it downloads it from this PC), **Send to the console** (FTP, to the upload folder), **Show in its folder**. A PS5 package with a PS4 in use: only **Send to the console**, and its details say only a PS5 installs it. | **Install** (PS5: from where it is, followed in the Queue tab; a PS4 installs from Debug Settings → Package Installer, which the details say), **Delete from the console…**. |
 | PS1/PS2 disc | **Convert and install**, **Only convert** (the package goes to the output folder), **Send the disc file**, **Show in its folder**. | **Convert and install**, **Only convert** (the package goes back beside the disc), **Delete…**. |
 | PS4 app or game folder (`sce_sys/param.sfo`; what a converter leaves before packing, often with a `.gp4`) | **Pack and install**: made into a `.pkg` in the output folder, then sent and installed like a converted game (its card in the Queue tab: Pack, Send, Install); **Only pack**: the package stays in the output folder; **Show in its folder**. The `.gp4` in the folder (or beside it, named after it) is followed when there is one: its files, where each goes in the package, its content ID; paths of the PC it was made on are found again in the folder by their place in the package, and what it leaves out (the converter's notes) stays out. Without one, the whole folder goes in but for the tools' leftovers (`.gp4`, `.complete`, `desktop.ini`…), under the content ID of its `param.sfo`. | — (on the console, a PS4 folder is not packed: copy it to this PC first). |
-| PS5 image or app folder | A **folder**: **Make an image and mount it**: made by Packwright into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by Packwright, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). Packwright is not part of OrbisLink: it is found where its installer puts it (or on the PATH), or chosen in the details (**Choose…**); the details say whether it was found and where it comes from. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
+| PS5 image or app folder | A **folder**: **Make an image and mount it**: made by the converter into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by the converter, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). The converter is not part of OrbisLink: the details say which one is used, and have **Download the converter** and **Choose…** (see *The converter for PS5 games* below). The game must be decrypted already. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
 | Payload | **Run on the console** (sent from this PC to its loader). | **Run**, **Delete…**. An [account activator](#sending-a-payload-to-a-ps5) asks first on a PS5. |
 
 Nothing is installed, sent or run by itself: only these buttons do. Every
@@ -1255,7 +1255,7 @@ that a package cannot carry. The game is converted all the same.
 | A PS4 package (`.pkg`, fake-signed) | Installed by the installer: Remote Package Installer on a PS4, nexHEN's package server, etaHEN's DPI v2 or Prospero Manager on a PS5 (PS4 packages on a PS5 need kstuff loaded; on 14.x some PS4 games start and others do not). | This PC (*Install directly*), or a copy on the console: its memory, a USB drive, the extended storage (PS5: **Install on the console** in the Files tab, or *Send and install*). |
 | A PS1/PS2 disc (`.iso`, `.bin/.cue`, `.img`) | Converted here into a PS4 package, then as above. The image itself is not installable; *Send disc file* only copies it. | Same. |
 | A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (nexHEN's package server, 9090, etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60), kstuff-ng 1.00 or newer or Titan Core (12.00–13.60), or, experimental, a kstuff made for 14.x (14.00–14.42). | This PC, or a copy on the console, as above. |
-| A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by Packwright (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
+| A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by the converter (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
 | A homebrew app from the store | Its folder goes to `/data/homebrew`; ShadowMountPlus registers it. | The Homebrew store page. |
 
 ### Conversion card (Queue tab)
@@ -1305,12 +1305,41 @@ a PS4), and Digimon World 4. A game with none of these gets the emulator's own
 config, unchanged. `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
-A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into
-a PS5 fake package by [Packwright](https://github.com/itsmemac/Packwright)
-(GPL-3.0, its own program, installed separately): `packwright convert <it>
---to pkg -o <output folder>/<name>.pkg`. Its progress shows on the card;
-cancelling stops it and deletes the half-made package. The package is read
-back to name the card from its `param.json`.
+### The converter for PS5 games
+
+A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into a
+PS5 fake package or a `.ffpkg` image by a converter, a program of its own that
+is not part of OrbisLink. **The game must be decrypted already: neither
+OrbisLink nor the converter does that.** The game's details say which converter
+is used, the first of these there is:
+
+1. the one you showed with **Choose…** (ps5upload's or Packwright: each is asked
+   what it is, whatever its name);
+2. [ps5upload](https://github.com/phantomptr/ps5upload)'s (GPL-3.0), downloaded
+   with **Download the converter** in the same place. Once downloaded it comes
+   before a program chosen earlier;
+3. the same one from the ps5upload app, when it has run on this PC (its portable
+   version too: it keeps its converter in the same folder of the user);
+4. [Packwright](https://github.com/itsmemac/Packwright) (GPL-3.0), where its
+   installer puts it or on the PATH.
+
+**Download the converter** gets one version, the one tried with this version of
+OrbisLink, from its author's GitHub: 130 to 170 MB, kept with OrbisLink's local
+data and not in the games folder. Its SHA-256 is written in OrbisLink, checked
+when it comes and again before each conversion: another file is deleted and not
+run. A download cut short goes on from there the next time; **Cancel** deletes
+it. OrbisLink never downloads it, or a newer one, by itself: when a new version
+of OrbisLink knows a newer converter, the same place offers it, and the one
+there goes on until then.
+
+The progress shows on the card; cancelling stops the converter and deletes what
+was half made. ps5upload's works in a folder of its own inside the output folder
+(`.orbislink-converter-…`, deleted at the end), so nothing else there is touched,
+and a package already there under the same name is replaced only once the new one
+is complete. The game's folder is only read. The package is read back to name the
+card from its `param.json`, and an image must start with the file system its name
+says. When the converter refuses a game, the card shows its reason, in English. An
+image's name is cut to 63 bytes, the longest ShadowMountPlus mounts.
 
 ## Trophy vault
 
@@ -1556,7 +1585,7 @@ beside it in the archive is not installed — as ProsperoStore does.
 No package is built for homebrew.page's apps: on the PS5 the app folder is the
 install, which is why apps the catalog offers only as disc images are listed
 but not installed. (A PS5 game folder or image of this PC is made into a
-PS5 fake package on the Games page, with Packwright.)
+PS5 fake package on the Games page, by the converter.)
 
 ## Payloads
 
