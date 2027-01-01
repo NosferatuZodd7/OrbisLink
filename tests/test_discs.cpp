@@ -964,6 +964,15 @@ ORBISLINK_TEST(a_libcrypt_key_is_read_from_what_is_beside_the_disc)
 		std::copy_n(all.begin() + static_cast<std::ptrdiff_t>(s * 96), 96, image.begin() + static_cast<std::ptrdiff_t>(s * 2448 + 2352));
 	folder.file("Whole.bin", image);
 	CHECK_EQ(inspectDisc((folder.path / "Whole.bin").u8string()).libcrypt, key);
+	// One made again by a program that does not keep it says nothing against
+	// the file beside it.
+	const std::string clean = subchannel(true, false);
+	for(size_t s = 0; s * 96 < clean.size(); ++s)
+		std::copy_n(clean.begin() + static_cast<std::ptrdiff_t>(s * 96), 96, image.begin() + static_cast<std::ptrdiff_t>(s * 2448 + 2352));
+	folder.file("Clean.bin", image);
+	CHECK_EQ(inspectDisc((folder.path / "Clean.bin").u8string()).libcrypt, 0);
+	put("Clean.sbi", sbi(8, 1, 10));
+	CHECK_EQ(inspectDisc((folder.path / "Clean.bin").u8string()).libcrypt, key);
 }
 
 ORBISLINK_TEST(says_when_the_emulator_files_are_not_whole)

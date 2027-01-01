@@ -1244,8 +1244,16 @@ a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
 that a package cannot carry. The game is converted all the same. Most of those
 files hold the key of LibCrypt, the protection of many European PS1 games: the
 app reads it from the `.sbi`, the `.sub` or an image with its subchannel (2448
-bytes a sector) and gives it to the emulator, with nothing to choose. When the
-discs of a game have different keys, each becomes a package of its own.
+bytes a sector) and gives it to the emulator, with nothing to choose. A file put
+beside the disc later counts from then on.
+
+Some games have a different key on each disc. They are still one package, so the
+save goes from disc to disc: a small script in it gives the emulator the key of
+the disc that is in (the emulator reads its key again after a disc change). This
+is not tried on a console yet. When one disc of a game has a key and another has
+none, the app says which disc it found no `.sbi` for: the game may stop there.
+A `--libcrypt` line of yours takes the place of all the keys found, and is then
+used for every disc.
 
 A PS1 game that was already started on the console may keep its old settings
 there, so that a new package seems to change nothing, until its application data
@@ -1267,8 +1275,14 @@ interlacing, nor a frame rate that is not set in every frame.
   or run too fast. Try one patch at a time.
 - Two patches that change the same place in the game are not used together: the
   app says so as you choose the second.
-- What was chosen and could not be used (no internet, a patch that is gone) is
-  said on the conversion's card, and that package is not offered again as made.
+- A patch writes to the same places for as long as the game runs. Some games
+  load another program as they go (a menu, a film player, a second game on the
+  disc): the patch then writes over that one, which may stop or misbehave. Turn
+  the patch off when that happens.
+- What was chosen and could not be used (a patch that is gone, or the collection
+  could not be read just then) is said on the conversion's card, and that package
+  is not offered again as made. Nor is one made with the 16:9 patch of the
+  emulator files because the collection could not be read.
 - In a package with several discs, the patches are those of the first one.
   Convert the discs apart when they are for a disc that is another program.
 

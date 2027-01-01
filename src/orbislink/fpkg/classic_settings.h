@@ -28,8 +28,7 @@ std::vector<GamePatch> discPatches(const DiscInfo &disc, const EmulatorInfo &emu
 // Two of the patches chosen that cannot be used together, said; or empty.
 std::string clashOf(const std::vector<GamePatch> &offered, const ClassicOptions &options);
 
-// Whether the discs of a PS1 game have different LibCrypt keys: a package
-// has room for one.
+// Whether the discs of a PS1 game have different LibCrypt keys.
 bool keysDiffer(const DiscInfo &disc);
 
 // A Lua script of the user's, whole; false, with why, when it is not one.

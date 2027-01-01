@@ -31,7 +31,7 @@ QtObject {
 	function folderFor(id) { return "/data" }
 	function folderUrl(path) { return "file:///" }
 	function checkWidescreen(path) {
-		widescreenChecked(path, true, [{ name: "60 FPS", about: "faster" }, { name: "480p Mode", about: "sharper" }], "")
+		widescreenChecked(path, true, [{ name: "60 FPS", about: "faster" }, { name: "480p Mode", about: "sharper" }], "credit")
 	}
 	function classicSettings(path) { return kept }
 	function setClassicSettings(path, values) {
@@ -205,18 +205,24 @@ ORBISLINK_TEST(a_patch_refused_goes_back_and_costs_no_line)
 		return done.toBool();
 	};
 	const auto kept = [&made]() { return made.games->property("kept").toMap()["patches"].toString().toStdString(); };
+	const auto said = [&made]() {
+		const QObject *note = made.dialog->findChild<QObject *>(QStringLiteral("classicPatchNote"));
+		return note ? note->property("text").toString().toStdString() : std::string("no note");
+	};
 	CHECK_EQ(made.settings->property("patches").toList().size(), qsizetype(2));
 	CHECK(patch("60 FPS", true));
+	CHECK_EQ(said(), std::string("credit"));
 	CHECK_EQ(made.settings->property("chosen").toInt(), 1);
 	made.type("--one=1");
 	CHECK(!patch("480p Mode", true));
 	CHECK_EQ(kept(), std::string("60 FPS"));
-	CHECK_EQ(made.settings->property("patchNote").toString().toStdString(), std::string("refused"));
+	CHECK_EQ(said(), std::string("refused"));
 	made.escape();
 	CHECK(!made.open());
 	CHECK_EQ(made.kept(), std::string("--one=1"));
 	CHECK(patch("60 FPS", false));
 	CHECK_EQ(kept(), std::string());
+	CHECK_EQ(said(), std::string("credit")); // back, once nothing is refused
 	CHECK_EQ(made.settings->property("chosen").toInt(), 1); // the line
 }
 

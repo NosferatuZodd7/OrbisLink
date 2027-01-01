@@ -457,7 +457,9 @@ hundred euros a year, which is not justified for a project that is not sold.
 - [x] PS2 game with settings of its own: the menus of Digimon Rumble Arena 2 on a PS4
 - [ ] PS2 game with a script or a 16:9 patch, and one on the "Rogue v1" emulator
 - [ ] PS2 game with a 60 FPS patch on each emulator, and a patched game that loads several programs
+- [ ] Any PS1 game converted now: each has `--ps1-title-id` in its config
 - [ ] PS1 game with a LibCrypt key, one at 60 Hz, and one with a Lua script
+- [ ] PS1 game on several discs with a different LibCrypt key on each: past the protection on disc 2, with disc 1's save
 - [ ] PS1 game with CD music, and one whose controller setting was changed
 - [ ] PS1 or PS2 game on several discs: changing the disc
 - [x] FTP on a jailbroken PS5: browse, upload, move folders

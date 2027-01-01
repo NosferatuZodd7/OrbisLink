@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/fpkg/game_patch.h"
 
+#include "orbislink/fpkg/cue_sheet.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
@@ -171,6 +173,12 @@ bool translate(const std::vector<Line> &lines, GamePatch *patch)
 	return !patch->bytes.empty();
 }
 
+// A name that is kept and looked for again as it is, and fits the window.
+bool goodName(const std::string &name)
+{
+	return isUtf8(name) && std::count_if(name.begin(), name.end(), [](char c) { return (c & 0xC0) != 0x80; }) <= 100;
+}
+
 // What a group is for, by its name; Own for one that is not offered.
 GamePatch::Kind kindOf(const std::string &name)
 {
@@ -241,7 +249,7 @@ std::vector<GamePatch> readPnach(const std::string &text)
 		{
 			finish();
 			patch.name = trim(line.substr(1, line.find(']') - 1));
-			patch.kind = line.back() == ']' ? kindOf(patch.name) : GamePatch::Kind::Own;
+			patch.kind = line.back() == ']' && goodName(patch.name) ? kindOf(patch.name) : GamePatch::Kind::Own;
 			continue;
 		}
 		const size_t equals = line.find('=');
@@ -264,12 +272,14 @@ std::vector<GamePatch> readPnach(const std::string &text)
 bool readWidescreenScript(const std::string &lua, uint32_t crc, GamePatch *patch)
 {
 	// Converted wrongly, though they read well: codes of 8 or 16 bits written
-	// as 32, over the instruction beside them, or conditions written as data.
+	// as 32, over the instruction beside them, conditions written as data, or a value
+	// of too many digits cut at the wrong end (the last one).
 	// Found by comparing them with PCSX2's patches for the same discs.
 	static const std::set<uint32_t> wrong = {
 		0x0AA95F54, 0x1ED40BF2, 0x2E93D897, 0x2F7B4DB8, 0x3DC2FE45, 0x3EE9A586, 0x3F7F970B, 0x47166C2F,
 		0x4888BD62, 0x4DF3A440, 0x578ACF88, 0x5980BD69, 0x6BB8CADF, 0x6C4641BC, 0x7B0E28D0, 0x7CD1CDCD,
 		0x92EA9EF0, 0x9669948F, 0xBCCCF3F3, 0xDD35AC9F, 0xE7D5481C, 0xF7DC0006,
+		0x812C5A96,
 	};
 	if(wrong.count(crc) > 0)
 		return false;

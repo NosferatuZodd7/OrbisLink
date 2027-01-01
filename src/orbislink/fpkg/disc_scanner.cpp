@@ -363,7 +363,10 @@ void readProtection(DiscInfo &info, const std::string &image)
 			key);
 	};
 	const bool ps1 = info.platform == "ps1";
-	bool known = ps1 && info.sectorSize == kRawSubSector && read(fs::u8path(image), kRawSubSector, kRawSector, &info.libcrypt);
+	// A clean one in the image may only have been made again: a file beside it
+	// says more.
+	bool known = ps1 && info.sectorSize == kRawSubSector && read(fs::u8path(image), kRawSubSector, kRawSector, &info.libcrypt)
+		&& info.libcrypt != 0;
 	for(const std::string &name : {info.listedPath, image})
 		for(const char *ext : {".sbi", ".sub", ".SBI", ".SUB"})
 		{
@@ -409,6 +412,19 @@ DiscInfo inspectImage(const std::string &image, const std::string &listed)
 	readProtection(info, image);
 	return info;
 }
+
+} // namespace
+
+void readKeys(DiscInfo *disc)
+{
+	disc->libcrypt = 0;
+	disc->subchannelFile = false;
+	readProtection(*disc, disc->path);
+	for(DiscInfo &other : disc->moreDiscs)
+		readKeys(&other);
+}
+
+namespace {
 
 // Said, not refused: copies that only miss the end of what the disc counts are good ones, and the last two seconds (150 sectors)
 // are left out of many. shortcut: a data track cut short is not seen when the disc's other tracks are longer than what it lacks.

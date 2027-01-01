@@ -24,6 +24,7 @@ RowLayout {
     // The other patches made for it ([{ name, about }]), and what there is to say of them.
     property var patches: []
     property string patchNote: ""
+    property string patchRefused: ""
     property string problem: ""
     // Its window is open.
     readonly property bool editing: window.visible
@@ -52,6 +53,7 @@ RowLayout {
         lines.text = values.lines || ""
         wide = false
         patches = []
+        patchRefused = ""
         patchNote = ps2 ? qsTr("Looking for patches made for this disc…") : ""
         if (ps2)
             games.checkWidescreen(path)
@@ -75,7 +77,7 @@ RowLayout {
     // Refused, it is said beside the patches: `problem` is for the lines.
     function tryOut(key, value) {
         var done = set(key, value)
-        patchNote = problem
+        patchRefused = problem
         problem = ""
         return done
     }
@@ -292,8 +294,9 @@ RowLayout {
                     }
                 }
                 Note {
-                    visible: panel.patchNote.length > 0
-                    text: panel.patchNote
+                    objectName: "classicPatchNote"
+                    visible: text.length > 0
+                    text: panel.patchRefused || panel.patchNote
                 }
                 Choice {
                     visible: panel.ps2 && (panel.values.emulators || []).length > 1

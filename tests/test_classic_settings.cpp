@@ -472,8 +472,20 @@ ORBISLINK_TEST(a_widescreen_script_is_written_again_or_not_used)
 			"eeObj.WriteMem32(0x100000,0x2)"}) // two values for one place
 		CHECK(!reads(good + bad + "\n"));
 	CHECK(!reads("")); // nothing is changed
-	CHECK(!readWidescreenScript(wideScript(good), 0x2E93D897, &patch)); // known to be converted wrongly
+	for(const uint32_t crc : {0x2E93D897u, 0x812C5A96u})
+		CHECK(!readWidescreenScript(wideScript(good), crc, &patch)); // known to be converted wrongly
 	CHECK_EQ(patch.script, everyFrame("w32(0x100000,0x1)\n")); // the last good one
+}
+
+ORBISLINK_TEST(a_group_whose_name_cannot_be_kept_is_not_offered)
+{
+	const auto offered = [](const std::string &name) {
+		return readPnach("[" + name + "]\npatch=1,EE,00100000,word,1\n[Remove Blur]\npatch=1,EE,00100000,word,2\n").size() == 2;
+	};
+	CHECK(offered("60 FPS \xC3\xA9"));
+	CHECK(!offered("60 FPS \xE9")); // chosen, it would be looked for by another name
+	CHECK(offered("60 FPS " + std::string(93, 'x')));
+	CHECK(!offered("60 FPS " + std::string(94, 'x')));
 }
 
 ORBISLINK_TEST(a_pnach_is_translated_as_pcsx2_reads_it)
@@ -624,15 +636,32 @@ ORBISLINK_TEST(a_ps1_game_gets_its_key_its_speed_and_its_script)
 	ClassicOptions options;
 	CHECK_EQ(apply(disc, options).count("--libcrypt=00FF"), 1);
 	CHECK_EQ(apply(disc, options).config.size(), kJakConfig.size() + 1);
-	// The discs of a game: one key for all, or none.
+	// The discs of a game: one key for all, also when only a later one has it.
 	disc.moreDiscs.resize(2);
 	disc.moreDiscs[1].libcrypt = 0x00FF;
 	CHECK(!keysDiffer(disc));
 	CHECK_EQ(apply(disc, options).count("--libcrypt=00FF"), 1);
-	disc.moreDiscs[0].libcrypt = 0x0FF0;
+	CHECK(apply(disc, options).request.files.empty());
+	disc.libcrypt = 0;
+	CHECK_EQ(apply(disc, options).count("--libcrypt=00FF"), 1);
+	// A key each: the first in the config, and a script for the others.
+	disc.libcrypt = 0x00FF;
+	disc.moreDiscs[1].libcrypt = 0x0FF0;
 	CHECK(keysDiffer(disc));
-	CHECK(apply(disc, options).config == kJakConfig);
-	CHECK_EQ(apply(disc, options).leftOut.size(), size_t(1));
+	Applied keys = apply(disc, options);
+	CHECK_EQ(keys.count("--libcrypt=00FF"), 1);
+	CHECK(keys.leftOut.empty());
+	CHECK_EQ(keys.request.files.at(0).targetPath, std::string("scripts/orbislink-libcrypt.lua"));
+	CHECK_EQ(keys.script(), std::string("local keys = {[1]=\"00FF\", [3]=\"0FF0\"}\nlocal last\n"
+		"EM_AddVsyncHook(function()\n\tlocal disc = EM_GetDiscId()\n\tif disc == last then return end\n\tlast = disc\n"
+		"\tif keys[disc] then EM_SetSettingCli(\"--libcrypt=\" .. keys[disc]) end\nend)\n"));
+	// One the user wrote is for every disc.
+	options.configLines = {"--libcrypt=F0F0"};
+	keys = apply(disc, options);
+	CHECK_EQ(keys.count("--libcrypt=F0F0"), 1);
+	CHECK_EQ(keys.count("--libcrypt=00FF"), 0);
+	CHECK(keys.request.files.empty());
+	options.configLines.clear();
 	disc.moreDiscs.clear();
 	disc.libcrypt = 0;
 

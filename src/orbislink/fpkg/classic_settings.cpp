@@ -350,6 +350,31 @@ const GamePatch *findWidescreen(const std::vector<GamePatch> &patches)
 	return !patches.empty() && patches[0].kind == GamePatch::Kind::Widescreen ? &patches[0] : nullptr;
 }
 
+std::string hexKey(uint16_t key)
+{
+	char text[8];
+	std::snprintf(text, sizeof text, "%04X", static_cast<unsigned>(key));
+	return text;
+}
+
+// A key for each disc: the PS1 emulator forgets the one it read when the disc
+// changes, and reads the option again at the game's next check. It runs every
+// script in scripts/, and counts the discs from 1.
+std::string keyScript(const DiscInfo &disc)
+{
+	std::string keys;
+	const auto add = [&keys](size_t number, uint16_t key) {
+		if(key != 0)
+			keys += (keys.empty() ? "[" : ", [") + std::to_string(number) + "]=\"" + hexKey(key) + "\"";
+	};
+	add(1, disc.libcrypt);
+	for(size_t i = 0; i < disc.moreDiscs.size(); ++i)
+		add(i + 2, disc.moreDiscs[i].libcrypt);
+	return "local keys = {" + keys + "}\nlocal last\n"
+		"EM_AddVsyncHook(function()\n\tlocal disc = EM_GetDiscId()\n\tif disc == last then return end\n\tlast = disc\n"
+		"\tif keys[disc] then EM_SetSettingCli(\"--libcrypt=\" .. keys[disc]) end\nend)\n";
+}
+
 // The emulator runs patches/<serial>_config.lua by itself, once its config
 // says where patches/ is: "Jak v2" ships that line as a comment. False when
 // the user put one in the emulator's folder: that one stays.
@@ -554,14 +579,18 @@ bool applyPs1Settings(const DiscInfo &disc, const ClassicOptions &options, std::
 	uint16_t key = disc.libcrypt;
 	for(const DiscInfo &other : disc.moreDiscs)
 		key = key != 0 ? key : other.libcrypt;
-	if(keysDiffer(disc))
-		leftOut->push_back(QT_TRANSLATE_NOOP("Messages",
-			"the discs have different copy protection keys, and a package holds one: convert them one by one"));
-	else if(key != 0)
+	if(key != 0)
+		appendOption(config, "--libcrypt=" + hexKey(key));
+	// One of the user's is for every disc.
+	const bool ownKey = std::any_of(options.configLines.begin(), options.configLines.end(),
+		[](const std::string &line) { return optionName(cleanLine(line)) == "--libcrypt"; });
+	if(keysDiffer(disc) && !ownKey)
 	{
-		char line[24];
-		std::snprintf(line, sizeof line, "--libcrypt=%04X", static_cast<unsigned>(key));
-		appendOption(config, line);
+		PkgSource file;
+		file.targetPath = "scripts/orbislink-libcrypt.lua";
+		const std::string text = keyScript(disc);
+		file.data.assign(text.begin(), text.end());
+		request->files.push_back(std::move(file));
 	}
 	if(options.sixtyHertz && disc.video == "PAL")
 		appendOption(config, "--gpu-scanout-fps-override=60");
