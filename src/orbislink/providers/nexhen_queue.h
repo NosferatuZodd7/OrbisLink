@@ -51,6 +51,10 @@ InstallerResult nexHenQueueAction(const ProviderTarget &target, const std::strin
 // error of its watching, not of the install.
 bool leftToTheConsole(const NexHenItem &item);
 
+// A path of the console's disk as nexHEN is given it on a PS5. That console's install service refused "/data/…" (0x80B2150F);
+// other PS5 tools give it /user/data, the same folder, and so does nexHEN itself on a PS4. This app says /data everywhere else.
+std::string asThePs5NamesIt(const std::string &path);
+
 // "v1.10 build 75" from nexHEN's log text (its "[Boot] nexHEN PS4 v1.10 build
 // 75 starting" or "[Daemon] v1.10 build 75 starting" lines, the last one),
 // or "".

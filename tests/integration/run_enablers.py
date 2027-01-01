@@ -58,10 +58,10 @@ def payload_up_to(newest: int) -> bytes:
 class Loader:
     """The console's ELF loader: keeps what it is sent, and starts one that knows the console's firmware, which takes a while."""
 
-    def __init__(self, opens: int, knows: bytes) -> None:
+    def __init__(self, opens: int, knows: bytes, at: tuple[str, int] = ("127.0.0.1", 0)) -> None:
         self.taken: list[bytes] = []
         self.opens, self.knows, self.running = opens, knows, None
-        self.server = socket.create_server(("127.0.0.1", 0))
+        self.server = socket.create_server(at)
         self.port = self.server.getsockname()[1]
         threading.Thread(target=self._serve, daemon=True).start()
 
@@ -255,6 +255,20 @@ class Console:
         self.until("payloads.online", bool)
         self.until("payloads.busy", lambda busy: not busy)
         self.job("payloads.refresh()", "payloads")
+
+    def library_does(self, place: str, name: str, action: str) -> None:
+        """What a file's button in a place of the library does."""
+        self.library_opens(place)
+        self.ask(f"(shelf.act({json.dumps(self.library_key(name))}, '{action}'), 0)")
+
+    def library_opens(self, place: str) -> None:
+        self.ask("(shelf.onlyGames = false, shelf.home(), 0)")
+        self.until("shelf.count > 0 && shelf.level === 'home'", bool)
+        self.ask(f"(function () {{ for (var i = 0; i < shelf.count; ++i) if (shelf.card(i).id === '{place}') shelf.openCard(i); return 0 }})()")
+
+    def library_key(self, name: str) -> str:
+        return self.until("(function () { for (var i = 0; i < shelf.count; ++i) if (shelf.level !== 'home' && shelf.card(i).name === '"
+                          + name + "') return shelf.card(i).key; return '' })()", bool)
 
     def files(self, below: str = "") -> set[str]:
         return {os.path.relpath(os.path.join(place, name), self.data).replace(os.sep, "/")
@@ -509,8 +523,121 @@ def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
             assert loader.taken[2:] == [ELF] and "seems not to have started" in said, said
 
 
+def run_in_the_library_is_asked_about_and_goes_to_the_console_in_use(start) -> None:
+    old = payload_up_to(0x1422)
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    here, other = Loader(0, b"", ("127.0.0.1", 9021)), Loader(0, b"", ("127.0.0.2", 9021))
+    with start({"OrbisLinkFPKG/there.elf": old}, firmware=0x1442, others={"Other": "127.0.0.2"}) as console:
+        folder = os.path.join(console.folder.name, "Payloads")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "mine.elf"), "wb") as out:
+            out.write(old)
+        console.until("app.ftpState", lambda state: state == "available")
+        console.ask(f"(shelf.addFolder({json.dumps('file://' + folder)}), 0)")
+        mine = console.until(f"(shelf.locations.filter(function (one) {{ return one.path === {json.dumps(folder)} }})[0] || {{}}).id || ''", bool)
+        for place, name, action in ((mine, "mine.elf", "runPayload"), ("console-library", "there.elf", "run")):
+            # Another console was being looked at on the Payloads page.
+            console.ask("(payloads.setTarget('127.0.0.2'), 0)")
+            taken = len(here.taken)
+            console.library_does(place, name, action)
+            console.until(f"!!({button} && {button}.visible)", bool)
+            assert len(here.taken) == taken, "sent before the answer"
+            console.ask(f"({button}.clicked(), 0)")
+            console.until("payloads.busy", lambda busy: not busy and len(here.taken) > taken)
+            assert here.taken[taken:] == [old] and not other.taken, (place, len(here.taken), len(other.taken))
+
+
+def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    first, second = payload_up_to(0x1422), payload_up_to(0x1300)
+    loader = Loader(0, b"", ("127.0.0.1", 9021))
+    with start({"OrbisLinkFPKG/first.elf": first, "OrbisLinkFPKG/second.elf": second}, firmware=0x1442) as console:
+        console.until("app.ftpState", lambda state: state == "available")
+        console.library_opens("console-library")
+        keys = [console.library_key(name) for name in ("first.elf", "second.elf")]
+        # The button pressed twice, and another one's before the first is done.
+        console.said.clear()
+        console.ask("(" + ", ".join("shelf.act(%s, 'run')" % json.dumps(key) for key in (keys[0], keys[0], keys[1])) + ", 0)")
+        console.until(f"!!({button} && {button}.visible)", bool)
+        assert [entry["error"] for entry in console.said] == [False, True], console.said
+        assert console.said[0]["said"] == "Sending first.elf…" and "still running" in console.said[1]["said"], console.said
+        console.ask(f"({button}.clicked(), 0)")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        time.sleep(2)
+        assert loader.taken == [first] and not console.ask(f"{button}.visible"), [len(one) for one in loader.taken]
+        # Over: the other one goes, and is asked about for itself.
+        console.ask(f"(shelf.act({json.dumps(keys[1])}, 'run'), 0)")
+        console.until(f"!!({button} && {button}.visible)", bool)
+        assert len(loader.taken) == 1
+
+
+def an_account_activator_is_asked_about(start) -> None:
+    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    said = OVER + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
+    for kind in ("ps5", "ps4"):
+        loader = Loader(8082, b"")
+        files = {"etaHEN/payloads/offact.elf": ELF, "ps5_autoloader/np-fake-signin.elf": ELF, "ps5_autoloader/autoload.txt": b"a.elf\n",
+                 "OrbisLinkFPKG/AIO-Activator.elf": ELF}
+        with start(files, kind=kind, view="payloads", firmware=0x1442) as console:
+            path = os.path.join(console.folder.name, "AIO-Activator.elf")
+            old = payload_up_to(0x1422)
+            with open(path, "wb") as out:
+                out.write(old)
+            console.read_payloads()
+            console.job(f"payloads.sendFromPc('{path}', {loader.port})", "payloads")
+            if kind == "ps4":  # sent as ever
+                assert loader.taken == [old] and not console.ask(said), (loader.taken, console.ask(said))
+                continue
+            # One question for the firmware too, and nothing sent before the answer.
+            asked = console.until(said, bool)
+            assert len(asked) == 1 and "auth.dat" in asked[0] and "up to 14.22" in asked[0] and not loader.taken, asked
+            console.job(button % "Send anyway" + ".clicked()", "payloads")
+            assert loader.taken == [old], loader.taken
+            console.until(said, lambda texts: not texts)
+            # From the console, and again: asked each time.
+            for _ in range(2):
+                console.job(f"payloads.sendFromConsole('/data/etaHEN/payloads/offact.elf', {loader.port})", "payloads")
+                asked = console.until(said, bool)
+                assert "OffAct" in asked[0] and "auth.dat" not in asked[0] and loader.taken == [old], asked
+                console.ask(button % "Cancel" + ".clicked()")
+                console.until(said, lambda texts: not texts)
+            # A second copy in the downloads folder, which the app itself numbers.
+            console.job("payloads.download('/data/OrbisLinkFPKG/AIO-Activator.elf')", "payloads")
+            copy = console.said[-1]["said"].removeprefix("Saved to ")
+            assert copy.endswith("AIO-Activator (2).elf"), copy
+            console.job(f"payloads.sendFromPc('{copy}', {loader.port})", "payloads")
+            assert "auth.dat" in console.until(said, bool)[0] and loader.taken == [old]
+            console.ask(button % "Cancel" + ".clicked()")
+            console.until(said, lambda texts: not texts)
+            # Its switch: off until the answer.
+            row = OVER + ".filter(function(item) { return item.switchable !== undefined && item.file.name === '%s' })[0]"
+            switch = ITEMS.replace("window.contentItem", row) + ".filter(function(item) { return item.toggled })[0]"
+            for name, there in (("offact.elf", "etaHEN/payloads/offact.elf.auto_start"), ("np-fake-signin.elf", "")):
+                flip = f"(function(box) {{ box.checked = true; box.toggled(); return box.checked }})({switch % name})"
+                before = console.files()
+                assert console.ask(flip) is False and len(console.until(said, bool)) == 1 and console.files() == before
+                console.job(button % "Turn on anyway" + ".clicked()", "payloads")
+                console.until(said, lambda texts: not texts)
+                if there:
+                    assert console.files() - before == {there}, console.files() - before
+            with open(os.path.join(console.data, "ps5_autoloader/autoload.txt"), encoding="utf-8") as listed:
+                assert listed.read() == "a.elf\nnp-fake-signin.elf\n"
+    # The Library's Run asks on a PS5 known by its enabler only, and not on a PS4.
+    for kind, folder in (("", "etaHEN/"), ("ps4", "GoldHEN/")):
+        with start({folder: b"", "OrbisLinkFPKG/offact.elf": ELF}, kind=kind, view="games") as console:
+            console.runs(folder[:-1])
+            console.said.clear()
+            console.library_does("console-library", "offact.elf", "run")
+            # Nothing listens there: on the PS4 it was tried at once, with no question.
+            ended = console.until(f"payloads.busy ? null : [{said}.length, 1]", lambda now: now and (now[0] or console.said))
+            assert ended[0] == (0 if kind else 1), (kind, ended)
+
+
 TESTS = [
     a_payload_that_does_not_know_the_firmware_is_asked_about,
+    run_in_the_library_is_asked_about_and_goes_to_the_console_in_use,
+    an_answer_is_about_the_payload_it_was_asked_for,
+    an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,
     cheats_nexhen_has_elsewhere_are_listed_and_deleted,

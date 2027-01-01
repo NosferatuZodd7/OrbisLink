@@ -118,7 +118,7 @@ const char *kPayloadSays =
 constexpr payloads::OfficialTool kTitanCore { "TITAN-CORE", "https://github.com/devchmod/TITAN-CORE", "", "", "GPL-3.0",
 	"", "", "" };
 constexpr payloads::OfficialTool kKstuffLite { "kstuff-lite", "https://github.com/EchoStretch/kstuff-lite", "", "", "",
-	"", "", "" };
+	"", "", "", 0x1400 };
 constexpr payloads::OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN", "", "", "GPL-3.0", "", "", "" };
 
 // Each tool with how its releases are named: a file of it, a tag, a newer
@@ -1390,6 +1390,25 @@ ORBISLINK_TEST(four_payloads_are_listed_without_their_page)
 	CHECK_EQ(list.size(), size_t(10));
 	for(size_t i = 0; i < list.size(); ++i)
 		CHECK_EQ(pageOf(list[i]), i < 5 ? std::string() : list[i].source);
+}
+
+ORBISLINK_TEST(asks_before_an_account_activator_and_nothing_else)
+{
+	using namespace payloads;
+	for(const char *file : { "AIO-Activator.elf", "aio-activator_v1.2.elf", "ps5-account-activator.elf", "np-fake-signin.elf",
+			"OffAct.elf", "offact_v0.3.elf", "AIO-Activator (2).elf", "offact_v0.1 (1).elf", "np-fake-signin(1) (2).elf" })
+	{
+		const KnownPayload *known = knownPayload(file);
+		CHECK(known && known->asks);
+		CHECK_EQ(std::string(known->source), std::string()); // never a link to its author's page
+		const std::string asks = known->asks;
+		CHECK(asks.find("By its name") == 0 && asks.find("cannot be undone") != std::string::npos);
+		// OffAct writes the account ID alone.
+		CHECK_EQ(asks.find("auth.dat") == std::string::npos, asks.find("OffAct") != std::string::npos);
+	}
+	for(const char *file : { "kstuff.elf", "nexHEN-PS5.elf", "ShadowMountPlus.elf", "goldhen.bin" })
+		CHECK(knownPayload(file) && !knownPayload(file)->asks);
+	CHECK(knownPayload("my-activator.elf") == nullptr); // another name: nothing is known of it
 }
 
 TEST_MAIN()

@@ -39,6 +39,16 @@ const char *const kGoesOnByItself = QT_TRANSLATE_NOOP("Messages", "The console i
 
 namespace {
 
+// Whether the PS5 at `address` refused to install from its own disk, from now on with `now`. It says so on its screen each time,
+// so it is not asked again while the app runs; each console's queue is made anew as another is chosen.
+bool refusesPaths(const std::string &address, bool now = false)
+{
+	static std::mutex mutex;
+	static std::set<std::string> refused;
+	const std::lock_guard<std::mutex> lock(mutex);
+	return now ? refused.insert(address).second : refused.count(address) > 0;
+}
+
 const char *const kStoppedAnswering = QT_TRANSLATE_NOOP("Messages",
 	"The console stopped answering while it installed this. See on it whether it ended.");
 const char *const kStoppedTaking = QT_TRANSLATE_NOOP("Messages", "The console stopped downloading the package. See its Downloads "
@@ -1566,6 +1576,8 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 	// A PS5's installer may refuse every path of its own disk (0x80B2150F, seen with nexHEN v1.50) and take the same package
 	// over HTTP: one that this PC still has is installed from here.
 	const auto fromThisPc = [&]() {
+		if(task.errorCode == kPs5PathRefused && startsWith(task.remotePath, "/data/")) // not of another drive
+			refusesPaths(settings().consoleAddress, true);
 		if(task.localPath == task.remotePath || fileSize(task.localPath) < 0 || isOutOfSpaceError(task.errorCode))
 			return false;
 		logWarning("The console did not install " + task.remotePath + " by its path (" + task.message
@@ -2213,8 +2225,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	if(installAfter)
 	{
 		const std::string remotePath = task.remotePath;
-		// A PS5 installs the copy just put there, by its path: nothing is sent twice.
-		const bool byPath = deps_.installer && deps_.installer->installsFromConsole();
+		// A PS5 installs the copy just put there, by its path: nothing is sent twice, but to one that refused a path before.
+		const bool byPath = deps_.installer && deps_.installer->installsFromConsole() && !refusesPaths(cfg.consoleAddress);
 		// Right after this upload, before the next one: the package just
 		// sent installs now, not once every other upload is done.
 		const std::vector<std::string> ids = enqueue({ task.localPath },

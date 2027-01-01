@@ -73,7 +73,7 @@ No source names these. They are described by what they came with on real console
 | Code | Seen | Message shown |
 |---|---|---|
 | `0x80B21104` | PS5 14.42 with nexHEN v1.50: the console read the package's start and refused it, right after taking another made the same way. The drive had 5 GB free; the same package installed once there was more room. ps5upload's reports say the same, or a package that console does not take. | The PS5 did not take this package, most often for lack of room: free some and try again; if there is room, it is the package. |
-| `0x80B2150F` | The same console: a package on its own disk (`/data/...`), asked for by its path. OrbisLink then serves it from the PC. | The PS5 refused to install the package from where it is. |
+| `0x80B2150F` | The same console: a package on its own disk (`/data/...`), asked for by its path. The likely cause is the name: that service takes this folder only as `/user/data/...` (ps5upload installs from there on 13.60, Kraken Mount's notes list the accepted beginnings, and nexHEN renames it itself, but only on a PS4). OrbisLink now gives that name (not tried on a real console yet); one that refuses it too gets the package from the PC, and is not asked for a path again until the app restarts. | The PS5 refused to install the package from where it is. |
 | `0x80B21121` | Not seen here: only one author, ps5upload's, gives this cause. | The PS5 may need a network connection to install this package: check it in Settings, Network on the console. |
 
 nexHEN's list only says "Install failed to start": the code is read from its log (`/data/nexHEN/logs/daemon.txt`) over FTP.
@@ -95,18 +95,24 @@ Until there is a source, these codes are shown as
 code, the exact context (endpoint, action) and the source of the confirmation
 here before adding it to the table in `error_codes.cpp`.
 
-## Remote Play registration
+## Remote Play registration and session
 
-When the console refuses a registration, it sends an `RP-Application-Reason`
-header. The app turns it into a sentence:
+When the console refuses a registration or a session, it sends an
+`RP-Application-Reason` header. The app turns it into a sentence:
 
 | Code | Meaning |
 |---|---|
-| `0x80108b02` | The console did not recognise the Account ID (wrong account, or bytes in the wrong order). |
-| `0x80108b09` | The console rejected the PIN (expired or mistyped). |
+| `0x80108b02` | The console did not recognise the Account ID (wrong account, or bytes in the wrong order). For a session: the account this PC is registered with. |
+| `0x80108b09` | The console rejected the PIN (expired or mistyped). For a session: it does not accept this PC's registration. |
 | `0x80108b10` | Remote Play is already in use by another device. |
 | `0x80108b11` | Incompatible Remote Play version. |
 | `0x80108b15` | The console's Remote Play crashed. |
+
+The meanings are chiaki's. Any other code is shown as a number, and a refusal
+without one as *The console answered, but did not…*. When nothing answers, the
+app says so instead of blaming the PIN; when the console is there but refuses
+the registration's search (its Link Device or Add Device screen is not open), or
+takes the connection and gives no complete answer, it says that.
 
 ## Errors on OrbisLink's side
 

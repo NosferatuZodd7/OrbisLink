@@ -688,7 +688,12 @@ Item {
                                                             ToolTip.text: checked ? qsTr("Starts by itself: click to stop that")
                                                                                   : qsTr("Click to start it by itself")
                                                             ToolTip.delay: Theme.tooltipDelay
-                                                            onToggled: payloads.setAutoStart(fileRow.file.path, checked)
+                                                            onToggled: {
+                                                                if (checked && root.asksAutoStart(fileRow.file.name, fileRow.file.path))
+                                                                    checked = Qt.binding(() => fileRow.file.autoStart)
+                                                                else
+                                                                    payloads.setAutoStart(fileRow.file.path, checked)
+                                                            }
                                                             // A click ends the binding, and a list that did not change makes no new rows.
                                                             onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.file.autoStart)
                                                         }
@@ -1148,14 +1153,18 @@ Item {
                                 title: payload.name + (payload.version.length > 0 ? "  " + payload.version : "")
                                 titleMono: true
                                 // A tool from its author's own release: where from and its
-                                // licence; else what it does, its kind and date.
-                                meta: (payload.origin || "").length > 0
-                                      ? qsTr("From %1 · licence: %2").arg(payload.origin || "")
-                                            .arg((payload.licence || "").length > 0 ? payload.licence
-                                                                                    : qsTr("none stated in its repository"))
-                                      : [payload.newerThanList === true ? qsTr("from its author, newer than the list") : "",
-                                         payload.category, payload.lastUpdate, payload.description]
-                                        .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
+                                // licence; else what it does, its kind and date. First of
+                                // all, that this console's firmware may not take it.
+                                readonly property bool tooOld: (payload.newestFirmware || 0) > 0 && payloads.ps5Firmware > payload.newestFirmware
+                                metaColor: tooOld ? Theme.warnText : Theme.textSecondary
+                                meta: [tooOld ? qsTr("May not work on this console's firmware") : ""]
+                                      .concat((payload.origin || "").length > 0
+                                              ? [qsTr("From %1 · licence: %2").arg(payload.origin)
+                                                 .arg((payload.licence || "").length > 0 ? payload.licence
+                                                                                         : qsTr("none stated in its repository"))]
+                                              : [payload.newerThanList === true ? qsTr("from its author, newer than the list") : "",
+                                                 payload.category, payload.lastUpdate, payload.description])
+                                      .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
 
                                 Tag {
                                     visible: payloadRow.payload.installed
@@ -1173,14 +1182,6 @@ Item {
                                     ToolTip.delay: Theme.tooltipDelay
                                     Accessible.description: ToolTip.text
                                     HoverHandler { id: installedHover }
-                                }
-                                Tag {
-                                    visible: (payloadRow.payload.newestFirmware || 0) > 0
-                                             && payloads.ps5Firmware > payloadRow.payload.newestFirmware
-                                    maximumWidth: Theme.placeCard
-                                    tone: "warn"
-                                    iconName: "warning"
-                                    text: qsTr("May not work on this console's firmware")
                                 }
                                 // New versions without asking again, once agreed to.
                                 StyledCheck {
@@ -1397,12 +1398,35 @@ Item {
         onConfirmed: (value) => payloads.installFromCatalog(value.name, value.folderId, value.there, value.version)
     }
 
-    // Before a payload that does not know this PS5's firmware: nothing was sent yet.
+    // Before a payload that does not know this PS5's firmware, or an account activator: nothing was sent yet.
     ConfirmDialog {
         id: firmwareDialog
         objectName: "firmwareDialog"
         confirmText: qsTr("Send anyway")
         onConfirmed: payloads.sendAnyway()
+    }
+
+    // Before an account activator starts by itself. path: its switch; "" for a step of the list being put in order.
+    ConfirmDialog {
+        id: autoStartDialog
+        objectName: "autoStartDialog"
+        confirmText: qsTr("Turn on anyway")
+        onConfirmed: (value) => {
+            if (value.path.length > 0)
+                payloads.setAutoStart(value.path, true)
+            else
+                orderDialog.addStep(value.name)
+        }
+    }
+    function asksAutoStart(name, path) {
+        const note = root.ps5 ? payloads.activatorNote(name) : ""
+        if (note.length === 0)
+            return false
+        autoStartDialog.payload = { name: name, path: path }
+        autoStartDialog.heading = qsTr("Start %1 by itself?").arg(name)
+        autoStartDialog.body = note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then.")
+        autoStartDialog.open()
+        return true
     }
 
     // The steps of the autoload list being put in order.
@@ -1423,8 +1447,8 @@ Item {
                 onTriggered: {
                     var name = modelData
                     addStepMenu.close()
-                    orderSteps.append({ name: name, delayMs: 0 })
-                    orderDialog.touch()
+                    if (!root.asksAutoStart(name, ""))
+                        orderDialog.addStep(name)
                 }
             }
             onObjectAdded: (index, object) => addStepMenu.insertItem(index, object)
@@ -1780,6 +1804,10 @@ Item {
             open()
         }
         function touch() { revision += 1 }
+        function addStep(name) {
+            orderSteps.append({ name: name, delayMs: 0 })
+            touch()
+        }
         function steps() {
             var out = []
             for (var i = 0; i < orderSteps.count; ++i)

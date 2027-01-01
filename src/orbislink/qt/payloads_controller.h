@@ -90,7 +90,7 @@ public:
 	QVariantList consoles() const;
 	QString target() const;
 	QString targetName() const;
-	QString kind() const;
+	QString kind() const { return kindOf(target()); }
 	int ps5Firmware() const;
 	bool online() const;
 	QString enabler() const;
@@ -126,10 +126,17 @@ public:
 	// or file:// URL), to the loader port given (0: the usual one for it).
 	Q_INVOKABLE void sendFromConsole(const QString &path, int port);
 	Q_INVOKABLE void sendFromPc(const QString &file, int port);
+	// From another page, of the console in use: this one goes back to it. `onConsole`: the file is there, not on this PC.
+	void sendToTheOneInUse(const QString &path, bool onConsole);
 	// The payload firmwareAsked() was about, all the same.
 	Q_INVOKABLE void sendAnyway();
 	// The loader port a file usually goes to on the console shown.
 	Q_INVOKABLE int portFor(const QString &fileName) const;
+	// What to say before a PS5 is sent the account activator a file is by its
+	// name; "" for any other name.
+	Q_INVOKABLE QString activatorNote(const QString &fileName) const;
+	// `kind` for any console: the pages that use the active one ask by its address.
+	Q_INVOKABLE QString kindOf(const QString &address) const;
 	Q_INVOKABLE void clearOutput();
 
 	// The library: read again; run one now; put one in a folder (its id) on
@@ -168,7 +175,8 @@ signals:
 	// which is not known to be older.
 	void replaceAsked(const QString &name, const QString &folderId, const QString &there, const QString &version);
 	// Nothing was sent: the payload says itself which firmwares it starts on,
-	// and the console's is newer.
+	// and the console's is newer; or it is an account activator by its name;
+	// or both, in one question.
 	void firmwareAsked(const QString &name, const QString &question);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
@@ -187,10 +195,15 @@ private:
 	{
 		int port = 0;
 		bool ps5 = false;
+		bool ps4 = false; // neither when that is not known
 		uint16_t firmware = 0; // a PS5's, 0 when not known
 		bool anyway = false;   // asked already
 	};
 	Loader loaderAt(int port) const;
+	// One payload at a time, so that an answer is always about the one that was asked about. False when another is on its way.
+	bool takesOne(const QString &file);
+	// What takesOne() took goes: now, or once the page has read the folders, if its console is still the same by then.
+	void sendWhenFree(const QString &file, const QString &address, std::function<void()> send);
 	// On the worker: the payload to the loader, its words into the output.
 	QString deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 		const FtpClient &console, const std::atomic<bool> *cancel, bool *error);
@@ -220,6 +233,7 @@ private:
 		QString address;
 	};
 	Unsent unsent_;
+	QString sending_; // from when it is asked for until it ends or asks
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
 

@@ -299,9 +299,8 @@ Kind PayloadsController::consoleKind() const
 	return kind() == QLatin1String("ps5") ? Kind::Ps5 : Kind::Ps4;
 }
 
-QString PayloadsController::kind() const
+QString PayloadsController::kindOf(const QString &address) const
 {
-	const QString address = target();
 	for(const ConsoleEntry &console : app_->settings().consoles)
 		if(QString::fromStdString(console.address) == address && !console.type.empty())
 			return QString::fromStdString(console.type);
@@ -866,7 +865,7 @@ void PayloadsController::clearOutput()
 
 PayloadsController::Loader PayloadsController::loaderAt(int port) const
 {
-	return { port, consoleKind() == Kind::Ps5, static_cast<uint16_t>(ps5Firmware()), false };
+	return { port, consoleKind() == Kind::Ps5, kind() == QLatin1String("ps4"), static_cast<uint16_t>(ps5Firmware()), false };
 }
 
 QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
@@ -875,13 +874,19 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	const int port = loader.port;
 	const uint16_t knows = loader.ps5 ? newestFirmware(payload) : 0;
 	const QString firmware = QString::fromStdString(firmwareText(loader.firmware));
-	if(!loader.anyway && knows != 0 && loader.firmware > knows)
+	QStringList asks;
+	if(const QString note = activatorNote(name); !loader.ps4 && !note.isEmpty())
+		asks << note;
+	if(knows != 0 && loader.firmware > knows)
+		asks << tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
+					.arg(QString::fromStdString(firmwareText(knows)), firmware);
+	if(!loader.anyway && !asks.isEmpty())
 	{
-		const QString question = tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
-									 .arg(QString::fromStdString(firmwareText(knows)), firmware);
+		const QString question = asks.join(QStringLiteral("\n\n"));
 		QMetaObject::invokeMethod(this, [this, question, unsent = Unsent { payload, name, port,
 															 QString::fromStdString(console.config().host) }]() {
 			unsent_ = unsent;
+			sending_.clear();
 			appendOutput({ question });
 			emit firmwareAsked(unsent.name, question);
 		}, Qt::QueuedConnection);
@@ -949,80 +954,107 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 							  : tr("This version may not know this PS5's firmware (%1): look for a newer one.").arg(firmware));
 }
 
-void PayloadsController::sendAnyway()
+bool PayloadsController::takesOne(const QString &file)
 {
-	if(unsent_.payload.empty())
-		return;
-	// The page may have begun to read the folders while the question was open.
+	if(sending_.isEmpty())
+	{
+		sending_ = file;
+		return true;
+	}
+	if(sending_ != file) // else the button pressed twice
+		emit finished(tr("Another action is still running on the console: try again once it is done."), true);
+	return false;
+}
+
+void PayloadsController::sendWhenFree(const QString &file, const QString &address, std::function<void()> send)
+{
 	if(busy_)
 	{
-		connect(this, &PayloadsController::busyChanged, this, &PayloadsController::sendAnyway, Qt::SingleShotConnection);
+		connect(this, &PayloadsController::busyChanged, this,
+			[this, file, address, send]() { sendWhenFree(file, address, send); }, Qt::SingleShotConnection);
 		return;
 	}
-	const Unsent unsent = std::exchange(unsent_, {});
-	if(unsent.address != target())
+	sending_.clear();
+	if(address != target())
 	{
-		emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(unsent.name), true);
+		emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(QFileInfo(file).fileName()), true);
 		return;
 	}
-	Loader loader = loaderAt(unsent.port);
-	loader.anyway = true;
-	appendOutput({ tr("→ %1 to %2:%3").arg(unsent.name, unsent.address).arg(unsent.port) });
-	run(tr("Sending %1…").arg(unsent.name), [this, unsent, loader, cancel = cancel_](FtpClient &ftp, bool *error) {
-		return deliver(unsent.payload, unsent.name, loader, ftp, cancel.get(), error);
-	}, false);
+	send();
+	sending_ = file;
+	connect(this, &PayloadsController::busyChanged, this, [this]() { sending_.clear(); }, Qt::SingleShotConnection);
+}
+
+void PayloadsController::sendAnyway()
+{
+	if(unsent_.payload.empty() || !takesOne(unsent_.name))
+		return;
+	const Unsent unsent = std::exchange(unsent_, {});
+	// The page may have begun to read the folders while the question was open.
+	sendWhenFree(unsent.name, unsent.address, [this, unsent]() {
+		Loader loader = loaderAt(unsent.port);
+		loader.anyway = true;
+		appendOutput({ tr("→ %1 to %2:%3").arg(unsent.name, unsent.address).arg(unsent.port) });
+		run(tr("Sending %1…").arg(unsent.name), [this, unsent, loader, cancel = cancel_](FtpClient &ftp, bool *error) {
+			return deliver(unsent.payload, unsent.name, loader, ftp, cancel.get(), error);
+		}, false);
+	});
+}
+
+void PayloadsController::sendToTheOneInUse(const QString &path, bool onConsole)
+{
+	if(sending_.isEmpty()) // else it is refused, and the page stays where it is
+	{
+		setTarget(QString::fromStdString(app_->settings().consoleAddress));
+		emit finished(tr("Sending %1…").arg(QFileInfo(path).fileName()), false); // the other page shows nothing else of it
+	}
+	if(onConsole)
+		sendFromConsole(path, 0);
+	else
+		sendFromPc(path, 0);
 }
 
 void PayloadsController::sendFromConsole(const QString &path, int port)
 {
-	const QString name = QFileInfo(path).fileName();
-	const int chosen = port > 0 ? port : portFor(name);
-	const std::string host = target().toStdString();
-	const std::string remote = path.toStdString();
-	const auto cancel = cancel_;
-	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, name, loader = loaderAt(chosen), remote, cancel](FtpClient &ftp, bool *error) {
-		const QString local = scratchFile(name);
-		const FtpResult got = ftp.download(remote, local.toStdString());
-		const std::vector<uint8_t> payload = got.ok ? bytesOf(readLocal(local)) : std::vector<uint8_t>();
-		QFile::remove(local);
-		if(!got.ok)
-		{
-			*error = true;
-			return tr("Could not read %1 from the console: %2").arg(name, translateMessage(got.message));
-		}
-		return deliver(payload, name, loader, ftp, cancel.get(), error);
-	}, false);
+	if(!takesOne(path))
+		return;
+	sendWhenFree(path, target(), [this, path, name = QFileInfo(path).fileName(), port]() {
+		const int chosen = port > 0 ? port : portFor(name);
+		const std::string remote = path.toStdString();
+		appendOutput({ tr("→ %1 to %2:%3").arg(name, target()).arg(chosen) });
+		run(tr("Sending %1…").arg(name), [this, name, loader = loaderAt(chosen), remote, cancel = cancel_](FtpClient &ftp, bool *error) {
+			const QString local = scratchFile(name);
+			const FtpResult got = ftp.download(remote, local.toStdString());
+			const std::vector<uint8_t> payload = got.ok ? bytesOf(readLocal(local)) : std::vector<uint8_t>();
+			QFile::remove(local);
+			if(!got.ok)
+			{
+				*error = true;
+				return tr("Could not read %1 from the console: %2").arg(name, translateMessage(got.message));
+			}
+			return deliver(payload, name, loader, ftp, cancel.get(), error);
+		}, false);
+	});
 }
 
 void PayloadsController::sendFromPc(const QString &file, int port)
 {
 	const QString local = localPathOf(file);
-	const QString name = QFileInfo(local).fileName();
-	// The page may be reading the folders: it goes right after.
-	if(busy_)
-	{
-		connect(this, &PayloadsController::busyChanged, this, [this, file, port, name, asked = target()]() {
-			if(asked == target())
-				sendFromPc(file, port);
-			else
-				emit finished(tr("%1 was not sent: another console was chosen meanwhile.").arg(name), true);
-		}, Qt::SingleShotConnection);
+	if(!takesOne(local))
 		return;
-	}
-	const int chosen = port > 0 ? port : portFor(name);
-	const std::string host = target().toStdString();
-	const auto cancel = cancel_;
-	appendOutput({ tr("→ %1 to %2:%3").arg(name, QString::fromStdString(host)).arg(chosen) });
-	run(tr("Sending %1…").arg(name), [this, local, name, loader = loaderAt(chosen), cancel](FtpClient &ftp, bool *error) {
-		const std::vector<uint8_t> payload = bytesOf(readLocal(local));
-		if(payload.empty())
-		{
-			*error = true;
-			return tr("Could not read %1 on this PC.").arg(name);
-		}
-		return deliver(payload, name, loader, ftp, cancel.get(), error);
-	}, false);
+	sendWhenFree(local, target(), [this, local, name = QFileInfo(local).fileName(), port]() {
+		const int chosen = port > 0 ? port : portFor(name);
+		appendOutput({ tr("→ %1 to %2:%3").arg(name, target()).arg(chosen) });
+		run(tr("Sending %1…").arg(name), [this, local, name, loader = loaderAt(chosen), cancel = cancel_](FtpClient &ftp, bool *error) {
+			const std::vector<uint8_t> payload = bytesOf(readLocal(local));
+			if(payload.empty())
+			{
+				*error = true;
+				return tr("Could not read %1 on this PC.").arg(name);
+			}
+			return deliver(payload, name, loader, ftp, cancel.get(), error);
+		}, false);
+	});
 }
 
 // ───────────────────────────── the library
@@ -1228,6 +1260,12 @@ QString PayloadsController::knownDescription(const QString &fileName) const
 	// context.
 	const KnownPayload *known = knownPayload(fileName.toStdString());
 	return known ? tr(known->text) : QString();
+}
+
+QString PayloadsController::activatorNote(const QString &fileName) const
+{
+	const KnownPayload *known = knownPayload(fileName.toStdString());
+	return known && known->asks ? tr(known->asks) : QString();
 }
 
 QString PayloadsController::typeDescription(const QString &fileName, const QString &folderId) const

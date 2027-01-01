@@ -58,6 +58,7 @@ struct Console
 	std::string state = kReady; // what it answers when asked how it is; empty: nothing, until it is set
 	std::vector<int> later;      // the sessions after the first, one each: the reason it refuses them, or kSaysNothing
 	bool alwaysInUse = false;
+	uint32_t saysWhy = 0; // the reason it logs when it refuses, for those chiaki has no name for
 	ChiakiQuitReason closesWith = CHIAKI_QUIT_REASON_STOPPED;
 	int closesInMs = 0;
 	std::atomic<int> started { 0 };
@@ -143,6 +144,8 @@ ChiakiErrorCode __wrap_chiaki_session_start(ChiakiSession *session)
 	if(again > 0 && (console->alwaysInUse || again <= console->later.size()))
 	{
 		const int answer = console->alwaysInUse ? CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE : console->later[again - 1];
+		if(console->saysWhy)
+			CHIAKI_LOGE(session->log, "Reported Application Reason: %#x (%s)", console->saysWhy, "made up");
 		if(answer != kSaysNothing)
 			quit(session, static_cast<ChiakiQuitReason>(answer));
 		return CHIAKI_ERR_SUCCESS;
@@ -297,14 +300,21 @@ void open(Console &console)
 ORBISLINK_TEST(a_session_that_goes_silent_starts_again_by_itself)
 {
 	Console back(2), rests(3), cancelled(4), quiet(5), refused(6), empty(7), off(8), inUse(9), flaps(10), video(11),
-		direct(12), ended(13), other(14), slow(15), seen(16);
+		direct(12), ended(13), other(14), slow(15), seen(16), clears(17), forgotten(18), version(19);
 	// The console is still closing the session that was lost, and then not ready yet.
 	back.later = { CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE, CHIAKI_QUIT_REASON_CTRL_UNKNOWN };
+	// Does not answer, then says its Remote Play crashed: both can pass.
+	clears.later = { CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN, CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_CRASH };
+	// Waiting does not change these: this PC is no longer registered there, or the version.
+	forgotten.saysWhy = CHIAKI_RP_APPLICATION_REASON_REGIST_FAILED;
+	forgotten.later = { CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN };
+	version.later = { CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_VERSION_MISMATCH };
 	refused.later = { kSaysNothing };
 	inUse.alwaysInUse = true;
 	ended.closesWith = CHIAKI_QUIT_REASON_STREAM_CONNECTION_REMOTE_DISCONNECTED;
 	slow.closesInMs = 6000;
-	const std::vector<Console *> lost { &back, &rests, &cancelled, &refused, &empty, &off, &inUse, &flaps, &direct, &other };
+	const std::vector<Console *> lost { &back, &rests, &cancelled, &refused, &empty, &off, &inUse, &flaps, &direct, &other, &clears,
+		&forgotten, &version };
 	std::vector<Console *> all { &quiet, &video, &ended, &slow, &seen }; // quiet: connected, and nothing came yet
 	all.insert(all.end(), lost.begin(), lost.end());
 	for(Console *console : all)
@@ -402,6 +412,15 @@ ORBISLINK_TEST(a_session_that_goes_silent_starts_again_by_itself)
 	CHECK(held(back).touches[0].id < 0);
 
 	CHECK(waitFor([&]() { return direct.controller->streaming(); }, 8000));
+	CHECK(waitFor([&]() { return clears.controller->streaming(); }, 8000));
+	hear(clears);
+	for(Console *console : { &forgotten, &version })
+	{
+		CHECK(is(*console, "failed") && !console->controller->restarting() && !console->controller->returning());
+		CHECK_EQ(console->errors.size(), qsizetype(1));
+		CHECK(console->controller->sessionDetail() == console->errors.first());
+	}
+	CHECK(forgotten.errors.first().endsWith(QLatin1String("Register the PC again. (0x80108B09)")));
 	CHECK(waitFor([&]() { return is(slow, "stopped") && is(ended, "failed"); }, 5000));
 
 	// Back, and nothing comes: it is tried again.
@@ -428,6 +447,8 @@ ORBISLINK_TEST(a_session_that_goes_silent_starts_again_by_itself)
 	CHECK_EQ(inUse.started.load(), tries);
 	CHECK_EQ(flaps.started.load(), 6);
 	CHECK_EQ(refused.started.load(), 2);
+	CHECK_EQ(forgotten.started.load(), 2);
+	CHECK_EQ(version.started.load(), 2);
 	for(Console *console : { &rests, &cancelled, &quiet, &off, &video, &ended, &other, &slow, &seen })
 		CHECK_EQ(console->started.load(), 1);
 	for(Console *console : { &cancelled, &refused, &other, &slow })

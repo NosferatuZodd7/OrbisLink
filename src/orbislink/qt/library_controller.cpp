@@ -183,9 +183,8 @@ void LibraryController::refresh()
 
 	const FtpClient::Config config = app_->ftpClientConfigFor(address);
 	const bool onPs5 = app_->installsFromConsole();
-	const payloads::Kind consoleKind = onPs5 ? payloads::Kind::Ps5 : payloads::Kind::Ps4;
 	GamesController *games = games_;
-	scanner_ = std::thread([this, address, config, onPs5, consoleKind, games]() {
+	scanner_ = std::thread([this, address, config, onPs5, games]() {
 		FtpClient ftp(config);
 		// The folder in the console's memory is made, so it is there to fill.
 		ftp.makeDirectory(std::string("/data/") + library::kFolderName);
@@ -429,7 +428,6 @@ void LibraryController::refresh()
 					case Kind::Payload:
 						action = QStringLiteral("run");
 						group = QStringLiteral("payloads");
-						item[QStringLiteral("port")] = payloads::loaderPort(consoleKind, entry.name);
 						break;
 					case Kind::Archive:
 						note = tr("An archive: unpack it on the PC first; the console does not open them.");
@@ -655,31 +653,6 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 				.arg(title, where);
 		}, true, item, QStringLiteral("mount"));
 		return;
-	}
-	if(action == QLatin1String("run"))
-	{
-		const int port = item.value(QStringLiteral("port")).toInt();
-		const int64_t size = static_cast<int64_t>(item.value(QStringLiteral("size")).toDouble());
-		runAction(tr("Sending %1…").arg(name), [this, path, name, port, size, address](FtpClient &ftp, bool *error) {
-			std::vector<uint8_t> bytes;
-			const FtpResult got = ftp.read(path.toStdString(), 0, static_cast<size_t>(std::max<int64_t>(size, 1)), &bytes);
-			if(!got.ok || bytes.empty())
-			{
-				*error = true;
-				return tr("Could not read %1 on the console: %2").arg(name, translateMessage(got.message));
-			}
-			PayloadSender::Options options;
-			options.mayChange = ftp.config().mayChange;
-			options.listenMs = 2000;
-			options.cancel = &cancel_;
-			const PayloadSender::Result sent = PayloadSender::send(address, static_cast<uint16_t>(port), bytes, options);
-			if(!sent.sent)
-			{
-				*error = true;
-				return tr("%1 did not go: %2 (port %3)").arg(name, translateMessage(sent.error)).arg(port);
-			}
-			return tr("%1 is running on the console.").arg(name);
-		}, false, item, QStringLiteral("run"));
 	}
 }
 
