@@ -712,7 +712,7 @@ ORBISLINK_TEST(a_ps1_disc_becomes_a_ps1_classic)
 	CHECK_EQ(result.contentId, std::string("UP9000-SCES01420_00-SCES01420PS1FPKG"));
 	CHECK_EQ(result.title, std::string("Old Game From The List"));
 	CHECK_EQ(text(source(request, "config-title.txt")),
-		std::string("--ps4-trophies=0\n--ps5-uds=0\n--trophies=0\n--image=\"data/disc1.bin\"\n"));
+		std::string("--ps4-trophies=0\n--ps5-uds=0\n--trophies=0\n--ps1-title-id=SCES01420\n--image=\"data/disc1.bin\"\n"));
 	CHECK(text(source(request, "data/disc1.cue")).find("FILE \"disc1.bin\" BINARY") != std::string::npos);
 	CHECK(source(request, "data/disc1.bin")->sourcePath.find("Old Game (Europe).bin") != std::string::npos);
 	ParamSfo sfo;

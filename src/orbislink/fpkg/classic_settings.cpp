@@ -10,6 +10,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 
 namespace orbislink::fpkg {
@@ -30,6 +31,10 @@ const KnownGame kOwnSettings[] = {
 	// report, and the list's speed settings for this game are left out.
 	{"SLUS-20836 SLES-53405", false, "--vu1=jit-sync\n"},
 };
+
+// The version of the scripts' interface each emulator has, in tenths: "Jak
+// v2" 2.2, "Rogue v1" 0.1. One that is asked for more stops.
+constexpr int kJakApi = 22, kOldestApi = 1;
 
 const KnownGame *findIn(const KnownGame *begin, const KnownGame *end, const std::string &serial)
 {
@@ -163,6 +168,16 @@ std::string checkedLine(const std::string &text, std::string *error)
 				"The game would not start without the value OrbisLink gives this setting. Remove its line")) + ": " + shortened(name);
 		return {};
 	}
+	// The PS1 emulator stops at a serial or a region of any other length.
+	const size_t length = key == "--ps1-title-id" ? 9 : key == "--region" ? 4 : 0;
+	if(length != 0 && line.size() != name.size() + 1 + length)
+	{
+		if(error)
+			*error = std::string(QT_TRANSLATE_NOOP("Messages",
+				"The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)"))
+				+ ": " + shortened(line);
+		return {};
+	}
 	return line;
 }
 
@@ -179,14 +194,20 @@ std::string withoutComment(const std::string &line)
 	return line;
 }
 
+// What a line of the user's asks for.
+std::string cleanLine(std::string raw)
+{
+	// A web page's spaces may be of the kind that does not break (U+00A0).
+	for(size_t at; (at = raw.find("\xC2\xA0")) != std::string::npos;)
+		raw.replace(at, 2, " ");
+	return trim(withoutComment(raw));
+}
+
 bool applyUserLines(const std::vector<std::string> &lines, std::vector<std::string> *config, std::string *error)
 {
-	for(std::string raw : lines)
+	for(const std::string &raw : lines)
 	{
-		// A web page's spaces may be of the kind that does not break (U+00A0).
-		for(size_t at; (at = raw.find("\xC2\xA0")) != std::string::npos;)
-			raw.replace(at, 2, " ");
-		const std::string text = trim(withoutComment(raw));
+		const std::string text = cleanLine(raw);
 		if(text.empty())
 			continue;
 		const std::string line = checkedLine(text, error);
@@ -291,38 +312,54 @@ bool programCrc(const DiscInfo &disc, uint32_t *crc)
 		});
 }
 
-// The disc's 16:9 patch, from the emulator files the user downloaded; empty
-// when there is none. A game with a script of its own has room for no other:
-// the emulator reads one a game.
-std::string widescreenPatch(const DiscInfo &disc, const EmulatorInfo &emulators)
+// The disc's 16:9 patch from the emulator files the user downloaded.
+bool widescreenPatch(const DiscInfo &disc, const EmulatorInfo &emulators, GamePatch *patch)
 {
 	std::error_code ec;
 	const fs::path patches = fs::u8path(emulators.configsDir) / "widescreen.dat";
 	uint32_t crc = 0;
-	if(emulators.configsDir.empty() || disc.platform != "ps2" || knownScript(disc.serial)
-		|| !fs::is_regular_file(patches, ec) || !programCrc(disc, &crc))
-		return {};
+	if(emulators.configsDir.empty() || disc.platform != "ps2" || !fs::is_regular_file(patches, ec)
+		|| !programCrc(disc, &crc))
+		return false;
 	char name[16];
 	std::snprintf(name, sizeof name, "%08X.LUA", static_cast<unsigned>(crc));
 	std::string script;
-	if(!RootFolder(patches).read(name, 1u << 20, [&](const uint8_t *data, uint32_t size) {
-		   script.append(reinterpret_cast<const char *>(data), size);
-		   return true;
-	   }))
-		return {};
-	return script;
+	return RootFolder(patches).read(name, 1u << 20,
+			   [&](const uint8_t *data, uint32_t size) {
+				   script.append(reinterpret_cast<const char *>(data), size);
+				   return true;
+			   })
+		&& readWidescreenScript(script, crc, patch);
+}
+
+// The two games whose script turns on a 16:9 of their own.
+bool hasOwnWidescreen(const DiscInfo &disc)
+{
+	return disc.serial == "SCUS-97399" || disc.serial == "SCUS-97481";
+}
+
+const GamePatch *findPatch(const std::vector<GamePatch> &patches, const std::string &name)
+{
+	const auto at = std::find_if(patches.begin(), patches.end(),
+		[&](const GamePatch &p) { return p.kind != GamePatch::Kind::Widescreen && p.name == name; });
+	return at == patches.end() ? nullptr : &*at;
+}
+
+const GamePatch *findWidescreen(const std::vector<GamePatch> &patches)
+{
+	return !patches.empty() && patches[0].kind == GamePatch::Kind::Widescreen ? &patches[0] : nullptr;
 }
 
 // The emulator runs patches/<serial>_config.lua by itself, once its config
-// says where patches/ is: "Jak v2" ships that line as a comment.
-void addScript(const DiscInfo &disc, const std::string &script, std::vector<std::string> *config, PkgRequest *request)
+// says where patches/ is: "Jak v2" ships that line as a comment. False when
+// the user put one in the emulator's folder: that one stays.
+bool addScript(const DiscInfo &disc, const std::string &script, std::vector<std::string> *config, PkgRequest *request)
 {
 	PkgSource file;
 	file.targetPath = "patches/" + disc.serial + "_config.lua";
-	// One the user put in the emulator's folder stays.
 	if(std::any_of(request->files.begin(), request->files.end(),
 		   [&](const PkgSource &s) { return s.targetPath == file.targetPath; }))
-		return;
+		return false;
 	file.data.assign(script.begin(), script.end());
 	request->files.push_back(std::move(file));
 	const std::string path = "--path-patches=\"/app0/patches\"";
@@ -331,6 +368,7 @@ void addScript(const DiscInfo &disc, const std::string &script, std::vector<std:
 		*off = path;
 	else
 		appendOption(config, path);
+	return true;
 }
 
 } // namespace
@@ -340,9 +378,108 @@ bool hasKnownSettings(const std::string &serial)
 	return knownSettings(serial) || knownScript(serial);
 }
 
-bool hasWidescreenPatch(const DiscInfo &disc, const EmulatorInfo &emulators)
+std::string patchFileName(const DiscInfo &disc)
 {
-	return !widescreenPatch(disc, emulators).empty();
+	uint32_t crc = 0;
+	if(disc.platform != "ps2" || !programCrc(disc, &crc))
+		return {};
+	char name[24];
+	std::snprintf(name, sizeof name, "_%08X.pnach", static_cast<unsigned>(crc));
+	return disc.serial + name;
+}
+
+std::vector<GamePatch> discPatches(const DiscInfo &disc, const EmulatorInfo &emulators, const std::string &pnach)
+{
+	std::vector<GamePatch> wide, others;
+	for(GamePatch &patch : readPnach(pnach))
+		(patch.kind == GamePatch::Kind::Widescreen ? wide : others).push_back(std::move(patch));
+	if(wide.empty() && !widescreenPatch(disc, emulators, &wide.emplace_back()))
+		wide.clear();
+	if(!wide.empty() && !hasOwnWidescreen(disc))
+	{
+		if(wide[0].name.empty())
+			wide[0].name = "16:9"; // the scripts of the emulator files have no name
+		others.insert(others.begin(), std::move(wide[0]));
+	}
+	return others;
+}
+
+std::string clashOf(const std::vector<GamePatch> &offered, const ClassicOptions &options)
+{
+	std::vector<const GamePatch *> chosen = {options.widescreen ? findWidescreen(offered) : nullptr};
+	for(const std::string &name : options.patches)
+		chosen.push_back(findPatch(offered, name));
+	for(size_t i = 0; i < chosen.size(); ++i)
+		for(size_t k = i + 1; k < chosen.size(); ++k)
+			if(chosen[i] && chosen[k] && patchesClash(*chosen[i], *chosen[k]))
+				return std::string(QT_TRANSLATE_NOOP("Messages",
+					"These two patches change the same place in the game. Use one or the other")) + ": "
+					+ chosen[i]->name + ", " + chosen[k]->name;
+	return {};
+}
+
+bool keysDiffer(const DiscInfo &disc)
+{
+	uint16_t key = disc.libcrypt;
+	for(const DiscInfo &other : disc.moreDiscs)
+	{
+		if(key != 0 && other.libcrypt != 0 && other.libcrypt != key)
+			return true;
+		key = key != 0 ? key : other.libcrypt;
+	}
+	return false;
+}
+
+bool readUserScript(const std::string &path, std::string *script, std::string *error)
+{
+	constexpr size_t limit = 1u << 20;
+	std::ifstream in(fs::u8path(path), std::ios::binary);
+	std::string text(limit + 1, '\0');
+	in.read(&text[0], static_cast<std::streamsize>(text.size()));
+	text.resize(static_cast<size_t>(in.gcount()));
+	// The emulator stops at a mark before the first word.
+	if(text.compare(0, 3, "\xEF\xBB\xBF") == 0)
+		text.erase(0, 3);
+	if(text.empty() || text.size() > limit || text.find('\0') != std::string::npos)
+	{
+		if(error)
+			*error = std::string(QT_TRANSLATE_NOOP("Messages",
+				"this is not a Lua script that can be read (a text file, 1 MB at most)")) + ": "
+				+ fs::u8path(path).filename().u8string();
+		return false;
+	}
+	*script = std::move(text);
+	return true;
+}
+
+std::vector<std::string> unknownOptions(const std::string &ps1Dir, const std::vector<std::string> &lines)
+{
+	std::vector<std::string> names, unknown;
+	for(const std::string &line : lines)
+	{
+		const std::string name = optionName(cleanLine(line));
+		if(!name.empty())
+			names.push_back(name);
+	}
+	if(names.empty() || ps1Dir.empty())
+		return unknown;
+	std::ifstream in(fs::u8path(ps1Dir) / "eboot.bin", std::ios::binary);
+	const std::string program((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+	const auto has = [&](const std::string &name) {
+		for(size_t at = program.find(name); at != std::string::npos; at = program.find(name, at + 1))
+		{
+			const unsigned char next = at + name.size() < program.size()
+				? static_cast<unsigned char>(program[at + name.size()]) : 0;
+			if(next > 127 || (!std::isalnum(next) && next != '-' && next != '_'))
+				return true;
+		}
+		return false;
+	};
+	// An encrypted program shows none of its names.
+	if(!has("--image"))
+		return unknown;
+	std::copy_if(names.begin(), names.end(), std::back_inserter(unknown), [&](const std::string &n) { return !has(n); });
+	return unknown;
 }
 
 std::string ps2EmulatorFor(const DiscInfo &disc, const EmulatorInfo &emulators, const ClassicOptions &options)
@@ -360,7 +497,7 @@ std::string ps2EmulatorFor(const DiscInfo &disc, const EmulatorInfo &emulators, 
 }
 
 bool applyPs2Settings(const DiscInfo &disc, const EmulatorInfo &emulators, const ClassicOptions &options,
-	std::vector<std::string> *config, PkgRequest *request, std::string *error)
+	std::vector<std::string> *config, PkgRequest *request, std::string *error, std::vector<std::string> *leftOut)
 {
 	const bool jak = isJak(ps2EmulatorFor(disc, emulators, options));
 	const KnownGame *settings = options.knownSettings ? knownSettings(disc.serial) : nullptr;
@@ -372,23 +509,81 @@ bool applyPs2Settings(const DiscInfo &disc, const EmulatorInfo &emulators, const
 		for(std::string line; std::getline(lines, line);)
 			setOption(config, line, &top);
 	}
+	// Its own script first: nothing takes the place of that one.
+	std::vector<const GamePatch *> parts;
 	const KnownGame *script = options.knownSettings ? knownScript(disc.serial) : nullptr;
-	if(script && (jak || !script->jakOnly))
-		addScript(disc, script->text, config, request);
-	else if(options.widescreen)
-	{
-		const std::string patch = widescreenPatch(disc, emulators);
-		if(!patch.empty())
-			addScript(disc, patch, config, request);
-	}
+	const GamePatch own = script ? ownScript(script->text) : GamePatch();
+	if(script && own.api <= (jak ? kJakApi : kOldestApi))
+		parts.push_back(&own);
+	else if(script)
+		leftOut->push_back(QT_TRANSLATE_NOOP("Messages",
+			"the script known to help this game needs the emulator \"Jak v2\", and was left out"));
+	std::vector<GamePatch> offered;
+	if(options.widescreen || !options.patches.empty())
+		offered = discPatches(disc, emulators, options.pnach);
+	std::vector<std::string> chosen; // by name
+	const auto choose = [&](const std::string &name, const GamePatch *patch) {
+		if(!patch)
+			leftOut->push_back(std::string(QT_TRANSLATE_NOOP("Messages",
+				"this patch was not found for this disc, and was left out")) + ": " + name);
+		else if(std::any_of(parts.begin(), parts.end(), [&](const GamePatch *p) { return patchesClash(*p, *patch); }))
+			leftOut->push_back(std::string(QT_TRANSLATE_NOOP("Messages",
+				"this patch changes the same place in the game as another, and was left out")) + ": " + name);
+		else
+		{
+			parts.push_back(patch);
+			chosen.push_back(name);
+		}
+	};
+	if(options.widescreen && !(script && hasOwnWidescreen(disc)))
+		choose("16:9", findWidescreen(offered));
+	for(const std::string &name : options.patches)
+		choose(name, findPatch(offered, name));
+	if(!parts.empty() && !addScript(disc, chosen.empty() ? script->text : joinPatches(parts), config, request))
+		for(const std::string &name : chosen)
+			leftOut->push_back(std::string(QT_TRANSLATE_NOOP("Messages",
+				"the emulator's folder has a script of yours for this game, and this patch was left out")) + ": " + name);
 	if(options.displayMode == "full" || options.displayMode == "4:3" || options.displayMode == "16:9")
 		appendOption(config, "--host-display-mode=" + options.displayMode);
 	return applyUserLines(options.configLines, config, error);
 }
 
-bool applyPs1Settings(const DiscInfo &, const ClassicOptions &options, std::vector<std::string> *config,
-	std::string *error)
+bool applyPs1Settings(const DiscInfo &disc, const ClassicOptions &options, std::vector<std::string> *config,
+	PkgRequest *request, std::string *error, std::vector<std::string> *leftOut)
 {
+	uint16_t key = disc.libcrypt;
+	for(const DiscInfo &other : disc.moreDiscs)
+		key = key != 0 ? key : other.libcrypt;
+	if(keysDiffer(disc))
+		leftOut->push_back(QT_TRANSLATE_NOOP("Messages",
+			"the discs have different copy protection keys, and a package holds one: convert them one by one"));
+	else if(key != 0)
+	{
+		char line[24];
+		std::snprintf(line, sizeof line, "--libcrypt=%04X", static_cast<unsigned>(key));
+		appendOption(config, line);
+	}
+	if(options.sixtyHertz && disc.video == "PAL")
+		appendOption(config, "--gpu-scanout-fps-override=60");
+	if(options.skipLogos)
+		appendOption(config, "--bios-hide-sce-osd=1");
+	if(!options.script.empty())
+	{
+		PkgSource file;
+		file.targetPath = "scripts/" + disc.titleId + ".lua";
+		std::string text, why;
+		if(!readUserScript(options.script, &text, &why))
+			leftOut->push_back(why);
+		else if(std::any_of(request->files.begin(), request->files.end(),
+					[&](const PkgSource &s) { return s.targetPath == file.targetPath; }))
+			leftOut->push_back(QT_TRANSLATE_NOOP("Messages",
+				"the emulator's folder already has a script for this game: the one chosen was left out"));
+		else
+		{
+			file.data.assign(text.begin(), text.end());
+			request->files.push_back(std::move(file));
+		}
+	}
 	const std::string stick = "--sim-analog-pad", analog = "--ctlanalog";
 	if(options.pad == "stick")
 		appendOption(config, stick + "=0x2020");

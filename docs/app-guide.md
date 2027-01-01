@@ -1227,9 +1227,13 @@ before keeps what it was made with.
 | **Settings known to help this game** | On for the games the app has settings for (below). Turn it off when a game behaves worse with them. | PS2 |
 | **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
 | **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
-| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when the emulator files have one (about 3,700 discs). | PS2 |
+| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when there is one: PCSX2's first, else the emulator files' (about 3,500 discs). | PS2 |
+| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). | PS2 |
 | **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
 | **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
+| **60 Hz for a European game** | About 20% faster, as the American version runs. Right for a game that was only slowed down for Europe; others run too fast, or their films and music drift, and a few slow down. Off by default, shown for European discs. | PS1 |
+| **Skip the PlayStation logos** | The game starts a few seconds sooner. | PS1 |
+| **Lua script for this game** | A script of yours for the PS1 emulator (text, 1 MB at most), put in the package as `scripts/<serial>.lua`. It may be run twice as the game starts, so it must do no harm when repeated. | PS1 |
 | **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
 | **Picture on the console** | An image of yours instead of the cover. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
@@ -1237,7 +1241,52 @@ before keeps what it was made with.
 Under **Game settings**, the game's dialog also says when the disc's image is
 smaller than the disc says it is (it may be cut short), when its cue sheet has
 a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
-that a package cannot carry. The game is converted all the same.
+that a package cannot carry. The game is converted all the same. Most of those
+files hold the key of LibCrypt, the protection of many European PS1 games: the
+app reads it from the `.sbi`, the `.sub` or an image with its subchannel (2448
+bytes a sector) and gives it to the emulator, with nothing to choose. When the
+discs of a game have different keys, each becomes a package of its own.
+
+A PS1 game that was already started on the console may keep its old settings
+there, so that a new package seems to change nothing, until its application data
+is deleted on the console. Its saves may go with it: copy them first. The app
+deletes nothing there.
+
+**Patches of a PS2 game.** When you open a PS2 game's settings, or convert one
+with such a patch, the app asks GitHub for the one small file that
+[PCSX2's collection](https://github.com/PCSX2/pcsx2_patches) has for that very
+disc, by its serial and the checksum of its program, and keeps it for three
+days ("there is none" too). The patches are the work of the people named beside
+each one; the collection has no licence, so OrbisLink carries none of them. They
+are translated here for the PS2 emulator, and one with anything in it that
+cannot be translated exactly is not offered; neither are those against
+interlacing, nor a frame rate that is not set in every frame.
+
+- They were made for PCSX2 on a PC. A higher frame rate asks more of the
+  console, and many say they need a faster PS2 processor: the game may slow down
+  or run too fast. Try one patch at a time.
+- Two patches that change the same place in the game are not used together: the
+  app says so as you choose the second.
+- What was chosen and could not be used (no internet, a patch that is gone) is
+  said on the conversion's card, and that package is not offered again as made.
+- In a package with several discs, the patches are those of the first one.
+  Convert the discs apart when they are for a disc that is another program.
+
+**Lines worth knowing**, for the emulator's config. All of them are for trying,
+one at a time: none was tried by us.
+
+| Line | For |
+|---|---|
+| `--ee-cycle-scalar=1.3` | PS2: the emulated processor does less (up to 5.0), for a game that is slow everywhere. Below 1 (`0.77` is about 130%, `0.56` about 180%) it does more, which a frame rate patch may ask for and the console may not manage. |
+| `--gs-kernel-cl-up="up2x2skipinterp"` or `"up2x2simple"` | PS2: lines or seams in the picture, without going back to the original resolution. Not for a game whose known settings already use this option. |
+| `--gs-optimize-30fps=1` | PS2: a game heavy on graphics that runs at 30 frames a second. |
+| `--force-frame-blend=1` | PS2, *Jak v2* only: a picture that shakes. |
+| `--guncon` | PS1: a game for the light gun. |
+| `--brightness`, `--contrast`, `--gamma`, `--saturation` | PS1: the colours. |
+| `--pace-gpu-dma=true` | PS1: faults in the picture. |
+
+Many PS1 options found on the web are for newer versions of the emulator: the
+game's dialog says when the one being packed does not know a line.
 
 ### What the console takes, and from where
 
@@ -1285,6 +1334,12 @@ when turned off. The package of one disc says which in its file name
 A PS1 disc that does not say its serial (some of the first ones) takes it from
 its file's name, `SLUS-12345 Name.bin`.
 
+The emulator reads one script a game: the 16:9 patch, the others chosen and the
+game's own are written into it together, and only change the game's memory where
+it is different. The 16:9 scripts of the emulator files are never used as they
+are: some do not load, and others write over the wrong places; those are left
+out.
+
 Some PS2 games need more than that. The app carries the settings known for
 about 180 serials and small scripts for 41 — flickering or wrong textures,
 missing characters, black screens, slowness — from
@@ -1293,7 +1348,7 @@ those its authors marked as not tested (some need the newer emulator, and are
 left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
 Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
 a PS4), and Digimon World 4. A game with none of these gets the emulator's own
-config, unchanged. `scripts/make-classic-games.py` writes the table
+config, unchanged (a PS1 game, its serial). `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into

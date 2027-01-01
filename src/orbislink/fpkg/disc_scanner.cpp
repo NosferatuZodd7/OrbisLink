@@ -3,6 +3,7 @@
 
 #include "orbislink/common/tr.h"
 #include "orbislink/fpkg/cue_sheet.h"
+#include "orbislink/fpkg/libcrypt.h"
 
 #include <algorithm>
 #include <cctype>
@@ -346,6 +347,45 @@ bool hasOtherTracksBeside(const std::string &image)
 	return false;
 }
 
+// A PS1 disc's LibCrypt key, from a file beside the image or from the
+// subchannel in the image itself.
+void readProtection(DiscInfo &info, const std::string &image)
+{
+	const auto read = [](const fs::path &path, uint32_t sectorSize, uint32_t at, uint16_t *key) {
+		std::ifstream in(path, std::ios::binary);
+		return libcryptOfSubchannel(
+			[&](uint32_t sector, uint8_t *out) {
+				in.clear();
+				in.seekg(static_cast<std::streamoff>(uint64_t(sector) * sectorSize + at));
+				in.read(reinterpret_cast<char *>(out), 96);
+				return static_cast<bool>(in);
+			},
+			key);
+	};
+	const bool ps1 = info.platform == "ps1";
+	bool known = ps1 && info.sectorSize == kRawSubSector && read(fs::u8path(image), kRawSubSector, kRawSector, &info.libcrypt);
+	for(const std::string &name : {info.listedPath, image})
+		for(const char *ext : {".sbi", ".sub", ".SBI", ".SUB"})
+		{
+			std::error_code ec;
+			const fs::path file = fs::u8path(name).replace_extension(ext);
+			if(known || !fs::is_regular_file(file, ec))
+				continue;
+			if(ps1 && std::tolower(ext[3]) == 'i')
+			{
+				std::ifstream in(file, std::ios::binary);
+				std::string sbi(64u << 10, '\0');
+				in.read(&sbi[0], static_cast<std::streamsize>(sbi.size()));
+				sbi.resize(static_cast<size_t>(in.gcount()));
+				info.libcrypt = libcryptOfSbi(sbi);
+				known = info.libcrypt != 0;
+			}
+			else
+				known = ps1 && read(file, 96, 0, &info.libcrypt);
+			info.subchannelFile = !known;
+		}
+}
+
 DiscInfo inspectImage(const std::string &image, const std::string &listed)
 {
 	std::error_code ec;
@@ -366,9 +406,7 @@ DiscInfo inspectImage(const std::string &image, const std::string &listed)
 	// The name shown is the one found in the folder (the .cue's).
 	info.fileName = fs::u8path(listed).filename().u8string();
 	info.title = titleFromFileName(info.fileName, &info.discNumber);
-	for(const std::string &name : {listed, image})
-		for(const char *ext : {".sbi", ".sub", ".SBI", ".SUB"})
-			info.subchannelFile = info.subchannelFile || fs::exists(fs::u8path(name).replace_extension(ext), ec);
+	readProtection(info, image);
 	return info;
 }
 

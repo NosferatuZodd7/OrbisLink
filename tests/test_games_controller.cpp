@@ -10,6 +10,7 @@
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/games_controller.h"
 #include "disc_image.h"
+#include "fake_http_server.h"
 #include "fpkg_reader.h"
 #include "test_support.h"
 
@@ -17,6 +18,10 @@
 #include <QGuiApplication>
 #include <QThread>
 
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -48,6 +53,8 @@ struct Rig
 		fs::create_directories(dir / "out");
 		qputenv("ORBISLINK_CLASSICS_ASSETS", QByteArray::fromStdString((dir / "classics").u8string()));
 		qputenv("ORBISLINK_NO_COVER_DOWNLOADS", "1");
+		qputenv("XDG_CACHE_HOME", QByteArray::fromStdString((dir / "cache").u8string()));
+		qputenv("ORBISLINK_PS2_PATCHES_URL", "http://127.0.0.1:1/%1"); // nobody there
 		for(const char *settings : { "XDG_CONFIG_HOME", "APPDATA" })
 			qputenv(settings, QByteArray::fromStdString((dir / "config").u8string()));
 		fs::create_directories(fs::u8path(SettingsStore::defaultDirectory()));
@@ -114,7 +121,14 @@ struct Rig
 	}
 	void idle() const
 	{
-		until([this]() { return !games->converting(); });
+		// The cards come after the work.
+		until([this]() {
+			const QVariantList jobs = games->conversions();
+			return !games->converting() && std::none_of(jobs.begin(), jobs.end(), [](const QVariant &job) {
+				const QString state = job.toMap()["state"].toString();
+				return state == "waiting" || state == "converting";
+			});
+		});
 		for(const QVariant &job : games->conversions())
 			CHECK_EQ(job.toMap()["message"].toString().toStdString(), std::string());
 	}
@@ -191,6 +205,165 @@ ORBISLINK_TEST(only_a_package_as_it_would_be_made_now_is_offered)
 	CHECK_EQ(rig.offered("Set"), std::string());
 	rig.choose("Plain", "quality", "original");
 	CHECK_EQ(rig.offered("Plain"), std::string());
+}
+
+// The patches PCSX2's collection has for a disc: looked for once, offered and
+// put into the package when chosen. Without them, the package is not taken for
+// what was asked for.
+ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
+{
+	Rig rig;
+	// SYSTEM.CNF and the program, whose words give 0x12345678 (the cache of
+	// Windows is the user's: this name is no game's).
+	std::vector<uint8_t> disc = orbislink_test::disc(ps2Cnf("SLUS_300.02"), 2048, 0);
+	const std::string elf = "\177ELF\x07\x13\x78\x54";
+	uint8_t *record = disc.data() + 18 * 2048 + disc[18 * 2048];
+	const uint32_t at = 20;
+	record[0] = 46;
+	std::memcpy(record + 2, &at, 4);
+	record[10] = static_cast<uint8_t>(elf.size());
+	record[32] = 13;
+	std::memcpy(record + 33, "SLUS_300.02;1", 13);
+	disc.resize(21 * 2048);
+	std::copy(elf.begin(), elf.end(), disc.begin() + 20 * 2048);
+	rig.write("games/Plain.iso", disc);
+	const std::string word = "patch=1,EE,00100000,word,";
+	int asked = 0;
+	test::FakeHttpServer server;
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		++asked;
+		test::FakeHttpServer::Answer answer;
+		if(path != "/SLUS-30002_12345678.pnach")
+			answer.status = 404;
+		else
+			answer.body = "[60 FPS]\nauthor=One\ndescription=May need more.\n" + word + "1\n[Remove Blur]\n" + word
+				+ "2\n[Widescreen 16:9]\nauthor=Two\npatch=1,EE,00200000,word,3\n";
+		return answer;
+	});
+	CHECK(server.start());
+	rig.open();
+	const QString path = rig.game("Plain")["path"].toString();
+	QVariantList patches;
+	QString note;
+	int answers = 0;
+	QObject::connect(rig.games.get(), &GamesController::widescreenChecked,
+		[&](const QString &, bool, const QVariantList &found, const QString &said) { patches = found, note = said, ++answers; });
+	const auto look = [&]() {
+		const int before = answers;
+		rig.games->checkWidescreen(path);
+		Rig::until([&]() { return answers > before; });
+	};
+
+	// No answer: said, and what is chosen all the same is not recorded as done.
+	look();
+	CHECK(patches.isEmpty());
+	CHECK(!note.isEmpty());
+	rig.choose("Plain", "patches", "60 FPS");
+	look();
+	CHECK_EQ(patches.size(), qsizetype(1)); // it can be turned off
+	const auto convert = [&]() {
+		rig.games->convert({ path }, false, { "Plain" }, false);
+		rig.idle();
+		return rig.games->conversions().last().toMap()["note"].toString();
+	};
+	CHECK(convert().contains("60 FPS"));
+	CHECK_EQ(rig.offered("Plain"), std::string());
+	CHECK(!rig.holds("Plain_SLUS30002.pkg", "patches/SLUS-30002_config.lua"));
+
+	// Found: asked for once, and then the copy serves, also without internet.
+	qputenv("ORBISLINK_PS2_PATCHES_URL", QByteArray("http://127.0.0.1:") + QByteArray::number(server.port()) + "/%1");
+	look();
+	CHECK(note.contains("by Two"));
+	CHECK_EQ(patches.size(), qsizetype(2));
+	CHECK_EQ(patches[0].toMap()["name"].toString().toStdString(), std::string("60 FPS"));
+	CHECK(patches[0].toMap()["about"].toString().endsWith("May need more. By One."));
+	qputenv("ORBISLINK_PS2_PATCHES_URL", "http://127.0.0.1:1/%1");
+	CHECK(!convert().contains("60 FPS"));
+	CHECK_EQ(asked, 1);
+	CHECK(rig.holds("Plain_SLUS30002.pkg", "patches/SLUS-30002_config.lua"));
+	CHECK_EQ(rig.offered("Plain"), std::string("Plain_SLUS30002.pkg"));
+	// Two that change the same place are refused as they are chosen.
+	QVariantMap values = rig.games->classicSettings(path);
+	values["patches"] = "60 FPS\nRemove Blur";
+	CHECK(rig.games->setClassicSettings(path, values).contains("60 FPS, Remove Blur"));
+	CHECK_EQ(rig.games->classicSettings(path)["patches"].toString().toStdString(), std::string("60 FPS"));
+
+	// A disc with none: that is remembered too.
+	disc[20 * 2048 + 4] ^= 1;
+	rig.write("games/Plain.iso", disc);
+	rig.open();
+	QObject::connect(rig.games.get(), &GamesController::widescreenChecked,
+		[&](const QString &, bool, const QVariantList &found, const QString &said) { patches = found, note = said, ++answers; });
+	qputenv("ORBISLINK_PS2_PATCHES_URL", QByteArray("http://127.0.0.1:") + QByteArray::number(server.port()) + "/%1");
+	look();
+	look();
+	CHECK_EQ(asked, 2);
+	CHECK(note.isEmpty());
+	CHECK_EQ(patches.size(), qsizetype(1)); // the one chosen before
+}
+
+// The discs of a PS1 game with two LibCrypt keys do not fit in one package.
+ORBISLINK_TEST(discs_with_their_own_keys_become_a_package_each)
+{
+	Rig rig;
+	const auto sbi = [](const std::vector<std::array<uint8_t, 3>> &sectors) {
+		std::vector<uint8_t> out { 'S', 'B', 'I', 0 };
+		for(const auto &s : sectors)
+			out.insert(out.end(), { s[0], s[1], s[2], 2, 0, 0, 0 });
+		return out;
+	};
+	const std::vector<std::array<uint8_t, 3>> first { { 3, 0x08, 0x05 }, { 3, 0x09, 0x56 }, { 3, 0x13, 0x10 }, { 3, 0x14, 0x29 },
+		{ 3, 0x15, 0x24 }, { 3, 0x18, 0x49 }, { 3, 0x20, 0x56 }, { 3, 0x21, 0x55 } };
+	std::vector<std::array<uint8_t, 3>> second = first;
+	second.back() = { 3, 0x35, 0x42 };
+	rig.ps1("Set (Disc 1).bin");
+	rig.write("games/Set (Disc 2).bin", orbislink_test::disc("BOOT = cdrom:\\SCES_114.20;1\r\n"));
+	rig.write("games/Set (Disc 1).sbi", sbi(first));
+	rig.write("games/Set (Disc 2).sbi", sbi(first));
+	rig.open();
+	const QString path = rig.game("Set")["path"].toString();
+	CHECK_EQ(rig.games->classicSettings(path)["discs"].toInt(), 2);
+	CHECK(!rig.games->classicSettings(path)["subchannel"].toBool());
+	rig.convert("Set");
+	CHECK(rig.output() == Names({ "Set_SCES01420.pkg" }));
+	CHECK_EQ(rig.offered("Set"), std::string("Set_SCES01420.pkg"));
+
+	rig.write("games/Set (Disc 2).sbi", sbi(second));
+	rig.open();
+	CHECK_EQ(rig.games->classicSettings(path)["discs"].toInt(), 1);
+	CHECK(!rig.games->classicSettings(path)["notice"].toString().isEmpty());
+	CHECK_EQ(rig.offered("Set"), std::string());
+	rig.convert("Set");
+	CHECK(rig.output() == Names({ "Set-Disc-1_SCES01420.pkg", "Set-Disc-2_SCES11420.pkg", "Set_SCES01420.pkg" }));
+}
+
+ORBISLINK_TEST(a_ps1_games_own_script_goes_in_and_its_changes_count)
+{
+	Rig rig;
+	rig.ps1("Old.bin");
+	rig.write("mine.lua", { 'x', '=', '1' });
+	rig.write("not.lua", { 0, 1 });
+	const auto file = [&rig](const char *name) { return QString::fromStdString((rig.dir / name).u8string()); };
+	rig.open();
+	const QString path = rig.game("Old")["path"].toString();
+	QVariantMap values = rig.games->classicSettings(path);
+	CHECK_EQ(values["video"].toString().toStdString(), std::string("PAL"));
+	values["script"] = file("not.lua");
+	CHECK(!rig.games->setClassicSettings(path, values).isEmpty());
+	rig.choose("Old", "script", file("mine.lua"));
+	rig.convert("Old");
+	CHECK(rig.holds("Old_SCES01420.pkg", "scripts/SCES01420.lua"));
+	CHECK_EQ(rig.offered("Old"), std::string("Old_SCES01420.pkg"));
+	fs::last_write_time(rig.dir / "mine.lua", fs::last_write_time(rig.dir / "mine.lua") + std::chrono::hours(1));
+	CHECK_EQ(rig.offered("Old"), std::string());
+	// Gone: the other settings can still be changed.
+	fs::remove(rig.dir / "mine.lua");
+	rig.choose("Old", "skipLogos", true);
+
+	// What the emulator does not know is said.
+	rig.write("classics/emus/ps1hd/eboot.bin", { 'x', 0, '-', '-', 'i', 'm', 'a', 'g', 'e', 0 });
+	rig.choose("Old", "lines", "--overclock=2");
+	CHECK(rig.games->classicSettings(path)["notice"].toString().contains("--overclock"));
 }
 
 ORBISLINK_TEST(one_disc_of_a_set_does_not_take_the_place_of_the_set)
@@ -314,7 +487,7 @@ ORBISLINK_TEST(a_package_made_and_in_no_queue_is_offered_and_not_made_again)
 	CHECK_EQ(card["state"].toString().toStdString(), std::string("cancelled"));
 	CHECK(card["interrupted"].toBool());
 	rig.games->retryConversion(card["id"].toString());
-	Rig::until([&rig]() { return !rig.games->converting(); });
+	rig.idle();
 	CHECK_EQ(rig.games->conversions()[0].toMap()["state"].toString().toStdString(), std::string("done"));
 	CHECK(rig.output() == Names({ "Plain_SLUS30002.pkg" }));
 	CHECK_EQ(fs::file_size(rig.dir / "out/Plain_SLUS30002.pkg"), uintmax_t(3));

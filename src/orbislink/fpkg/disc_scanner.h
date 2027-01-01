@@ -63,8 +63,11 @@ struct DiscInfo
 	// A PS1 disc's tracks, places counted in the whole image; empty without a
 	// cue sheet (one data track then).
 	std::vector<DiscTrack> tracks;
-	// A .sbi or .sub beside the image: data of the original a package cannot carry.
+	// A .sbi or .sub beside the image that does not give its key: data of the
+	// original a package cannot carry.
 	bool subchannelFile = false;
+	// The LibCrypt key a PS1 disc's subchannel gives, or 0: all a package needs of it.
+	uint16_t libcrypt = 0;
 	// Not a problem, but to be said: something of the disc is left out.
 	std::string notice;
 	// The other discs of the game, disc 2 first; empty for a game on one disc.

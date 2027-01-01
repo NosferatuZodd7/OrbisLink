@@ -26,14 +26,16 @@ QtObject {
 	property var drives: ({})
 	property var kept: ({ platform: "ps2", emulators: [] })
 	property string madeWith: ""
-	signal widescreenChecked(string path, bool available)
+	signal widescreenChecked(string path, bool available, var patches, string note)
 	function checkDrives() {}
 	function folderFor(id) { return "/data" }
 	function folderUrl(path) { return "file:///" }
-	function checkWidescreen(path) {}
+	function checkWidescreen(path) {
+		widescreenChecked(path, true, [{ name: "60 FPS", about: "faster" }, { name: "480p Mode", about: "sharper" }], "")
+	}
 	function classicSettings(path) { return kept }
 	function setClassicSettings(path, values) {
-		if ((values.lines || "").indexOf("bad") >= 0)
+		if ((values.lines || "").indexOf("bad") >= 0 || (values.patches || "") === "60 FPS\n480p Mode")
 			return "refused"
 		kept = values
 		return ""
@@ -190,6 +192,32 @@ ORBISLINK_TEST(a_package_made_with_other_settings_is_not_sent)
 	// As it was made: it can be sent again.
 	quality("");
 	CHECK(reusing());
+}
+
+ORBISLINK_TEST(a_patch_refused_goes_back_and_costs_no_line)
+{
+	Window made;
+	made.call(made.settings, "openSettings");
+	const auto patch = [&made](const char *name, bool on) {
+		QVariant done;
+		QMetaObject::invokeMethod(made.settings, "setPatch", Q_RETURN_ARG(QVariant, done), Q_ARG(QVariant, name), Q_ARG(QVariant, on));
+		settle();
+		return done.toBool();
+	};
+	const auto kept = [&made]() { return made.games->property("kept").toMap()["patches"].toString().toStdString(); };
+	CHECK_EQ(made.settings->property("patches").toList().size(), qsizetype(2));
+	CHECK(patch("60 FPS", true));
+	CHECK_EQ(made.settings->property("chosen").toInt(), 1);
+	made.type("--one=1");
+	CHECK(!patch("480p Mode", true));
+	CHECK_EQ(kept(), std::string("60 FPS"));
+	CHECK_EQ(made.settings->property("patchNote").toString().toStdString(), std::string("refused"));
+	made.escape();
+	CHECK(!made.open());
+	CHECK_EQ(made.kept(), std::string("--one=1"));
+	CHECK(patch("60 FPS", false));
+	CHECK_EQ(kept(), std::string());
+	CHECK_EQ(made.settings->property("chosen").toInt(), 1); // the line
 }
 
 int main(int argc, char **argv)
