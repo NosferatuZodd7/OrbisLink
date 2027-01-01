@@ -1184,16 +1184,16 @@ FocusScope {
                     font.pixelSize: 12
                     wrapMode: Text.WordWrap
                 }
-                // A PS5 game made into a package: what makes it, or its download.
+                // A PS5 game made into a package: what to know before.
                 RowLayout {
                     visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
                     onVisibleChanged: if (visible) games.lookForConverter()
                     Layout.fillWidth: true
                     spacing: 8
                     Icon {
-                        name: games.converter.found ? "check" : "info"
+                        name: "info"
                         size: 14
-                        color: games.converter.found ? Theme.ok : Theme.textSecondary
+                        color: Theme.textSecondary
                     }
                     Text {
                         textFormat: Text.PlainText
@@ -1203,23 +1203,6 @@ FocusScope {
                         font.pixelSize: 12
                         // Words whole; a long path breaks where it must.
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-                    }
-                }
-                RowLayout {
-                    visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
-                    Layout.leftMargin: 22
-                    spacing: 8
-                    StyledButton {
-                        visible: text.length > 0
-                        text: games.converter.button
-                        chip: true
-                        onClicked: games.downloadConverter()
-                    }
-                    StyledButton {
-                        visible: !games.converter.downloading
-                        text: qsTr("Choose…")
-                        chip: true
-                        onClicked: packwrightDialog.open()
                     }
                 }
                 RowLayout {
@@ -1345,6 +1328,20 @@ FocusScope {
                 }
                 onObjectAdded: (index, object) => moreMenu.insertItem(index, object)
                 onObjectRemoved: (index, object) => moreMenu.removeItem(object)
+            }
+            StyledMenuItem {
+                visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
+                height: visible ? implicitHeight : 0
+                text: qsTr("Use another converter…")
+                iconName: "cpu"
+                onTriggered: packwrightDialog.open()
+            }
+            StyledMenuItem {
+                visible: (details.card.actions || []).indexOf("packPs5Only") >= 0 && games.converter.offersOwn
+                height: visible ? implicitHeight : 0
+                text: qsTr("Use ps5upload's converter")
+                iconName: "download"
+                onTriggered: games.useOwnConverter()
             }
         }
     }
@@ -2051,7 +2048,7 @@ FocusScope {
         }
     }
 
-    // Where the converter is, when it was not found by itself.
+    // A converter of the person's own.
     FileDialog {
         id: packwrightDialog
         title: qsTr("The converter's program")

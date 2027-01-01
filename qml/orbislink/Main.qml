@@ -56,6 +56,7 @@ ApplicationWindow {
                                                  || app.installerState === "checking"
                                                  || app.installerState === "unknown")
     readonly property bool panelAllowed: ftpConfirmed || installerConfirmed || app.queue.count > 0
+                                         || games.conversions.length > 0
     // Whether the transfers' spine is on screen.
     readonly property bool panelShown: panelVisible && panelAllowed && !streamFullscreen
     // Too narrow for the page and the transfers side by side (the page would

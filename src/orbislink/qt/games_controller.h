@@ -54,8 +54,8 @@ class GamesController : public QObject
 	Q_PROPERTY(QString gamesFolder READ gamesFolder NOTIFY foldersChanged)
 	Q_PROPERTY(QString outputFolder READ outputFolder NOTIFY foldersChanged)
 	// What makes PS5 packages and images here, as found by lookForConverter():
-	// { text, found, button, downloading }, the button's words being empty when
-	// there is nothing to download (downloadConverter() is what it does).
+	// { text, offersOwn }: what to know before converting, and whether
+	// ps5upload's can be used instead (useOwnConverter).
 	Q_PROPERTY(QVariantMap converter READ converter NOTIFY converterChanged)
 	// Where on the console a game goes to be installed ("internal", "usb",
 	// "ext"), its folder there, and which drives the console has:
@@ -126,8 +126,8 @@ public:
 	QVariantMap converter() const;
 	// Which converter there is, in `converter` once found. Programs are asked what they are, once.
 	Q_INVOKABLE void lookForConverter();
-	// ps5upload's converter downloaded from its author's release; asked again while it is, cancelled.
-	Q_INVOKABLE void downloadConverter();
+	// ps5upload's converter from now on, downloaded by the next conversion.
+	Q_INVOKABLE void useOwnConverter();
 	// A PS5 game (a dump folder, or an .exfat, .ffpkg, .ffpfs(c) or .zar
 	// image) made into a PS5 fake package by the converter, in the output
 	// folder; then, with `install`, sent and installed like any package.
@@ -279,7 +279,8 @@ private:
 	// cancel; `said` gets its last lines, why it failed the last of them.
 	ConverterTool::End runConverter(const std::shared_ptr<Job> &job, const ConverterTool::Found &converter,
 		const QStringList &arguments, const std::function<void()> &tick, QStringList *said);
-	// The same as runPack for a PS5 game, by the converter there is.
+	// The same as runPack for a PS5 game, by the converter there is, downloaded
+	// first when there is none (or a newer one is known).
 	bool runPs5Pack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
 	// On the worker: a job's disc from the console to this PC.
@@ -341,11 +342,8 @@ private:
 	bool converterLooked_ = false;
 	bool converterLooking_ = false;
 	bool converterLookAgain_ = false;
-	int converterPercent_ = -1; // of its download, while there is one
-	QString converterProblem_;
-	std::atomic<bool> converterCancel_ { false };
 	std::thread converterLook_;
-	std::thread converterFetch_;
+	std::chrono::steady_clock::time_point converterFetchedAt_; // on the worker
 	QVariantMap drives_;
 	int nextId_ = 1;
 	bool savedForGood_ = false;
