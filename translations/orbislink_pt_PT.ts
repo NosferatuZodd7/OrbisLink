@@ -19406,8 +19406,8 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
-        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; the one in version 1.50 stops at firmware 13.60: 14.00 to 14.42 needs kstuff-14xx too.</source>
-        <translation>nexHEN: um desbloqueio da PS5 e da PS4, com uma toolbox nas definições (payloads, plugins, cheats, FTP, instalador de pacotes). Numa PS5, carrega um kstuff próprio; o da versão 1.50 fica pelo firmware 13.60: o 14.00 a 14.42 precisa também do kstuff-14xx.</translation>
+        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</source>
+        <translation>nexHEN: um desbloqueio da PS5 e da PS4, com uma toolbox nas definições (payloads, plugins, cheats, FTP, instalador de pacotes). Numa PS5, carrega um kstuff próprio; na versão 1.50, o OrbisLink não encontra nele nada para o 14.00 a 14.42, que o autor indica: aí, carrega também o kstuff-14xx.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="261"/>
@@ -19543,8 +19543,8 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="235"/>
-        <source>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but the one in version 1.50 stops at firmware 13.60: up to there, load no other kstuff; on 14.00 to 14.42, load kstuff-14xx too.</source>
-        <translation>Um homebrew enabler com uma toolbox nas definições (payloads, plugins, cheats, FTP, instalador de pacotes). Tem o kstuff-ng dentro e carrega-o, mas o da versão 1.50 fica pelo firmware 13.60: até aí, não carregues outro kstuff; no 14.00 a 14.42, carrega também o kstuff-14xx.</translation>
+        <source>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</source>
+        <translation>Um homebrew enabler com uma toolbox nas definições (payloads, plugins, cheats, FTP, instalador de pacotes). Tem o kstuff-ng dentro e carrega-o, mas na versão 1.50 o OrbisLink não encontra nele nada para o 14.00 a 14.42, que o autor indica: aí, carrega também o kstuff-14xx; até ao 13.60, não carregues outro kstuff.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="211"/>

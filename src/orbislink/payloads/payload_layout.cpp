@@ -254,8 +254,8 @@ const KnownPayload kKnown[] = {
 	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name. Its docs say 14.00 to 14.42 too, but the
 	// kstuff-ng inside 1.50 has nothing of the part made for 14.x (wrongKstuff()).
 	{ "nexhen|nexhen-ps5|nexhen_ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
-		"(payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; the one in version 1.50 stops at firmware 13.60: "
-		"14.00 to 14.42 needs kstuff-14xx too."), "https://github.com/ItsJokerZz/nexHEN" },
+		"(payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it "
+		"for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too."), "https://github.com/ItsJokerZz/nexHEN" },
 	// Described in a line, with no link: it carries firmware-library loaders
 	// and a hypervisor exploit, and its page gives exploit steps.
 	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN."), "" },

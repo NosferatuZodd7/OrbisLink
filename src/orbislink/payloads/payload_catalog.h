@@ -233,8 +233,8 @@ constexpr OfficialTool kNexHen { "nexHEN", "https://github.com/ItsJokerZz/nexHEN
 	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases/latest",
 	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases?per_page=1", "GPL-3.0-or-later",
 	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A homebrew enabler with a toolbox in the settings (payloads, plugins, "
-		"cheats, FTP, package installer). It has kstuff-ng inside and loads it, but the one in version 1.50 stops at "
-		"firmware 13.60: up to there, load no other kstuff; on 14.00 to 14.42, load kstuff-14xx too."),
+		"cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink "
+		"finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff."),
 	"", "", 0x1442, 0, "nexHEN-PS5.elf", "", true, false,
 	"https://raw.githubusercontent.com/ItsJokerZz/nexHEN/HEAD/source/bootstrapper/assets/images/icons/logo.png" };
 constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite, &kKstuffNg, &kKstuffNg14, &kKstuffNgP2k, &kEtaHen, &kNexHen };
