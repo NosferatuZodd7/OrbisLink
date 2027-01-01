@@ -251,7 +251,7 @@
 				lampY = rows - round(3.6 * u); base = rows - round(8.6 * u);
 			}
 			const code = $('code').getBoundingClientRect(); middle = code.height ? round((code.top + code.height / 2 - box.top) / pitch) : base / 2;
-			canvas.parentNode.style.setProperty('--lamps', room ? (rows - base) * pitch + 'px' : 0); share();
+			canvas.parentNode.style.setProperty('--lamps', room ? (rows - base) * pitch + 'px' : '0px'); share();
 			covered = max(0, canvas.closest('.view').querySelector('.sheet').offsetTop - canvas.parentNode.offsetTop - 1);
 			if (!other) return;
 			canvas.width = w; canvas.height = h; offX = round((w - c * P) / 2); offY = h - r * P;
@@ -284,13 +284,16 @@
 				if (a > 0) light(x, y, min(1, a) * level, c);
 			}
 		}
+		// How far from the middle of a shape: in a theme that is square, its shapes are too.
+		const away = (x, y, round) => square && !round ? max(abs(x), abs(y)) : sqrt(x * x + y * y);
 		function dome(cx, cy, r, c, level) {
-			for (let y = floor(cy - r); y <= cy + r + 1; ++y) for (let x = floor(cx - r); x <= cx + r + 1; ++x) { const d = sqrt((x - cx) ** 2 + (y - cy) ** 2), a = r + 0.5 - d; if (a > 0) light(x, y, min(1, a) * level * (1 - 0.3 * d / r), c); }
+			for (let y = floor(cy - r); y <= cy + r + 1; ++y) for (let x = floor(cx - r); x <= cx + r + 1; ++x) { const d = away(x - cx, y - cy), a = r + 0.5 - d; if (a > 0) light(x, y, min(1, a) * level * (1 - 0.3 * d / r), c); }
 		}
+		// Round in every theme: what turns or fills (sweep, comet), and a 'disc'.
 		// A ring: whole, 'dash', 'sweep' (drawn as far as a, 0 to 1 from the top) or 'comet' (its light is at a).
 		function ring(cx, cy, r, w, c, level, how, a) {
 			for (let y = floor(cy - r - w); y <= cy + r + w + 1; ++y) for (let x = floor(cx - r - w); x <= cx + r + w + 1; ++x) {
-				const k = w + 0.5 - abs(sqrt((x - cx) ** 2 + (y - cy) ** 2) - r); if (k <= 0) continue;
+				const k = w + 0.5 - abs(away(x - cx, y - cy, how && how !== 'dash') - r); if (k <= 0) continue;
 				let part = 1;
 				if (how) {
 					const at = (Math.atan2(x - cx, cy - y) / PI / 2 + 1) % 1;
@@ -331,7 +334,7 @@
 		function rings(t) {
 			const code = view.kind === 'code', from = code ? middle : lampY;
 			for (let y = clipTop; y < min(code ? rows : base, clipEnd); ++y) for (let x = 0; x < cols; ++x) {
-				const dx = x - mid, dy = (y - from) * 1.25, v = cos(sqrt(dx * dx + dy * dy) * 0.42 / u - t * 2);
+				const dx = x - mid, dy = (y - from) * 1.25, v = cos(away(dx, dy) * 0.42 / u - t * 2);
 				if (v > 0) light(x, y, v * v * (code ? 0.34 * min(1, abs(y - middle) / 14 / u) : 0.2 + 0.6 * y / base), VIOLET);
 			}
 		}
@@ -415,8 +418,8 @@
 		function press(t) {
 			const high = base - under() - u, R = floor(min(high * 0.5, cols * 0.16)), x = side + R, y = base - R, hub = R * 0.3, done = percent / 100, head = hub + 1 + (R - hub - 1) * done, a = t * 1.1;
 			ring(x, y, (head + hub) / 2, (head - hub) / 2, VIOLET, 0.62, 'comet', a % 1);
-			ring(x, y, R, 0.1, DIM, 0.6); ring(x, y, hub, 0.45, WHITE, 0.9); ring(x, y, head, 0.25, CYAN, 1);
-			for (let r = head + 2.4 * u; r < R; r += 2.4 * u) ring(x, y, r, 0, DIM, 0.3);
+			ring(x, y, R, 0.1, DIM, 0.6, 'disc'); ring(x, y, hub, 0.45, WHITE, 0.9, 'disc'); ring(x, y, head, 0.25, CYAN, 1, 'disc');
+			for (let r = head + 2.4 * u; r < R; r += 2.4 * u) ring(x, y, r, 0, DIM, 0.3, 'disc');
 			// The package: whole cells of three dots, filled from its foot.
 			const cell = max(3, round(2.6 * u)), tall = floor(2 * R / cell), wide = floor(min(cols * 0.34, 2.6 * R) / cell), right = cols - 1 - side, left = right - wide * cell + 1, full = done * tall * wide;
 			for (let i = 0; i < tall * wide; ++i) {
@@ -491,7 +494,7 @@
 		function count() {
 			const text = String(view.seconds), size = floor(min(middle * 0.9, 30 * u)), wide = mask('0', size).width, x = mid + 0.5 - wide * text.length / 2, r = size * 0.95;
 			for (let i = 0; i < text.length; ++i) glyph(i, text[i], x + i * wide + (wide - mask(text[i], size).width) / 2, middle + size * 0.36, size, WARN, 1);
-			if (r < middle - 2) { ring(mid, middle, r, 0.1, DIM, 0.4); ring(mid, middle, r, 0.5 * u, WARN, 0.8, 'sweep', view.seconds / view.of); }
+			if (r < middle - 2) { ring(mid, middle, r, 0.1, DIM, 0.4, 'disc'); ring(mid, middle, r, 0.5 * u, WARN, 0.8, 'sweep', view.seconds / view.of); }
 			firmTop = middle - size; firmEnd = middle + size;
 		}
 		function lamps(t) {
@@ -1204,6 +1207,7 @@
 	function makeSign(size) {
 		const canvas = el('canvas'), g = canvas.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1), cells = Math.floor(size / PITCH) | 1, off = (size - cells * PITCH) / 2, glow = document.createElement('canvas'), h = glow.getContext('2d');
 		canvas.setAttribute('aria-hidden', 'true'); canvas.width = canvas.height = Math.round(size * dpr); canvas.style.width = canvas.style.height = size + 'px'; glow.width = glow.height = cells;
+		const dot = (x, y, r) => { if (theme === 'tactical') g.rect(x - r, y - r, 2 * r, 2 * r); else g.arc(x, y, r, 0, 7); };
 		let was = new Float32Array(cells * cells), old = [138, 134, 192], frame = 0;
 		canvas.show = (deed, again, still = calm.matches) => {
 			if (canvas.deed === deed && !again) return; const to = shapeOf(deed, cells, size), hue = DEEDS[deed][0], from = again ? to.map((v) => v * 0.12) : was, begun = performance.now(), tint = again ? hue : old; canvas.deed = deed;
@@ -1211,7 +1215,7 @@
 			const draw = () => {
 				const t = still ? 2 : (performance.now() - begun) / 460, light = h.createImageData(cells, cells), now = new Float32Array(cells * cells);
 				g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size); g.fillStyle = css('--unlit-sign'); g.beginPath();
-				for (let y = 0; y < cells; ++y) for (let x = 0; x < cells; ++x) if ((theme === 'tactical' ? Math.max(Math.abs(x + 0.5 - cells / 2), Math.abs(y + 0.5 - cells / 2)) : Math.hypot(x + 0.5 - cells / 2, y + 0.5 - cells / 2)) < cells / 2 - 1.6) { const X = off + (x + 0.5) * PITCH, Y = off + (y + 0.5) * PITCH; g.moveTo(X + 0.62, Y); g.arc(X, Y, 0.62, 0, 7); }
+				for (let y = 0; y < cells; ++y) for (let x = 0; x < cells; ++x) if ((theme === 'tactical' ? Math.max(Math.abs(x + 0.5 - cells / 2), Math.abs(y + 0.5 - cells / 2)) : Math.hypot(x + 0.5 - cells / 2, y + 0.5 - cells / 2)) < cells / 2 - 1.6) { const X = off + (x + 0.5) * PITCH, Y = off + (y + 0.5) * PITCH; g.moveTo(X + 0.62, Y); dot(X, Y, 0.62); }
 				g.fill();
 				const dots = [];
 				for (let y = 0, i = 0; y < cells; ++y) for (let x = 0; x < cells; ++x, ++i) {
@@ -1222,7 +1226,7 @@
 				h.putImageData(light, 0, 0); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
 				for (const [spread, alpha] of [[0, 0.34], [1.2, 0.16], [2.6, 0.1]]) { g.globalAlpha = alpha; for (const [dx, dy] of spread ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 0]]) g.drawImage(glow, off + dx * spread, off + dy * spread, cells * PITCH, cells * PITCH); }
 				g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-				for (const [x, y, v, rgb, hot] of dots) { g.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.22 + 0.78 * v + hot)})`; g.beginPath(); g.arc(off + (x + 0.5) * PITCH, off + (y + 0.5) * PITCH, PITCH * (0.24 + 0.15 * v), 0, 7); g.fill(); }
+				for (const [x, y, v, rgb, hot] of dots) { g.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.22 + 0.78 * v + hot)})`; g.beginPath(); dot(off + (x + 0.5) * PITCH, off + (y + 0.5) * PITCH, PITCH * (0.24 + 0.15 * v)); g.fill(); }
 				was = now; if (t < 1.05) frame = requestAnimationFrame(draw); else old = hue;
 			};
 			draw();

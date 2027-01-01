@@ -2,12 +2,19 @@
 // of WCAG AA on what is behind it (4.5, or 3 when it is large), and the focus ring and the edges of what is pressed have 3; nothing is wider than
 // the screen; each sheet has a close button in sight; the scene is there only where the theme has one, and it covers no text. No word of the page
 // is cut at any width, in both languages, on the PC's page and on the TV's; what a person named is never in capitals; what is chosen is kept.
+// The three themes that are shared with the other apps have their colours, and no text is in a type that is not the theme's.
 import { open as openBrowser } from './browser.mjs'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 const file = path.resolve(process.argv[2]), [held, english] = ['', '-en'].map((end) => path.join(path.dirname(file), '.themes-' + process.pid + end + '.html')), themes = process.argv[3] ? [process.argv[3]] : ['glass', 'tactical', 'ember', 'bloom'];
 // Every phone comes with a condensed type, and the computer of the checks may have none: one as wide, for Tactical, out of what there is.
 const condensed = '<style>@font-face { font-family: "Barlow Condensed"; src: local("Liberation Sans"), local("DejaVu Sans"), local("Inter"); size-adjust: 80%; }</style>';
 const write = (to, page) => fs.writeFileSync(to, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">' + condensed + '</head><body>' + page + '</body></html>');
 const source = fs.readFileSync(file, 'utf8'); write(held, source); write(english, source.replace('const portuguese = true;', 'const portuguese = false;'));
+// The colours every app has in these themes, by what they are for.
+const TABLE = {
+	tactical: { '--room': '#060405', '--sheet': '#0F0809', '--lift': '#0B0607', '--sunk': '#060405', '--text': '#F4E8DC', '--soft': '#B9ADA3', '--violet': '#F08724', '--accent-word': '#F59A3E', '--ink': '#060405', '--go': 'linear-gradient(#F08724, #F08724)', '--chosen': '#2B1607', '--chosen-edge': '#F08724', '--focus': '#FFF3E4', '--edge': '#B86A22', '--ok': '#5EE39B', '--warn': '#F2C230', '--bad': '#F0382E', '--bad-word': '#FF7A70', '--end-fill': '#E3352B', '--end-word': '#0A0102' },
+	ember: { '--room': '#0B0A09', '--sheet': '#181614', '--lift': '#2A2622', '--sunk': '#0D0B0A', '--text': '#E8E2D8', '--soft': '#AAA39A', '--violet': '#FF9B38', '--accent-word': '#F0A457', '--ink': '#160C04', '--go': 'linear-gradient(#D88A32, #D88A32)', '--chosen': '#291E14', '--chosen-edge': '#D88A32', '--focus': '#FFD9A0', '--edge': '#85766A', '--ok': '#7DBB87', '--warn': '#E6CB5A', '--bad': '#DE7466', '--bad-word': '#EDA79B', '--end-fill': '#C2402B', '--end-word': '#FFF4F0' },
+	bloom: { '--room': '#0B090B', '--sheet': '#181417', '--lift': '#282126', '--sunk': '#0C0A0C', '--text': '#EFE4E8', '--soft': '#B3A4AB', '--violet': '#F2789F', '--accent-word': '#F48FB0', '--ink': '#1D060E', '--go': 'linear-gradient(#E8729A, #E8729A)', '--chosen': '#2B1720', '--chosen-edge': '#E0668E', '--focus': '#FFD3E1', '--edge': '#96768A', '--ok': '#7FBF88', '--warn': '#E6CB5A', '--bad': '#F0564A', '--bad-word': '#FF9A8F', '--end-fill': '#C73A24', '--end-word': '#FFF4F0' },
+};
 const faults = new Set(), worst = new Map(); let texts = 0;
 // In the page: every text in sight that fails, and the lowest contrast there is.
 const read = () => {
@@ -18,19 +25,22 @@ const read = () => {
 	// What may be behind a node, as solid colours: a gradient counts with each of its colours.
 	const behind = (node) => {
 		const layers = []; let solid = false;
-		for (let n = node; n && !solid; n = n.parentElement) { const s = getComputedStyle(n), image = s.backgroundImage.includes('gradient') ? parse(s.backgroundImage) : [], flat = parse(s.backgroundColor)[0]; layers.push([image, flat]); solid = flat && flat[3] === 1 || image.length && image.every((c) => c[3] === 1); }
+		for (let n = node; n && !solid; n = n.parentElement) { const s = getComputedStyle(n), image = s.backgroundImage.includes('gradient') && !/\b[23]px\b/.test(s.backgroundSize) /* a bar beside the text is not behind it */ ? parse(s.backgroundImage) : [], flat = parse(s.backgroundColor)[0]; layers.push([image, flat]); solid = flat && flat[3] === 1 || image.length && image.every((c) => c[3] === 1); }
 		let all = [parse(getComputedStyle(document.body).backgroundColor)[0]];
 		for (const [image, flat] of layers.reverse()) { all = all.map((one) => over(flat, one)); if (image.length) all = image.every((c) => c[3] === 1) ? image : all.concat(all.flatMap((one) => image.map((c) => over(c, one)))); }
 		return all;
 	};
 	// What a person or a game's maker named, as the pretend PC tells it.
 	const named = ['/api/state', '/api/library?place=pc', '/api/library?place=console'].flatMap((from) => { const all = []; JSON.stringify(demoSim.api('GET', from, {}).data, (key, value) => { if (['name', 'title', 'game'].includes(key) && String(value).length > 3) all.push(String(value)); return value; }); return all; });
+	const probe = document.body.appendChild(document.createElement('i')), types = ['--type', '--title', '--mono'].map((name) => { probe.style.fontFamily = ''; probe.style.fontFamily = `var(${name})`; return getComputedStyle(probe).fontFamily; }); probe.remove();
 	const top = [...document.querySelectorAll('dialog[open]')].pop() || document.body, out = [], walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT); let least = 99, count = 0;
 	for (let t; (t = walk.nextNode());) {
 		const node = t.parentElement; if (!t.data.trim() || ['SCRIPT', 'STYLE', 'TITLE'].includes(node.tagName) || !node.checkVisibility({ opacityProperty: true }) || node.closest('#demo, .unseen, :disabled, .elsewhere, .lost .panel, .lost .services') || top === document.body && node.closest('dialog')) continue;
 		const s = getComputedStyle(node), size = parseFloat(s.fontSize), large = size >= 24 || size >= 18.66 && +s.fontWeight >= 700, dim = node.closest('.not-now');
 		const ink = parse(s.fill !== 'rgb(0, 0, 0)' && node.closest('svg') ? s.fill : s.color)[0]; if (dim) ink[3] *= getComputedStyle(dim).opacity;
 		const got = Math.min(...behind(node).map((b) => ratio(over(ink, b), b))), need = dim ? 3.35 : large ? 3 : 4.5; // a game that cannot be chosen now: as in Glass, at least
+		if (!types.includes(s.fontFamily)) out.push(`"${t.data.trim().slice(0, 30)}" is in no type of the theme: ${s.fontFamily}`);
+		if (s.textTransform !== 'none' && node.closest('.tabs, .services, .brand, #status, .choice, p, small, .soft, .title, .task-meta, h2:not(#list-title), div.empty h3, .sure h3')) out.push(`"${t.data.trim().slice(0, 30)}" is not for capitals`);
 		if (s.textTransform !== 'none' && named.some((one) => t.data.includes(one))) out.push(`"${t.data.trim().slice(0, 30)}" is a name, in capitals`);
 		++count; if (!dim) least = Math.min(least, got / need * 4.5); if (got < need) out.push(`"${t.data.trim().slice(0, 30)}" ${got.toFixed(2)} ${s.color} ${node.id || node.className}`);
 	}
@@ -38,6 +48,8 @@ const read = () => {
 	for (const edge of ['--focus', '--violet', '--edge', '--ok', '--warn', '--bad', '--cyan', '--end']) for (const on of ['--room', '--ask', '--box', '--bar', '--dock-fill']) { const got = ratio(hex(edge), hex(on)); if (got < 3) out.push(`${edge} on ${on} ${got.toFixed(2)}`); }
 	if (document.documentElement.scrollWidth > innerWidth) out.push('wider than the screen by ' + (document.documentElement.scrollWidth - innerWidth));
 	const leave = top.querySelector && top.querySelector('.leave:not([hidden])'); if (leave && leave.checkVisibility()) { const r = leave.getBoundingClientRect(); if (r.bottom > innerHeight + 1 || r.top < 0) out.push('the button that closes the sheet is out of sight'); }
+	const form = top.matches('.ask') && top.firstElementChild, warns = top.id === 'ask' || !!top.querySelector('.sure'); if (form && document.documentElement.dataset.theme === 'tactical' && (getComputedStyle(form).borderImageSource !== 'none') !== warns) out.push('the caution band is ' + (warns ? 'not over a sheet that warns' : 'over a sheet that does not warn'));
+	const play = document.querySelector('#play-go svg'); if (play.checkVisibility()) { const got = ratio(parse(getComputedStyle(play).stroke)[0], behind(play.parentElement)[0]); if (got < 3) out.push('the sign of the play button ' + got.toFixed(2)); }
 	const scene = document.getElementById('scene'), own = ['ember', 'bloom'].includes(document.documentElement.dataset.theme);
 	if (scene.checkVisibility() !== (own && !document.getElementById('app').hidden)) out.push('the scene is ' + (own ? 'not there' : 'in a theme without one'));
 	if (scene.checkVisibility()) { const a = scene.getBoundingClientRect(); for (const id of ['console-name', 'console-address', 'linked', 'services', 'status', 'pause', 'list-title']) { const n = document.getElementById(id), b = n.getBoundingClientRect(); if (n.checkVisibility() && b.height && scrollY === 0 && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push('the scene is over #' + id); } }
@@ -58,7 +70,7 @@ const cut = () => {
 const tap = (selector, text) => async (p) => { await p.locator(selector, text ? { hasText: text } : {}).first().tap(); await p.waitForTimeout(700); };
 const PARTS = [
 	['busy'], ['busy', tap('#queue .row')], ['busy', tap('#queue .row'), tap('#job-deeds .cancel')], ['busy', tap('#tab-0')], ['busy', tap('#tab-0'), tap('#games button', 'Relojoeiro')], ['busy', tap('#tab-0'), tap('#choose'), tap('#games button', 'Cartas')], ['busy', tap('#tab-2')], ['busy', tap('#pause')], ['busy', tap('#tab-2'), tap('#uploads input')],
-	['busy', tap('#look-open')], ['several', tap('#tab-0'), tap('#games button', 'Relojoeiro'), tap('#game-several'), tap('#where-list .choice')], ['several', tap('#console-name')], ['other'], ['convert'], ['cap'], ['cap', tap('.shot')], ['offline'], ['empty'], ['tv'], ['login'],
+	['busy', tap('#look-open')], ['several', tap('#tab-0'), tap('#games button', 'Relojoeiro'), tap('#game-several'), tap('#where-list .choice')], ['several', tap('#console-name')], ['other'], ['convert'], ['cap'], ['cap', tap('.shot')], ['cap', tap('.shot:has(svg)')], ['offline'], ['empty'], ['tv'], ['login'], ['other', tap('#tab-0'), tap('#games button', 'Ilha de Papel'), tap('#game-go')],
 ];
 const browser = await openBrowser();
 for (const theme of themes) for (const width of [360, 412]) {
@@ -95,6 +107,10 @@ const visit = async (scene, prepare, arg, size = [412, 915]) => {
 	const p = await context.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', (e) => faults.add(`${scene} ${arg}: ${e.message}`)); await p.goto(pathToFileURL(held) + '#' + scene); await p.waitForTimeout(900); return p;
 };
 const worn = (p) => p.evaluate(() => [document.documentElement.dataset.theme || 'glass', document.getElementById('scene').checkVisibility()].join());
+for (const theme of themes.filter((one) => TABLE[one])) {
+	const p = await visit('busy', wearing, theme), have = await p.evaluate((names) => names.map((name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim()), Object.keys(TABLE[theme])); await p.context().close();
+	Object.entries(TABLE[theme]).forEach(([name, want], i) => { if (have[i].toUpperCase() !== want.toUpperCase()) faults.add(`${theme}: ${name} is ${have[i]}, not ${want}`); });
+}
 if (themes.includes('tactical')) {
 	// The signs are only drawn: a screen reader is told none of them.
 	for (const [scene, ...steps] of [['busy', tap('#tab-0')], ['busy', tap('#tab-2')], ['busy', tap('#look-open')], ['busy', tap('#queue .row'), tap('#job-deeds .cancel')], ['several', tap('#console-name')], ['login']]) {

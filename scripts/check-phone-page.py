@@ -145,7 +145,7 @@ PAGE = r"""
 			check('not every theme is offered', boxes.map((box) => box.value).join() === 'glass,tactical,ember,bloom', boxes.map((box) => box.value).join());
 			check('the theme that is worn is not the one marked', boxes[0].checked);
 			const before = picture();
-			for (const [box, colour] of [[boxes[1], '#060405'], [boxes[2], '#090A0C'], [boxes[3], '#0B090B']]) {
+			for (const [box, colour] of [[boxes[1], '#060405'], [boxes[2], '#0B0A09'], [boxes[3], '#0B090B']]) {
 				box.click(); await pass(1500);
 				check(box.value + ' is not worn, or not kept', root.dataset.theme === box.value && localStorage.getItem('orbislink-theme') === box.value, root.dataset.theme);
 				check(box.value + ' does not change the colour of the bars of the browser', ground() === colour, ground());

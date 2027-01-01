@@ -479,8 +479,9 @@ h1, h2 { font-family: var(--title); }
 #look-open { min-width: 44px; min-height: 44px; margin: -6px 0; padding: 0; }
 #look-open svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: .8; stroke-linecap: round; }
 #look .choice { grid-template-columns: 54px minmax(0, 1fr) 28px; }
-#look-scene.choice { grid-template-columns: minmax(0, 1fr) 28px; margin-bottom: 6px; }
-#look-scene .tick { border-radius: 8px; }
+#look-scene.choice { grid-template-columns: minmax(0, 1fr) 48px; margin-bottom: 6px; }
+#look-scene .tick { width: 48px; border: 0; border-radius: 14px; background: radial-gradient(circle, var(--knob) 9px, transparent 9.8px) 1px 50% / 26px 26px no-repeat var(--waits); }
+#look-scene .tick:checked { background: radial-gradient(circle, var(--ink) 9px, transparent 9.8px) 21px 50% / 26px 26px no-repeat var(--violet); }
 #look-scene:has(:checked) { box-shadow: none; }
 .swatch { position: relative; display: grid; align-content: end; gap: 4px; width: 54px; height: 44px; padding: 7px; border-radius: 10px; overflow: hidden; background: var(--room); box-shadow: inset 0 0 0 1px var(--line); }
 .swatch i { display: block; height: 4px; border-radius: 2px; background: var(--text); width: 60%; }
@@ -493,42 +494,52 @@ h1, h2 { font-family: var(--title); }
 #scene canvas { display: block; flex: none; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 @media (max-width: 999px) and (min-height: 431px) { #app .stage:has(#scene:not([hidden])) { height: clamp(210px, 34vh, 330px); height: clamp(210px, 34svh, 330px); } }
 @media (max-width: 999px) and (max-height: 430px) { #scene, #look-scene { display: none; } }
+/* The lights beside the scene are gone before its edge; those of the services have the whole width. */
+@media (min-width: 1000px), (min-height: 431px) { .stage:has(#scene:not([hidden], .alone)) #field { --m: linear-gradient(#000, #000) 0 100% / 100% var(--lamps, 0px) no-repeat, linear-gradient(90deg, #000 calc(100% - min(42%, 380px) - 34px), transparent calc(100% - min(42%, 380px) - 4px)) 0 0 / 100% calc(100% - var(--lamps, 0px)) no-repeat; -webkit-mask: var(--m); mask: var(--m); } }
 
 /* ---- Tactical: a control room, amber lines on black. Square, outlined, its names in condensed capitals. ---- */
 [data-theme=tactical] {
 	--room: #060405; --sheet: #0F0809; --lift: #0B0607; --sunk: #060405;
 	--text: #F4E8DC; --soft: #B9ADA3; --quiet: #9C9088; --edge: #B86A22; --line: rgba(240, 135, 36, .24);
-	--violet: #F08724; --cyan: #4C96FF; --ok: #5EE39B; --warn: #F2C230; --bad: #FF7A70; --end: #F0382E;
-	--ok-word: #7EEBB0; --warn-word: #F5D164; --bad-word: #FF7A70; --busy-word: #7CC0FF; --install-word: #F59A3E;
+	--violet: #F08724; --cyan: #F08724; --ok: #5EE39B; --warn: #F2C230; --bad: #F0382E; --end: #F0382E;
+	--ok-word: #7EEBB0; --warn-word: #F5D164; --bad-word: #FF7A70; --busy-word: #F59A3E; --install-word: #F59A3E;
 	--ink: #060405; --go: linear-gradient(#F08724, #F08724); --go-edge: 0 0 #0000;
-	--sheet-fill: linear-gradient(#0B0607, #0B0607); --sheet-edge: 0 -1.5px 0 rgba(240, 135, 36, .7), 0 -24px 44px rgba(0, 0, 0, .7);
-	--ask: #12090A; --ask-edge: 0 18px 48px rgba(0, 0, 0, .8), inset 0 0 0 1.5px rgba(240, 135, 36, .45); --scrim: rgba(4, 2, 3, .84);
-	--bar: #0B0607; --dock-fill: #0B0607; --box: #0B0607; --press: #12090A; --grain: #3A1F0C; --waits: #8A5A2C; --focus: #FFF3E4; --spark: #FFE3C2;
-	--end-fill: #260A08; --end-word: #FF8A80; --notice: #FF9A91; --knob: #FFF3E4; --read: #8A5A2C; --disc: #6B3A12; --disc-edge: #4A280C;
+	--sheet-fill: linear-gradient(#0B0607, #0B0607); --sheet-edge: 0 -1px 0 rgba(240, 135, 36, .45), 0 -24px 44px rgba(0, 0, 0, .7);
+	--ask: #0B0607; --ask-edge: 0 18px 48px rgba(0, 0, 0, .8), inset 0 0 0 1px rgba(240, 135, 36, .45); --scrim: rgba(4, 2, 3, .84);
+	--bar: #0B0607; --dock-fill: #0B0607; --box: #12090A; --press: #0B0607; --grain: #3A1F0C; --waits: #756A63; --focus: #FFF3E4; --spark: #FFE3C2;
+	--end-fill: #E3352B; --end-word: #0A0102; --notice: #F4E8DC; --knob: #FFF3E4; --read: #756A63; --disc: #6B3A12; --disc-edge: #4A280C;
 	--deed-fill: linear-gradient(#0B0607, #0B0607); --done: #F08724; --halo: rgba(240, 135, 36, .8);
 	--crest: #FFD3A0; --unlit: #1C0E07; --unlit-sign: rgba(240, 135, 36, .16);
-	--accent-word: #F59A3E; --frame: inset 0 0 0 2px #F08724;
+	--accent-word: #F59A3E;
 	/* The condensed type each system comes with: the page loads none (its Content-Security-Policy). */
 	--type: "Barlow Condensed", "Roboto Condensed", sans-serif-condensed, "Avenir Next Condensed", "Arial Narrow", system-ui, sans-serif;
 	--mono: "Share Tech Mono", ui-monospace, "Roboto Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+	--chosen: #2B1607; --chosen-edge: #F08724; --bad-fill: rgba(227, 28, 24, .18); --frame: rgba(240, 135, 36, .45);
 }
 [data-theme=tactical] *, [data-theme=tactical] *::before, [data-theme=tactical] *::after { border-radius: 0 !important; }
 /* Behind, a faint field of hexagons; the glass is a screen set into it. */
 [data-theme=tactical] :is(.view, #viewer) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72' viewBox='0 0 42 72'%3E%3Cpath d='M21 0 42 12v24L21 48 0 36V12zM21 48v24' fill='none' stroke='%23F08724' stroke-opacity='.15'/%3E%3C/svg%3E") 50% 0 / 42px 72px var(--room); }
-[data-theme=tactical] .stage { box-shadow: 0 -1.5px 0 var(--line), 0 1.5px 0 var(--line); }
-/* Type. Capitals are only drawn: the text stays as it is, and what a person named (.own) is never in capitals. */
+[data-theme=tactical] .stage { box-shadow: 0 -1px 0 var(--line), 0 1px 0 var(--line); }
+/* Square to the last dot: the grain of an empty picture, the ends of the lines, the ticks of a film. A disc's artwork stays round. */
+[data-theme=tactical] :is(.cover, .shot) { background: var(--sunk) conic-gradient(var(--grain) 25%, transparent 0) 0 0 / 6px 6px; }
+[data-theme=tactical] .cover.file::after { box-shadow: none; background: conic-gradient(var(--soft) 25%, transparent 0) 0 0 / 6px 6px; }
+[data-theme=tactical] :is(.game, .about) .cover.disc::before { border-radius: 50% !important; }
+[data-theme=tactical] :is(.track::before, .track span:not(.knob)) { --m: linear-gradient(90deg, #000 5px, transparent 0) 0 0 / 8px 6px; }
+[data-theme=tactical] svg { stroke-linecap: square; stroke-linejoin: miter; }
+/* Type. Capitals are for the page's own short words, and only drawn: a place and a group in amber, a button, a filter. A thing is cream, as it is
+   written; so are the navigation, a product, a sentence, and what a person named (.own). */
 [data-theme=tactical] body { font-weight: 500; letter-spacing: .01em; }
-[data-theme=tactical] :is(.button, .deed, .services b, .brand, .tabs button, h3[data-t], .over, .sure h3, #status, #list-title, #list-name, #login h1, h2[data-t], #ask-title, #which-title, #game-list h3) { text-transform: uppercase; letter-spacing: .05em; }
+[data-theme=tactical] :is(.button, .deed, h3[data-t], .over, #list-title, #list-name, #login h1, #game-list h3) { text-transform: uppercase; letter-spacing: .05em; }
 [data-theme=tactical] .own { text-transform: none; letter-spacing: .01em; }
-[data-theme=tactical] :is(#list-title, #login h1, h3[data-t], .over) { color: var(--accent-word); }
+[data-theme=tactical] :is(#list-title, #login h1, h3[data-t], .over, #game-list h3) { color: var(--accent-word); }
+[data-theme=tactical] :is(h3[data-t], .over, #game-list h3) { font-size: 16px; font-weight: 700; }
 [data-theme=tactical] :is(.top h1, #login .sheet h1) { font-size: 32px; letter-spacing: .01em; }
 [data-theme=tactical] #login .sheet h1 { letter-spacing: .04em; }
-[data-theme=tactical] h2 { font-size: 24px; letter-spacing: .01em; }
-[data-theme=tactical] #list-title { display: flex; flex-wrap: wrap; align-items: center; overflow: hidden; font-size: 27px; line-height: 1.1; }
+[data-theme=tactical] :is(h2, div.empty h3, .sure h3) { font-size: 24px; letter-spacing: .02em; }
+[data-theme=tactical] #app :is(#list-title, #list-name) { letter-spacing: .02em; }
+[data-theme=tactical] #list-title { display: flex; flex-wrap: wrap; align-items: center; clip-path: inset(-6px); font-size: 27px; line-height: 1.1; } /* the ring of the focus is around it */
 [data-theme=tactical] #list-plain { display: grid; align-content: center; min-height: 48px; }
-[data-theme=tactical] #list-name:focus-visible { outline-offset: -3px; }
-[data-theme=tactical] h3 { font-size: 19px; }
-[data-theme=tactical] .title { font-size: 18px; }
+[data-theme=tactical] :is(.day h3, .title) { font-size: 18px; }
 [data-theme=tactical] :is(.soft, .message, .error, .task-meta, .steps) { font-size: 17px; }
 [data-theme=tactical] :is(.note, .choice small, .unsure, .linked, .title .yes) { font-size: 16px; }
 [data-theme=tactical] .services :is(b, span) { font-size: 15px; }
@@ -536,75 +547,93 @@ h1, h2 { font-family: var(--title); }
 [data-theme=tactical] .primary { font-size: 20px; }
 [data-theme=tactical] .plain { font-weight: 600; font-size: 17px; color: var(--accent-word); }
 [data-theme=tactical] .deed { font-weight: 600; font-size: 15px; }
-[data-theme=tactical] .tabs button { font-size: 14px; font-weight: 600; letter-spacing: .03em; }
-[data-theme=tactical] .facts, [data-theme=tactical] :is(.named .soft, .line, #viewer-at, .part > .soft) { font-family: var(--mono); font-size: 14px; letter-spacing: 0; }
-@media (max-width: 380px) { [data-theme=tactical] h2 { font-size: 21px; } [data-theme=tactical] #app #list-title { font-size: 22px; letter-spacing: .02em; } [data-theme=tactical] #app #status { font-size: 20px; letter-spacing: .02em; } }
+[data-theme=tactical] .tabs button { font-size: 15px; font-weight: 600; }
+@media (max-width: 380px) { [data-theme=tactical] h2 { font-size: 21px; } [data-theme=tactical] #app #list-title { font-size: 22px; } [data-theme=tactical] #app #status { font-size: 20px; } }
 /* Every word whole down to 275 px, which is a small phone with its letters made larger. */
 @media (max-width: 340px) { [data-theme=tactical] #app :is(#list-title, #list-name) { font-size: 20px; letter-spacing: 0; } [data-theme=tactical] #files-label { padding: 0 12px; } }
 @media (max-width: 319px) {
-	[data-theme=tactical] .tabs button { font-size: 12px; letter-spacing: 0; }
 	[data-theme=tactical] #app :is(#list-title, #list-name) { font-size: 16px; }
 	[data-theme=tactical] .head { gap: 8px; }
 	[data-theme=tactical] .head .button { font-size: 15px; letter-spacing: 0; }
 }
-/* Buttons are outlined, the one that matters is filled. */
-[data-theme=tactical] :is(.button:not(.primary, .plain, .lit, .end), .head .round, .keys .round:not(.big)) { color: var(--accent-word); background: var(--lift); box-shadow: var(--frame); }
-[data-theme=tactical] .round svg { stroke: var(--accent-word); }
+/* One line for every frame, and a frame means that it can be pressed or typed in: bright on the buttons of a page or a sheet, dim on the small
+   ones. Two lines only for what is in use. */
+[data-theme=tactical] .button:not(.primary, .plain, .lit, .end) { color: var(--accent-word); background: var(--lift); box-shadow: inset 0 0 0 1px var(--violet); }
+[data-theme=tactical] :is(.head .round, .keys .round:not(.big)) { background: var(--lift); box-shadow: inset 0 0 0 1px var(--edge); }
+[data-theme=tactical] .round:not(.big) svg { stroke: var(--accent-word); }
 [data-theme=tactical] .keys .round text { fill: var(--accent-word); }
-[data-theme=tactical] .keys .big { background: var(--violet); }
-[data-theme=tactical] .keys .big svg { stroke: var(--ink); }
-[data-theme=tactical] .button.end { box-shadow: inset 0 0 0 2px var(--end); }
-[data-theme=tactical] :is(.choice, #ask-choices .task) { box-shadow: inset 0 0 0 1.5px var(--line); }
-[data-theme=tactical] .choice:has(:checked) { background: #241206; box-shadow: var(--frame); }
-[data-theme=tactical] :is(.cover, .shot)::after { box-shadow: inset 0 0 0 1.5px rgba(240, 135, 36, .45); }
-[data-theme=tactical] .cover.file::after { box-shadow: none; }
-[data-theme=tactical] :is(.game, .about) .cover.disc::before { border-radius: 50% !important; }
-[data-theme=tactical] .chosen-row .cover::after { box-shadow: inset 0 0 0 3px var(--violet); }
-[data-theme=tactical] .tick[type=radio]:checked { background-color: var(--violet); background-image: none; box-shadow: inset 0 0 0 5px #241206; }
-[data-theme=tactical] .tabs svg { stroke-linecap: square; stroke-width: .7; }
-[data-theme=tactical] .tabs [aria-selected=true] { background: #241206; box-shadow: inset 0 3px 0 var(--violet); }
-[data-theme=tactical] .tabs [aria-selected=true] svg { color: var(--accent-word); }
-/* Caution: a band over every sheet. A border, so that nothing scrolls over it. */
-[data-theme=tactical] .ask form { border: 0 solid; border-top-width: 8px; border-image: repeating-linear-gradient(-45deg, #EAA626 0 6px, #060405 6px 12px) 8 0 0; }
-/* The signs: what a page is, as a drawing. With an empty name for a screen reader; a browser that cannot give it one shows none. */
-[data-theme=tactical] :is(#list-title, #login h1, #look-title, #which-title, #where-title, #ftp-title, #ask-title, .sure h3)::after { display: inline-block; margin-left: .3em; transform: scaleX(.78); transform-origin: 0 50%; color: var(--quiet); font: 700 .8em/1 "Shippori Mincho B1", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", serif; letter-spacing: 0; }
+[data-theme=tactical] .deed canvas { box-shadow: inset 0 0 0 1px var(--c); }
+[data-theme=tactical] #code { border-width: 1px; }
+[data-theme=tactical] :is(.tick, .pick input) { border-width: 1px; }
+[data-theme=tactical] :is(.tick, .pick input):not(:checked) { border-color: var(--waits); }
+[data-theme=tactical] .choice { box-shadow: inset 0 0 0 1px var(--frame); }
+[data-theme=tactical] .shot::after { box-shadow: inset 0 0 0 1px var(--frame); }
+[data-theme=tactical] .tick[type=radio]:checked { background-color: var(--violet); background-image: none; box-shadow: inset 0 0 0 5px var(--chosen); }
+[data-theme=tactical] .tabs svg { stroke-width: .7; }
+/* A line over every sheet; over one that warns, deletes or writes over something, the caution band. A border, so that nothing scrolls over it. */
+[data-theme=tactical] .ask form { border-top: 2px solid var(--violet); }
+[data-theme=tactical] :is(#ask form, form:has(.sure)) { border: 0 solid; border-top-width: 8px; border-image: repeating-linear-gradient(-45deg, #EAA626 0 6px, #060405 6px 12px) 8 0 0; }
+/* The signs: what a page is, as a drawing beside its title. With an empty name for a screen reader; a browser that cannot give it one shows none. */
+[data-theme=tactical] :is(#list-title, #login h1)::after { display: inline-block; margin-left: .3em; transform: scaleX(.78); transform-origin: 0 50%; color: var(--soft); font: 700 .8em/1 "Shippori Mincho B1", "Hiragino Mincho ProN", "Noto Serif CJK JP", "Noto Serif JP", "Yu Mincho", serif; letter-spacing: 0; }
 [data-theme=tactical] #app #list-title::after { align-self: flex-start; height: 0; line-height: 48px; } /* without room beside the name it goes under it, where a line without height shows nothing */
 [data-theme=tactical] #app:has(:is(#tab-0, #tab-3)[aria-selected=true]) #list-title::after { content: "遊戯" / ""; }
-[data-theme=tactical] #app:has(:is(#tab-1, #tab-2)[aria-selected=true]) #list-title::after, [data-theme=tactical] #ftp-title::after { content: "転送" / ""; }
-[data-theme=tactical] :is(#login h1, #where-title)::after { content: "端末" / ""; }
-[data-theme=tactical] #look-title::after { content: "設定" / ""; }
-[data-theme=tactical] :is(#ask-title, .sure h3)::after { content: "警告" / ""; color: var(--warn); }
+[data-theme=tactical] #app:has(:is(#tab-1, #tab-2)[aria-selected=true]) #list-title::after { content: "転送" / ""; }
+[data-theme=tactical] #login h1::after { content: "端末" / ""; }
+
+/* ---- What the three have alike: each thing said in one way. ---- */
+html[data-theme] { scrollbar-color: var(--waits) transparent; }
+/* Chosen in a list or in the navigation: a tinted fill and a bar at its start. What is only on or off is a switch, grey when it is off. */
+[data-theme] .choice:has(:checked):not(#look-scene) { background: linear-gradient(var(--chosen-edge), var(--chosen-edge)) 0 50% / 3px calc(100% - 20px) no-repeat var(--chosen); box-shadow: none; }
+[data-theme] :is(.chosen-row, #uploads li:has(:checked)) { isolation: isolate; }
+[data-theme] #uploads li { position: relative; }
+[data-theme] :is(.chosen-row, #uploads li:has(:checked))::before { content: ""; position: absolute; z-index: -1; inset: 0 -12px; background: linear-gradient(var(--chosen-edge), var(--chosen-edge)) 0 0 / 3px 100% no-repeat var(--chosen); }
+[data-theme] .chosen-row .cover::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); }
+[data-theme] .tabs { overflow: visible; }
+[data-theme] .tabs button:focus-visible { outline-offset: 0; }
+[data-theme] .tabs [aria-selected=true] { background: linear-gradient(var(--chosen-edge), var(--chosen-edge)) 50% 0 / 32px 2px no-repeat var(--chosen); }
+[data-theme] .tabs [aria-selected=true] svg { color: var(--accent-word); filter: none; }
+[data-theme] #code:focus-visible { border: 1px solid var(--edge); outline: 3px solid var(--focus); outline-offset: 0; }
+[data-theme] .consoles .no { box-shadow: none; }
+/* What is said of something that went wrong: the words as any other, the tone in the edge and a faint fill. */
+[data-theme] :is(#notice, #send-result.bad, .error:not(:empty)) { margin: 10px 0 6px; padding: 10px 14px; border-radius: 12px; background: var(--bad-fill); box-shadow: inset 0 0 0 1px var(--bad); color: var(--text); }
+/* What is copied or compared. */
+[data-theme] :is(.facts, .named .soft, .line, #viewer-at, .part > .soft, #ftp-dir, #uploads .title, #transfers .title) { font-family: var(--mono); font-size: 14px; letter-spacing: 0; }
 
 /* ---- Ember: charcoal by a bonfire. The shapes are the page's own; the titles have a serif. ---- */
 [data-theme=ember] {
-	--room: #090A0C; --sheet: #151619; --lift: #24252A; --sunk: #0B0C0E;
-	--text: #E8E2D8; --soft: #AAA39A; --quiet: #968E84; --edge: #8F7C64; --line: rgba(233, 189, 114, .13);
-	--violet: #FF9B38; --cyan: #8FA9BC; --ok: #7DBB87; --warn: #E9BD72; --bad: #EDA79B; --end: #DE7466;
-	--ok-word: #A6D3AC; --warn-word: #EFCD93; --bad-word: #EDA79B; --busy-word: #B3C7D5; --install-word: #F0A457;
-	--ink: #160C04; --go: linear-gradient(#E59A45, #D88A32 45%); --go-edge: inset 0 1px 0 rgba(255, 233, 200, .35);
-	--sheet-fill: radial-gradient(130% 260px at 100% 0, rgba(216, 120, 40, .09), rgba(216, 120, 40, 0)), linear-gradient(#17181B, #101113 420px); --sheet-edge: 0 -20px 50px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(233, 189, 114, .28);
-	--ask: #1D1E22; --ask-edge: 0 18px 48px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(233, 189, 114, .15); --scrim: rgba(5, 5, 6, .78);
-	--bar: #16171A; --dock-fill: #111215; --box: #151619; --press: #2B2C32; --grain: #33302C; --waits: #756E66; --focus: #FFD9A0; --spark: #FFE9C8;
-	--end-fill: #3A1A15; --end-word: #F6C3B9; --notice: #F2B8AD; --knob: #FFE9C8; --read: #7A6A55; --disc: #8A5A2C; --disc-edge: #5A3C20;
+	--room: #0B0A09; --sheet: #181614; --lift: #2A2622; --sunk: #0D0B0A;
+	--text: #E8E2D8; --soft: #AAA39A; --quiet: #968E84; --edge: #85766A; --line: rgba(233, 189, 114, .13);
+	--violet: #FF9B38; --cyan: #FF9B38; --ok: #7DBB87; --warn: #E6CB5A; --bad: #DE7466; --end: #DE7466;
+	--ok-word: #A6D3AC; --warn-word: #F0DC8A; --bad-word: #EDA79B; --busy-word: #F0A457; --install-word: #F0A457;
+	--ink: #160C04; --go: linear-gradient(#D88A32, #D88A32); --go-edge: inset 0 1px 0 rgba(255, 233, 200, .35);
+	--sheet-fill: radial-gradient(130% 260px at 100% 0, rgba(216, 120, 40, .09), rgba(216, 120, 40, 0)), linear-gradient(#181614, #100F0D 420px); --sheet-edge: 0 -20px 50px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(233, 189, 114, .28);
+	--ask: #181614; --ask-edge: 0 18px 48px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(233, 189, 114, .15); --scrim: rgba(5, 5, 6, .78);
+	--bar: #161412; --dock-fill: #141210; --box: #211E1B; --press: #2A2622; --grain: #332E28; --waits: #7A736B; --focus: #FFD9A0; --spark: #FFE9C8;
+	--end-fill: #C2402B; --end-word: #FFF4F0; --notice: #E8E2D8; --knob: #FFE9C8; --read: #7A736B; --disc: #8A5A2C; --disc-edge: #5A3C20;
 	--deed-fill: radial-gradient(circle at 50% 38%, #2A2017, #0F0D0B 78%); --done: #FF9B38; --halo: rgba(255, 155, 56, .7);
 	--crest: #FFD9A0; --unlit: #16120E; --unlit-sign: rgba(233, 189, 114, .13);
+	--accent-word: #F0A457; --chosen: #291E14; --chosen-edge: #D88A32; --bad-fill: rgba(222, 116, 102, .16);
 }
 /* ---- Bloom: the same at night, by a rose. ---- */
 [data-theme=bloom] {
 	--room: #0B090B; --sheet: #181417; --lift: #282126; --sunk: #0C0A0C;
 	--text: #EFE4E8; --soft: #B3A4AB; --quiet: #9C8D94; --edge: #96768A; --line: rgba(242, 184, 203, .13);
-	--violet: #F2789F; --cyan: #A5A3D2; --ok: #7FBF88; --warn: #E6BE7A; --bad: #F0AC9A; --end: #E37A62;
-	--ok-word: #A8D6AE; --warn-word: #EDCF9B; --bad-word: #F0AC9A; --busy-word: #C4C2E4; --install-word: #F48FB0;
-	--ink: #1D060E; --go: linear-gradient(#F086A9, #E8729A 45%); --go-edge: inset 0 1px 0 rgba(255, 226, 235, .4);
-	--sheet-fill: radial-gradient(130% 260px at 100% 0, rgba(224, 102, 142, .1), rgba(224, 102, 142, 0)), linear-gradient(#1A1519, #120F12 420px); --sheet-edge: 0 -20px 50px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(242, 184, 203, .28);
-	--ask: #201A1E; --ask-edge: 0 18px 48px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(242, 184, 203, .15); --scrim: rgba(6, 4, 6, .78);
-	--bar: #191418; --dock-fill: #131013; --box: #181417; --press: #30272D; --grain: #372C33; --waits: #7A6C73; --focus: #FFD3E1; --spark: #FFE2EB;
-	--end-fill: #3A1B15; --end-word: #F8C7BA; --notice: #F5BDAF; --knob: #FFE2EB; --read: #7F6572; --disc: #8F4562; --disc-edge: #5E2E42;
+	--violet: #F2789F; --cyan: #F2789F; --ok: #7FBF88; --warn: #E6CB5A; --bad: #F0564A; --end: #F0564A;
+	--ok-word: #A8D6AE; --warn-word: #F0DC8A; --bad-word: #FF9A8F; --busy-word: #F48FB0; --install-word: #F48FB0;
+	--ink: #1D060E; --go: linear-gradient(#E8729A, #E8729A); --go-edge: inset 0 1px 0 rgba(255, 226, 235, .4);
+	--sheet-fill: radial-gradient(130% 260px at 100% 0, rgba(224, 102, 142, .1), rgba(224, 102, 142, 0)), linear-gradient(#181417, #0F0C0F 420px); --sheet-edge: 0 -20px 50px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(242, 184, 203, .28);
+	--ask: #181417; --ask-edge: 0 18px 48px rgba(0, 0, 0, .7), inset 0 0 0 1px rgba(242, 184, 203, .15); --scrim: rgba(6, 4, 6, .78);
+	--bar: #151115; --dock-fill: #131013; --box: #201A1E; --press: #282126; --grain: #372C33; --waits: #7A6C73; --focus: #FFD3E1; --spark: #FFE2EB;
+	--end-fill: #C73A24; --end-word: #FFF4F0; --notice: #EFE4E8; --knob: #FFE2EB; --read: #7A6C73; --disc: #8F4562; --disc-edge: #5E2E42;
 	--deed-fill: radial-gradient(circle at 50% 38%, #2C1A23, #110C0F 78%); --done: #F2789F; --halo: rgba(242, 120, 159, .7);
 	--crest: #FFD3E1; --unlit: #190F15; --unlit-sign: rgba(242, 184, 203, .13);
+	--accent-word: #F48FB0; --chosen: #2B1720; --chosen-edge: #E0668E; --bad-fill: rgba(240, 86, 74, .16);
 }
-:is([data-theme=ember], [data-theme=bloom]) { --title: "EB Garamond", ui-serif, "Iowan Old Style", "Noto Serif", Georgia, serif; }
+:is([data-theme=ember], [data-theme=bloom]) { --title: "EB Garamond", ui-serif, "Iowan Old Style", "Noto Serif", Georgia, serif; --mono: ui-monospace, "Roboto Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace; }
 :is([data-theme=ember], [data-theme=bloom]) :is(h1, h2) { letter-spacing: 0; }
+/* The serif names a place: a page, a sheet, an empty list. What is happening is said in the type of the rest. */
+:is([data-theme=ember], [data-theme=bloom]) :is(div.empty h3, .sure h3) { font-family: var(--title); }
+:is([data-theme=ember], [data-theme=bloom]) #status { font-family: var(--type); }
 /* The fire and the rose, in the small pictures. */
 :is([data-theme=ember], [data-theme=bloom]).swatch i:nth-child(-n+2) { width: 42%; }
 :is([data-theme=ember], [data-theme=bloom]).swatch::after { position: absolute; top: 3px; right: 5px; font: 700 6px/6px ui-monospace, monospace; white-space: pre; color: var(--violet); }
