@@ -46,7 +46,6 @@ struct App
 		setup.ftp.port = port;
 		setup.ftp.connectTimeoutSeconds = 1;
 		setup.me = id;
-		setup.run = "aaaa" + id.substr(0, 4);
 		setup.draft = (std::filesystem::temp_directory_path() / ("orbislink-test-activity-" + id + ".json")).u8string();
 		setup.mine = [this]() {
 			std::lock_guard<std::mutex> lock(mutex);
@@ -60,6 +59,7 @@ struct App
 		setup.readMs = setup.readOthersMs = 100;
 		setup.beginMs = 300;
 		keeper = std::make_unique<ActivityKeeper>(setup);
+		keeper->start();
 	}
 	void now(std::vector<ActivityJob> has)
 	{
@@ -134,6 +134,30 @@ ORBISLINK_TEST(a_game_another_device_is_sending_waits_and_any_other_goes)
 	tv.now({ job("0123456789abcdef", "waiting", "CUSA00000") }); // one that only waits is in nobody's way
 	CHECK(until([&]() { return pc.keeper->mayBegin("fedcba9876543210", "CUSA00000", {}, &whose); }));
 	CHECK(console.file(pc.path()).find("\"sending\"") != std::string::npos);
+}
+
+ORBISLINK_TEST(work_besides_the_queue_is_told_while_it_lasts)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data");
+	App pc("11111111", console.port()), tv("22222222", console.port());
+	ActivityJob whose, app = job("0123456789abcdef", "removing", "PPSA00000");
+	app.op = "store_app_remove";
+	app.paths = { "/data/homebrew/PPSA00000", "/data/a", "/data/b" };
+	CHECK(pc.keeper->begin(app, &whose));
+	// The same app, or a place inside what it is at; another app goes.
+	CHECK(!tv.keeper->begin(job("fedcba9876543210", "sending", "PPSA00000"), &whose));
+	CHECK_EQ(whose.op, std::string("store_app_remove"));
+	CHECK_EQ(whose.state, std::string("removing"));
+	CHECK(!tv.keeper->mayBegin("fedcba9876543210", "", { "/data/homebrew/PPSA00000/eboot.bin" }, &whose));
+	CHECK(tv.keeper->begin(job("fedcba9876543210", "sending", "PPSA00001"), &whose));
+
+	pc.keeper->end("0123456789abcdef", "done");
+	pc.keeper->end("0123456789abcdef", "done"); // once
+	CHECK(until([&]() { return tv.keeper->done("0123456789abcdef"); }));
+	CHECK(!tv.keeper->done("fedcba9876543210"));
+	CHECK(tv.keeper->begin(job("aaaaaaaaaaaaaaaa", "sending", "PPSA00000"), &whose));
 }
 
 ORBISLINK_TEST(of_two_that_begin_in_the_same_second_both_never_go)

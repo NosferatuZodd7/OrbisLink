@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Two computers on one console at the same time: each sees what the other is doing there, and the same game is not sent twice.
+
+Two copies of the app, each with its own settings and its own identifier, against one fake console (orbislink-gui
+--selftest-ask). What counts is what each queue says and how many times the console's installer was asked.
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import glob
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+
+from run_enablers import Console
+
+ROWS = ("app.queue.rows.map(function (row) {"
+        " return { id: row.taskId, title: row.titleId, state: row.state, held: !!row.heldByOther, said: row.message || '' } })")
+
+
+def rows(console: Console, wanted, seconds: float = 40) -> dict[str, dict]:
+    return {row["title"]: row for row in console.until(ROWS, lambda now: wanted({row["title"]: row for row in now}), seconds)}
+
+
+def activity(console: Console) -> list[dict]:
+    files = glob.glob(os.path.join(console.data, "orbislink", "activity", "*.json"))
+    return [json.load(open(path, encoding="utf-8")) for path in files]
+
+
+def one_game_from_two(start, packages: dict[str, str]) -> None:
+    # Slow, so that the first is still at it when the second asks.
+    with start({}, "--slow", "4", kind="ps4") as first, start({}, kind="ps4", beside=first) as second:
+        for app in (first, second):
+            app.until("app.ftpState", lambda state: state == "available")
+        assert not activity(first), "nothing is written by an app that does nothing"
+        first.ask(f"(app.addPaths([{json.dumps(packages['CUSA00001'])}], 0), 0)")
+        rows(first, lambda now: now.get("CUSA00001", {}).get("state") in ("sending", "installing"))
+
+        # The same game waits and says who is at it; another one does not.
+        second.ask(f"(app.addPaths([{json.dumps(packages['CUSA00001'])}, {json.dumps(packages['CUSA00002'])}], 0), 0)")
+        now = rows(second, lambda now: now.get("CUSA00001", {}).get("held") and now.get("CUSA00002", {}).get("state") == "completed", 60)
+        assert now["CUSA00001"]["said"].startswith("Another PC is working on this game"), now
+        seen = second.until("app.otherDevices", lambda jobs: len(jobs) == 1)[0]
+        assert (seen["titleId"], seen["who"], seen["silent"]) == ("CUSA00001", "pc", False), seen
+        whose = {kept["by"]: [job["titleId"] for job in kept["jobs"]] for kept in activity(first)}
+        assert sorted(whose.values()) == [["CUSA00001"], ["CUSA00001"]], whose
+
+        # Once it is there, it is not sent again by itself: the person says so, and then it goes.
+        rows(first, lambda now: now["CUSA00001"]["state"] == "completed", 90)
+        now = rows(second, lambda now: "installed this game" in now["CUSA00001"]["said"], 60)
+        assert now["CUSA00001"]["held"], now
+        second.until("app.otherDevices", lambda jobs: not jobs, 60)
+        assert second.ask(f"(app.goOverOther('{now['CUSA00001']['id']}'), 0)") == 0
+        rows(second, lambda now: now["CUSA00001"]["state"] == "completed", 90)
+    print("One game from two computers: passed")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--gui", required=True)
+    parser.add_argument("--mock", required=True)
+    arguments = parser.parse_args()
+    arguments.cheats = "http://127.0.0.1:1/"
+    where = os.path.join(os.path.dirname(os.path.abspath(arguments.mock)), "make_test_pkg.py")
+    spec = importlib.util.spec_from_file_location("make_test_pkg", where)
+    maker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(maker)
+    with tempfile.TemporaryDirectory(prefix="orbislink-two-apps-") as folder:
+        packages = {}
+        for title_id, title, size in (("CUSA00001", "Vulcan Run", 400000), ("CUSA00002", "Sea of Wind", 30000)):
+            packages[title_id] = os.path.join(folder, title_id + ".pkg")
+            with open(packages[title_id], "wb") as out:
+                out.write(maker.build_pkg(f"UP0000-{title_id}_00-GAME000000000000", title, "gd", "01.00", size))
+        one_game_from_two(functools.partial(Console, arguments), packages)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

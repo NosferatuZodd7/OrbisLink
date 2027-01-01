@@ -161,6 +161,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/providers/prospero_provider.cpp
 	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/queue/queue_activity.cpp
 	src/orbislink/queue/saved_queues.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp

@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <map>
 #include <mutex>
 #include <set>
 #include <string>
@@ -106,6 +107,10 @@ struct QueueTask
 	// of a package just sent goes on at once, before the next upload. Not
 	// kept (only where it is queued counts).
 	bool next = false;
+	// It waits for what another device is doing with the same thing on that console (Dependencies::mayBegin), and the person
+	// said to go on all the same. Not kept: what the others do is asked about again.
+	bool heldByOther = false;
+	bool overOther = false;
 	std::string message;    // error or information for the UI
 	uint32_t errorCode = 0;
 	int attempts = 0;
@@ -142,6 +147,9 @@ public:
 		FtpClient *ftp = nullptr;
 		// Asked before each task starts (net/who_answers.h); false, with why: it waits, and is asked about again.
 		std::function<bool(std::string *why)> mayChange;
+		// Asked as each task that installs, or carries a game, is about to start: 0, or, with why, how long until it is asked
+		// about again. Those after it go on meanwhile. It may take some seconds.
+		std::function<int(const QueueTask &task, std::string *why)> mayBegin;
 	};
 
 	struct Tuning
@@ -208,6 +216,8 @@ public:
 	// A file of a staged folder that did not arrive takes the others with it:
 	// without all of them the folder cannot be put in place.
 	bool remove(const std::string &id);
+	// One that waits for another device (heldByOther) goes all the same, with what else of that game waits for it.
+	bool goOverOther(const std::string &id);
 	bool moveUp(const std::string &id);
 	bool moveDown(const std::string &id);
 
@@ -234,6 +244,7 @@ private:
 	bool takeNextTask(QueueTask *task);
 	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
+	bool mayBegin(const QueueTask &task); // Dependencies::mayBegin; when not, it is back among those that wait, and says why
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
@@ -268,6 +279,8 @@ private:
 	std::deque<QueueTask> tasks_;
 	std::deque<QueueTask> history_;
 	std::string currentId_;
+	std::map<std::string, int64_t> askAgainAtMs_; // those held by another device (monotonicMillis())
+	std::string folderLetGo_; // the folder whose files go one by one was asked about once
 	std::string pauseReason_;
 	std::function<void(const QueueTask &)> listener_;
 	std::function<ExistingPolicy(const QueueTask &)> existingPolicy_;

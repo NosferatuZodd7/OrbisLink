@@ -30,15 +30,29 @@ std::string gist(Activity activity)
 
 ActivityKeeper::ActivityKeeper(Setup setup)
 	: setup_(std::move(setup))
+	, run_(randomToken(4))
 	, ftp_([this]() {
 		FtpClient::Config config = setup_.ftp;
 		config.maxConnections = 1;
-		config.maxRetries = 1;
+		config.maxRetries = 0;
 		config.connectTimeoutSeconds = std::min(config.connectTimeoutSeconds, 5);
+		config.idleTimeoutSeconds = std::min(config.idleTimeoutSeconds, 10);
 		return config;
 	}())
-	, thread_([this]() { loop(); })
 {
+}
+
+void ActivityKeeper::setPort(uint16_t port)
+{
+	FtpClient::Config config = ftp_.config();
+	config.port = port;
+	ftp_.setConfig(config);
+}
+
+void ActivityKeeper::start()
+{
+	if(!thread_.joinable())
+		thread_ = std::thread([this]() { loop(); });
 }
 
 ActivityKeeper::~ActivityKeeper() { stop(); }
@@ -73,7 +87,7 @@ void ActivityKeeper::loop()
 				std::lock_guard<std::mutex> state(mutex_);
 				somebody = !files_.empty();
 			}
-			if(!looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs))
+			if(lookNow_.exchange(false) || !looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs))
 				news = read(false);
 			write(false);
 		}
@@ -86,8 +100,13 @@ bool ActivityKeeper::write(bool evenIfSame)
 {
 	const int64_t now = monotonicMillis();
 	Activity mine = setup_.mine();
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		mine.jobs.insert(mine.jobs.begin(), besides_.begin(), besides_.end());
+		mine.history.insert(mine.history.begin(), ended_.begin(), ended_.end());
+	}
 	mine.by = setup_.me;
-	mine.run = setup_.run;
+	mine.run = run_;
 	for(ActivityJob &job : mine.jobs)
 		if(job.id == beginning_ && !job.running() && now < beginningUntilMs_)
 			job.state = "sending";
@@ -224,6 +243,15 @@ bool ActivityKeeper::unsure() const
 	return tooMany_ || std::any_of(files_.begin(), files_.end(), [](const auto &one) { return one.second.bad >= 2 || one.second.activity.more > 0; });
 }
 
+bool ActivityKeeper::done(const std::string &job) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return std::any_of(files_.begin(), files_.end(), [&job](const auto &file) {
+		const std::vector<ActivityJob> &ended = file.second.activity.history;
+		return std::any_of(ended.begin(), ended.end(), [&job](const ActivityJob &one) { return one.id == job && one.state == "done"; });
+	});
+}
+
 bool ActivityKeeper::inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const
 {
 	for(const Other &other : others())
@@ -240,10 +268,12 @@ bool ActivityKeeper::inTheWay(const std::string &titleId, const std::vector<std:
 bool ActivityKeeper::mayBegin(const std::string &id, const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose)
 {
 	std::lock_guard<std::mutex> lock(work_);
-	if(!looked_ || inTheWay(titleId, paths, whose))
+	if(!looked_ || !answers_ || inTheWay(titleId, paths, whose))
 		read(true);
 	if(inTheWay(titleId, paths, whose))
 		return false;
+	if(!answers_)
+		return true; // without its FTP nobody can be asked
 	// Said first and read after: of two that begin together, at least one sees the other.
 	beginning_ = id;
 	beginningUntilMs_ = INT64_MAX;
@@ -254,6 +284,33 @@ bool ActivityKeeper::mayBegin(const std::string &id, const std::string &titleId,
 	if(waits)
 		write(true); // it did not begin after all
 	return !waits;
+}
+
+bool ActivityKeeper::begin(ActivityJob job, ActivityJob *whose)
+{
+	const std::vector<std::string> paths = job.paths;
+	job.paths.resize(std::min<size_t>(paths.size(), 2)); // as many as the file takes
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		besides_.push_back(job);
+	}
+	if(mayBegin(job.id, job.titleId, paths, whose))
+		return true;
+	std::lock_guard<std::mutex> lock(mutex_);
+	besides_.erase(std::find_if(besides_.begin(), besides_.end(), [&job](const ActivityJob &one) { return one.id == job.id; }));
+	return false;
+}
+
+void ActivityKeeper::end(const std::string &id, const std::string &state)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	const auto its = std::find_if(besides_.begin(), besides_.end(), [&id](const ActivityJob &one) { return one.id == id; });
+	if(its == besides_.end())
+		return;
+	its->state = state;
+	ended_.insert(ended_.begin(), *its);
+	ended_.resize(std::min<size_t>(ended_.size(), 5));
+	besides_.erase(its);
 }
 
 int ActivityKeeper::askAgainMs() const

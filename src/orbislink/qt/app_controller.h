@@ -4,6 +4,7 @@
 #include "orbislink/console/console_manager.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/http/local_http_server.h"
+#include "orbislink/library/activity_keeper.h"
 #include "orbislink/net/console_locator.h"
 #include "orbislink/net/who_answers.h"
 #include "orbislink/providers/nexhen_queue.h"
@@ -154,6 +155,11 @@ class AppController : public QObject
 	// The Orbit theme's animation: "on", "reduced" or "off".
 	Q_PROPERTY(QString backgroundAnimation READ backgroundAnimation NOTIFY backgroundChanged)
 	Q_PROPERTY(orbislink::QueueModel *queue READ queue CONSTANT)
+	// What other devices have on their way or waiting on these consoles, as they say: title, who ("tv", "pc", "phone"), state,
+	// percent (-1: not known), console (empty: the one in use), silent (no news of it).
+	Q_PROPERTY(QVariantList otherDevices READ otherDevices NOTIFY otherDevicesChanged)
+	// Something they left there cannot be read.
+	Q_PROPERTY(bool otherDevicesUnsure READ otherDevicesUnsure NOTIFY otherDevicesChanged)
 	Q_PROPERTY(orbislink::FtpModel *files READ files CONSTANT)
 	Q_PROPERTY(QString version READ version CONSTANT)
 	// True when the application was built with Remote Play.
@@ -325,6 +331,8 @@ public:
 	// False when there is none yet (the Personalisation page should open).
 	Q_INVOKABLE bool applyCustomLook();
 	QueueModel *queue() { return &queueModel_; }
+	QVariantList otherDevices() const { return otherDevices_; }
+	bool otherDevicesUnsure() const { return otherDevicesUnsure_; }
 	FtpModel *files() { return &ftpModel_; }
 	QString version() const;
 	// The settings in effect, for whoever needs all of them (the
@@ -339,6 +347,10 @@ public:
 	// The same for any saved console (its address): the one in use as
 	// above, another on its own address and its kind's FTP port.
 	FtpClient::Config ftpClientConfigFor(const std::string &address) const;
+	// What is told and heard of the other devices on the console at that address; null for one not in the list.
+	std::shared_ptr<library::ActivityKeeper> activityAt(const std::string &address) const;
+	// Why something asked for now is not done: another device is at it. From any thread.
+	static QString otherIsAtIt(const library::ActivityJob &whose);
 	// The same to copy files out of it: a PS5's as they are on its disk (Config::asStored).
 	FtpClient::Config ftpCopyConfigFor(const std::string &address) const;
 	// Whether that console's FTP answers: the services say for the one in
@@ -367,7 +379,7 @@ public:
 	// was already on the console; action is "overwrite", "rename" (to name)
 	// or "skip". The other files of the drop go as they were.
 	Q_INVOKABLE void resolveUploadConflicts(const QVariantList &decisions);
-	Q_INVOKABLE void checkServicesNow() { checkServices(true); }
+	Q_INVOKABLE void checkServicesNow();
 	// The services checked now; `search` also looks for the console at once
 	// when it is not where it was saved (a check asked for by hand), else the
 	// search keeps its own pace (a queue waiting for the installer asks every
@@ -474,6 +486,8 @@ public:
 	std::string consoleOf(const QString &taskId) const; // its identifier; empty when no queue has the job
 	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.
 	bool mayGoOnHere(const std::string &console, const QString &what);
+	// One that waits for another device goes all the same.
+	Q_INVOKABLE void goOverOther(const QString &id);
 	Q_INVOKABLE void moveTaskUp(const QString &id);
 	Q_INVOKABLE void moveTaskDown(const QString &id);
 	// Of every console: there is one button for all.
@@ -733,6 +747,7 @@ signals:
 	void shadowMountChanged();
 	void consoleFirmwareChanged();
 	void queueStateChanged();
+	void otherDevicesChanged();
 	void statusMessageChanged();
 	void ftpPathChanged();
 	void ftpFoldersListed(const QString &path, const QStringList &folders, const QString &error);
@@ -847,6 +862,7 @@ private:
 		std::shared_ptr<ConsoleManager> console;
 		std::shared_ptr<provider::ProviderRouter> installer;
 		std::shared_ptr<FtpClient> ftp;
+		std::shared_ptr<library::ActivityKeeper> activity; // what this app says there of its queue, and what the other devices say
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
 		uint16_t installerPort = 0; // what the installer was made with
 		bool ps5 = false;
@@ -868,6 +884,11 @@ private:
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
 	void endChecks(const std::shared_ptr<ConsoleManager> &console);
 	std::vector<std::future<void>> ending_;
+	void endActivity(const std::shared_ptr<library::ActivityKeeper> &activity);
+	void readOthers();
+	QString shownName(const ConsolePost &post) const; // with its address, when another has the same
+	QVariantList otherDevices_;
+	bool otherDevicesUnsure_ = false;
 	const std::shared_ptr<WhoAnswers> who_ = std::make_shared<WhoAnswers>(askWho);
 	void knowConsoles(); // who_, as the settings have them now
 	uint64_t lastPost_ = 0;

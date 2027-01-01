@@ -1118,7 +1118,21 @@ void StoreController::startWork(const QString &titleId, const QString &what, con
 
 	if(worker_.joinable())
 		worker_.join();
-	worker_ = std::thread([work]() { work(); });
+	// A package is the queue's once it is here, and that one asks by itself.
+	toldTo_ = kind == QLatin1String("download") ? nullptr : app_->activityAt(target().toStdString());
+	library::ActivityJob mine;
+	mine.id = toldAs_ = randomToken(8);
+	mine.op = kind == QLatin1String("remove") ? "store_app_remove" : "store_app";
+	mine.from = "pc";
+	mine.state = kind == QLatin1String("remove") ? "removing" : "sending";
+	mine.title = job.value(QStringLiteral("name")).toString().toStdString();
+	mine.titleId = titleId.toStdString();
+	worker_ = std::thread([this, work, mine, others = toldTo_]() {
+		library::ActivityJob whose;
+		if(!others || others->begin(mine, &whose))
+			return work();
+		QMetaObject::invokeMethod(this, [this, whose]() { endWork(AppController::otherIsAtIt(whose), true); }, Qt::QueuedConnection);
+	});
 }
 
 void StoreController::cancel() { cancel_ = true; }
@@ -1358,6 +1372,8 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 void StoreController::endWork(const QString &message, bool error)
 {
 	willSend_ = false;
+	if(toldTo_)
+		toldTo_->end(toldAs_, stopped_ ? "cancelled" : error ? "failed" : "done");
 	working_.clear();
 	stage_.clear();
 	resetProgress();

@@ -21,6 +21,10 @@
 #include <string>
 #include <thread>
 
+namespace orbislink::library {
+class ActivityKeeper;
+}
+
 namespace orbislink {
 
 class AppController;
@@ -326,6 +330,8 @@ private:
 	std::thread loader_;
 	std::thread detailer_;
 	std::thread worker_;
+	std::shared_ptr<library::ActivityKeeper> toldTo_; // the other devices know of the job under way, by this identifier
+	std::string toldAs_;
 	QVariantMap homeCheck_;
 	std::thread checker_;
 	QVariantList jobs_;

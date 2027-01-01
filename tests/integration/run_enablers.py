@@ -125,19 +125,20 @@ class Console:
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
                  view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
-                 others: dict[str, str] = {}) -> None:
+                 others: dict[str, str] = {}, beside: "Console | None" = None) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
         os.makedirs(self.data)
         for path, content in files.items():
             self.put(path, content)
-        self.ftp, self.api = free_port(), free_port()
+        # Another computer's app on the console of `beside`: it is that one's disk and that one's to turn off.
+        self.ftp, self.api = (beside.ftp, beside.api) if beside else (free_port(), free_port())
         self.cut = None
         if cut:
             outer = free_port()
             self.cut = Cut(outer, self.ftp)
-        if on:
+        if on and not beside:
             self.turn_on(*flags)
         config = os.path.join(home, "config", "orbislink")
         os.makedirs(config)

@@ -30,7 +30,9 @@ Item {
     property int runningCount: 0
     property int waitingCount: 0
     property int finishedCount: 0
-    readonly property int cardCount: cards.count
+    // What the other devices say counts too: with nothing here, the queue's tab shows for it.
+    readonly property int othersCount: app.otherDevices.length + (app.otherDevicesUnsure ? 1 : 0)
+    readonly property int cardCount: cards.count + othersCount
     // Something under way or waiting: the count every badge shows.
     readonly property int activeCount: runningCount + waitingCount
     readonly property bool busy: activeCount > 0
@@ -678,6 +680,13 @@ Item {
                                     message: installerWait ? "" : (r.message || "")
                                     messageError: r.state === "error"
 
+                                    StyledButton {
+                                        objectName: "goOverOther"
+                                        visible: r.heldByOther === true
+                                        chip: true
+                                        text: qsTr("Install anyway")
+                                        onClicked: app.goOverOther(r.taskId)
+                                    }
                                     RowButton {
                                         iconName: "arrow-up"
                                         hint: qsTr("Move up")
@@ -865,9 +874,58 @@ Item {
                         }
                     }
 
+                    // What the TV or another PC has going on these consoles, as it says there. Only shown: it is
+                    // stopped where it was begun.
+                    Item {
+                        width: 1
+                        height: cards.count > 0 && root.othersCount > 0 ? Theme.space2 : 0
+                    }
+                    Column {
+                        id: otherDevices
+                        objectName: "otherDevices"
+                        width: parent.width
+                        visible: root.othersCount > 0
+                        SectionHead {
+                            width: parent.width
+                            label: qsTr("On other devices")
+                            count: app.otherDevices.length
+                        }
+                        Repeater {
+                            model: app.otherDevices
+                            JobCard {
+                                required property var modelData
+                                width: otherDevices.width
+                                title: modelData.title
+                                meta: (modelData.who === "tv" ? qsTr("The TV") : modelData.who === "pc" ? qsTr("Another PC") : qsTr("The phone"))
+                                      + " · " + (modelData.silent ? qsTr("No news of it")
+                                                 : modelData.state === "sending" ? qsTr("Sending")
+                                                 : modelData.state === "installing" || modelData.state === "handed" ? qsTr("Installing")
+                                                 : modelData.state === "removing" ? qsTr("Removing")
+                                                 : modelData.state === "paused" ? qsTr("Paused") : qsTr("Waiting"))
+                                tone: modelData.silent ? "warn" : ""
+                                facts: [modelData.console, modelData.titleId].filter(function (part) { return part.length > 0 }).join(" · ")
+                                icon: modelData.who === "tv" ? "monitor" : modelData.who === "pc" ? "laptop" : "globe"
+                                waiting: modelData.state === "waiting" || modelData.state === "paused"
+                                percent: Math.max(0, modelData.percent)
+                                progress: modelData.percent >= 0 && !waiting && !modelData.silent ? modelData.percent / 100 : -1
+                                valueText: root.percentText(modelData.percent)
+                            }
+                        }
+                        Text {
+                            x: Theme.rowPadding
+                            width: parent.width - 2 * Theme.rowPadding
+                            visible: app.otherDevicesUnsure
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            text: qsTr("It is not possible to know all that the other devices are doing on the console.")
+                            color: Theme.textSecondary
+                            font: Theme.typeCaption
+                        }
+                    }
+
                     // Nothing at all: the empty state, in the rows' place.
                     Item {
-                        visible: cards.count === 0
+                        visible: root.cardCount === 0
                         width: parent.width
                         height: Math.max(emptyQueue.implicitHeight, list.height - y)
                         StateView {

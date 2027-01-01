@@ -702,7 +702,7 @@ if(TARGET orbislink-gui)
 		game-discs game-settings-ps1 game-problem discs-dropped converter-failed store-offline store
 		store-counted store-details store-checked store-row store-target store-replace store-update store-source
 		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
-		queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
+		queue-others queue-others-end queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
 		payload-add-step payload-pc payload-pc-file payload-firmware payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
@@ -1075,6 +1075,12 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_library_games PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
+	# Two computers on one console.
+	add_test(NAME integration_two_apps
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_two_apps.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_two_apps PROPERTIES TIMEOUT 400 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_ps5_programs
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_programs.py
 			--gui $<TARGET_FILE:orbislink-gui>

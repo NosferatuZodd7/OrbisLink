@@ -546,6 +546,27 @@ speed and time left. A package's card also says the firmware it needs
 Each warning also shows as a notice when the package is queued, or as soon
 as the console's firmware is known.
 
+**On other devices.** With more than one app on the same console (OrbisLink TV,
+another PC), each keeps what it is doing there in a small file of its own on the
+console, `/data/orbislink/activity/<installation>.json`, read and written over
+FTP: every 30 seconds, every 5 once somebody else has one there, and always
+before something begins. So:
+
+- the others' jobs show below this app's, only to be seen: each is stopped where
+  it was begun. One with no news for a while says so, and then holds nobody;
+- a game that another device is sending, installing or taking off **waits**, and
+  its card says who is at it; the rest of the queue goes on. **Install anyway**
+  sends it all the same. One that the other device installed meanwhile is not
+  sent again by itself;
+- the Store, an uninstall or a deletion asked for meanwhile is refused, with who
+  is at it;
+- nothing is held when the console's FTP does not answer, nor because of an app
+  that does not keep such a file (an older version). A file that cannot be read,
+  or of a later version, is said as "not all is known".
+
+The file has titles, title IDs, sizes, progress and places on the console:
+never the name or address of a device, nor an account.
+
 | On a card | Does |
 |---|---|
 | ↑ ↓ | Moves a waiting task up or down; greyed out when it cannot go that way (never past the task under way), hidden when it cannot move at all. |

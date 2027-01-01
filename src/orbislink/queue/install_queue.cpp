@@ -1133,6 +1133,8 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		behind = behind || (noFtp && goesIn && !install);
 		if(behind || (noFtp && !install))
 			continue; // why is on the queue's notice
+		if(const auto again = askAgainAtMs_.find(queued.id); again != askAgainAtMs_.end() && monotonicMillis() < again->second)
+			continue;
 		if(waits && goesIn)
 		{
 			if(queued.message != kHeldWords)
@@ -1144,6 +1146,8 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		}
 		currentId_ = queued.id;
 		cancelCurrent_.store(false); // from here on, cancelling is about this one
+		askAgainAtMs_.erase(queued.id);
+		queued.heldByOther = false;
 		queued.startedAtUnix = nowUnixSeconds();
 		queued.message.clear(); // why it waited
 		queued.attempts += 1;
@@ -1153,6 +1157,66 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		return true;
 	}
 	return false;
+}
+
+bool InstallQueue::mayBegin(const QueueTask &task)
+{
+	// A loose file is nobody else's: it goes up under a name of this app's own.
+	if(!deps_.mayBegin || task.overOther || (task.titleId.empty() && task.finalFolder.empty() && !installs(task, settings()))
+		|| (!task.finalFolder.empty() && task.finalFolder == folderLetGo_))
+		return true;
+	std::string why;
+	const int againMs = deps_.mayBegin(task, &why);
+	if(againMs <= 0)
+	{
+		folderLetGo_ = task.finalFolder;
+		return true;
+	}
+	QueueTask told;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto its = std::find_if(tasks_.begin(), tasks_.end(), [&task](const QueueTask &one) { return one.id == task.id; });
+		if(its == tasks_.end() || cancelCurrent_.load() || its->overOther)
+			return true; // cancelled meanwhile: it ends as one under way does
+		its->attempts -= 1;
+		its->startedAtUnix = 0;
+		for(QueueTask &one : tasks_)
+			if(one.id == task.id || (!task.finalFolder.empty() && one.finalFolder == task.finalFolder)) // a folder waits whole
+			{
+				one.message = why;
+				one.heldByOther = true;
+				askAgainAtMs_[one.id] = monotonicMillis() + againMs;
+			}
+		currentId_.clear();
+		told = *its;
+	}
+	notify(told);
+	return false;
+}
+
+bool InstallQueue::goOverOther(const std::string &id)
+{
+	std::vector<QueueTask> told;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		const auto its = std::find_if(tasks_.begin(), tasks_.end(), [&id](const QueueTask &one) { return one.id == id; });
+		if(its == tasks_.end() || !its->heldByOther)
+			return false;
+		const std::string titleId = its->titleId, folder = its->finalFolder;
+		for(QueueTask &one : tasks_)
+			if(one.heldByOther && (one.id == id || (!titleId.empty() && one.titleId == titleId) || (!folder.empty() && one.finalFolder == folder)))
+			{
+				one.heldByOther = false;
+				one.overOther = true;
+				one.message.clear();
+				askAgainAtMs_.erase(one.id);
+				told.push_back(one);
+			}
+	}
+	for(const QueueTask &one : told)
+		notify(one);
+	wakeup_.notify_all();
+	return true;
 }
 
 void InstallQueue::workerLoop()
@@ -1175,6 +1239,9 @@ void InstallQueue::workerLoop()
 				[this]() { return !running_.load(); });
 			continue;
 		}
+
+		if(!mayBegin(task))
+			continue;
 
 		if(task.mode == TransferMode::DirectInstall)
 			runDirectInstall(task);

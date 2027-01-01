@@ -6,6 +6,7 @@
 #include "orbislink/library/console_leftovers.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/queue/install_queue.h"
+#include "orbislink/queue/queue_activity.h"
 #include "fake_ftp_server.h"
 #include "test_fixtures.h"
 #include "test_support.h"
@@ -567,6 +568,153 @@ ORBISLINK_TEST(direct_install_end_to_end)
 	// The token is removed when the task finishes.
 	CHECK(server.allStats().empty());
 	server.stop();
+}
+
+// Dependencies::mayBegin: what another device is at waits, with what is its own; the rest goes on meanwhile.
+ORBISLINK_TEST(what_another_device_is_at_waits_and_the_rest_goes_on)
+{
+	PkgFile game("other-device-a.pkg", gameOptions("CUSA00010", "Held")), other("other-device-b.pkg", gameOptions("CUSA00011", "Free"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+
+	FakeInstaller installer;
+	installer.totalBytes.store(fileSize(game.path));
+	std::atomic<bool> busy { true };
+	std::atomic<int> asked { 0 };
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.mayBegin = [&](const QueueTask &task, std::string *why) {
+		if(task.titleId != "CUSA00010" || !busy)
+			return 0;
+		++asked;
+		*why = "the TV";
+		return 300;
+	};
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	for(const bool goesOver : { false, true })
+	{
+		busy = true;
+		asked = 0;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::string held = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		const std::string free = queue.enqueueOne(other.path, TransferMode::DirectInstall);
+		const int before = installer.installCalls.load();
+		queue.start();
+		QueueTask task;
+		CHECK(waitFor([&]() { return queue.task(free, &task) && task.state == TaskState::Completed; }));
+		CHECK(queue.task(held, &task) && task.state == TaskState::Pending && task.heldByOther && task.message == "the TV" && task.attempts == 0);
+		CHECK_EQ(installer.installCalls.load(), before + 1);
+		CHECK(waitFor([&]() { return asked.load() > 2; })); // asked about again by itself
+		if(goesOver)
+			CHECK(queue.goOverOther(held));
+		else
+			busy = false;
+		CHECK(waitFor([&]() { return queue.task(held, &task) && task.state == TaskState::Completed; }));
+		CHECK(!task.heldByOther && task.attempts == 1);
+		CHECK(!queue.goOverOther(held));
+	}
+
+	// Cancelled while it waits, and while it is being asked about.
+	busy = true;
+	InstallQueue queue(deps, settings, fastTuning());
+	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+	queue.start();
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.heldByOther; }));
+	CHECK(queue.cancel(id));
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Cancelled; }));
+	server.stop();
+}
+
+ORBISLINK_TEST(a_cancel_while_the_others_are_asked_about_is_kept)
+{
+	PkgFile game("other-device-c.pkg", gameOptions("CUSA00010", "Asked"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	FakeInstaller installer;
+	for(const int answer : { 0, 300 })
+	{
+		std::atomic<bool> asking { false }, goOn { false };
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		deps.mayBegin = [&](const QueueTask &, std::string *) {
+			for(asking = true; !goOn; std::this_thread::sleep_for(std::chrono::milliseconds(5))) {}
+			return answer;
+		};
+		Settings settings;
+		settings.checkAlreadyInstalled = false;
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		queue.start();
+		CHECK(waitFor([&]() { return asking.load(); }));
+		CHECK(queue.cancel(id));
+		goOn = true;
+		QueueTask task;
+		CHECK(waitFor([&]() { return queue.task(id, &task) && task.state == TaskState::Cancelled; }));
+		CHECK_EQ(installer.installCalls.load(), 0);
+	}
+	server.stop();
+}
+
+// What the other devices are told: a folder sent file by file is one job, and how far it is that of all its files.
+ORBISLINK_TEST(a_queue_is_told_to_the_others_as_what_a_person_sees)
+{
+	QueueTask pkg;
+	pkg.id = "0123456789abcdef";
+	pkg.title = "Jogo de Exemplo";
+	pkg.titleId = "CUSA00000";
+	pkg.totalBytes = 200;
+	pkg.doneBytes = 50;
+	pkg.state = TaskState::Installing;
+	std::vector<QueueTask> tasks { pkg }, history;
+	for(int i = 0; i < 40; ++i)
+	{
+		QueueTask file;
+		file.id = "aaaaaaaaaaaaaa" + std::to_string(10 + i);
+		file.mode = TransferMode::FtpUpload;
+		file.stagedFolder = "/data/orbislink/staging/x/PPSA00000-app";
+		file.finalFolder = "/data/homebrew/PPSA00000-app";
+		file.folderFiles = 40;
+		file.folderBytes = 4000;
+		file.totalBytes = 100;
+		file.state = i < 10 ? TaskState::Completed : i == 10 ? TaskState::Sending : TaskState::Pending;
+		file.doneBytes = i < 10 ? 100 : i == 10 ? 50 : 0;
+		(i < 10 ? history : tasks).push_back(file);
+	}
+	const library::Activity activity = activityOfQueue(tasks, history, false);
+	CHECK_EQ(activity.jobs.size(), size_t(2));
+	CHECK(activity.history.empty());
+	CHECK_EQ(activity.jobs[0].state, std::string("installing"));
+	CHECK_EQ(activity.jobs[0].percent, 25);
+	CHECK_EQ(activity.jobs[1].state, std::string("sending"));
+	CHECK_EQ(activity.jobs[1].title, std::string("PPSA00000-app"));
+	CHECK_EQ(activity.jobs[1].percent, 26); // 1050 of 4000
+	CHECK_EQ(activity.more, int64_t(0));
+
+	library::Activity read;
+	library::Activity written = activity;
+	written.by = "11111111";
+	written.run = "22222222";
+	CHECK(library::readActivity(library::writeActivity(written), "11111111", &read) == library::ActivityRead::Good);
+	CHECK_EQ(read.jobs.size(), size_t(2));
+	CHECK_EQ(read.more, int64_t(0));
+	// Paused, what waits says so; what is on its way ends first.
+	CHECK_EQ(activityOfQueue({ tasks.back() }, {}, true).jobs[0].state, std::string("paused"));
+	// Over: done only when every file of it is.
+	history.back().state = TaskState::Error;
+	CHECK_EQ(activityOfQueue({}, history, false).history.size(), size_t(1));
+	CHECK_EQ(activityOfQueue({}, history, false).history[0].state, std::string("failed"));
 }
 
 // Dependencies::mayChange: while another console answers at the address, its jobs wait, and one under way goes back to waiting.

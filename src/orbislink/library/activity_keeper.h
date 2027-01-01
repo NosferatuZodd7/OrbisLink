@@ -7,6 +7,7 @@
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/library/activity.h"
 
+#include <atomic>
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
@@ -26,9 +27,8 @@ public:
 	{
 		FtpClient::Config ftp;
 		std::string me;  // installationId()
-		std::string run; // new each time the app starts
 		std::string draft; // a file on this computer, this console's own: written there before it goes
-		std::function<Activity()> mine; // the jobs and the history; asked on any thread
+		std::function<Activity()> mine; // the jobs and the history; asked on any thread, from start() on
 		std::function<void()> changed;  // what the others say is another thing by now; told on the keeper's thread
 		int tickMs = 500;
 		int writeMs = 10 * 1000;       // news of a job under way
@@ -41,6 +41,8 @@ public:
 	ActivityKeeper(const ActivityKeeper &) = delete;
 	ActivityKeeper &operator=(const ActivityKeeper &) = delete;
 
+	void start();
+	void setPort(uint16_t port); // where its FTP answers now
 	// Ends the thread, without waiting for a console that does not answer.
 	void stop();
 
@@ -52,11 +54,18 @@ public:
 	std::vector<Other> others() const;
 	// Something there cannot be read: what the others do is not all known.
 	bool unsure() const;
+	// Whether that job of another device ended well.
+	bool done(const std::string &job) const;
 
 	// Right before job `id` begins: says on the console that it does, then reads what the others say. False when another
 	// device that still gives news is at work on the same game or place, which is `whose`: the job waits, and nothing of it was begun.
 	// Two that ask in the same second both wait; the caller asks again after askAgainMs().
 	bool mayBegin(const std::string &id, const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose);
+	// Work that is not in the queue (an app of the Store, something deleted): said from now until end(), which says how it
+	// ended. False as mayBegin(); nothing is said then.
+	bool begin(ActivityJob job, ActivityJob *whose);
+	void end(const std::string &id, const std::string &state);
+	void lookNow() { lookNow_ = true; } // at what the others have there, at the next turn
 	// Not the same on two devices, so that one of them goes first.
 	int askAgainMs() const;
 
@@ -77,7 +86,9 @@ private:
 	bool read(bool all); // or only those that may say something new
 	bool inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const;
 
+	std::atomic<bool> lookNow_ { true };
 	const Setup setup_;
+	const std::string run_; // new each time: the count begins again
 	FtpClient ftp_;
 
 	std::mutex work_; // one at a time on the connection
@@ -96,6 +107,7 @@ private:
 	std::map<std::string, File> files_;
 	ActivityNews news_;
 	bool tooMany_ = false;
+	std::vector<ActivityJob> besides_, ended_; // begin(), end()
 
 	std::condition_variable wake_;
 	std::mutex wakeMutex_;

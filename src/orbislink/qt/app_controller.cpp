@@ -4,6 +4,7 @@
 
 #include "orbislink/library/console_library.h"
 #include "orbislink/payloads/payload_catalog.h"
+#include "orbislink/queue/queue_activity.h"
 #include "orbislink/qt/shadowmount_control.h"
 
 #include "orbislink/qt/backdrop.h"
@@ -296,6 +297,11 @@ void AppController::endChecks(const std::shared_ptr<ConsoleManager> &console)
 	ending_.push_back(std::async(std::launch::async, [console]() { console->stop(); }));
 }
 
+void AppController::endActivity(const std::shared_ptr<library::ActivityKeeper> &activity)
+{
+	ending_.push_back(std::async(std::launch::async, [activity]() { activity->stop(); }));
+}
+
 std::vector<SavedQueue> AppController::stopPosts()
 {
 	saveForNextTime(); // before anything is waited for
@@ -304,7 +310,10 @@ std::vector<SavedQueue> AppController::stopPosts()
 		for(auto &[id, post] : posts_)
 		{
 			endChecks(post.console);
-			stopping.push_back(std::async(std::launch::async, [queue = post.queue]() { queue->stop(); }));
+			stopping.push_back(std::async(std::launch::async, [queue = post.queue, activity = post.activity]() {
+				activity->stop(); // the queue may be asking it
+				queue->stop();
+			}));
 		}
 	}
 	if(httpServer_)
@@ -434,7 +443,8 @@ void AppController::moveOnceStopped(const std::string &console)
 	const auto its = posts_.find(console);
 	if(its == posts_.end() || !moving_.insert(console).second)
 		return;
-	std::thread([this, life = lifeline_, console, queue = its->second.queue]() {
+	std::thread([this, life = lifeline_, console, queue = its->second.queue, activity = its->second.activity]() {
+		activity->stop(); // the queue may be asking it
 		queue->stop();
 		life->post([this, console, queue]() {
 			const auto post = posts_.find(console);
@@ -516,6 +526,7 @@ void AppController::movePost(const ConsoleEntry &console)
 	if(its == posts_.end())
 		return;
 	const bool inUse = its->second.queue == queue_;
+	endActivity(its->second.activity);
 	its->second.queue->stop();
 	const std::string jobs = its->second.queue->toJson(true);
 	makePost({ console, false, jobs });
@@ -531,6 +542,7 @@ void AppController::makePost(const SavedQueue &saved)
 	// The one before may still be running, with all its work done: it uses what goes with it.
 	if(const auto before = posts_.find(saved.console.id); before != posts_.end())
 	{
+		endActivity(before->second.activity);
 		before->second.queue->stop();
 		endChecks(before->second.console);
 	}
@@ -573,7 +585,20 @@ void AppController::makePost(const SavedQueue &saved)
 	deps.installer = post.installer.get();
 	deps.ftp = post.ftp.get();
 	deps.mayChange = ftpConfig.mayChange;
+	library::ActivityKeeper::Setup activity;
+	activity.ftp = ftpConfig;
+	activity.me = installationId();
+	activity.draft = joinPath(SettingsStore::defaultDirectory(), "activity-" + sha256Hex(saved.console.id).substr(0, 16) + ".json");
+	const auto itsQueue = std::make_shared<std::weak_ptr<InstallQueue>>();
+	activity.mine = [itsQueue]() {
+		const std::shared_ptr<InstallQueue> queue = itsQueue->lock();
+		return queue ? activityOfQueue(queue->tasks(), queue->history(100), queue->paused()) : library::Activity();
+	};
+	activity.changed = [this, life = lifeline_]() { life->post([this]() { readOthers(); }); };
+	post.activity = std::make_shared<library::ActivityKeeper>(std::move(activity));
+	deps.mayBegin = askOthers(post.activity);
 	post.queue = std::make_shared<InstallQueue>(deps, its);
+	*itsQueue = post.queue;
 	if(!saved.jobs.empty())
 		post.queue->fromJson(saved.jobs);
 	if(pausedByPerson_)
@@ -666,7 +691,52 @@ void AppController::makePost(const SavedQueue &saved)
 					refreshFtpListing(false);
 			});
 	});
+	if(!post.gone)
+		post.activity->start();
 	posts_[saved.console.id] = std::move(post);
+}
+
+QString AppController::shownName(const ConsolePost &post) const
+{
+	const bool sameName = std::count_if(posts_.begin(), posts_.end(),
+		[name = post.entry.name](const auto &other) { return other.second.entry.name == name; }) > 1;
+	return QString::fromStdString(post.entry.name.empty() ? post.entry.address
+		: sameName ? post.entry.name + " (" + post.entry.address + ")" : post.entry.name);
+}
+
+void AppController::checkServicesNow()
+{
+	for(const auto &[id, post] : posts_)
+		post.activity->lookNow();
+	checkServices(true);
+}
+
+void AppController::readOthers()
+{
+	QVariantList rows;
+	bool unsure = false;
+	for(const auto &[id, post] : posts_)
+	{
+		if(post.gone)
+			continue;
+		unsure = unsure || post.activity->unsure();
+		for(const library::ActivityKeeper::Other &other : post.activity->others())
+			for(const library::ActivityJob &job : other.activity.jobs)
+				rows << QVariantMap {
+					{ QStringLiteral("title"), QString::fromStdString(job.title.empty() ? job.titleId : job.title) },
+					{ QStringLiteral("titleId"), QString::fromStdString(job.titleId) },
+					{ QStringLiteral("who"), startsWith(job.from, "phone") ? QStringLiteral("phone") : QString::fromStdString(job.from) },
+					{ QStringLiteral("state"), QString::fromStdString(job.state) },
+					{ QStringLiteral("percent"), job.percent },
+					{ QStringLiteral("console"), post.queue == queue_ ? QString() : shownName(post) },
+					{ QStringLiteral("silent"), other.silent && job.running() },
+				};
+	}
+	if(rows == otherDevices_ && unsure == otherDevicesUnsure_)
+		return;
+	otherDevices_ = rows;
+	otherDevicesUnsure_ = unsure;
+	emit otherDevicesChanged();
 }
 
 AppController::ConsolePost *AppController::postNumber(uint64_t number)
@@ -1613,6 +1683,7 @@ void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
 	FtpClient::Config config = post.ftp->config();
 	config.port = port;
 	post.ftp->setConfig(config);
+	post.activity->setPort(port);
 	qInfo("FTP: using port %u from now on (it did not answer on %u)", static_cast<unsigned>(port),
 		static_cast<unsigned>(before));
 	setStatusMessage(tr("FTP answered on port %1, not on %2: OrbisLink uses port %1 from now on.")
@@ -1909,6 +1980,21 @@ FtpClient::Config AppController::ftpClientConfig() const
 	config.host = settings_.consoleAddress;
 	config.port = activeFtpPort();
 	return config;
+}
+
+std::shared_ptr<library::ActivityKeeper> AppController::activityAt(const std::string &address) const
+{
+	const auto its = std::find_if(posts_.begin(), posts_.end(),
+		[&address](const auto &one) { return !one.second.gone && one.second.entry.address == address; });
+	return its == posts_.end() ? nullptr : its->second.activity;
+}
+
+QString AppController::otherIsAtIt(const library::ActivityJob &whose)
+{
+	const QString title = QString::fromStdString(whose.title.empty() ? whose.titleId : whose.title);
+	return (whose.from == "tv" ? tr("The TV is working on «%1» on this console: try again once it is done.")
+		: whose.from == "pc" ? tr("Another PC is working on «%1» on this console: try again once it is done.")
+		: tr("Somebody is working on «%1» on this console from the phone: try again once that is done.")).arg(title);
 }
 
 FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) const
@@ -2328,10 +2414,7 @@ void AppController::refreshQueueModel()
 		if(post.queue != queue_)
 		{
 			const std::vector<QueueTask> waiting = post.queue->tasks(), past = post.queue->history(100);
-			const bool sameName = std::count_if(posts_.begin(), posts_.end(),
-				[name = post.entry.name](const auto &other) { return other.second.entry.name == name; }) > 1;
-			const std::string name = post.entry.name.empty() ? post.entry.address
-				: sameName ? post.entry.name + " (" + post.entry.address + ")" : post.entry.name;
+			const std::string name = shownName(post).toStdString();
 			for(const auto *jobs : { &waiting, &past })
 				for(const QueueTask &job : *jobs)
 					whose[job.id] = name;
@@ -3998,6 +4081,12 @@ void AppController::removeFinishedTasksOf(const QString &localPath)
 		return;
 	const QString key = transferKey(localPath);
 	removeFinished([&key](const QueueTask &task) { return transferKey(QString::fromStdString(task.localPath)) == key; });
+}
+
+void AppController::goOverOther(const QString &id)
+{
+	if(InstallQueue *const queue = queueWith(id))
+		queue->goOverOther(id.toStdString());
 }
 
 void AppController::moveTaskUp(const QString &id)

@@ -1785,6 +1785,11 @@ const PaneSurface kPaneSurfaces[] = {
 		"app.shadowMountSilent && store.working.length === 0 && (root.inspecting || detailsDialog.opened || (detailsDialog.open(), false))",
 		"detailsDialog.close()", false},
 	{"queue-scan-silent", "", "", "window.panelVisible = true", "window.panelShown", "window.panelVisible = false; " ASK_WEB("/job-none", ""), false},
+	// What the TV and another PC say they are doing on the PS5, and a file of a newer app's.
+	{"queue-others", "", "", ASK_WEB("/others", "window.panelVisible = true; app.checkServicesNow()"),
+		"window.panelShown && app.otherDevices.length > 3 && app.otherDevicesUnsure && transferPanel.visible", "", false},
+	{"queue-others-end", "", "transferPanel.children[0]", "window.panelVisible = true; list.contentY = Math.max(0, list.contentHeight - list.height)",
+		"window.panelShown && list.atYEnd", "window.panelVisible = false; " ASK_WEB("/others-none", ""), false},
 	// A PS5 with nexHEN (tests/with-mock-consoles.py): its own queue over the app's.
 	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
 		"window.panelVisible = true", "window.panelShown && app.nexHenQueue.length > 5",
