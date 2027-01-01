@@ -1207,11 +1207,13 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		currentId_ = queued.id;
 		cancelCurrent_.store(false); // from here on, cancelling is about this one
 		askAgainAtMs_.erase(queued.id);
-		queued.heldByOther = queued.putThereByOther = false;
 		queued.startedAtUnix = nowUnixSeconds();
-		queued.message.clear(); // why it waited
 		queued.attempts += 1;
 		*task = queued;
+		task->heldByOther = task->putThereByOther = false;
+		task->message.clear(); // why it waited
+		if(!queued.heldByOther)
+			queued.message.clear(); // what another device holds says so, and can be sent all the same, until mayBegin() answers
 		atWork_.store(true);
 		installing_ = queued.mode != TransferMode::FtpUpload;
 		return true;

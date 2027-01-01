@@ -586,22 +586,31 @@ ORBISLINK_TEST(what_another_device_is_at_waits_and_the_rest_goes_on)
 	installer.totalBytes.store(fileSize(game.path));
 	std::atomic<bool> busy { true };
 	std::atomic<int> asked { 0 };
+	std::atomic<InstallQueue *> its { nullptr };
+	std::atomic<bool> saysWhy { true }, pressNow { false }, pressed { false };
 	InstallQueue::Dependencies deps;
 	deps.httpServer = &server;
 	deps.installer = &installer;
 	deps.mayBegin = [&](const QueueTask &task) {
 		if(task.titleId != "CUSA00010" || !busy)
 			return HeldByOther();
-		++asked;
+		// Asked again: until the answer comes it still says why it waits, and can be sent all the same.
+		QueueTask now;
+		if(++asked > 1 && its.load() && its.load()->task(task.id, &now) && !now.overOther && !(now.heldByOther && now.message == "the TV"))
+			saysWhy = false;
+		if(pressNow && asked > 1 && !pressed)
+			pressed = its.load()->goOverOther(task.id);
 		return HeldByOther { 300, "the TV", false };
 	};
 	Settings settings;
 	settings.checkAlreadyInstalled = false;
-	for(const bool goesOver : { false, true })
+	enum { EndsByItself, Pressed, PressedWhileAsking };
+	for(const int ends : { EndsByItself, Pressed, PressedWhileAsking })
 	{
 		busy = true;
 		asked = 0;
 		InstallQueue queue(deps, settings, fastTuning());
+		its = &queue;
 		const std::string held = queue.enqueueOne(game.path, TransferMode::DirectInstall);
 		const std::string free = queue.enqueueOne(other.path, TransferMode::DirectInstall);
 		const int before = installer.installCalls.load();
@@ -611,14 +620,19 @@ ORBISLINK_TEST(what_another_device_is_at_waits_and_the_rest_goes_on)
 		CHECK(queue.task(held, &task) && task.state == TaskState::Pending && task.heldByOther && task.message == "the TV" && task.attempts == 0);
 		CHECK_EQ(installer.installCalls.load(), before + 1);
 		CHECK(waitFor([&]() { return asked.load() > 2; })); // asked about again by itself
-		if(goesOver)
+		if(ends == Pressed)
 			CHECK(queue.goOverOther(held));
-		else
+		pressNow = ends == PressedWhileAsking;
+		if(ends == EndsByItself)
 			busy = false;
 		CHECK(waitFor([&]() { return queue.task(held, &task) && task.state == TaskState::Completed; }));
 		CHECK(!task.heldByOther && task.attempts == 1);
 		CHECK(!queue.goOverOther(held));
+		queue.stop();
+		its = nullptr;
 	}
+	CHECK(saysWhy.load() && pressed.load());
+	pressNow = false;
 
 	// Cancelled while it waits, and while it is being asked about.
 	busy = true;
