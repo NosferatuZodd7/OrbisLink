@@ -250,7 +250,7 @@ const KnownPayload kKnown[] = {
 		"Load your own kstuff first; its author lists firmware 4.03 to 14.42."),
 		"https://github.com/aydencharles/onionHEN" },
 	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name.
-	{ "nexhen|nexhen-ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
+	{ "nexhen|nexhen-ps5|nexhen_ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
 		"(payloads, plugins, cheats, FTP, package installer)."), "https://github.com/ItsJokerZz/nexHEN" },
 	// Described in a line, with no link: it carries firmware-library loaders
 	// and a hypervisor exploit, and its page gives exploit steps.

@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cctype>
 #include <optional>
+#include <regex>
 #include <thread>
 
 namespace orbislink {
@@ -19,10 +20,13 @@ namespace payloads {
 
 namespace {
 
+// Nor a name Windows gives to a device ("nul.elf") or to another file ("a.elf:b", "a.elf.").
 bool plainFileName(const std::string &name)
 {
-	return !name.empty() && name.find('/') == std::string::npos && name.find('\\') == std::string::npos
-		&& name != "." && name != "..";
+	static const std::regex device("^(con|prn|aux|nul|com[0-9]|lpt[0-9]) *(\\..*)?$", std::regex::icase);
+	return !name.empty() && name.find_first_of("/\\:") == std::string::npos && name.back() != '.'
+		&& std::none_of(name.begin(), name.end(), [](unsigned char c) { return c < 0x20 || c == 0x7F; })
+		&& !std::regex_match(name, device);
 }
 
 // Lower case, letters and digits only: "Titan.Core" and "TITAN-CORE" are
@@ -134,6 +138,8 @@ HttpResponse downloadPayload(const CatalogPayload &payload, const Fetch &fetch, 
 	if(authorHasIt(payload))
 	{
 		const HttpResponse reply = fetch(payload.sourceDirect);
+		if(reply.cancelled)
+			return reply;
 		const bool read = reply.transportOk && reply.status == 200;
 		std::string differs;
 		if(read && matchesChecksum(payload, reply.body, &differs))
@@ -144,9 +150,13 @@ HttpResponse downloadPayload(const CatalogPayload &payload, const Fetch &fetch, 
 		logWarning("Payloads: " + payload.filename + " is taken from the list's mirror, not from " + payload.sourceDirect + ": "
 			+ (read ? differs : reply.transportOk ? "HTTP " + std::to_string(reply.status) : reply.error) + ".");
 	}
-	const HttpResponse reply = fetch(payload.url);
-	if(reply.transportOk && reply.status == 200 && !reply.body.empty() && matchesChecksum(payload, reply.body, why))
+	HttpResponse reply = fetch(payload.url);
+	if(!reply.transportOk || reply.status != 200 || reply.body.empty())
+		return reply;
+	if(matchesChecksum(payload, reply.body, why))
 		logInfo("Payloads: " + payload.filename + " downloaded from " + payload.url + ".");
+	else
+		reply.body.clear();
 	return reply;
 }
 
@@ -211,8 +221,9 @@ std::string versionInName(const std::string &payload, const std::string &fileNam
 bool isFileOf(const CatalogPayload &payload, const std::string &fileName)
 {
 	const std::string file = toLower(fileName);
-	if(file == toLower(payload.filename)
-		|| (!payload.releaseFile.empty() && payloadKey(fileName) == payloadKey(payload.releaseFile)))
+	std::string key = payloadKey(fileName);
+	std::replace(key.begin(), key.end(), '_', '-'); // "nexHEN_PS5.elf"
+	if(file == toLower(payload.filename) || (!payload.releaseFile.empty() && key == payloadKey(payload.releaseFile)))
 		return true;
 	const std::string name = toLower(payload.name);
 	if(file.size() <= name.size() || file.compare(0, name.size(), name) != 0)
@@ -313,7 +324,7 @@ const Json *elfAsset(const Json &release, const std::string &start)
 	for(const Json &asset : release["assets"].items())
 	{
 		const std::string name = toLower(asset["name"].toString());
-		if(name.size() > 4 && extensionOf(name) == ".elf" && name.rfind(toLower(start), 0) == 0)
+		if(name.size() > 4 && extensionOf(name) == ".elf" && name.rfind(toLower(start), 0) == 0 && name.find("debug") == std::string::npos)
 			return &asset;
 	}
 	return nullptr;

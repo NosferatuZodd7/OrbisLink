@@ -34,5 +34,10 @@ bool isKstuff(const std::string &fileName);
 // itself is wrong, by its SHA-256.
 bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware);
 
+// Of the files that start by themselves, the others that load a kstuff when `fileName` does too, by their names: the
+// kstuffs, and nexHEN and Titan Core with the one inside them. Not nexHEN up to 1.50 beside a kstuff made for 14.x on
+// that firmware: its own stops at 13.60.
+std::vector<std::string> otherKstuffs(const std::string &fileName, const std::vector<std::string> &starting, uint16_t firmware);
+
 } // namespace payloads
 } // namespace orbislink

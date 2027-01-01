@@ -60,7 +60,7 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 bool authorHasIt(const CatalogPayload &payload);
 
 // The payload's file, from its author's when authorHasIt, and from the list's mirror when the author's does not answer or
-// has another SHA-256; the log says which. Back: the last answer, its body the file. `why`: its SHA-256 is another one.
+// has another SHA-256; the log says which. Back: the last answer, its body the file; empty, with `why`, when its SHA-256 is another one.
 using Fetch = std::function<HttpResponse(const std::string &url)>;
 HttpResponse downloadPayload(const CatalogPayload &payload, const Fetch &fetch, std::string *why);
 
@@ -196,7 +196,8 @@ constexpr OfficialTool kKstuffNg { "kstuff-ng", "https://github.com/EchoStretch/
 	"https://api.github.com/repos/EchoStretch/kstuff-ng/releases/latest",
 	"https://api.github.com/repos/EchoStretch/kstuff-ng/releases?per_page=1", "GPL-3.0",
 	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let fake packages (fPKG) run. In version 1.06 "
-		"this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff."),
+		"this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Some users report that 1.06 crashes "
+		"their console on 13.60 and older, and that 1.05 does not. Load only one kstuff."),
 	"", "", 0x1442, 0, "kstuff.elf", "kstuff-14xx.elf", true, false, kKstuffNgPicture, 984, 53, 320 };
 constexpr OfficialTool kKstuffNg14 { "kstuff-14xx", kKstuffNg.repository, kKstuffNg.latest, kKstuffNg.newest, kKstuffNg.licence,
 	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng for firmware 14.00 to 14.42 only: on 13.60 and older, take "
@@ -211,12 +212,14 @@ constexpr OfficialTool kKstuffNgP2k { "kstuff-ng-p2k", "https://github.com/Phara
 	"", "", 0x1442, 0, "kstuff-ng-p2k-", "", false, true,
 	"https://raw.githubusercontent.com/Pharaoh2k/kstuff-ng-p2k/HEAD/.github/assets/kstuff-ng.svg", 984, 53, 320 };
 // nexHEN (ItsJokerZz/nexHEN): its release has a file for the PS4 too. By its changelog and docs/features.md at v1.50,
-// firmware 14.00 to 14.42 is supported, and kstuff-ng is bundled and loaded with it on a PS5.
+// firmware 14.00 to 14.42 is supported, and kstuff-ng is bundled and loaded with it on a PS5; the one in 1.50 is for
+// 13.60 and below all the same: its file has nothing of the part made for 14.x (wrongKstuff()).
 constexpr OfficialTool kNexHen { "nexHEN", "https://github.com/ItsJokerZz/nexHEN",
 	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases/latest",
 	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases?per_page=1", "GPL-3.0-or-later",
 	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A homebrew enabler with a toolbox in the settings (payloads, plugins, "
-		"cheats, FTP, package installer). It has kstuff-ng inside and loads it: load no other kstuff."),
+		"cheats, FTP, package installer). It has kstuff-ng inside and loads it, but the one in version 1.50 stops at "
+		"firmware 13.60: up to there, load no other kstuff; on 14.00 to 14.42, load kstuff-14xx too."),
 	"", "", 0x1442, 0, "nexHEN-PS5.elf", "", true, false,
 	"https://raw.githubusercontent.com/ItsJokerZz/nexHEN/HEAD/source/bootstrapper/assets/images/icons/logo.png" };
 constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite, &kKstuffNg, &kKstuffNg14, &kKstuffNgP2k, &kNexHen };

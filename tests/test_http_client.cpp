@@ -117,6 +117,44 @@ ORBISLINK_TEST(a_fetch_can_be_capped_kept_on_https_and_says_when_nobody_answers)
 	CHECK(!nobody.transportOk && nobody.unreachable);
 }
 
+ORBISLINK_TEST(a_silent_server_is_given_up_and_a_slow_one_is_not)
+{
+	const int server = ::socket(AF_INET, SOCK_STREAM, 0);
+	struct sockaddr_in at {};
+	at.sin_family = AF_INET;
+	at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	socklen_t length = sizeof(at);
+	CHECK(::bind(server, reinterpret_cast<struct sockaddr *>(&at), length) == 0 && ::listen(server, 2) == 0);
+	CHECK(::getsockname(server, reinterpret_cast<struct sockaddr *>(&at), &length) == 0);
+	const std::string url = "http://127.0.0.1:" + std::to_string(ntohs(at.sin_port)) + "/";
+	std::thread serving([server] {
+		const int slow = ::accept(server, nullptr, nullptr);
+		const std::string head = "HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n";
+		(void)!::write(slow, head.data(), head.size());
+		for(int i = 0; i < 8; ++i)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(300));
+			(void)!::write(slow, "x", 1);
+		}
+		::close(slow);
+		const int silent = ::accept(server, nullptr, nullptr);
+		char byte;
+		while(::read(silent, &byte, 1) > 0)
+			;
+		::close(silent);
+	});
+	HttpClient::FetchOptions options;
+	options.silenceSeconds = 2;
+	const HttpResponse slow = HttpClient(1000).fetch(url, options); // past the time of a whole request
+	CHECK(slow.transportOk);
+	CHECK_EQ(slow.body, std::string("xxxxxxxx"));
+	const auto start = std::chrono::steady_clock::now();
+	const HttpResponse silent = HttpClient(60000).fetch(url, options);
+	CHECK(!silent.transportOk && std::chrono::steady_clock::now() - start < std::chrono::seconds(10));
+	serving.join();
+	::close(server);
+}
+
 ORBISLINK_TEST(cancel_stops_a_slow_reply)
 {
 	FakeHttpServer server;

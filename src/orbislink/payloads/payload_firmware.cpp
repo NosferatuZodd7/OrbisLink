@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/payloads/payload_firmware.h"
 
+#include "orbislink/common/util.h"
+#include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/update/sha256.h"
 
@@ -218,6 +220,32 @@ bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, 
 			== "4774ca67f714d2ea2e26b7cd24f59ea949ecf51ecd3545908e84b903046df002";
 	static const std::string made14 = "kelf_notf";
 	return std::search(file.begin(), file.end(), made14.begin(), made14.end()) == file.end();
+}
+
+std::vector<std::string> otherKstuffs(const std::string &fileName, const std::vector<std::string> &starting, uint16_t firmware)
+{
+	const auto keyOf = [](const std::string &name) {
+		std::string key = payloadKey(name);
+		std::replace_if(key.begin(), key.end(), [](char c) { return c == '_' || c == ' '; }, '-');
+		return key;
+	};
+	const auto isNexHen = [&keyOf](const std::string &name) { return keyOf(name) == "nexhen" || keyOf(name) == "nexhen-ps5"; };
+	const auto loadsOne = [&](const std::string &name) { return isKstuff(name) || isNexHen(name) || keyOf(name) == "titan-core"; };
+	const auto goTogether = [&](const std::string &nexHen, const std::string &kstuff) {
+		return isNexHen(nexHen) && versionOrder(versionInName("nexHEN", nexHen), "1.50").value_or(0) <= 0
+			&& ((keyOf(kstuff) == "kstuff-14xx" && (firmware == 0 || firmware >= 0x1400))
+				|| (keyOf(kstuff) == "kstuff-ng-p2k" && firmware >= 0x1400));
+	};
+	std::vector<std::string> others;
+	if(!loadsOne(fileName))
+		return others;
+	for(const std::string &entry : starting)
+	{
+		const std::string name = entry.substr(entry.rfind('/') + 1);
+		if(loadsOne(name) && toLower(name) != toLower(fileName) && !goTogether(name, fileName) && !goTogether(fileName, name))
+			others.push_back(name);
+	}
+	return others;
 }
 
 } // namespace payloads

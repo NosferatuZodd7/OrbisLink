@@ -1230,7 +1230,7 @@ ORBISLINK_TEST(each_kstuff_and_nexhen_is_its_own_authors)
 
 	// Its version is in the file's name; the file is known by it even beside another.
 	CHECK(fromRelease(kKstuffNgP2k, releaseWith("Pharaoh2k/kstuff-ng-p2k", "v1.06-p2k.4",
-		{ "kstuff.elf", "kstuff-ng-p2k-1.06.4.elf", "repo.json" }), "", &p2k, &why));
+		{ "kstuff.elf", "kstuff-ng-p2k-1.06.4-debug.elf", "kstuff-ng-p2k-1.06.4.elf", "repo.json" }), "", &p2k, &why));
 	CHECK_EQ(p2k.filename, std::string("kstuff-ng-p2k-1.06.4.elf"));
 	CHECK_EQ(p2k.version, std::string("1.06.4"));
 	CHECK_EQ(p2k.tag, std::string("v1.06-p2k.4"));
@@ -1243,7 +1243,7 @@ ORBISLINK_TEST(each_kstuff_and_nexhen_is_its_own_authors)
 	CHECK_EQ(nexhen.checksum, sha256Hex("nexHEN-PS5.elf"));
 	CHECK_EQ(nexhen.filename, std::string("nexHEN_v1.50.elf"));
 	CHECK(!fromRelease(kNexHen, releaseWith("ItsJokerZz/nexHEN", "v1.51", { "nexHEN-PS4.elf" }), "", &nexhen, &why));
-	CHECK(isFileOf(nexhen, "nexHEN-PS5 (1).elf") && !isFileOf(nexhen, "nexHEN-PS4.elf"));
+	CHECK(isFileOf(nexhen, "nexHEN-PS5 (1).elf") && isFileOf(nexhen, "nexHEN_PS5.elf") && !isFileOf(nexhen, "nexHEN-PS4.elf"));
 	CHECK(versionInName(nexhen.name, "nexHEN-PS5.elf").empty()); // not told by its name
 
 	// No file is two of them, and a bare "kstuff.elf" is none: it may be any.
@@ -1297,8 +1297,14 @@ ORBISLINK_TEST(a_listed_payload_is_downloaded_from_its_author_first)
 		CHECK_EQ(with(no, answered(200, "the file")).body, std::string("the file"));
 		CHECK(asked == std::vector<std::string>({ author, mirror }) && why.empty());
 	}
-	with(answered(200, "another file"), answered(200, "a third"));
+	// Neither has it: nothing of what came is handed on.
+	CHECK_EQ(with(answered(200, "another file"), answered(200, "a third")).body, std::string());
 	CHECK(why.find("SHA-256 is " + sha256Hex("a third")) != std::string::npos);
+	// Cancelled meanwhile: nobody else is asked.
+	HttpResponse stopped = answered(0);
+	stopped.cancelled = true;
+	CHECK(with(stopped, answered(200, "the file")).cancelled);
+	CHECK(asked == std::vector<std::string>({ author }));
 	CHECK_EQ(with(answered(404), answered(503)).status, 503L);
 	CHECK(why.empty());
 	// Unpacked from an archive, or with nothing to tell that it is the same: only the mirror has it.
@@ -1312,6 +1318,41 @@ ORBISLINK_TEST(a_listed_payload_is_downloaded_from_its_author_first)
 	listed.checksum = sha256Hex("the file");
 	listed.sourceDirect = "http://example.org/a-v1.elf";
 	CHECK(!authorHasIt(listed));
+}
+
+ORBISLINK_TEST(only_one_kstuff_starts_by_itself)
+{
+	using payloads::otherKstuffs;
+	using Names = std::vector<std::string>;
+	const Names starting { "ftpsrv.elf", "kstuff.elf", "kstuff-toggle.elf" };
+	for(const char *name : { "kstuff-lite_v1.11.elf", "kstuff-ng-p2k-1.06.5.elf", "nexHEN_PS5.elf", "nexHEN_v1.50.elf", "TITAN-CORE-v1.0.elf" })
+		CHECK(otherKstuffs(name, starting, 0x1360) == Names({ "kstuff.elf" }));
+	for(const char *name : { "kstuff.elf", "KSTUFF.ELF", "kstuff-toggle.elf", "ftpsrv.elf", "etaHEN.elf" })
+		CHECK(otherKstuffs(name, starting, 0x1360).empty());
+	CHECK(otherKstuffs("kstuff-ng_v1.06.elf", { "kstuff-ng-p2k-1.06.3.elf", "/mnt/usb0/nexHEN-PS5.elf" }, 0)
+		== Names({ "kstuff-ng-p2k-1.06.3.elf", "nexHEN-PS5.elf" }));
+	// The one inside nexHEN 1.50 stops at 13.60: on 14.x one made for it goes with it.
+	for(const char *made14 : { "kstuff-14xx.elf", "kstuff-14xx_v1.06.elf", "kstuff-ng-p2k-1.06.5.elf" })
+		for(const char *nexHen : { "nexHEN-PS5.elf", "nexHEN_v1.50.elf" })
+		{
+			CHECK(otherKstuffs(made14, { nexHen }, 0x1442).empty() && otherKstuffs(nexHen, { made14 }, 0x1400).empty());
+			CHECK_EQ(otherKstuffs(made14, { nexHen }, 0x1360).size(), size_t(1));
+			CHECK_EQ(otherKstuffs(made14, { "nexHEN_v1.51.elf" }, 0x1442).size(), size_t(1)); // it may have one for 14.x
+		}
+	CHECK(otherKstuffs("kstuff-14xx.elf", { "nexHEN-PS5.elf" }, 0).empty()); // for 14.x only
+	CHECK_EQ(otherKstuffs("kstuff-ng-p2k.elf", { "nexHEN-PS5.elf" }, 0).size(), size_t(1));
+	CHECK_EQ(otherKstuffs("kstuff-14xx.elf", { "kstuff-ng-p2k.elf" }, 0x1442).size(), size_t(1));
+}
+
+ORBISLINK_TEST(a_name_windows_cannot_keep_is_no_payloads)
+{
+	const auto taken = [](const std::string &name) {
+		return payloads::parseCatalog("[{\"name\":\"a\",\"filename\":\"" + name + "\",\"url\":\"https://example.org/a\"}]", nullptr).size() == 1;
+	};
+	for(const char *good : { "a.elf", "con-tool.elf", "console.elf", "com10.elf", "a (1)_v1.0.elf" })
+		CHECK(taken(good));
+	for(const char *bad : { "a.elf:b", "C:a.elf", "a\\u0001.elf", "a\\n.elf", "CON", "nul.elf", "Com1.v2.elf", "lpt9 .elf", "a.elf." })
+		CHECK(!taken(bad));
 }
 
 ORBISLINK_TEST(what_github_said_is_kept_and_not_asked_twice_in_an_hour)

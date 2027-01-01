@@ -1627,8 +1627,9 @@ the list's.
 A payload is downloaded once to this PC and used only if its SHA-256 matches.
 It comes from its author's own release; the list's mirror is used when the
 author's does not answer or is not the file the list names, and for what the
-mirror took out of an archive. The row says which of the two it is to come
-from, and the log which one it came from.
+mirror took out of an archive. Nobody is waited for more than 20 seconds
+without an answer. The row says which of the two it is to come from, or came
+from when the mirror had to give it; the log says it too.
 
 Each payload has the picture the list gives it, in its row and beside its
 file on the console; the tools of the testing builds have the one in their
@@ -1673,6 +1674,15 @@ but for an account activator (below).
   the autoload list with **Add a file from the folder**, or when a newer version
   takes the place of one that starts by itself. `kstuff-toggle` is a switch for
   kstuff, not one: nothing is asked.
+- **Two kstuffs.** Only one is to be loaded; nexHEN and Titan Core load the
+  one they have inside. Before one of these is switched on to start by itself,
+  put in the autoload list with **Add a file from the folder**, or installed
+  from the library, in a folder where another already starts by itself, the
+  app names that other file and asks. Nothing is deleted or switched off for
+  you: turn off the one you do not want. nexHEN up to 1.50 with `kstuff-14xx`
+  or kstuff-ng-p2k on 14.00 or newer is not asked about. They are told by
+  their names, one folder at a time; files copied with **Add…** are asked
+  about when they are switched on, and a list edited as text is not looked at.
 - **Before an account activator.** A file named as one of the three the app
   knows (`AIO-Activator.elf`, `np-fake-signin.elf`, `offact.elf`, whatever the
   version in the name, the mark of a copy or the type: `AIO-Activator (2).elf`,
@@ -1708,12 +1718,14 @@ installer):
 | **kstuff-ng**: the same, in version 1.06 for firmware 13.60 and older | `github.com/EchoStretch/kstuff-ng`, `kstuff.elf` (GPL-3.0) |
 | **kstuff-14xx**: kstuff-ng for firmware 14.00–14.42 | the same release, `kstuff-14xx.elf`, for as long as it has one |
 | **kstuff-ng-p2k**: another author's build of kstuff-ng, one file for firmware 1.00–14.42 | `github.com/Pharaoh2k/kstuff-ng-p2k`, its latest release's `.elf` (GPL-3.0) |
-| **nexHEN**: a homebrew enabler, with kstuff-ng inside | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
+| **nexHEN**: a homebrew enabler, with kstuff-ng inside (the one in 1.50 stops at 13.60: on 14.00–14.42 it needs kstuff-14xx too) | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
 
 Each says which firmware it is for (Titan Core up to 13.60; kstuff-lite up to
 14.00, checked at v1.11; the two files of kstuff-ng as above; the others up to
 14.42): on a PS5 known to have another, its row says that it may not work
-there. Only one kstuff is to be loaded, and none is an update of another: a
+there. kstuff-ng's row also says that some users report that 1.06 crashes
+their console on 13.60 and below, and that 1.05 does not. Only one kstuff is
+to be loaded (see [Two kstuffs](#sending-a-payload-to-a-ps5)), and none is an update of another: a
 console with kstuff-ng-p2k is told of a newer kstuff-ng-p2k only. kstuff-ng's
 and nexHEN's files have no version in their names, so they are saved with it
 (`kstuff-ng_v1.06.elf`); a file called just `kstuff.elf` on the console could

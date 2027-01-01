@@ -781,23 +781,27 @@ void PayloadsController::setAutoStart(const QString &path, bool on, bool anyway)
 	const std::string remote = path.toStdString();
 	const Loader loader = loaderAt(0);
 	const bool look = on && !anyway && loader.ps5 && loader.firmware != 0 && isKstuff(nameOf(remote));
+	const QString name = QString::fromStdString(nameOf(remote));
+	const QString beside = on && !anyway ? kstuffBeside(name, startingIn(QString::fromStdString(copy.id), { path })) : QString();
 	run(on ? tr("Turning auto-start on…") : tr("Turning auto-start off…"),
-		[this, path, copy, remote, on, look, loader](FtpClient &ftp, bool *error) {
+		[this, path, copy, remote, on, look, loader, name, beside](FtpClient &ftp, bool *error) {
 			FtpResult result = FtpResult::success();
+			QString note = beside;
 			if(look)
 			{
 				std::vector<uint8_t> file;
 				result = ftp.read(remote, 0, size_t(64) << 20, &file);
-				const QString name = QString::fromStdString(nameOf(remote));
-				if(const QString note = result.ok ? kstuffNote(name, file, loader) : QString(); !note.isEmpty())
-				{
-					// Once this has ended: an answer given before would not be taken.
-					QMetaObject::invokeMethod(this, [this, name, path, note]() {
-						connect(this, &PayloadsController::busyChanged, this,
-							[this, name, path, note]() { emit autoStartAsked(name, path, note); }, Qt::SingleShotConnection);
-					}, Qt::QueuedConnection);
-					return QString();
-				}
+				if(const QString wrong = result.ok ? kstuffNote(name, file, loader) : QString(); !wrong.isEmpty())
+					note = beside.isEmpty() ? wrong : wrong + QStringLiteral("\n\n") + beside;
+			}
+			if(result.ok && !note.isEmpty())
+			{
+				// Once this has ended: an answer given before would not be taken.
+				QMetaObject::invokeMethod(this, [this, name, path, note]() {
+					connect(this, &PayloadsController::busyChanged, this,
+						[this, name, path, note]() { emit autoStartAsked(name, path, note); }, Qt::SingleShotConnection);
+				}, Qt::QueuedConnection);
+				return QString();
 			}
 			if(!result.ok)
 			{
@@ -1086,6 +1090,11 @@ QString PayloadsController::cacheRoot()
 	return QDir(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)).filePath(QStringLiteral("payloads"));
 }
 
+QString PayloadsController::mirrorMark(const CatalogPayload &payload)
+{
+	return cacheRoot() + QStringLiteral("/files/") + QString::fromStdString(payload.filename) + QStringLiteral(".mirror");
+}
+
 std::vector<CatalogPayload> PayloadsController::keptCatalog(const AuthorAsker &asker)
 {
 	std::vector<CatalogPayload> list = parseCatalog(textFrom(readLocal(QDir(cacheRoot()).filePath(QStringLiteral("catalog.json")))), nullptr);
@@ -1285,8 +1294,6 @@ void PayloadsController::refreshCatalog()
 				if(!payload.origin.empty())
 					addTool(&meanwhile, payload);
 			show(meanwhile, madeAt);
-			fetchPictures(meanwhile, cancel.get());
-			show(meanwhile, madeAt); // with their pictures
 			asking.start();
 			const std::vector<std::string> notTaken = takeNewerFromAuthors(&list, std::ref(asker), &allAsked, before);
 			logInfo("Payloads: the authors of " + std::to_string(list.size()) + " payloads were asked in "
@@ -1353,6 +1360,13 @@ void PayloadsController::refreshCatalog()
 		if(!allAsked && !offline)
 			notes.prepend(tr("GitHub did not say what is newer than this list: refresh it later."));
 		keepLocal(answers, bytesFrom(keptAnswersText(asker.kept())));
+		if(!offline && !list.empty())
+		{
+			show(list, madeAt);
+			fetchPictures(list, cancel.get());
+			if(cancel->load())
+				return;
+		}
 		QMetaObject::invokeMethod(this, [this, list, offline, error, notes, madeAt]() {
 			catalogList_ = list;
 			catalogMadeAt_ = offline ? -1 : madeAt;
@@ -1437,6 +1451,32 @@ QString PayloadsController::activatorNote(const QString &fileName) const
 	return known && known->asks ? tr(known->asks) : QString();
 }
 
+QString PayloadsController::kstuffBeside(const QString &fileName, const QStringList &starting) const
+{
+	std::vector<std::string> names;
+	for(const QString &name : starting)
+		names.push_back(name.toStdString());
+	QStringList others;
+	if(consoleKind() == Kind::Ps5)
+		for(const std::string &name : otherKstuffs(fileName.toStdString(), names, static_cast<uint16_t>(ps5Firmware())))
+			others << QString::fromStdString(name);
+	return others.isEmpty() ? QString()
+		: tr("Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. "
+			 "To use %2 in its place, turn the other off first.").arg(others.join(QStringLiteral(", ")), fileName);
+}
+
+QStringList PayloadsController::startingIn(const QString &folderId, const QStringList &except) const
+{
+	QStringList names;
+	for(const QVariant &f : folders_)
+		if(const QVariantMap folder = f.toMap(); folder.value(QStringLiteral("id")).toString() == folderId)
+			for(const QVariant &v : folder.value(QStringLiteral("files")).toList())
+				if(const QVariantMap file = v.toMap(); file.value(QStringLiteral("autoStart")).toBool()
+					&& !except.contains(file.value(QStringLiteral("path")).toString()))
+					names << file.value(QStringLiteral("name")).toString();
+	return names;
+}
+
 QString PayloadsController::typeDescription(const QString &fileName, const QString &folderId) const
 {
 	const Kind kind = consoleKind();
@@ -1460,6 +1500,8 @@ QString PayloadsController::typeDescription(const QString &fileName, const QStri
 void PayloadsController::describeFiles()
 {
 	const QHash<QString, QString> pictures = picturesByName();
+	// The list is of PS5 payloads.
+	const std::vector<CatalogPayload> list = consoleKind() == Kind::Ps5 ? catalogList_ : std::vector<CatalogPayload>();
 	for(QVariant &f : folders_)
 	{
 		QVariantMap folder = f.toMap();
@@ -1472,7 +1514,7 @@ void PayloadsController::describeFiles()
 			const QString detailsName = file.value(QStringLiteral("detailsName")).toString();
 			QString description;
 			// The payload list's words, for the one it is.
-			for(const CatalogPayload &payload : catalogList_)
+			for(const CatalogPayload &payload : list)
 			{
 				const bool same = detailsName.isEmpty() ? isFileOf(payload, name.toStdString())
 					: detailsName.compare(QString::fromStdString(payload.name), Qt::CaseInsensitive) == 0;
@@ -1535,8 +1577,8 @@ void PayloadsController::publishCatalog()
 		// A tool's row names its author's page.
 		item[QStringLiteral("from")] = !payload.origin.empty() ? QString()
 			: payload.newerThanList ? tr("from its author, newer than the list")
-			: authorHasIt(payload) ? tr("from its author")
-								   : tr("from the list's mirror");
+			: authorHasIt(payload) && textFrom(readLocal(mirrorMark(payload))) != payload.checksum ? tr("from its author")
+																								   : tr("from the list's mirror");
 		item[QStringLiteral("source")] = QString::fromStdString(payload.source);
 		item[QStringLiteral("filename")] = QString::fromStdString(payload.filename);
 		item[QStringLiteral("port")] = loaderPort(kind, payload.filename);
@@ -1579,14 +1621,17 @@ bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::
 	if(data.isEmpty() || !matchesChecksum(payload, textFrom(data), nullptr))
 	{
 		std::string why;
-		const HttpResponse reply = downloadPayload(payload, [cancel](const std::string &url) {
-			HttpClient http(120000);
+		std::string from;
+		const HttpResponse reply = downloadPayload(payload, [cancel, &from](const std::string &url) {
+			from = url;
 			HttpClient::FetchOptions options;
 			options.cancel = cancel;
 			options.maxBytes = 256u << 20;
-			return http.fetch(url, options);
+			options.httpsRedirectsOnly = true;
+			options.silenceSeconds = 20;
+			return HttpClient().fetch(url, options);
 		}, &why);
-		if(!reply.transportOk || reply.status != 200 || reply.body.empty())
+		if(why.empty() && (!reply.transportOk || reply.status != 200 || reply.body.empty()))
 		{
 			*error = !reply.transportOk ? translateMessage(reply.error) : tr("the site answered %1").arg(reply.status);
 			return false;
@@ -1602,6 +1647,10 @@ bool PayloadsController::fetchPayload(const CatalogPayload &payload, const std::
 		}
 		data = bytesFrom(reply.body);
 		keepLocal(kept, data);
+		if(authorHasIt(payload) && from == payload.url)
+			keepLocal(mirrorMark(payload), bytesFrom(payload.checksum));
+		else
+			QFile::remove(mirrorMark(payload));
 	}
 	*bytes = bytesOf(data);
 	return true;
@@ -1668,9 +1717,9 @@ bool PayloadsController::mayFetch(const CatalogPayload &payload)
 
 void PayloadsController::keepPin(const CatalogPayload &payload)
 {
-	if(payload.origin.empty())
-		return;
 	QMetaObject::invokeMethod(this, [this, payload]() {
+		if(payload.origin.empty())
+			return publishCatalog(); // its row says where it came from
 		app_->updateSettings([&payload](Settings &s) { pinOnFirstUse(&s.payloadPins, payload); });
 	}, Qt::QueuedConnection);
 }
@@ -1728,7 +1777,7 @@ void PayloadsController::runFromCatalog(const QString &name)
 }
 
 void PayloadsController::installFromCatalog(const QString &name, const QString &folderId, const QString &seenThere,
-	const QString &seenVersion)
+	const QString &seenVersion, bool anyway)
 {
 	const CatalogPayload *found = catalogEntry(name);
 	const std::vector<Folder> all = payloads::folders(consoleKind());
@@ -1747,17 +1796,28 @@ void PayloadsController::installFromCatalog(const QString &name, const QString &
 		bool autoStart = false;
 	};
 	std::vector<Older> older;
-	QStringList there;
+	QStringList there, paths;
 	for(const QVariant &c : copiesOf(payload))
 	{
 		const QVariantMap copy = c.toMap();
 		if(copy.value(QStringLiteral("folder")).toString() != folderId)
 			continue;
+		paths << copy.value(QStringLiteral("path")).toString();
 		older.push_back({ copy.value(QStringLiteral("path")).toString().toStdString(),
 			copy.value(QStringLiteral("autoStart")).toBool() });
 		const QString version = copy.value(QStringLiteral("version")).toString();
 		if(versionOrder(payload.version, version.toStdString()).value_or(-1) < 0)
 			there << (version.isEmpty() ? copy.value(QStringLiteral("name")).toString() : version);
+	}
+	// The versions come after it: seen, this was asked.
+	const QString file = QString::fromStdString(payload.filename);
+	if(const QString beside = anyway || !seenThere.isEmpty() ? QString() : kstuffBeside(file, startingIn(folderId, paths)); !beside.isEmpty())
+	{
+		const bool starts = std::any_of(older.begin(), older.end(), [](const Older &old) { return old.autoStart; });
+		emit autoStartAsked(name, folderId, beside + QStringLiteral("\n\n")
+			+ (starts ? tr("Installed now, %1 starts by itself too, as the copy it replaces does.")
+					  : tr("Installed now, %1 does not start by itself until you turn it on.")).arg(file));
+		return;
 	}
 	// Never in place of a copy that may be newer, unless the user was shown
 	// both versions as they are now.

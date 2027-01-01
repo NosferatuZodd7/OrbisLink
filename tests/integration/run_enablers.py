@@ -743,7 +743,83 @@ def what_was_known_shows_at_once_with_the_kstuffs_apart(start) -> None:
         assert "only once you agree" in said, said
 
 
+def another_kstuff_that_starts_by_itself_is_named(start) -> None:
+    said = OVER + ".filter(function(item) { return item.visible && /^Already starting by itself/.test(item.text || '') }).map(function(item) { return item.text })"
+    page = ITEMS + ".filter(function(item) { return item.tab !== undefined && item.unknownKind !== undefined })[0]"
+    here = "ps5_autoloader/"
+    files = {here + "kstuff.elf": ELF, here + "nexHEN-PS5.elf": ELF, here + "ftpsrv.elf": ELF, here + "autoload.txt": b"kstuff.elf\n"}
+    with start(files, view="payloads", firmware=0x1360) as console:
+        listed = lambda: open(os.path.join(console.data, here + "autoload.txt"), "rb").read()
+        console.read_payloads()
+        kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+        with open(os.path.join(kept, "releases.json"), "w", encoding="utf-8") as out:
+            json.dump(release("EchoStretch/kstuff-lite", "v1.11", "kstuff.elf"), out)
+        with open(os.path.join(kept, "files", "kstuff-lite_v1.11.elf"), "wb") as out:
+            out.write(NEW)
+        # Put in the order by hand, where the list is not saved yet.
+        console.job(BUTTON % "Order and waits\u2026" + ".clicked()", "payloads")
+        console.until(f"{page}.asksAutoStart('nexHEN-PS5.elf', '')", bool)
+        assert "kstuff.elf" in console.until(said, bool)[0]
+        console.ask(BUTTON.replace(")[0]", ").pop()") % "Cancel" + ".clicked()")  # the question's: the list's own is under it
+        console.until(said, lambda texts: not texts)
+        assert not console.ask(f"{page}.asksAutoStart('ftpsrv.elf', '')")
+        # Installed beside it: asked before anything is downloaded, and it starts no more than before.
+        console.ask("(payloads.refreshCatalog(), 1)")
+        rows = console.until("payloads.catalogLoading ? [] : payloads.catalog", bool)
+        if any(row["name"] == "kstuff-lite" for row in rows):  # not in a stable build
+            console.ask("(payloads.agreeToFetch('kstuff-lite', 'v1.11'), payloads.installFromCatalog('kstuff-lite', 'autoloader'), 1)")
+            asked = console.until(said, bool)[0]
+            assert "kstuff.elf" in asked and "kstuff-lite_v1.11.elf does not start by itself until" in asked, asked
+            assert here + "kstuff-lite_v1.11.elf" not in console.files()
+            console.job(BUTTON % "Install anyway" + ".clicked()", "payloads")
+            assert here + "kstuff-lite_v1.11.elf" in console.files() and listed() == b"kstuff.elf\n", listed()
+            console.until(said, lambda texts: not texts)
+        # Switched on beside it; the other is left as it is.
+        console.job("payloads.setAutoStart('/data/ps5_autoloader/ftpsrv.elf', true)", "payloads")
+        console.job("payloads.setAutoStart('/data/ps5_autoloader/nexHEN-PS5.elf', true)", "payloads")
+        assert "kstuff.elf" in console.until(said, bool)[0] and listed() == b"kstuff.elf\nftpsrv.elf\n", listed()
+        console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
+        assert listed() == b"kstuff.elf\nftpsrv.elf\nnexHEN-PS5.elf\n", listed()
+    # The pair for 14.x.
+    files = {here + "kstuff-14xx.elf": ELF + b"kelf_notf\0", here + "nexHEN-PS5.elf": ELF, here + "autoload.txt": b"nexHEN-PS5.elf\n"}
+    with start(files, view="payloads", firmware=0x1442) as console:
+        console.read_payloads()
+        console.job("payloads.setAutoStart('/data/ps5_autoloader/kstuff-14xx.elf', true)", "payloads")
+        with open(os.path.join(console.data, here + "autoload.txt"), "rb") as out:
+            assert out.read() == b"nexHEN-PS5.elf\nkstuff-14xx.elf\n" and not console.ask(said)
+
+
+def a_payload_kept_here_is_checked_and_its_row_says_who_gave_it(start) -> None:
+    for kind in ("ps5", "ps4"):
+        where = "etaHEN/payloads/" if kind == "ps5" else "payloads/"
+        with start({where + "ftpsrv.elf": ELF}, kind=kind, view="payloads", firmware=0x1360) as console:
+            kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+            with open(os.path.join(kept, "catalog.json"), encoding="utf-8") as read:
+                catalog = json.load(read)
+            for payload in catalog["payloads"]:
+                payload |= {"description": "The list's words.", "source_direct": "https://192.0.2.1/author.elf"}
+            with open(os.path.join(kept, "catalog.json"), "w", encoding="utf-8") as out:
+                json.dump(catalog, out)
+            with open(os.path.join(kept, "files", "local_v1.0.elf.mirror"), "w", encoding="utf-8") as out:
+                out.write(hashlib.sha256(NEW).hexdigest())
+            with open(os.path.join(kept, "files", "app-dumper_v1.10.elf"), "wb") as out:
+                out.write(NEW + b"another file")
+            console.ask("(payloads.refreshCatalog(), 1)")
+            rows = {row["name"]: row["from"] for row in console.until("payloads.catalogLoading ? [] : payloads.catalog", bool)}
+            assert rows["ftpsrv"] == "from its author" and rows["local"] == "from the list's mirror", rows
+            console.read_payloads()
+            # The list is of PS5 payloads: its words are not for a PS4's file of the same name.
+            words = next(file["description"] for card in console.ask("payloads.folders") for file in card["files"])
+            assert (words == "The list's words.") == (kind == "ps5"), (kind, words)
+            if kind == "ps5":
+                before = console.files()
+                said = console.job("payloads.installFromCatalog('app-dumper', 'etahen-payloads')", "payloads")
+                assert "could not be downloaded" in said and console.files() == before, said
+
+
 TESTS = [
+    another_kstuff_that_starts_by_itself_is_named,
+    a_payload_kept_here_is_checked_and_its_row_says_who_gave_it,
     what_was_known_shows_at_once_with_the_kstuffs_apart,
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     an_account_activator_is_asked_about,

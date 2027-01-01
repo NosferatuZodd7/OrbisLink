@@ -1584,13 +1584,18 @@ Item {
         onConfirmed: payloads.sendAnyway()
     }
 
-    // Before an account activator, or a kstuff for other firmware, starts by itself. path: its switch; "" for a step of the list being put in order.
+    // Before an account activator, or a kstuff for other firmware or beside another one, starts by itself. path: its switch;
+    // "" for a step of the list being put in order; a folder's id to install it there.
     ConfirmDialog {
         id: autoStartDialog
         objectName: "autoStartDialog"
-        confirmText: qsTr("Turn on anyway")
+        confirmText: installs(payload.path) ? qsTr("Install anyway") : qsTr("Turn on anyway")
+        function installs(path) { return path.length > 0 && path[0] !== "/" }
+        payload: ({ name: "", path: "" })
         onConfirmed: (value) => {
-            if (value.path.length > 0)
+            if (installs(value.path))
+                payloads.installFromCatalog(value.name, value.path, "", "", true)
+            else if (value.path.length > 0)
                 payloads.setAutoStart(value.path, true, true)
             else
                 orderDialog.addStep(value.name)
@@ -1598,6 +1603,11 @@ Item {
     }
     function asksAutoStart(name, path) {
         const note = root.ps5 ? payloads.activatorNote(name) : ""
+        const beside = path.length === 0 ? payloads.kstuffBeside(name, orderDialog.steps().map((step) => step.name)) : ""
+        if (beside.length > 0) {
+            root.askAutoStart(name, path, beside)
+            return true
+        }
         if (note.length === 0)
             return false
         root.askAutoStart(name, path, note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then."))
@@ -1605,7 +1615,7 @@ Item {
     }
     function askAutoStart(name, path, question) {
         autoStartDialog.payload = { name: name, path: path }
-        autoStartDialog.heading = qsTr("Start %1 by itself?").arg(name)
+        autoStartDialog.heading = autoStartDialog.installs(path) ? qsTr("Install %1?").arg(name) : qsTr("Start %1 by itself?").arg(name)
         autoStartDialog.body = question
         autoStartDialog.open()
     }
