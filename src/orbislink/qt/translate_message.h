@@ -16,7 +16,7 @@ namespace orbislink {
 // Those carrying a value at the end ("text: value" or "text (detail)")
 // are translated up to the value, which stays as it came unless it is one
 // of these texts too ("what failed: why (detail)"); those naming a
-// file first ("name.pkg: text") have the text after the name translated.
+// file first ("name.pkg: text: value") have what follows the name translated.
 inline QString translateMessage(const std::string &message)
 {
 	const QString original = QString::fromStdString(message);
@@ -39,7 +39,7 @@ inline QString translateMessage(const std::string &message)
 	if(named != std::string::npos)
 	{
 		const std::string rest = message.substr(named + 2);
-		const QString translated = QCoreApplication::translate("Messages", rest.c_str());
+		const QString translated = translateMessage(rest);
 		if(translated != QString::fromStdString(rest))
 			return QString::fromStdString(message.substr(0, named + 2)) + translated;
 	}

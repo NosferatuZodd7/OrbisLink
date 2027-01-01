@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/fpkg/disc_scanner.h"
 
+#include "orbislink/common/system_folder.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/fpkg/cue_sheet.h"
 #include "orbislink/fpkg/libcrypt.h"
@@ -875,7 +876,7 @@ std::vector<DiscInfo> scanFolder(const std::string &folder,
 		fs::directory_options::skip_permission_denied, ec);
 	for(; !ec && it != fs::recursive_directory_iterator(); it.increment(ec))
 	{
-		if(it.depth() > 3)
+		if(it.depth() > 3 || (it->is_directory(ec) && isSystemFolder(it->path())))
 		{
 			it.disable_recursion_pending();
 			continue;

@@ -5,16 +5,21 @@
 // folder's preview, the cache that keeps what was found, and the dates of
 // the console's FTP listings.
 
+#include "orbislink/common/util.h"
 #include "orbislink/library/folder_package.h"
 #include "orbislink/library/installed_titles.h"
 #include "orbislink/library/shelf.h"
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <map>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace orbislink;
@@ -463,6 +468,71 @@ ORBISLINK_TEST(keeps_what_was_found_across_runs)
 	CHECK_EQ(kept.count, 3);
 	CHECK_EQ(kept.pictures.size(), static_cast<size_t>(1));
 	CHECK(fs::exists(fs::u8path(kept.pictures[0].pictureFile)));
+}
+
+ORBISLINK_TEST(the_cache_is_used_while_its_index_is_written)
+{
+	TempFolder folder("shelf-cache-busy");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	const std::string index = (folder.path / "cache" / "index.json").u8string();
+	ShelfCache cache(cacheDir);
+	cache.storeLeadsToGames("first", true);
+	cache.save();
+	cache.storeLeadsToGames("second", true);
+	std::future<void> saving, used; // outlive the reading, which a failed check ends
+	// No file of the app is written while one is being read: the save waits there.
+	readKeptFile(index, [&](const std::string &) {
+		saving = std::async(std::launch::async, [&cache]() { cache.save(); });
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+		used = std::async(std::launch::async, [&cache]() { cache.storeLeadsToGames("third", true); });
+		const bool free = used.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+		CHECK(free);
+		return true;
+	});
+	saving.get();
+	cache.save(); // what came during the last one
+	ShelfCache again(cacheDir);
+	bool leads = false;
+	for(const char *key : { "first", "second", "third" })
+		CHECK(again.findLeadsToGames(key, &leads));
+}
+
+ORBISLINK_TEST(two_saves_at_once_lose_nothing)
+{
+	TempFolder folder("shelf-cache-saves");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	ShelfCache cache(cacheDir);
+	std::atomic<int> lost { 0 };
+	std::vector<std::thread> savers;
+	for(int k = 0; k < 8; ++k)
+		savers.emplace_back([&, k] {
+			for(int i = 0; i < 150; ++i)
+			{
+				const std::string key = std::to_string(k) + "-" + std::to_string(i);
+				cache.storeLeadsToGames(key, true);
+				cache.save();
+				bool leads = false; // on the disk once its save is over
+				if(!ShelfCache(cacheDir).findLeadsToGames(key, &leads))
+					++lost;
+			}
+		});
+	for(std::thread &saver : savers)
+		saver.join();
+	CHECK_EQ(lost.load(), 0);
+}
+
+ORBISLINK_TEST(an_index_that_could_not_be_written_is_written_later)
+{
+	TempFolder folder("shelf-cache-failed");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	ShelfCache cache(cacheDir);
+	cache.storeLeadsToGames("kept", true);
+	fs::create_directories(folder.path / "cache" / "index.json" / "in the way");
+	cache.save();
+	fs::remove_all(folder.path / "cache" / "index.json");
+	cache.save();
+	bool leads = false;
+	CHECK(ShelfCache(cacheDir).findLeadsToGames("kept", &leads));
 }
 
 namespace {

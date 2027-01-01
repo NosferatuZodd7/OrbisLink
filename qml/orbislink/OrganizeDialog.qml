@@ -222,7 +222,7 @@ Dialog {
                             text: stepRow.modelData.duplicate
                                   ? qsTr("The same package as %1 — left as it is").arg(stepRow.modelData.sameAs)
                                   : stepRow.modelData.changes ? "→ " + stepRow.modelData.to
-                                  : qsTr("Already named this way")
+                                  : stepRow.modelData.problem || qsTr("Already named this way")
                             color: stepRow.modelData.duplicate ? (Theme.light ? Qt.darker(Theme.warn, 1.3) : Theme.warn)
                                    : stepRow.modelData.changes ? Theme.ink : Theme.textMuted
                             font.family: stepRow.modelData.changes && !stepRow.modelData.duplicate

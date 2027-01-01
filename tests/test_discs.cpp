@@ -153,6 +153,19 @@ const char *kPlainCue = "FILE \"disc1.bin\" BINARY\n  TRACK 01 MODE2/2352\n    I
 
 } // namespace
 
+ORBISLINK_TEST(a_disc_in_the_recycle_bin_is_not_found)
+{
+	const Folder folder("bin");
+	for(const char *bin : { "$Recycle.Bin", ".Trash-1000", "#recycle", "System Volume Information" })
+	{
+		fs::create_directories(folder.path / bin / "files");
+		folder.file(std::string(bin) + "/files/Gone.bin", disc(kPs1Cnf));
+	}
+	CHECK(scanFolder(folder.path.u8string()).empty());
+	folder.file("Here.bin", disc(kPs1Cnf));
+	CHECK_EQ(scanFolder(folder.path.u8string()).size(), size_t(1));
+}
+
 #ifndef _WIN32
 // A pipe is opened only when somebody writes to it: the reading of the folder would never end.
 ORBISLINK_TEST(a_pipe_called_as_a_cue_sheet_is_not_opened)
