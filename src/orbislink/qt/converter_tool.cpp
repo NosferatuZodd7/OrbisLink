@@ -64,6 +64,9 @@ ConverterTool::Found ConverterTool::find(const QString &chosen, bool ownFirst, c
 		return own;
 
 	Found other;
+	other.chosenGone = !ownFirst && !chosen.isEmpty() && !QFileInfo::exists(chosen);
+	if(other.chosenGone)
+		return other;
 	other.program = programAt(chosen, { QStringLiteral("ps5upload-engine.exe"), QStringLiteral("ps5upload-engine"),
 		QStringLiteral("Packwright.exe"), QStringLiteral("Packwright"), QStringLiteral("packwright") });
 	other.kind = other.program.isEmpty() ? Kind::None : ask(other.program, stop);
@@ -96,7 +99,7 @@ ConverterTool::Found ConverterTool::find(const QString &chosen, bool ownFirst, c
 
 const ConverterRelease *ConverterTool::toFetch(const Found &found, bool ownFirst)
 {
-	if(converterReleases().empty())
+	if(converterReleases().empty() || found.chosenGone)
 		return nullptr;
 	const ConverterRelease *newest = &converterReleases().front();
 	return found.kind == Kind::None || (found.own ? found.own != newest : ownFirst) ? newest : nullptr;

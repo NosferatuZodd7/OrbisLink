@@ -23,6 +23,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QThread>
+#include <QTranslator>
 
 #include <algorithm>
 #include <atomic>
@@ -183,7 +184,7 @@ if [ "$2" = --help ]; then echo "usage: ps5upload-engine convert <source> --to <
 for a in "$@"; do echo "$a"; done > "$HERE/asked"
 while [ "$1" != -- ]; do case "$1" in --to) to=$2;; --out) out=$2;; --name) name=$2;; esac; shift; done
 mkdir -p "$out"
-[ -d "$2" ] || exit 2
+[ -e "$2" ] || exit 2
 echo "[engine:info] its log" >&2
 echo '{"event":"start","job_id":"1","source":"x","to":"y"}'
 does=$(cat "$HERE/does")
@@ -283,6 +284,16 @@ struct ConverterRig : Rig
 		return games->converter()["text"].toString().toStdString();
 	}
 };
+
+// A step of the server that waits until all are asked for.
+Server::Step once(const std::atomic<bool> &allAsked, const Server::Step &step)
+{
+	return [&allAsked, step](socket_t client, const std::string &request) {
+		while(!allAsked)
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		step(client, request);
+	};
+}
 
 bool has(const std::string &text, const std::string &part)
 {
@@ -529,8 +540,8 @@ ORBISLINK_TEST(names_that_meet_are_kept_apart)
 			CHECK_EQ(rig.make(image), std::string("done: "));
 			const std::string name = fs::u8path(rig.card()["pkgPath"].toString().toStdString()).filename().u8string();
 			CHECK(name.size() <= (image ? size_t(63 + 6) : size_t(224)));
-			CHECK_EQ(name.substr(0, 53), longName.substr(0, 53));
-			CHECK(!has(name, " (2)")); // by its own name, so after a restart as well
+			CHECK_EQ(name.substr(0, 40), longName.substr(0, 40));
+			CHECK(has(name, end)); // by its own name, so after a restart as well
 		}
 	CHECK_EQ(rig.output().size(), size_t(4));
 
@@ -552,6 +563,52 @@ ORBISLINK_TEST(names_that_meet_are_kept_apart)
 	CHECK(fs::exists(rig.dir / "out/Folder (2).pkg"));
 }
 
+// Nothing tells where a file came from after a restart or a cleared list, but the title ID in its name.
+ORBISLINK_TEST(another_game_never_takes_the_place_of_a_file_of_before)
+{
+	const std::string longName(70, 'x');
+	for(const bool restart : { true, false })
+		for(const bool image : { true, false })
+		{
+			ConverterRig rig;
+			rig.open();
+			const auto again = [&]() { restart ? rig.open() : rig.games->clearFinishedConversions(); };
+			for(const char *id : { "PPSA11111", "PPSA22222", "PPSA11111" })
+				for(const std::string &name : { std::string("app0"), longName })
+				{
+					rig.game = std::string(id) + "/" + name;
+					const std::string param = std::string(R"({"titleId":")") + id + "\"}";
+					rig.write("dumps/" + rig.game + "/sce_sys/param.json", { param.begin(), param.end() });
+					CHECK_EQ(rig.make(image), std::string("done: "));
+					CHECK_EQ(rig.card()["note"].toString().toStdString(), std::string());
+					const std::string made = fs::u8path(rig.card()["pkgPath"].toString().toStdString()).stem().u8string();
+					CHECK(has(made, std::string(" [") + id + "]"));
+					CHECK(!image || made.size() <= 63);
+					again();
+				}
+			CHECK_EQ(rig.output().size(), size_t(4));
+			CHECK(fs::exists(rig.dir / "out" / (image ? "app0 [PPSA22222].ffpkg" : "app0 [PPSA22222].pkg")));
+		}
+
+	// One with no title ID to read, and an image: beside what no card here knows, and over its own.
+	ConverterRig rig;
+	rig.open();
+	rig.write("dumps/Plain/sce_sys/param.json", { '{', '"', 't' });
+	rig.write("dumps/Image [PPSA00001].exfat", { 1 });
+	for(const std::string name : { "Plain", "Image [PPSA00001]" })
+	{
+		rig.game = name == "Plain" ? name : name + ".exfat";
+		rig.write("out/" + name + ".pkg", { 7 });
+		for(int n = 0; n < 2; ++n)
+		{
+			CHECK_EQ(rig.make(), std::string("done: "));
+			CHECK_EQ(rig.card()["note"].toString().toStdString(), name + ".pkg was not replaced, so this one is " + name + " (2).pkg.");
+		}
+		CHECK_EQ(rig.read("out/" + name + ".pkg"), std::string("\7"));
+	}
+	CHECK_EQ(rig.output().size(), size_t(4));
+}
+
 ORBISLINK_TEST(what_was_made_is_kept_when_its_name_cannot_be_had)
 {
 	ConverterRig rig;
@@ -562,7 +619,7 @@ ORBISLINK_TEST(what_was_made_is_kept_when_its_name_cannot_be_had)
 	rig.write("out/" + rig.game + ".pkg/mine", { 1 }); // nothing takes the place of a folder
 	rig.ended();
 	CHECK_EQ(rig.card()["state"].toString().toStdString(), std::string("done"));
-	CHECK(has(rig.card()["note"].toString().toStdString(), rig.game + ".pkg could not be replaced"));
+	CHECK(has(rig.card()["note"].toString().toStdString(), rig.game + ".pkg was not replaced, so this one is " + rig.game + " (2).pkg."));
 	CHECK(has(rig.card()["pkgPath"].toString().toStdString(), rig.game + " (2).pkg"));
 	CHECK(rig.read("out/" + rig.game + " (2).pkg") == rig.read("made.pkg"));
 	CHECK(fs::exists(rig.dir / "out" / (rig.game + ".pkg") / "mine"));
@@ -667,10 +724,12 @@ ORBISLINK_TEST(a_conversion_is_cancelled_at_any_stage)
 		CHECK(rig.output().empty());
 		// What it had started ended with it (one nobody waited for is a zombie).
 		const std::string child = rig.read("child");
-		std::string status;
-		std::getline(std::ifstream("/proc/" + child.substr(0, child.find('\n')) + "/stat"), status);
 		CHECK(!child.empty());
-		CHECK(status.empty() || status.find(") Z ") != std::string::npos);
+		Rig::until([&child]() { // the signal is sent: under load it goes a moment later
+			std::string status;
+			std::getline(std::ifstream("/proc/" + child.substr(0, child.find('\n')) + "/stat"), status);
+			return status.empty() || status.find(") Z ") != std::string::npos;
+		});
 	}
 	// An event that comes in pieces is still one.
 	rig.does("cut");
@@ -794,11 +853,14 @@ ORBISLINK_TEST(one_press_downloads_the_converter_and_converts_with_one_download_
 	CHECK(card(0)["percent"].toDouble() < 51);
 	CHECK_EQ(card(0)["state"].toString().toStdString(), std::string("converting"));
 	CHECK_EQ(card(1)["state"].toString().toStdString(), std::string("waiting"));
+	CHECK(has(card(0)["about"].toString().toStdString(), "only this once"));
+	CHECK(has(card(0)["about"].toString().toStdString(), "phantomptr"));
 	// Who started it gives up: the others get what is missing of it, once.
 	rig.games->cancelConversion(card(0)["id"].toString());
 	rig.ended();
 	CHECK_EQ(card(0)["state"].toString().toStdString(), std::string("cancelled"));
 	CHECK_EQ(card(1)["state"].toString().toStdString(), std::string("done"));
+	CHECK_EQ(card(1)["about"].toString().toStdString(), std::string());
 	CHECK_EQ(card(2)["state"].toString().toStdString(), std::string("done"));
 	CHECK_EQ(server.asked.size(), size_t(2));
 	CHECK(rig.output() == Names({ rig.game + ".ffpkg", rig.game + ".pkg" }));
@@ -808,7 +870,7 @@ ORBISLINK_TEST(a_converter_half_downloaded_goes_on_from_there)
 {
 	ConverterRig rig(false);
 	const size_t half = kPs5upload.size() / 2;
-	Server server({ cut(kPs5upload, half), held(kPs5upload, 0), rest(kPs5upload) });
+	Server server({ cut(kPs5upload, half), rest(kPs5upload, true), rest(kPs5upload) });
 	rig.serve(server);
 	rig.open();
 	CHECK(has(rig.make(), "error: The converter could not be downloaded: the connection failed or was cut"));
@@ -844,12 +906,7 @@ ORBISLINK_TEST(a_converter_taken_away_is_downloaded_again_only_when_asked)
 {
 	ConverterRig rig(false);
 	std::atomic<bool> allAsked { false };
-	Server server({ [&allAsked](socket_t client, const std::string &request) {
-						while(!allAsked)
-							std::this_thread::sleep_for(std::chrono::milliseconds(5));
-						whole(kPs5upload)(client, request);
-					},
-		whole(kPs5upload) });
+	Server server({ once(allAsked, whole(kPs5upload)), whole(kPs5upload) });
 	rig.serve(server);
 	rig.does("hang1");
 	rig.open();
@@ -872,17 +929,91 @@ ORBISLINK_TEST(a_converter_taken_away_is_downloaded_again_only_when_asked)
 	CHECK_EQ(server.asked.size(), size_t(2));
 }
 
+ORBISLINK_TEST(a_download_that_failed_answers_all_who_waited_for_it)
+{
+	ConverterRig rig(false);
+	std::atomic<bool> allAsked { false };
+	Server server({ once(allAsked, whole(kPs5upload + "more")), whole(kPs5upload) });
+	rig.serve(server);
+	rig.open();
+	rig.start(false);
+	rig.start(true);
+	rig.start(false);
+	allAsked = true;
+	rig.ended();
+	for(const QVariant &card : rig.games->conversions())
+		CHECK_EQ(card.toMap()["message"].toString().toStdString(),
+			std::string("The converter could not be downloaded: what came is not the file OrbisLink knows, so it was not used"));
+	CHECK_EQ(server.asked.size(), size_t(1));
+	rig.games->retryConversion(rig.card()["id"].toString());
+	rig.ended();
+	CHECK_EQ(rig.card()["state"].toString().toStdString(), std::string("done"));
+	CHECK_EQ(server.asked.size(), size_t(2));
+}
+
+// Moved, or its drive is not there: nothing else is put in its place.
+ORBISLINK_TEST(a_chosen_converter_that_is_not_there_is_said_so)
+{
+	for(const bool downloaded : { false, true })
+	{
+		ConverterRig rig(downloaded);
+		Server server({ whole(kPs5upload) });
+		rig.serve(server);
+		const QString gone = rig.at("gone/Packwright");
+		rig.app.saved.packwrightPath = gone.toStdString();
+		rig.open();
+		const std::string said = "The converter you chose is not there";
+		CHECK(has(rig.converterText(), said));
+		CHECK(has(rig.converterText(), gone.toStdString()));
+		CHECK(!has(rig.converterText(), "The first time"));
+		CHECK(rig.games->converter()["offersOwn"].toBool());
+		CHECK(has(rig.make(), "error: " + said));
+		CHECK_EQ(server.asked.size(), size_t(0));
+		// Back again, then ps5upload's instead.
+		ConverterRig::program(gone, kPackwright);
+		CHECK_EQ(rig.make(), std::string("done: "));
+		CHECK(fs::exists(rig.dir / "asked-packwright"));
+		QFile::remove(gone);
+		rig.games->useOwnConverter();
+		CHECK_EQ(rig.make(), std::string("done: "));
+		CHECK(fs::exists(rig.dir / "asked"));
+		CHECK_EQ(server.asked.size(), size_t(downloaded ? 0 : 1));
+	}
+}
+
+ORBISLINK_TEST(what_stops_a_conversion_is_said_in_portuguese)
+{
+	QTranslator portuguese;
+	CHECK(portuguese.load(QStringLiteral(PORTUGUESE)));
+	QCoreApplication::installTranslator(&portuguese);
+	ConverterRig rig(false);
+	rig.open();
+	QDir().mkpath(rig.own + ".part"); // nothing is written there
+	const std::string unwritten = rig.make();
+	releases[0].size = std::numeric_limits<int64_t>::max() / 2;
+	const std::string full = rig.make();
+	QCoreApplication::removeTranslator(&portuguese);
+	CHECK(has(unwritten, "error: Não foi possível descarregar o conversor: não foi possível escrevê-lo neste PC; o disco está cheio? ("));
+	CHECK(has(full, "error: Não há espaço livre suficiente na pasta de saída ("));
+}
+
 ORBISLINK_TEST(a_newer_converter_is_downloaded_by_the_next_conversion_and_the_old_one_does_without_it)
 {
 	ConverterRig rig;
 	const std::string newer = kPs5upload + "# 2.0\n";
 	std::string other = newer;
 	other.back() = ' ';
-	Server server({ whole(other), whole(newer) });
+	std::atomic<bool> allAsked { false };
+	Server server({ once(allAsked, whole(other)), whole(newer) });
 	releases.insert(releases.begin(), { "2.0", server.address, sha256Hex(newer), static_cast<int64_t>(newer.size()) });
 	rig.open();
 	CHECK_EQ(rig.converterText(), std::string("The game must be decrypted already."));
-	CHECK_EQ(rig.make(), std::string("done: "));
+	rig.start(true); // both asked before the answer: once is enough
+	rig.start(false);
+	allAsked = true;
+	rig.ended();
+	for(const QVariant &card : rig.games->conversions())
+		CHECK_EQ(card.toMap()["state"].toString().toStdString(), std::string("done"));
 	CHECK_EQ(server.asked.size(), size_t(1));
 	CHECK(QFile::exists(rig.own));
 	CHECK_EQ(rig.make(), std::string("done: "));
@@ -906,7 +1037,7 @@ ORBISLINK_TEST(no_converter_is_downloaded_for_what_cannot_be_made)
 	CHECK(has(rig.make(), "error: This is not a whole PS5 game"));
 	rig.game = game;
 	releases[0].size = std::numeric_limits<int64_t>::max() / 2;
-	CHECK(has(rig.make(), "error: not enough free space"));
+	CHECK(has(rig.make(), "error: There is not enough free space in the output folder ("));
 	CHECK(rig.output().empty());
 	CHECK_EQ(server.asked.size(), size_t(0));
 

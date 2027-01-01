@@ -91,25 +91,36 @@ inline Server::Step cut(const std::string &body, size_t at)
 {
 	return [=](socket_t client, const std::string &) { say(client, head(body.size()) + body.substr(0, at)); };
 }
+inline void untilGone(socket_t client)
+{
+	char byte;
+	while(::recv(client, &byte, 1, 0) > 0)
+		;
+}
 // The start of it, then nothing more until who asked goes.
 inline Server::Step held(const std::string &body, size_t at)
 {
 	return [=](socket_t client, const std::string &) {
 		say(client, head(body.size()) + body.substr(0, at));
-		char byte;
-		while(::recv(client, &byte, 1, 0) > 0)
-			;
+		untilGone(client);
 	};
 }
-// What is missing, from where it is asked from.
-inline Server::Step rest(const std::string &body)
+// What is missing, from where it is asked from; `silent`: promised only. No CHECK in a step: thrown on the
+// server's thread, it would end the program.
+inline Server::Step rest(const std::string &body, bool silent = false)
 {
 	return [=](socket_t client, const std::string &request) {
 		const size_t range = request.find("Range: bytes=");
-		CHECK(range != std::string::npos);
-		const size_t from = range == std::string::npos ? 0 : std::stoul(request.substr(range + 13));
+		if(range == std::string::npos)
+		{
+			say(client, head(0, "400 Bad Request"));
+			return;
+		}
+		const size_t from = std::stoul(request.substr(range + 13));
 		say(client, head(body.size() - from, "206 Partial Content", "Content-Range: bytes " + std::to_string(from) + "-"
-			+ std::to_string(body.size() - 1) + "/" + std::to_string(body.size()) + "\r\n") + body.substr(from));
+			+ std::to_string(body.size() - 1) + "/" + std::to_string(body.size()) + "\r\n") + (silent ? "" : body.substr(from)));
+		if(silent)
+			untilGone(client);
 	};
 }
 

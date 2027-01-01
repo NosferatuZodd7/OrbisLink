@@ -161,9 +161,7 @@ ORBISLINK_TEST(a_slow_server_is_waited_for_and_a_silent_one_is_not)
 						}
 					},
 		[](socket_t client, const std::string &) {
-			char byte;
-			while(::recv(client, &byte, 1, 0) > 0)
-				;
+			untilGone(client);
 		} });
 	CHECK(rig.fetch(server.address));
 	const auto start = std::chrono::steady_clock::now();
@@ -190,7 +188,7 @@ ORBISLINK_TEST(a_disk_without_room_is_said_before_anything_is_asked)
 	// One that cannot be written to.
 	fs::create_directories(rig.dir / (kPlace + ".part"));
 	CHECK(!rig.fetch("http://127.0.0.1:1/"));
-	CHECK(rig.error.find("could not write") != std::string::npos);
+	CHECK(rig.error.find("it could not be written on this PC; is the disk full? (") != std::string::npos);
 }
 
 // More than it can be: not taken until the disk is full.
@@ -211,7 +209,8 @@ ORBISLINK_TEST(a_download_longer_than_it_can_be_is_stopped)
 	CHECK(rig.files().empty());
 }
 
-// An antivirus took it, or it is not there for any other reason: not "another file".
+#ifdef __linux__
+// An antivirus took it, or it is not there for any other reason: not "another file". (Windows lets nobody delete a file being written.)
 ORBISLINK_TEST(a_file_that_goes_as_it_comes_is_said_so)
 {
 	Rig rig;
@@ -224,7 +223,6 @@ ORBISLINK_TEST(a_file_that_goes_as_it_comes_is_said_so)
 	CHECK_EQ(rig.error, std::string(kConverterTaken));
 }
 
-#ifdef __linux__
 // What cannot be read for now is neither deleted nor downloaded again.
 ORBISLINK_TEST(a_file_another_program_holds_is_waited_for_and_left)
 {

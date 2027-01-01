@@ -29,6 +29,8 @@ public:
 		QString program;
 		// Set: the one downloaded here, which is only run with its SHA-256 right.
 		const ConverterRelease *own = nullptr;
+		// The one chosen was moved, or its drive is not there: nothing takes its place unasked.
+		bool chosenGone = false;
 	};
 
 	// Where the one downloaded here is kept.

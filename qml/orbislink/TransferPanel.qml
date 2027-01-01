@@ -1160,6 +1160,17 @@ Item {
                                             }
                                         }
 
+                                        // Above the bar: under it, a low window would hide it.
+                                        Text {
+                                            textFormat: Text.PlainText
+                                            visible: (c.about || "").length > 0
+                                            Layout.fillWidth: true
+                                            text: c.about || ""
+                                            color: Theme.textSecondary
+                                            wrapMode: Text.WordWrap
+                                            font.pixelSize: Theme.fontCaption
+                                        }
+
                                         // The steps, side by side: convert, send, install.
                                         RowLayout {
                                             Layout.fillWidth: true

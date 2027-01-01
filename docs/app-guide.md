@@ -1314,7 +1314,9 @@ OrbisLink nor the converter does that.** The converter used is the first of
 these there is:
 
 1. the one you showed with **Use another converter…**, in the ⋮ menu of the game's
-   details (ps5upload's or Packwright: each is asked what it is, whatever its name);
+   details (ps5upload's or Packwright: each is asked what it is, whatever its name).
+   When it is not there any more (moved, or its drive is not connected), nothing is
+   converted or downloaded until you choose again;
 2. [ps5upload](https://github.com/phantomptr/ps5upload)'s (GPL-3.0), downloaded by
    OrbisLink;
 3. [Packwright](https://github.com/itsmemac/Packwright) (GPL-3.0), where its
@@ -1335,8 +1337,9 @@ folder. Its SHA-256 is written in OrbisLink, checked when it comes and again bef
 each conversion: another file is deleted, not run, and the right one downloaded
 again. A download cut short, by the app closing too, goes on from there the next
 time; a cancelled one goes, unless another conversion waits for it. An antivirus
-that holds the file or takes it away is said so on the card, and it is not
-downloaded again until you ask for a conversion again. When a new version of
+that holds the file or takes it away is said so on the card. A download that failed
+is the answer for every conversion asked for before it ended; **Retry** downloads
+again. When a new version of
 OrbisLink knows a newer converter, the next conversion downloads it; if it cannot,
 it goes on with the one there.
 
@@ -1344,13 +1347,18 @@ The progress shows on the card; cancelling stops the converter and deletes what
 was half made. ps5upload's works in a folder of its own inside the output folder
 (`.orbislink-converter-…`, deleted at the end), so nothing else there is touched,
 and a package already there under the same name is replaced only once the new one
-is complete (when another program holds it, the new one gets " (2)" in its name, and
-the card says so). Two games whose folders have the same name, made one after the
-other, become two files too. The game's folder is only read. The package is read back to name the
+is complete. With ps5upload's the title ID from the game's `param.json` is added to the
+file's name when the folder's name has none (`app0 [PPSA01234].pkg`), so that two games
+in folders of the same name never meet. Where there is no title ID to read, or an image
+is converted, a file already there is left alone unless a card in the list made it from
+the same game: the new one gets " (2)" in its name, and the card says so; so it does
+when the old one cannot be replaced. Two folders with the same name **and** title ID
+(two versions of a game) are one game once their cards are gone: the later takes the
+file's place. So does any second game of the same folder name with Packwright. The game's folder is only read. The package is read back to name the
 card from its `param.json`, and an image must start with the file system its name
 says. When the converter refuses a game, the card shows its reason, in English. An
 image's name has at most 63 bytes, the longest ShadowMountPlus mounts: a longer one
-is cut and ends in a short code, so that two of them stay apart.
+is cut and ends in a short code and its title ID, so that two of them stay apart.
 
 ## Trophy vault
 

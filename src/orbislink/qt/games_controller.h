@@ -343,7 +343,9 @@ private:
 	bool converterLooking_ = false;
 	bool converterLookAgain_ = false;
 	std::thread converterLook_;
-	std::chrono::steady_clock::time_point converterFetchedAt_; // on the worker
+	// The last download of the converter, and what it means for who asked before it ended. On the worker.
+	std::chrono::steady_clock::time_point converterFetchedAt_;
+	std::string converterAnswer_;
 	QVariantMap drives_;
 	int nextId_ = 1;
 	bool savedForGood_ = false;

@@ -107,7 +107,9 @@ bool fetchConverter(const std::string &folder, const ConverterRelease &release,
 				}, options);
 			if(!got.ok && !tooLong)
 			{
-				*error = got.error == "cancelled" || got.error.rfind("could not write", 0) == 0 ? got.error
+				*error = got.error == "cancelled" ? got.error
+					: got.error.rfind("could not write", 0) == 0
+					? std::string(QT_TRANSLATE_NOOP("Messages", "it could not be written on this PC; is the disk full?")) + " (" + part + ")"
 					: std::string(got.status >= 400 ? QT_TRANSLATE_NOOP("Messages", "its author's GitHub did not give it")
 						: QT_TRANSLATE_NOOP("Messages", "the connection failed or was cut, so see that this PC is on the internet"))
 						+ " (" + got.error + ")";

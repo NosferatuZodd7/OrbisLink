@@ -313,7 +313,8 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/converter_tool.cpp)
 	set_target_properties(test_games_controller PROPERTIES AUTOMOC ON)
 	# ps5upload's converter is one file and no other: the test gives its own.
-	target_compile_definitions(test_games_controller PRIVATE converterReleases=testConverterReleases)
+	target_compile_definitions(test_games_controller PRIVATE converterReleases=testConverterReleases
+		PORTUGUESE="${CMAKE_SOURCE_DIR}/translations/orbislink_pt_PT.qm")
 	target_link_libraries(test_games_controller PRIVATE orbislink_core orbislink_fpkg Qt6::Core Qt6::Gui)
 	target_include_directories(test_games_controller BEFORE PRIVATE
 		${CMAKE_CURRENT_SOURCE_DIR}/games_controller ${CMAKE_CURRENT_SOURCE_DIR})
