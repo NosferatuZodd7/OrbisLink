@@ -258,12 +258,17 @@ class Console:
 
     def library_does(self, place: str, name: str, action: str) -> None:
         """What a file's button in a place of the library does."""
+        self.library_opens(place)
+        self.ask(f"(shelf.act({json.dumps(self.library_key(name))}, '{action}'), 0)")
+
+    def library_opens(self, place: str) -> None:
         self.ask("(shelf.onlyGames = false, shelf.home(), 0)")
         self.until("shelf.count > 0 && shelf.level === 'home'", bool)
         self.ask(f"(function () {{ for (var i = 0; i < shelf.count; ++i) if (shelf.card(i).id === '{place}') shelf.openCard(i); return 0 }})()")
-        key = self.until("(function () { for (var i = 0; i < shelf.count; ++i) if (shelf.level !== 'home' && shelf.card(i).name === '"
-                         + name + "') return shelf.card(i).key; return '' })()", bool)
-        self.ask(f"(shelf.act({json.dumps(key)}, '{action}'), 0)")
+
+    def library_key(self, name: str) -> str:
+        return self.until("(function () { for (var i = 0; i < shelf.count; ++i) if (shelf.level !== 'home' && shelf.card(i).name === '"
+                          + name + "') return shelf.card(i).key; return '' })()", bool)
 
     def files(self, below: str = "") -> set[str]:
         return {os.path.relpath(os.path.join(place, name), self.data).replace(os.sep, "/")
@@ -542,6 +547,30 @@ def run_in_the_library_is_asked_about_and_goes_to_the_console_in_use(start) -> N
             assert here.taken[taken:] == [old] and not other.taken, (place, len(here.taken), len(other.taken))
 
 
+def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    first, second = payload_up_to(0x1422), payload_up_to(0x1300)
+    loader = Loader(0, b"", ("127.0.0.1", 9021))
+    with start({"OrbisLinkFPKG/first.elf": first, "OrbisLinkFPKG/second.elf": second}, firmware=0x1442) as console:
+        console.until("app.ftpState", lambda state: state == "available")
+        console.library_opens("console-library")
+        keys = [console.library_key(name) for name in ("first.elf", "second.elf")]
+        # The button pressed twice, and another one's before the first is done.
+        console.said.clear()
+        console.ask("(" + ", ".join("shelf.act(%s, 'run')" % json.dumps(key) for key in (keys[0], keys[0], keys[1])) + ", 0)")
+        console.until(f"!!({button} && {button}.visible)", bool)
+        assert [entry["error"] for entry in console.said] == [False, True], console.said
+        assert console.said[0]["said"] == "Sending first.elf…" and "still running" in console.said[1]["said"], console.said
+        console.ask(f"({button}.clicked(), 0)")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        time.sleep(2)
+        assert loader.taken == [first] and not console.ask(f"{button}.visible"), [len(one) for one in loader.taken]
+        # Over: the other one goes, and is asked about for itself.
+        console.ask(f"(shelf.act({json.dumps(keys[1])}, 'run'), 0)")
+        console.until(f"!!({button} && {button}.visible)", bool)
+        assert len(loader.taken) == 1
+
+
 def an_account_activator_is_asked_about(start) -> None:
     button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
     said = OVER + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
@@ -607,6 +636,7 @@ def an_account_activator_is_asked_about(start) -> None:
 TESTS = [
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     run_in_the_library_is_asked_about_and_goes_to_the_console_in_use,
+    an_answer_is_about_the_payload_it_was_asked_for,
     an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,

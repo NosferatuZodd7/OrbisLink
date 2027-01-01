@@ -1154,16 +1154,17 @@ Item {
                                 titleMono: true
                                 // A tool from its author's own release: where from and its
                                 // licence; else what it does, its kind and date. First of
-                                // all, what this console's firmware may not take.
+                                // all, that this console's firmware may not take it.
                                 readonly property bool tooOld: (payload.newestFirmware || 0) > 0 && payloads.ps5Firmware > payload.newestFirmware
                                 metaColor: tooOld ? Theme.warnText : Theme.textSecondary
-                                meta: tooOld ? qsTr("May not work on this console's firmware") : (payload.origin || "").length > 0
-                                      ? qsTr("From %1 · licence: %2").arg(payload.origin || "")
-                                            .arg((payload.licence || "").length > 0 ? payload.licence
-                                                                                    : qsTr("none stated in its repository"))
-                                      : [payload.newerThanList === true ? qsTr("from its author, newer than the list") : "",
-                                         payload.category, payload.lastUpdate, payload.description]
-                                        .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
+                                meta: [tooOld ? qsTr("May not work on this console's firmware") : ""]
+                                      .concat((payload.origin || "").length > 0
+                                              ? [qsTr("From %1 · licence: %2").arg(payload.origin)
+                                                 .arg((payload.licence || "").length > 0 ? payload.licence
+                                                                                         : qsTr("none stated in its repository"))]
+                                              : [payload.newerThanList === true ? qsTr("from its author, newer than the list") : "",
+                                                 payload.category, payload.lastUpdate, payload.description])
+                                      .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
 
                                 Tag {
                                     visible: payloadRow.payload.installed

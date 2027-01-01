@@ -787,7 +787,7 @@ Item {
                             }
 
                             // A homebrew store install, or what the console library set
-                            // going (a copy to this PC, a move, a run, an uninstall).
+                            // going (a copy to this PC, a move, an uninstall).
                             Component {
                                 id: jobRow
                                 JobCard {

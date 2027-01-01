@@ -1067,8 +1067,8 @@ update and the game go from the console through Remote Package Installer
 (its saves stay), and **Uninstall the update…** puts the game back at the
 version it was installed with. Both ask first, have their card in the Queue
 tab, and the list is read again after; a card that failed (Remote Package
-Installer not open, say) has ↻ to try again once it is — as do a game put on
-the home screen and a payload run from the library. With nexHEN it works while
+Installer not open, say) has ↻ to try again once it is — as does a game put on
+the home screen. With nexHEN it works while
 the Remote Package Installer's API answers too; if not, the card says to open it.
 A PS5's installer (etaHEN's DPI) has
 no such call: there, the console's own menu uninstalls. How much room the

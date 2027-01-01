@@ -200,9 +200,11 @@ private:
 		bool anyway = false;   // asked already
 	};
 	Loader loaderAt(int port) const;
+	// One payload at a time, so that an answer is always about the one that was asked about. False when another is on its way.
+	bool takesOne(const QString &file);
+	// What takesOne() took goes: now, or once the page has read the folders, if its console is still the same by then.
+	void sendWhenFree(const QString &file, const QString &address, std::function<void()> send);
 	// On the worker: the payload to the loader, its words into the output.
-	// While the page reads the folders: `again` right after, if its console is still the same. False when nothing is under way.
-	bool later(const QString &name, std::function<void()> again);
 	QString deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 		const FtpClient &console, const std::atomic<bool> *cancel, bool *error);
 	payloads::Kind consoleKind() const;
@@ -231,6 +233,7 @@ private:
 		QString address;
 	};
 	Unsent unsent_;
+	QString sending_; // from when it is asked for until it ends or asks
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
 
