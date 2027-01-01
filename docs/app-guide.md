@@ -1249,8 +1249,9 @@ beside the disc later counts from then on.
 
 Some games have a different key on each disc. They are still one package, so the
 save goes from disc to disc: a small script in it gives the emulator the key of
-the disc that is in (the emulator reads its key again after a disc change). This
-is not tried on a console yet. When one disc of a game has a key and another has
+the disc that is in. Changing the disc from the emulator's menu starts it again
+with the other disc, so save on the memory card first. Do not load a saved state
+of another disc: the old key may stay. This is not tried on a console yet. When one disc of a game has a key and another has
 none, the app says which disc it found no `.sbi` for: the game may stop there.
 A `--libcrypt` line of yours takes the place of all the keys found, and is then
 used for every disc.

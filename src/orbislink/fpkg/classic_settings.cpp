@@ -357,9 +357,11 @@ std::string hexKey(uint16_t key)
 	return text;
 }
 
-// A key for each disc: the PS1 emulator forgets the one it read when the disc
-// changes, and reads the option again at the game's next check. It runs every
-// script in scripts/, and counts the discs from 1.
+// A key for each disc: the PS1 emulator reads the option once after a disc goes
+// in, when the game first asks where it is on the disc. A change from its menu
+// starts it again with the other disc; the hook runs long before that question.
+// It runs every script in scripts/, and counts the discs from 1. One without
+// these functions would stop at the call: the first disc's key is left then.
 std::string keyScript(const DiscInfo &disc)
 {
 	std::string keys;
@@ -370,7 +372,7 @@ std::string keyScript(const DiscInfo &disc)
 	add(1, disc.libcrypt);
 	for(size_t i = 0; i < disc.moreDiscs.size(); ++i)
 		add(i + 2, disc.moreDiscs[i].libcrypt);
-	return "local keys = {" + keys + "}\nlocal last\n"
+	return "if not (EM_GetDiscId and EM_SetSettingCli) then return end\nlocal keys = {" + keys + "}\nlocal last\n"
 		"EM_AddVsyncHook(function()\n\tlocal disc = EM_GetDiscId()\n\tif disc == last then return end\n\tlast = disc\n"
 		"\tif keys[disc] then EM_SetSettingCli(\"--libcrypt=\" .. keys[disc]) end\nend)\n";
 }

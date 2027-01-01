@@ -652,7 +652,7 @@ ORBISLINK_TEST(a_ps1_game_gets_its_key_its_speed_and_its_script)
 	CHECK_EQ(keys.count("--libcrypt=00FF"), 1);
 	CHECK(keys.leftOut.empty());
 	CHECK_EQ(keys.request.files.at(0).targetPath, std::string("scripts/orbislink-libcrypt.lua"));
-	CHECK_EQ(keys.script(), std::string("local keys = {[1]=\"00FF\", [3]=\"0FF0\"}\nlocal last\n"
+	CHECK_EQ(keys.script(), std::string("if not (EM_GetDiscId and EM_SetSettingCli) then return end\nlocal keys = {[1]=\"00FF\", [3]=\"0FF0\"}\nlocal last\n"
 		"EM_AddVsyncHook(function()\n\tlocal disc = EM_GetDiscId()\n\tif disc == last then return end\n\tlast = disc\n"
 		"\tif keys[disc] then EM_SetSettingCli(\"--libcrypt=\" .. keys[disc]) end\nend)\n"));
 	// One the user wrote is for every disc.
