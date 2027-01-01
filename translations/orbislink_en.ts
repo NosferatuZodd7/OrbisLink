@@ -941,123 +941,174 @@
 <context>
     <name>ClassicSettings</name>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="342"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="446"/>
         <source>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</source>
         <translation>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="333"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="431"/>
         <source>Done</source>
         <translation>Done</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="306"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="278"/>
+        <source>Patches made for this disc by the people of PCSX2 (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</source>
+        <translation>Patches made for this disc by the people of PCSX2 (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="346"/>
+        <source>Lua script for this game: none</source>
+        <translation>Lua script for this game: none</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="356"/>
+        <source>Use none</source>
+        <translation>Use none</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="361"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="439"/>
+        <source>Choose a script…</source>
+        <translation>Choose a script…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="399"/>
         <source>Used the next time the game is converted.</source>
         <translation>Used the next time the game is converted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="279"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="372"/>
         <source>Lines for the emulator&apos;s config</source>
         <translation>Lines for the emulator&apos;s config</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="273"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="366"/>
         <source>Lines for the emulator&apos;s config, one option each (for those who know them)</source>
         <translation>Lines for the emulator&apos;s config, one option each (for those who know them)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="268"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="341"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="334"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="445"/>
         <source>Choose a picture…</source>
         <translation>Choose a picture…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="263"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="329"/>
         <source>Use the cover</source>
         <translation>Use the cover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="253"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="319"/>
         <source>Picture on the console: the game&apos;s cover</source>
         <translation>Picture on the console: the game&apos;s cover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="244"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="310"/>
         <source>If a game stops or misbehaves, the other emulator is worth a try.</source>
         <translation>If a game stops or misbehaves, the other emulator is worth a try.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="237"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="303"/>
         <source>Emulator</source>
         <translation>Emulator</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="231"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="272"/>
         <source>Wider view (16:9 patch made for this game)</source>
         <translation>Wider view (16:9 patch made for this game)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="268"/>
         <source>4:3, as the original</source>
         <translation>4:3, as the original</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="226"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="267"/>
         <source>Whole screen</source>
         <translation>Whole screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="224"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="265"/>
         <source>Picture shape</source>
         <translation>Picture shape</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="220"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="261"/>
         <source>If the picture has lines or broken pieces, try the original resolution.</source>
         <translation>If the picture has lines or broken pieces, try the original resolution.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="218"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="259"/>
         <source>Original resolution</source>
         <translation>Original resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="217"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="57"/>
+        <source>Looking for patches made for this disc…</source>
+        <translation>Looking for patches made for this disc…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="238"/>
+        <source>60 Hz for a European game</source>
+        <translation>60 Hz for a European game</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="244"/>
+        <source>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</source>
+        <translation>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="249"/>
+        <source>Skip the PlayStation logos</source>
+        <translation>Skip the PlayStation logos</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="258"/>
         <source>Highest resolution</source>
         <translation>Highest resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="217"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="258"/>
         <source>Sharp pixels</source>
         <translation>Sharp pixels</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="214"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="403"/>
+        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
+        <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="440"/>
+        <source>Lua scripts (*.lua)</source>
+        <translation>Lua scripts (*.lua)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="255"/>
         <source>Picture quality</source>
         <translation>Picture quality</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="209"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="232"/>
         <source>“Left stick” is for the old games that know only the D-pad. “Always analog” is for games made for the DualShock that do not turn it on by themselves; it can confuse the others.</source>
         <translation>“Left stick” is for the old games that know only the D-pad. “Always analog” is for games made for the DualShock that do not turn it on by themselves; it can confuse the others.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="205"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="228"/>
         <source>Always analog</source>
         <translation>Always analog</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="204"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
         <source>Left stick works as the D-pad</source>
         <translation>Left stick works as the D-pad</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="201"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="224"/>
         <source>Controller</source>
         <translation>Controller</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="195"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="218"/>
         <source>All %n discs in one package</source>
         <translation>
             <numerusform>All %n discs in one package</numerusform>
@@ -1065,36 +1116,36 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="189"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="212"/>
         <source>Settings known to help this game</source>
         <translation>Settings known to help this game</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="137"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="160"/>
         <source>Change…</source>
         <translation>Change…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="131"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="154"/>
         <source>The file beside this disc (.sbi or .sub) holds copy protection data that a package cannot carry: the game may stop partway.</source>
         <translation>The file beside this disc (.sbi or .sub) holds copy protection data that a package cannot carry: the game may stop partway.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="123"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="203"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="216"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="146"/>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="226"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="239"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="257"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="267"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="305"/>
         <source>Automatic</source>
         <translation>Automatic</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="122"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="145"/>
         <source>Automatic, with settings known to help this game</source>
         <translation>Automatic, with settings known to help this game</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="121"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="144"/>
         <source>%n thing(s) chosen by you</source>
         <translation>
             <numerusform>%n thing chosen by you</numerusform>
@@ -1102,8 +1153,8 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="119"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="168"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="142"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="191"/>
         <source>Game settings</source>
         <translation>Game settings</translation>
     </message>
@@ -4697,37 +4748,37 @@
         <translation>There are too many files and folders for one package. Pack fewer of them.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="793"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="847"/>
         <source>no PlayStation boot file on the disc</source>
         <translation>no PlayStation boot file on the disc</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="745"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="799"/>
         <source>not a PlayStation disc image</source>
         <translation>not a PlayStation disc image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="738"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="792"/>
         <source>the file cannot be read</source>
         <translation>the file cannot be read</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="474"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="528"/>
         <source>the cue sheet of this disc has a fault: the game may have no music</source>
         <translation>the cue sheet of this disc has a fault: the game may have no music</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="425"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="479"/>
         <source>a file the cue sheet names is not beside it</source>
         <translation>a file the cue sheet names is not beside it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="407"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="461"/>
         <source>this disc&apos;s other tracks are beside it, but no cue sheet that names them</source>
         <translation>this disc&apos;s other tracks are beside it, but no cue sheet that names them</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="379"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="433"/>
         <source>the image is smaller than the disc says it is: it may be cut short, and the game may stop</source>
         <translation>the image is smaller than the disc says it is: it may be cut short, and the game may stop</translation>
     </message>
@@ -4817,17 +4868,57 @@
         <translation>This folder has other files in it. Choose an empty one for the emulator files</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="162"/>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="167"/>
         <source>The game would not start without the value OrbisLink gives this setting. Remove its line</source>
         <translation>The game would not start without the value OrbisLink gives this setting. Remove its line</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="134"/>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="176"/>
+        <source>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</source>
+        <translation>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="442"/>
+        <source>These two patches change the same place in the game. Use one or the other</source>
+        <translation>These two patches change the same place in the game. Use one or the other</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="473"/>
+        <source>this is not a Lua script that can be read (a text file, 1 MB at most)</source>
+        <translation>this is not a Lua script that can be read (a text file, 1 MB at most)</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="546"/>
+        <source>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</source>
+        <translation>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="554"/>
+        <source>this patch was not found for this disc, and was left out</source>
+        <translation>this patch was not found for this disc, and was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="557"/>
+        <source>this patch changes the same place in the game as another, and was left out</source>
+        <translation>this patch changes the same place in the game as another, and was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="571"/>
+        <source>the emulator&apos;s folder has a script of yours for this game, and this patch was left out</source>
+        <translation>the emulator&apos;s folder has a script of yours for this game, and this patch was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="610"/>
+        <source>the emulator&apos;s folder already has a script for this game: the one chosen was left out</source>
+        <translation>the emulator&apos;s folder already has a script for this game: the one chosen was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="139"/>
         <source>Write one setting of the emulator on each line, such as --gs-uprender=2x2. This is not one</source>
         <translation>Write one setting of the emulator on each line, such as --gs-uprender=2x2. This is not one</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="392"/>
+        <location filename="../src/orbislink/fpkg/classic_converter.cpp" line="396"/>
         <source>the emulator has no usable sce_sys/param.sfo</source>
         <translation>the emulator has no usable sce_sys/param.sfo</translation>
     </message>
@@ -4872,7 +4963,7 @@
         <translation>this is not a PS1 or PS2 disc</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2113"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2284"/>
         <source>this file is another game now; read the games folder again</source>
         <translation>this file is another game now; read the games folder again</translation>
     </message>
@@ -6006,37 +6097,37 @@
         <translation>Could not write a file on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2545"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2745"/>
         <source>The archive is not there any more.</source>
         <translation>The archive is not there any more.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2556"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2756"/>
         <source>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</source>
         <translation>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2571"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2771"/>
         <source>7-Zip could not open it</source>
         <translation>7-Zip could not open it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2577"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2777"/>
         <source>The archive needs a password.</source>
         <translation>The archive needs a password.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2730"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2930"/>
         <source>No package (.pkg) is in the archive; what it holds is in</source>
         <translation>No package (.pkg) is in the archive; what it holds is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2863"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3063"/>
         <source>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</source>
         <translation>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3021"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3221"/>
         <source>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</source>
         <translation>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</translation>
     </message>
@@ -6111,7 +6202,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="231"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2550"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2750"/>
         <source>A volume of the archive is missing</source>
         <translation>A volume of the archive is missing</translation>
     </message>
@@ -6133,8 +6224,8 @@
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="243"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2602"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2871"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2802"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3071"/>
         <source>Not enough free space for the whole package</source>
         <translation>Not enough free space for the whole package</translation>
     </message>
@@ -6180,7 +6271,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="395"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2908"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3108"/>
         <source>The joined package could not be read back</source>
         <translation>The joined package could not be read back</translation>
     </message>
@@ -15139,7 +15230,7 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3127"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1284"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1452"/>
         <source>None of the dropped files can be used.</source>
         <translation>None of the dropped files can be used.</translation>
     </message>
@@ -16319,17 +16410,22 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2197"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1967"/>
+        <source>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</source>
+        <translation>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2374"/>
         <source>No cover was found for this game: the console shows the emulator&apos;s picture.</source>
         <translation>No cover was found for this game: the console shows the emulator&apos;s picture.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1219"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1387"/>
         <source>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</source>
         <translation>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1073"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1240"/>
         <source>%n in a format that cannot be converted yet: %1</source>
         <translation>
             <numerusform>%n in a format that cannot be converted yet: %1</numerusform>
@@ -16337,52 +16433,52 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="944"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1111"/>
         <source>what came is not the file OrbisLink knows, and it was not used</source>
         <translation>what came is not the file OrbisLink knows, and it was not used</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="908"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1075"/>
         <source>There is not enough free space for the emulator files (they need %1 in %2).</source>
         <translation>There is not enough free space for the emulator files (they need %1 in %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="750"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="917"/>
         <source>The picture chosen for this game could not be read: %1</source>
         <translation>The picture chosen for this game could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="708"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="839"/>
         <source>The settings could not be saved: %1</source>
         <translation>The settings could not be saved: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="675"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="793"/>
         <source>This disc has no serial to keep settings under.</source>
         <translation>This disc has no serial to keep settings under.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="940"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1107"/>
         <source>the server answered %1</source>
         <translation>the server answered %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="972"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1139"/>
         <source>Could not get the emulator files: %1</source>
         <translation>Could not get the emulator files: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1015"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1182"/>
         <source>Looking for games…</source>
         <translation>Looking for games…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1068"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1235"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>No PS1 or PS2 discs in this folder.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1069"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1236"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n game</numerusform>
@@ -16390,92 +16486,157 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1192"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1219"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1320"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2267"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1360"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1387"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1488"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2467"/>
         <source>Convert</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1192"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1360"/>
         <source>Choose where the packages go first.</source>
         <translation>Choose where the packages go first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="220"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="312"/>
         <source>Not a PS1/PS2 disc this can convert.</source>
         <translation>Not a PS1/PS2 disc this can convert.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1321"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="236"/>
+        <source>PCSX2&apos;s collection of patches could not be read now. Try again later.</source>
+        <translation>PCSX2&apos;s collection of patches could not be read now. Try again later.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="244"/>
+        <source>More frames a second: some games then run too fast, or the console cannot keep up.</source>
+        <translation>More frames a second: some games then run too fast, or the console cannot keep up.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="245"/>
+        <source>Starts the European game in 60 Hz, like the American one.</source>
+        <translation>Starts the European game in 60 Hz, like the American one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="246"/>
+        <source>Draws every line of the picture each time, not every other one.</source>
+        <translation>Draws every line of the picture each time, not every other one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="247"/>
+        <source>Takes off a blur or a glow the game adds.</source>
+        <translation>Takes off a blur or a glow the game adds.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="248"/>
+        <source>Fills the black bars the game leaves.</source>
+        <translation>Fills the black bars the game leaves.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="254"/>
+        <source>By %1.</source>
+        <translation>By %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="774"/>
+        <source>This emulator does not know %1: the line does nothing.</source>
+        <translation>This emulator does not know %1: the line does nothing.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="876"/>
+        <source>The 16:9 patch is from PCSX2&apos;s collection.</source>
+        <translation>The 16:9 patch is from PCSX2&apos;s collection.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="886"/>
+        <source>Not found for this disc now: the game would be made without it.</source>
+        <translation>Not found for this disc now: the game would be made without it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="877"/>
+        <source>The 16:9 patch is from PCSX2&apos;s collection, by %1.</source>
+        <translation>The 16:9 patch is from PCSX2&apos;s collection, by %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="224"/>
+        <source>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</source>
+        <translation>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="228"/>
+        <source>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</source>
+        <translation>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1489"/>
         <source>%1 is not a PS1/PS2 disc this can convert.</source>
         <translation>%1 is not a PS1/PS2 disc this can convert.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1400"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1568"/>
         <source>Could not read %1 on the console.</source>
         <translation>Could not read %1 on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1405"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1573"/>
         <source>The cue sheet names no file.</source>
         <translation>The cue sheet names no file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1430"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1598"/>
         <source>Could not bring %1 from the console: %2</source>
         <translation>Could not bring %1 from the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1441"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1609"/>
         <source>%1 is not a PS1/PS2 disc this can convert (%2).</source>
         <translation>%1 is not a PS1/PS2 disc this can convert (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1795"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1964"/>
         <source>The image was deleted from the output folder: the console has it.</source>
         <translation>The image was deleted from the output folder: the console has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1796"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1965"/>
         <source>The package was deleted from the output folder: the console has it.</source>
         <translation>The package was deleted from the output folder: the console has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1798"/>
-        <source>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</source>
-        <translation>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</translation>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2382"/>
+        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
+        <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2265"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2465"/>
         <source>Extract</source>
         <translation>Extract</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2266"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2466"/>
         <source>Join the parts</source>
         <translation>Join the parts</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2268"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2468"/>
         <source>Pack</source>
         <translation>Pack</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2268"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2468"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2306"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2307"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2506"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2507"/>
         <source>%1 is ready in the output folder.</source>
         <translation>%1 is ready in the output folder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2311"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2312"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2511"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2512"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>

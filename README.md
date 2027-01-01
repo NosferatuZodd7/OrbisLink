@@ -331,7 +331,9 @@ release) and keeps them; the package gets the "Jak v2" emulator, its config
 with the game's serial, its param.sfo with the game's IDs and name (from the
 emulator's title list), the settings known for that game, and its official
 cover when there is one. Each game's dialog can change them: the picture's
-quality and shape, a real 16:9 view, the emulator, the controller. PS1
+quality and shape, a real 16:9 view, the patches PCSX2's collection has for
+that disc (50 or 60 frames a second, 480p, no blur; experimental), the emulator,
+the controller. PS1
 discs use the PS1 emulator from the same download, as PS Classics fPKG
 Builder does, with their music: a game with one file per track is joined as it
 is packed. The discs of one game go into one package.
@@ -454,6 +456,10 @@ hundred euros a year, which is not justified for a project that is not sold.
 - [x] PS2 disc converted, sent and installed on a PS4 (Remote Package Installer)
 - [x] PS2 game with settings of its own: the menus of Digimon Rumble Arena 2 on a PS4
 - [ ] PS2 game with a script or a 16:9 patch, and one on the "Rogue v1" emulator
+- [ ] PS2 game with a 60 FPS patch on each emulator, and a patched game that loads several programs
+- [ ] Any PS1 game converted now: each has `--ps1-title-id` in its config
+- [ ] PS1 game with a LibCrypt key, one at 60 Hz, and one with a Lua script
+- [ ] PS1 game on several discs with a different LibCrypt key on each: past the protection on disc 2, with disc 1's save
 - [ ] PS1 game with CD music, and one whose controller setting was changed
 - [ ] PS1 or PS2 game on several discs: changing the disc
 - [x] FTP on a jailbroken PS5: browse, upload, move folders

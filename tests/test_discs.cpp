@@ -6,6 +6,7 @@
 #include "orbislink/fpkg/classics_assets.h"
 #include "orbislink/fpkg/cue_sheet.h"
 #include "orbislink/fpkg/disc_scanner.h"
+#include "orbislink/fpkg/libcrypt.h"
 #include "orbislink/fpkg/param_sfo.h"
 #include "disc_image.h"
 #include "test_support.h"
@@ -772,7 +773,7 @@ ORBISLINK_TEST(packs_the_discs_of_a_game_together)
 
 	const Prepared one = prepare(ps1[0], emus);
 	CHECK(one.ok);
-	CHECK_EQ(one.text("config-title.txt"), std::string("--ps4-trophies=0\n--ps5-uds=0\n--trophies=0\n"
+	CHECK_EQ(one.text("config-title.txt"), std::string("--ps4-trophies=0\n--ps5-uds=0\n--trophies=0\n--ps1-title-id=SCES01420\n"
 		"--image=\"data/disc1.bin\"\n--image0=\"data/disc1.bin\"\n--imageName0=\"Disc 1\"\n"
 		"--image1=\"data/disc2.bin\"\n--imageName1=\"Disc 2\"\n"));
 	CHECK_EQ(one.text("data/disc1.cue"), std::string(kPlainCue));
@@ -873,6 +874,105 @@ ORBISLINK_TEST(notes_what_it_cannot_carry_or_convert)
 	CHECK_EQ(notYet.size(), size_t(7));
 	CHECK(std::is_sorted(notYet.begin(), notYet.end()));
 	CHECK(std::any_of(notYet.begin(), notYet.end(), [](const std::string &p) { return p.find("One.chd") != std::string::npos; }));
+}
+
+// The key is in which of 32 sectors have a damaged subchannel. 0x8EE2 here.
+ORBISLINK_TEST(a_libcrypt_key_is_read_from_what_is_beside_the_disc)
+{
+	const std::vector<uint32_t> changed = {14105, 14649, 14899, 15056, 15242, 15312, 15378, 16101};
+	constexpr uint16_t key = 0x8EE2;
+	const auto bcd = [](uint32_t n) { return static_cast<char>(n / 10 * 16 + n % 10); };
+	const auto sbi = [&](size_t count, char kind, size_t length) {
+		std::string out("SBI\0", 4);
+		for(size_t i = 0; i < count; ++i)
+			for(const uint32_t sector : {changed[i], changed[i] + 5})
+				out += std::string{bcd(sector / 75 / 60), bcd(sector / 75 % 60), bcd(sector % 75), kind} + std::string(length, 'q');
+		return out;
+	};
+	CHECK_EQ(libcryptOfSbi(sbi(8, 1, 10)), key);
+	CHECK_EQ(libcryptOfSbi(sbi(8, 2, 3)), key);
+	CHECK_EQ(libcryptOfSbi(sbi(7, 1, 10)), 0);
+	CHECK_EQ(libcryptOfSbi(sbi(8, 4, 3)), 0);
+	CHECK_EQ(libcryptOfSbi(sbi(8, 1, 10).substr(0, 200)), 0);
+	CHECK_EQ(libcryptOfSbi("SBI"), 0);
+
+	// The subchannel of 16200 sectors, a part after the other or mixed.
+	const auto subchannel = [&](bool mixed, bool isProtected) {
+		std::string all;
+		for(uint32_t sector = 150; sector < 16200; ++sector)
+		{
+			uint8_t q[12] = {0x41, 1, 1, static_cast<uint8_t>(sector), static_cast<uint8_t>(sector >> 8)};
+			uint16_t crc = 0;
+			for(int bit = 0; bit < 80; ++bit)
+			{
+				const bool top = ((crc >> 15) & 1) != ((q[bit / 8] >> (7 - bit % 8)) & 1);
+				crc = static_cast<uint16_t>((crc << 1) ^ (top ? 0x1021 : 0));
+			}
+			q[10] = static_cast<uint8_t>(~crc >> 8);
+			q[11] = static_cast<uint8_t>(~crc);
+			if(isProtected && std::any_of(changed.begin(), changed.end(), [&](uint32_t c) { return sector == c || sector == c + 5; }))
+				q[3] ^= 0x10;
+			std::string one(96, '\0');
+			for(size_t i = 0; i < 96; ++i)
+				if(mixed)
+					one[i] = static_cast<char>(((q[i / 8] >> (7 - i % 8)) & 1) << 6);
+				else if(i < 12)
+					one[12 + i] = static_cast<char>(q[i]);
+			all += one;
+		}
+		return all;
+	};
+	const auto read = [](const std::string &all, uint16_t *out) {
+		return libcryptOfSubchannel([&](uint32_t sector, uint8_t *to) {
+			if((sector + 1) * size_t(96) > all.size())
+				return false;
+			std::copy_n(all.begin() + sector * 96, 96, to);
+			return true;
+		}, out);
+	};
+	for(const bool mixed : {false, true})
+	{
+		uint16_t found = 1;
+		CHECK(read(subchannel(mixed, true), &found));
+		CHECK_EQ(found, key);
+		CHECK(read(subchannel(mixed, false), &found));
+		CHECK_EQ(found, 0);
+	}
+	uint16_t none = 0;
+	CHECK(!read(std::string(16200 * 96, 'x'), &none));
+	CHECK(!read(subchannel(false, true).substr(0, 96 * 15000), &none));
+
+	// Beside a disc: then there is nothing to warn of.
+	const Folder folder("libcrypt");
+	const auto put = [&](const char *name, const std::string &data) { folder.file(name, Bytes(data.begin(), data.end())); };
+	folder.file("Game.bin", disc(kPs1Cnf));
+	put("Game.sbi", sbi(8, 1, 10));
+	DiscInfo info = inspectDisc((folder.path / "Game.bin").u8string());
+	CHECK_EQ(info.libcrypt, key);
+	CHECK(!info.subchannelFile);
+	put("Game.sbi", "nothing");
+	CHECK(inspectDisc((folder.path / "Game.bin").u8string()).subchannelFile);
+	put("Game.sub", subchannel(false, true));
+	info = inspectDisc((folder.path / "Game.bin").u8string());
+	CHECK_EQ(info.libcrypt, key);
+	CHECK(!info.subchannelFile);
+	// In the image itself.
+	Bytes image = disc(kPs1Cnf, 2448, 24);
+	image.resize(size_t(16200) * 2448);
+	const std::string all = subchannel(true, true);
+	for(size_t s = 0; s * 96 < all.size(); ++s)
+		std::copy_n(all.begin() + static_cast<std::ptrdiff_t>(s * 96), 96, image.begin() + static_cast<std::ptrdiff_t>(s * 2448 + 2352));
+	folder.file("Whole.bin", image);
+	CHECK_EQ(inspectDisc((folder.path / "Whole.bin").u8string()).libcrypt, key);
+	// One made again by a program that does not keep it says nothing against
+	// the file beside it.
+	const std::string clean = subchannel(true, false);
+	for(size_t s = 0; s * 96 < clean.size(); ++s)
+		std::copy_n(clean.begin() + static_cast<std::ptrdiff_t>(s * 96), 96, image.begin() + static_cast<std::ptrdiff_t>(s * 2448 + 2352));
+	folder.file("Clean.bin", image);
+	CHECK_EQ(inspectDisc((folder.path / "Clean.bin").u8string()).libcrypt, 0);
+	put("Clean.sbi", sbi(8, 1, 10));
+	CHECK_EQ(inspectDisc((folder.path / "Clean.bin").u8string()).libcrypt, key);
 }
 
 ORBISLINK_TEST(says_when_the_emulator_files_are_not_whole)

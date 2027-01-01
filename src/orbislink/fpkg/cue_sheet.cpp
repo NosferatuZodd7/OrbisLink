@@ -12,6 +12,32 @@
 
 namespace orbislink::fpkg {
 
+bool isUtf8(const std::string &s)
+{
+	for(size_t i = 0; i < s.size();)
+	{
+		const unsigned char c = static_cast<unsigned char>(s[i]);
+		const size_t more = c < 0x80 ? 0 : c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2
+			: c >= 0xF0 && c < 0xF5 ? 3 : 4;
+		if(more == 4 || i + more >= s.size())
+			return false;
+		uint32_t value = more == 0 ? c : c & (0x3F >> more);
+		for(size_t k = 1; k <= more; ++k)
+		{
+			const unsigned char next = static_cast<unsigned char>(s[i + k]);
+			if((next & 0xC0) != 0x80)
+				return false;
+			value = value << 6 | (next & 0x3F);
+		}
+		// Not the longest way to write it, nor half of a UTF-16 pair.
+		if((more == 2 && value < 0x800) || (more == 3 && (value < 0x10000 || value > 0x10FFFF))
+			|| (value >= 0xD800 && value < 0xE000))
+			return false;
+		i += more + 1;
+	}
+	return true;
+}
+
 namespace {
 
 namespace fs = std::filesystem;
@@ -56,32 +82,6 @@ void appendUtf8(std::string &out, uint32_t c)
 		out += static_cast<char>(0x80 | (c >> 6 & 0x3F));
 		out += static_cast<char>(0x80 | (c & 0x3F));
 	}
-}
-
-bool isUtf8(const std::string &s)
-{
-	for(size_t i = 0; i < s.size();)
-	{
-		const unsigned char c = static_cast<unsigned char>(s[i]);
-		const size_t more = c < 0x80 ? 0 : c >= 0xC2 && c < 0xE0 ? 1 : c >= 0xE0 && c < 0xF0 ? 2
-			: c >= 0xF0 && c < 0xF5 ? 3 : 4;
-		if(more == 4 || i + more >= s.size())
-			return false;
-		uint32_t value = more == 0 ? c : c & (0x3F >> more);
-		for(size_t k = 1; k <= more; ++k)
-		{
-			const unsigned char next = static_cast<unsigned char>(s[i + k]);
-			if((next & 0xC0) != 0x80)
-				return false;
-			value = value << 6 | (next & 0x3F);
-		}
-		// Not the longest way to write it, nor half of a UTF-16 pair.
-		if((more == 2 && value < 0x800) || (more == 3 && (value < 0x10000 || value > 0x10FFFF))
-			|| (value >= 0xD800 && value < 0xE000))
-			return false;
-		i += more + 1;
-	}
-	return true;
 }
 
 // Old rippers wrote names in the code page of their Windows, and Windows

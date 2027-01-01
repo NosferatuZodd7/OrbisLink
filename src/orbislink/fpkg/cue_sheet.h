@@ -43,6 +43,8 @@ struct CueSheet
 	std::vector<Track> tracks;
 };
 
+bool isUtf8(const std::string &s);
+
 // False, with why, when it cannot be followed; `files` then has the names
 // found all the same.
 bool parseCue(const std::string &text, CueSheet *cue, std::string *error);
