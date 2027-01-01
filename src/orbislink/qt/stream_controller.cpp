@@ -467,7 +467,7 @@ void StreamController::comeBack()
 	// same minute.
 	if(samplesSeen_ > 0)
 	{
-		if(now - returnsSinceMs_ > kReturnsWithinMs)
+		if(returns_ == 0 || now - returnsSinceMs_ > kReturnsWithinMs) // steadyMs() may start with the PC: 0 is no time
 		{
 			returnsSinceMs_ = now;
 			returns_ = 0;
