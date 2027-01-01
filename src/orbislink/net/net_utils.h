@@ -34,8 +34,8 @@ std::string localAddressForConsole(const std::string &consoleIp, const std::vect
 
 // Whether the files served at `serving` ("": nowhere, it did not start) are to be served where localAddressForConsole() says:
 // this PC's address changed (a new lease, another network). `offeredTo`: the consoles that may still ask for a file. While
-// there are any it stays where one of them reaches it, and leaves only for an address in the subnet of the console in use,
-// `consoleIp`: a cable or a Wi-Fi that is out for a moment comes back, and the download goes on.
+// there are any it stays where one of them reaches it, and leaves only for an address in the subnet of one of them; with none,
+// for one in that of the console in use, `consoleIp`: a cable or a Wi-Fi that is out for a moment comes back.
 enum class ServeMove { Stay, WhenFree, Now };
 ServeMove serveMove(const std::string &serving, const std::string &consoleIp, const std::vector<std::string> &offeredTo,
 	const std::vector<LocalInterface> &interfaces);

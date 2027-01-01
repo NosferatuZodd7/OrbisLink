@@ -51,7 +51,7 @@ bool refusesPaths(const std::string &address, bool now = false)
 const char *const kStoppedAnswering = QT_TRANSLATE_NOOP("Messages",
 	"The console stopped answering while it installed this. See on it whether it ended.");
 const char *const kStoppedTaking = QT_TRANSLATE_NOOP("Messages", "The console stopped downloading the package. See its Downloads "
-	"list: it may be paused there. It can go on for as long as this app is open.");
+	"list: it may be paused there. It can go on for as long as this app is open; if this PC's address changed, cancel it and try again.");
 const char *const kNotTold = QT_TRANSLATE_NOOP("Messages",
 	"Cancelled here. The console could not be told: see its Downloads list for what it has of it.");
 const char *const kNotListed = QT_TRANSLATE_NOOP("Messages",

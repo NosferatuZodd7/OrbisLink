@@ -4566,8 +4566,8 @@
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="53"/>
-        <source>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open.</source>
-        <translation>A consola parou de transferir o pacote. Vê a lista de Transferências dela: pode estar em pausa. Pode continuar enquanto esta app estiver aberta.</translation>
+        <source>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open; if this PC&apos;s address changed, cancel it and try again.</source>
+        <translation>A consola parou de transferir o pacote. Vê a lista de Transferências dela: pode estar em pausa. Pode continuar enquanto esta app estiver aberta; se o endereço deste PC mudou, cancela-o e tenta outra vez.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="55"/>

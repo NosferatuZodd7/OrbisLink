@@ -449,6 +449,10 @@ ORBISLINK_TEST(files_are_served_where_the_pc_is_now)
 	CHECK(serveMove(elsewhere, console, { other }, with({ elsewhere, now })) == ServeMove::Stay);
 	CHECK(serveMove(elsewhere, console, { console, other }, with({ elsewhere, now })) == ServeMove::Stay);
 	CHECK(serveMove(elsewhere, console, { other }, with({ now })) == ServeMove::Stay);
+	// The address is gone and only the console not in use is downloading: it goes where that one finds it.
+	CHECK(serveMove(old, console, { "192.0.2.31" }, with({ now })) == ServeMove::Now);
+	// A console behind a router is on no network of this PC: any address left will do.
+	CHECK(serveMove(elsewhere, console, {}, with({ "203.0.113.5" })) == ServeMove::Now);
 }
 
 // The cable is out for some seconds, on a PC with a virtual network that never is: the console asks again at the same
@@ -471,7 +475,7 @@ ORBISLINK_TEST(a_download_survives_a_network_that_comes_back)
 			const std::vector<std::string> to = offered ? std::vector<std::string> { console } : std::vector<std::string> {};
 			if(serveMove(serving, console, to, *now) != ServeMove::Stay)
 				serving = localAddressForConsole(console, *now);
-			CHECK_EQ(serving, offered || now == &both ? mine : virtualOne);
+			CHECK_EQ(serving, mine); // also with nothing offered: the next install would be given an address the console cannot reach
 		}
 	}
 }

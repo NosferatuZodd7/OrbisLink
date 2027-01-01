@@ -212,7 +212,9 @@ ServeMove serveMove(const std::string &serving, const std::string &consoleIp, co
 	{
 		if(iface.loopback)
 			continue;
-		reached = reached || (iface.address == best && sameSubnet(best, consoleIp, iface.netmask));
+		const auto reaches = [&](const std::string &console) { return sameSubnet(best, console, iface.netmask); };
+		reached = reached || (iface.address == best
+			&& (offeredTo.empty() ? reaches(consoleIp) : std::any_of(offeredTo.begin(), offeredTo.end(), reaches)));
 		if(iface.address != serving)
 			continue;
 		there = true;
@@ -221,8 +223,15 @@ ServeMove serveMove(const std::string &serving, const std::string &consoleIp, co
 				return ServeMove::Stay;
 	}
 	if(offeredTo.empty())
-		return there ? ServeMove::WhenFree : ServeMove::Now;
-	return reached && std::find(offeredTo.begin(), offeredTo.end(), consoleIp) != offeredTo.end() ? ServeMove::Now : ServeMove::Stay;
+	{
+		if(there)
+			return ServeMove::WhenFree;
+		// On the console's own network until a moment ago: a virtual one that is always there would be given to the next
+		// install, and the console cannot reach it. Waited for, as it comes back.
+		// shortcut: the mask of a network that is gone is not known; /24 is what homes have.
+		return reached || !sameSubnet(serving, consoleIp, "255.255.255.0") ? ServeMove::Now : ServeMove::Stay;
+	}
+	return reached ? ServeMove::Now : ServeMove::Stay;
 }
 
 std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces)
