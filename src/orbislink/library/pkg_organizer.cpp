@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/library/pkg_organizer.h"
 
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
+#include "orbislink/pkg/pkg_parts.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -115,29 +117,125 @@ void collect(const fs::path &dir, int depth, std::vector<fs::path> *found, const
 	}
 }
 
-// `path`, or "<stem> (2)<ext>", "<stem> (3)<ext>"… the first not in `taken`
-// and not on the disk (unless it is `self`).
-fs::path freeName(const fs::path &path, const std::set<std::string> &taken, const fs::path &self)
+// What a name ends with and keeps: "_3.pkg" for a part, ".pkg" for a whole package.
+std::string tailOf(const fs::path &file, bool part)
 {
-	auto usable = [&](const fs::path &candidate) {
-		if(taken.count(toLower(candidate.u8string())))
-			return false;
-		std::error_code ec;
-		if(!fs::exists(candidate, ec))
+	std::string base;
+	const std::string name = file.filename().u8string();
+	return part && parsePkgPartName(name, &base, nullptr) ? name.substr(base.size()) : ".pkg";
+}
+
+// The files of one package, one or its parts, and the ends of their names.
+struct Files
+{
+	std::vector<fs::path> paths;
+	std::vector<std::string> tails;
+	explicit Files(const OrganizeStep &step)
+	{
+		for(const std::string &path : step.parts.empty() ? std::vector<std::string> { step.from } : step.parts)
+		{
+			paths.push_back(fs::u8path(path));
+			tails.push_back(tailOf(paths.back(), !step.parts.empty()));
+		}
+	}
+	fs::path at(size_t i, const fs::path &stem) const { return fs::u8path(stem.u8string() + tails[i]); }
+};
+
+// Whether another file in the folder of `stem` would be taken for one of its parts.
+bool hasOtherParts(const fs::path &stem, const Files &files)
+{
+	std::error_code ec;
+	for(fs::directory_iterator it(stem.parent_path(), ec), end; !ec && it != end; it.increment(ec))
+	{
+		std::string base;
+		if(parsePkgPartName(it->path().filename().u8string(), &base, nullptr)
+			&& toLower(base) == toLower(stem.filename().u8string())
+			&& std::find(files.paths.begin(), files.paths.end(), it->path()) == files.paths.end())
 			return true;
-		return fs::equivalent(candidate, self, ec);
+	}
+	return false;
+}
+
+// `stem`, or "<stem> (2)", "<stem> (3)"…: the first with which none of the names is in `taken`, nor on the disk
+// (but for the file itself). Empty when there is none.
+fs::path freeStem(const fs::path &stem, const Files &files, const std::set<std::string> &taken)
+{
+	const auto usable = [&](const fs::path &candidate) {
+		for(size_t i = 0; i < files.paths.size(); ++i)
+		{
+			const fs::path file = files.at(i, candidate);
+			std::error_code ec;
+			if(taken.count(toLower(file.u8string())) || (fs::exists(file, ec) && !fs::equivalent(file, files.paths[i], ec)))
+				return false;
+		}
+		return files.paths.size() == 1 || !hasOtherParts(candidate, files);
 	};
-	if(usable(path))
-		return path;
-	const std::string stem = path.stem().u8string();
-	const std::string ext = path.extension().u8string();
+	if(usable(stem))
+		return stem;
 	for(int n = 2; n < 1000; ++n)
 	{
-		const fs::path candidate = path.parent_path() / fs::u8path(stem + " (" + std::to_string(n) + ")" + ext);
+		const fs::path candidate = fs::u8path(stem.u8string() + " (" + std::to_string(n) + ")");
 		if(usable(candidate))
 			return candidate;
 	}
-	return path;
+	return {};
+}
+
+// The packages in parts among `files`, taken out of it: those that join go to `packages` and `parts` (by their first
+// part), the others to `stay`, with why.
+void takeParts(std::vector<fs::path> *files, std::vector<PkgInfo> *packages,
+	std::map<std::string, std::vector<std::string>> *parts, std::vector<OrganizeStep> *stay, const PkgInspector &inspector)
+{
+	std::map<std::pair<std::string, std::string>, std::map<int, fs::path>> groups; // by folder and base
+	for(const fs::path &file : *files)
+	{
+		std::string base;
+		int index = -1;
+		if(parsePkgPartName(file.filename().u8string(), &base, &index))
+			groups[{ file.parent_path().u8string(), base }].emplace(index, file);
+	}
+	std::set<std::pair<std::string, std::string>> taken;
+	for(const auto &[key, group] : groups)
+	{
+		OrganizeStep step;
+		const auto first = group.find(0);
+		if(first != group.end())
+		{
+			// As the library tells them: its first part is smaller than its header says, or (PS5) says no size.
+			const PkgInfo head = inspector.inspect(first->second.u8string());
+			std::error_code ec;
+			const bool whole = head.valid && head.declaredSize > 0 && head.declaredSize <= fs::file_size(first->second, ec);
+			if(whole || (group.size() < 2 && head.declaredSize == 0))
+				continue;
+			const PkgPartSet set = planPkgParts(first->second.u8string());
+			if(set.ok)
+			{
+				packages->push_back(inspectPkgParts(set));
+				(*parts)[packages->back().path] = set.parts;
+			}
+			step.from = first->second.u8string();
+			step.title = head.valid ? head.displayTitle() : key.second;
+			step.problem = set.error;
+		}
+		else if(group.count(kPkgContainerPart))
+		{
+			step.from = group.at(kPkgContainerPart).u8string();
+			step.title = key.second;
+			step.problem = std::string(QT_TRANSLATE_NOOP("Messages", "A part of the package is missing")) + ": "
+				+ key.second + "_0.pkg";
+		}
+		else
+			continue;
+		taken.insert(key);
+		step.to = step.from;
+		if(!step.problem.empty())
+			stay->push_back(step);
+	}
+	files->erase(std::remove_if(files->begin(), files->end(), [&taken](const fs::path &file) {
+		std::string base;
+		return parsePkgPartName(file.filename().u8string(), &base, nullptr)
+			&& taken.count({ file.parent_path().u8string(), base }) != 0;
+	}), files->end());
 }
 
 } // namespace
@@ -234,6 +332,9 @@ std::vector<OrganizeStep> planOrganize(const std::string &folder, const Organize
 	PkgInspector::Options read;
 	read.extractIcon = false;
 	const PkgInspector inspector(read);
+	std::map<std::string, std::vector<std::string>> parts; // by the path of the first
+	std::vector<OrganizeStep> plan;
+	takeParts(&files, &packages, &parts, &plan, inspector);
 	for(const fs::path &file : files)
 	{
 		if(cancel && cancel->load())
@@ -242,82 +343,71 @@ std::vector<OrganizeStep> planOrganize(const std::string &folder, const Organize
 		if(info.valid)
 			packages.push_back(std::move(info));
 	}
-	return planOrganize(folder, packages, options);
-}
-
-std::vector<OrganizeStep> planOrganize(const std::string &folder, const std::vector<PkgInfo> &packages,
-	const OrganizeOptions &options)
-{
-	std::vector<const PkgInfo *> sorted;
-	for(const PkgInfo &info : packages)
-		sorted.push_back(&info);
-	std::sort(sorted.begin(), sorted.end(), [](const PkgInfo *a, const PkgInfo *b) { return a->path < b->path; });
+	std::sort(packages.begin(), packages.end(), [](const PkgInfo &a, const PkgInfo &b) { return a.path < b.path; });
 
 	// A game's folder is named after the game, which its update says too
 	// (an add-on says its own name): the game's, else its update's, else
 	// an add-on's.
 	std::map<std::string, std::pair<int, std::string>> gameTitles; // title ID → (rank, title)
-	for(const PkgInfo *info : sorted)
+	for(const PkgInfo &info : packages)
 	{
-		const int rank = info->kind == PkgCategory::Game ? 0 : info->isPatch ? 1 : 2;
-		auto &best = gameTitles[info->titleId];
+		const int rank = info.kind == PkgCategory::Game ? 0 : info.isPatch ? 1 : 2;
+		auto &best = gameTitles[info.titleId];
 		if(best.second.empty() || rank < best.first)
-			best = { rank, info->displayTitle() };
+			best = { rank, info.displayTitle() };
 	}
 
 	const fs::path root = fs::u8path(folder);
-	std::set<std::string> sources;
-	for(const PkgInfo *info : sorted)
-		sources.insert(toLower(fs::u8path(info->path).u8string()));
-
 	std::map<std::string, std::string> firstOf; // same package → the first file
 	std::set<std::string> taken;
-	std::vector<OrganizeStep> plan;
-	for(const PkgInfo *info : sorted)
+	for(const PkgInfo &info : packages)
 	{
 		OrganizeStep step;
-		step.from = info->path;
-		step.to = info->path;
-		step.title = info->displayTitle();
-		const std::string same = info->contentId + "|" + pkgCategoryCode(info->kind) + "|" + info->appVersion
-			+ "|" + info->version;
+		step.from = info.path;
+		step.to = info.path;
+		step.title = info.displayTitle();
+		if(const auto cut = parts.find(info.path); cut != parts.end())
+			step.parts = cut->second;
+		const std::string same = info.contentId + "|" + pkgCategoryCode(info.kind) + "|" + info.appVersion
+			+ "|" + info.version;
 		const auto first = firstOf.find(same);
-		if(first != firstOf.end() && !info->contentId.empty())
+		if(first != firstOf.end() && !info.contentId.empty())
 		{
 			step.duplicate = true;
 			step.sameAs = first->second;
 			plan.push_back(step);
 			continue;
 		}
-		firstOf[same] = info->path;
+		firstOf[same] = info.path;
 
-		const fs::path from = fs::u8path(info->path);
-		std::string name = safeFileName(expandPattern(options.pattern, *info));
+		const Files of(step);
+		const fs::path from = of.paths.front();
+		std::string name = safeFileName(expandPattern(options.pattern, info));
 		if(name.empty())
-			name = from.stem().u8string();
+		{
+			name = from.filename().u8string();
+			name.resize(name.size() - of.tails.front().size());
+		}
 		if(options.installOrder)
-			name = orderPrefix(info->kind) + name;
+			name = orderPrefix(info.kind) + name;
 		fs::path dir = from.parent_path();
-		if(options.folderPerGame && !info->titleId.empty())
+		if(options.folderPerGame && !info.titleId.empty())
 		{
-			const std::string game = gameTitles[info->titleId].second;
-			dir = root / fs::u8path(safeFileName(game + " (" + info->titleId + ")"));
+			const std::string game = gameTitles[info.titleId].second;
+			dir = root / fs::u8path(safeFileName(game + " (" + info.titleId + ")"));
 		}
-		fs::path to = dir / fs::u8path(name + ".pkg");
-		// Not over another package's new name, nor over a file that stays.
-		const bool samePlace = toLower(to.u8string()) == toLower(from.u8string());
-		if(!samePlace)
-		{
-			std::error_code ec;
-			const bool otherFile = fs::exists(to, ec) && !fs::equivalent(to, from, ec)
-				&& !sources.count(toLower(to.u8string()));
-			if(taken.count(toLower(to.u8string())) || otherFile)
-				to = freeName(to, taken, from);
-		}
-		taken.insert(toLower(to.u8string()));
-		step.to = to.u8string();
+		const fs::path wanted = dir / fs::u8path(name);
+		// Not over another package's new name, nor over any file there is.
+		if(of.at(0, wanted) != from)
+			if(const fs::path stem = freeStem(wanted, of, taken); !stem.empty() && of.at(0, stem) != from)
+			{
+				for(size_t i = 0; i < of.paths.size(); ++i)
+					taken.insert(toLower(of.at(i, stem).u8string()));
+				step.to = of.at(0, stem).u8string();
+			}
 		plan.push_back(step);
 	}
+	std::stable_sort(plan.begin(), plan.end(), [](const OrganizeStep &a, const OrganizeStep &b) { return a.from < b.from; });
 	return plan;
 }
 
@@ -337,23 +427,43 @@ OrganizeResult applyOrganize(const std::string &folder, const std::vector<Organi
 	{
 		if(!step.changes())
 			continue;
-		const fs::path from = fs::u8path(step.from);
-		fs::path to = fs::u8path(step.to);
+		const Files files(step);
+		const fs::path from = files.paths.front();
+		const fs::path to = fs::u8path(step.to);
+		std::string name = to.filename().u8string();
+		name.resize(name.size() - files.tails.front().size());
 		std::error_code ec;
 		fs::create_directories(to.parent_path(), ec);
 		// Taken since the plan was made: the next free name.
-		if(toLower(to.u8string()) != toLower(from.u8string()))
-			to = freeName(to, taken, from);
-		fs::rename(from, to, ec);
+		const fs::path stem = freeStem(to.parent_path() / fs::u8path(name), files, taken);
+		ec = stem.empty() ? std::make_error_code(std::errc::file_exists) : std::error_code();
+		size_t gone = 0;
+		for(; !ec && gone < files.paths.size(); ++gone)
+		{
+			fs::rename(files.paths[gone], files.at(gone, stem), ec);
+			if(ec)
+				break;
+		}
 		if(ec)
 		{
-			result.failed.push_back(from.filename().u8string() + ": " + ec.message());
+			std::string why = files.paths[gone].filename().u8string() + ": " + ec.message();
+			// The parts already moved go back.
+			while(gone > 0)
+			{
+				--gone;
+				std::error_code stuck;
+				fs::rename(files.at(gone, stem), files.paths[gone], stuck);
+				if(stuck)
+					why += " (" + files.at(gone, stem).u8string() + ")";
+			}
+			result.failed.push_back(why);
 		}
 		else
 		{
 			++result.moved;
-			taken.insert(toLower(to.u8string()));
-			if(from.parent_path() != to.parent_path())
+			for(size_t i = 0; i < files.paths.size(); ++i)
+				taken.insert(toLower(files.at(i, stem).u8string()));
+			if(from.parent_path() != stem.parent_path())
 				left.insert(from.parent_path());
 		}
 		if(progress)

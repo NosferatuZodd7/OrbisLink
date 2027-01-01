@@ -46,6 +46,16 @@ fs::path homeFolder()
 	return path.has_filename() ? path : path.parent_path(); // it may end in a slash
 }
 
+// The folder's own name, for who must not see a path: none for the folder of
+// a person of this PC, which has that person's name.
+std::string shownName(fs::path path)
+{
+	if(!path.has_filename()) // it ends in a slash
+		path = path.parent_path();
+	const std::string in = toLower(path.parent_path().filename().u8string());
+	return in != "users" && in != "home" && path.lexically_normal() != homeFolder() ? path.filename().u8string() : std::string();
+}
+
 const char *const kNotShared = "This is no longer shared.";
 const char *const kGone = "The file is no longer in its folder.";
 const char *const kChanged = "The file has changed: look in the folders again.";
@@ -380,6 +390,7 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 
 	std::vector<Entry> found;
 	std::map<std::string, Seen> notWhole;
+	std::set<Unusable> unusable;
 	std::set<std::string> images; // of the .cue files listed
 	for(const std::string &folder : folders)
 	{
@@ -409,7 +420,11 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 			try
 			{
 				if(!identify(&entry, pictures))
+				{
+					if(!entry.item.problem.empty())
+						unusable.insert({ folder, file, entry.item.problem });
 					continue;
+				}
 			}
 			catch(const std::exception &)
 			{
@@ -454,6 +469,7 @@ bool SharedFolders::scan(const std::atomic<bool> *cancel)
 		[this](const Entry &entry) { return !chosen(entry.item.folder); }), found.end());
 	entries_ = std::move(found);
 	notWhole_ = std::move(notWhole);
+	unusable_ = std::move(unusable);
 	looked_ = std::set<std::string>(folders.begin(), folders.end());
 	relist();
 	return true;
@@ -558,13 +574,7 @@ void SharedFolders::relist()
 		std::string name;
 		try
 		{
-			fs::path path = fs::u8path(folder);
-			if(!path.has_filename()) // it ends in a slash
-				path = path.parent_path();
-			// The folder of a person of this PC has that person's name.
-			const std::string in = toLower(path.parent_path().filename().u8string());
-			if(in != "users" && in != "home" && path.lexically_normal() != homeFolder())
-				name = path.filename().u8string();
+			name = shownName(fs::u8path(folder));
 		}
 		catch(const std::exception &)
 		{
@@ -575,9 +585,22 @@ void SharedFolders::relist()
 		one.set("why", Json::fromString(why == Seen::Unreadable ? "unreadable" : "too_many"));
 		partial.push(one);
 	}
+	Json unusable = Json::makeArray();
+	for(const Unusable &disc : unusable_)
+	{
+		if(!chosen(disc.folder))
+			continue;
+		const fs::path path = fs::u8path(disc.path);
+		Json one = Json::makeObject();
+		one.set("name", Json::fromString(path.filename().u8string()));
+		one.set("folder", Json::fromString(shownName(path.parent_path())));
+		one.set("why", Json::fromString(disc.why));
+		unusable.push(one);
+	}
 	Json value = Json::makeObject();
 	value.set("items", list);
 	value.set("notWhole", partial);
+	value.set("unusable", unusable);
 	// Of what the list says, so that looking again and finding the same changes nothing.
 	rev_ = sha256Hex(value.dump()).substr(0, 16);
 	value.set("rev", Json::fromString(rev_));

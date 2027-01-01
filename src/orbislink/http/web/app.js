@@ -67,6 +67,7 @@
 		noFolders: ['Escolhe no PC as pastas dos jogos', 'Choose your game folders on the PC'],
 		noFoldersMore: ['Em Definições, Telemóvel e TV, carrega em Adicionar pasta. Os jogos aparecem aqui logo a seguir.', 'In Settings, Phone and TV, press Add folder. The games appear here right away.'],
 		noGames: ['Não há jogos nessas pastas', 'No games in those folders'], noGamesMore: ['Aparecem aqui os pacotes .pkg e os discos de PS1 e PS2 que lá puseres.', 'The .pkg packages and PS1 and PS2 discs you put there appear here.'],
+		unusable: ['{n} não se pode converter: {why}.', '{n} cannot be converted: {why}.'], noneUsable: ['O que há nessas pastas não se pode instalar', 'What is in those folders cannot be installed'],
 		unreadable: ['O PC não conseguiu ler uma das pastas', 'The PC could not read one of the folders'], unreadableMore: ['Vê no PC se o disco dela está ligado e se a pasta ainda lá está.', 'On the PC, see that its drive is connected and the folder is still there.'],
 		noneOnConsole: ['Não há pacotes na consola', 'No packages on the console'], noneOnConsoleMore: ['Aparecem aqui os ficheiros .pkg da memória e dos discos USB da consola.', 'The .pkg files in the memory and on the USB drives of the console appear here.'],
 		reading: ['A ler os jogos', 'Reading the games'], nothingFound: ['Nada com «{n}»', 'Nothing with “{n}”'], nothingFoundMore: ['Procura por outra parte do nome.', 'Try another part of the name.'],
@@ -1054,7 +1055,7 @@
 	}
 	function makeRow(id, open) {
 		const li = el('li'), row = el('button', 'row'), words = el('span'), p = li.parts = { row, cover: el('span', 'cover'), title: el('span', 'title'), facts: el('span', 'task-meta') };
-		row.type = 'button'; row.setAttribute('aria-haspopup', 'dialog'); words.append(p.title, p.facts); row.append(p.cover, words); row.insertAdjacentHTML('beforeend', CHEVRON); li.append(row);
+		row.type = 'button'; row.dataset.key = id; row.setAttribute('aria-haspopup', 'dialog'); words.append(p.title, p.facts); row.append(p.cover, words); row.insertAdjacentHTML('beforeend', CHEVRON); li.append(row);
 		row.addEventListener('click', () => open(li)); return li;
 	}
 	// What a row says is put in again only when it changed: a finger may be on it.
@@ -1219,7 +1220,7 @@
 		shelf.failed = status !== 200;
 		if (status !== 200) { showLibrary(); return; } // the next state asks again
 		shelf.read = key;
-		shelf.items = data.items.map(fromPc); shelf.unread = (data.notWhole || []).some((one) => one.why === 'unreadable'); shelf.games = gather(shelf.items);
+		shelf.items = data.items.map(fromPc); shelf.unusable = data.unusable || []; shelf.unread = (data.notWhole || []).some((one) => one.why === 'unreadable'); shelf.games = gather(shelf.items);
 		for (const [id] of [...shelf.picked]) { const game = shelf.games.find((one) => one.id === id); if (game && game.lacks.length) shelf.picked.set(id, game); else shelf.picked.delete(id); }
 		if ($('game').open) { const now = shelf.games.find((one) => one.id === $('game').of.id); if (!now) $('game').close(); else if (keyOf(now) !== $('game').key) openGame(now); else if (now.art && coverOf(now.art) !== $('game').wears) dressSheet(now); }
 		showLibrary();
@@ -1263,7 +1264,7 @@
 		const { there, lacks, wants } = game, state = game.elsewhere ? 'doingElsewhere' : there ? 'installed' : held(lead), rest = (list) => brief(list.filter((one) => one !== game.games[0])), coming = rest(wants.filter((one) => one.queued));
 		const more = !there && !held(lead) ? game.games[0] ? rest(wants) : brief(wants) : lacks.length ? say('stillTo', { n: brief(lacks) }) : there && coming ? say('onItsWay', { n: coming }) : rest(wants.filter(held));
 		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
-		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.append(cover, words);
+		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.dataset.key = game.id; row.append(cover, words);
 		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
 		// The same picture as before the list was made again is put back, not loaded nor faded in once more.
 		if (game.art) { const url = li.art = coverOf(game.art); if (shelf.worn.has(url)) cover.append(li.img = shelf.worn.get(url)); else li.want = { cover, url }; }
@@ -1392,11 +1393,12 @@
 		$('app').classList.toggle('searching', searching);
 		const now = shelf.read + '/' + shelf.place, focused = library !== now && ([...shelf.drawn].find(([, li]) => li.contains(document.activeElement)) || [])[0];
 		if (library !== now) { library = now; shelf.worn = new Map([...shelf.drawn.values()].filter((li) => li.img).map((li) => [li.art, li.img])); for (const li of shelf.drawn.values()) li.remove(); shelf.drawn = new Map(); }
-		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; $('games-say').hidden = !ps4 && !byTv() || searching; put($('games-say'), say(ps4 ? 'ps4Here' : 'needsPc'));
+		const ps4 = !pc && unit().type === 'ps4' && !byTv() && shelf.items.length; const unusable = pc && shelf.read && shelf.unusable || [], told = ps4 ? say('ps4Here') : byTv() ? say('needsPc') : unusable.slice(0, 3).map((one) => say('unusable', { n: (one.folder ? one.folder + ' › ' : '') + one.name, why: own(one.why) })).join(' ') + (unusable.length > 3 ? ' +' + (unusable.length - 3) : '');
+		$('games-say').hidden = !told || searching; put($('games-say'), told);
 		sift(); drawGames();
 		const again = focused && shelf.drawn.get(focused); if (again && again.row) again.row.focus({ preventScroll: true });
 		// Why there is nothing, and the one thing to do.
-		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? !folders ? 'noFolders' : reading ? 'reading' : shelf.unread ? 'unreadable' : 'noGames' : 'noneOnConsole';
+		const key = shelf.shown.length ? '' : searching && $('search').value.trim() ? 'nothingFound' : !mayInstall() ? 'libraryOff' : !pc && !((lastState || {}).app || {}).canUseFtp ? 'noFtp' : !shelf.read ? 'reading' : pc ? !folders ? 'noFolders' : reading ? 'reading' : shelf.unread ? 'unreadable' : unusable.length ? 'noneUsable' : 'noGames' : 'noneOnConsole';
 		const box = $('games-empty'); box.hidden = !key;
 		if (key) { put(box.firstElementChild, say(key, { n: $('search').value.trim() })); put(box.lastElementChild, key + 'More' in WORDS ? say(key + 'More') : ''); }
 		updateInstallBox();
@@ -1487,8 +1489,6 @@
 	// ---- Several consoles ----------------------------------------------------------
 	const units = () => ((lastState || {}).app || {}).consoles || [];
 	const unitType = (one) => ({ ps4: 'PS4', ps5: 'PS5' })[one.type] || '';
-	// Two can have the same name: the address is said with it, always.
-	const known = (one) => [unitType(one), one.address];
 	const spans = (list, cls) => list.filter(Boolean).map((text) => el('span', cls || '', text));
 
 	let scope = 'all';
@@ -1517,8 +1517,14 @@
 	}
 
 	// A sheet comes up under the finger: a second quick tap was meant for what was there before. A tap beside it closes it.
-	function pop(node) { node.since = performance.now(); node.showModal(); move(node.firstElementChild, { y: 80, fade: 0 }, 560); }
+	function pop(node) { node.since = performance.now(); node.from = document.activeElement.dataset.key; node.showModal(); move(node.firstElementChild, { y: 80, fade: 0 }, 560); }
 	for (const node of document.querySelectorAll('dialog.ask')) node.addEventListener('click', (event) => { if (performance.now() - node.since < 450) { event.preventDefault(); event.stopPropagation(); } else if (event.target === node || event.target.matches('.leave')) node.close(); }, true); // or its own button: not by sending the form, which a page inside another may not do
+	// The browser gives the focus back to the row that opened the sheet; one made again meanwhile is found by its key.
+	for (const node of document.querySelectorAll('dialog.ask')) node.addEventListener('close', () => {
+		const now = document.activeElement; if (!node.from || now !== document.body && !node.contains(now) || document.querySelector('dialog[open]')) return; // it went back by itself
+		const key = node.id === 'job' && shownJob && shownJob.id || node.from, row = [...document.querySelectorAll('#app [data-key]')].find((one) => one.dataset.key === key); // a job that ended is in the other list, by another key
+		if (row) row.focus({ preventScroll: true });
+	});
 	function choose(title, more, rows, then) {
 		put($('which-title'), title); put($('which-more'), more); $('which-more').hidden = !more;
 		for (const row of rows) if (row.box) row.box.addEventListener('click', () => { $('which').close(); then(row.box.value); });

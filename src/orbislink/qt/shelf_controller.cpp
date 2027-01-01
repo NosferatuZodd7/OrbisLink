@@ -2078,13 +2078,16 @@ void ShelfController::planOrganize(const QString &pattern, bool installOrder, bo
 			for(const library::OrganizeStep &step : plan)
 			{
 				QVariantMap row;
-				row[QStringLiteral("from")] = base.relativeFilePath(QString::fromStdString(step.from));
+				row[QStringLiteral("from")] = base.relativeFilePath(QString::fromStdString(step.from))
+					+ (step.parts.empty() ? QString() : QStringLiteral("  ·  ") + tr("%n parts", "", static_cast<int>(step.parts.size())));
 				row[QStringLiteral("to")] = base.relativeFilePath(QString::fromStdString(step.to));
 				row[QStringLiteral("title")] = QString::fromStdString(step.title);
 				row[QStringLiteral("duplicate")] = step.duplicate;
 				row[QStringLiteral("sameAs")] = step.sameAs.empty() ? QString()
 					: base.relativeFilePath(QString::fromStdString(step.sameAs));
 				row[QStringLiteral("changes")] = step.changes();
+				row[QStringLiteral("problem")] = step.problem.empty() ? QString()
+					: tr("Left as it is: %1").arg(translateMessage(step.problem));
 				steps << row;
 				changes += step.changes() ? 1 : 0;
 				duplicates += step.duplicate ? 1 : 0;

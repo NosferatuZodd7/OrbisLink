@@ -5,11 +5,14 @@
 // alone, names no system refuses, and the renaming itself on a real folder.
 
 #include "orbislink/library/pkg_organizer.h"
+#include "orbislink/pkg/pkg_parts.h"
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -190,6 +193,117 @@ ORBISLINK_TEST(applies_the_plan_and_tidies_up)
 	const std::vector<OrganizeStep> again = planOrganize(dir.path.u8string(), options);
 	for(const OrganizeStep &step : again)
 		CHECK(!step.changes());
+}
+
+// A package cut in parts "<base>_0.pkg", "<base>_1.pkg"… of `size` bytes, in `folder`.
+std::vector<fs::path> cut(const fs::path &folder, const std::string &base, const std::vector<uint8_t> &pkg, size_t size)
+{
+	std::vector<fs::path> files;
+	for(size_t at = 0; at < pkg.size(); at += size)
+	{
+		files.push_back(folder / (base + "_" + std::to_string(files.size()) + ".pkg"));
+		write(files.back(), std::vector<uint8_t>(pkg.begin() + static_cast<std::ptrdiff_t>(at),
+			pkg.begin() + static_cast<std::ptrdiff_t>(std::min(pkg.size(), at + size))));
+	}
+	return files;
+}
+
+ORBISLINK_TEST(a_game_in_parts_is_one_entry_and_still_joins)
+{
+	TempFolder dir("organize-parts");
+	const std::vector<uint8_t> pkg = package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00");
+	const std::vector<fs::path> files = cut(dir.path / "in", "hb", pkg, pkg.size() / 3 + 1);
+	CHECK_EQ(files.size(), size_t(3));
+	// Another game's part already has one of the names: none of these takes it, nor shares its name.
+	write(dir.path / "Homebrew (CUSA00001)" / "Homebrew [CUSA00001] [Game] [v01.00]_7.pkg", { 'x' });
+	OrganizeOptions options;
+	options.folderPerGame = true;
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), options);
+	CHECK_EQ(plan.size(), size_t(1));
+	CHECK(fs::u8path(plan[0].from) == files[0]);
+	CHECK_EQ(plan[0].parts.size(), size_t(3));
+	CHECK(plan[0].problem.empty());
+	const OrganizeResult result = applyOrganize(dir.path.u8string(), plan);
+	CHECK_EQ(result.moved, 1);
+	CHECK(result.failed.empty());
+	CHECK(!fs::exists(dir.path / "in"));
+	const PkgPartSet set = planPkgParts(plan[0].to);
+	CHECK(set.ok);
+	CHECK_EQ(set.parts.size(), size_t(3));
+	CHECK_EQ(set.base, std::string("Homebrew [CUSA00001] [Game] [v01.00] (2)"));
+	for(const OrganizeStep &step : planOrganize(dir.path.u8string(), options))
+		CHECK(!step.changes());
+}
+
+ORBISLINK_TEST(ps5_parts_keep_their_container_last)
+{
+	TempFolder dir("organize-parts-ps5");
+	PkgOptions ps5;
+	ps5.contentId = "UP0000-PPSA00001_00-HOMEBREWAPP00001";
+	ps5.sfoEntries = { { "CONTENT_ID", ps5.contentId }, { "TITLE", "Example PS5 Game" }, { "TITLE_ID", "PPSA00001" } };
+	const std::vector<uint8_t> pkg = buildPs5Pkg(ps5, false);
+	write(dir.path / "five_0.pkg", { pkg.begin(), pkg.begin() + 0x800 });
+	write(dir.path / "five_1.pkg", { pkg.begin() + 0x800, pkg.begin() + 0x1000 });
+	write(dir.path / "five_sc.pkg", { pkg.begin() + 0x1000, pkg.end() });
+	OrganizeOptions options;
+	options.pattern = "{CONTENT_ID}";
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), options);
+	CHECK_EQ(plan.size(), size_t(1));
+	CHECK_EQ(applyOrganize(dir.path.u8string(), plan).moved, 1);
+	CHECK(fs::exists(dir.path / (ps5.contentId + "_sc.pkg")));
+	CHECK(planPkgParts((dir.path / (ps5.contentId + "_0.pkg")).u8string()).ok);
+}
+
+ORBISLINK_TEST(parts_that_do_not_join_stay_and_it_is_said)
+{
+	TempFolder dir("organize-parts-missing");
+	const std::vector<uint8_t> pkg = package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00");
+	const std::vector<fs::path> files = cut(dir.path, "hb", pkg, pkg.size() / 3 + 1);
+	fs::remove(files[1]);
+	// The container of a PS5 package reads as a package by itself: without the rest it stays too.
+	write(dir.path / "five_sc.pkg", pkg);
+	// Two whole packages that only look like parts are two entries.
+	write(dir.path / "two" / "a_0.pkg", package("UP0001-CUSA00002_00-HOMEBREWAPP00002", "Second", "gd", "01.00"));
+	write(dir.path / "two" / "a_1.pkg", package("UP0001-CUSA00003_00-HOMEBREWAPP00003", "Third", "gd", "01.00"));
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), OrganizeOptions());
+	CHECK_EQ(plan.size(), size_t(4));
+	const OrganizeStep *kept = stepFor(plan, files[0]), *alone = stepFor(plan, dir.path / "five_sc.pkg");
+	CHECK(kept && alone);
+	CHECK(!kept->changes());
+	CHECK(kept->problem.find("hb_1.pkg") != std::string::npos);
+	CHECK(!alone->changes());
+	CHECK(alone->problem.find("five_0.pkg") != std::string::npos);
+	CHECK_EQ(applyOrganize(dir.path.u8string(), plan).moved, 2);
+	CHECK(fs::exists(files[0]));
+	CHECK(fs::exists(files[2]));
+	CHECK(fs::exists(dir.path / "two" / "Third [CUSA00003] [Game] [v01.00].pkg"));
+}
+
+ORBISLINK_TEST(parts_move_all_or_none)
+{
+	TempFolder dir("organize-parts-none");
+	const std::vector<uint8_t> pkg = package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00");
+	const std::vector<fs::path> files = cut(dir.path, "hb", pkg, pkg.size() / 3 + 1);
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), OrganizeOptions());
+	fs::remove(files[2]); // gone since the plan was shown
+	const OrganizeResult result = applyOrganize(dir.path.u8string(), plan);
+	CHECK_EQ(result.moved, 0);
+	CHECK_EQ(result.failed.size(), size_t(1));
+	CHECK(fs::exists(files[0]));
+	CHECK(fs::exists(files[1]));
+	CHECK(!fs::exists(fs::u8path(plan[0].to)));
+}
+
+// On a disk that tells upper from lower case these are two files: the one is never renamed over the other.
+ORBISLINK_TEST(a_name_that_differs_only_in_case_is_taken)
+{
+	TempFolder dir("organize-case");
+	write(dir.path / "HOMEBREW [CUSA00001] [Game] [v01.00].pkg", package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00"));
+	write(dir.path / "Homebrew [CUSA00001] [Game] [v01.00].pkg", package("UP0001-CUSA00001_00-HOMEBREWAPP00002", "Homebrew", "gd", "01.00"));
+	const auto count = [&dir]() { return std::distance(fs::directory_iterator(dir.path), fs::directory_iterator()); };
+	const auto before = count();
+	applyOrganize(dir.path.u8string(), planOrganize(dir.path.u8string(), OrganizeOptions()));
+	CHECK_EQ(count(), before);
 }
 
 TEST_MAIN()

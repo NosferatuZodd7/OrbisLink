@@ -34,13 +34,19 @@ const std::vector<std::string> &organizePatterns();
 
 struct OrganizeStep
 {
-	std::string from;     // the package now
+	std::string from;     // the package now (the first part of one in parts)
 	std::string to;       // where it goes (equal to `from` when it stays)
 	std::string title;    // what it says it is
 	// Another file is the same package (content ID, kind and version):
 	// `sameAs` is that one, and this one stays where it is.
 	bool duplicate = false;
 	std::string sameAs;
+	// Every file of a package in parts, in order, `from` the first: they move
+	// together, each with the end of its name ("_0.pkg"). Empty for one file.
+	std::vector<std::string> parts;
+	// Why the parts stay where they are: they do not join (in English, for
+	// translateMessage).
+	std::string problem;
 	bool changes() const { return !duplicate && to != from; }
 };
 
@@ -56,9 +62,6 @@ std::string safeFileName(const std::string &name);
 // each would go. Unreadable files are left out.
 std::vector<OrganizeStep> planOrganize(const std::string &folder, const OrganizeOptions &options,
 	const std::atomic<bool> *cancel = nullptr);
-// The same from packages already read (tests, and a plan made again).
-std::vector<OrganizeStep> planOrganize(const std::string &folder, const std::vector<PkgInfo> &packages,
-	const OrganizeOptions &options);
 
 struct OrganizeResult
 {
@@ -67,7 +70,8 @@ struct OrganizeResult
 };
 
 // Renames (and moves) each step that changes; a name already taken gets
-// " (2)", " (3)"… Folders left empty by a move are removed.
+// " (2)", " (3)"…, and no file is ever renamed over another. Of a package in
+// parts all go or none does. Folders left empty by a move are removed.
 OrganizeResult applyOrganize(const std::string &folder, const std::vector<OrganizeStep> &plan,
 	const std::function<void(int done, int total)> &progress = {});
 

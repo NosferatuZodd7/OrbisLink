@@ -9,6 +9,7 @@
 #include "orbislink/qt/games_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/queue_model.h"
+#include "orbislink/qt/translate_message.h"
 #include "orbislink/update/sha256.h"
 
 #ifdef ORBISLINK_HAS_FPKG
@@ -105,12 +106,23 @@ library::SharedFolders::DiscReader discReader(const std::shared_ptr<std::atomic<
 		{
 			const auto written = fs::last_write_time(sheet, ec);
 			std::vector<std::string> files = fpkg::cueFilePaths(path);
-			if(!taken) // what it names in other folders is listed by itself
-				files.erase(std::remove_if(files.begin(), files.end(), [&sheet, &same](const std::string &file) {
-					return same(fs::u8path(file).parent_path().u8string()) != same(sheet.parent_path().u8string());
-				}), files.end());
-			else
+			if(taken)
 				files.push_back(disc.path);
+			else // its tracks are not listed by themselves, in its folder or below: that game would have no music
+				files.erase(std::remove_if(files.begin(), files.end(), [&sheet](const std::string &file) {
+					const fs::path from = fs::u8path(file).lexically_normal().lexically_relative(sheet.parent_path().lexically_normal());
+					return from.empty() || *from.begin() == "..";
+				}), files.end());
+			if(!taken && (!disc.platform.empty() || disc.path == path)) // not for the discs of other consoles; its own path: no image was found
+			{
+				fpkg::CueSheet cue;
+				fpkg::parseCue(fpkg::readCueText(path), &cue, nullptr);
+				std::string why = fpkg::whyNotConverted(disc);
+				for(const fpkg::CueSheet::File &file : cue.files) // never a path, were it only one written in the sheet
+					if(const size_t at = why.find(file.name); at != std::string::npos)
+						why.replace(at, file.name.size(), file.name.substr(file.name.find_last_of("/\\:") + 1));
+				item->problem = translateMessage(why).toStdString();
+			}
 			std::lock_guard<std::mutex> lock(tracks->mutex);
 			for(const std::string &file : files)
 				if(!ec && same(file) != same(path))

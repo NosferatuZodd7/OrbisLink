@@ -1084,7 +1084,8 @@ void ShelfCache::load()
 
 void ShelfCache::save()
 {
-	std::lock_guard<std::mutex> lock(mutex_);
+	const std::lock_guard<std::mutex> saving(saveMutex_); // an older index is never written over a newer one
+	std::unique_lock<std::mutex> lock(mutex_);
 	if(!dirty_)
 		return;
 	// Kept within bounds: past a size it starts again.
@@ -1123,18 +1124,13 @@ void ShelfCache::save()
 		previews.set(entry.first, preview);
 	}
 	root.set("previews", previews);
-	const fs::path file = fs::u8path(folder_) / "index.json";
-	const fs::path partial = fs::u8path(folder_) / "index.json.partial";
+	dirty_ = false; // what changes from here on is for the next time
+	lock.unlock();
+	if(!writeFileReplacing((fs::u8path(folder_) / "index.json").u8string(), root.dump()))
 	{
-		std::ofstream out(partial, std::ios::binary | std::ios::trunc);
-		out << root.dump();
-		if(!out)
-			return;
+		lock.lock();
+		dirty_ = true;
 	}
-	std::error_code ec;
-	fs::rename(partial, file, ec);
-	if(!ec)
-		dirty_ = false;
 }
 
 } // namespace library

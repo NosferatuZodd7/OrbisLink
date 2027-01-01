@@ -1101,6 +1101,9 @@ A card's picture, the first found of:
 
 The phone page shows the same pictures: the PC looks for them, a moment after
 the shared folders were read, and the phone asks only the PC.
+A disc whose cue sheet cannot be used is not offered there, nor its data track by
+itself, in the sheet's folder or in one below it; the page names the sheet, the
+folder it is in and what is wrong.
 
 Pictures and what each file is are kept (in the app's cache folder, by the
 file's path, size and date), so a folder opened again shows at once and only
@@ -1120,7 +1123,7 @@ fills in as each thing is read; nothing is read whole.
 | Filter | All (the chip says *Filter*), Games found, PKG files, Folders, Other supported files. |
 | Sort | By type (in sections), by name, newest first. |
 | ⟳ | Reads the folder again (at home: every place). |
-| ☰ (a folder of this PC) | **Organise packages**: every `.pkg` in the folder and its folders (four levels down), renamed from what each says about itself. A name preset — *{TITLE} [{TITLE_ID}] [{CATEGORY}] [v{VERSION}]*, *{TITLE_ID} - {TITLE} ({CATEGORY} {VERSION})*, *{TITLE} ({REGION}) v{VERSION}*, *{CONTENT_ID}* — or one's own with the placeholders {TITLE} {TITLE_ID} {VERSION} {CATEGORY} {REGION} {CONTENT_ID} {FIRMWARE} {TYPE}; **Number them in install order** (00 the game, 01 its update, 02 its add-ons); **A folder per game** (*Title (TITLE ID)*: an update and the add-ons go in their game's). The list shows each file and the name it would get, before anything changes; a second copy of the same package (content ID, kind, version) is marked and left as it is, and a name already taken gets *(2)*. **Organise** renames them; folders left empty are removed (never the folder organised). Names are made safe on every system (no `: * ? " < > |`, at most 200 bytes). |
+| ☰ (a folder of this PC) | **Organise packages**: every `.pkg` in the folder and its folders (four levels down), renamed from what each says about itself. A name preset — *{TITLE} [{TITLE_ID}] [{CATEGORY}] [v{VERSION}]*, *{TITLE_ID} - {TITLE} ({CATEGORY} {VERSION})*, *{TITLE} ({REGION}) v{VERSION}*, *{CONTENT_ID}* — or one's own with the placeholders {TITLE} {TITLE_ID} {VERSION} {CATEGORY} {REGION} {CONTENT_ID} {FIRMWARE} {TYPE}; **Number them in install order** (00 the game, 01 its update, 02 its add-ons); **A folder per game** (*Title (TITLE ID)*: an update and the add-ons go in their game's). The list shows each file and the name it would get, before anything changes; a second copy of the same package (content ID, kind, version) is marked and left as it is, and a name already taken gets *(2)*. No file is ever renamed over another. A package in parts (*name_0.pkg*, *name_1.pkg*…, and a PS5's *name_sc.pkg*) is one entry: its parts get the new name with the same endings, so they can still be joined, and move all or none; parts that do not join (one is missing) stay as they are, and the list says why. **Organise** renames them; folders left empty are removed (never the folder organised). Names are made safe on every system (no `: * ? " < > |`, at most 200 bytes). |
 | Folder + | Adds a place: a folder of this PC (the system's folder picker), a folder of the console (its path), Desktop, Downloads, Documents, the console's data/pkg, or a whole drive of this PC. |
 | Sliders | **Places in the library**: one list, every row the same height and columns — the place (its name, renamed where it is, empty for its folder's; its path under it, which a console place's can be changed in place), **Favourite** ★, **Search** (whether the search looks in it), and 🗑 to take it off — the folder itself is never touched. |
 

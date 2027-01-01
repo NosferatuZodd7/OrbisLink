@@ -97,6 +97,21 @@ await Promise.all([
 		check('nothing to press', !await p.locator('#pause').isVisible() && !await p.locator('#history-clear').isVisible()); await p.locator('#queue .row').first().tap(); await wait(600); check('nor in a job', await p.locator('#job .deed:visible').count() === 0); await p.locator('#job-close').tap(); await wait(400);
 		await p.locator('#tab-2').tap(); await wait(500); check('no files to send', !await p.locator('#files-label').isVisible() && !await p.locator('#pickers').isVisible());
 	}),
+	// With the keyboard, on a narrow and on a wide phone: the focus comes back to the row that opened a sheet, also when the row was made again under it.
+	...[360, 412].map((width) => run('busy', async (p, wait) => {
+		await p.setViewportSize({ width, height: 740 }); const at = () => p.evaluate(() => (document.activeElement.matches('button') && document.activeElement.querySelector('.title') || {}).textContent || document.activeElement.tagName);
+		const open = async (row) => { await row.focus(); await p.keyboard.press('Enter'); await wait(600); };
+		await open(p.locator('#queue .row').first()); await p.evaluate(() => demoSim.fail(demoSim.api('GET', '/api/state').data.app.queue[0].id, 'The console did not answer. Check that it is on.')); await wait(1600); await p.keyboard.press('Escape'); await wait(300); check(width + ': back to the job, now in the history', await at() === 'Jogo de Exemplo' && await p.evaluate(() => !!document.activeElement.closest('#history')), await at());
+		await p.locator('#tab-0').tap(); await wait(600); const game = p.locator('#games button', { hasText: 'Ilha de Papelão' }); await open(game); await game.evaluate((row) => { window.before = row; });
+		await p.evaluate(() => { for (const t of demoSim.api('GET', '/api/state').data.app.queue) demoSim.api('POST', '/api/queue', { action: 'cancel', ids: [t.id] }); }); await wait(1600); check(width + ': the row was made again', await p.evaluate(() => !window.before.isConnected && document.getElementById('game').open));
+		await p.keyboard.press('Escape'); await wait(300); check(width + ': back to the same game', await at() === 'Ilha de Papelão', await at());
+		await game.tap(); await wait(600); await p.locator('#game-close').tap(); await wait(400); check(width + ': by touch too', await at() === 'Ilha de Papelão', await at());
+	})),
+	...[360, 412].map((width) => run('busy', async (p, wait) => { // discs that are there and cannot be used are told of, beside the games and when there are none
+		await p.setViewportSize({ width, height: 740 }); const answer = (none) => p.evaluate((empty) => { const api = window.was || (window.was = demoSim.api), stamp = Math.random(); demoSim.api = (method, url, body) => { const a = api(method, url, body); if (url === '/api/state') a.data.library.rev.pc += stamp; if (url === '/api/library?place=pc') { a.data.unusable = ['A', 'B', 'C', 'D'].map((n) => ({ name: n + '.cue', folder: 'discos', why: 'falta um ficheiro' })); if (empty) a.data.items = []; } return a; }; }, none);
+		await p.locator('#tab-0').tap(); await answer(false); await wait(1800); const said = await p.innerText('#games-say'); check(width + ': told beside the games', /^discos › A\.cue não se pode converter: falta um ficheiro\./.test(said) && /C\.cue/.test(said) && !/D\.cue/.test(said) && / \+1$/.test(said) && await p.locator('#games .game').count() > 0, said);
+		check(width + ': nothing wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); await answer(true); await wait(1800); const empty = await p.innerText('#games-empty'); check(width + ': not «no games»', /não se pode instalar/.test(empty) && await p.locator('#games-say').isVisible(), empty);
+	})),
 	run('convert', async (p) => { check('a disc says so', /Disco|Converter|A converter/.test(await p.innerText('#queue'))); }),
 ]);
 console.log(faults ? faults + ' faults' : 'the queue is as it should be'); await browser.close(); fs.unlinkSync(held); process.exit(faults ? 1 : 0);
