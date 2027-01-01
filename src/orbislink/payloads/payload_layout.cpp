@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/tr.h"
+#include "orbislink/common/util.h"
 
 #include <algorithm>
 #include <cctype>
@@ -132,31 +133,27 @@ std::string payloadKey(const std::string &fileName)
 	std::string key = fileName;
 	std::transform(key.begin(), key.end(), key.begin(),
 		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-	// Its types: "x.elf", "x.bin", "x.self", "x.prx"…
-	for(bool again = true; again;)
-	{
-		again = false;
-		for(const char *ext : { ".elf", ".bin", ".self", ".prx", ".sprx", ".plugin", ".lua", ".jar", ".js", ".so" })
-		{
-			const std::string e(ext);
-			if(key.size() > e.size() && key.compare(key.size() - e.size(), e.size(), e) == 0)
-			{
-				key.resize(key.size() - e.size());
-				again = true;
-			}
-		}
-	}
-	// What a copy gets, from a browser or from this app ("x (2)") or from
-	// Windows ("x - Copy", "x - Cópia", "x - Copia").
-	static const std::regex copy(R"(^(.*\S)(\s*\(\d+\)| - (copy|cópia|copia))$)");
+	// The rule is in words, for the TV app too, in tests/fixtures/payload_names.tsv. No \d and \s: they differ by language.
+	// What a copy gets, from a browser or from this app ("x (2)"), from Windows ("x - Copy", "x - Cópia", "x - Copia")
+	// or from a Linux desktop ("x (copy)"); the accent in either case, and apart from its letter as macOS writes it.
+	static const std::string word = "(copy|copia|c(\xC3\xB3|\xC3\x93|o\xCC\x81)pia)";
+	static const std::regex copy("^(.*[^ ])( *\\(([0-9]+|" + word + ")\\)| - " + word + ")$");
 	// A version at the end, after "-", "_", " " or ".": "-2.5b",
 	// "_v1.10", " 1.0", "_v2.4b18.3" — a "v" or a dot in it, so "_30_fps"
 	// stays part of the name.
-	static const std::regex version(R"(^(.*?\S)[-_ .](v\d+(\.\d+)*[a-z]*\d*(\.\d+)*|\d+(\.\d+)+[a-z]*\d*(\.\d+)*)$)");
-	// In any order: "x (1)_v0.1", "x_v0.1 - Copy (2)".
-	std::smatch found;
-	while(std::regex_match(key, found, copy) || std::regex_match(key, found, version))
-		key = found[1].str();
+	static const std::regex version(
+		R"(^(.*?[^ ])[-_ .](v[0-9]+(\.[0-9]+)*[a-z]*[0-9]*(\.[0-9]+)*|[0-9]+(\.[0-9]+)+[a-z]*[0-9]*(\.[0-9]+)*)$)");
+	// In any order: "x (1)_v0.1.elf", "x.elf (1).elf", "x_v0.1 - Copy (2)".
+	for(size_t before = 0; before != key.size();)
+	{
+		before = key.size();
+		for(const std::string ext : { ".elf", ".bin", ".self", ".prx", ".sprx", ".plugin", ".lua", ".jar", ".js", ".so" })
+			if(key.size() > ext.size() && endsWith(key, ext))
+				key.resize(key.size() - ext.size());
+		std::smatch found;
+		if(std::regex_match(key, found, copy) || std::regex_match(key, found, version))
+			key = found[1].str();
+	}
 	return key;
 }
 

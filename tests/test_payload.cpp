@@ -1153,7 +1153,7 @@ ORBISLINK_TEST(every_name_of_the_table)
 			orbislink_test::failCheck(file.c_str(), __FILE__, __LINE__, "got: " + got + ", expected: " + line.substr(key));
 		++cases;
 	}
-	CHECK(cases >= 51);
+	CHECK(cases >= 66);
 }
 
 // Made-up bytes, with and without the name only the kstuffs made for 14.x have in them.
@@ -1174,6 +1174,9 @@ ORBISLINK_TEST(tells_a_kstuff_for_other_firmware)
 	for(const uint16_t firmware : { 0x0403, 0x1360 })
 		CHECK(!wrongKstuff("kstuff.elf", older, firmware) && !wrongKstuff("kstuff.elf", made14, firmware));
 	CHECK(!wrongKstuff("kstuff.elf", older, 0)); // its firmware is not known
+	// A switch for kstuff, not one.
+	for(const char *name : { "kstuff-toggle-1.elf", "kstuff-toggle-ps5.elf", "kstuff_toggle.elf" })
+		CHECK(!wrongKstuff(name, older, 0x1442));
 }
 
 ORBISLINK_TEST(reads_the_payload_catalog)

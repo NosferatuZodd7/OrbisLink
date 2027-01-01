@@ -116,7 +116,8 @@ public:
 	Q_INVOKABLE void remove(const QString &path);
 	// Renames a file in its folder; its auto-start goes with it.
 	Q_INVOKABLE void rename(const QString &path, const QString &newName);
-	Q_INVOKABLE void setAutoStart(const QString &path, bool on);
+	// Turning on a kstuff made for other firmware than this PS5's asks first (autoStartAsked), unless `anyway`.
+	Q_INVOKABLE void setAutoStart(const QString &path, bool on, bool anyway = false);
 	// Copies a file to this PC's downloads folder and shows it.
 	Q_INVOKABLE void download(const QString &path);
 	// A settings file's text, through textLoaded; and back.
@@ -176,6 +177,8 @@ signals:
 	// and the console's is newer; or it is an account activator by its name;
 	// or both, in one question.
 	void firmwareAsked(const QString &name, const QString &question);
+	// Nothing was changed: a kstuff for other firmware was to start by itself.
+	void autoStartAsked(const QString &name, const QString &path, const QString &question);
 	void textLoaded(const QString &path, const QString &text, const QString &error);
 	// The outcome of an action, for a notice.
 	void finished(const QString &message, bool error);
@@ -198,6 +201,8 @@ private:
 		bool anyway = false;   // asked already
 	};
 	Loader loaderAt(int port) const;
+	// What to ask before a kstuff made for other firmware than that console's; "" for any other file.
+	static QString kstuffNote(const QString &name, const std::vector<uint8_t> &file, const Loader &loader);
 	// On the worker: the payload to the loader, its words into the output.
 	QString deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 		const FtpClient &console, const std::atomic<bool> *cancel, bool *error);

@@ -758,7 +758,7 @@ void PayloadsController::rename(const QString &path, const QString &newName)
 	}, true, from);
 }
 
-void PayloadsController::setAutoStart(const QString &path, bool on)
+void PayloadsController::setAutoStart(const QString &path, bool on, bool anyway)
 {
 	std::vector<Folder> all = payloads::folders(consoleKind());
 	const Folder *folder = folderOf(path.toStdString(), all);
@@ -766,9 +766,31 @@ void PayloadsController::setAutoStart(const QString &path, bool on)
 		return;
 	const Folder copy = *folder;
 	const std::string remote = path.toStdString();
+	const Loader loader = loaderAt(0);
+	const bool look = on && !anyway && loader.ps5 && loader.firmware != 0 && isKstuff(nameOf(remote));
 	run(on ? tr("Turning auto-start on…") : tr("Turning auto-start off…"),
-		[copy, remote, on](FtpClient &ftp, bool *error) {
+		[this, path, copy, remote, on, look, loader](FtpClient &ftp, bool *error) {
 			FtpResult result = FtpResult::success();
+			if(look)
+			{
+				std::vector<uint8_t> file;
+				result = ftp.read(remote, 0, size_t(64) << 20, &file);
+				const QString name = QString::fromStdString(nameOf(remote));
+				if(const QString note = result.ok ? kstuffNote(name, file, loader) : QString(); !note.isEmpty())
+				{
+					// Once this has ended: an answer given before would not be taken.
+					QMetaObject::invokeMethod(this, [this, name, path, note]() {
+						connect(this, &PayloadsController::busyChanged, this,
+							[this, name, path, note]() { emit autoStartAsked(name, path, note); }, Qt::SingleShotConnection);
+					}, Qt::QueuedConnection);
+					return QString();
+				}
+			}
+			if(!result.ok)
+			{
+				*error = true;
+				return tr("Could not change it: %1").arg(translateMessage(result.message));
+			}
 			if(copy.autoStart == AutoStart::Marker)
 				result = on ? writeRemoteText(ftp, remote + ".auto_start", std::string())
 							: ftp.removeFile(remote + ".auto_start");
@@ -868,6 +890,19 @@ PayloadsController::Loader PayloadsController::loaderAt(int port) const
 	return { port, consoleKind() == Kind::Ps5, kind() == QLatin1String("ps4"), static_cast<uint16_t>(ps5Firmware()), false };
 }
 
+QString PayloadsController::kstuffNote(const QString &name, const std::vector<uint8_t> &file, const Loader &loader)
+{
+	if(!loader.ps5 || !wrongKstuff(name.toStdString(), file, loader.firmware))
+		return QString();
+	const QString firmware = QString::fromStdString(firmwareText(loader.firmware));
+	return loader.firmware >= 0x1400
+		? tr("By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 "
+			 "use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the "
+			 "console.").arg(firmware)
+		: tr("This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: "
+			 "on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.").arg(firmware);
+}
+
 QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const QString &name, const Loader &loader,
 	const FtpClient &console, const std::atomic<bool> *cancel, bool *error)
 {
@@ -880,13 +915,8 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	if(knows != 0 && loader.firmware > knows)
 		asks << tr("This file knows firmware up to %1 and this PS5 has %2: it will probably not start.")
 					.arg(QString::fromStdString(firmwareText(knows)), firmware);
-	if(loader.ps5 && wrongKstuff(name.toStdString(), payload, loader.firmware))
-		asks << (loader.firmware >= 0x1400
-				? tr("By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 "
-					 "use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the "
-					 "console.").arg(firmware)
-				: tr("This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: "
-					 "on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.").arg(firmware));
+	if(const QString note = kstuffNote(name, payload, loader); !note.isEmpty())
+		asks << note;
 	if(!loader.anyway && !asks.isEmpty())
 	{
 		const QString question = asks.join(QStringLiteral("\n\n"));

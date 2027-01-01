@@ -645,8 +645,8 @@ home screen*, or why it could not (another copy already there; moved to the
 M.2 after it was prepared). With no Titan Core answering, the card says what
 starts a PS5 fake package on that firmware: up to 11.60, kstuff (kstuff-lite,
 kstuff-ng, or the one the jailbreak loads); from 12.00 to 13.60, kstuff-ng 1.00
-or newer, or Titan Core, not both (some users report that kstuff-ng 1.06 crashes
-their console on 13.60 and below, and that 1.05 does not); from 14.00 to 14.42 it
+or newer, or Titan Core, not both (on 13.60 and below it also says that some users
+report that kstuff-ng 1.06 crashes their console, and that 1.05 does not); from 14.00 to 14.42 it
 is experimental and needs a kstuff made for 14.x, loaded again after every
 restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
 `kstuff.elf`; the one inside nexHEN 1.50 stops at 13.60), and bought PS5 games may
@@ -1071,7 +1071,10 @@ only OnionHEN's folder is there, and not etaHEN's),
 (`/data/etaHEN/config.ini`), has one folder, `/data/etaHEN/cheats/`, and no list:
 it looks for the file when the game's cheats are opened. A copy left in 2.5B's
 folders shows under *Also on the console for this game*, since 3.0 does not see
-it. nexHEN reads etaHEN's folders and the ones
+it. When that settings file is there and cannot be read, nothing is sent. Going
+back from 3.0 to 2.5B leaves 3.0's file in place, and the app goes on taking it
+for 3.0: open etaHEN's toolbox and change any setting, which writes 2.5B's own, or
+delete `config.ini`. nexHEN reads etaHEN's folders and the ones
 inside its own too: what is there is listed, and **Delete** takes every copy off.
 The dialog says whose folder it is and how to
 open the cheats there; with nexHEN on firmware 14.00 or newer, also that some
@@ -1648,7 +1651,11 @@ but for an account activator (below).
   that the kstuffs made for 14.x have is asked about: *By what is in it, this
   kstuff is for firmware 13.60 and below…* On an older firmware only
   `kstuff-14xx.elf` of kstuff-ng 1.06 is, by its SHA-256. The firmware list above
-  does not tell them apart.
+  does not tell them apart. The same is asked before such a file is switched on
+  to start by itself, which reads it from the console first; not when it is put in
+  the autoload list with **Add a file from the folder**, or when a newer version
+  takes the place of one that starts by itself. `kstuff-toggle` is a switch for
+  kstuff, not one: nothing is asked.
 - **Before an account activator.** A file named as one of the three the app
   knows (`AIO-Activator.elf`, `np-fake-signin.elf`, `offact.elf`, whatever the
   version in the name, the mark of a copy or the type: `AIO-Activator (2).elf`,
@@ -1766,7 +1773,8 @@ safety** also reads:
   sets them. The ELF loader (9021, amber) and the command IPC (9028, red)
   are always on. With etaHEN 3.0's file (the one with sections) FTP is off
   unless the file turns it on, on the port it gives; there is no Discord RPC;
-  the command IPC is a setting, off by default, that answers the console only
+  DPI v2, when on, also lets anyone on the network read the console's files (its
+  README says so); the command IPC is a setting, off by default, that answers the console only
   (amber when on); and what is always on is the ELF loader and port 9048
   (amber), where anyone on the network can shut etaHEN down.
 - **ShadowMountPlus** on a PS5: the API values of its `config.ini`, read

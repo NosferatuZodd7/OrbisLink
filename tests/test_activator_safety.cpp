@@ -103,6 +103,7 @@ ORBISLINK_TEST(etahen_3_services_from_its_settings)
 	CHECK_EQ(find(services, "services.klog_autoload")->port, static_cast<uint16_t>(9081));
 	CHECK_EQ(find(services, "services.package_installer_autoload")->port, static_cast<uint16_t>(9090));
 	CHECK_EQ(find(services, "services.package_installer_v2_autoload")->port, static_cast<uint16_t>(12800));
+	CHECK(find(services, "services.package_installer_v2_autoload")->what.find("read files") != std::string::npos);
 	CHECK_EQ(find(services, "app_jailbreak.legacy_cmd_server")->port, static_cast<uint16_t>(9028));
 	CHECK(find(services, "discord_rpc") == nullptr);
 	// Always on: the ELF loader it relies on, and the port that shuts it down.

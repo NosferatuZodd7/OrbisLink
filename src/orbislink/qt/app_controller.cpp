@@ -2786,14 +2786,14 @@ QString AppController::ps5StartHint(uint16_t version) const
 		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng "
 			"1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff "
 			"made for 14.x.");
+	const QString crashes = QLatin1Char(' ') + tr("Some users report that kstuff-ng 1.06 crashes their console on firmware "
+		"13.60 and below, and that 1.05 does not.");
 	if(version <= 0x1160)
 		return tr("Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your "
-			"enabler loads).").arg(firmware);
+			"enabler loads).").arg(firmware) + crashes;
 	if(version <= 0x1360)
 		return tr("On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the "
-			"console: one of them, not both.").arg(firmware) + QLatin1Char(' ')
-			+ tr("Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 "
-				"does not.") + ready;
+			"console: one of them, not both.").arg(firmware) + crashes + ready;
 	if(version <= 0x1442)
 		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is "
 			"the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every "
@@ -2806,8 +2806,8 @@ QString AppController::ps5StartHint(uint16_t version) const
 QString AppController::restModeWarning(const QString &address) const
 {
 	return ps5FirmwareOf(settings_, address.toStdString()) < 0x1400 ? QString()
-		: tr("On firmware 14.x some users report that the PS5 turned itself off in rest mode and then needed a storage repair "
-			 "or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.");
+		: tr("On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a "
+			 "storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.");
 }
 
 bool AppController::queueBusy() const { return queue_ && queue_->working(); }

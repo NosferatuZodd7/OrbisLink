@@ -21,6 +21,9 @@ namespace payloads {
 // Tried on some 90 released payloads and 3500 other programs (December 2026).
 uint16_t newestFirmware(const std::vector<uint8_t> &file);
 
+// Whether a file is a kstuff by its name; kstuff-toggle is a switch for one.
+bool isKstuff(const std::string &fileName);
+
 // Whether a kstuff, by its file's name, is the one for other firmware than
 // this PS5's (0: not known, so false). Its own list of firmwares does not say:
 // both files of kstuff-ng 1.06 have 14.42 in it. The ones made for 14.x have

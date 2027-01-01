@@ -132,7 +132,8 @@ std::vector<ActivatorService> etaHen3Services(const std::string &ini)
 			QT_TRANSLATE_NOOP("Messages", "installs packages from any address it is sent") },
 		{ "services.package_installer_v2_autoload", QT_TRANSLATE_NOOP("Messages", "Package installer web page"), 12800,
 			false, false,
-			QT_TRANSLATE_NOOP("Messages", "installs packages from a web page anyone on the network can open") },
+			QT_TRANSLATE_NOOP("Messages", "lets anyone on the network install packages and read files from the console: it has "
+										  "no password") },
 		{ "app_jailbreak.legacy_cmd_server", QT_TRANSLATE_NOOP("Messages", "Command IPC"), 9028, false, false,
 			QT_TRANSLATE_NOOP("Messages", "lets any app on the console jailbreak itself; it answers the console only, not "
 										  "the network") },

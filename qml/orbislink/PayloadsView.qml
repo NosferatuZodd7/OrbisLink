@@ -213,6 +213,7 @@ Item {
             firmwareDialog.body = question
             firmwareDialog.open()
         }
+        function onAutoStartAsked(name, path, question) { root.askAutoStart(name, path, question) }
         function onFoldersChanged() { root.readUnread() }
         function onBusyChanged() {
             if (payloads.busy)
@@ -1550,14 +1551,14 @@ Item {
         onConfirmed: payloads.sendAnyway()
     }
 
-    // Before an account activator starts by itself. path: its switch; "" for a step of the list being put in order.
+    // Before an account activator, or a kstuff for other firmware, starts by itself. path: its switch; "" for a step of the list being put in order.
     ConfirmDialog {
         id: autoStartDialog
         objectName: "autoStartDialog"
         confirmText: qsTr("Turn on anyway")
         onConfirmed: (value) => {
             if (value.path.length > 0)
-                payloads.setAutoStart(value.path, true)
+                payloads.setAutoStart(value.path, true, true)
             else
                 orderDialog.addStep(value.name)
         }
@@ -1566,11 +1567,14 @@ Item {
         const note = root.ps5 ? payloads.activatorNote(name) : ""
         if (note.length === 0)
             return false
+        root.askAutoStart(name, path, note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then."))
+        return true
+    }
+    function askAutoStart(name, path, question) {
         autoStartDialog.payload = { name: name, path: path }
         autoStartDialog.heading = qsTr("Start %1 by itself?").arg(name)
-        autoStartDialog.body = note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then.")
+        autoStartDialog.body = question
         autoStartDialog.open()
-        return true
     }
 
     // The steps of the autoload list being put in order.

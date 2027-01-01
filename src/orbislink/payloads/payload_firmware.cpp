@@ -203,9 +203,15 @@ uint16_t newestFirmware(const std::vector<uint8_t> &file)
 	return newest;
 }
 
+bool isKstuff(const std::string &fileName)
+{
+	const std::string key = payloadKey(fileName);
+	return key.rfind("kstuff", 0) == 0 && key.rfind("kstuff-toggle", 0) != 0 && key.rfind("kstuff_toggle", 0) != 0;
+}
+
 bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware)
 {
-	if(firmware == 0 || payloadKey(fileName).rfind("kstuff", 0) != 0)
+	if(firmware == 0 || !isKstuff(fileName))
 		return false;
 	if(firmware < 0x1400)
 		return sha256Hex(std::string(file.begin(), file.end()))
