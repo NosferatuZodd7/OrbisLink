@@ -984,10 +984,18 @@ ORBISLINK_TEST(a_console_asleep_is_noticed_as_soon_with_ten_as_with_one)
 ORBISLINK_TEST(another_file_begins_only_with_room_here_for_all_of_them)
 {
 	static int64_t free = 0;
-	const orbislink_test::Instead instead(freeBytesOn, [](const std::string &) { return free; });
+	// A disk that fills as it is written: what is there counts whole, as some of it may still be on its way to the disk.
+	const orbislink_test::Instead instead(freeBytesOn, [](const std::string &folder) {
+		int64_t room = free;
+		std::error_code ec;
+		for(const auto &entry : std::filesystem::directory_iterator(std::filesystem::u8path(folder), ec))
+			if(entry.path().filename().u8string().rfind("moving", 0) == 0)
+				room -= 3001;
+		return room;
+	});
 	for(const int files : { 1, 2 })
 	{
-		free = 64 * 1024 * 1024 + 3100 * files;
+		free = 64 * 1024 * 1024 + (files == 1 ? 3100 : 3 * 3100); // beside one under way, counted twice at most: none, or one
 		Rig rig(true);
 		rig.faults.readDelayMs = 20;
 		rig.server.setFaults(rig.faults);
