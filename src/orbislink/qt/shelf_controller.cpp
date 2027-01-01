@@ -2830,8 +2830,12 @@ void ShelfController::installOn(const QString &key, const QStringList &consoles)
 			QStringList goes;
 			for(const size_t place : plan.goes)
 				goes << game.paths[static_cast<int>(place)];
+			const bool wasRead = std::any_of(choices_.begin(), choices_.end(),
+				[&console](const Choice &one) { return one.console.id == console.id && one.has.titles; });
 			if(!has.answers)
 				failed = tr("it does not answer.");
+			else if(!has.titles && wasRead) // what it has was shown, and it is not sent again for a reading that failed
+				failed = tr("what it has could not be read this time. Try again.");
 			else if(goes.isEmpty())
 				failed = translateMessage(library::refusalText(plan.nothing));
 			else if(!stillThere(goes))

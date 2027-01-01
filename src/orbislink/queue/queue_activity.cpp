@@ -96,32 +96,44 @@ library::Activity activityOfQueue(const std::vector<QueueTask> &tasks, const std
 	return activity;
 }
 
-std::function<int(const QueueTask &, std::string *)> askOthers(std::shared_ptr<library::ActivityKeeper> keeper)
+std::function<HeldByOther(const QueueTask &)> askOthers(std::shared_ptr<library::ActivityKeeper> keeper)
 {
-	// Which job of theirs each of this queue's waits for.
-	return [keeper, heldBy = std::make_shared<std::map<std::string, std::string>>()](const QueueTask &task, std::string *why) {
+	// Which job of theirs each of this queue's waits for, and what is said from its end on, if that put there what this one would.
+	struct Waits
+	{
+		std::string whose;
+		HeldByOther since;
+	};
+	return [keeper, waits = std::make_shared<std::map<std::string, Waits>>()](const QueueTask &task) {
 		const auto putThere = [&]() {
-			const auto its = heldBy->find(task.id);
-			return its != heldBy->end() && task.category == PkgCategory::Game && keeper->done(its->second);
+			const auto its = waits->find(task.id);
+			if(its == waits->end() || task.category != PkgCategory::Game)
+				return HeldByOther();
+			if(const auto there = keeper->installed(its->second.whose); there && its->second.since.againMs == 0)
+				// The file does not say which package it was: of the same size, this one; else perhaps only an update.
+				its->second.since = there->bytes > 0 && there->bytes == task.totalBytes
+					? HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed this game on this console meanwhile."), true }
+					: HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed something of this game on this console "
+						"meanwhile. If the game itself is not there, install it anyway."), false };
+			return its->second.since;
 		};
+		if(HeldByOther there = putThere(); there.againMs > 0)
+			return there;
 		const library::ActivityJob mine = activityJobOf(task, false);
 		library::ActivityJob whose;
-		const bool free = !putThere() && keeper->mayBegin(mine.id, mine.titleId, mine.paths, &whose);
-		if(putThere())
-		{
-			*why = QT_TRANSLATE_NOOP("Messages", "Another device installed this game on this console meanwhile.");
-			return 60 * 1000;
-		}
+		const bool free = keeper->mayBegin(mine.id, mine.titleId, mine.paths, &whose);
+		if(HeldByOther there = putThere(); there.againMs > 0) // it ended as it was asked about
+			return there;
 		if(free)
 		{
-			heldBy->erase(task.id);
-			return 0;
+			waits->erase(task.id);
+			return HeldByOther();
 		}
-		(*heldBy)[task.id] = whose.id;
-		*why = whose.from == "tv" ? QT_TRANSLATE_NOOP("Messages", "The TV is working on this game on this console: it waits until that ends.")
+		(*waits)[task.id] = { whose.id, {} };
+		return HeldByOther { library::ActivityKeeper::askAgainMs(),
+			whose.from == "tv" ? QT_TRANSLATE_NOOP("Messages", "The TV is working on this game on this console: it waits until that ends.")
 			: whose.from == "pc" ? QT_TRANSLATE_NOOP("Messages", "Another PC is working on this game on this console: it waits until that ends.")
-			: QT_TRANSLATE_NOOP("Messages", "Somebody is working on this game on this console from the phone: it waits until that ends.");
-		return keeper->askAgainMs();
+			: QT_TRANSLATE_NOOP("Messages", "Somebody is working on this game on this console from the phone: it waits until that ends."), false };
 	};
 }
 

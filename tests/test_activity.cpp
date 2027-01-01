@@ -273,23 +273,28 @@ ORBISLINK_TEST(no_news_only_after_two_readings_and_40_seconds)
 {
 	ActivityNews news;
 	Activity its = mine();
-	CHECK(!news.silent(kMe, 0));
+	CHECK(!news.silent(kMe));
 	news.read(its, 1000);
-	news.read(its, 6000);
-	CHECK(!news.silent(kMe, 60000)); // one reading alone: this app itself may have been asleep
-	news.read(its, 11000);
-	CHECK(!news.silent(kMe, 40999));
-	CHECK(news.silent(kMe, 41000));
+	news.read(its, 60000);
+	CHECK(!news.silent(kMe)); // one reading alone: this app itself may have been asleep
 	++its.count;
-	news.read(its, 42000);
-	CHECK(!news.silent(kMe, 100000));
-	news.read(its, 47000);
-	news.read(its, 90000);
-	CHECK(news.silent(kMe, 90000));
+	news.read(its, 61000);
+	news.read(its, 66000);
+	news.read(its, 71000);
+	news.read(its, 100999);
+	CHECK(!news.silent(kMe)); // and it stays so while nothing can be read
+	news.read(its, 101000);
+	CHECK(news.silent(kMe));
+	++its.count;
+	news.read(its, 102000);
+	CHECK(!news.silent(kMe));
+	news.read(its, 107000);
+	news.read(its, 150000);
+	CHECK(news.silent(kMe));
 	its.run = "00000001"; // opened again, and it counts from the start
 	its.count = 1;
-	news.read(its, 95000);
-	CHECK(!news.silent(kMe, 95000));
+	news.read(its, 155000);
+	CHECK(!news.silent(kMe));
 }
 
 TEST_MAIN()

@@ -14,6 +14,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -35,6 +36,7 @@ public:
 		int readMs = 30 * 1000;        // the folder, while nobody else has a file there
 		int readOthersMs = 5 * 1000;   // and once somebody has
 		int beginMs = 5 * 1000;        // for a job told it may begin to say so itself
+		int silentMs = 40 * 1000;      // without news of a device at work there: it is gone
 	};
 	explicit ActivityKeeper(Setup setup);
 	~ActivityKeeper();
@@ -54,8 +56,8 @@ public:
 	std::vector<Other> others() const;
 	// Something there cannot be read: what the others do is not all known.
 	bool unsure() const;
-	// Whether that job of another device ended well.
-	bool done(const std::string &job) const;
+	// That job of another device, if it was an install and ended well.
+	std::optional<ActivityJob> installed(const std::string &job) const;
 
 	// Right before job `id` begins: says on the console that it does, then reads what the others say. False when another
 	// device that still gives news is at work on the same game or place, which is `whose`: the job waits, and nothing of it was begun.
@@ -63,11 +65,11 @@ public:
 	bool mayBegin(const std::string &id, const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose);
 	// Work that is not in the queue (an app of the Store, something deleted): said from now until end(), which says how it
 	// ended. False as mayBegin(); nothing is said then.
-	bool begin(ActivityJob job, ActivityJob *whose);
+	bool begin(const ActivityJob &job, ActivityJob *whose);
 	void end(const std::string &id, const std::string &state);
 	void lookNow() { lookNow_ = true; } // at what the others have there, at the next turn
-	// Not the same on two devices, so that one of them goes first.
-	int askAgainMs() const;
+	// Another each time, so that of two devices one goes first.
+	static int askAgainMs();
 
 private:
 	struct File
@@ -83,8 +85,9 @@ private:
 	void loop();
 	// With work_ held.
 	bool write(bool evenIfSame);
-	bool read(bool all); // or only those that may say something new
+	void read(bool all); // or only those that may say something new
 	bool inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const;
+	std::string picture() const; // what the others say, to see whether it changed; with mutex_ held
 
 	std::atomic<bool> lookNow_ { true };
 	const Setup setup_;
@@ -95,6 +98,8 @@ private:
 	std::string said_;       // what was written last, but for the numbers that only grow
 	bool mineThere_ = false; // a file of this installation is on the console
 	bool looked_ = false;    // the folder was read once
+	bool readAgain_ = false; // since Setup::changed was told
+	std::string shown_;      // the picture() it was told of
 	int64_t count_ = 0;
 	int64_t wroteMs_ = INT64_MIN / 2, readMs_ = 0;
 	bool failed_ = false;  // the last time it was written

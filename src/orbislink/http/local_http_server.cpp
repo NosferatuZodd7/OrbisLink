@@ -587,6 +587,7 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 		const std::streamsize got = file.gcount();
 		if(got <= 0)
 			break;
+		sendBudget().sent(static_cast<size_t>(want), static_cast<size_t>(got));
 		if(!sendAll(client, buffer.data(), static_cast<size_t>(got)))
 			break;
 		remaining -= got;
@@ -601,6 +602,8 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 		}
 	}
 
+	if(end == totalSize - 1)
+		sendBudget().sent(1, 0); // the end of the file, and not of one more piece of it
 	logDebug("Served " + humanBytes(sentTotal) + " of " + stats.name + " to " + peerAddress
 		+ (partial ? " (Range " + std::to_string(start) + "-" + std::to_string(end) + ")" : ""));
 }

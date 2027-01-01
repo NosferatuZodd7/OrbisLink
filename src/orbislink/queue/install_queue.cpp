@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <utility>
 #include <set>
 
 namespace orbislink {
@@ -354,6 +355,28 @@ bool isExtra(const QueueTask &task)
 bool alreadyThere(const QueueTask &task) { return task.message == kSkipped || startsWith(task.message, kAlreadyInstalled); }
 
 } // namespace
+
+bool SendTurns::take(const void *who)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	const int64_t now = monotonicMillis();
+	line_.erase(std::remove_if(line_.begin(), line_.end(), [&](const Place &one) { return one.who != who && now - one.askedMs > 5000; }), line_.end());
+	auto its = std::find_if(line_.begin(), line_.end(), [who](const Place &one) { return one.who == who; });
+	if(its == line_.end())
+		its = line_.insert(its, { who, now });
+	its->askedMs = now;
+	if(its - line_.begin() >= left_)
+		return false;
+	line_.erase(its);
+	--left_;
+	return true;
+}
+
+void SendTurns::give()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	++left_;
+}
 
 InstallQueue::InstallQueue(Dependencies dependencies, Settings settings)
 	: InstallQueue(dependencies, std::move(settings), Tuning())
@@ -960,6 +983,8 @@ void InstallQueue::finishTask(QueueTask task)
 		along = endWithGame(task);
 		trimHistory();
 		currentId_.clear();
+		if(std::none_of(tasks_.begin(), tasks_.end(), [this](const QueueTask &one) { return one.stagedFolder == folderLetGo_; }))
+			folderLetGo_.clear(); // over, and asked about again if it is sent again
 	}
 	notify(task);
 	for(const QueueTask &ended : along)
@@ -972,7 +997,7 @@ std::vector<QueueTask> InstallQueue::endWithGame(const QueueTask &game)
 	const auto itsGame = [&](const QueueTask &task) {
 		return task.category == PkgCategory::Game && task.titleId == game.titleId && installs(task, settings_);
 	};
-	if(game.state == TaskState::Completed || game.titleId.empty() || !itsGame(game) || alreadyThere(game)
+	if(game.state == TaskState::Completed || game.titleId.empty() || !itsGame(game) || alreadyThere(game) || game.putThereByOther
 		|| std::any_of(tasks_.begin(), tasks_.end(), itsGame)) // sent again from another file: that one takes them
 		return ended;
 	for(auto it = tasks_.begin(); it != tasks_.end();)
@@ -1133,6 +1158,7 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 	bool waits = false; // an install that is held back
 	const bool noFtp = waitingForFtp_.load();
 	bool behind = false; // a package that installs once FTP is back and it is sent
+	std::map<std::string, std::string> heldGames; // those another device holds back, and why: what goes with them waits too
 	for(QueueTask &queued : tasks_)
 	{
 		if(queued.state != TaskState::Pending)
@@ -1145,7 +1171,21 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		if(behind || (noFtp && !install))
 			continue; // why is on the queue's notice
 		if(const auto again = askAgainAtMs_.find(queued.id); again != askAgainAtMs_.end() && monotonicMillis() < again->second)
+		{
+			if(queued.category == PkgCategory::Game && goesIn && !queued.titleId.empty() && !queued.putThereByOther)
+				heldGames[queued.titleId] = queued.message;
 			continue;
+		}
+		if(const auto game = heldGames.find(queued.titleId); game != heldGames.end() && goesIn && isExtra(queued))
+		{
+			if(queued.message != game->second)
+			{
+				queued.message = game->second;
+				queued.heldByOther = true;
+				held->push_back(queued);
+			}
+			continue;
+		}
 		if(waits && goesIn)
 		{
 			if(queued.message != kHeldWords)
@@ -1155,8 +1195,7 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 			}
 			continue;
 		}
-		// shortcut: what it takes the console to install once sent counts too, when a third console waits long for nothing
-		if(deps_.turns && queued.mode != TransferMode::ConsoleInstall && !deps_.turns->take())
+		if(deps_.turns && queued.mode != TransferMode::ConsoleInstall && !(hasTurn_ = deps_.turns->take(this)))
 		{
 			if(queued.message != kTurnWords)
 			{
@@ -1168,7 +1207,7 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		currentId_ = queued.id;
 		cancelCurrent_.store(false); // from here on, cancelling is about this one
 		askAgainAtMs_.erase(queued.id);
-		queued.heldByOther = false;
+		queued.heldByOther = queued.putThereByOther = false;
 		queued.startedAtUnix = nowUnixSeconds();
 		queued.message.clear(); // why it waited
 		queued.attempts += 1;
@@ -1184,13 +1223,26 @@ bool InstallQueue::mayBegin(const QueueTask &task)
 {
 	// A loose file is nobody else's: it goes up under a name of this app's own.
 	if(!deps_.mayBegin || task.overOther || (task.titleId.empty() && task.finalFolder.empty() && !installs(task, settings()))
-		|| (!task.finalFolder.empty() && task.finalFolder == folderLetGo_))
+		|| (!task.stagedFolder.empty() && task.stagedFolder == folderLetGo_))
 		return true;
-	std::string why;
-	const int againMs = deps_.mayBegin(task, &why);
-	if(againMs <= 0)
+	const HeldByOther held = deps_.mayBegin(task);
+	if(held.againMs <= 0)
 	{
-		folderLetGo_ = task.finalFolder;
+		folderLetGo_ = task.stagedFolder;
+		std::vector<QueueTask> free; // what waited with it
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			for(QueueTask &one : tasks_)
+				if(one.heldByOther && !task.titleId.empty() && one.titleId == task.titleId)
+				{
+					one.heldByOther = one.putThereByOther = false;
+					one.message.clear();
+					askAgainAtMs_.erase(one.id);
+					free.push_back(one);
+				}
+		}
+		for(const QueueTask &one : free)
+			notify(one);
 		return true;
 	}
 	QueueTask told;
@@ -1204,9 +1256,10 @@ bool InstallQueue::mayBegin(const QueueTask &task)
 		for(QueueTask &one : tasks_)
 			if(one.id == task.id || (!task.finalFolder.empty() && one.finalFolder == task.finalFolder)) // a folder waits whole
 			{
-				one.message = why;
+				one.message = held.why;
 				one.heldByOther = true;
-				askAgainAtMs_[one.id] = monotonicMillis() + againMs;
+				one.putThereByOther = held.putThere;
+				askAgainAtMs_[one.id] = monotonicMillis() + held.againMs;
 			}
 		currentId_.clear();
 		told = *its;
@@ -1227,7 +1280,7 @@ bool InstallQueue::goOverOther(const std::string &id)
 		for(QueueTask &one : tasks_)
 			if(one.heldByOther && (one.id == id || (!titleId.empty() && one.titleId == titleId) || (!folder.empty() && one.finalFolder == folder)))
 			{
-				one.heldByOther = false;
+				one.heldByOther = one.putThereByOther = false;
 				one.overOther = true;
 				one.message.clear();
 				askAgainAtMs_.erase(one.id);
@@ -1238,6 +1291,12 @@ bool InstallQueue::goOverOther(const std::string &id)
 		notify(one);
 	wakeup_.notify_all();
 	return true;
+}
+
+void InstallQueue::giveTurn()
+{
+	if(std::exchange(hasTurn_, false))
+		deps_.turns->give();
 }
 
 void InstallQueue::workerLoop()
@@ -1263,13 +1322,9 @@ void InstallQueue::workerLoop()
 
 		struct Turn
 		{
-			~Turn()
-			{
-				if(turns)
-					turns->give();
-			}
-			std::shared_ptr<SendTurns> turns;
-		} const turn { task.mode != TransferMode::ConsoleInstall ? deps_.turns : nullptr };
+			~Turn() { queue->giveTurn(); }
+			InstallQueue *queue;
+		} const turn { this };
 		if(!mayBegin(task))
 			continue;
 
@@ -1531,7 +1586,10 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		look();
 		// Its turn has not come: the times below are counted from when it does.
 		if(progress.waiting)
+		{
 			startedMs = lastMoveMs = nowMs;
+			giveTurn(); // for as long as the console wants
+		}
 		const bool nothingServed = (!haveStats || stats.bytesSent == 0) && task.doneBytes == 0;
 		const bool toTake = !nothingServed && !allTaken(stats) && (task.totalBytes <= 0 || task.doneBytes < task.totalBytes);
 		const int64_t stillMs = toTake ? nowMs - lastMoveMs : 0;
@@ -1744,6 +1802,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 		task.title = handle.title;
 	task.installedFromConsole = true;
 	updateTask(task); // its number is what finds it again if the app closes now
+	giveTurn();
 	logInfo((again ? "Following again the install of " : "Installing ") + task.remotePath + " on the console, from where it is.");
 
 	const bool byTask = deps_.installer->followsTasks() && (handle.taskId >= 0 || deps_.installer->installsFromConsole());

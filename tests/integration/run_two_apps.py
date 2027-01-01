@@ -17,6 +17,7 @@ import os
 import shutil
 import sys
 import tempfile
+import time
 
 from run_enablers import Console
 
@@ -67,7 +68,7 @@ def what_another_does_goes_with_its_console(start, taken: bool) -> None:
     job = {"id": f"{1:016x}", "op": "install_pkg", "from": "tv", "state": "sending", "title": "Vulcan Run", "titleId": "CUSA00001",
            "percent": 42, "bytes": 400000, "paths": [], "target": ""}
     said = {"format": 1, "by": "aaaaaaaa", "run": "00000001", "count": 1, "more": 0, "jobs": [job], "history": []}
-    with start({"orbislink/activity/aaaaaaaa.json": json.dumps(said).encode()}, kind="ps4", others={"Other": "127.0.0.2"}) as app:
+    with start({"orbislink/activity/aaaaaaaa.json": json.dumps(said).encode()}, kind="ps4", others={"Other": "127.0.0.2"}, cut=True) as app:
         app.until("app.otherDevices", lambda jobs: len(jobs) == 1)
         used = app.ask("app.consoleAddress")
         app.ask("(app.selectConsole('127.0.0.2'), 0)")
@@ -79,6 +80,11 @@ def what_another_does_goes_with_its_console(start, taken: bool) -> None:
         else:  # its post is made anew
             app.ask(f"(app.selectConsole('{used}'), 0)")
         assert app.ask("app.otherDevices") == []
+        if taken:  # and nobody speaks to it any more
+            time.sleep(2)
+            heard = app.cut.heard
+            time.sleep(7)
+            assert app.cut.heard == heard, app.cut.heard - heard
     print(f"What another device did, with its console {'taken away' if taken else 'used again'}: passed")
 
 

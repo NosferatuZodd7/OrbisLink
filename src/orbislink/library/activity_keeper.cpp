@@ -2,8 +2,10 @@
 #include "orbislink/library/activity_keeper.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/net/net_utils.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace orbislink::library {
 
@@ -39,6 +41,7 @@ ActivityKeeper::ActivityKeeper(Setup setup)
 		config.idleTimeoutSeconds = std::min(config.idleTimeoutSeconds, 10);
 		return config;
 	}())
+	, news_(setup_.silentMs)
 {
 }
 
@@ -89,8 +92,15 @@ void ActivityKeeper::loop()
 				somebody = !files_.empty();
 			}
 			if(lookNow_.exchange(false) || !looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs))
-				news = read(false);
+				read(false);
 			write(false);
+			if(std::exchange(readAgain_, false)) // here, or for a job about to begin
+			{
+				std::lock_guard<std::mutex> state(mutex_);
+				std::string shows = picture();
+				news = shows != shown_;
+				shown_ = std::move(shows);
+			}
 		}
 		if(news && setup_.changed)
 			setup_.changed();
@@ -144,15 +154,34 @@ bool ActivityKeeper::write(bool evenIfSame)
 	return true;
 }
 
-bool ActivityKeeper::read(bool all)
+std::string ActivityKeeper::picture() const
+{
+	std::string all = tooMany_ ? "many" : "";
+	for(const auto &[by, file] : files_)
+		all += by + (file.bad >= 2 ? "?" : "") + (news_.silent(by) ? "-" : "+") + writeActivity(file.activity);
+	return all;
+}
+
+void ActivityKeeper::read(bool all)
 {
 	readMs_ = monotonicMillis();
+	readAgain_ = true;
 	std::vector<FtpEntry> entries;
 	const FtpResult listed = ftp_.list(kActivityFolder, &entries);
 	looked_ = true;
 	answers_ = listed.ok || listed.refused;
 	if(!listed.ok)
-		return false; // no folder, or no FTP: nobody has said anything new, and what was known goes silent by itself
+	{
+		// One that is there and takes no more connections may be busy with that very device: this says nothing of it.
+		if(!listed.refused && tcpProbe(setup_.ftp.host, ftp_.config().port, 1000))
+			return;
+		// No folder, or no FTP: nobody has said anything new, and what was known goes silent by itself.
+		std::lock_guard<std::mutex> lock(mutex_);
+		for(const auto &[by, file] : files_)
+			if(file.good)
+				news_.read(file.activity, readMs_);
+		return;
+	}
 	++turn_;
 	std::vector<std::string> names; // those to read, the more pressing first
 	std::map<std::string, File> files;
@@ -213,19 +242,11 @@ bool ActivityKeeper::read(bool all)
 			++file.bad; // it may have been caught halfway: what it said before stands for now
 	}
 	std::lock_guard<std::mutex> lock(mutex_);
-	const auto picture = [this]() {
-		std::string all = tooMany_ ? "many" : "";
-		for(const auto &[by, file] : files_)
-			all += by + (file.bad >= 2 ? "?" : "") + (news_.silent(by, readMs_) ? "-" : "+") + writeActivity(file.activity);
-		return all;
-	};
-	const std::string before = picture();
 	tooMany_ = tooMany;
 	files_ = std::move(kept);
 	for(const auto &[by, file] : files_)
 		if(file.good)
 			news_.read(file.activity, readMs_);
-	return picture() != before;
 }
 
 std::vector<ActivityKeeper::Other> ActivityKeeper::others() const
@@ -234,7 +255,7 @@ std::vector<ActivityKeeper::Other> ActivityKeeper::others() const
 	std::vector<Other> others;
 	for(const auto &[by, file] : files_)
 		if(file.good && file.bad < 2)
-			others.push_back({ file.activity, anyRunning(file.activity) && news_.silent(by, monotonicMillis()) });
+			others.push_back({ file.activity, anyRunning(file.activity) && news_.silent(by) });
 	return others;
 }
 
@@ -244,13 +265,14 @@ bool ActivityKeeper::unsure() const
 	return tooMany_ || std::any_of(files_.begin(), files_.end(), [](const auto &one) { return one.second.bad >= 2 || one.second.activity.more > 0; });
 }
 
-bool ActivityKeeper::done(const std::string &job) const
+std::optional<ActivityJob> ActivityKeeper::installed(const std::string &job) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	return std::any_of(files_.begin(), files_.end(), [&job](const auto &file) {
-		const std::vector<ActivityJob> &ended = file.second.activity.history;
-		return std::any_of(ended.begin(), ended.end(), [&job](const ActivityJob &one) { return one.id == job && one.state == "done"; });
-	});
+	for(const auto &[by, file] : files_)
+		for(const ActivityJob &one : file.activity.history)
+			if(one.id == job && one.state == "done" && (one.op == "install_pkg" || one.op == "install_on_console"))
+				return one;
+	return std::nullopt;
 }
 
 bool ActivityKeeper::inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const
@@ -287,15 +309,13 @@ bool ActivityKeeper::mayBegin(const std::string &id, const std::string &titleId,
 	return !waits;
 }
 
-bool ActivityKeeper::begin(ActivityJob job, ActivityJob *whose)
+bool ActivityKeeper::begin(const ActivityJob &job, ActivityJob *whose)
 {
-	const std::vector<std::string> paths = job.paths;
-	job.paths.resize(std::min<size_t>(paths.size(), 2)); // as many as the file takes
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
 		besides_.push_back(job);
 	}
-	if(mayBegin(job.id, job.titleId, paths, whose))
+	if(mayBegin(job.id, job.titleId, job.paths, whose))
 		return true;
 	std::lock_guard<std::mutex> lock(mutex_);
 	besides_.erase(std::find_if(besides_.begin(), besides_.end(), [&job](const ActivityJob &one) { return one.id == job.id; }));
@@ -314,9 +334,9 @@ void ActivityKeeper::end(const std::string &id, const std::string &state)
 	besides_.erase(its);
 }
 
-int ActivityKeeper::askAgainMs() const
+int ActivityKeeper::askAgainMs()
 {
-	return 3000 + static_cast<int>(std::stoul(setup_.me.substr(0, 4), nullptr, 16) % 12) * 1000;
+	return 3000 + static_cast<int>(std::stoul(randomToken(2), nullptr, 16) % 12000);
 }
 
 } // namespace orbislink::library

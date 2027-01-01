@@ -111,6 +111,7 @@ struct QueueTask
 	// It waits for what another device is doing with the same thing on that console (Dependencies::mayBegin), and the person
 	// said to go on all the same. Not kept: what the others do is asked about again.
 	bool heldByOther = false;
+	bool putThereByOther = false; // and that one installed this very game: what goes with it need not wait
 	bool overOther = false;
 	std::string message;    // error or information for the UI
 	uint32_t errorCode = 0;
@@ -137,25 +138,35 @@ struct QueueTask
 	bool installed() const;
 };
 
-// Sequential queue of installs/uploads (§5.6).
-// At most so many send at the same time, of the queues that share it.
+// At most so many send at the same time, of the queues that share it, in the order they asked.
 class SendTurns
 {
 public:
 	explicit SendTurns(int most) : left_(most) {}
-	bool take()
-	{
-		for(int left = left_.load(); left > 0;)
-			if(left_.compare_exchange_weak(left, left - 1))
-				return true;
-		return false;
-	}
-	void give() { ++left_; }
+	// Asked again and again until it is `who`'s turn: one that stopped asking loses its place.
+	bool take(const void *who);
+	void give();
 
 private:
-	std::atomic<int> left_;
+	struct Place
+	{
+		const void *who;
+		int64_t askedMs;
+	};
+	std::mutex mutex_;
+	int left_;
+	std::vector<Place> line_;
 };
 
+// What another device is doing holds a task back (Dependencies::mayBegin).
+struct HeldByOther
+{
+	int againMs = 0; // until it is asked about again; 0: it goes
+	std::string why;
+	bool putThere = false;
+};
+
+// Sequential queue of installs/uploads (§5.6).
 class InstallQueue
 {
 public:
@@ -166,9 +177,9 @@ public:
 		FtpClient *ftp = nullptr;
 		// Asked before each task starts (net/who_answers.h); false, with why: it waits, and is asked about again.
 		std::function<bool(std::string *why)> mayChange;
-		// Asked as each task that installs, or carries a game, is about to start: 0, or, with why, how long until it is asked
-		// about again. Those after it go on meanwhile. It may take some seconds.
-		std::function<int(const QueueTask &task, std::string *why)> mayBegin;
+		// Asked as each task that installs, or carries a game, is about to start. Those after it go on meanwhile, but for what
+		// is no use without it. It may take some seconds.
+		std::function<HeldByOther(const QueueTask &task)> mayBegin;
 		// Shared with the other consoles' queues. None: it never waits for them.
 		std::shared_ptr<SendTurns> turns;
 	};
@@ -266,6 +277,7 @@ private:
 	bool takeNextTask(QueueTask *task, std::vector<QueueTask> *held); // held: those that were told now why they wait
 	bool mayGoOn(); // Dependencies::mayChange, for the next task; it says why it waits
 	bool mayBegin(const QueueTask &task); // Dependencies::mayBegin; when not, it is back among those that wait, and says why
+	void giveTurn(); // this PC sends nothing more for the task at hand; on the worker's thread
 	void runDirectInstall(QueueTask task);
 	// Asks the console to install `uri` (an http:// address, or on a PS5 a
 	// path there); a task left by an earlier try of this app is cleared first.
@@ -302,6 +314,7 @@ private:
 	std::string currentId_;
 	std::map<std::string, int64_t> askAgainAtMs_; // those held by another device (monotonicMillis())
 	std::string folderLetGo_; // the folder whose files go one by one was asked about once
+	bool hasTurn_ = false; // of Dependencies::turns; the worker's own
 	std::string pauseReason_;
 	std::function<void(const QueueTask &)> listener_;
 	std::function<ExistingPolicy(const QueueTask &)> existingPolicy_;

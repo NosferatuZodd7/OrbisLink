@@ -7,6 +7,7 @@
 
 #include "orbislink/common/util.h"
 #include "orbislink/library/activity_keeper.h"
+#include "orbislink/queue/queue_activity.h"
 
 #include <atomic>
 #include <filesystem>
@@ -14,6 +15,7 @@
 #include <future>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 
 using namespace orbislink;
@@ -59,6 +61,7 @@ struct App
 		setup.writeMs = 200;
 		setup.readMs = setup.readOthersMs = 100;
 		setup.beginMs = 300;
+		setup.silentMs = 2000;
 		keeper = std::make_unique<ActivityKeeper>(setup);
 		keeper->start();
 	}
@@ -143,6 +146,7 @@ ORBISLINK_TEST(work_besides_the_queue_is_told_while_it_lasts)
 	CHECK(console.start());
 	console.makeFolder("/data");
 	App pc("11111111", console.port()), tv("22222222", console.port());
+	CHECK(!tv.keeper->unsure());
 	ActivityJob whose, app = job("0123456789abcdef", "removing", "PPSA00000");
 	app.op = "store_app_remove";
 	app.paths = { "/data/homebrew/PPSA00000", "/data/a", "/data/b" };
@@ -153,11 +157,15 @@ ORBISLINK_TEST(work_besides_the_queue_is_told_while_it_lasts)
 	CHECK_EQ(whose.state, std::string("removing"));
 	CHECK(!tv.keeper->mayBegin("fedcba9876543210", "", { "/data/homebrew/PPSA00000/eboot.bin" }, &whose));
 	CHECK(tv.keeper->begin(job("fedcba9876543210", "sending", "PPSA00001"), &whose));
+	CHECK(tv.keeper->unsure()); // three places, and the file takes two
 
 	pc.keeper->end("0123456789abcdef", "done");
 	pc.keeper->end("0123456789abcdef", "done"); // once
-	CHECK(until([&]() { return tv.keeper->done("0123456789abcdef"); }));
-	CHECK(!tv.keeper->done("fedcba9876543210"));
+	CHECK(until([&]() { return tv.keeper->others().at(0).activity.history.size() == 1; }));
+	CHECK(!tv.keeper->installed("0123456789abcdef")); // taken off, and not put there
+	tv.keeper->end("fedcba9876543210", "done");
+	CHECK(until([&]() { return pc.keeper->installed("fedcba9876543210").has_value(); }));
+	CHECK(!pc.keeper->installed("aaaaaaaaaaaaaaaa"));
 	CHECK(tv.keeper->begin(job("aaaaaaaaaaaaaaaa", "sending", "PPSA00000"), &whose));
 }
 
@@ -191,7 +199,64 @@ ORBISLINK_TEST(of_two_that_begin_in_the_same_second_both_never_go)
 			return console.file(pc.path()).find("\"sending\"") == std::string::npos && console.file(tv.path()).find("\"sending\"") == std::string::npos;
 		}));
 	}
-	CHECK(pc.keeper->askAgainMs() != tv.keeper->askAgainMs());
+	std::set<int> waits;
+	for(int i = 0; i < 20; ++i)
+		waits.insert(ActivityKeeper::askAgainMs());
+	CHECK(waits.size() > 5 && *waits.begin() >= 3000 && *waits.rbegin() < 15000);
+}
+
+// What the queue does once the other is done: taken off, patched or copied is not installed, and what was installed may be only an update.
+ORBISLINK_TEST(what_another_device_ended_holds_the_same_game_only_when_it_was_an_install)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data");
+	App pc("11111111", console.port()), tv("22222222", console.port());
+	QueueTask game;
+	game.titleId = "CUSA00000";
+	game.category = PkgCategory::Game;
+	game.totalBytes = 5000;
+	QueueTask update = game;
+	update.category = PkgCategory::Patch;
+	const auto asks = askOthers(std::shared_ptr<ActivityKeeper>(pc.keeper.get(), [](ActivityKeeper *) {}));
+	struct Case
+	{
+		const char *op;
+		int64_t bytes;
+		bool holds, putThere;
+	};
+	int number = 0;
+	for(const Case &one : { Case { "uninstall", 5000, false, false }, Case { "copy_to_console", 5000, false, false },
+			Case { "install_pkg", 5000, true, true }, Case { "install_on_console", 700, true, false }, Case { "install_pkg", -1, true, false } })
+	{
+		ActivityJob its = job("012345678900000" + std::to_string(number), "sending", "CUSA00000");
+		game.id = "aaaaaaaaaaaaaaa" + std::to_string(number);
+		update.id = "bbbbbbbbbbbbbbb" + std::to_string(number++);
+		its.op = one.op;
+		its.bytes = one.bytes;
+		ActivityJob whose;
+		CHECK(tv.keeper->begin(its, &whose));
+		const HeldByOther held = asks(game);
+		CHECK(held.againMs >= 3000 && held.againMs < 15000 && !held.putThere && held.why.find("Another PC") == 0);
+		CHECK(asks(update).againMs > 0);
+		tv.keeper->end(its.id, "done");
+		CHECK(until([&]() { return asks(update).againMs == 0; }));
+		const HeldByOther since = asks(game);
+		CHECK_EQ(since.againMs, one.holds ? 60 * 1000 : 0);
+		CHECK_EQ(since.putThere, one.putThere);
+		CHECK_EQ(since.why.find("If the game itself is not there") != std::string::npos, one.holds && !one.putThere);
+	}
+	// Still so once the other no longer says it.
+	const HeldByOther before = asks(game);
+	for(int i = 0; i < 6; ++i)
+	{
+		ActivityJob whose;
+		const std::string id = "ccccccccccccccc" + std::to_string(i);
+		CHECK(tv.keeper->begin(job(id, "sending", "CUSA00009"), &whose));
+		tv.keeper->end(id, "done");
+	}
+	CHECK(until([&]() { return !pc.keeper->installed("0123456789000004"); }));
+	CHECK(asks(game).againMs == 60 * 1000 && asks(game).why == before.why);
 }
 
 ORBISLINK_TEST(a_file_left_by_a_run_that_was_cut_is_put_right)
@@ -236,6 +301,34 @@ ORBISLINK_TEST(a_console_that_does_not_answer_holds_nobody)
 	CHECK(monotonicMillis() - from < 8000);
 	pc.keeper->stop();
 	CHECK(pc.keeper->others().empty() && !pc.keeper->unsure());
+}
+
+// Its FTP off, the other can say nothing more: it does not hold a game for ever. One that is there and says nothing may be busy with it.
+ORBISLINK_TEST(a_device_goes_silent_also_when_the_console_s_ftp_is_off)
+{
+	for(const bool off : { true, false })
+	{
+		test::FakeFtpServer console;
+		CHECK(console.start());
+		console.makeFolder("/data");
+		App tv("22222222", console.port(), { job("0123456789abcdef", "sending", "CUSA00000") }), pc("11111111", console.port());
+		CHECK(until([&]() { return pc.keeper->others().size() == 1; }));
+		tv.keeper->stop();
+		if(off)
+			console.stop();
+		else
+		{
+			test::FakeFtpServer::Faults faults;
+			faults.instead = [](const std::string &) { return std::string("421 too many connections"); };
+			console.setFaults(faults);
+		}
+		ActivityJob whose;
+		CHECK(!pc.keeper->mayBegin("fedcba9876543210", "CUSA00000", {}, &whose));
+		const int news = pc.news;
+		CHECK_EQ(until([&]() { return pc.keeper->mayBegin("fedcba9876543210", "CUSA00000", {}, &whose); }, off ? 10 : 4), off);
+		if(off)
+			CHECK(until([&]() { return pc.news > news; }, 2)); // and the window is told
+	}
 }
 
 ORBISLINK_TEST(a_keeper_told_twice_to_stop_at_the_same_time_ends_once)

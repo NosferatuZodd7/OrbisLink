@@ -91,9 +91,10 @@ def loader_at(address: str) -> Loader:
 class Cut:
     """Between the app and the FTP: hangs up on everything for a while, from the first line that has `word` in it."""
 
-    def __init__(self, port: int, behind: int) -> None:
-        self.behind, self.word, self.until = behind, b"", 0.0
-        self.server = socket.create_server(("127.0.0.1", port), backlog=50)
+    def __init__(self, port: int, behind: int, host: str = "127.0.0.1") -> None:
+        self.behind, self.word, self.until = (host, behind), b"", 0.0
+        self.heard = 0  # how often the app said something
+        self.server = socket.create_server((host, port), backlog=50)
         threading.Thread(target=self._serve, daemon=True).start()
 
     def down(self) -> bool:
@@ -105,13 +106,19 @@ class Cut:
             if self.down():
                 client.close()
                 continue
-            console = socket.create_connection(("127.0.0.1", self.behind))
+            self.heard += 1
+            try:
+                console = socket.create_connection(self.behind)
+            except OSError:
+                client.close()
+                continue
             for ends in ((client, console), (console, client)):
                 threading.Thread(target=self._pass, args=ends, daemon=True).start()
 
     def _pass(self, source: socket.socket, target: socket.socket) -> None:
         try:
             while data := source.recv(65536):
+                self.heard += 1
                 if self.word and self.word in data:
                     self.word, self.until = b"", time.monotonic() + 12
                 if self.down():

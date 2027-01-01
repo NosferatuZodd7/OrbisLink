@@ -241,15 +241,16 @@ void ActivityNews::read(const Activity &activity, int64_t nowMs)
 	if(found != last_.end() && found->second.run == activity.run && activity.count <= found->second.count)
 	{
 		++found->second.same;
+		found->second.sameMs = nowMs;
 		return;
 	}
-	last_[activity.by] = { activity.run, activity.count, nowMs, 0 };
+	last_[activity.by] = { activity.run, activity.count, nowMs, nowMs, 0 };
 }
 
-bool ActivityNews::silent(const std::string &by, int64_t nowMs) const
+bool ActivityNews::silent(const std::string &by) const
 {
 	const auto found = last_.find(by);
-	return found != last_.end() && found->second.same >= 2 && nowMs - found->second.roseMs >= 40 * 1000;
+	return found != last_.end() && found->second.same >= 2 && found->second.sameMs - found->second.roseMs >= silentMs_;
 }
 
 } // namespace orbislink::library

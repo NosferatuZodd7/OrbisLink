@@ -1573,6 +1573,7 @@ void AppController::removeConsole(const QString &address)
 			post.gone = true;
 			for(const QueueTask &task : post.queue->tasks())
 				post.queue->cancel(task.id);
+			endActivity(post.activity);
 		}
 	readOthers();
 	store_.save(settings_);

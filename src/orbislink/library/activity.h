@@ -67,10 +67,11 @@ bool activityTouches(const ActivityJob &job, const std::string &titleId, const s
 class ActivityNews
 {
 public:
+	explicit ActivityNews(int64_t silentMs = 40 * 1000) : silentMs_(silentMs) {}
 	// At each reading of the folder, with what its file says now or, when the listing shows it unchanged, said before.
 	void read(const Activity &activity, int64_t nowMs);
-	// Nothing new in two readings and 40 s: four writes missed.
-	bool silent(const std::string &by, int64_t nowMs) const;
+	// By the last reading: nothing new in two of them and that long, four writes missed. Time alone says nothing of it.
+	bool silent(const std::string &by) const;
 
 private:
 	struct Last
@@ -78,8 +79,10 @@ private:
 		std::string run;
 		int64_t count = 0;
 		int64_t roseMs = 0;
+		int64_t sameMs = 0; // the last reading with nothing new
 		int same = 0;
 	};
+	int64_t silentMs_;
 	std::map<std::string, Last> last_;
 };
 

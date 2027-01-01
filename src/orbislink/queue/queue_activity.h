@@ -23,6 +23,6 @@ library::ActivityJob activityJobOf(const QueueTask &task, bool paused);
 library::Activity activityOfQueue(const std::vector<QueueTask> &tasks, const std::vector<QueueTask> &history, bool paused);
 
 // InstallQueue::Dependencies::mayBegin, asked of the other devices through what they say on that console.
-std::function<int(const QueueTask &, std::string *)> askOthers(std::shared_ptr<library::ActivityKeeper> keeper);
+std::function<HeldByOther(const QueueTask &)> askOthers(std::shared_ptr<library::ActivityKeeper> keeper);
 
 } // namespace orbislink

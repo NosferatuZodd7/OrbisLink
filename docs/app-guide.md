@@ -558,7 +558,8 @@ before something begins. So:
 - a game that another device is sending, installing or taking off **waits**, and
   its card says who is at it; the rest of the queue goes on. **Install anyway**
   sends it all the same. One that the other device installed meanwhile is not
-  sent again by itself;
+  sent again by itself, and its update and DLC go on; when what was installed
+  has another size, the card says to install anyway if the game is not there;
 - the Store, an uninstall or a deletion asked for meanwhile is refused, with who
   is at it;
 - nothing is held when the console's FTP does not answer, nor because of an app
