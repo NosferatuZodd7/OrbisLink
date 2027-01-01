@@ -105,7 +105,9 @@ std::string installedPackageVersion(FtpClient &ftp, const std::string &scratch, 
 	const std::string local = joinPath(scratch, id + "-param.sfo");
 	std::string version, bytes;
 	Sfo sfo;
-	const FtpResult got = ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local);
+	FtpResult got = ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local);
+	if(!got.ok && got.final) // not there: perhaps on an external disk
+		got = ftp.download("/system_data/priv/appmeta/external/" + id + "/param.sfo", local);
 	if(unread)
 		*unread = !got.ok && !got.final;
 	if(got.ok && readWhole(local, &bytes)

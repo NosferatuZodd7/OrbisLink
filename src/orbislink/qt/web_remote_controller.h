@@ -103,6 +103,7 @@ public:
 	void readAgain(); // what the console has, as soon as it can be, whoever looks
 	library::PhoneLibrary::Taken take(const std::vector<library::InstallPackage> &packages);
 	int64_t room() const { return shared_->library.room(); }
+	bool knowsConsole(); // what the one in use has was read
 
 signals:
 	void changed();
@@ -160,6 +161,7 @@ private:
 	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
 	// On the interface thread.
 	QElapsedTimer scanAge_, readAge_; // since each was last asked for
+	std::map<QString, library::InstallPackage> asked_; // the files of AppController::aboutToUpload() that install
 	std::vector<std::string> sharedFolders_; // the ones last looked in
 	std::string console_;
 	bool consoleOn_ = false;

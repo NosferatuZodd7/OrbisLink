@@ -29,6 +29,7 @@
 #include <deque>
 #include <functional>
 #include <future>
+#include <list>
 #include <set>
 #include <memory>
 
@@ -477,6 +478,8 @@ public:
 	std::string addressOf(const std::string &console) const;
 	// A job of the queue shown that is of a console other than the one in use.
 	bool isOfAnotherConsole(const QString &taskId) const;
+	// Files to copy to the console in use that are not in the queue yet: there may be one of that name there.
+	QStringList aboutToUpload() const;
 	std::string consoleOf(const QString &taskId) const; // its identifier; empty when no queue has the job
 	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.
 	bool mayGoOnHere(const std::string &console, const QString &what);
@@ -984,6 +987,7 @@ private:
 	// The FTP drops waiting for an answer about the names already taken: the first is asked now, and the others are
 	// looked at again when their turn comes, since what goes before them takes names too.
 	std::deque<UploadQuestion> uploadQuestions_;
+	std::list<UploadQuestion> uploadChecks_; // the console is being looked at for their names
 
 	// What to do about the wait for the installer was said: once per wait.
 	bool waitingHelpSaid_ = false;

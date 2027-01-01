@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/common/installation.h"
+#include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
 #include "orbislink/http/local_http_server.h"
 #include "orbislink/installer/error_codes.h"
@@ -977,6 +978,71 @@ ORBISLINK_TEST(says_what_to_do_when_the_left_task_cannot_be_found)
 	CHECK_EQ(installer.unregisterCalls.load(), 0);
 	CHECK_EQ(installer.duplicatedTimes.load(), 4);
 	server.stop();
+}
+
+// A queue saved by a version that let them go on, or cut between the two: the same as if the game had just ended.
+ORBISLINK_TEST(a_saved_queue_does_not_send_an_update_without_the_game_that_failed)
+{
+	PkgFile game("saved-game.pkg", gameOptions("CUSA00021", "Game A")), patch("saved-patch.pkg", patchOptions("CUSA00021", "Game A")),
+		dlc("saved-dlc.pkg", dlcOptions("CUSA00021", "Game A")), other("saved-other.pkg", patchOptions("CUSA00022", "Game B"));
+	InstallQueue from(InstallQueue::Dependencies(), Settings(), fastTuning());
+	const std::vector<std::string> ids = from.enqueue({ game.path, patch.path, dlc.path, other.path }, TransferMode::DirectInstall);
+	const Json saved = Json::parse(from.toJson());
+	CHECK_EQ(saved["tasks"].items().size(), size_t(4));
+	const auto with = [](Json task, const char *id, const char *state, int64_t finished, const char *message = "") {
+		task.set("id", Json::fromString(id));
+		task.set("state", Json::fromString(state));
+		task.set("message", Json::fromString(message));
+		task.set("finished_at", Json::fromInt(finished));
+		return task;
+	};
+	const int64_t now = saved["tasks"].items()[0]["created_at"].toInt();
+	// What still waits, by the last letter of its name, once the queue is read with these in its history, the newest first.
+	const auto waits = [&](const std::vector<Json> &history, bool again = false) {
+		Json root = Json::makeObject(), tasks = Json::makeArray(), past = Json::makeArray();
+		for(size_t i = again ? 0 : 1; i < 4; ++i)
+			tasks.push(saved["tasks"].items()[i]);
+		for(const Json &one : history)
+			past.push(one);
+		root.set("tasks", tasks);
+		root.set("history", past);
+		InstallQueue queue(InstallQueue::Dependencies(), Settings(), fastTuning());
+		CHECK(queue.fromJson(root.dump()));
+		std::string said;
+		for(const QueueTask &task : queue.tasks())
+			said += task.id == ids[0] ? 'g' : task.id == ids[1] ? 'u' : task.id == ids[2] ? 'd' : 'o';
+		if(said == "o") // and they go again with it
+		{
+			CHECK(queue.retry(history.front()["id"].toString()));
+			CHECK_EQ(queue.tasks().size(), size_t(4));
+		}
+		return said;
+	};
+	const Json &one = saved["tasks"].items()[0];
+	const Json failed = with(one, "f", "error", now + 5);
+	CHECK_EQ(waits({ failed }), std::string("o"));
+	CHECK_EQ(waits({ with(one, "x", "cancelled", now + 5) }), std::string("o"));
+	CHECK_EQ(waits({ failed }, true), std::string("gudo")); // sent again
+	CHECK_EQ(waits({ with(one, "c", "completed", now + 9), failed }), std::string("udo")); // and went in
+	CHECK_EQ(waits({ with(one, "a", "error", now + 5, "This package is already installed on the console, and the console will not install "
+		"it over itself (BGFT TASK_DUPLICATED). To reinstall it, delete it on the console first, then install again.") }), std::string("udo"));
+	CHECK_EQ(waits({ with(one, "l", "error", now - 5) }), std::string("udo")); // asked for after it, by themselves
+}
+
+// The window and two phones at once: whoever asked for the game may be the last to be heard.
+ORBISLINK_TEST(a_game_that_comes_in_after_its_update_goes_before_it)
+{
+	PkgFile game("late-game.pkg", gameOptions("CUSA00021", "Game A")), patch("late-patch.pkg", patchOptions("CUSA00021", "Game A")),
+		dlc("late-dlc.pkg", dlcOptions("CUSA00021", "Game A")), other("late-other.pkg", patchOptions("CUSA00022", "Game B"));
+	InstallQueue queue(InstallQueue::Dependencies(), Settings(), fastTuning());
+	const std::string first = queue.enqueueOne(patch.path, TransferMode::DirectInstall), second = queue.enqueueOne(other.path, TransferMode::DirectInstall);
+	const std::vector<std::string> rest = queue.enqueue({ dlc.path, game.path }, TransferMode::DirectInstall);
+	const auto now = queue.tasks();
+	CHECK_EQ(now.size(), size_t(4));
+	CHECK(now[0].id == second && now[1].id == rest[0] && now[2].id == first && now[3].id == rest[1]);
+	// A game only copied there brings nothing along.
+	const std::string copied = queue.enqueueOne(game.path, TransferMode::FtpUpload);
+	CHECK(queue.tasks().back().id == copied && queue.tasks()[2].id == first);
 }
 
 // Without its game the console refuses an update and a DLC: they end with it, and go again with it.

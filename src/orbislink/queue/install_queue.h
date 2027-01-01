@@ -246,6 +246,9 @@ private:
 	void finishTask(QueueTask task);
 	// What waits for `game`, which ended without going in, ends with it. With mutex_ held; what ended, for notify().
 	std::vector<QueueTask> endWithGame(const QueueTask &game);
+	// Whether `extra` waits in the queue to be installed on top of `game`; with mutex_ held, as the next.
+	bool waitsForGame(const QueueTask &extra, const QueueTask &game) const;
+	void putExtrasAfter(const QueueTask &game);
 	// Down to the limit, but for what Retry still needs. With mutex_ held.
 	void trimHistory();
 	void updateTask(const QueueTask &task);

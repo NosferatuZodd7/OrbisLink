@@ -52,7 +52,8 @@ struct InstalledTitle
 // Reads /user/app, /user/appmeta, /user/patch and /user/addcont of `source`
 // (the console over FTP, or a copy of its folders in the tests). `root`
 // prefixes those paths ("" on the console). `found`, when given, hears of
-// each title as soon as it is read.
+// each title as soon as it is read. A title's empty folder is left out when the
+// system says that it has no such title; when it does not say, it stays.
 std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string &root = std::string(),
 	const std::atomic<bool> *cancel = nullptr,
 	const std::function<void(const InstalledTitle &)> &found = nullptr);

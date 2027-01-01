@@ -18,6 +18,8 @@ ColumnLayout {
     property var byHand: ({})
     readonly property string key: card.key || ""
     onKeyChanged: byHand = ({})
+    readonly property string address: app.consoleAddress // another console lacks other things
+    onAddressChanged: byHand = ({})
 
     signal install(var paths)
     signal elsewhere(string consoleId)
@@ -86,6 +88,8 @@ ColumnLayout {
             return { text: qsTr("Choose a console to install it."), icon: "plug" }
         if (!open)
             return { text: qsTr("%1 does not answer, so what it has is not known. Turn it on to install.").arg(consoleName), icon: "warning" }
+        if (shelf.readingConsole)
+            return { text: qsTr("Reading what %1 has…").arg(consoleName), icon: "refresh" }
         if (card.state === "nogame")
             return { text: qsTr("The game is not on this PC, nor on %1. Without it the console takes neither the update nor the DLC.").arg(consoleName), icon: "warning" }
         if (noRoom)
@@ -269,7 +273,7 @@ ColumnLayout {
         Layout.topMargin: Theme.space1
         primary: true
         iconName: "download"
-        enabled: parts.open && parts.chosen.length > 0 && !parts.noRoom
+        enabled: parts.open && parts.chosen.length > 0 && !parts.noRoom && !shelf.readingConsole
         readonly property bool asOffered: parts.chosen.length === parts.may.length
             || parts.may.every(function (p) { return parts.wanted(p) === (p.chosen === true) })
         readonly property string what: parts.chosen.length === 0 || parts.may.length === 1 ? qsTr("Install")
