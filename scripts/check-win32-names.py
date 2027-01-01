@@ -8,6 +8,9 @@ above it and another below it (CopyFile becomes CopyFileW). The Windows
 build only runs on pull requests and by hand, so this catches it on every
 push. Code meant for Windows only (inside #ifdef _WIN32 and the like) is
 left alone: there those names are the Windows functions themselves.
+It also finds the calls Windows does not have (::read, ::write, ::close...)
+where the code is not inside #ifndef _WIN32: sockets go through
+net/socket_compat.h, send() and recv().
 
 Usage: check-win32-names.py
 """
@@ -20,6 +23,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HEADER = os.path.join(ROOT, "scripts", "win32-macro-names.h")
 FOLDERS = [os.path.join(ROOT, "src", "orbislink"), os.path.join(ROOT, "tests")]
 WINDOWS_ONLY = {"_WIN32", "_WIN64", "WIN32", "_MSC_VER", "Q_OS_WIN", "Q_OS_WINDOWS", "__MINGW32__"}
+UNIX_ONLY = {"Q_OS_UNIX", "Q_OS_LINUX", "__linux__", "__unix__", "__APPLE__"}
+UNIX_CALL = re.compile(r"(?<![\w>])::(read|write|close|open|pipe|fork|unlink|usleep|getpid)\(")
+# Built only with the NOVA SDK beside it, in a Linux job.
+UNIX_FILES = {os.path.join("tests", "test_nova_setup.cpp")}
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -81,6 +88,8 @@ def windows_test(condition):
             return False
         if re.search(r"\bdefined\s*\(?\s*" + symbol + r"\b", condition) or re.fullmatch(r"\s*" + symbol + r"\s*", condition):
             return True
+    if any(re.search(r"(?<!!)\bdefined\s*\(?\s*" + symbol + r"\b", condition) for symbol in UNIX_ONLY):
+        return False
     return None
 
 
@@ -117,6 +126,8 @@ def check(path, names):
         for match in IDENTIFIER.finditer(line):
             if match.group(0) in names:
                 found.append((number, match.group(0)))
+        if not any(state is False for state, _ in stack) and os.path.relpath(path, ROOT) not in UNIX_FILES:
+            found += [(number, match.group(0)[:-1]) for match in UNIX_CALL.finditer(line)]
     return found
 
 
@@ -135,7 +146,7 @@ def main():
     if problems:
         print("\n".join(problems))
         print(f"\nWindows names: {len(problems)} use(s) of a name <windows.h> turns into a macro "
-              "(see scripts/win32-macro-names.h): rename them.", file=sys.stderr)
+              "(see scripts/win32-macro-names.h: rename them), or of a call Windows does not have (::name).", file=sys.stderr)
         sys.exit(1)
     print(f"Windows names: none of the {files} files uses a name <windows.h> turns into a macro.")
 
