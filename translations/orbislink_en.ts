@@ -744,19 +744,9 @@
 <context>
     <name>CheatsDialog</name>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="475"/>
-        <source>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</source>
-        <translation>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="473"/>
-        <source>On this firmware, some PS5 games are reported to refuse cheats.</source>
-        <translation>On this firmware, some PS5 games are reported to refuse cheats.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="470"/>
-        <source>nexHEN shows the cheat files in its folder under Cheats &amp; Patches; they only work for the version of the game they say.</source>
-        <translation>nexHEN shows the cheat files in its folder under Cheats &amp; Patches; they only work for the version of the game they say.</translation>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="101"/>
+        <source>%1 (PS5)</source>
+        <translation>%1 (PS5)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="467"/>
@@ -764,9 +754,19 @@
         <translation>OnionHEN reads new cheat files without starting again; its cheats open from the running game&apos;s Options menu on the home screen. They only work for the version of the game they say.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="101"/>
-        <source>%1 (PS5)</source>
-        <translation>%1 (PS5)</translation>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="470"/>
+        <source>nexHEN shows the cheat files in its folder under Cheats &amp; Patches; they only work for the version of the game they say.</source>
+        <translation>nexHEN shows the cheat files in its folder under Cheats &amp; Patches; they only work for the version of the game they say.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="473"/>
+        <source>On this firmware, some PS5 games are reported to refuse cheats.</source>
+        <translation>On this firmware, some PS5 games are reported to refuse cheats.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="475"/>
+        <source>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</source>
+        <translation>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="58"/>
@@ -976,19 +976,39 @@
 <context>
     <name>ClassicSettings</name>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="373"/>
-        <source>Used the next time the game is converted.</source>
-        <translation>Used the next time the game is converted.</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="401"/>
+        <source>Lua scripts (*.lua)</source>
+        <translation>Lua scripts (*.lua)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="316"/>
-        <source>Lua script for this game: none</source>
-        <translation>Lua script for this game: none</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="377"/>
+        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
+        <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="323"/>
-        <source>Use none</source>
-        <translation>Use none</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="254"/>
+        <source>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</source>
+        <translation>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
+        <source>Skip the PlayStation logos</source>
+        <translation>Skip the PlayStation logos</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="221"/>
+        <source>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</source>
+        <translation>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="215"/>
+        <source>60 Hz for a European game</source>
+        <translation>60 Hz for a European game</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="56"/>
+        <source>Looking on GitHub for patches made for this disc, by its serial and checksum…</source>
+        <translation>Looking on GitHub for patches made for this disc, by its serial and checksum…</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="328"/>
@@ -997,39 +1017,19 @@
         <translation>Choose a script…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="56"/>
-        <source>Looking on GitHub for patches made for this disc, by its serial and checksum…</source>
-        <translation>Looking on GitHub for patches made for this disc, by its serial and checksum…</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="323"/>
+        <source>Use none</source>
+        <translation>Use none</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="215"/>
-        <source>60 Hz for a European game</source>
-        <translation>60 Hz for a European game</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="316"/>
+        <source>Lua script for this game: none</source>
+        <translation>Lua script for this game: none</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="221"/>
-        <source>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</source>
-        <translation>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
-        <source>Skip the PlayStation logos</source>
-        <translation>Skip the PlayStation logos</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="254"/>
-        <source>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</source>
-        <translation>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="377"/>
-        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
-        <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="401"/>
-        <source>Lua scripts (*.lua)</source>
-        <translation>Lua scripts (*.lua)</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="373"/>
+        <source>Used the next time the game is converted.</source>
+        <translation>Used the next time the game is converted.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="150"/>
@@ -1477,14 +1477,14 @@
 <context>
     <name>ConsoleManager</name>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="157"/>
-        <source>Consoles</source>
-        <translation>Consoles</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/ConsoleManager.qml" line="498"/>
         <source>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak with its FTP server on.</source>
         <translation>This console is not answering on FTP, so it starts with Remote Play. FTP needs a jailbreak with its FTP server on.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="157"/>
+        <source>Consoles</source>
+        <translation>Consoles</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleManager.qml" line="91"/>
@@ -2699,11 +2699,6 @@
 </context>
 <context>
     <name>DiscDropDialog</name>
-    <message>
-        <location filename="../qml/orbislink/DiscDropDialog.qml" line="49"/>
-        <source>Each game becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</source>
-        <translation>Each game becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</translation>
-    </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/DiscDropDialog.qml" line="88"/>
         <source>%n discs</source>
@@ -2711,6 +2706,11 @@
             <numerusform>%n discs</numerusform>
             <numerusform>%n discs</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/DiscDropDialog.qml" line="49"/>
+        <source>Each game becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</source>
+        <translation>Each game becomes a PS4 package with the emulator, is sent to the console and installed. It can take a while; the queue shows how far it is.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/DiscDropDialog.qml" line="39"/>
@@ -2787,14 +2787,9 @@
 <context>
     <name>FirstRunWizard</name>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="428"/>
-        <source>Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, Settings → System → Remote Play on a PS5.</source>
-        <translation>Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, Settings → System → Remote Play on a PS5.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="426"/>
-        <source>On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager.</source>
-        <translation>On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager.</translation>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="411"/>
+        <source>On the console:</source>
+        <translation>On the console:</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FirstRunWizard.qml" line="424"/>
@@ -2802,9 +2797,14 @@
         <translation>On a PS4: GoldHEN loaded, for its FTP server (port 2121), and Remote Package Installer open, to install .pkg files from here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FirstRunWizard.qml" line="411"/>
-        <source>On the console:</source>
-        <translation>On the console:</translation>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="426"/>
+        <source>On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager.</source>
+        <translation>On a PS5: a jailbreak with an FTP server and an installer: nexHEN, etaHEN with its FTP and its installer turned on, or OnionHEN with its FTP plugin and Prospero Manager.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/FirstRunWizard.qml" line="428"/>
+        <source>Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, Settings → System → Remote Play on a PS5.</source>
+        <translation>Remote Play enabled: Settings → Remote Play Connection Settings on a PS4, Settings → System → Remote Play on a PS5.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FirstRunWizard.qml" line="37"/>
@@ -3678,14 +3678,9 @@
 <context>
     <name>GameDialog</name>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="321"/>
-        <source>The console has no FTP right now. Convert only, and install the package later.</source>
-        <translation>The console has no FTP right now. Convert only, and install the package later.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="243"/>
-        <source>No console yet: sending and installing need a jailbroken one with its FTP on. Converting works without a console.</source>
-        <translation>No console yet: sending and installing need a jailbroken one with its FTP on. Converting works without a console.</translation>
+        <location filename="../qml/orbislink/GameDialog.qml" line="329"/>
+        <source>The PS5 installs it from there, and the copy is deleted once the app sees it installed.</source>
+        <translation>The PS5 installs it from there, and the copy is deleted once the app sees it installed.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/GameDialog.qml" line="240"/>
@@ -3693,9 +3688,14 @@
         <translation>Not connected to %1: sending and installing need its FTP. Converting works without a console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameDialog.qml" line="329"/>
-        <source>The PS5 installs it from there, and the copy is deleted once the app sees it installed.</source>
-        <translation>The PS5 installs it from there, and the copy is deleted once the app sees it installed.</translation>
+        <location filename="../qml/orbislink/GameDialog.qml" line="243"/>
+        <source>No console yet: sending and installing need a jailbroken one with its FTP on. Converting works without a console.</source>
+        <translation>No console yet: sending and installing need a jailbroken one with its FTP on. Converting works without a console.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameDialog.qml" line="321"/>
+        <source>The console has no FTP right now. Convert only, and install the package later.</source>
+        <translation>The console has no FTP right now. Convert only, and install the package later.</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/GameDialog.qml" line="91"/>
@@ -4358,14 +4358,9 @@
 <context>
     <name>KlogPanel</name>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="372"/>
-        <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console: on this PS5&apos;s firmware, nexHEN&apos;s (the klogsrv 0.9 payload stops at 13.60).</source>
-        <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console: on this PS5&apos;s firmware, nexHEN&apos;s (the klogsrv 0.9 payload stops at 13.60).</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="373"/>
-        <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s, nexHEN&apos;s or etaHEN&apos;s).</source>
-        <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s, nexHEN&apos;s or etaHEN&apos;s).</translation>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="139"/>
+        <source>klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2</source>
+        <translation>klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="152"/>
@@ -4373,9 +4368,14 @@
         <translation>Use klogsrv&apos;s, GoldHEN&apos;s and nexHEN&apos;s port</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/KlogPanel.qml" line="139"/>
-        <source>klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2</source>
-        <translation>klogsrv, GoldHEN and nexHEN: %1 · etaHEN: %2</translation>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="373"/>
+        <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s, nexHEN&apos;s or etaHEN&apos;s).</source>
+        <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console (klogsrv, GoldHEN&apos;s, nexHEN&apos;s or etaHEN&apos;s).</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/KlogPanel.qml" line="372"/>
+        <source>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console: on this PS5&apos;s firmware, nexHEN&apos;s (the klogsrv 0.9 payload stops at 13.60).</source>
+        <translation>Connect to see the console&apos;s kernel log as it is written. A klog server must be running on the console: on this PS5&apos;s firmware, nexHEN&apos;s (the klogsrv 0.9 payload stops at 13.60).</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/KlogPanel.qml" line="116"/>
@@ -4740,7 +4740,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/Main.qml" line="945"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2189"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2239"/>
         <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
         <translation>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</translation>
     </message>
@@ -4768,164 +4768,9 @@
 <context>
     <name>Messages</name>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="147"/>
-        <source>lets anyone on the network shut etaHEN down; it cannot be turned off</source>
-        <translation>lets anyone on the network shut etaHEN down; it cannot be turned off</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="146"/>
-        <source>Shutdown port</source>
-        <translation>Shutdown port</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="138"/>
-        <source>lets any app on the console jailbreak itself; it answers the console only, not the network</source>
-        <translation>lets any app on the console jailbreak itself; it answers the console only, not the network</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="135"/>
-        <source>lets anyone on the network install packages and read files from the console: it has no password</source>
-        <translation>lets anyone on the network install packages and read files from the console: it has no password</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="147"/>
-        <source>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</source>
-        <translation>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="84"/>
-        <source>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</source>
-        <translation>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="139"/>
-        <source>The console answered, but did not start the session.</source>
-        <translation>The console answered, but did not start the session.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="136"/>
-        <source>The console did not recognise the PSN account this PC is registered with. Register the PC again.</source>
-        <translation>The console did not recognise the PSN account this PC is registered with. Register the PC again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="133"/>
-        <source>The console does not accept this PC&apos;s registration. Register the PC again.</source>
-        <translation>The console does not accept this PC&apos;s registration. Register the PC again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="128"/>
-        <source>The console did not answer. Check that it is on and not in rest mode, and that it is on the same network as this PC.</source>
-        <translation>The console did not answer. Check that it is on and not in rest mode, and that it is on the same network as this PC.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/session.cpp" line="125"/>
-        <source>The console accepted the connection, but did not give a complete answer. Try again.</source>
-        <translation>The console accepted the connection, but did not give a complete answer. Try again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/registration.cpp" line="106"/>
-        <source>The console answered, but did not complete the registration. Check the PIN (it is valid for a few minutes) and the PSN Account ID, and try again.</source>
-        <translation>The console answered, but did not complete the registration. Check the PIN (it is valid for a few minutes) and the PSN Account ID, and try again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/registration.cpp" line="102"/>
-        <source>The console did not answer. Check its address, that it is on and not in rest mode, that it is on the same network as this PC, and that it still shows the PIN (Link Device on a PS5, Add Device on a PS4).</source>
-        <translation>The console did not answer. Check its address, that it is on and not in rest mode, that it is on the same network as this PC, and that it still shows the PIN (Link Device on a PS5, Add Device on a PS4).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/stream/registration.cpp" line="97"/>
-        <source>The console is not waiting for a registration. Open Link Device (PS5) or Add Device (PS4) on it and keep that screen open while registering. If it is open, check that the address is the console&apos;s.</source>
-        <translation>The console is not waiting for a registration. Open Link Device (PS5) or Add Device (PS4) on it and keep that screen open while registering. If it is open, check that the address is the console&apos;s.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/installer/error_codes.cpp" line="94"/>
-        <source>The PS5 may need a network connection to install this package: check it in Settings, Network on the console.</source>
-        <translation>The PS5 may need a network connection to install this package: check it in Settings, Network on the console.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/installer/error_codes.cpp" line="91"/>
-        <source>The PS5 did not take this package, most often because it has too little room: free some in Settings, Storage on the console, and try again. If there is room, the package itself is one it does not take.</source>
-        <translation>The PS5 did not take this package, most often because it has too little room: free some in Settings, Storage on the console, and try again. If there is room, the package itself is one it does not take.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/installer/error_codes.cpp" line="96"/>
-        <source>The PS5 refused to install the package from where it is.</source>
-        <translation>The PS5 refused to install the package from where it is.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="57"/>
-        <source>The console&apos;s installer does not list this install. See on the console whether it ended: if not, try again.</source>
-        <translation>The console&apos;s installer does not list this install. See on the console whether it ended: if not, try again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1856"/>
-        <source>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</source>
-        <translation>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="55"/>
-        <source>Cancelled here. The console could not be told: see its Downloads list for what it has of it.</source>
-        <translation>Cancelled here. The console could not be told: see its Downloads list for what it has of it.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="53"/>
-        <source>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open.</source>
-        <translation>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="426"/>
-        <source>The console&apos;s FTP server may send programs decrypted, and it did not say that this is off now: nothing was copied, as the copy might not be the same as the original</source>
-        <translation>The console&apos;s FTP server may send programs decrypted, and it did not say that this is off now: nothing was copied, as the copy might not be the same as the original</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1550"/>
-        <source>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</source>
-        <translation>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="446"/>
-        <source>The parts of the package changed since the list was made.</source>
-        <translation>The parts of the package changed since the list was made.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="482"/>
-        <source>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</source>
-        <translation>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="179"/>
-        <source>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</source>
-        <translation>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="191"/>
-        <source>This is not a LibCrypt key: it is a hexadecimal number with eight bits set (8EE2). Without this line, the key of the .sbi is used</source>
-        <translation>This is not a LibCrypt key: it is a hexadecimal number with eight bits set (8EE2). Without this line, the key of the .sbi is used</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="458"/>
-        <source>These two patches change the same place in the game. Use one or the other</source>
-        <translation>These two patches change the same place in the game. Use one or the other</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="495"/>
-        <source>this is not a Lua script that can be read (a text file, 1 MB at most)</source>
-        <translation>this is not a Lua script that can be read (a text file, 1 MB at most)</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="569"/>
-        <source>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</source>
-        <translation>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="577"/>
-        <source>this patch was not found for this disc, and was left out</source>
-        <translation>this patch was not found for this disc, and was left out</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="580"/>
-        <source>this patch changes the same place in the game as another, and was left out</source>
-        <translation>this patch changes the same place in the game as another, and was left out</translation>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="630"/>
+        <source>the emulator&apos;s folder already has a script for this game: the one chosen was left out</source>
+        <translation>the emulator&apos;s folder already has a script for this game: the one chosen was left out</translation>
     </message>
     <message>
         <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="594"/>
@@ -4933,9 +4778,164 @@
         <translation>the emulator&apos;s folder has a script of yours for this game, and this patch was left out</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="630"/>
-        <source>the emulator&apos;s folder already has a script for this game: the one chosen was left out</source>
-        <translation>the emulator&apos;s folder already has a script for this game: the one chosen was left out</translation>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="580"/>
+        <source>this patch changes the same place in the game as another, and was left out</source>
+        <translation>this patch changes the same place in the game as another, and was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="577"/>
+        <source>this patch was not found for this disc, and was left out</source>
+        <translation>this patch was not found for this disc, and was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="569"/>
+        <source>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</source>
+        <translation>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="495"/>
+        <source>this is not a Lua script that can be read (a text file, 1 MB at most)</source>
+        <translation>this is not a Lua script that can be read (a text file, 1 MB at most)</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="458"/>
+        <source>These two patches change the same place in the game. Use one or the other</source>
+        <translation>These two patches change the same place in the game. Use one or the other</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="191"/>
+        <source>This is not a LibCrypt key: it is a hexadecimal number with eight bits set (8EE2). Without this line, the key of the .sbi is used</source>
+        <translation>This is not a LibCrypt key: it is a hexadecimal number with eight bits set (8EE2). Without this line, the key of the .sbi is used</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="179"/>
+        <source>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</source>
+        <translation>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="482"/>
+        <source>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</source>
+        <translation>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="446"/>
+        <source>The parts of the package changed since the list was made.</source>
+        <translation>The parts of the package changed since the list was made.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1550"/>
+        <source>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</source>
+        <translation>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="426"/>
+        <source>The console&apos;s FTP server may send programs decrypted, and it did not say that this is off now: nothing was copied, as the copy might not be the same as the original</source>
+        <translation>The console&apos;s FTP server may send programs decrypted, and it did not say that this is off now: nothing was copied, as the copy might not be the same as the original</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="53"/>
+        <source>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open.</source>
+        <translation>The console stopped downloading the package. See its Downloads list: it may be paused there. It can go on for as long as this app is open.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="55"/>
+        <source>Cancelled here. The console could not be told: see its Downloads list for what it has of it.</source>
+        <translation>Cancelled here. The console could not be told: see its Downloads list for what it has of it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1856"/>
+        <source>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</source>
+        <translation>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="57"/>
+        <source>The console&apos;s installer does not list this install. See on the console whether it ended: if not, try again.</source>
+        <translation>The console&apos;s installer does not list this install. See on the console whether it ended: if not, try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/installer/error_codes.cpp" line="96"/>
+        <source>The PS5 refused to install the package from where it is.</source>
+        <translation>The PS5 refused to install the package from where it is.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/installer/error_codes.cpp" line="91"/>
+        <source>The PS5 did not take this package, most often because it has too little room: free some in Settings, Storage on the console, and try again. If there is room, the package itself is one it does not take.</source>
+        <translation>The PS5 did not take this package, most often because it has too little room: free some in Settings, Storage on the console, and try again. If there is room, the package itself is one it does not take.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/installer/error_codes.cpp" line="94"/>
+        <source>The PS5 may need a network connection to install this package: check it in Settings, Network on the console.</source>
+        <translation>The PS5 may need a network connection to install this package: check it in Settings, Network on the console.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/registration.cpp" line="97"/>
+        <source>The console is not waiting for a registration. Open Link Device (PS5) or Add Device (PS4) on it and keep that screen open while registering. If it is open, check that the address is the console&apos;s.</source>
+        <translation>The console is not waiting for a registration. Open Link Device (PS5) or Add Device (PS4) on it and keep that screen open while registering. If it is open, check that the address is the console&apos;s.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/registration.cpp" line="102"/>
+        <source>The console did not answer. Check its address, that it is on and not in rest mode, that it is on the same network as this PC, and that it still shows the PIN (Link Device on a PS5, Add Device on a PS4).</source>
+        <translation>The console did not answer. Check its address, that it is on and not in rest mode, that it is on the same network as this PC, and that it still shows the PIN (Link Device on a PS5, Add Device on a PS4).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/registration.cpp" line="106"/>
+        <source>The console answered, but did not complete the registration. Check the PIN (it is valid for a few minutes) and the PSN Account ID, and try again.</source>
+        <translation>The console answered, but did not complete the registration. Check the PIN (it is valid for a few minutes) and the PSN Account ID, and try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/session.cpp" line="125"/>
+        <source>The console accepted the connection, but did not give a complete answer. Try again.</source>
+        <translation>The console accepted the connection, but did not give a complete answer. Try again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/session.cpp" line="128"/>
+        <source>The console did not answer. Check that it is on and not in rest mode, and that it is on the same network as this PC.</source>
+        <translation>The console did not answer. Check that it is on and not in rest mode, and that it is on the same network as this PC.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/session.cpp" line="133"/>
+        <source>The console does not accept this PC&apos;s registration. Register the PC again.</source>
+        <translation>The console does not accept this PC&apos;s registration. Register the PC again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/session.cpp" line="136"/>
+        <source>The console did not recognise the PSN account this PC is registered with. Register the PC again.</source>
+        <translation>The console did not recognise the PSN account this PC is registered with. Register the PC again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/stream/session.cpp" line="139"/>
+        <source>The console answered, but did not start the session.</source>
+        <translation>The console answered, but did not start the session.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="84"/>
+        <source>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</source>
+        <translation>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="147"/>
+        <source>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</source>
+        <translation>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="135"/>
+        <source>lets anyone on the network install packages and read files from the console: it has no password</source>
+        <translation>lets anyone on the network install packages and read files from the console: it has no password</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="138"/>
+        <source>lets any app on the console jailbreak itself; it answers the console only, not the network</source>
+        <translation>lets any app on the console jailbreak itself; it answers the console only, not the network</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="146"/>
+        <source>Shutdown port</source>
+        <translation>Shutdown port</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="147"/>
+        <source>lets anyone on the network shut etaHEN down; it cannot be turned off</source>
+        <translation>lets anyone on the network shut etaHEN down; it cannot be turned off</translation>
     </message>
     <message>
         <location filename="../src/orbislink/console/console_manager.cpp" line="266"/>
@@ -7624,7 +7624,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="178"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2211"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2261"/>
         <source>I understand: the traffic is not encrypted, home network only</source>
         <translation>I understand: the traffic is not encrypted, home network only</translation>
     </message>
@@ -8450,119 +8450,79 @@
 <context>
     <name>PayloadsView</name>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1487"/>
-        <source>Install %1?</source>
-        <translation>Install %1?</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1664"/>
+        <source>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
+        <translation>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1461"/>
-        <source>Install anyway</source>
-        <translation>Install anyway</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="169"/>
+        <source>Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).</source>
+        <translation>Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1482"/>
-        <source>Starting by itself, it runs again each time, for whichever user is the current one then.</source>
-        <translation>Starting by itself, it runs again each time, for whichever user is the current one then.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="164"/>
+        <source>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. Run starts one now (port 9021).</source>
+        <translation>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. Run starts one now (port 9021).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1487"/>
-        <source>Start %1 by itself?</source>
-        <translation>Start %1 by itself?</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="174"/>
+        <source>Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB drive, or one made for the app you start from, comes before this one.</source>
+        <translation>Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB drive, or one made for the app you start from, comes before this one.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1461"/>
-        <source>Turn on anyway</source>
-        <translation>Turn on anyway</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="150"/>
+        <source>This console runs %1, not %2: nothing here starts by itself until %2 loads.</source>
+        <translation>This console runs %1, not %2: nothing here starts by itself until %2 loads.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1452"/>
-        <source>Send anyway</source>
-        <translation>Send anyway</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="133"/>
+        <source>nexHEN payloads</source>
+        <translation>nexHEN payloads</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1207"/>
-        <source>May not work on this console&apos;s firmware</source>
-        <translation>May not work on this console&apos;s firmware</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="134"/>
+        <source>nexHEN plugins</source>
+        <translation>nexHEN plugins</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="446"/>
-        <source>From firmware 14.23 on, the official elfldr 0.28 does not start: start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader.</source>
-        <translation>From firmware 14.23 on, the official elfldr 0.28 does not start: start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="135"/>
+        <source>OnionHEN payloads</source>
+        <translation>OnionHEN payloads</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="441"/>
-        <source>The console is running Payload Manager, but its ELF loader does not accept this PC. Start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader. The official elfldr 0.28 does not know this firmware.</source>
-        <translation>The console is running Payload Manager, but its ELF loader does not accept this PC. Start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader. The official elfldr 0.28 does not know this firmware.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="136"/>
+        <source>OnionHEN plugins</source>
+        <translation>OnionHEN plugins</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="229"/>
-        <source>Send %1?</source>
-        <translation>Send %1?</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="145"/>
+        <source>PLK&apos;s Payload Manager keeps these itself: add, update, remove and order them on its page. Marked here: the ones in its autoload list.</source>
+        <translation>PLK&apos;s Payload Manager keeps these itself: add, update, remove and order them on its page. Marked here: the ones in its autoload list.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1444"/>
-        <source>Replace</source>
-        <translation>Replace</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="149"/>
+        <source>This console runs %1, not %2: these switches count only when %2 loads.</source>
+        <translation>This console runs %1, not %2: these switches count only when %2 loads.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1443"/>
-        <source>The one on the console may be the newer of the two, and it is deleted.</source>
-        <translation>The one on the console may be the newer of the two, and it is deleted.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="167"/>
+        <source>Which ones load, and with which games, is set in nexHEN&apos;s toolbox.</source>
+        <translation>Which ones load, and with which games, is set in nexHEN&apos;s toolbox.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1442"/>
-        <source>From the library: %1</source>
-        <translation>From the library: %1</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="171"/>
+        <source>Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin in this folder.</source>
+        <translation>Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin in this folder.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1441"/>
-        <source>On the console, in %1: %2</source>
-        <translation>On the console, in %1: %2</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="438"/>
+        <source>Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: turn it on, then try again.</source>
+        <translation>Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: turn it on, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1440"/>
-        <source>Replace %1 on the console?</source>
-        <translation>Replace %1 on the console?</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1225"/>
-        <source>Installed: %1</source>
-        <translation>Installed: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="983"/>
-        <source>The list is made once a day (this one: %1); what is newer comes from its author.</source>
-        <translation>The list is made once a day (this one: %1); what is newer comes from its author.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1764"/>
-        <source>It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox too. Download it first if you have no other copy.</source>
-        <translation>It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox too. Download it first if you have no other copy.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1667"/>
-        <source>The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.</source>
-        <translation>The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="479"/>
-        <source>The console&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
-        <translation>The console&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="477"/>
-        <source>%1&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
-        <translation>%1&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="474"/>
-        <source>It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns which once it finds the console on the network, turned on.</source>
-        <translation>It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns which once it finds the console on the network, turned on.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="471"/>
-        <source>A PS4 or a PS5?</source>
-        <translation>A PS4 or a PS5?</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="444"/>
+        <source>The console is running Payload Manager, but its ELF loader does not accept this PC. In Payload Manager, start elfldr, then try again.</source>
+        <translation>The console is running Payload Manager, but its ELF loader does not accept this PC. In Payload Manager, start elfldr, then try again.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="453"/>
@@ -8571,79 +8531,119 @@
         <translation>Open Payload Manager</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="444"/>
-        <source>The console is running Payload Manager, but its ELF loader does not accept this PC. In Payload Manager, start elfldr, then try again.</source>
-        <translation>The console is running Payload Manager, but its ELF loader does not accept this PC. In Payload Manager, start elfldr, then try again.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="471"/>
+        <source>A PS4 or a PS5?</source>
+        <translation>A PS4 or a PS5?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="438"/>
-        <source>Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: turn it on, then try again.</source>
-        <translation>Nothing answered on port 9021. With nexHEN, ELF Loader has to be on in its toolbox: turn it on, then try again.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="474"/>
+        <source>It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns which once it finds the console on the network, turned on.</source>
+        <translation>It is not known whether %1 is a PS4 or a PS5, so its folders are not shown. The app learns which once it finds the console on the network, turned on.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="171"/>
-        <source>Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin in this folder.</source>
-        <translation>Switched on: it is marked to start with OnionHEN, whose guide says it starts every plugin in this folder.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="477"/>
+        <source>%1&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
+        <translation>%1&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="167"/>
-        <source>Which ones load, and with which games, is set in nexHEN&apos;s toolbox.</source>
-        <translation>Which ones load, and with which games, is set in nexHEN&apos;s toolbox.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="479"/>
+        <source>The console&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</source>
+        <translation>The console&apos;s FTP is not answering. Load the jailbreak with its FTP server on, then read again. Payloads from this PC can still be sent.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="149"/>
-        <source>This console runs %1, not %2: these switches count only when %2 loads.</source>
-        <translation>This console runs %1, not %2: these switches count only when %2 loads.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1667"/>
+        <source>The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.</source>
+        <translation>The port depends on the console: 9090 on a PS4, 9021 for ELF payloads on a PS5.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="145"/>
-        <source>PLK&apos;s Payload Manager keeps these itself: add, update, remove and order them on its page. Marked here: the ones in its autoload list.</source>
-        <translation>PLK&apos;s Payload Manager keeps these itself: add, update, remove and order them on its page. Marked here: the ones in its autoload list.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1764"/>
+        <source>It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox too. Download it first if you have no other copy.</source>
+        <translation>It goes from the console. If nexHEN starts it by itself, turn that off in its toolbox too. Download it first if you have no other copy.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="136"/>
-        <source>OnionHEN plugins</source>
-        <translation>OnionHEN plugins</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="983"/>
+        <source>The list is made once a day (this one: %1); what is newer comes from its author.</source>
+        <translation>The list is made once a day (this one: %1); what is newer comes from its author.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="135"/>
-        <source>OnionHEN payloads</source>
-        <translation>OnionHEN payloads</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1225"/>
+        <source>Installed: %1</source>
+        <translation>Installed: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="134"/>
-        <source>nexHEN plugins</source>
-        <translation>nexHEN plugins</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1440"/>
+        <source>Replace %1 on the console?</source>
+        <translation>Replace %1 on the console?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="133"/>
-        <source>nexHEN payloads</source>
-        <translation>nexHEN payloads</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1441"/>
+        <source>On the console, in %1: %2</source>
+        <translation>On the console, in %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="150"/>
-        <source>This console runs %1, not %2: nothing here starts by itself until %2 loads.</source>
-        <translation>This console runs %1, not %2: nothing here starts by itself until %2 loads.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1442"/>
+        <source>From the library: %1</source>
+        <translation>From the library: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="174"/>
-        <source>Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB drive, or one made for the app you start from, comes before this one.</source>
-        <translation>Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB drive, or one made for the app you start from, comes before this one.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1443"/>
+        <source>The one on the console may be the newer of the two, and it is deleted.</source>
+        <translation>The one on the console may be the newer of the two, and it is deleted.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="164"/>
-        <source>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. Run starts one now (port 9021).</source>
-        <translation>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. Run starts one now (port 9021).</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1444"/>
+        <source>Replace</source>
+        <translation>Replace</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="169"/>
-        <source>Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).</source>
-        <translation>Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="229"/>
+        <source>Send %1?</source>
+        <translation>Send %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1664"/>
-        <source>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
-        <translation>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="441"/>
+        <source>The console is running Payload Manager, but its ELF loader does not accept this PC. Start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader. The official elfldr 0.28 does not know this firmware.</source>
+        <translation>The console is running Payload Manager, but its ELF loader does not accept this PC. Start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader. The official elfldr 0.28 does not know this firmware.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="446"/>
+        <source>From firmware 14.23 on, the official elfldr 0.28 does not start: start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader.</source>
+        <translation>From firmware 14.23 on, the official elfldr 0.28 does not start: start the payload from Payload Manager&apos;s page, or load nexHEN there and turn on its ELF Loader.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1207"/>
+        <source>May not work on this console&apos;s firmware</source>
+        <translation>May not work on this console&apos;s firmware</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1452"/>
+        <source>Send anyway</source>
+        <translation>Send anyway</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1461"/>
+        <source>Turn on anyway</source>
+        <translation>Turn on anyway</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1487"/>
+        <source>Start %1 by itself?</source>
+        <translation>Start %1 by itself?</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1482"/>
+        <source>Starting by itself, it runs again each time, for whichever user is the current one then.</source>
+        <translation>Starting by itself, it runs again each time, for whichever user is the current one then.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1461"/>
+        <source>Install anyway</source>
+        <translation>Install anyway</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1487"/>
+        <source>Install %1?</source>
+        <translation>Install %1?</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="121"/>
@@ -9818,6 +9818,49 @@
 <context>
     <name>SavesView</name>
     <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1805"/>
+        <source>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups, and the oldest may be deleted to make room for it.</source>
+        <translation>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups, and the oldest may be deleted to make room for it.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1795"/>
+        <source>The copy chosen replaces the console&apos;s, and is checked to have arrived whole. The others stay on the PC.</source>
+        <translation>The copy chosen replaces the console&apos;s, and is checked to have arrived whole. The others stay on the PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1781"/>
+        <source>Which copy</source>
+        <translation>Which copy</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1671"/>
+        <source>on the console now</source>
+        <translation>on the console now</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1672"/>
+        <source>kept when another was sent</source>
+        <translation>kept when another was sent</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1670"/>
+        <source>made on this PC</source>
+        <translation>made on this PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1670"/>
+        <source>latest backup</source>
+        <translation>latest backup</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="694"/>
+        <source>%n save(s) on the console are older than the PC&apos;s copy.</source>
+        <translation>
+            <numerusform>%n save on the console is older than the PC&apos;s copy.</numerusform>
+            <numerusform>%n saves on the console are older than the PC&apos;s copy.</numerusform>
+        </translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/SavesView.qml" line="758"/>
         <source>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak with its FTP server on, then read again.</source>
         <translation>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak with its FTP server on, then read again.</translation>
@@ -9895,7 +9938,7 @@
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="293"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2188"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2238"/>
         <source>%n of them are older than the copy on the PC and were left out: send the PC&apos;s copy to the console instead.</source>
         <translation>
             <numerusform>%n of them is older than the copy on the PC and was left out: send the PC&apos;s copy to the console instead.</numerusform>
@@ -10278,14 +10321,6 @@
             <numerusform>%n folders of saves on the console could not be read.</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="694"/>
-        <source>%n save(s) on the console are older than the PC&apos;s copy.</source>
-        <translation>
-            <numerusform>%n save on the console is older than the PC&apos;s copy.</numerusform>
-            <numerusform>%n saves on the console are older than the PC&apos;s copy.</numerusform>
-        </translation>
-    </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="771"/>
         <source>Console settings</source>
@@ -10382,26 +10417,6 @@
         <source>user %1</source>
         <translation>user %1</translation>
     </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1670"/>
-        <source>latest backup</source>
-        <translation>latest backup</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1670"/>
-        <source>made on this PC</source>
-        <translation>made on this PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1672"/>
-        <source>kept when another was sent</source>
-        <translation>kept when another was sent</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1671"/>
-        <source>on the console now</source>
-        <translation>on the console now</translation>
-    </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="1687"/>
         <source>Send %n save(s) to %1?</source>
@@ -10439,16 +10454,6 @@
         <translation>Sign in with that account on the console once, then try again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1781"/>
-        <source>Which copy</source>
-        <translation>Which copy</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1795"/>
-        <source>The copy chosen replaces the console&apos;s, and is checked to have arrived whole. The others stay on the PC.</source>
-        <translation>The copy chosen replaces the console&apos;s, and is checked to have arrived whole. The others stay on the PC.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1798"/>
         <source>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each replaces the console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
@@ -10457,11 +10462,6 @@
         <location filename="../qml/orbislink/SavesView.qml" line="1800"/>
         <source>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</source>
         <translation>Each goes to the user with its PSID there, replacing that console&apos;s copy with the latest backup, and is checked to have arrived whole.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1805"/>
-        <source>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups, and the oldest may be deleted to make room for it.</source>
-        <translation>If the PC does not have the console&apos;s copy yet, that one is kept first, with the earlier backups, and the oldest may be deleted to make room for it.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="1807"/>
@@ -10790,39 +10790,39 @@
         <translation>Back up the saves by themselves when the console appears</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1302"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1330"/>
         <source>The navigation, the side panels, dialogs and plates</source>
         <translation>The navigation, the side panels, dialogs and plates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1328"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1356"/>
         <source>Theme</source>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1341"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1369"/>
         <source>Glass</source>
         <translation>Glass</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1342"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1370"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1343"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1371"/>
         <source>Custom</source>
         <translation>Custom</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1504"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1532"/>
         <source>Background</source>
         <translation>Background</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1105"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1250"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1536"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1133"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1278"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1564"/>
         <source>Choose…</source>
         <translation>Choose…</translation>
     </message>
@@ -10844,7 +10844,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="723"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1967"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1995"/>
         <source>Storage</source>
         <translation>Storage</translation>
     </message>
@@ -10870,42 +10870,47 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="986"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1002"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1003"/>
         <source>Phone page</source>
         <translation>Phone page</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="991"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="992"/>
         <source>Open the queue on a phone on this network</source>
         <translation>Open the queue on a phone on this network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1015"/>
-        <source>Open it in the phone&apos;s browser.</source>
-        <translation>Open it in the phone&apos;s browser.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1018"/>
+        <source>No phone can open this address now. Check this PC&apos;s network connection.</source>
+        <translation>No phone can open this address now. Check this PC&apos;s network connection.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1024"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1031"/>
         <source>Copy</source>
         <translation>Copy</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1031"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1053"/>
+        <source>QR code that opens %1</source>
+        <translation>QR code that opens %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1059"/>
         <source>Pairing code</source>
         <translation>Pairing code</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1032"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1060"/>
         <source>A new one each time the page starts. A new code does not sign out phones already paired.</source>
         <translation>A new one each time the page starts. A new code does not sign out phones already paired.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1044"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1072"/>
         <source>New code</source>
         <translation>New code</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1050"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1078"/>
         <source>%n device(s) paired</source>
         <translation>
             <numerusform>%n device paired</numerusform>
@@ -10913,273 +10918,273 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1053"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1081"/>
         <source>Disconnect devices</source>
         <translation>Disconnect devices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1060"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1067"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1088"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1095"/>
         <source>See and install</source>
         <translation>See and install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1061"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1089"/>
         <source>What paired phones may do. When off, they see only whether the console is on.</source>
         <translation>What paired phones may do. When off, they see only whether the console is on.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1072"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1100"/>
         <source>Folders the phone sees</source>
         <translation>Folders the phone sees</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1074"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1102"/>
         <source>The packages and the PS1 and PS2 discs in them, ready to install from the phone.</source>
         <translation>The packages and the PS1 and PS2 discs in them, ready to install from the phone.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1075"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1103"/>
         <source>Choose the folders where your games are: the phone shows them as a library.</source>
         <translation>Choose the folders where your games are: the phone shows them as a library.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1078"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1106"/>
         <source>Add folder…</source>
         <translation>Add folder…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1090"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1118"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1096"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1124"/>
         <source>Files from the phone go to</source>
         <translation>Files from the phone go to</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1100"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1128"/>
         <source>Open</source>
         <translation>Open</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1111"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1139"/>
         <source>Largest file a phone may send (GB)</source>
         <translation>Largest file a phone may send (GB)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1126"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1154"/>
         <source>Folder the phone sees</source>
         <translation>Folder the phone sees</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1131"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1159"/>
         <source>Folder for files from the phone</source>
         <translation>Folder for files from the phone</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1144"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1172"/>
         <source>Resolution</source>
         <translation>Resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1164"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1192"/>
         <source>Frame rate</source>
         <translation>Frame rate</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1197"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1225"/>
         <source>DualSense adaptive triggers</source>
         <translation>DualSense adaptive triggers</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1198"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1226"/>
         <source>On a PS5, the triggers resist as the game asks.</source>
         <translation>On a PS5, the triggers resist as the game asks.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1202"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1230"/>
         <source>PS5 haptics as rumble</source>
         <translation>PS5 haptics as rumble</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1203"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1231"/>
         <source>Games that use the DualSense&apos;s haptics are felt through the controller&apos;s rumble.</source>
         <translation>Games that use the DualSense&apos;s haptics are felt through the controller&apos;s rumble.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1215"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1243"/>
         <source>Sending to a TV</source>
         <translation>Sending to a TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1220"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1248"/>
         <source>This PC&apos;s name</source>
         <translation>This PC&apos;s name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1222"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1250"/>
         <source>Shown on the TV when you send it a registration. No digits.</source>
         <translation>Shown on the TV when you send it a registration. No digits.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1223"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1251"/>
         <source>Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.</source>
         <translation>Not saved: use 1 to 96 bytes with a letter, and no digits or control characters.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1236"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1264"/>
         <source>Screenshots and recordings</source>
         <translation>Screenshots and recordings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1239"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1267"/>
         <source>Folder</source>
         <translation>Folder</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1240"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1268"/>
         <source>Screenshots are PNG at the stream&apos;s full size. Recordings keep the stream exactly as it arrives (MKV, no re-encoding), so their quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.</source>
         <translation>Screenshots are PNG at the stream&apos;s full size. Recordings keep the stream exactly as it arrives (MKV, no re-encoding), so their quality is the resolution and bitrate above. Empty: Pictures/OrbisLink.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1247"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1275"/>
         <source>Pictures/OrbisLink</source>
         <translation>Pictures/OrbisLink</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1284"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1312"/>
         <source>The theme, what is behind the panes, and the colours on top. Everything changes at once; a look can be saved to come back to.</source>
         <translation>The theme, what is behind the panes, and the colours on top. Everything changes at once; a look can be saved to come back to.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1336"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1364"/>
         <source>Quiet grey, still</source>
         <translation>Quiet grey, still</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1338"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1366"/>
         <source>The moving scene, in the logo&apos;s colours</source>
         <translation>The moving scene, in the logo&apos;s colours</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1339"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1367"/>
         <source>Orbit · Graphite</source>
         <translation>Orbit · Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1337"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1365"/>
         <source>Orbit · Indigo</source>
         <translation>Orbit · Indigo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1336"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1364"/>
         <source>Graphite</source>
         <translation>Graphite</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1893"/>
         <source>Off</source>
         <translation>Off</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1552"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1580"/>
         <source>Colours from the picture</source>
         <translation>Colours from the picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1553"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1581"/>
         <source>On: the background, the panes, the accent and the champagne take the picture&apos;s colours, in the light or dark of the theme in use. Off: the picture stays, with the theme&apos;s own colours.</source>
         <translation>On: the background, the panes, the accent and the champagne take the picture&apos;s colours, in the light or dark of the theme in use. Off: the picture stays, with the theme&apos;s own colours.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1562"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1590"/>
         <source>Blur</source>
         <translation>Blur</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1563"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1591"/>
         <source>How out of focus the picture is. The glass reads best over a picture that is well blurred.</source>
         <translation>How out of focus the picture is. The glass reads best over a picture that is well blurred.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1613"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1641"/>
         <source>Water light</source>
         <translation>Water light</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1624"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1652"/>
         <source>Picture for the background</source>
         <translation>Picture for the background</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1626"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1654"/>
         <source>Pictures (*.jpg *.jpeg *.png *.webp *.bmp)</source>
         <translation>Pictures (*.jpg *.jpeg *.png *.webp *.bmp)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1626"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1654"/>
         <source>All files (*)</source>
         <translation>All files (*)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1639"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1667"/>
         <source>Every colour back to the theme&apos;s own</source>
         <translation>Every colour back to the theme&apos;s own</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1841"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1869"/>
         <source>Application</source>
         <translation>Application</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1843"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1871"/>
         <source>The language, how new versions are found, and the options for those who know what they do.</source>
         <translation>The language, how new versions are found, and the options for those who know what they do.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1889"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1917"/>
         <source>owner/name</source>
         <translation>owner/name</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1903"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1931"/>
         <source>STABLE %1</source>
         <translation>STABLE %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1903"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1931"/>
         <source>STABLE</source>
         <translation>STABLE</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1906"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1934"/>
         <source>A new stable version is out. Click to leave the test builds and update to it.</source>
         <translation>A new stable version is out. Click to leave the test builds and update to it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1908"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1936"/>
         <source>No stable version newer than this test build. &quot;Check now&quot; looks again.</source>
         <translation>No stable version newer than this test build. &quot;Check now&quot; looks again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1919"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1947"/>
         <source>Look for a new version now</source>
         <translation>Look for a new version now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1934"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1962"/>
         <source>Tips</source>
         <translation>Tips</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1940"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1968"/>
         <source>Show tips about OrbisLink TV</source>
         <translation>Show tips about OrbisLink TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1941"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1969"/>
         <source>A card under the consoles about the same author&apos;s app for Android TV. It makes no network requests.</source>
         <translation>A card under the consoles about the same author&apos;s app for Android TV. It makes no network requests.</translation>
     </message>
@@ -11200,7 +11205,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="632"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2063"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2091"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -11210,12 +11215,12 @@
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1968"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1996"/>
         <source>What OrbisLink left on the console: transfers that stopped and earlier copies of apps, from this PC or from another device. Nothing here is deleted by itself.</source>
         <translation>What OrbisLink left on the console: transfers that stopped and earlier copies of apps, from this PC or from another device. Nothing here is deleted by itself.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1982"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2010"/>
         <source>%n item(s), %1 in all</source>
         <translation>
             <numerusform>%n item, %1 in all</numerusform>
@@ -11223,63 +11228,63 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1983"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2011"/>
         <source>Looking on the console…</source>
         <translation>Looking on the console…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1984"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2012"/>
         <source>Nothing was left on the console.</source>
         <translation>Nothing was left on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1985"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2013"/>
         <source>No console is in use.</source>
         <translation>No console is in use.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1994"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2022"/>
         <source>Look again</source>
         <translation>Look again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2022"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2050"/>
         <source>Delete…</source>
         <translation>Delete…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2026"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2054"/>
         <source>Delete %1</source>
         <translation>Delete %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2052"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2080"/>
         <source>Switch to the stable version %1?</source>
         <translation>Switch to the stable version %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2058"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2086"/>
         <source>The channel becomes Stable and version %1 is offered now. Test builds are not offered any more until you choose Testing again.</source>
         <translation>The channel becomes Stable and version %1 is offered now. Test builds are not offered any more until you choose Testing again.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1913"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2067"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1941"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2095"/>
         <source>Switch and update</source>
         <translation>Switch and update</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2083"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2111"/>
         <source>Delete it from the console?</source>
         <translation>Delete it from the console?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2084"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2112"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2091"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2119"/>
         <source>Where to save screenshots and recordings</source>
         <translation>Where to save screenshots and recordings</translation>
     </message>
@@ -11292,13 +11297,13 @@
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="719"/>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="820"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1966"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1994"/>
         <source>Console in use</source>
         <translation>Console in use</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="722"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1842"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1870"/>
         <source>General</source>
         <translation>General</translation>
     </message>
@@ -11319,7 +11324,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="824"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1014"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1015"/>
         <source>Address</source>
         <translation>Address</translation>
     </message>
@@ -11420,7 +11425,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="720"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1138"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1166"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
@@ -11450,375 +11455,380 @@
         <translation>Off, a package made from a PS1/PS2 disc or an app folder is deleted from the output folder once the console has it — installed, or sent when it is not installed. Packages of your own are never touched.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1158"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1186"/>
         <source>1080p — PS4 Pro and PS5 only</source>
         <translation>1080p — PS4 Pro and PS5 only</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1158"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1186"/>
         <source>720p — balanced</source>
         <translation>720p — balanced</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1159"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1187"/>
         <source>540p</source>
         <translation>540p</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1159"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1187"/>
         <source>360p — weak network</source>
         <translation>360p — weak network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1147"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1175"/>
         <source>These three only take effect from the next connection: the video profile is agreed with the console when the session starts. During the stream, the bar at the bottom shows what is actually arriving.</source>
         <translation>These three only take effect from the next connection: the video profile is agreed with the console when the session starts. During the stream, the bar at the bottom shows what is actually arriving.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1168"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1196"/>
         <source>Bitrate</source>
         <translation>Bitrate</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1173"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1201"/>
         <source>automatic (kbps)</source>
         <translation>automatic (kbps)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1271"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1299"/>
         <source>The Account ID each console registers with is chosen in Consoles (Edit), from the ones saved in Account IDs.</source>
         <translation>The Account ID each console registers with is chosen in Consoles (Edit), from the ones saved in Account IDs.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1180"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1208"/>
         <source>Decode video on the graphics card (falls back to the processor if it cannot)</source>
         <translation>Decode video on the graphics card (falls back to the processor if it cannot)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="992"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="993"/>
         <source>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console.</source>
         <translation>A web page on its own port, only for devices on the local network. The phone enters the pairing code once; it can then see the queue, cancel or pause, and send files to this PC to install or upload over FTP. It cannot change settings, send payloads or delete anything on the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1137"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1017"/>
+        <source>Open it in the phone&apos;s browser, or point the phone&apos;s camera at the code.</source>
+        <translation>Open it in the phone&apos;s browser, or point the phone&apos;s camera at the code.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1165"/>
         <source>Streaming</source>
         <translation>Streaming</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1139"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1167"/>
         <source>The picture, the controller and the window while a console streams.</source>
         <translation>The picture, the controller and the window while a console streams.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1141"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1509"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1169"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1537"/>
         <source>Picture</source>
         <translation>Picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1185"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1213"/>
         <source>Session</source>
         <translation>Session</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1189"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1217"/>
         <source>Full screen on connect</source>
         <translation>Full screen on connect</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1193"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1221"/>
         <source>Controller rumble</source>
         <translation>Controller rumble</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1208"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1236"/>
         <source>Mouse acts as the touchpad while streaming</source>
         <translation>Mouse acts as the touchpad while streaming</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1290"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1318"/>
         <source>Accent</source>
         <translation>Accent</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1291"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1319"/>
         <source>Buttons, selection, links and the console in use</source>
         <translation>Buttons, selection, links and the console in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1292"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1320"/>
         <source>Jailbreak</source>
         <translation>Jailbreak</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1293"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1321"/>
         <source>GoldHEN, etaHEN, HEN: the console chip, badges and cards</source>
         <translation>GoldHEN, etaHEN, HEN: the console chip, badges and cards</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1294"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1322"/>
         <source>Available</source>
         <translation>Available</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1295"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1323"/>
         <source>Services that answer, finished tasks</source>
         <translation>Services that answer, finished tasks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1296"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1324"/>
         <source>Checking</source>
         <translation>Checking</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1297"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1325"/>
         <source>Services being checked, warnings</source>
         <translation>Services being checked, warnings</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1298"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1326"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1299"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1327"/>
         <source>Errors, services that do not answer</source>
         <translation>Errors, services that do not answer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1300"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1328"/>
         <source>Window background</source>
         <translation>Window background</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1301"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1329"/>
         <source>Panels</source>
         <translation>Panels</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1303"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1331"/>
         <source>Text</source>
         <translation>Text</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1543"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1546"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1571"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1574"/>
         <source>Back to the theme&apos;s picture</source>
         <translation>Back to the theme&apos;s picture</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1631"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1659"/>
         <source>Colours</source>
         <translation>Colours</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1659"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1662"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1687"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1690"/>
         <source>Back to the theme&apos;s colour</source>
         <translation>Back to the theme&apos;s colour</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1633"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1661"/>
         <source>Theme&apos;s colours</source>
         <translation>Theme&apos;s colours</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1340"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1368"/>
         <source>The same scene in grey</source>
         <translation>The same scene in grey</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1341"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1369"/>
         <source>The room behind frosted panes</source>
         <translation>The room behind frosted panes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1342"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1370"/>
         <source>Lavender paper, ink text</source>
         <translation>Lavender paper, ink text</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1343"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1371"/>
         <source>Your colours over any of these</source>
         <translation>Your colours over any of these</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1511"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1539"/>
         <source>Yours, out of focus behind the panes.</source>
         <translation>Yours, out of focus behind the panes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1513"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1541"/>
         <source>The theme&apos;s own room. Choose a picture of your own to put behind the panes.</source>
         <translation>The theme&apos;s own room. Choose a picture of your own to put behind the panes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1514"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1542"/>
         <source>The theme&apos;s own, and still. Choose a picture of your own to put behind the panes.</source>
         <translation>The theme&apos;s own, and still. Choose a picture of your own to put behind the panes.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1614"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1642"/>
         <source>Light moves slowly over the background, as through water — only under Motion Full. It rests while Remote Play streams and while the window is in the background.</source>
         <translation>Light moves slowly over the background, as through water — only under Motion Full. It rests while Remote Play streams and while the window is in the background.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1729"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1757"/>
         <source>Saved looks</source>
         <translation>Saved looks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1740"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1768"/>
         <source>None yet. Give the look in use a name below to keep it.</source>
         <translation>None yet. Give the look in use a name below to keep it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1781"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1809"/>
         <source>Light theme</source>
         <translation>Light theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1782"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1810"/>
         <source>Glass theme</source>
         <translation>Glass theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1783"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1811"/>
         <source>Dark theme</source>
         <translation>Dark theme</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1791"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1819"/>
         <source>Apply</source>
         <translation>Apply</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1791"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1819"/>
         <source>In use</source>
         <translation>In use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1800"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1803"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1828"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1831"/>
         <source>Delete this look</source>
         <translation>Delete this look</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1822"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1850"/>
         <source>Name of the look in use</source>
         <translation>Name of the look in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1827"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1855"/>
         <source>Save look</source>
         <translation>Save look</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="721"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1282"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1283"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1310"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1311"/>
         <source>Appearance</source>
         <translation>Appearance</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1846"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1850"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1874"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1878"/>
         <source>Language</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1851"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1879"/>
         <source>Changes the next time the app opens.</source>
         <translation>Changes the next time the app opens.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1858"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1886"/>
         <source>Accessibility</source>
         <translation>Accessibility</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1862"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1890"/>
         <source>Motion</source>
         <translation>Motion</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1863"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1891"/>
         <source>Every animation in the app, the Orbit scene and the water light. Reduced keeps short fades and a slower Orbit; Off stops what moves.</source>
         <translation>Every animation in the app, the Orbit scene and the water light. Reduced keeps short fades and a slower Orbit; Off stops what moves.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1893"/>
         <source>Full</source>
         <translation>Full</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1893"/>
         <source>Reduced</source>
         <translation>Reduced</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1871"/>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="2051"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1899"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="2079"/>
         <source>Updates</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1875"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1903"/>
         <source>Updates over the internet</source>
         <translation>Updates over the internet</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1877"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1905"/>
         <source>On start, looks for a new version in the repository below and asks before installing. Nothing is installed without your click.</source>
         <translation>On start, looks for a new version in the repository below and asks before installing. Nothing is installed without your click.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1879"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1907"/>
         <source>Off: the app does not go online looking for versions. &quot;Check now&quot; still works.</source>
         <translation>Off: the app does not go online looking for versions. &quot;Check now&quot; still works.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1883"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1911"/>
         <source>Repository</source>
         <translation>Repository</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1894"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1922"/>
         <source>Channel</source>
         <translation>Channel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1895"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1923"/>
         <source>Stable</source>
         <translation>Stable</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1895"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1923"/>
         <source>Testing (branch builds)</source>
         <translation>Testing (branch builds)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1925"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1953"/>
         <source>Check now</source>
         <translation>Check now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1884"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1912"/>
         <source>Releases are read from the GitHub API and the repository has to be public. &quot;Check now&quot; saves the settings first.</source>
         <translation>Releases are read from the GitHub API and the repository has to be public. &quot;Check now&quot; saves the settings first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1948"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1976"/>
         <source>Advanced</source>
         <translation>Advanced</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1953"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1981"/>
         <source>Advanced mode: allows writing to the FTP system areas</source>
         <translation>Advanced mode: allows writing to the FTP system areas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1957"/>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1985"/>
         <source>Verbose log (debug)</source>
         <translation>Verbose log (debug)</translation>
     </message>
@@ -12303,14 +12313,14 @@
 <context>
     <name>ShelfView</name>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="296"/>
-        <source>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for this PS5</source>
-        <translation>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for this PS5</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="1578"/>
         <source>It goes from this PC to the loader of %1 now.</source>
         <translation>It goes from this PC to the loader of %1 now.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="296"/>
+        <source>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for this PS5</source>
+        <translation>Cheat files from GoldHEN&apos;s and etaHEN&apos;s lists, for this PS5</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="201"/>
@@ -13661,14 +13671,14 @@
 <context>
     <name>StoreView</name>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="415"/>
-        <source>It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. The app learns which once it finds the console on the network, turned on.</source>
-        <translation>It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. The app learns which once it finds the console on the network, turned on.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/StoreView.qml" line="410"/>
         <source>%1&apos;s FTP is not answering. Turn it on, with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</source>
         <translation>%1&apos;s FTP is not answering. Turn it on, with kstuff and ShadowMountPlus running, to install app folders; packages wait in the queue for its installer.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="415"/>
+        <source>It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. The app learns which once it finds the console on the network, turned on.</source>
+        <translation>It is not known whether %1 is a PS4 or a PS5, so app folders are not sent to it. The app learns which once it finds the console on the network, turned on.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="118"/>
@@ -14146,7 +14156,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1360"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2210"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2260"/>
         <source>Remove %1?</source>
         <translation>Remove %1?</translation>
     </message>
@@ -15425,14 +15435,14 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>TransferPanel</name>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="515"/>
-        <source>nexHEN&apos;s queue</source>
-        <translation>nexHEN&apos;s queue</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="996"/>
         <source>The console is installing it</source>
         <translation>The console is installing it</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="515"/>
+        <source>nexHEN&apos;s queue</source>
+        <translation>nexHEN&apos;s queue</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="431"/>
@@ -16307,95 +16317,84 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::AppController</name>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2857"/>
-        <source>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</source>
-        <translation>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1467"/>
+        <source>It has jobs in the queue: finish or remove them first.</source>
+        <translation>It has jobs in the queue: finish or remove them first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2831"/>
-        <source>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</source>
-        <translation>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3419"/>
+        <source>it is not all there: its copy to the console may have stopped, or still be going on.</source>
+        <translation>it is not all there: its copy to the console may have stopped, or still be going on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1732"/>
-        <source>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</source>
-        <translation>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3637"/>
+        <source>Transfers</source>
+        <translation>Transfers</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1590"/>
-        <source>nexHEN&apos;s installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.</source>
-        <translation>nexHEN&apos;s installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3637"/>
+        <source>The console&apos;s FTP answers: what was left goes on.</source>
+        <translation>The console&apos;s FTP answers: what was left goes on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2849"/>
-        <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
-        <translation>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5551"/>
+        <source>The app closes to be updated, and it is sending or installing now. Update it when that ends.</source>
+        <translation>The app closes to be updated, and it is sending or installing now. Update it when that ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2846"/>
-        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</source>
-        <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5604"/>
+        <source>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</source>
+        <translation>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2837"/>
-        <source>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</source>
-        <translation>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1703"/>
+        <source>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</source>
+        <translation>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1727"/>
-        <source>• In etaHEN, turn on FTP in its toolbox, under Services.</source>
-        <translation>• In etaHEN, turn on FTP in its toolbox, under Services.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1749"/>
+        <source>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</source>
+        <translation>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1701"/>
-        <source>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</source>
-        <translation>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1331"/>
+        <source>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</source>
+        <translation>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5277"/>
-        <source>Settings this app can read: nexHEN&apos;s.</source>
-        <translation>Settings this app can read: nexHEN&apos;s.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1673"/>
+        <source>FTP is not running on the console: nothing answered on %1.</source>
+        <translation>FTP is not running on the console: nothing answered on %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5276"/>
-        <source>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</source>
-        <translation>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1722"/>
+        <source>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</source>
+        <translation>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4102"/>
-        <source>The console&apos;s FTP is not answering: start it on the console and try again.</source>
-        <translation>The console&apos;s FTP is not answering: start it on the console and try again.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1725"/>
+        <source>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</source>
+        <translation>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4052"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4864"/>
-        <source>FTP is not connected. Check the console IP and that its FTP server is running.</source>
-        <translation>FTP is not connected. Check the console IP and that its FTP server is running.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1729"/>
+        <source>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</source>
+        <translation>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2850"/>
-        <source>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</source>
-        <translation>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1736"/>
+        <source>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</source>
+        <translation>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2843"/>
-        <source>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</source>
-        <translation>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1747"/>
+        <source>The install waits in the queue and goes on by itself once one of them answers.</source>
+        <translation>The install waits in the queue and goes on by itself once one of them answers.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2840"/>
-        <source>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</source>
-        <translation>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2834"/>
-        <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</source>
-        <translation>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1766"/>
-        <source>OrbisLink finds it by itself on the usual ports (%1).</source>
-        <translation>OrbisLink finds it by itself on the usual ports (%1).</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1752"/>
+        <source>nexHEN does not use the switches in Payloads: its own package server starts with it.</source>
+        <translation>nexHEN does not use the switches in Payloads: its own package server starts with it.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1764"/>
@@ -16405,84 +16404,95 @@ It goes only over your local network, and only after you type the code the TV sh
 • The jailbreak is loaded: after the console restarts, it has to be run again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1752"/>
-        <source>nexHEN does not use the switches in Payloads: its own package server starts with it.</source>
-        <translation>nexHEN does not use the switches in Payloads: its own package server starts with it.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1766"/>
+        <source>OrbisLink finds it by itself on the usual ports (%1).</source>
+        <translation>OrbisLink finds it by itself on the usual ports (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1747"/>
-        <source>The install waits in the queue and goes on by itself once one of them answers.</source>
-        <translation>The install waits in the queue and goes on by itself once one of them answers.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2834"/>
+        <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</source>
+        <translation>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1736"/>
-        <source>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</source>
-        <translation>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2840"/>
+        <source>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</source>
+        <translation>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1729"/>
-        <source>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</source>
-        <translation>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2843"/>
+        <source>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</source>
+        <translation>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1725"/>
-        <source>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</source>
-        <translation>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2850"/>
+        <source>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</source>
+        <translation>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1722"/>
-        <source>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</source>
-        <translation>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4052"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4864"/>
+        <source>FTP is not connected. Check the console IP and that its FTP server is running.</source>
+        <translation>FTP is not connected. Check the console IP and that its FTP server is running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1673"/>
-        <source>FTP is not running on the console: nothing answered on %1.</source>
-        <translation>FTP is not running on the console: nothing answered on %1.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4102"/>
+        <source>The console&apos;s FTP is not answering: start it on the console and try again.</source>
+        <translation>The console&apos;s FTP is not answering: start it on the console and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1331"/>
-        <source>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</source>
-        <translation>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5276"/>
+        <source>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</source>
+        <translation>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1749"/>
-        <source>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</source>
-        <translation>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5277"/>
+        <source>Settings this app can read: nexHEN&apos;s.</source>
+        <translation>Settings this app can read: nexHEN&apos;s.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1703"/>
-        <source>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</source>
-        <translation>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1701"/>
+        <source>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</source>
+        <translation>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5604"/>
-        <source>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</source>
-        <translation>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1727"/>
+        <source>• In etaHEN, turn on FTP in its toolbox, under Services.</source>
+        <translation>• In etaHEN, turn on FTP in its toolbox, under Services.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5551"/>
-        <source>The app closes to be updated, and it is sending or installing now. Update it when that ends.</source>
-        <translation>The app closes to be updated, and it is sending or installing now. Update it when that ends.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2837"/>
+        <source>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</source>
+        <translation>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3637"/>
-        <source>The console&apos;s FTP answers: what was left goes on.</source>
-        <translation>The console&apos;s FTP answers: what was left goes on.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2846"/>
+        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</source>
+        <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3637"/>
-        <source>Transfers</source>
-        <translation>Transfers</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2849"/>
+        <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
+        <translation>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3419"/>
-        <source>it is not all there: its copy to the console may have stopped, or still be going on.</source>
-        <translation>it is not all there: its copy to the console may have stopped, or still be going on.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1590"/>
+        <source>nexHEN&apos;s installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.</source>
+        <translation>nexHEN&apos;s installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1467"/>
-        <source>It has jobs in the queue: finish or remove them first.</source>
-        <translation>It has jobs in the queue: finish or remove them first.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1732"/>
+        <source>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</source>
+        <translation>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2831"/>
+        <source>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</source>
+        <translation>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2857"/>
+        <source>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</source>
+        <translation>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="838"/>
@@ -17640,14 +17650,14 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::CheatsController</name>
     <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="664"/>
-        <source>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</source>
-        <translation>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="666"/>
         <source>%1 is on the console, in its cheats folder: %2.</source>
         <translation>%1 is on the console, in its cheats folder: %2.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="664"/>
+        <source>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</source>
+        <translation>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="235"/>
@@ -17750,84 +17760,9 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2026"/>
-        <source>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</source>
-        <translation>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="261"/>
-        <source>PCSX2&apos;s collection of patches could not be read now. Try again later.</source>
-        <translation>PCSX2&apos;s collection of patches could not be read now. Try again later.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="269"/>
-        <source>More frames a second: some games then run too fast, or the console cannot keep up.</source>
-        <translation>More frames a second: some games then run too fast, or the console cannot keep up.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="270"/>
-        <source>Starts the European game in 60 Hz, like the American one.</source>
-        <translation>Starts the European game in 60 Hz, like the American one.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="271"/>
-        <source>Draws every line of the picture each time, not every other one.</source>
-        <translation>Draws every line of the picture each time, not every other one.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="273"/>
-        <source>Fills the black bars the game leaves.</source>
-        <translation>Fills the black bars the game leaves.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="279"/>
-        <source>By %1.</source>
-        <translation>By %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="790"/>
-        <source>This emulator does not know %1: the line does nothing.</source>
-        <translation>This emulator does not know %1: the line does nothing.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="899"/>
-        <source>The 16:9 patch is from PCSX2&apos;s collection.</source>
-        <translation>The 16:9 patch is from PCSX2&apos;s collection.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="913"/>
-        <source>Not found for this disc now: the game would be made without it.</source>
-        <translation>Not found for this disc now: the game would be made without it.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="901"/>
-        <source>The 16:9 patch is from PCSX2&apos;s collection, by %1.</source>
-        <translation>The 16:9 patch is from PCSX2&apos;s collection, by %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="249"/>
-        <source>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</source>
-        <translation>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="253"/>
-        <source>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</source>
-        <translation>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="239"/>
-        <source>If this game has copy protection, it may stop.</source>
-        <translation>If this game has copy protection, it may stop.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="272"/>
-        <source>Takes off a blur, a glow or a grain the game adds.</source>
-        <translation>Takes off a blur, a glow or a grain the game adds.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="909"/>
-        <source>The 16:9 patch was not found for this disc now: the game would be made without it.</source>
-        <translation>The 16:9 patch was not found for this disc now: the game would be made without it.</translation>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2444"/>
+        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
+        <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/games_controller.cpp" line="2442"/>
@@ -17835,9 +17770,84 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>The .sbi or .sub file beside the disc cannot be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2444"/>
-        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
-        <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="909"/>
+        <source>The 16:9 patch was not found for this disc now: the game would be made without it.</source>
+        <translation>The 16:9 patch was not found for this disc now: the game would be made without it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="272"/>
+        <source>Takes off a blur, a glow or a grain the game adds.</source>
+        <translation>Takes off a blur, a glow or a grain the game adds.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="239"/>
+        <source>If this game has copy protection, it may stop.</source>
+        <translation>If this game has copy protection, it may stop.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="253"/>
+        <source>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</source>
+        <translation>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="249"/>
+        <source>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</source>
+        <translation>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="901"/>
+        <source>The 16:9 patch is from PCSX2&apos;s collection, by %1.</source>
+        <translation>The 16:9 patch is from PCSX2&apos;s collection, by %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="913"/>
+        <source>Not found for this disc now: the game would be made without it.</source>
+        <translation>Not found for this disc now: the game would be made without it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="899"/>
+        <source>The 16:9 patch is from PCSX2&apos;s collection.</source>
+        <translation>The 16:9 patch is from PCSX2&apos;s collection.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="790"/>
+        <source>This emulator does not know %1: the line does nothing.</source>
+        <translation>This emulator does not know %1: the line does nothing.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="279"/>
+        <source>By %1.</source>
+        <translation>By %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="273"/>
+        <source>Fills the black bars the game leaves.</source>
+        <translation>Fills the black bars the game leaves.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="271"/>
+        <source>Draws every line of the picture each time, not every other one.</source>
+        <translation>Draws every line of the picture each time, not every other one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="270"/>
+        <source>Starts the European game in 60 Hz, like the American one.</source>
+        <translation>Starts the European game in 60 Hz, like the American one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="269"/>
+        <source>More frames a second: some games then run too fast, or the console cannot keep up.</source>
+        <translation>More frames a second: some games then run too fast, or the console cannot keep up.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="261"/>
+        <source>PCSX2&apos;s collection of patches could not be read now. Try again later.</source>
+        <translation>PCSX2&apos;s collection of patches could not be read now. Try again later.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2026"/>
+        <source>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</source>
+        <translation>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/games_controller.cpp" line="1134"/>
@@ -18000,14 +18010,14 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::KlogController</name>
     <message>
-        <location filename="../src/orbislink/qt/klog_controller.cpp" line="390"/>
-        <source>A klog server must be running on the console. On this PS5&apos;s firmware, use nexHEN&apos;s (port %1): the klogsrv 0.9 payload stops at 13.60.</source>
-        <translation>A klog server must be running on the console. On this PS5&apos;s firmware, use nexHEN&apos;s (port %1): the klogsrv 0.9 payload stops at 13.60.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/klog_controller.cpp" line="392"/>
         <source>A klog server must be running on the console: the klogsrv payload, GoldHEN&apos;s or nexHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</source>
         <translation>A klog server must be running on the console: the klogsrv payload, GoldHEN&apos;s or nexHEN&apos;s klog server (port %1), or etaHEN with Klog turned on in its settings (port %2).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/klog_controller.cpp" line="390"/>
+        <source>A klog server must be running on the console. On this PS5&apos;s firmware, use nexHEN&apos;s (port %1): the klogsrv 0.9 payload stops at 13.60.</source>
+        <translation>A klog server must be running on the console. On this PS5&apos;s firmware, use nexHEN&apos;s (port %1): the klogsrv 0.9 payload stops at 13.60.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/klog_controller.cpp" line="260"/>
@@ -18938,10 +18948,199 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::PayloadsController</name>
     <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="218"/>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="205"/>
-        <source>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</source>
-        <translation>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</translation>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1020"/>
+        <source>Another action is still running on the console: try again once it is done.</source>
+        <translation>Another action is still running on the console: try again once it is done.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="125"/>
+        <source>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</source>
+        <translation>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="174"/>
+        <source>Payload Manager keeps its payloads and its list itself: change them on its page.</source>
+        <translation>Payload Manager keeps its payloads and its list itself: change them on its page.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="768"/>
+        <source>%1 is now %2.</source>
+        <translation>%1 is now %2.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="247"/>
+        <source>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</source>
+        <translation>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="210"/>
+        <source>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</source>
+        <translation>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="212"/>
+        <source>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</source>
+        <translation>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1396"/>
+        <source>GitHub did not say what is newer than this list: refresh it later.</source>
+        <translation>GitHub did not say what is newer than this list: refresh it later.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1337"/>
+        <source>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</source>
+        <translation>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="933"/>
+        <source>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</source>
+        <translation>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1390"/>
+        <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
+        <translation>Not offered, because what their authors released could not be checked (the log says why): %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1499"/>
+        <source>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</source>
+        <translation>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="916"/>
+        <source>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</source>
+        <translation>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="919"/>
+        <source>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</source>
+        <translation>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1000"/>
+        <source>%1 was sent. This app cannot see whether it started.</source>
+        <translation>%1 was sent. This app cannot see whether it started.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1003"/>
+        <source>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</source>
+        <translation>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="996"/>
+        <source>%1 started on the console (port %2).</source>
+        <translation>%1 started on the console (port %2).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1007"/>
+        <source>This version may not know this PS5&apos;s firmware: look for a newer one.</source>
+        <translation>This version may not know this PS5&apos;s firmware: look for a newer one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1008"/>
+        <source>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</source>
+        <translation>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1035"/>
+        <source>%1 was not sent: another console was chosen meanwhile.</source>
+        <translation>%1 was not sent: another console was chosen meanwhile.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="196"/>
+        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</source>
+        <translation>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="200"/>
+        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff.</source>
+        <translation>kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="226"/>
+        <source>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</source>
+        <translation>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="230"/>
+        <source>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
+        <translation>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="233"/>
+        <source>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
+        <translation>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="238"/>
+        <source>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
+        <translation>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="240"/>
+        <source>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
+        <translation>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="251"/>
+        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</source>
+        <translation>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
+        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</source>
+        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1614"/>
+        <source>from its author, newer than the list</source>
+        <translation>from its author, newer than the list</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1615"/>
+        <source>from its author</source>
+        <translation>from its author</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1616"/>
+        <source>from the list&apos;s mirror</source>
+        <translation>from the list&apos;s mirror</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1855"/>
+        <source>Installed now, %1 starts by itself too, as the copy it replaces does.</source>
+        <translation>Installed now, %1 starts by itself too, as the copy it replaces does.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1856"/>
+        <source>Installed now, %1 does not start by itself until you turn it on.</source>
+        <translation>Installed now, %1 does not start by itself until you turn it on.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="186"/>
+        <source>Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). Load it alone, with no kstuff. Experimental.</source>
+        <translation>Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). Load it alone, with no kstuff. Experimental.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="197"/>
+        <source>Kernel patches that let PS5 fake packages (fPKG) run. Not for firmware 14.10 or newer (checked at v1.11). Load only one kstuff. Experimental.</source>
+        <translation>Kernel patches that let PS5 fake packages (fPKG) run. Not for firmware 14.10 or newer (checked at v1.11). Load only one kstuff. Experimental.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="206"/>
+        <source>Kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Some users report that 1.06 crashes their console on 13.60 and older, and that 1.05 does not. Load only one kstuff.</source>
+        <translation>Kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Some users report that 1.06 crashes their console on 13.60 and older, and that 1.05 does not. Load only one kstuff.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="227"/>
+        <source>etaHEN: a PS5 homebrew enabler.</source>
+        <translation>etaHEN: a PS5 homebrew enabler.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="235"/>
+        <source>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</source>
+        <translation>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="211"/>
@@ -18950,199 +19149,10 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>kstuff-ng for firmware 14.00 to 14.42 only: on 13.60 and older, take kstuff-ng. Load only one kstuff.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="235"/>
-        <source>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</source>
-        <translation>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="227"/>
-        <source>etaHEN: a PS5 homebrew enabler.</source>
-        <translation>etaHEN: a PS5 homebrew enabler.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="206"/>
-        <source>Kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Some users report that 1.06 crashes their console on 13.60 and older, and that 1.05 does not. Load only one kstuff.</source>
-        <translation>Kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Some users report that 1.06 crashes their console on 13.60 and older, and that 1.05 does not. Load only one kstuff.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="197"/>
-        <source>Kernel patches that let PS5 fake packages (fPKG) run. Not for firmware 14.10 or newer (checked at v1.11). Load only one kstuff. Experimental.</source>
-        <translation>Kernel patches that let PS5 fake packages (fPKG) run. Not for firmware 14.10 or newer (checked at v1.11). Load only one kstuff. Experimental.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="186"/>
-        <source>Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). Load it alone, with no kstuff. Experimental.</source>
-        <translation>Starts installed PS5 fake packages on firmware up to 13.60 (kstuff-lite and ShadowMountPlus inside). Load it alone, with no kstuff. Experimental.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1856"/>
-        <source>Installed now, %1 does not start by itself until you turn it on.</source>
-        <translation>Installed now, %1 does not start by itself until you turn it on.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1855"/>
-        <source>Installed now, %1 starts by itself too, as the copy it replaces does.</source>
-        <translation>Installed now, %1 starts by itself too, as the copy it replaces does.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1616"/>
-        <source>from the list&apos;s mirror</source>
-        <translation>from the list&apos;s mirror</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1615"/>
-        <source>from its author</source>
-        <translation>from its author</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1614"/>
-        <source>from its author, newer than the list</source>
-        <translation>from its author, newer than the list</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
-        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</source>
-        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="251"/>
-        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</source>
-        <translation>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="240"/>
-        <source>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
-        <translation>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="238"/>
-        <source>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
-        <translation>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="233"/>
-        <source>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
-        <translation>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="230"/>
-        <source>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
-        <translation>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="226"/>
-        <source>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</source>
-        <translation>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="200"/>
-        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff.</source>
-        <translation>kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="196"/>
-        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</source>
-        <translation>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1035"/>
-        <source>%1 was not sent: another console was chosen meanwhile.</source>
-        <translation>%1 was not sent: another console was chosen meanwhile.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1008"/>
-        <source>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</source>
-        <translation>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1007"/>
-        <source>This version may not know this PS5&apos;s firmware: look for a newer one.</source>
-        <translation>This version may not know this PS5&apos;s firmware: look for a newer one.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="996"/>
-        <source>%1 started on the console (port %2).</source>
-        <translation>%1 started on the console (port %2).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1003"/>
-        <source>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</source>
-        <translation>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1000"/>
-        <source>%1 was sent. This app cannot see whether it started.</source>
-        <translation>%1 was sent. This app cannot see whether it started.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="919"/>
-        <source>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</source>
-        <translation>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="916"/>
-        <source>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</source>
-        <translation>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1499"/>
-        <source>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</source>
-        <translation>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1390"/>
-        <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
-        <translation>Not offered, because what their authors released could not be checked (the log says why): %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="933"/>
-        <source>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</source>
-        <translation>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1337"/>
-        <source>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</source>
-        <translation>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1396"/>
-        <source>GitHub did not say what is newer than this list: refresh it later.</source>
-        <translation>GitHub did not say what is newer than this list: refresh it later.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="212"/>
-        <source>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</source>
-        <translation>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="210"/>
-        <source>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</source>
-        <translation>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="247"/>
-        <source>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</source>
-        <translation>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="768"/>
-        <source>%1 is now %2.</source>
-        <translation>%1 is now %2.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="174"/>
-        <source>Payload Manager keeps its payloads and its list itself: change them on its page.</source>
-        <translation>Payload Manager keeps its payloads and its list itself: change them on its page.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="125"/>
-        <source>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</source>
-        <translation>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1020"/>
-        <source>Another action is still running on the console: try again once it is done.</source>
-        <translation>Another action is still running on the console: try again once it is done.</translation>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="218"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="205"/>
+        <source>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</source>
+        <translation>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="117"/>
@@ -19625,14 +19635,24 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::SavesController</name>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1383"/>
-        <source>It knows firmware up to %1: on a newer one it does not start.</source>
-        <translation>It knows firmware up to %1: on a newer one it does not start.</translation>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="929"/>
+        <source>That copy is no longer whole on the PC: nothing was sent.</source>
+        <translation>That copy is no longer whole on the PC: nothing was sent.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="218"/>
+        <source>before %1</source>
+        <translation>before %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="1374"/>
         <source>This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. For now, use garlic-savemgr v2.0.20 or newer on the console (its page is on port 8082).</source>
         <translation>This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. For now, use garlic-savemgr v2.0.20 or newer on the console (its page is on port 8082).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1383"/>
+        <source>It knows firmware up to %1: on a newer one it does not start.</source>
+        <translation>It knows firmware up to %1: on a newer one it does not start.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="343"/>
@@ -19680,11 +19700,6 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Backing up to the PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="218"/>
-        <source>before %1</source>
-        <translation>before %1</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="339"/>
         <source>Backing up the saves by themselves…</source>
         <translation>Backing up the saves by themselves…</translation>
@@ -19727,11 +19742,6 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="924"/>
         <source>Sending to %1…</source>
         <translation>Sending to %1…</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="929"/>
-        <source>That copy is no longer whole on the PC: nothing was sent.</source>
-        <translation>That copy is no longer whole on the PC: nothing was sent.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="955"/>
@@ -20415,6 +20425,11 @@ It goes only over your local network, and only after you type the code the TV sh
 </context>
 <context>
     <name>orbislink::ShelfController</name>
+    <message>
+        <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2102"/>
+        <source>Left as it is: %1</source>
+        <translation>Left as it is: %1</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2094"/>
         <source>%n parts</source>
@@ -20422,11 +20437,6 @@ It goes only over your local network, and only after you type the code the TV sh
             <numerusform>%n part</numerusform>
             <numerusform>%n parts</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2102"/>
-        <source>Left as it is: %1</source>
-        <translation>Left as it is: %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="584"/>
@@ -21146,19 +21156,9 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::StreamController</name>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="519"/>
-        <source>The connection was lost, and the console did not answer for a minute.</source>
-        <translation>The connection was lost, and the console did not answer for a minute.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="514"/>
-        <source>The connection was lost, and the console is in rest mode now.</source>
-        <translation>The connection was lost, and the console is in rest mode now.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="511"/>
-        <source>The connection was lost some time ago, perhaps while this PC was asleep. Connect again to go on playing.</source>
-        <translation>The connection was lost some time ago, perhaps while this PC was asleep. Connect again to go on playing.</translation>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="481"/>
+        <source>The connection to the console keeps being lost. Check this PC&apos;s network and the console&apos;s.</source>
+        <translation>The connection to the console keeps being lost. Check this PC&apos;s network and the console&apos;s.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/stream_controller.cpp" line="488"/>
@@ -21166,9 +21166,19 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>The connection was lost. Going back to the game…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="481"/>
-        <source>The connection to the console keeps being lost. Check this PC&apos;s network and the console&apos;s.</source>
-        <translation>The connection to the console keeps being lost. Check this PC&apos;s network and the console&apos;s.</translation>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="511"/>
+        <source>The connection was lost some time ago, perhaps while this PC was asleep. Connect again to go on playing.</source>
+        <translation>The connection was lost some time ago, perhaps while this PC was asleep. Connect again to go on playing.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="514"/>
+        <source>The connection was lost, and the console is in rest mode now.</source>
+        <translation>The connection was lost, and the console is in rest mode now.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="519"/>
+        <source>The connection was lost, and the console did not answer for a minute.</source>
+        <translation>The connection was lost, and the console did not answer for a minute.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/stream_controller.cpp" line="124"/>
@@ -21571,7 +21581,7 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::WebRemoteController</name>
     <message>
-        <location filename="../src/orbislink/qt/web_remote_controller.cpp" line="847"/>
+        <location filename="../src/orbislink/qt/web_remote_controller.cpp" line="920"/>
         <source>The phone page did not start: %1</source>
         <translation>The phone page did not start: %1</translation>
     </message>

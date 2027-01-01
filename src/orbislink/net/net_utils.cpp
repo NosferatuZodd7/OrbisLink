@@ -73,6 +73,9 @@ std::vector<LocalInterface> localInterfaces()
 		{
 			if(!unicast->Address.lpSockaddr || unicast->Address.lpSockaddr->sa_family != AF_INET)
 				continue;
+			// Still being checked against the network: nothing can listen on it yet.
+			if(unicast->DadState == IpDadStateTentative)
+				continue;
 			auto *sin = reinterpret_cast<sockaddr_in *>(unicast->Address.lpSockaddr);
 			LocalInterface iface;
 			iface.name = adapter->AdapterName ? adapter->AdapterName : "";
@@ -214,6 +217,21 @@ std::string localAddressForConsole(const std::string &consoleIp)
 			return iface.address;
 	}
 	return std::string();
+}
+
+std::string followedAddress(const std::string &serving, const std::string &best, const std::string &consoleIp,
+	const std::vector<LocalInterface> &interfaces)
+{
+	bool there = false;
+	for(const LocalInterface &iface : interfaces)
+	{
+		if(iface.loopback)
+			continue;
+		if(iface.address == best && sameSubnet(best, consoleIp, iface.netmask))
+			return best;
+		there = there || iface.address == serving;
+	}
+	return there ? serving : std::string();
 }
 
 bool tcpProbe(const std::string &host, uint16_t port, int timeoutMs, std::string *banner)

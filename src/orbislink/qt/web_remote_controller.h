@@ -45,6 +45,11 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(bool enabled READ enabled NOTIFY changed)
 	Q_PROPERTY(bool running READ running NOTIFY changed)
 	Q_PROPERTY(QString url READ url NOTIFY changed)
+	// The address as a QR code: a PNG, one pixel for each module, with its light
+	// border. The pairing code is not in it: a browser keeps the address it opened
+	// in its history even when the page takes the code off. Empty while no phone
+	// can open the address: this PC on no network, or the address its own only.
+	Q_PROPERTY(QString urlCode READ urlCode NOTIFY changed)
 	Q_PROPERTY(QString pairingCode READ pairingCode NOTIFY changed)
 	Q_PROPERTY(int deviceCount READ deviceCount NOTIFY devicesChanged)
 	Q_PROPERTY(QString incomingDirectory READ incomingDirectory NOTIFY changed)
@@ -62,6 +67,7 @@ public:
 	bool enabled() const;
 	bool running() const { return server_.running(); }
 	QString url() const;
+	QString urlCode() const;
 	QString pairingCode() const;
 	int deviceCount() const { return deviceCount_; }
 	QString incomingDirectory() const;
@@ -98,7 +104,9 @@ private:
 	void followSettings();
 	std::string consoleId() const; // the one in use, as the phones are told
 	bool stillOn(const std::string &console) const;
-	std::string chooseBindAddress() const;
+	std::string chooseBindAddress() const; // empty with no network
+	void followAddress();
+	std::string addressSettings() const;
 	Json snapshot() const;
 	// What the phones see of the library, told how things are now; then the
 	// disk and the console are read again when something may have changed.
@@ -153,10 +161,13 @@ private:
 	qint64 readWaitMs_ = 0; // before it is read again for that
 	std::string idSalt_;
 	WebRemoteServer server_;
-	QTimer snapshotTimer_;
+	QTimer snapshotTimer_, addressTimer_;
 	QString error_;
 	int deviceCount_ = 0;
 	std::string boundFor_; // the bind address the server was started on
+	std::string boundBy_; // the settings it was chosen by
+	QElapsedTimer out_; // since its network went, with another adapter left
+	std::string address_; // the one it would be started on now
 
 	mutable std::mutex snapshotMutex_;
 	Json snapshot_;
