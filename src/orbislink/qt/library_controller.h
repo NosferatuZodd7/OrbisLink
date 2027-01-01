@@ -42,7 +42,7 @@ class LibraryController : public QObject
 	Q_PROPERTY(QVariantList items READ items NOTIFY itemsChanged)
 	// What the library's buttons set going that the installs panel shows
 	// (installs and conversions have their own cards there):
-	// [{ id, kind ("mount"/"run"/"copy"), name, icon, console, state
+	// [{ id, kind ("mount"/"copy"), name, icon, console, state
 	//    ("working"/"done"/"error"/"cancelled"), stageText, message; a copy
 	//    also percent, speedText, etaText, amountText and folder }]
 	Q_PROPERTY(QVariantList jobs READ jobs NOTIFY jobsChanged)
@@ -69,10 +69,9 @@ public:
 	// Deletes files of the console, one after the other, as one job.
 	void removeMany(const QStringList &paths);
 	Q_INVOKABLE void removeJob(const QString &id);
-	// Does `action` ("install", "convert", "convertOnly", "mount", "run",
-	// "delete") to a thing on the console, in this library or anywhere
-	// else there: `item` has its path, name, title, platform and, to run
-	// it, size and port.
+	// Does `action` ("install", "convert", "convertOnly", "mount", "delete")
+	// to a thing on the console, in this library or anywhere else there:
+	// `item` has its path, name, title, platform and size.
 	void perform(const QVariantMap &item, const QString &action);
 	Q_INVOKABLE void clearFinishedJobs();
 

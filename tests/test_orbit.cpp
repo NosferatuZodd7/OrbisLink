@@ -22,13 +22,13 @@ namespace {
 
 QJSEngine &engine()
 {
-	static QJSEngine js;
+	static QJSEngine &js = *new QJSEngine; // never taken down: the application is gone by then, and Qt 6.10 needs it
 	return js;
 }
 
 QJSValue orbit()
 {
-	static QJSValue module = engine().importModule(QStringLiteral(ORBIT_QML_DIR "/Orbit.mjs"));
+	static QJSValue &module = *new QJSValue(engine().importModule(QStringLiteral(ORBIT_QML_DIR "/Orbit.mjs")));
 	if(module.isError())
 		orbislink_test::failCheck("Orbit.mjs loads", __FILE__, __LINE__, module.toString().toStdString());
 	return module;

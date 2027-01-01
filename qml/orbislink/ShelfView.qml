@@ -1628,19 +1628,21 @@ FocusScope {
         id: runPayloadDialog
         objectName: "runPayloadDialog"
         property string name: ""
+        property string address: "" // the console it was asked for
         function ask(card) {
             payload = card.key
             name = card.name || ""
+            address = app.consoleAddress
             open()
         }
         eyebrow: qsTr("Library")
         heading: qsTr("Run this payload on the console?")
         // The name here, where it wraps whole whatever its length.
-        body: runPayloadDialog.name + "\n\n" + qsTr("It goes from this PC to the console's loader now.")
+        body: runPayloadDialog.name + "\n\n" + qsTr("It goes from this PC to the loader of %1 now.").arg(app.consoleName)
         warning: qsTr("This runs code on the console, at your own risk.")
         confirmText: qsTr("Run")
         confirmIcon: "play"
-        onConfirmed: (key) => shelf.act(key, "runPayload")
+        onConfirmed: (key) => shelf.act(key, "runPayload", address)
     }
 
     // ── the files picked, deleted from the console together, asked first

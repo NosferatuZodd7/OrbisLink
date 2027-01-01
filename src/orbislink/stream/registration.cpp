@@ -63,9 +63,9 @@ struct Refusal
 	std::string message;
 };
 
-Refusal explainRefusal(uint32_t reason)
+Refusal explainRefusal(const ConsoleReply &reply)
 {
-	switch(reason)
+	switch(reply.reason)
 	{
 		case CHIAKI_RP_APPLICATION_REASON_INVALID_PSN_ID:
 			return { "the console did not recognise the Account ID (0x80108b02)",
@@ -90,12 +90,21 @@ Refusal explainRefusal(uint32_t reason)
 				QT_TRANSLATE_NOOP("Messages", "The console did not accept the Remote Play version. Update "
 					"the console system software and try again.") };
 		default:
-			return { "the console rejected the registration (expired or wrong PIN, wrong "
-					 "Account ID, or Remote Play turned off on the console)",
-				QT_TRANSLATE_NOOP("Messages", "The console rejected the registration. Check the PIN (it is "
-					"valid for a few minutes), the PSN Account ID, and that the "
-					"console is on the same network.") };
+			break;
 	}
+	if(!reply.answered && reply.reached)
+		return { "the console refused the registration's search",
+			QT_TRANSLATE_NOOP("Messages", "The console is not waiting for a registration. Open Link Device "
+				"(PS5) or Add Device (PS4) on it and keep that screen open while registering. If it is open, "
+				"check that the address is the console's.") };
+	if(!reply.answered)
+		return { "the console did not answer the registration",
+			QT_TRANSLATE_NOOP("Messages", "The console did not answer. Check its address, that it is on and "
+				"not in rest mode, that it is on the same network as this PC, and that it still shows the "
+				"PIN (Link Device on a PS5, Add Device on a PS4).") };
+	return { "the console answered, but did not complete the registration" + reply.code(),
+		QT_TRANSLATE_NOOP("Messages", "The console answered, but did not complete the registration. Check "
+			"the PIN (it is valid for a few minutes) and the PSN Account ID, and try again.") + reply.code() };
 }
 
 void registCallback(ChiakiRegistEvent *event, void *user)
@@ -129,7 +138,7 @@ void registCallback(ChiakiRegistEvent *event, void *user)
 		default:
 		{
 			impl->running.store(false);
-			const Refusal refusal = explainRefusal(takeApplicationReason());
+			const Refusal refusal = explainRefusal(takeConsoleReply());
 			StreamTrace::instance().fail(refusal.diagnostics);
 			if(finished)
 				finished(false, {}, refusal.message);
@@ -208,7 +217,6 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 			+ std::to_string(request.accountIdBase64.size()) + " characters");
 
 	impl_->running.store(true);
-	takeApplicationReason(); // an old reason does not apply to this registration
 	surviveDroppedConnections();
 	const ChiakiErrorCode result =
 		chiaki_regist_start(&impl_->regist, chiakiLog(), &info, registCallback, impl_.get());

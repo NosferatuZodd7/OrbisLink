@@ -276,9 +276,9 @@ void StreamController::handleSessionState(SessionState state, QString message)
 	// It was the console that ended the session, and not the network.
 	if(state == SessionState::Failed && returning_ && restartPending_)
 		restartPending_ = returning_ = false;
-	// Not back yet: again in a moment, while there is time.
+	// Not back yet: again in a moment, while there is time and waiting can help.
 	if(state == SessionState::Failed && returning_ && restartConnecting_
-		&& steadyMs() < returnUntilMs_)
+		&& steadyMs() < returnUntilMs_ && !session_->lastRefusalWasForGood())
 	{
 		logInfo("Remote Play: not back yet (" + message.toStdString() + "); trying again.");
 		restartConnecting_ = false;
@@ -467,7 +467,7 @@ void StreamController::comeBack()
 	// same minute.
 	if(samplesSeen_ > 0)
 	{
-		if(now - returnsSinceMs_ > kReturnsWithinMs)
+		if(returns_ == 0 || now - returnsSinceMs_ > kReturnsWithinMs) // steadyMs() may start with the PC: 0 is no time
 		{
 			returnsSinceMs_ = now;
 			returns_ = 0;

@@ -1237,7 +1237,6 @@ QVariantMap ShelfController::cardFor(const ShelfItem &item, const Source &from, 
 				break;
 			case Kind::Payload:
 				actions << QStringLiteral("run");
-				card[QStringLiteral("port")] = payloads::loaderPort(ps5 ? payloads::Kind::Ps5 : payloads::Kind::Ps4, item.name);
 				break;
 			case Kind::Archive:
 				note = tr("An archive: unpack it on the PC first; the console does not open them.");
@@ -1718,8 +1717,6 @@ void ShelfController::loadConsoleLibrary()
 		card[QStringLiteral("installed")] = thing.value(QStringLiteral("installed"));
 		if(!thing.value(QStringLiteral("note")).toString().isEmpty())
 			card[QStringLiteral("note")] = thing.value(QStringLiteral("note"));
-		if(thing.contains(QStringLiteral("port")))
-			card[QStringLiteral("port")] = thing.value(QStringLiteral("port"));
 		cards << card;
 		if(icon.isEmpty() && item.pictureFile.empty() && !item.serial.empty())
 			discs.push_back(item);
@@ -2826,12 +2823,14 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 	}
 	if(card.value(QStringLiteral("where")).toString() == QLatin1String("console"))
 	{
+		if(action == QLatin1String("run"))
+		{
+			payloads_->sendToTheOneInUse(path, true);
+			return;
+		}
 		QVariantMap item = card;
 		item[QStringLiteral("folder")] = card.value(QStringLiteral("card")).toString() == QLatin1String("folder")
 			|| card.value(QStringLiteral("app")).toBool();
-		if(!item.contains(QStringLiteral("port")))
-			item[QStringLiteral("port")] = payloads::loaderPort(
-				app_->installsFromConsole() ? payloads::Kind::Ps5 : payloads::Kind::Ps4, name.toStdString());
 		// The library's own picture travels to its card in the installs panel.
 		const QString picture = card.value(QStringLiteral("picture")).toString();
 		item[QStringLiteral("icon")] = picture;
@@ -2868,7 +2867,7 @@ void ShelfController::actOn(const QVariantMap &card, const QString &action)
 	else if(action == QLatin1String("sendImage"))
 		app_->sendTo(path, QStringLiteral("/data/homebrew/"), false);
 	else if(action == QLatin1String("runPayload"))
-		payloads_->sendFromPc(path, payloads_->portFor(name));
+		payloads_->sendToTheOneInUse(path, false);
 	else if(action == QLatin1String("reveal"))
 	{
 		const QFileInfo info(path);
