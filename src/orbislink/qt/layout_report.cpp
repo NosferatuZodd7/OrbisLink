@@ -1660,6 +1660,9 @@ const PaneSurface kPaneSurfaces[] = {
 	{"details-package", "ShelfView", "", FIND_CARD("shelf.card(i).official === true") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "", false},
 	{"details-more", "ShelfView", "", "gameMore.clicked()", "moreMenu.opened", "moreMenu.close(); detailsDialog.close()", true},
+	// What the console has may have been read before "full" put it there.
+	{"library-read", "ShelfView", "", "shelf.refresh()",
+		"!shelf.loading && Array.from(Array(shelf.count).keys()).some(function (i) { return shelf.card(i).state === 'complete' })", "", false},
 	// A game with nothing more to send: the other consoles.
 	{"details-whole", "ShelfView", "", FIND_CARD("shelf.card(i).state === 'complete'") "view.activate(card, 0)",
 		"(view.inspecting || detailsDialog.opened) && gameParts.elsewhereButton.visible", "", false},

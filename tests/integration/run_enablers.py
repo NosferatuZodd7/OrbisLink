@@ -578,6 +578,48 @@ def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
         assert len(loader.taken) == 1
 
 
+def one_payload_at_a_time_from_the_list_and_for_another_console_too(start) -> None:
+    global NEW
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    first, second, kept = payload_up_to(0x1422), payload_up_to(0x1300), NEW
+    here, other = loader_at("127.0.0.1"), loader_at("127.0.0.2")
+    here.taken.clear()
+    other.taken.clear()
+    NEW = first  # what the list's maker serves
+    try:
+        console = start({"OrbisLinkFPKG/second.elf": second}, firmware=0x1442, others={"Other": "127.0.0.2"})
+    finally:
+        NEW = kept
+    with console:
+        folder = os.path.join(console.folder.name, "Payloads")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "mine.elf"), "wb") as out:
+            out.write(ELF)
+        console.until("app.ftpState", lambda state: state == "available")
+        console.ask("(payloads.refreshCatalog(), 0)")
+        console.until("payloads.catalog.length", bool)
+        console.library_opens("console-library")
+        key = json.dumps(console.library_key("second.elf"))
+        # Run in the list, and one of the library before the first is over.
+        console.said.clear()
+        console.ask(f"(payloads.runFromCatalog('app-dumper'), shelf.act({key}, 'run'), 0)")
+        console.until(f"!!({button} && {button}.visible)", bool)
+        assert [entry["error"] for entry in console.said] == [True] and "still running" in console.said[0]["said"], console.said
+        console.ask(f"({button}.clicked(), 0)")
+        console.until("payloads.busy", lambda busy: not busy and len(here.taken) > 0)
+        assert here.taken == [first], [len(one) for one in here.taken]
+        # The same file for the console chosen meanwhile is another send, not the button pressed twice.
+        console.ask(f"(shelf.addFolder({json.dumps('file://' + folder)}), 0)")
+        mine = console.until(f"(shelf.locations.filter(function (one) {{ return one.path === {json.dumps(folder)} }})[0] || {{}}).id || ''", bool)
+        console.library_opens(mine)
+        key = json.dumps(console.library_key("mine.elf"))
+        console.said.clear()
+        console.ask(f"(shelf.act({key}, 'runPayload'), app.selectConsole('127.0.0.2'), shelf.act({key}, 'runPayload'), 0)")
+        console.until("payloads.busy", lambda busy: not busy and len(here.taken) > 1)
+        assert [entry["error"] for entry in console.said][:2] == [False, True] and "still running" in console.said[1]["said"], console.said
+        assert here.taken[1:] == [ELF] and not other.taken, (len(here.taken), len(other.taken))
+
+
 def an_account_activator_is_asked_about(start) -> None:
     button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
     said = OVER + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
@@ -644,6 +686,7 @@ TESTS = [
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     run_in_the_library_is_asked_about_and_goes_to_the_console_in_use,
     an_answer_is_about_the_payload_it_was_asked_for,
+    one_payload_at_a_time_from_the_list_and_for_another_console_too,
     an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,

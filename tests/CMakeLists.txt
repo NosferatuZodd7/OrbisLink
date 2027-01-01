@@ -706,7 +706,7 @@ if(TARGET orbislink-gui)
 		trophies-offline trophies-none)
 	set(layout_full_pages
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
+		details-package details-more library-read details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
 		organise-reading organise archive-password installed details-installed installed-picked uninstall
 		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
 		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings
