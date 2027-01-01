@@ -82,6 +82,12 @@ class Loader:
                 self.running = socket.create_server(("127.0.0.1", self.opens))
 
 
+@functools.cache
+def loader_at(address: str) -> Loader:
+    """A PS5's, on its port until the end of the run: two cases cannot both open it."""
+    return Loader(0, b"", (address, 9021))
+
+
 class Cut:
     """Between the app and the FTP: hangs up on everything for a while, from the first line that has `word` in it."""
 
@@ -526,7 +532,7 @@ def a_payload_that_does_not_know_the_firmware_is_asked_about(start) -> None:
 def run_in_the_library_is_asked_about_and_goes_to_the_console_in_use(start) -> None:
     old = payload_up_to(0x1422)
     button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
-    here, other = Loader(0, b"", ("127.0.0.1", 9021)), Loader(0, b"", ("127.0.0.2", 9021))
+    here, other = loader_at("127.0.0.1"), loader_at("127.0.0.2")
     with start({"OrbisLinkFPKG/there.elf": old}, firmware=0x1442, others={"Other": "127.0.0.2"}) as console:
         folder = os.path.join(console.folder.name, "Payloads")
         os.makedirs(folder)
@@ -550,7 +556,8 @@ def run_in_the_library_is_asked_about_and_goes_to_the_console_in_use(start) -> N
 def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
     button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
     first, second = payload_up_to(0x1422), payload_up_to(0x1300)
-    loader = Loader(0, b"", ("127.0.0.1", 9021))
+    loader = loader_at("127.0.0.1")
+    loader.taken.clear()
     with start({"OrbisLinkFPKG/first.elf": first, "OrbisLinkFPKG/second.elf": second}, firmware=0x1442) as console:
         console.until("app.ftpState", lambda state: state == "available")
         console.library_opens("console-library")
@@ -564,7 +571,7 @@ def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
         console.ask(f"({button}.clicked(), 0)")
         console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
         time.sleep(2)
-        assert loader.taken == [first] and not console.ask(f"{button}.visible"), [len(one) for one in loader.taken]
+        assert loader.taken == [first] and not console.ask(f"!!({button} && {button}.visible)"), [len(one) for one in loader.taken]
         # Over: the other one goes, and is asked about for itself.
         console.ask(f"(shelf.act({json.dumps(keys[1])}, 'run'), 0)")
         console.until(f"!!({button} && {button}.visible)", bool)
