@@ -48,7 +48,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Theme.controlHeightLarge
             height: width
-            radius: width / 2
+            radius: Theme.corner(width)
             color: Theme.buttonSecondaryFill
             border.width: Theme.hairline
             border.color: area.containsMouse ? Theme.selectionEdge : Theme.buttonSecondaryEdge

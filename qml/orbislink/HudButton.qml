@@ -85,7 +85,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.space2
             height: Theme.space2
-            radius: width / 2
+            radius: Theme.corner(width)
             color: button.lit ? button.ink : button.look.error
         }
         Icon {

@@ -102,7 +102,7 @@ Item {
             visible: chip.hasConsole
             Layout.preferredWidth: Theme.toolbarGroupHeight - 2 * Theme.space1
             Layout.preferredHeight: Layout.preferredWidth
-            radius: width / 2
+            radius: Theme.corner(width)
             color: Theme.selectionFill
             border.width: Theme.hairline
             border.color: Theme.selectionEdge

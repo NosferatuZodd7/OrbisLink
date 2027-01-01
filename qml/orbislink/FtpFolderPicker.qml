@@ -218,7 +218,7 @@ GlassDialog {
                                 y: Theme.space2
                                 width: Theme.markWidth
                                 height: parent.height - 2 * Theme.space2
-                                radius: width / 2
+                                radius: Theme.corner(width)
                                 color: Theme.selectionEdge
                             }
                             FocusRing {
@@ -290,7 +290,7 @@ GlassDialog {
                                 y: Theme.space2
                                 width: Theme.markWidth
                                 height: parent.height - 2 * Theme.space2
-                                radius: width / 2
+                                radius: Theme.corner(width)
                                 color: Theme.selectionEdge
                             }
                             FocusRing {

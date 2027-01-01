@@ -120,7 +120,7 @@ ColumnLayout {
                 wrapMode: Text.WordWrap
                 text: root.forms.error ? root.forms.error : ""
                 color: Theme.errorText
-                font.pixelSize: Theme.typeCaption.pixelSize
+                font: Theme.typeCaption
             }
 
             Eyebrow {
@@ -144,7 +144,7 @@ ColumnLayout {
                         Layout.preferredWidth: 180
                         text: modelData.tag
                         color: Theme.textSecondary
-                        font.pixelSize: Theme.typeCaption.pixelSize
+                        font: Theme.typeCaption
                         wrapMode: Text.WordWrap
                     }
                     // Selectable: the converted value is only useful if it
@@ -178,7 +178,7 @@ ColumnLayout {
                 visible: root.ok
                 text: qsTr("The bytes are in the opposite order")
                 labelColor: Theme.textSecondary
-                font.pixelSize: Theme.typeCaption.pixelSize
+                font: Theme.typeCaption
                 onCheckedChanged: root.reload()
             }
 
@@ -194,7 +194,7 @@ ColumnLayout {
                            + "the console. What you typed is not changed.")
                 color: inverse.checked ? Theme.warnText
                                        : Theme.textSecondary
-                font.pixelSize: Theme.typeCaption.pixelSize
+                font: Theme.typeCaption
             }
         }
     }

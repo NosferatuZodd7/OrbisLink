@@ -100,9 +100,10 @@ QtObject {
     // SegmentedControl and Tag): this theme's own, or the Orbis dark set's
     // on Light, so they read on the dark stage.
     readonly property var stageLook: light ? Tokens.resolve("orbit-indigo") : theme
-    // The Orbit scene's palette for the still on the launch stage: grey under
-    // the graphite looks, indigo elsewhere.
-    readonly property var stagePalette: Orbit.PALETTES[name === "dark" || name === "orbit-graphite" ? "graphite" : "indigo"]
+    // The Orbit scene's palette for the still on the launch stage: a theme's
+    // own where it has one, else grey under the graphite looks, indigo elsewhere.
+    readonly property var stagePalette: Orbit.PALETTES[name]
+        || Orbit.PALETTES[name === "dark" || name === "orbit-graphite" ? "graphite" : "indigo"]
     // Remote Play's launch view: the still of the scene under a scrim, dark
     // under the words on the left, the scene showing on the right; the still
     // repaints once a resize settles, not on every step.

@@ -158,7 +158,7 @@ Item {
                 Rectangle {
                     anchors.fill: badge
                     anchors.margins: -Theme.focusGap
-                    radius: width / 2
+                    radius: Theme.corner(width)
                     color: Theme.surfaceRaised
                 }
                 StageLoader {

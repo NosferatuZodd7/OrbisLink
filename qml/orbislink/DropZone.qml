@@ -59,7 +59,7 @@ Item {
                 Layout.bottomMargin: Theme.space2
                 implicitWidth: Theme.space12 + (zone.low ? 0 : Theme.space4)
                 implicitHeight: implicitWidth
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: zone.active ? Theme.buttonPrimaryFill : Theme.tagFill
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 Icon {

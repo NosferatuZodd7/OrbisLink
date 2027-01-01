@@ -83,7 +83,7 @@ ColumnLayout {
         visible: !view.brief && (view.toned || (view.kind === "empty" && view.iconName.length > 0))
         implicitWidth: Theme.space12 + Theme.space2
         implicitHeight: implicitWidth
-        radius: width / 2
+        radius: Theme.corner(width)
         color: view.toned ? view.toneFill : Theme.tagFill
         Icon {
             anchors.centerIn: parent

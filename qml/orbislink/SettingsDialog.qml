@@ -308,7 +308,7 @@ GlassDialog {
         padding: 0
         contentItem: Rectangle {
             implicitWidth: slim.hovered || slim.pressed ? Theme.space2 - 2 : Theme.space1
-            radius: width / 2
+            radius: Theme.corner(width)
             // Nothing to scroll: no rail.
             visible: slim.size < 1.0 && (slim.policy === ScrollBar.AlwaysOn || slim.active)
             color: slim.pressed ? Theme.textSecondary : Theme.strokeControl
@@ -570,7 +570,7 @@ GlassDialog {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.markWidth
                 height: Theme.space4
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.accent
             }
         }
@@ -1450,7 +1450,7 @@ GlassDialog {
                                                     required property color modelData
                                                     width: Theme.space3
                                                     height: width
-                                                    radius: width / 2
+                                                    radius: Theme.corner(width)
                                                     color: modelData
                                                 }
                                             }
@@ -1639,7 +1639,7 @@ GlassDialog {
                                     y: blurSlider.topPadding + Math.round((blurSlider.availableHeight - height) / 2)
                                     width: Theme.space5
                                     height: width
-                                    radius: width / 2
+                                    radius: Theme.corner(width)
                                     color: Theme.buttonPrimaryText
                                     border.width: Theme.hairline
                                     border.color: Theme.strokeControl
@@ -1734,7 +1734,7 @@ GlassDialog {
                                         Rectangle {
                                             width: Theme.space6
                                             height: width
-                                            radius: width / 2
+                                            radius: Theme.corner(width)
                                             color: swatch.shown
                                             border.width: Theme.hairline
                                             border.color: Theme.strokeControl
@@ -1808,7 +1808,7 @@ GlassDialog {
                                                 required property string modelData
                                                 width: Theme.space6
                                                 height: width
-                                                radius: width / 2
+                                                radius: Theme.corner(width)
                                                 color: presetRow.modelData.colors[modelData] || Theme.surfaceSunken
                                                 border.width: Theme.swatchRing
                                                 border.color: Theme.surfaceRaised

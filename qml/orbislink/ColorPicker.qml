@@ -91,7 +91,7 @@ Popup {
                 y: Math.round((1 - picker.brightness) * field.height - height / 2)
                 width: Theme.space4
                 height: width
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: picker.color
                 border.width: 2
                 border.color: "#FFFFFF"
@@ -130,7 +130,7 @@ Popup {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.space5
                 height: width
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Qt.hsva(picker.hue, 1, 1, 1)
                 border.width: 2
                 border.color: "#FFFFFF"
@@ -155,7 +155,7 @@ Popup {
             Rectangle {
                 Layout.preferredWidth: Theme.controlHeight
                 Layout.preferredHeight: Theme.controlHeight
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: picker.color
                 border.width: Theme.hairline
                 border.color: Theme.strokeControl
@@ -200,7 +200,7 @@ Popup {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: Theme.chipHeight
                     Layout.preferredHeight: Theme.chipHeight
-                    radius: width / 2
+                    radius: Theme.corner(width)
                     color: modelData
                     border.width: swatchArea.containsMouse ? 2 * Theme.hairline : Theme.hairline
                     border.color: swatchArea.containsMouse ? Theme.textPrimary : Theme.strokeControl

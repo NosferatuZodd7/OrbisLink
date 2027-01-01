@@ -128,7 +128,7 @@ FocusScope {
                 visible: overlay.iconName.length > 0
                 implicitWidth: Theme.toolbarGroupHeight
                 implicitHeight: Theme.toolbarGroupHeight
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.buttonSecondaryFill
                 border.width: Theme.hairline
                 border.color: Theme.buttonSecondaryEdge
@@ -199,7 +199,7 @@ FocusScope {
                     y: opacitySlider.topPadding + opacitySlider.availableHeight / 2 - height / 2
                     width: Theme.space5
                     height: width
-                    radius: width / 2
+                    radius: Theme.corner(width)
                     // The knob in the primary's colours, as the switches' knobs are.
                     color: Theme.buttonPrimaryText
                     border.width: 2 * Theme.hairline

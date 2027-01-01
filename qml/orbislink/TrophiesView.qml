@@ -336,6 +336,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: summary.g[parent.modelData] || 0
                         color: Theme.textSecondary
+                        font.family: Theme.fontSans
                         font.pixelSize: summary.narrow ? 13 : 16
                     }
                 }
@@ -419,6 +420,7 @@ FocusScope {
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
                 color: Theme.textSecondary
+                font.family: Theme.fontSans
                 font.pixelSize: 12
             }
             Item {
@@ -536,6 +538,7 @@ FocusScope {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
+                    font.family: Theme.fontSans
                     font.pixelSize: Theme.typeBody.pixelSize
                     text: trophies.ps5 ? qsTr("A PS5 keeps its trophies another way, which this does not read yet.")
                         : !app.canUseFtp ? qsTr("The trophies are read over the console's FTP (GoldHEN).")
@@ -656,6 +659,7 @@ FocusScope {
                                         text: root.rarityName(trow.modelData.rarity) + "  "
                                               + Number(trow.modelData.rarity).toFixed(1) + "%"
                                         color: Theme.textSecondary
+                                        font.family: Theme.fontSans
                                         font.pixelSize: Theme.typeCaption.pixelSize
                                     }
                                 }
@@ -665,6 +669,7 @@ FocusScope {
                                 text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
                                                               : qsTr("Not earned")
                                 color: Theme.textSecondary
+                                font.family: Theme.fontSans
                                 font.pixelSize: Theme.typeBody.pixelSize
                             }
                             Rectangle {
@@ -696,6 +701,7 @@ FocusScope {
                         text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
                                                        : qsTr("Every trophy of this game is earned.")
                         color: Theme.textSecondary
+                        font.family: Theme.fontSans
                         font.pixelSize: Theme.typeBody.pixelSize
                     }
                 }
@@ -744,6 +750,7 @@ FocusScope {
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Shown once it is earned.")
                                                                                : root.current.description
                         color: Theme.textSecondary
+                        font.family: Theme.fontSans
                         font.pixelSize: Theme.typeBody.pixelSize
                         wrapMode: Text.WordWrap
                     }
@@ -779,6 +786,7 @@ FocusScope {
                                     Layout.alignment: Qt.AlignTop
                                     text: modelData[0]
                                     color: Theme.textSecondary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: Theme.typeBody.pixelSize
                                 }
                                 Icon {
@@ -794,6 +802,7 @@ FocusScope {
                                     Layout.fillWidth: !modelData[3]
                                     text: modelData[1]
                                     color: Theme.textPrimary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: modelData[3] ? 16 : Theme.typeBody.pixelSize
                                     font.weight: modelData[3] ? Font.DemiBold : Font.Normal
                                     wrapMode: Text.WordWrap
@@ -804,6 +813,7 @@ FocusScope {
                                     Layout.fillWidth: true
                                     text: modelData[3]
                                     color: Theme.textPrimary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: Theme.typeBody.pixelSize
                                 }
                             }
@@ -907,6 +917,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
+                font.family: Theme.fontSans
                 font.pixelSize: Theme.typeBody.pixelSize
                 text: !root.current ? "" : (root.concealed(root.current) ? qsTr("Shown once it is earned.")
                                                                          : root.current.description)
@@ -932,6 +943,7 @@ FocusScope {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
+                font.family: Theme.fontSans
                 font.pixelSize: Theme.typeBody.pixelSize
                 text: qsTr("No other user of this console has played it: the comparison is between the console's users.")
             }
@@ -954,13 +966,14 @@ FocusScope {
                         Rectangle {
                             width: 32
                             height: 32
-                            radius: 16
+                            radius: Theme.corner(width)
                             color: Theme.alpha(root.hi, 0.12)
                             Text {
                                 textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: urow.modelData.name.charAt(0).toUpperCase()
                                 color: Theme.textPrimary
+                                font.family: Theme.fontSans
                                 font.weight: Font.DemiBold
                             }
                         }
@@ -987,6 +1000,7 @@ FocusScope {
                             horizontalAlignment: Text.AlignRight
                             text: urow.modelData.progress + "%"
                             color: Theme.textPrimary
+                            font.family: Theme.fontSans
                             font.pixelSize: 15
                         }
                         Repeater {
@@ -1005,6 +1019,7 @@ FocusScope {
                                     width: 24
                                     text: urow.modelData[parent.modelData] || 0
                                     color: Theme.textSecondary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: 13
                                 }
                             }

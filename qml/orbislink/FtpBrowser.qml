@@ -404,7 +404,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Theme.space5
                         height: Theme.space5
-                        radius: width / 2
+                        radius: Theme.corner(width)
                         color: unpinHover.hovered ? Theme.errorFill : "transparent"
                         opacity: tagHover.hovered || tag.activeFocus ? 1.0 : 0.6
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
@@ -536,7 +536,7 @@ Item {
                             y: Theme.space2
                             width: Theme.markWidth
                             height: parent.height - 2 * Theme.space2
-                            radius: width / 2
+                            radius: Theme.corner(width)
                             color: Theme.selectionEdge
                         }
                         Rectangle {
@@ -625,7 +625,7 @@ Item {
                                         anchors.centerIn: parent
                                         width: Theme.space5
                                         height: Theme.space5
-                                        radius: width / 2
+                                        radius: Theme.corner(width)
                                         opacity: kindTile.marking ? 1 : 0
                                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                                         color: row.picked ? Theme.accent : "transparent"
@@ -1366,7 +1366,7 @@ Item {
                 Layout.alignment: Qt.AlignTop
                 implicitWidth: Theme.space10
                 implicitHeight: Theme.space10
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.errorFill
                 Icon {
                     anchors.centerIn: parent

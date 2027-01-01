@@ -34,6 +34,7 @@ enum class Stuff : std::uint8_t { Nothing, Blade, Hilt, Coal, Stone };
 struct Spot {
 	float x = 0, y = 0;
 	float bed = 0;       // how much low fire the heap gives here
+	float above = 1;     // 0 inside the heap: the coals are seen, not the flames
 	float lit = 0;       // how much of the fire's light gets here
 	float shade = 0;     // its own light, without the fire
 	float crack = 0;     // how near a gap between coals: where they glow
@@ -61,6 +62,8 @@ public:
 		columns_ = columns;
 		rows_ = rows;
 		aspect_ = cellAspect;
+		// The heap and the ash end before the sides of a narrow place.
+		spread_ = std::min(1.0f, columns * cellAspect / rows / 2 / 0.56f);
 		spots_.assign(std::size_t(columns) * rows, {});
 		for(int row = 0; row < rows; ++row)
 			for(int column = 0; column < columns; ++column)
@@ -82,38 +85,49 @@ public:
 		const float flicker = 0.80f + 0.07f * std::sin(t * 7.3f) + 0.05f * std::sin(t * 12.7f + 1.3f)
 			+ 0.04f * std::sin(t * 3.1f + 0.4f) + 0.16f * (noise.at(t * 0.19f, 0.61f) - 0.5f);
 		const float light = flicker * power;
-		const float reach = 0.66f * power; // how high the flames go above the heap
+		const float reach = 0.50f * power; // how high the flames go above the heap: the sword's hilt stays over them
 
 		for(int row = 0; row < rows_; ++row) {
 			// ── What a whole line shares
 			const float y = (row + 0.5f) / rows_;
 			const float up = clamp01((kBuried - y) / reach);
 			const bool burns = y > kBuried - reach * 1.02f && y <= kGround;
-			const float axis = axisAt(y) + 0.030f * up * std::sin(t * 1.3f + y * 6)
-				+ 0.05f * up * (noise.at(0.3f + t * 0.07f, y * 0.5f + t * 0.13f) - 0.5f);
-			const float width = mix(0.150f, 0.046f, std::pow(up, 0.55f)) * (0.70f + 0.30f * power);
-			const float strength = 1 - up * up;
+			// Three tongues, the middle one the tallest, each swaying in its own time.
+			struct Tongue { float middle, width, strength; } tongues[3];
+			for(int i = 0; i < 3; ++i) {
+				const float tall = i == 1 ? 1.0f : i == 0 ? 0.66f + 0.20f * noise.at(t * 0.23f, 0.17f) : 0.58f + 0.24f * noise.at(t * 0.27f, 0.71f);
+				const float own = clamp01((kBuried - y) / (reach * tall));
+				tongues[i].middle = (i - 1) * 0.105f * spread_ * (1 - 0.35f * own) + axisAt(y) + 0.030f * own * std::sin(t * (1.3f + 0.4f * i) + y * 6 + 2 * i)
+					+ 0.05f * own * (noise.at(0.3f * i + t * 0.07f, y * 0.5f + t * 0.13f) - 0.5f);
+				tongues[i].width = mix(i == 1 ? 0.095f : 0.080f, 0.026f, std::pow(own, 0.80f)) * (0.70f + 0.30f * power);
+				tongues[i].strength = own < 1 ? 1 - own * own : 0;
+			}
 			const float closest = light * bump((kBuried - y) / 0.62f);
 			const float warm = clamp01(closest * 1.1f);
 
 			for(int column = 0; column < columns_; ++column) {
 				const Spot &spot = spots_[std::size_t(row) * columns_ + column];
 				Cell &cell = cells[std::size_t(row) * columns_ + column];
+				const bool steel = spot.stuff == Stuff::Blade || spot.stuff == Stuff::Hilt;
 
 				// ── The flames: fuel near the blade and over the heap, torn by noise that rises
 				float heat = 0;
 				if(burns) {
-					const float aside = (spot.x - axis) / width;
-					const float climbing = std::fabs(aside) < 2 ? bump(aside) * strength : 0;
+					float climbing = 0;
+					for(const Tongue &one : tongues) {
+						const float aside = (spot.x - one.middle) / one.width;
+						if(std::fabs(aside) < 2)
+							climbing = std::max(climbing, bump(aside) * one.strength);
+					}
 					// Over the heap low fire, with holes the coals are seen through.
-					const float bed = spot.bed * power;
-					const float fuel = std::max(climbing, bed);
+					const float bed = 0.72f * spot.bed * power;
+					const float fuel = std::max(climbing * spot.above, bed);
 					if(fuel > 0.07f) {
 						const float curl = noise.at(spot.x * 1.3f + 0.17f, y * 1.1f + t * 0.16f) - 0.5f;
 						const float body = noise.at(spot.x * 1.55f + curl * 0.26f, y * 0.95f + t * 0.42f);
-						const float tongues = noise.at(spot.x * 3.7f + curl * 0.45f + 0.37f, y * 1.9f + t * 0.83f);
-						const float torn = smooth(0.24f, 0.80f, 0.58f * body + 0.42f * tongues);
-						heat = clamp01(fuel * (0.14f + 1.34f * torn) - 0.11f - 0.13f * up) * (0.34f + 0.90f * light);
+						const float licks = noise.at(spot.x * 3.7f + curl * 0.45f + 0.37f, y * 1.9f + t * 0.83f);
+						const float torn = smooth(0.30f, 0.86f, 0.58f * body + 0.42f * licks);
+						heat = clamp01(fuel * (0.18f + 1.30f * torn) - 0.10f - 0.08f * up) * (0.34f + 0.90f * light);
 					}
 				}
 
@@ -123,9 +137,9 @@ public:
 				switch(spot.stuff) {
 				case Stuff::Blade:
 				case Stuff::Hilt:
-					own = spot.shade * (0.36f + 0.64f * closest);
-					colour = { mix(118, 255, warm) * own * 1.25f, mix(122, 194, warm) * own * 1.25f,
-							   mix(132, 132, warm) * own * 1.25f };
+					own = spot.shade * (0.66f + 0.34f * closest);
+					colour = { mix(188, 255, warm) * own * 1.1f, mix(196, 206, warm) * own * 1.1f,
+							   mix(208, 150, warm) * own * 1.1f };
 					break;
 				case Stuff::Coal: {
 					const float breath = 0.60f + 0.40f * std::sin(t * (0.5f + spot.phase) + spot.phase * 40);
@@ -143,7 +157,7 @@ public:
 				}
 
 				// The stronger of the two is seen: fire over steel, coals through thin fire.
-				if(heat > own * 1.05f && heat > 0.035f) {
+				if(heat > own * (steel ? 1.5f : 1.05f) && heat > 0.035f) {
 					colour = fireColours().at(heat);
 					cell.glyph = letterFor(0.10f + heat * 0.90f + spot.grain);
 				} else if(own > 0.02f) {
@@ -173,14 +187,18 @@ private:
 		spot.y = y;
 		spot.grain = 0.11f * (chance(std::uint32_t(int(x * 4096) + 65536), std::uint32_t(y * 4096)) - 0.5f);
 		const float aside = x - axisAt(y);
-		const float top = heapTop(x);
+		const float wide = x / spread_;
+		const float top = heapTop(wide);
 		const float fromBlade = std::fabs(aside);
-		const float gx = x / 0.42f, gy = (y - 0.72f) / 0.40f;
+		const float gx = x / (0.42f * std::min(1.0f, 1.15f * spread_)), gy = (y - 0.72f) / 0.36f;
 		spot.lit = std::exp(-(gx * gx + gy * gy));
-		spot.bed = bump(std::max(0.0f, top - y) / 0.085f) * bump(x / 0.23f) * (0.66f + 0.34f * smooth(0.12f, -0.06f, y - top));
+		spot.above = 1 - 0.85f * smooth(0.0f, 0.07f, y - top);
+		spot.bed = bump(std::max(0.0f, top - y) / 0.085f) * bump(wide / 0.23f) * (0.66f + 0.34f * smooth(0.12f, -0.06f, y - top));
 
 		// The heap: coals, each one a cell of a broken pattern, glowing in the gaps.
-		if(y >= top && y < kGround + 0.02f * (noise.at(x * 2.2f, 0.8f) - 0.3f) && std::fabs(x) < 0.47f) {
+		// Round in front, as what lies on the ground is seen from a little above.
+		const float foot = kGround + 0.005f - 0.34f * wide * wide + 0.02f * (noise.at(x * 2.2f, 0.8f) - 0.3f);
+		if(y >= top && y < foot && std::fabs(wide) < 0.47f) {
 			float nearest = 9, second = 9;
 			std::uint32_t id = 0;
 			const float cx = x * 12.5f, cy = y * 17;
@@ -199,28 +217,30 @@ private:
 					}
 				}
 			const float gap = std::sqrt(second) - std::sqrt(nearest);
-			const float middle = bump(x / 0.26f);
+			const float middle = bump(wide / 0.26f);
 			spot.stuff = Stuff::Coal;
 			spot.phase = chance(id, 3);
-			spot.shade = 0.25f + 0.5f * chance(id, 4);
+			const float ends = bump(wide / 0.50f); // it goes out towards its sides
+			spot.shade = (0.25f + 0.5f * chance(id, 4)) * ends;
 			spot.crack = clamp01((1 - smooth(0.04f, 0.50f, gap)) * (0.16f + 1.00f * middle)
 								 + (chance(id, 5) > 0.70f ? 0.55f * middle : 0));
 			return;
 		}
 		// Ash and stones thrown around it.
-		if(y > kGround - 0.045f && y < kGround + 0.03f && std::fabs(x) < 0.78f) {
-			const float grains = noise.at(x * 5.3f, y * 9.0f) - 0.52f - std::fabs(x) * 0.22f;
+		if(y > foot - 0.035f && y < foot + 0.035f && std::fabs(wide) < 0.55f) {
+			const float grains = noise.at(x * 5.3f, y * 9.0f) - 0.52f - std::fabs(wide) * 0.22f;
 			if(grains > 0) {
 				spot.stuff = Stuff::Stone;
-				spot.shade = clamp01(0.25f + grains * 3.2f);
+				spot.shade = clamp01(0.25f + grains * 3.2f) * bump(wide / 0.55f);
 			}
 			return;
 		}
 
 		// The sword, from the pommel down. Half widths at each height.
 		const float hilt = 0.235f, pommel = 0.085f;
+		const float thinnest = 0.52f / rows_, narrowest = thinnest * aspect_; // in a low place, a letter of each part at least
 		if(y >= hilt && y < top) {
-			const float half = mix(0.0165f, 0.0125f, (y - hilt) / (kBuried - hilt));
+			const float half = std::max(narrowest, mix(0.0165f, 0.0125f, (y - hilt) / (kBuried - hilt)));
 			if(fromBlade < half) {
 				const float across = fromBlade / half;
 				spot.stuff = Stuff::Blade;
@@ -230,11 +250,11 @@ private:
 		}
 		// The guard, a bar that thickens at its ends.
 		const float guard = std::fabs(y - hilt - 0.10f * aside * aside * 12);
-		if(fromBlade < 0.098f && guard < 0.0085f + 0.006f * smooth(0.06f, 0.098f, fromBlade)) {
+		if(fromBlade < 0.098f && guard < std::max(thinnest, 0.0085f + 0.006f * smooth(0.06f, 0.098f, fromBlade))) {
 			spot.stuff = Stuff::Hilt;
 			spot.shade = 0.72f + 0.25f * noise.at(x * 9, 0.3f);
 		}
-		if(y > pommel + 0.018f && y < hilt && fromBlade < 0.0095f) {
+		if(y > pommel + 0.018f && y < hilt && fromBlade < std::max(narrowest, 0.0095f)) {
 			spot.stuff = Stuff::Hilt;
 			spot.shade = std::fmod(y * 62, 1.0f) < 0.45f ? 0.42f : 0.68f; // the grip's winding
 		}
@@ -303,6 +323,7 @@ private:
 
 	int columns_ = 0, rows_ = 0;
 	float aspect_ = 0.5f;
+	float spread_ = 1; // of the heap, of its whole width
 	std::vector<Spot> spots_;
 };
 

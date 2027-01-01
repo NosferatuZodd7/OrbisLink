@@ -177,7 +177,7 @@ Plate {
                 anchors.verticalCenter: parent.verticalCenter
                 width: Theme.space2
                 height: width
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.textSecondary
             }
             Tag {
@@ -252,7 +252,7 @@ Plate {
             y: glyph.y - Theme.space2 - Theme.space1 / 2
             width: Theme.iconInline
             height: width
-            radius: width / 2
+            radius: Theme.corner(width)
             color: Theme.surfaceChrome
             StateMark {
                 anchors.fill: parent
@@ -376,7 +376,7 @@ Plate {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Theme.markWidth
                         height: Theme.space4
-                        radius: width / 2
+                        radius: Theme.corner(width)
                         color: Theme.accent
                     }
                 }

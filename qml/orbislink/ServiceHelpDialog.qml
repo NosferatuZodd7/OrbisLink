@@ -40,7 +40,7 @@ GlassDialog {
             Layout.alignment: Qt.AlignTop
             implicitWidth: Theme.space10
             implicitHeight: Theme.space10
-            radius: width / 2
+            radius: Theme.corner(width)
             color: Theme.warnFill
             Icon {
                 anchors.centerIn: parent

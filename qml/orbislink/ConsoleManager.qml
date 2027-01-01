@@ -285,7 +285,7 @@ ColumnLayout {
                         y: Math.round(row.inline ? (row.height - height) / 2 : Theme.space3)
                         width: Theme.controlHeightLarge
                         height: width
-                        radius: width / 2
+                        radius: Theme.corner(width)
                         color: row.modelData.active ? Theme.selectionFill : Theme.surfaceSunken
                         border.width: Theme.hairline
                         border.color: row.modelData.active ? Theme.selectionEdge : Theme.strokeSubtle

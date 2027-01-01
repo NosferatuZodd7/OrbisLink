@@ -28,6 +28,25 @@ export const PALETTES = {
         rod: [158, 188, 216], rodEdge: [210, 225, 240],
         highlight: [120, 205, 245], dot: [237, 239, 243], glow: [150, 190, 232],
         crystal: [237, 239, 243], star: [237, 239, 243], wire: [154, 161, 174]
+    },
+    // The three themes with a look of their own (the launch stage's still).
+    tactical: {
+        bgInner: '#1c0d08', bgOuter: '#060405',
+        rod: [178, 88, 26], rodEdge: [255, 176, 96],
+        highlight: [240, 135, 36], dot: [255, 243, 228], glow: [240, 135, 36],
+        crystal: [244, 200, 150], star: [244, 232, 220], wire: [245, 154, 62]
+    },
+    ember: {
+        bgInner: '#1a130e', bgOuter: '#0b0a09',
+        rod: [150, 94, 36], rodEdge: [255, 208, 122],
+        highlight: [255, 155, 56], dot: [255, 244, 214], glow: [216, 138, 50],
+        crystal: [232, 196, 140], star: [232, 226, 216], wire: [216, 138, 50]
+    },
+    bloom: {
+        bgInner: '#1b0e15', bgOuter: '#0b090b',
+        rod: [150, 42, 80], rodEdge: [255, 170, 194],
+        highlight: [242, 120, 159], dot: [255, 232, 238], glow: [224, 102, 142],
+        crystal: [240, 184, 204], star: [239, 228, 232], wire: [224, 102, 142]
     }
 };
 

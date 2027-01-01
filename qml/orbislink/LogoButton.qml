@@ -31,7 +31,7 @@ Item {
         anchors.centerIn: orb
         width: Math.round(logo.size * 1.5)
         height: width
-        radius: width / 2
+        radius: Theme.corner(width)
         color: Theme.accentSubtle
         opacity: 0
         SequentialAnimation {

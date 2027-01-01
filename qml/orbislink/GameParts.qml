@@ -130,7 +130,7 @@ ColumnLayout {
                 y: Theme.space2 + Math.round((Theme.lineBody - height) / 2)
                 width: Theme.space5
                 height: width
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: on ? (parts.open ? Theme.buttonPrimaryFill : Theme.trackFill) : "transparent"
                 border.width: on ? 0 : 2 * Theme.hairline
                 border.color: Theme.strokeControl

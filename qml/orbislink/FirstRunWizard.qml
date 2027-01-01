@@ -192,7 +192,7 @@ GlassDialog {
                         Rectangle {
                             implicitWidth: Theme.chipHeight
                             implicitHeight: Theme.chipHeight
-                            radius: width / 2
+                            radius: Theme.corner(width)
                             color: stepMark.current ? Theme.selectionFill
                                  : stepMark.done ? Theme.tagFill
                                  : "transparent"
@@ -378,7 +378,7 @@ GlassDialog {
                                 Layout.alignment: Qt.AlignVCenter
                                 implicitWidth: Theme.space2
                                 implicitHeight: Theme.space2
-                                radius: width / 2
+                                radius: Theme.corner(width)
                                 color: wizard.probeColor
                                 SequentialAnimation on opacity {
                                     running: wizard.probeState === "checking" && Theme.loops

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // The flower: letters fly in and gather into a closed bud on its stem, it
-// opens into a rose, turns slowly for a while over its reflection, and its
-// letters drift away again.
+// opens into a rose, turns slowly for a while, and its letters drift away
+// again.
 //
 // The rose is one long petalled ribbon wound about an axis, the outer turns
 // lying flat and the inner ones standing (`lean`); opening it is only leaning
@@ -20,7 +20,7 @@ std::unique_ptr<Scene> makeBloom();
 namespace {
 
 constexpr float kCycle = 48;      // seconds from one gathering to the next
-constexpr float kFloor = 0.90f;   // heights, from the top
+constexpr float kFoot = 0.95f;    // where the stem has gone out; heights, from the top
 constexpr float kHeart = 0.385f;  // where the flower's middle is
 constexpr float kSize = 0.315f;   // its reach when open
 constexpr float kTurns = 10;
@@ -83,18 +83,17 @@ public:
 
 		const float power = 0.25f + 0.75f * clamp01(look.intensity);
 		const float glow = std::min(2.0f, std::max(0.0f, look.glow)) * power * there;
-		const int floorRow = int(kFloor * rows_);
+		const float ends = std::min(0.46f, columns_ * aspect_ / rows_ / 2); // of the halo: round, and never at a side
 		for(int row = 0; row < rows_; ++row) {
 			const float y = (row + 0.5f) / rows_;
-			const int from = row <= floorRow ? row : std::max(0, 2 * floorRow - row);
-			const float mirror = row <= floorRow ? 1 : 0.30f * clamp01(1 - (y - kFloor) / (1 - kFloor) * 0.8f);
+			const float foot = 1 - smooth(kFoot - 0.14f, kFoot, y); // the stem goes out, and is not cut
 			for(int column = 0; column < columns_; ++column) {
 				Cell &cell = cells[row * columns_ + column];
 				cell = {};
-				const std::size_t i = std::size_t(from) * columns_ + column;
+				const std::size_t i = std::size_t(row) * columns_ + column;
 				const float x = xOf(column);
-				if(stuff_[i] != Stuff::Nothing) {
-					const float light = light_[i] * (1 - 0.86f * under(from, column)) * mirror * power;
+				if(stuff_[i] != Stuff::Nothing && foot > 0.02f) {
+					const float light = light_[i] * (1 - 0.86f * under(row, column)) * foot * power;
 					const Colour &colour = (stuff_[i] == Stuff::Petal ? petalColours() : greenColours()).at(light);
 					// A little of each letter's own, so that flat petals do not fill with one.
 					cell.glyph = letterFor(0.10f + 0.90f * light + 0.13f * (chance(std::uint32_t(column), std::uint32_t(row)) - 0.5f));
@@ -102,8 +101,7 @@ public:
 					cell.green = byteOf(colour.green);
 					cell.blue = byteOf(colour.blue);
 				}
-				const float halo = glow * awayFromEdges((column + 0.5f) / columns_, y) * (0.20f * bump(std::hypot(x, y - kHeart) / 0.36f)
-					+ 0.16f * bump(x / 0.34f) * bump((y - kFloor - 0.01f) / 0.045f));
+				const float halo = glow * awayFromEdges((column + 0.5f) / columns_, y) * 0.22f * smooth(ends, 0, std::hypot(x, y - kHeart));
 				cell.glowRed = byteOf(190 * halo);
 				cell.glowGreen = byteOf(40 * halo);
 				cell.glowBlue = byteOf(86 * halo);
@@ -246,7 +244,7 @@ private:
 			return;
 		const int steps = std::max(20, int(rows_ * 1.6f));
 		for(int i = 0; i <= steps; ++i) {
-			const float s = float(i) / steps, y = mix(kHeart + 0.04f, kFloor, s);
+			const float s = float(i) / steps, y = mix(kHeart + 0.04f, kFoot, s);
 			const float middle = 0.020f * std::sin(s * 3.1f);
 			for(int j = -6; j <= 6; ++j) {
 				const float across = j / 6.0f;
@@ -258,14 +256,14 @@ private:
 		}
 		for(const float way : { -1.0f, 1.0f })
 			for(int i = 0; i <= steps; ++i) {
-				const float s = float(i) / steps, root = way < 0 ? 0.80f : 0.74f;
-				const float x = way * (0.012f + 0.155f * s), y = root - 0.115f * std::sin(s * 2.1f);
+				const float s = float(i) / steps, root = way < 0 ? 0.89f : 0.865f; // under the open flower
+				const float x = way * (0.012f + 0.165f * s), y = root - 0.110f * std::sin(s * 2.1f);
 				const float half = 0.030f * std::sin(kPi * std::pow(s, 0.8f));
 				for(int j = -8; j <= 8; ++j) {
 					const float across = j / 8.0f;
 					if(there < 1 && chance(std::uint32_t(i + 12000), std::uint32_t(j + 8)) > there)
 						continue;
-					put(x, y + across * half, -0.45f, (std::fabs(across) < 0.1f ? 0.95f : 0.62f - 0.30f * across) * (0.55f + 0.45f * s),
+					put(x, y + across * half, -0.45f, (std::fabs(across) < 0.1f ? 0.95f : 0.62f - 0.24f * across) * (0.60f + 0.40f * s),
 						Stuff::Green);
 				}
 			}
@@ -289,16 +287,19 @@ private:
 				way = 1 - smooth(kCycle - 7 + late, kCycle - 0.5f, t);
 				seen = std::min(1 - smooth(0.94f, 1, way), smooth(0, 0.25f, way));
 			} else {
-				if(chance(seed, 6) > 0.28f)
+				if(chance(seed, 6) > 0.08f)
 					continue;
 				const float life = (t - 8) / (kCycle - 16) * 3 + chance(seed, 7), one = life - std::floor(life);
-				way = 0.72f - 0.5f * one;
+				way = 0.90f - 0.25f * one; // near the flower: far from it they look like text left there
 				seen = 0.7f * std::sin(kPi * one);
 			}
 			const float turned = spin + (1 - way) * 1.3f;
 			const float x = mix(std::cos(turned) * distant, goalX, way), y = mix(kHeart + std::sin(turned) * distant * 0.8f, goalY, way);
 			const int column = int(std::floor(x * rows_ / aspect_ + columns_ / 2.0f)), row = int(std::floor(y * rows_));
-			if(column < 0 || column >= columns_ || row < 0 || row >= rows_ || y > kFloor || seen <= 0.05f)
+			if(column < 0 || column >= columns_ || row < 0 || row >= rows_)
+				continue;
+			seen *= awayFromEdges((column + 0.5f) / columns_, y);
+			if(seen <= 0.05f)
 				continue;
 			Cell &cell = cells[row * columns_ + column];
 			const float light = seen * power * (0.45f + 0.5f * chance(seed, 8));
