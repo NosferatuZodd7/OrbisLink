@@ -67,7 +67,9 @@ def main() -> int:
                     time.sleep(0.05)
 
             def given() -> str:
-                return heard().split("nexHEN: asked for ")[1].splitlines()[0]
+                asked = heard().split("nexHEN: asked for ")[1].splitlines()[0]
+                assert asked.startswith("/user/data/"), asked  # the PS5's name for /data
+                return asked
 
             def another_asks(target: str) -> None:
                 urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{ports['api_port']}/api/install",

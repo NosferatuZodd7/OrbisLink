@@ -250,9 +250,10 @@ public:
 		if(!asked.ok)
 			return asked;
 		for(const NexHenItem &item : state.items)
-			if(item.id == taskId && item.target == uri && (target_.ps5 || item.state != "error" || leftToTheConsole(item)))
+			if(item.id == taskId && (item.target == uri || (target_.ps5 && item.target == asThePs5NamesIt(uri)))
+				&& (target_.ps5 || item.state != "error" || leftToTheConsole(item)))
 			{
-				remember(taskId, uri);
+				remember(taskId, item.target);
 				return InstallerResult::success();
 			}
 		return IInstallerBackend::followAgain(taskId, uri);
@@ -304,8 +305,9 @@ private:
 		return nexHenQueueAction(target_, action, taskId);
 	}
 
-	InstallerResult installOne(const std::string &target, int *id)
+	InstallerResult installOne(const std::string &asked, int *id)
 	{
+		const std::string target = target_.ps5 ? asThePs5NamesIt(asked) : asked;
 		HttpClient client(target_.timeoutMs);
 		Json request = Json::makeObject();
 		request.set("target", Json::fromString(target));
@@ -465,6 +467,11 @@ InstallerResult nexHenQueueAction(const ProviderTarget &target, const std::strin
 		logWarning("nexHEN: " + route + " -> " + (response.transportOk ? "HTTP " + std::to_string(response.status)
 																	  : response.error));
 	return result;
+}
+
+std::string asThePs5NamesIt(const std::string &path)
+{
+	return startsWith(path, "/data/") ? "/user" + path : path;
 }
 
 bool leftToTheConsole(const NexHenItem &item)

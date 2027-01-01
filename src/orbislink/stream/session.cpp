@@ -52,6 +52,7 @@ struct StreamSession::Impl
 
 	std::atomic<bool> active { false };
 	std::atomic<bool> failedInUse { false };
+	std::atomic<bool> refusedForGood { false };
 	std::atomic<int> state { static_cast<int>(SessionState::Idle) };
 	std::atomic<uint64_t> frames { 0 };
 	std::atomic<uint64_t> samples { 0 };
@@ -116,6 +117,38 @@ struct StreamSession::Impl
 };
 
 namespace {
+
+// Refusals chiaki does not tell from silence: both are SESSION_REQUEST_UNKNOWN.
+std::string requestFailedText(const ConsoleReply &reply)
+{
+	if(!reply.answered && reply.reached)
+		return QT_TRANSLATE_NOOP("Messages", "The console accepted the connection, but did not give a "
+			"complete answer. Try again.");
+	if(!reply.answered)
+		return QT_TRANSLATE_NOOP("Messages", "The console did not answer. Check that it is on and not in "
+			"rest mode, and that it is on the same network as this PC.");
+	switch(reply.reason)
+	{
+		case CHIAKI_RP_APPLICATION_REASON_REGIST_FAILED:
+			return QT_TRANSLATE_NOOP("Messages", "The console does not accept this PC's registration. "
+				"Register the PC again.") + reply.code();
+		case CHIAKI_RP_APPLICATION_REASON_INVALID_PSN_ID:
+			return QT_TRANSLATE_NOOP("Messages", "The console did not recognise the PSN account this PC is "
+				"registered with. Register the PC again.") + reply.code();
+		default:
+			return QT_TRANSLATE_NOOP("Messages", "The console answered, but did not start the session.")
+				+ reply.code();
+	}
+}
+
+// Refused for something that waiting does not change.
+bool refusedForGood(ChiakiQuitReason reason, const ConsoleReply &reply)
+{
+	return reason == CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_VERSION_MISMATCH
+		|| (reason == CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN
+			&& (reply.reason == CHIAKI_RP_APPLICATION_REASON_REGIST_FAILED
+				|| reply.reason == CHIAKI_RP_APPLICATION_REASON_INVALID_PSN_ID));
+}
 
 const char *quitReasonText(ChiakiQuitReason reason)
 {
@@ -420,7 +453,10 @@ void eventCallback(ChiakiEvent *event, void *user)
 				sink->streamStopped();
 			impl->failedInUse.store(event->quit.reason == CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE);
 			const bool cleaned = event->quit.reason == CHIAKI_QUIT_REASON_STOPPED;
-			std::string detail = quitReasonText(event->quit.reason);
+			const ConsoleReply reply = takeConsoleReply();
+			impl->refusedForGood.store(refusedForGood(event->quit.reason, reply));
+			std::string detail = event->quit.reason == CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN
+				? requestFailedText(reply) : quitReasonText(event->quit.reason);
 			if(event->quit.reason_str && *event->quit.reason_str)
 				detail += std::string(" (") + event->quit.reason_str + ")";
 			if(cleaned)
@@ -598,6 +634,8 @@ bool StreamSession::usingHardwareDecoder() const { return impl_->usingHardware; 
 
 bool StreamSession::lastFailureWasInUse() const { return impl_->failedInUse.load(); }
 
+bool StreamSession::lastRefusalWasForGood() const { return impl_->refusedForGood.load(); }
+
 uint64_t StreamSession::samplesHeard() const { return impl_->samples.load(); }
 
 // Read without a lock: the fields live inside the session for as long as
@@ -623,6 +661,7 @@ double StreamSession::connectRttMs() const
 bool StreamSession::start(const Config &config, std::string *error)
 {
 	impl_->failedInUse.store(false);
+	impl_->refusedForGood.store(false);
 	if(impl_->sessionStarted)
 	{
 		// A session that has already ended must not block the next one.
