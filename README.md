@@ -188,11 +188,11 @@ place, change permissions, delete on the console.*
 | PS5 — nexHEN FTP server | 2121 | comes with nexHEN, on by default |
 | PS5 — nexHEN package server | 9090 | comes with nexHEN; found by itself on a PS5 when the set port is silent |
 | PS5 — OnionHEN's FTP plugin | 1337 | put its plugin `FTPS00001.elf` in `/data/OnionHEN/plugins`; packages go through Prospero Manager |
-| PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
+| PS5 — etaHEN FTP server | 1337 | on in etaHEN's toolbox, under Services (3.0 Beta has it off by default) |
 | PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself); the official 0.23 stops at firmware 14.23 |
 | PS5 — zftpd payload FTP server | 2120 | load the payload, 1.7.3 or newer on firmware 14.40 or newer (the app finds the port by itself) |
 | PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload on the console (Payloads → Library offers it in the testing builds) |
-| PS5 — etaHEN DPI v2 installer | 12800 | `DPI_v2=1` in etaHEN's `config.ini` |
+| PS5 — etaHEN DPI v2 installer | 12800 | on in etaHEN's toolbox, under Services |
 | PS5 — Prospero Manager (when there is no nexHEN or DPI v2) | 7070 | load the Prospero Manager payload |
 
 The PS5 FTP port has its own setting, because it differs from the PS4's:

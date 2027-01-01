@@ -1535,8 +1535,11 @@ Item {
         id: restDialog
         // The session the request goes through (the focused one with two).
         property var ctrl: null
+        // What users report on a PS5 with firmware 14.x ("" on any other).
+        property string more: ""
         function ask(ctrl) {
             restDialog.ctrl = ctrl
+            restDialog.more = ctrl.consolePs5 ? app.restModeWarning(ctrl.address) : ""
             open()
         }
         parent: Overlay.overlay
@@ -1562,6 +1565,7 @@ Item {
                      ? "\n\n" + qsTr("Close the game completely first: going to the home screen is not enough. With a game "
                                     + "from a fake package open or suspended, the PS5 may crash when it wakes and lose "
                                     + "the jailbreak.") : "")
+                  + (restDialog.more.length > 0 ? "\n\n" + restDialog.more : "")
             color: Theme.textSecondary
             font.pixelSize: 13
         }

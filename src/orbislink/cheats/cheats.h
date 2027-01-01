@@ -7,9 +7,9 @@
 // shn.txt, mc4.txt) of "<file>=<game>" name every file it has, the file
 // saying the title ID and the game's version it is for. The console loads
 // them from /data/GoldHEN/cheats/<format>/ (PS4, GoldHEN's cheat menu),
-// /data/etaHEN/cheats/<format>/ (PS5, etaHEN's), or on a PS5 with nexHEN or
-// OnionHEN from its own /data/<enabler>/cheats/, every format together.
-// They are named "<TITLE ID>_<version>[...].<format>"; etaHEN only knows the
+// /data/etaHEN/cheats/<format>/ (PS5, etaHEN's up to 2.5B), or on a PS5 with
+// etaHEN 3.0, nexHEN or OnionHEN from /data/<enabler>/cheats/, every format together.
+// They are named "<TITLE ID>_<version>[...].<format>"; etaHEN 2.5B only knows the
 // files its own list (/data/etaHEN/cheats/<format>.txt) names.
 //
 // Game patches (60 FPS, no motion blur, skipped intros…) come from the
@@ -100,6 +100,7 @@ enum class Console
 {
 	GoldHen,  // PS4
 	EtaHen,   // PS5
+	EtaHen3,  // PS5: 3.0, which its settings file tells (etaHen3Settings), not cheatConsole
 	NexHen,   // PS5
 	OnionHen, // PS5
 };
@@ -110,10 +111,11 @@ enum class Console
 // or OnionHEN's (nexHEN reads it too) when only that one is there.
 Console cheatConsole(const std::string &type, const std::string &enabler, const std::vector<std::string> &folders = {});
 // "/data/GoldHEN/cheats/json", "/data/etaHEN/cheats/shn"…; whatever the
-// format, "/data/nexHEN/cheats" and "/data/OnionHEN/cheats".
+// format, "/data/nexHEN/cheats", "/data/OnionHEN/cheats" and, for etaHEN 3.0, "/data/etaHEN/cheats".
 std::string cheatFolder(Console console, Format format);
 // Every folder it reads them from: nexHEN reads etaHEN's too, and what is
-// one level inside its own (the listing says which those are).
+// one level inside its own (the listing says which those are). For etaHEN 3.0
+// also 2.5B's, which it does not read: what was left there is still listed.
 std::vector<std::string> cheatFolders(Console console);
 // etaHEN's list of a format: "/data/etaHEN/cheats/json.txt".
 std::string etaHenList(Format format);

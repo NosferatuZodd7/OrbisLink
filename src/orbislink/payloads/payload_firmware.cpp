@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/payloads/payload_firmware.h"
 
+#include "orbislink/payloads/payload_layout.h"
+#include "orbislink/update/sha256.h"
+
 #include <algorithm>
 #include <iterator>
 
@@ -198,6 +201,23 @@ uint16_t newestFirmware(const std::vector<uint8_t> &file)
 			return 0;
 	}
 	return newest;
+}
+
+bool isKstuff(const std::string &fileName)
+{
+	const std::string key = payloadKey(fileName);
+	return key.rfind("kstuff", 0) == 0 && key.rfind("kstuff-toggle", 0) != 0 && key.rfind("kstuff_toggle", 0) != 0;
+}
+
+bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware)
+{
+	if(firmware == 0 || !isKstuff(fileName))
+		return false;
+	if(firmware < 0x1400)
+		return sha256Hex(std::string(file.begin(), file.end()))
+			== "4774ca67f714d2ea2e26b7cd24f59ea949ecf51ecd3545908e84b903046df002";
+	static const std::string made14 = "kelf_notf";
+	return std::search(file.begin(), file.end(), made14.begin(), made14.end()) == file.end();
 }
 
 } // namespace payloads

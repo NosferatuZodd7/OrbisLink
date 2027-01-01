@@ -36,7 +36,7 @@ def main() -> int:
             ("refused by its path, handed to the console from this PC", "refuse-hand-over", 0, GOES_ON, False, True),
             ("handed to the console, which goes on", "hand-over", 4, GOES_ON, True, False),
             ("no longer followed by nexHEN, the console goes on", "no-progress", 4, GOES_ON, True, False),
-            ("cancelled", "install", 5, "Cancelled by the user.", True, True),
+            ("cancelled", "install", 30, "Cancelled by the user.", True, True),
             ("cancelled while nexHEN does not answer", "install", 15, "The console stopped answering", True, True),
             ("the app closed half way", "install", 5, "Installation complete.", False, False),
             ("failed while the app was closed", "fail", 5, "nexHEN could not install the package: Install failed: not enough space",

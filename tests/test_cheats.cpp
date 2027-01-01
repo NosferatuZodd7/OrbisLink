@@ -239,6 +239,12 @@ ORBISLINK_TEST(the_consoles_folders_and_etahen_lists)
 	// Where each looks for them.
 	CHECK_EQ(cheatFolders(Console::OnionHen).size(), size_t(1));
 	CHECK_EQ(cheatFolders(Console::EtaHen).size(), size_t(3));
+	CHECK_EQ(cheatFolders(Console::EtaHen)[0], std::string("/data/etaHEN/cheats/json"));
+	// etaHEN 3.0 has one for every format, and the old ones are still listed.
+	for(Format format : allFormats())
+		CHECK_EQ(cheatFolder(Console::EtaHen3, format), std::string("/data/etaHEN/cheats"));
+	CHECK(cheatFolders(Console::EtaHen3) == (std::vector<std::string> { "/data/etaHEN/cheats", "/data/etaHEN/cheats/json",
+		"/data/etaHEN/cheats/shn", "/data/etaHEN/cheats/mc4" }));
 	CHECK_EQ(cheatFolders(Console::NexHen).size(), size_t(4));
 	CHECK_EQ(cheatFolders(Console::NexHen)[0], std::string("/data/nexHEN/cheats"));
 	CHECK_EQ(cheatFolders(Console::GoldHen)[2], std::string("/data/GoldHEN/cheats/mc4"));

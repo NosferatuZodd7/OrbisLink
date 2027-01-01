@@ -387,8 +387,12 @@ public:
 		bool ps5Package = false) const;
 	// What starts a PS5 fake package on a console of that firmware (0: not known):
 	// kstuff up to 11.60, kstuff-ng or the Titan Core payload on 12.00–13.60,
-	// a kstuff made for 14.x on 14.00–14.42.
-	QString ps5StartHint(uint16_t version) const;
+	// a kstuff made for 14.x on 14.00–14.42 (kstuff-ng 1.06 has a file of its
+	// own for it). To be read again with kstuff-ng 1.07 and nexHEN 2.00.
+	Q_INVOKABLE QString ps5StartHint(uint16_t version) const;
+	// What else to say before that console is put in rest mode: on a PS5 known
+	// to have firmware 14.00 or newer, what users report. Else empty.
+	Q_INVOKABLE QString restModeWarning(const QString &address) const;
 	// The last time Titan Core was asked about an install: whether it
 	// answered, its version and what it said (for the diagnostics).
 	QString titanCoreReport() const { return titanCoreReport_; }

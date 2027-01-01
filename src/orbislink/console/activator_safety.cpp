@@ -4,6 +4,7 @@
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 
+#include <cstdlib>
 #include <map>
 #include <sstream>
 
@@ -108,8 +109,51 @@ std::vector<ActivatorService> nexHenServices(const std::string &ini, bool ps5)
 	return services;
 }
 
+bool etaHen3Settings(const std::string &ini) { return iniValues(ini, "meta").count("schema_version") != 0; }
+
+namespace {
+
+// etaHEN 3.0 Beta: its README, settings.cpp, msg.cpp (9048) and
+// daemon_jailbreak.cpp (9028, bound to 127.0.0.1), at commit eed3b244.
+std::vector<ActivatorService> etaHen3Services(const std::string &ini)
+{
+	std::map<std::string, std::string> values;
+	for(const char *section : { "ftp", "services", "app_jailbreak" })
+		for(const auto &[key, value] : iniValues(ini, section))
+			values[std::string(section) + "." + key] = value;
+	const long port = std::strtol(values["ftp.port"].c_str(), nullptr, 10);
+	const Known known[] = {
+		{ "ftp.autoload", QT_TRANSLATE_NOOP("Messages", "FTP server"),
+			port >= 1 && port <= 65535 ? static_cast<uint16_t>(port) : uint16_t(1337), false, false,
+			QT_TRANSLATE_NOOP("Messages", "reads and writes the console's files") },
+		{ "services.klog_autoload", QT_TRANSLATE_NOOP("Messages", "Kernel log"), 9081, false, false,
+			QT_TRANSLATE_NOOP("Messages", "shows the console's log") },
+		{ "services.package_installer_autoload", QT_TRANSLATE_NOOP("Messages", "Package installer"), 9090, false, false,
+			QT_TRANSLATE_NOOP("Messages", "installs packages from any address it is sent") },
+		{ "services.package_installer_v2_autoload", QT_TRANSLATE_NOOP("Messages", "Package installer web page"), 12800,
+			false, false,
+			QT_TRANSLATE_NOOP("Messages", "lets anyone on the network install packages and read files from the console: it has "
+										  "no password") },
+		{ "app_jailbreak.legacy_cmd_server", QT_TRANSLATE_NOOP("Messages", "Command IPC"), 9028, false, false,
+			QT_TRANSLATE_NOOP("Messages", "lets any app on the console jailbreak itself; it answers the console only, not "
+										  "the network") },
+	};
+	std::vector<ActivatorService> services;
+	for(const Known &service : known)
+		services.push_back(fromSetting(service, values));
+	services.push_back(alwaysOn(QT_TRANSLATE_NOOP("Messages", "ELF loader"), 9021, false,
+		QT_TRANSLATE_NOOP("Messages", "runs any payload sent to it; not a setting")));
+	services.push_back(alwaysOn(QT_TRANSLATE_NOOP("Messages", "Shutdown port"), 9048, false,
+		QT_TRANSLATE_NOOP("Messages", "lets anyone on the network shut etaHEN down; it cannot be turned off")));
+	return services;
+}
+
+} // namespace
+
 std::vector<ActivatorService> etaHenServices(const std::string &ini)
 {
+	if(etaHen3Settings(ini))
+		return etaHen3Services(ini);
 	const std::map<std::string, std::string> values = iniValues(ini, "");
 	static const Known kKnown[] = {
 		{ "FTP", QT_TRANSLATE_NOOP("Messages", "FTP server"), 1337, true, false,

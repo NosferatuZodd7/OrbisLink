@@ -42,9 +42,14 @@ constexpr const char *kEtaHenPortConfigPath = "/data/etaHEN/config-multifw-exper
 // server and its daemon's IPC). `true`, `1`, `yes` and `on` are on.
 std::vector<ActivatorService> nexHenServices(const std::string &ini, bool ps5);
 
+// Whether etaHEN's config.ini is 3.0's, with sections ([meta] schema_version).
+bool etaHen3Settings(const std::string &ini);
+
 // etaHEN's network services from its config.ini (FTP, Klog, DPI, DPI_v2,
 // discord_rpc; `1` is on, a key that is missing is its default), then the
-// two it always runs (the ELF loader it relies on and its command IPC).
+// two it always runs (the ELF loader it relies on and its command IPC). From
+// 3.0's: "<section>.<key>" each, all off by default, its command IPC one of
+// them; then the ELF loader and the port that shuts it down.
 std::vector<ActivatorService> etaHenServices(const std::string &ini);
 
 // The first of `paths` that is on the console, at most 64 KiB of it read into
