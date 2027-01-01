@@ -23,7 +23,8 @@ def main() -> int:
     parser.add_argument("--gui", required=True)
     arguments = parser.parse_args()
 
-    with tempfile.TemporaryDirectory(prefix="orbislink-window-") as home:
+    # Not in a long TMPDIR: where a socket's path has no room, the windows meet in the temporary folder, and here each has its own.
+    with tempfile.TemporaryDirectory(prefix="orbislink-window-", dir=None if os.name == "nt" else "/tmp") as home:
         opened: list[subprocess.Popen] = []
 
         def launch(who: str = "one", draws: bool = True) -> subprocess.Popen:

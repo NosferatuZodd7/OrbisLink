@@ -1005,6 +1005,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
     refused_gets: list[str] = []
     paths = "install"  # how an install from a path of its own disk goes (_install_path)
     install_seconds = 0.0  # and how long the console takes over it
+    install_hold = ""  # it takes as long as this file is there (--install-hold)
 
     def log_message(self, *args) -> None:
         pass
@@ -1132,7 +1133,8 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
 
         def console() -> None:
             until = time.monotonic() + NexHenHandler.install_seconds
-            while time.monotonic() < until and not cancelled.wait(0.05):
+            hold = NexHenHandler.install_hold
+            while (time.monotonic() < until or (hold and os.path.exists(hold))) and not cancelled.wait(0.05):
                 if not os.path.exists(local):
                     print(f"console: {target} went while it was being installed", flush=True)
                     return
@@ -1156,6 +1158,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
                     print(f"nexHEN: {target} refused", flush=True)
                     return
                 task["phase"] = "installing"
+            print(f"nexHEN: {target} begun", flush=True)
             threading.Thread(target=console, daemon=True).start()
             for look in range(1, 1000):
                 with state.lock:
@@ -1501,6 +1504,8 @@ def main() -> int:
                         help="with --nexhen: how an install from a path on the console goes; one over HTTP is done")
     parser.add_argument("--install-seconds", type=float, default=0.0, metavar="SECONDS",
                         help="with --nexhen: how long the console takes to install from a path")
+    parser.add_argument("--install-hold", default="", metavar="FILE",
+                        help="with --nexhen: an install from a path does not end while this file is there")
     parser.add_argument("--nova-port", type=int, default=-1, metavar="PORT",
                         help="a NOVA Bridge that answers the WebSocket upgrade and says hello (7710 is the real "
                              "one); 0 picks a free port")
@@ -1570,6 +1575,7 @@ def main() -> int:
     NexHenHandler.state = InstallerApiHandler.state
     NexHenHandler.paths = arguments.paths
     NexHenHandler.install_seconds = arguments.install_seconds
+    NexHenHandler.install_hold = arguments.install_hold
     api = None
     if not arguments.no_api:
         api = ThreadingHttpServer((arguments.host, arguments.api_port),

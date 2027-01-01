@@ -14,6 +14,7 @@
 #include <atomic>
 #include <functional>
 #include <chrono>
+#include <future>
 #include <sstream>
 #include <thread>
 
@@ -1880,6 +1881,60 @@ ORBISLINK_TEST(closing_the_app_leaves_a_ps5_installing_and_it_is_followed_again)
 		CHECK(ps5.now().installed());
 		CHECK(!ps5.copyKept());
 		CHECK_EQ(ps5.installer.installCalls.load(), how == StillListed ? 1 : 2);
+	}
+}
+
+ORBISLINK_TEST(closing_the_app_as_an_install_ends_still_deletes_a_ps5s_copy)
+{
+	enum { BeforeTheDelete, DuringTheDelete, HandedOverFromThePc, NoAnswer, Ps4 };
+	for(const int how : { BeforeTheDelete, DuringTheDelete, HandedOverFromThePc, NoAnswer, Ps4 })
+	{
+		std::atomic<bool> tested { false };
+		SentToPs5 ps5;
+		std::future<void> closing;
+		const auto close = [&]() {
+			if(closing.valid())
+				return;
+			closing = std::async(std::launch::async, [&]() { ps5.queue->stop(); });
+			CHECK(waitFor([&]() { return !ps5.queue->running(); }));
+			std::this_thread::sleep_for(std::chrono::milliseconds(100)); // and whatever it has under way told to end
+		};
+		ps5.installer.stepBytes = 1 << 20; // it ended by the first time it is asked
+		ps5.installer.ps5 = how != Ps4;
+		ps5.installer.refusesPaths = how == HandedOverFromThePc;
+		if(how == HandedOverFromThePc)
+			ps5.installer.whenAsked = [&]() {
+				if(ps5.installer.lastUrls.at(0).front() == '/')
+					return;
+				CHECK_EQ(HttpClient(4000).get(ps5.installer.lastUrls.at(0)).status, 200);
+				ps5.installer.handsOver = true;
+			};
+		else if(how != DuringTheDelete && how != NoAnswer)
+			ps5.installer.whenAsked = close;
+		if(how == DuringTheDelete || how == HandedOverFromThePc || how == NoAnswer)
+		{
+			test::FakeFtpServer::Faults faults;
+			faults.instead = [&](const std::string &line) -> std::string {
+				if(line.rfind("DELE ", 0) != 0)
+					return "";
+				close();
+				return how == NoAnswer && !waitFor([&]() { return tested.load(); }, 20000) ? "close" : "";
+			};
+			ps5.console.setFaults(faults);
+		}
+		ps5.queue->start();
+		CHECK(waitFor([&]() { return !ps5.queue->running(); }));
+		const auto asked = std::chrono::steady_clock::now();
+		ps5.queue->stop();
+		CHECK(std::chrono::steady_clock::now() - asked < std::chrono::seconds(10)); // a console that went quiet keeps nothing open
+		const bool kept = ps5.copyKept();
+		const QueueTask task = ps5.now();
+		tested = true;
+		closing.get();
+		CHECK(task.state == TaskState::Completed);
+		CHECK_EQ(kept, how == NoAnswer || how == Ps4);
+		CHECK_EQ(task.message.find("Copy deleted") != std::string::npos, how == BeforeTheDelete || how == DuringTheDelete);
+		CHECK_EQ(task.message.find("could not delete") != std::string::npos, how == NoAnswer || how == Ps4);
 	}
 }
 

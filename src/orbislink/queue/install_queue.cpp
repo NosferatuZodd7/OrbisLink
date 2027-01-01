@@ -126,13 +126,16 @@ FtpResult removeCopy(FtpClient &ftp, const std::string &path)
 	return removed;
 }
 
+// A PS5's copy whose install ended just as the app closes: nobody would delete it later.
+constexpr int kLastDeleteMs = 3000;
+
 // Installed from the PC: the copy left on the console is no longer useful
 // and takes up space.
-void removeCopyAfterInstall(QueueTask &task, FtpClient *ftp, const std::atomic<bool> *closing)
+void removeCopyAfterInstall(QueueTask &task, FtpClient *ftp, const std::atomic<bool> *closing, bool ps5 = false)
 {
 	if(task.cleanupRemotePath.empty() || !ftp)
 		return;
-	endThisThreadsWorkWhen(closing); // cancelled just now, it is installed all the same
+	endThisThreadsWorkWhen(closing, nullptr, ps5 ? kLastDeleteMs : 0); // cancelled just now, it is installed all the same
 	const FtpResult removed = removeCopy(*ftp, task.cleanupRemotePath);
 	if(removed.ok)
 		task.message += " Copy deleted from the console.";
@@ -1400,7 +1403,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 			task.message = QT_TRANSLATE_NOOP("Messages", "Installation complete.");
 			deps_.httpServer->unregisterFile(task.httpToken);
 			task.httpToken.clear();
-			removeCopyAfterInstall(task, deps_.ftp, &stopping_);
+			removeCopyAfterInstall(task, deps_.ftp, &stopping_, deps_.installer->installsFromConsole());
 			finishTask(task);
 			return;
 		}
@@ -1681,7 +1684,7 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 			task.doneBytes = task.totalBytes;
 			task.state = TaskState::Completed;
 			task.message = QT_TRANSLATE_NOOP("Messages", "Installation complete.");
-			removeCopyAfterInstall(task, deps_.ftp, &stopping_);
+			removeCopyAfterInstall(task, deps_.ftp, &stopping_, deps_.installer->installsFromConsole());
 			finishTask(task);
 			return;
 		}
@@ -1738,7 +1741,7 @@ void InstallQueue::followServedInstall(QueueTask task)
 			std::string message = ps5 ? kGoesOnByItself : QT_TRANSLATE_NOOP("Messages",
 				"Sent: the console finishes installing it (see its notifications).");
 			// Installed from this PC: nothing reads the copy.
-			endThisThreadsWorkWhen(&stopping_);
+			endThisThreadsWorkWhen(&stopping_, nullptr, ps5 ? kLastDeleteMs : 0);
 			if(!task.cleanupRemotePath.empty() && deps_.ftp && removeCopy(*deps_.ftp, task.cleanupRemotePath).ok && !ps5)
 				message += " Copy deleted from the console.";
 			return stop(TaskState::Completed, message);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/net/curl_global.h"
 
+#include "orbislink/common/util.h"
 #include "orbislink/net/socket_compat.h"
 
 namespace orbislink {
@@ -89,16 +90,26 @@ CURLcode runCurl(CURL *curl, const std::function<bool()> &over)
 }
 
 static thread_local const std::atomic<bool> *threadOver = nullptr, *threadAlsoOver = nullptr;
+static thread_local int threadGraceMs = 0;
+static thread_local int64_t threadOverSinceMs = -1;
 
-void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver)
+void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver, int graceMs)
 {
 	threadOver = over;
 	threadAlsoOver = orOver;
+	threadGraceMs = graceMs;
+	threadOverSinceMs = -1;
 }
 
 bool thisThreadsWorkIsOver()
 {
-	return (threadOver && threadOver->load()) || (threadAlsoOver && threadAlsoOver->load());
+	if(!(threadOver && threadOver->load()) && !(threadAlsoOver && threadAlsoOver->load()))
+		return false;
+	if(threadGraceMs <= 0)
+		return true;
+	if(threadOverSinceMs < 0)
+		threadOverSinceMs = monotonicMillis();
+	return monotonicMillis() - threadOverSinceMs > threadGraceMs;
 }
 
 } // namespace orbislink
