@@ -1,0 +1,12 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The themes' own typefaces, under the SIL Open Font License 1.1 (README.md). -->
+<RCC>
+    <qresource prefix="/fonts">
+        <file>BarlowCondensed-Medium.ttf</file>
+        <file>BarlowCondensed-SemiBold.ttf</file>
+        <file>BarlowCondensed-Bold.ttf</file>
+        <file>ShareTechMono-Regular.ttf</file>
+        <file>EBGaramond-SemiBold.ttf</file>
+        <file>ShipporiMinchoB1-Marks.ttf</file>
+    </qresource>
+</RCC>

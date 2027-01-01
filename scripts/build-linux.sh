@@ -39,6 +39,9 @@ strip "$STAGE/orbislink-cli" 2>/dev/null || true
 cp "$REPO/LICENSE" "$STAGE/"
 cp "$REPO/third-party/figtree/LICENSE.txt" "$STAGE/LICENSE-Figtree.txt"
 cp "$REPO/third-party/jetbrains-mono/LICENSE.txt" "$STAGE/LICENSE-JetBrainsMono.txt"
+for name in BarlowCondensed EBGaramond ShareTechMono ShipporiMinchoB1; do
+	cp "$REPO/third-party/theme-fonts/OFL-$name.txt" "$STAGE/LICENSE-$name.txt"
+done
 cp "$REPO/third-party/lucide/LICENSE" "$STAGE/LICENSE-Lucide.txt"
 cp "$REPO/third-party/liborbispkg/LICENSE" "$STAGE/LICENSE-LibOrbisPkg.txt"
 cp "$REPO/README.md" "$STAGE/"

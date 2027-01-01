@@ -8,7 +8,7 @@ The notices that were already in the project stay where they are and are not
 repeated here:
 
 - the **Licence** section of [`README.md`](README.md#licence) — chiaki-ng
-  (AGPL-3.0), Figtree and JetBrains Mono (SIL OFL 1.1), Lucide (ISC), the
+  (AGPL-3.0), Figtree, JetBrains Mono and the themes' typefaces (SIL OFL 1.1), Lucide (ISC), the
   7-Zip command-line program (GNU LGPL with the unRAR restriction),
   LibOrbisPkg (LGPL-3.0), PS4 PKG Tool (GPL-3.0), easy-ps2-fpkg, PS Classics
   fPKG Builder, PS2-Configs, the cheat and patch repositories, the homebrew stores, and
