@@ -51,11 +51,22 @@ size_t SendBudget::take(size_t wanted, Clock::time_point now, Clock::time_point 
 	return goes;
 }
 
-void SendBudget::sent(size_t asked, size_t bytes)
+void SendBudget::sent(size_t bytes)
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	inWindow_ += static_cast<double>(bytes);
-	if(bytes < asked)
+}
+
+void SendBudget::began()
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	++going_;
+}
+
+void SendBudget::ended(bool whole)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	if(--going_ == 0 && whole)
 		last_ = Clock::time_point();
 }
 

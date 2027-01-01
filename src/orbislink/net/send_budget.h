@@ -18,8 +18,13 @@ public:
 	void setPlaying(bool playing);
 	// How much of `wanted` goes now, having waited for its turn while playing: at least one byte of it, if there is any.
 	size_t take(size_t wanted);
-	// Of the `asked` that take() let go, what there was to send: less is the end of a file.
-	void sent(size_t asked, size_t bytes);
+	// Of what take() let go, what there was to send.
+	void sent(size_t bytes);
+	// A file is on its way, and is no more. `whole`: and not one more piece of it. With nothing else going, the next one
+	// finds the way empty: what that takes is no speed.
+	// shortcut: beside another, what it takes counts, up to 1 MB/s too much; told apart per file if a slow network shows it
+	void began();
+	void ended(bool whole = true);
 
 	// Without the wait, which goes to *until (now: none).
 	size_t take(size_t wanted, Clock::time_point now, Clock::time_point *until);
@@ -27,6 +32,7 @@ public:
 private:
 	std::mutex mutex_;
 	bool playing_ = false;
+	int going_ = 0;       // files on their way
 	double best_ = 0;     // bytes per second
 	double inWindow_ = 0; // gone since it started
 	bool filling_ = false; // the first of it only fills what is between here and the network

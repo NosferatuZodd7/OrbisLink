@@ -659,11 +659,18 @@ ORBISLINK_TEST(an_update_waits_for_its_game_that_another_device_holds)
 		};
 		InstallQueue queue(deps, settings, fastTuning());
 		const std::vector<std::string> ids = queue.enqueue({ game.path, update.path }, TransferMode::DirectInstall);
+		std::atomic<int> toldAll { 0 }, looked { 0 };
+		installer.whenAsked = [&]() { // while the update goes in, the game says the same
+			QueueTask held;
+			++looked;
+			toldAll += queue.task(ids.at(0), &held) && held.putThereByOther && held.message == "the TV";
+		};
 		queue.start();
 		QueueTask task;
 		if(putThere)
 		{
 			CHECK(waitFor([&]() { return queue.task(ids.at(1), &task) && task.state == TaskState::Completed; }));
+			CHECK(looked > 0 && toldAll == looked);
 			CHECK(queue.task(ids.at(0), &task) && task.heldByOther && task.putThereByOther);
 			continue;
 		}
@@ -673,6 +680,7 @@ ORBISLINK_TEST(an_update_waits_for_its_game_that_another_device_holds)
 		CHECK_EQ(queue.history().at(1).id, ids.at(0)); // the newest first
 		CHECK(queue.history().at(0).state == TaskState::Completed && !queue.history().at(0).heldByOther && queue.history().at(0).message != "the TV");
 	}
+	installer.whenAsked = nullptr;
 	// Given up on, the game that is there by now does not take its update along.
 	std::atomic<bool> goOn { false };
 	InstallQueue::Dependencies deps;
@@ -814,6 +822,49 @@ ORBISLINK_TEST(turns_are_given_in_the_order_they_were_asked_for)
 		CHECK(waitFor([&]() { return queues[2]->tasks().empty(); }));
 		CHECK(queues[0]->tasks().size() > 2 && queues[1]->tasks().size() > 2);
 	}
+	server.stop();
+}
+
+// "Waiting" is also what a console says just before it begins: its turn is given to another only when that lasts.
+ORBISLINK_TEST(a_console_about_to_begin_keeps_its_turn)
+{
+	PkgFile game("about.pkg", gameOptions("CUSA00010", "About"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	InstallQueue::Tuning tuning = fastTuning();
+	tuning.stallTimeoutMs = 4000;
+	const auto turns = std::make_shared<SendTurns>(2);
+	FakeInstaller installers[3];
+	std::vector<std::unique_ptr<InstallQueue>> queues;
+	for(size_t i = 0; i < 3; ++i)
+	{
+		installers[i].totalBytes.store(fileSize(game.path));
+		installers[i].stepBytes.store(1);
+		installers[i].waiting = true;
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installers[i];
+		deps.turns = turns;
+		queues.push_back(std::make_unique<InstallQueue>(deps, settings, tuning));
+		queues[i]->enqueueOne(game.path, TransferMode::DirectInstall);
+		queues[i]->start();
+		if(i < 2)
+			CHECK(waitFor([&]() { return installers[i].installCalls > 0; }));
+	}
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	for(FakeInstaller &installer : installers)
+		installer.waiting = false;
+	CHECK(!waitFor([&]() { return installers[2].installCalls > 0; }, 2500));
+	for(FakeInstaller &installer : installers)
+		installer.stepBytes.store(fileSize(game.path));
+	CHECK(waitFor([&]() { return queues[2]->tasks().empty(); }));
+	queues.clear();
 	server.stop();
 }
 

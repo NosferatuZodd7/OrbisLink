@@ -1233,9 +1233,9 @@ bool InstallQueue::mayBegin(const QueueTask &task)
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			for(QueueTask &one : tasks_)
-				if(one.heldByOther && !task.titleId.empty() && one.titleId == task.titleId)
+				if(one.heldByOther && !one.putThereByOther && !task.titleId.empty() && one.titleId == task.titleId)
 				{
-					one.heldByOther = one.putThereByOther = false;
+					one.heldByOther = false;
 					one.message.clear();
 					askAgainAtMs_.erase(one.id);
 					free.push_back(one);
@@ -1467,6 +1467,7 @@ void InstallQueue::runDirectInstall(QueueTask task)
 	int64_t lastBytes = 0;
 	int64_t lastSampleMs = startedMs;
 	int64_t moved = 0, lastMoveMs = startedMs; // what the console took from here, and what it says it has or prepares
+	int64_t waitingSinceMs = startedMs; // for its turn there
 	int preparing = 0;
 	// The console may count more than the file has, or never ask for its last part.
 	const auto allTaken = [&task](const ServedFileStats &sent) {
@@ -1588,8 +1589,12 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		if(progress.waiting)
 		{
 			startedMs = lastMoveMs = nowMs;
-			giveTurn(); // for as long as the console wants
+			// That may take as long as the console wants: another may be sent to. Not when it is only about to begin.
+			if(nowMs - waitingSinceMs >= tuning_.stallTimeoutMs / 2)
+				giveTurn();
 		}
+		else
+			waitingSinceMs = nowMs;
 		const bool nothingServed = (!haveStats || stats.bytesSent == 0) && task.doneBytes == 0;
 		const bool toTake = !nothingServed && !allTaken(stats) && (task.totalBytes <= 0 || task.doneBytes < task.totalBytes);
 		const int64_t stillMs = toTake ? nowMs - lastMoveMs : 0;

@@ -19,11 +19,22 @@ double sent(SendBudget &budget, int senders, double seconds, double link, Clock:
 		{
 			Clock::time_point until;
 			const size_t goes = budget.take(1024 * 1024, *now, &until);
-			budget.sent(goes, goes);
+			budget.sent(goes);
 			*now = std::max(*now, until) + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(static_cast<double>(goes) / link));
 			bytes += static_cast<double>(goes);
 		}
 	return bytes / seconds;
+}
+
+void smallFile(SendBudget &budget, Clock::time_point now)
+{
+	Clock::time_point until;
+	budget.began();
+	budget.take(2 * 1024 * 1024, now, &until);
+	budget.sent(300);
+	budget.take(2 * 1024 * 1024, now, &until); // curl asks once more, and there is nothing
+	budget.sent(0);
+	budget.ended();
 }
 
 } // namespace
@@ -53,16 +64,32 @@ ORBISLINK_TEST(small_files_do_not_say_how_fast_the_network_is)
 		Clock::time_point now = Clock::now();
 		for(int i = 0; i < 200; ++i)
 		{
-			Clock::time_point until;
-			const size_t goes = budget.take(2 * 1024 * 1024, now, &until);
-			budget.sent(goes, 300);
-			budget.take(2 * 1024 * 1024, now, &until); // curl asks once more, and there is nothing
-			budget.sent(goes, 0);
+			smallFile(budget, now);
 			now += std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(apart));
 		}
 		budget.setPlaying(true);
 		const double playing = sent(budget, 1, 10, 100e6, &now);
 		CHECK(playing > 4.8e6 && playing < 5.2e6);
+	}
+}
+
+// Each console that is sent to has a small file of this app's own, written every few seconds.
+ORBISLINK_TEST(small_files_beside_a_big_one_do_not_hide_how_fast_it_goes)
+{
+	for(const double apart : { 1.0, 3.3, 5.0, 10.0 })
+	{
+		SendBudget budget;
+		Clock::time_point now = Clock::now();
+		budget.began();
+		for(int i = 0; i < 20; ++i)
+		{
+			sent(budget, 1, apart, 60e6, &now);
+			smallFile(budget, now);
+		}
+		budget.ended();
+		budget.setPlaying(true);
+		const double playing = sent(budget, 1, 10, 100e6, &now);
+		CHECK(playing > 29e6 && playing < 31e6);
 	}
 }
 
@@ -77,7 +104,7 @@ ORBISLINK_TEST(the_speed_is_the_network_s_and_not_that_of_the_first_second)
 	{
 		Clock::time_point until;
 		const size_t goes = budget.take(kRead, now, &until);
-		budget.sent(goes, goes);
+		budget.sent(goes);
 		if(i >= 2) // the first two only fill what there is on the way
 			now += std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(static_cast<double>(goes) / kLink));
 	}
@@ -100,7 +127,7 @@ ORBISLINK_TEST(sleeps_that_last_too_long_do_not_slow_it_down)
 	{
 		Clock::time_point until;
 		const size_t goes = budget.take(1024 * 1024, now, &until);
-		budget.sent(goes, goes);
+		budget.sent(goes);
 		bytes += static_cast<double>(goes);
 		if(until > now)
 		{

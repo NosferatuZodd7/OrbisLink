@@ -133,7 +133,7 @@ size_t readFromStream(char *buffer, size_t size, size_t count, void *userdata)
 	auto *stream = static_cast<std::ifstream *>(userdata);
 	const size_t goes = sendBudget().take(size * count);
 	stream->read(buffer, static_cast<std::streamsize>(goes));
-	sendBudget().sent(goes, static_cast<size_t>(stream->gcount()));
+	sendBudget().sent(static_cast<size_t>(stream->gcount()));
 	return static_cast<size_t>(stream->gcount());
 }
 
@@ -1076,10 +1076,12 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 	if(from > 0)
 		curl_easy_setopt(curl, CURLOPT_APPEND, 1L);
 
+	sendBudget().began();
 	const CURLcode code = runCurl(curl, [&] {
 		state.cancelled = state.cancelled || cancelGeneration_.load() != generation;
 		return state.cancelled || over();
 	});
+	sendBudget().ended();
 	long response = 0;
 	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
 	giveBack(curl, code == CURLE_OK);
