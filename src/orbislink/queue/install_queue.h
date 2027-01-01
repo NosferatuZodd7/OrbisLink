@@ -286,7 +286,6 @@ private:
 	// Folders of the console no rename reaches from the staging one (another
 	// disk mounted there): what goes to them waits beside its place instead.
 	std::set<std::string> onOtherDisks_; // the worker's alone
-	std::set<std::string> refusePaths_; // addresses of PS5s that refused to install from their own disk (the worker's alone)
 };
 
 } // namespace orbislink

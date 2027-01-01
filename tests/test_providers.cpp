@@ -624,27 +624,45 @@ ORBISLINK_TEST(nexhen_on_a_ps5_says_done_and_error_of_installs_that_go_on)
 
 ORBISLINK_TEST(a_ps5_is_given_a_path_of_its_disk_as_it_names_it)
 {
-	for(const bool ps5 : { true, false })
+	struct { bool ps5; const char *asked, *sent; } const cases[] = {
+		{ true, "/data/pkg/a.pkg", "/user/data/pkg/a.pkg" },
+		{ true, "/user/data/pkg/a.pkg", "/user/data/pkg/a.pkg" },
+		{ true, "/mnt/usb0/a.pkg", "/mnt/usb0/a.pkg" },
+		{ false, "/data/pkg/a.pkg", "/data/pkg/a.pkg" },
+		{ false, "/user/data/pkg/a.pkg", "/user/data/pkg/a.pkg" },
+	};
+	for(const auto &one : cases)
 	{
-		const std::string named = ps5 ? "/user/data/pkg/a.pkg" : "/data/pkg/a.pkg";
+		const std::string sent = one.sent;
 		FakeHttpServer server;
 		server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
 			return FakeHttpServer::Answer { 200, path == "/api/install" ? std::string(R"({"status":"success"})")
-				: R"({"items":[{"id":3,"target":")" + named + R"(","state":"installing"}]})", "application/json", false };
+				: R"({"items":[{"id":3,"target":")" + sent + R"(","state":"error","msg":"Install failed to start"}]})",
+				"application/json", false };
 		});
 		CHECK(server.start());
-		const ProviderTarget target = targetAt(server.port(), ps5);
-		const auto provider = makeNexHenProvider(target);
+		test::FakeFtpServer ftp;
+		CHECK(ftp.start());
+		ftp.makeFolder("/data/nexHEN/logs");
+		ftp.putFile("/data/nexHEN/logs/daemon.txt", "[PKG] InstallByPackage failed for " + sent + ": 0x80B2150F\n");
+		ProviderFacts facts;
+		facts.ftpOk = true;
+		facts.ftpPort = ftp.port();
+		facts.jailbreak.name = "nexHEN";
+		const auto first = makeNexHenProvider(targetAt(server.port(), one.ps5));
+		first->detect(facts);
 		InstallTaskHandle handle;
-		CHECK(provider->installer()->installDirect({ "/data/pkg/a.pkg" }, &handle).ok);
-		CHECK_EQ(server.lastBodyTo("/api/install"), "{\"target\":\"" + named + "\"}");
+		CHECK(first->installer()->installDirect({ one.asked }, &handle).ok);
+		CHECK_EQ(server.lastBodyTo("/api/install"), "{\"target\":\"" + sent + "\"}");
 		CHECK_EQ(handle.taskId, 3);
-		CHECK(makeNexHenProvider(targetAt(server.port(), true))->installer()->followAgain(3, "/data/pkg/a.pkg").ok);
-		NexHenQueue queue;
-		CHECK(readNexHenQueue(target, &queue).ok);
-		CHECK_EQ(queue.items.at(0).target, std::string("/data/pkg/a.pkg"));
-		CHECK(provider->installer()->installDirect({ "/mnt/usb0/a.pkg" }, &handle).ok);
-		CHECK_EQ(server.lastBodyTo("/api/install"), std::string(R"({"target":"/mnt/usb0/a.pkg"})"));
+		const auto later = makeNexHenProvider(targetAt(server.port(), one.ps5)); // the app opened again
+		CHECK_EQ(later->installer()->followAgain(3, one.asked).ok, one.ps5); // a PS4's that failed is not
+		for(const auto &provider : { first.get(), later.get() })
+		{
+			TaskProgress progress;
+			CHECK(provider->installer()->taskProgress(3, &progress).ok);
+			CHECK_EQ(static_cast<uint32_t>(progress.errorResult), 0x80B2150Fu);
+		}
 	}
 }
 
@@ -652,7 +670,7 @@ ORBISLINK_TEST(a_number_of_nexhen_on_a_ps5_is_ours_only_with_what_it_was_given_f
 {
 	FakeHttpServer server;
 	std::mutex mutex;
-	std::string listed = "/data/pkg/ours.pkg", state = "installing";
+	std::string listed = "/user/data/pkg/ours.pkg", state = "installing";
 	std::vector<std::string> acted;
 	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
 		std::lock_guard<std::mutex> lock(mutex);
@@ -685,12 +703,12 @@ ORBISLINK_TEST(a_number_of_nexhen_on_a_ps5_is_ours_only_with_what_it_was_given_f
 	// The app opened again: only that number, for that path; one that failed says why.
 	const auto later = makeNexHenProvider(targetAt(server.port(), true));
 	CHECK(!later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
-	say("/data/pkg/ours.pkg", "error");
+	say("/data/pkg/ours.pkg", "error"); // as the versions before gave it
 	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
 	CHECK(later->installer()->taskProgress(1, &progress).ok);
 	CHECK(!progress.errorText.empty());
 	CHECK(!makeNexHenProvider(targetAt(server.port()))->installer()->followAgain(1, "/data/pkg/ours.pkg").ok); // a PS4's, not
-	say("/data/pkg/ours.pkg", "done");
+	say("/user/data/pkg/ours.pkg", "done");
 	CHECK(!later->installer()->followAgain(2, "/data/pkg/ours.pkg").ok);
 	CHECK(later->installer()->followAgain(1, "/data/pkg/ours.pkg").ok);
 	CHECK(later->installer()->taskProgress(1, &progress).ok);
