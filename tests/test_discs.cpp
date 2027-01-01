@@ -154,6 +154,18 @@ const char *kPlainCue = "FILE \"disc1.bin\" BINARY\n  TRACK 01 MODE2/2352\n    I
 
 #ifndef _WIN32
 // A pipe is opened only when somebody writes to it: the reading of the folder would never end.
+#ifndef _WIN32 // there it is the folder's attributes that say it
+ORBISLINK_TEST(a_disc_in_the_recycle_bin_is_not_found)
+{
+	const Folder folder("bin");
+	fs::create_directories(folder.path / ".Trash-1000" / "files");
+	folder.file(".Trash-1000/files/Gone.bin", disc(kPs1Cnf));
+	CHECK(scanFolder(folder.path.u8string()).empty());
+	folder.file("Here.bin", disc(kPs1Cnf));
+	CHECK_EQ(scanFolder(folder.path.u8string()).size(), size_t(1));
+}
+#endif
+
 ORBISLINK_TEST(a_pipe_called_as_a_cue_sheet_is_not_opened)
 {
 	Folder folder("pipe");

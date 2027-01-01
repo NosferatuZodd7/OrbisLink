@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/library/pkg_organizer.h"
 
+#include "orbislink/common/system_folder.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/pkg/pkg_parts.h"
@@ -107,7 +108,7 @@ void collect(const fs::path &dir, int depth, std::vector<fs::path> *found, const
 			continue;
 		if(entry.is_directory(ec))
 		{
-			if(depth < kMaxDepth)
+			if(depth < kMaxDepth && !isSystemFolder(entry.path()))
 				collect(entry.path(), depth + 1, found, cancel);
 		}
 		else if(entry.is_regular_file(ec) && isPkg(entry.path()))

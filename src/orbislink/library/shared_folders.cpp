@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/library/shared_folders.h"
 
+#include "orbislink/common/system_folder.h"
 #include "orbislink/common/util.h"
 #include "orbislink/library/installed_titles.h"
 #include "orbislink/library/shelf.h"
@@ -136,18 +137,6 @@ bool lookAt(const std::string &folder, const std::string &file, int64_t *size, i
 	if(real)
 		*real = nameKey(realFile);
 	return true;
-}
-
-// A folder of the system's own, like the recycle bin: what was deleted is not offered.
-bool isSystemFolder(const fs::path &path)
-{
-#ifdef _WIN32
-	constexpr DWORD kBoth = FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM;
-	return (GetFileAttributesW(path.c_str()) & kBoth) == kBoth;
-#else
-	const std::string name = path.filename().string();
-	return name[0] == '.' || name == "lost+found";
-#endif
 }
 
 // How an image is found by its folder and its name in lower case.

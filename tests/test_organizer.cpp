@@ -208,6 +208,15 @@ std::vector<fs::path> cut(const fs::path &folder, const std::string &base, const
 	return files;
 }
 
+#ifndef _WIN32 // there it is the folder's attributes that say it
+ORBISLINK_TEST(what_was_deleted_is_left_alone)
+{
+	TempFolder dir("organize-bin");
+	write(dir.path / ".Trash-1000" / "files" / "gone.pkg", package("EP9000-CUSA00207_00-BLOODBORNE0000EU", "Bloodborne", "gd", "01.00"));
+	CHECK(planOrganize(dir.path.u8string(), {}).empty());
+}
+#endif
+
 ORBISLINK_TEST(a_game_in_parts_is_one_entry_and_still_joins)
 {
 	TempFolder dir("organize-parts");
