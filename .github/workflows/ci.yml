@@ -37,7 +37,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="${env:VCPKG_INSTALLATION_ROOT}/scripts/buildsystems/vcpkg.cmake" `
             -DVCPKG_TARGET_TRIPLET=x64-windows -DORBISLINK_ENABLE_STREAM=OFF
       - name: Build
-        run: cmake --build build --config RelWithDebInfo --parallel --target test_games_controller trial_fetch
+        run: cmake --build build --config RelWithDebInfo --parallel --target test_games_controller trial_fetch test_ps5_converter test_http_client
       - name: Try it
         shell: pwsh
         run: |
@@ -61,8 +61,13 @@ jobs:
           $env:ORBISLINK_REAL_CONVERTER = $program
           $env:ORBISLINK_REAL_GAME = $game
           $test = (Get-ChildItem build -Recurse -Filter test_games_controller.exe)[0].FullName
+          foreach ($other in @('test_ps5_converter.exe', 'test_http_client.exe')) {
+            & (Get-ChildItem build -Recurse -Filter $other)[0].FullName
+            "$other exit $LASTEXITCODE"
+          }
           & $test
-          "exit $LASTEXITCODE"
+          $result = $LASTEXITCODE
+          "exit $result"
           "--- still running ---"
           Get-Process | Where-Object { $_.Path -like '*converter*' -or $_.Name -like '*ps5upload*' } | Format-Table Id, Name, Path
-          exit $LASTEXITCODE
+          exit $result

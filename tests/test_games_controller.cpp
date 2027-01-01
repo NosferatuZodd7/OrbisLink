@@ -684,14 +684,16 @@ ORBISLINK_TEST(the_real_converter)
 	CHECK(QFile::copy(QString::fromLocal8Bit(program), own));
 	rig.open();
 	rig.game = "-Jogo à é 1.0 [PPSA00001]";
-	fs::copy(fs::u8path(qgetenv("ORBISLINK_REAL_GAME").toStdString()), rig.dir / "dumps" / rig.game, fs::copy_options::recursive);
+	fs::copy(fs::u8path(qgetenv("ORBISLINK_REAL_GAME").toStdString()), rig.dir / "dumps" / fs::u8path(rig.game), fs::copy_options::recursive);
+	// As QFile (the app's own way to a file) and the names in UTF-16 see it.
+	std::cout << "the folder is there: " << QFileInfo(rig.at("dumps/" + rig.game)).isDir() << "\n";
 	for(const bool image : { false, true })
 	{
 		QElapsedTimer took;
 		took.start();
 		CHECK_EQ(rig.make(image), std::string("done: "));
 		const std::string name = rig.game + (image ? ".ffpkg" : ".pkg");
-		std::cout << name << ": " << fs::file_size(rig.dir / "out" / name) << " bytes in " << took.elapsed() << " ms, \""
+		std::cout << name << ": " << fs::file_size(rig.dir / "out" / fs::u8path(name)) << " bytes in " << took.elapsed() << " ms, \""
 				  << rig.card()["title"].toString().toStdString() << "\"\n";
 		for(const int percent : { 0, 45, 65 }) // over the one there, stopped on the way (a small game may end before)
 		{
@@ -713,7 +715,7 @@ ORBISLINK_TEST(the_real_converter)
 	try
 	{
 		fs::create_directories((rig.dir / "dumps" / deep).parent_path());
-		fs::copy(rig.dir / "dumps" / shortName, rig.dir / "dumps" / deep, fs::copy_options::recursive);
+		fs::copy(rig.dir / "dumps" / fs::u8path(shortName), rig.dir / "dumps" / deep, fs::copy_options::recursive);
 		std::cout << "long path: " << rig.make(false) << "\n";
 		std::cout << "long path, image: " << rig.make(true) << "\n";
 		for(const std::string &name : rig.output())
