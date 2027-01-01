@@ -100,6 +100,7 @@ Item {
             Eyebrow {
                 Layout.alignment: Qt.AlignHCenter
                 text: qsTr("Files to the console")
+                color: Theme.textSecondary // as over any window's title
             }
 
             Text {
