@@ -109,7 +109,8 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 		p.name = trim(item["name"].toString());
 		p.filename = trim(item["filename"].toString());
 		p.url = trim(item["url"].toString());
-		if(p.name.empty() || !plainFileName(p.filename) || p.url.rfind("https://", 0) != 0)
+		p.checksum = hexSha256(trim(item["checksum"].toString()));
+		if(p.name.empty() || !plainFileName(p.filename) || p.url.rfind("https://", 0) != 0 || p.checksum.empty())
 			continue;
 		p.source = item["source"].toString();
 		p.sourceDirect = item["source_direct"].toString();
@@ -119,7 +120,6 @@ std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *e
 		p.category = item["category"].toString();
 		if(p.category.empty())
 			p.category = "Uncategorized";
-		p.checksum = toLower(trim(item["checksum"].toString()));
 		p.picture = hexSha256(item["icon_key"].toString());
 		if(!barredFromList(p))
 			list.push_back(p);

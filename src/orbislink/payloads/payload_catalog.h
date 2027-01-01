@@ -50,8 +50,8 @@ struct CatalogPayload
 	std::string releaseFile;
 };
 
-// The list as published; entries without a name, file or address are
-// left out, and so is anything but a plain file name, and anything
+// The list as published; entries without a name, file, address or SHA-256
+// are left out, and so is anything but a plain file name, and anything
 // barredFromList says.
 std::vector<CatalogPayload> parseCatalog(const std::string &json, std::string *error);
 

@@ -102,7 +102,7 @@ def catalog():
         return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name,
                 "source": "https://example.com/" + name.split(".")[0], "description": text,
                 "last_update": "2026-11-14", "version": version, "category": category,
-                "icon_key": PICTURED.get(name, "")}
+                "icon_key": PICTURED.get(name, ""), "checksum": "0" * 64}
     return json.dumps({"payloads": [
         item("exemplo-ftp.elf", "v1.2", "Tools", "An FTP server on the console"),
         item("exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf", "v1.1", "Menus",

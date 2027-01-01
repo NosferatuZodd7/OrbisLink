@@ -19,6 +19,7 @@
 #include <fstream>
 #include <initializer_list>
 #include <mutex>
+#include <regex>
 #include <set>
 #include <string>
 #include <thread>
@@ -106,6 +107,12 @@ std::vector<uint8_t> fakeElf(size_t size)
 	const uint8_t header[] = { 0x7f, 'E', 'L', 'F', 2 };
 	std::copy(std::begin(header), std::end(header), elf.begin());
 	return elf;
+}
+
+// Entries of the list as they come, each with a SHA-256.
+std::string withSums(const std::string &entries)
+{
+	return std::regex_replace(entries, std::regex("\\{\"name\""), "{\"checksum\":\"" + std::string(64, 'a') + "\",\"name\"");
 }
 
 const char *kPayloadSays =
@@ -598,7 +605,7 @@ ORBISLINK_TEST(the_community_list_never_serves_bypass_tools_etahen_exploits_or_l
 		{"name":"collapse-tool","filename":"collapse.elf","url":"https://example.org/collapse.elf"}
 	]})";
 	std::string error;
-	const std::vector<CatalogPayload> list = parseCatalog(json, &error);
+	const std::vector<CatalogPayload> list = parseCatalog(withSums(json), &error);
 	std::vector<std::string> names;
 	for(const CatalogPayload &payload : list)
 		names.push_back(payload.name);
@@ -1474,7 +1481,7 @@ ORBISLINK_TEST(only_one_kstuff_starts_by_itself)
 ORBISLINK_TEST(a_name_windows_cannot_keep_is_no_payloads)
 {
 	const auto taken = [](const std::string &name) {
-		return payloads::parseCatalog("[{\"name\":\"a\",\"filename\":\"" + name + "\",\"url\":\"https://example.org/a\"}]", nullptr).size() == 1;
+		return payloads::parseCatalog(withSums("[{\"name\":\"a\",\"filename\":\"" + name + "\",\"url\":\"https://example.org/a\"}]"), nullptr).size() == 1;
 	};
 	for(const char *good : { "a.elf", "con-tool.elf", "console.elf", "com10.elf", "a (1)_v1.0.elf" })
 		CHECK(taken(good));
@@ -1551,7 +1558,7 @@ ORBISLINK_TEST(reads_the_pictures_of_the_list)
 	CHECK(picturesOf("not json", { key }).empty() && picturesOf("[]", { key }).empty());
 	// A key names a file on this PC: only a SHA-256 is one.
 	const auto pictureOf = [](const std::string &iconKey) {
-		return parseCatalog(R"([{"name":"a","filename":"a.elf","url":"https://example.org/a.elf","icon_key":")" + iconKey + R"("}])", nullptr)
+		return parseCatalog(withSums(R"([{"name":"a","filename":"a.elf","url":"https://example.org/a.elf","icon_key":")" + iconKey + R"("}])"), nullptr)
 			.at(0).picture;
 	};
 	CHECK_EQ(pictureOf(key), key);
@@ -1561,20 +1568,25 @@ ORBISLINK_TEST(reads_the_pictures_of_the_list)
 ORBISLINK_TEST(reads_the_payload_catalog)
 {
 	using namespace payloads;
+	const std::string sum(64, 'a');
 	const std::string json = R"([
 		{"name":"ps5-app-dumper","filename":"ps5-app-dumper_v2.10.elf",
 		 "url":"https://example.org/ps5-app-dumper_v2.10.elf","source":"https://example.org/releases",
 		 "description":"Dumps games","last_update":"2026-09-20","version":"v2.10",
-		 "category":"Games","checksum":"AB9A"},
-		{"name":"no-url","filename":"x.elf"},
-		{"name":"sneaky","filename":"../../etc/passwd","url":"https://example.org/x"},
-		{"name":"plain","filename":"plain.elf","url":"http://example.org/plain.elf"},
-		{"name":"ftpsrv","filename":"ftpsrv_v0.21.1.elf","url":"https://example.org/ftpsrv.elf"}
+		 "category":"Games","checksum":")" + std::string(64, 'A') + R"("},
+		{"name":"no-url","filename":"x.elf","checksum":")" + sum + R"("},
+		{"name":"sneaky","filename":"../../etc/passwd","url":"https://example.org/x","checksum":")" + sum + R"("},
+		{"name":"plain","filename":"plain.elf","url":"http://example.org/plain.elf","checksum":")" + sum + R"("},
+		{"name":"ftpsrv","filename":"ftpsrv_v0.21.1.elf","url":"https://example.org/ftpsrv.elf","checksum":")" + sum + R"("},
+		{"name":"no-sum","filename":"n.elf","url":"https://example.org/n.elf"},
+		{"name":"empty-sum","filename":"e.elf","url":"https://example.org/e.elf","checksum":""},
+		{"name":"short-sum","filename":"s.elf","url":"https://example.org/s.elf","checksum":"ab9a"},
+		{"name":"not-hex","filename":"h.elf","url":"https://example.org/h.elf","checksum":")" + sum.substr(1) + R"(g"}
 	])";
 	std::string error;
 	const std::vector<CatalogPayload> list = parseCatalog(json, &error);
-	CHECK_EQ(list.size(), size_t(2)); // no address, a path, or not https: left out
-	CHECK_EQ(list[0].checksum, std::string("ab9a"));
+	CHECK_EQ(list.size(), size_t(2)); // no address, a path, not https, or no SHA-256 to check it by: left out
+	CHECK_EQ(list[0].checksum, sum);
 	CHECK_EQ(list[1].category, std::string("Uncategorized"));
 	CHECK(parseCatalog("not json", &error).empty());
 	CHECK(!error.empty());
@@ -1684,12 +1696,12 @@ ORBISLINK_TEST(four_payloads_are_listed_without_their_page)
 		return R"({"name":")" + name + R"(","filename":")" + name + R"(_v1.elf","url":"https://example.org/)" + name
 			+ R"(_v1.elf","source":"https://github.com/)" + repository + R"(/releases"})";
 	};
-	const std::vector<CatalogPayload> list = parseCatalog("[" + entry("elfldr", "ps5-payload-dev/elfldr") + ","
+	const std::vector<CatalogPayload> list = parseCatalog(withSums("[" + entry("elfldr", "ps5-payload-dev/elfldr") + ","
 		+ entry("websrv", "ps5-payload-dev/websrv") + "," + entry("shsrv", "ps5-payload-dev/shsrv") + ","
 		+ entry("pldmgr", "itsPLK/pldmgr") + "," + entry("ELF loader", "ps5-payload-dev/ElfLdr") + ","
 		+ entry("ftpsrv", "ps5-payload-dev/ftpsrv") + "," + entry("klogsrv", "ps5-payload-dev/klogsrv") + ","
 		+ entry("onionHEN", "aydencharles/onionHEN") + "," + entry("GoldHEN", "GoldHEN/GoldHEN") + ","
-		+ entry("nexHEN", "nexHEN/nexHEN") + "]", nullptr);
+		+ entry("nexHEN", "nexHEN/nexHEN") + "]"), nullptr);
 	CHECK_EQ(list.size(), size_t(10));
 	for(size_t i = 0; i < list.size(); ++i)
 		CHECK_EQ(pageOf(list[i]), i < 5 ? std::string() : list[i].source);

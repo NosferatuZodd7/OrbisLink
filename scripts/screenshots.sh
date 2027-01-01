@@ -236,7 +236,7 @@ mkdir -p "$DEMO_HOME/.cache/OrbisLink/OrbisLink/payloads"
 python3 - "$DEMO_HOME/.cache/OrbisLink/OrbisLink/payloads/catalog.json" <<'PY'
 import json, sys
 def item(name, version, category, description, date):
-    return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name,
+    return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name, "checksum": "0" * 64,
             "source": "https://example.com/" + name.split(".")[0], "description": description,
             "last_update": date, "version": version, "category": category}
 json.dump({"payloads": [
