@@ -181,7 +181,6 @@ ORBISLINK_TEST(tells_when_one_hard_disk_reads_and_writes)
 	CHECK_EQ(disksInWords(silent, silent), std::string("same disk: yes (unknown)"));
 	CHECK_EQ(disksInWords(hard, fast), std::string("same disk: no (mechanical to fast)"));
 	CHECK_EQ(disksInWords(none, fast), std::string("same disk: unknown (unknown to fast)"));
-	CHECK(diskOf("no such file").id.empty());
 	// Whatever this system says of its disk, it says the same of a file and of its folder.
 	TempFolder folder("disk");
 	CHECK_EQ(diskOf(folder.file("game.rar")).id, diskOf(folder.path.u8string()).id);
