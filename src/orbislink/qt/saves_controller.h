@@ -135,8 +135,10 @@ public:
 	// shown when empty): to its user with the save's PSID, so a PS4 game's
 	// save goes from a PS4 to a PS5 of the same account and back. One the
 	// console does not list also gets its row in the console's list of
-	// saves (a copy of which is kept on this PC first).
-	Q_INVOKABLE void send(const QStringList &keys, const QString &address);
+	// saves (a copy of which is kept on this PC first). With `copy` (the
+	// `name` of one of the save's `copies`), that earlier backup of the only
+	// save given goes instead.
+	Q_INVOKABLE void send(const QStringList &keys, const QString &address, const QString &copy = QString());
 	// Reads the users of the console at `address` into `target`.
 	Q_INVOKABLE void inspectTarget(const QString &address);
 	// `aside` was asked about: not again while the app runs.

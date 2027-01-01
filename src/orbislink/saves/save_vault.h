@@ -94,6 +94,17 @@ struct SaveCopy
 	bool kept = true;  // whether the vault still has that backup
 };
 
+// A backup kept of a save.
+struct SaveVersion
+{
+	std::string name;  // an earlier one's folder; "" for the latest
+	std::string stamp; // when it was made: "20261003-184200", or its name when that says more
+	int64_t size = 0;
+	// Dated after the latest: the console's own save, kept when a backup went over it.
+	bool fromConsole = false;
+	bool onConsole = false; // the one the console is known to have now
+};
+
 // A user of a console: its folder under /user/home, its name and its PSID.
 struct ConsoleUser
 {
@@ -153,6 +164,7 @@ struct SaveInfo
 	std::string backedUpAt;           // "2026-10-03 18:42"
 	std::string stamp;                // the latest backup's, "20261003-184200"
 	int versions = 0;                 // backups kept
+	std::string version;              // the one that goes to a console (SaveVault::choose); "" for the latest
 	std::string iconPath;             // local copy of the save's icon, if any
 	// For a save made from a decrypted one: the console that encrypted it,
 	// "<its name> (<its address>)", as info.json's "encrypted_by" says.
@@ -184,6 +196,8 @@ struct SaveInfo
 	int64_t vaultBytes() const;
 	int64_t usbBytes() const;
 	SaveSync sync() const;
+	// The copy this console user was last known to have, when the console's files are still it; else null.
+	const SaveCopy *consoleCopy() const;
 };
 
 // The vault: a folder on this PC with every save backed up, laid out as
@@ -268,13 +282,19 @@ public:
 	// copy of an earlier backup that is no longer kept, as it was sent
 	// there, goes with the earlier ones again, never over the latest.
 	bool backup(SaveRemote &remote, SaveInfo &save, std::string *error, const Progress &progress = {});
-	// Puts the latest backup's image and key on the console, in the folder of
+	// The backups kept of a save that are whole: the latest, then the earlier ones, newest first.
+	std::vector<SaveVersion> versions(const SaveInfo &save) const;
+	// Makes `save` its earlier backup `name` (SaveVersion::name), for restore() and dbEntry(): false when it is not there
+	// whole.
+	bool choose(SaveInfo &save, const std::string &name) const;
+	// Puts the backup's image and key (the latest's, unless choose() said another) on the console, in the folder of
 	// `account` (the console user it goes to; the save's own when empty), and
 	// checks that both arrived whole. The console may be another one than
 	// the save was backed up from: its user with the same PSID. The save that
 	// console has is first copied into the vault as one more earlier backup,
 	// unless one kept is the very same; when that cannot be done, nothing is
-	// replaced. `kept` says that it was copied.
+	// replaced. `kept` says that it was copied. An earlier backup stays an
+	// earlier one, and takes none of the others away.
 	bool restore(SaveRemote &remote, const SaveInfo &save, const std::string &account, std::string *error,
 		const Progress &progress = {}, bool *kept = nullptr);
 	// Re-signing a save for another PSN account: `resigner` writes, from the
@@ -360,6 +380,9 @@ private:
 		SavePlatform platform = SavePlatform::Ps4) const;
 	std::string infoDir(const std::string &psid, const std::string &titleId, const std::string &dir,
 		SavePlatform platform = SavePlatform::Ps4) const;
+	// Where the backup that goes to a console is, and its listing data.
+	std::string versionDir(const SaveInfo &save) const;
+	std::string metaDir(const SaveInfo &save) const;
 	void readVault(std::map<std::string, SaveInfo> &out);
 	// The PS5 games' saves of the vault (PS5/SAVEDATA).
 	void readVaultPs5(std::map<std::string, SaveInfo> &out);

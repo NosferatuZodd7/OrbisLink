@@ -3192,6 +3192,240 @@ ORBISLINK_TEST(a_restore_keeps_the_save_the_console_had)
 	CHECK(find(saves, "SAVE0")->sync() == SaveSync::Same);
 }
 
+// An earlier backup put back: what the console had is kept first, no other backup goes or changes its place, and the page is
+// told which one the console has.
+ORBISLINK_TEST(an_earlier_backup_goes_back_and_the_others_stay)
+{
+	Fixture f;
+	CutConsole console(f.consoleRoot);
+	const std::string folder = "/user/home/3a7c5e91/savedata/CUSA00001/";
+	const fs::path root = f.base / "vault", image = f.home / "savedata/CUSA00001/sdimg_SAVE0", key = f.home / "savedata/CUSA00001/SAVE0.bin";
+	const fs::path sfo = f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo", latest = root / "PS4/SAVEDATA" / kPsid / "CUSA00001/SAVE0";
+	SaveVault vault(root.string());
+	std::string error;
+	int hour = 10;
+	const auto play = [&](char fill) {
+		writeBytes(image, 4096, fill);
+		writeBytes(key, 96, fill);
+		writeData(sfo, buildSfo({ { "MAINTITLE", "Orbis Racing" }, { "SUBTITLE", "Slot SAVE0" },
+			{ "DETAIL", std::string("Chapter ") + fill }, { "ACCOUNT_ID", "ABCDEFGH" } }));
+		for(const std::string name : { "sdimg_SAVE0", "SAVE0.bin" })
+			console.touch(folder + name, "Oct 07 " + std::to_string(++hour) + ":00");
+	};
+	const auto look = [&]() {
+		const std::vector<SaveInfo> saves = vault.scan(console, &error);
+		return *find(saves, "SAVE0");
+	};
+	// As many as are kept, of the letters a to e, each of a day of its own.
+	const fs::path info = root / ".vault" / kPsid / "CUSA00001/SAVE0";
+	play('e');
+	SaveInfo save = look();
+	CHECK(vault.backup(console, save, &error));
+	for(const char fill : std::string("abcd"))
+	{
+		const fs::path earlier = info / (std::string("2026010") + static_cast<char>('1' + fill - 'a') + "-100000");
+		writeBytes(earlier / "SAVE0", 4096, fill);
+		writeBytes(earlier / "SAVE0.bin", 96, fill);
+		writeData(earlier / ".meta/SAVE0/param.sfo", buildSfo({ { "DETAIL", std::string("Chapter ") + fill } }));
+	}
+	save = look();
+	std::vector<SaveVersion> kept = vault.versions(save);
+	CHECK_EQ(kept.size(), static_cast<size_t>(5));
+	CHECK(kept[0].name.empty() && kept[0].onConsole && kept[0].stamp == save.stamp);
+	CHECK_EQ(kept[0].size, static_cast<int64_t>(4096 + 96));
+	for(size_t i = 1; i < kept.size(); ++i)
+	{
+		CHECK_EQ(byteAt(info / kept[i].name / "SAVE0", 0), "edcba"[i]);
+		CHECK(!kept[i].onConsole && !kept[i].fromConsole);
+	}
+	// Only one that is there.
+	for(const std::string name : { "", "20000101-000000", "..", "../SAVE1", ".meta" })
+		CHECK(!vault.choose(save, name) && save.version.empty());
+
+	// The oldest, over a save the PC does not have yet. Wherever it stops, every backup is still there, and another try does it.
+	const std::string oldest = kept.back().name;
+	int cuts = 0, olderThere = 0;
+	for(int at = 1;; ++at, ++cuts)
+	{
+		play('n');
+		save = look();
+		CHECK(vault.choose(save, oldest));
+		CHECK_EQ(save.detail, std::string("Chapter a"));
+		console.seen = 0;
+		console.at = at;
+		bool closed = false;
+		try
+		{
+			CHECK(vault.restore(console, save, std::string(), &error));
+		}
+		catch(const CutConsole::Closed &)
+		{
+			closed = true;
+		}
+		console.at = 0;
+		CHECK_EQ(byteAt(latest, 0), 'e');
+		std::string there = earlierOnes(root);
+		there.erase(0, closed && there.front() == '!'); // the copy being read
+		CHECK(there == "abcdn" || (closed && there == "abcd"));
+		if(!closed)
+			break;
+		vault.scan(console, &error);
+		while(!vault.asides().empty())
+		{
+			CHECK(vault.putBack(console, vault.asides()[0].path, &error));
+			vault.scan(console, &error);
+		}
+		save = look();
+		// Whichever one is there now, it is known: the old one is not taken for a new save.
+		kept = vault.versions(save);
+		CHECK(save.sync() == (byteAt(image, 0) == 'a' ? SaveSync::Older : SaveSync::Changed));
+		CHECK_EQ(kept.back().onConsole, byteAt(image, 0) == 'a');
+		olderThere += kept.back().onConsole;
+		CHECK(vault.choose(save, oldest));
+		CHECK(vault.restore(console, save, std::string(), &error));
+	}
+	CHECK(cuts > 10 && olderThere > 5);
+	CHECK(byteAt(image, 0) == 'a' && byteAt(key, 0) == 'a');
+	CHECK_EQ(byteAt(info / oldest / "SAVE0", 0), 'a');
+
+	// Older than the latest, and listed as it was then.
+	save = look();
+	CHECK(save.sync() == SaveSync::Older);
+	CHECK_EQ(save.detail, std::string("Chapter a"));
+	kept = vault.versions(save);
+	CHECK_EQ(kept.size(), static_cast<size_t>(6));
+	CHECK(kept[0].name.empty() && kept[1].fromConsole && kept.back().name == oldest);
+	for(const SaveVersion &one : kept)
+		CHECK_EQ(one.onConsole, one.name == oldest);
+
+	// What the console had, again: not older than the latest, and on the PC.
+	CHECK(vault.choose(save, kept[1].name));
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(byteAt(image, 0), 'n');
+	save = look();
+	CHECK(save.sync() == SaveSync::Same);
+	CHECK(vault.versions(save)[1].onConsole && !vault.versions(save)[0].onConsole);
+	CHECK_EQ(earlierOnes(root), std::string("abcdn"));
+
+	// The latest, unless another is said.
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(byteAt(image, 0), 'e');
+	save = look();
+	CHECK(save.sync() == SaveSync::Same && vault.versions(save)[0].onConsole);
+
+	// Played on from an earlier one: changed, and its backup is the latest.
+	CHECK(vault.choose(save, kept[2].name));
+	CHECK(vault.restore(console, save, std::string(), &error));
+	play('z');
+	save = look();
+	CHECK(save.sync() == SaveSync::Changed);
+	for(const SaveVersion &one : vault.versions(save))
+		CHECK(!one.onConsole);
+	CHECK(vault.backup(console, save, &error));
+	CHECK_EQ(byteAt(latest, 0), 'z');
+	CHECK_EQ(vault.versions(save).size(), static_cast<size_t>(SaveVault::kVersionsKept));
+	CHECK(look().sync() == SaveSync::Same);
+}
+
+// A PS4's USB copy put into the vault by hand says nothing of itself, and one game's saves have one size.
+ORBISLINK_TEST(which_backup_the_console_has_is_not_guessed_by_size)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	const fs::path image = f.home / "savedata/CUSA00001/sdimg_SAVE0";
+	const fs::path latest = f.base / "vault/PS4/SAVEDATA" / kPsid / "CUSA00001/SAVE0";
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	const auto look = [&]() {
+		const std::vector<SaveInfo> saves = vault.scan(console, &error);
+		return *find(saves, "SAVE0");
+	};
+	writeBytes(latest, 4096, 'e');
+	writeBytes(latest.string() + ".bin", 96, 'e');
+	SaveInfo save = look();
+	CHECK_EQ(vault.versions(save).size(), static_cast<size_t>(1));
+	CHECK(!vault.versions(save)[0].onConsole);
+
+	CHECK(vault.restore(console, save, std::string(), &error));
+	save = look();
+	std::vector<SaveVersion> kept = vault.versions(save);
+	CHECK_EQ(kept.size(), static_cast<size_t>(2));
+	CHECK(save.sync() == SaveSync::Same && kept[0].onConsole && !kept[1].onConsole);
+	CHECK(vault.choose(save, kept[1].name));
+	CHECK(vault.restore(console, save, std::string(), &error));
+	CHECK_EQ(byteAt(image, 0), 'x');
+	save = look();
+	kept = vault.versions(save);
+	CHECK(save.sync() == SaveSync::Same && !kept[0].onConsole && kept[1].onConsole);
+
+	// Played on: as big as before, and changed.
+	writeBytes(image, 4096, 'z');
+	console.touch("/user/home/3a7c5e91/savedata/CUSA00001/sdimg_SAVE0", "Oct 09 12:00");
+	save = look();
+	CHECK(save.sync() == SaveSync::Changed);
+	for(const SaveVersion &one : vault.versions(save))
+		CHECK(!one.onConsole);
+}
+
+ORBISLINK_TEST(an_earlier_backup_of_a_ps5_game_goes_back)
+{
+	Ps5Fixture f;
+	CutConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	vault.setLinks({ { "5a6b7c8d", kPsid } });
+	std::string error;
+	const auto look = [&]() {
+		const std::vector<SaveInfo> saves = vault.scan(console, &error);
+		return *findOn(saves, SavePlatform::Ps5, "SAVEDATA00");
+	};
+	SaveInfo save = look();
+	CHECK(vault.backup(console, save, &error));
+	writePs5Image(f.base / "vault/.vault/PS5" / kPsid / "PPSA01234/SAVEDATA00/20260101-100000/SAVEDATA00", 8192, 'b');
+	writePs5Image(f.prospero / "sdimg_SAVEDATA00", 8192, 'd');
+	console.touch("/user/home/5a6b7c8d/savedata_prospero/PPSA01234/sdimg_SAVEDATA00", "Oct 08 12:00");
+	save = look();
+	std::vector<SaveVersion> kept = vault.versions(save);
+	CHECK_EQ(kept.size(), static_cast<size_t>(2));
+	CHECK_EQ(kept[1].size, static_cast<int64_t>(8192));
+	CHECK(vault.choose(save, kept[1].name));
+	bool copied = false;
+	CHECK(vault.restore(console, save, std::string(), &error, {}, &copied));
+	CHECK(copied);
+	CHECK_EQ(secondByte(f.prospero / "sdimg_SAVEDATA00"), 'b');
+	save = look();
+	CHECK(save.sync() == SaveSync::Older);
+	kept = vault.versions(save);
+	CHECK_EQ(kept.size(), static_cast<size_t>(3));
+	CHECK(!kept[0].onConsole && kept[1].fromConsole && kept[2].onConsole);
+
+	// Wherever it stops, the old one there is known as the old one.
+	const std::string oldest = kept[2].name;
+	int cutAt = 0, olderThere = 0;
+	for(bool closed = true; closed;)
+	{
+		writePs5Image(f.prospero / "sdimg_SAVEDATA00", 8192, 'd');
+		console.touch("/user/home/5a6b7c8d/savedata_prospero/PPSA01234/sdimg_SAVEDATA00", "Oct 09 12:00");
+		save = look();
+		CHECK(vault.choose(save, oldest));
+		closed = false;
+		console.seen = 0;
+		console.at = ++cutAt;
+		try
+		{
+			CHECK(vault.restore(console, save, std::string(), &error));
+		}
+		catch(const CutConsole::Closed &)
+		{
+			closed = true;
+		}
+		console.at = 0;
+		const bool older = secondByte(f.prospero / "sdimg_SAVEDATA00") == 'b';
+		CHECK(look().sync() == (older ? SaveSync::Older : SaveSync::Changed));
+		olderThere += closed && older;
+	}
+	CHECK(olderThere > 0);
+}
+
 // What could not be read is said, and never taken for what is not there.
 ORBISLINK_TEST(a_folder_of_saves_that_cannot_be_read_is_counted)
 {

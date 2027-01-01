@@ -163,11 +163,11 @@ std::vector<SaveCopy> copiesFromJson(const Json &list)
 	return copies;
 }
 
-// This user's copy is now this one; the other users' stay.
-void recordCopy(std::vector<SaveCopy> &copies, SaveCopy copy)
+// This user's copy is now this one, or is about to be (`going`: the one it has stays noted too); the other users' stay.
+void recordCopy(std::vector<SaveCopy> &copies, SaveCopy copy, bool going = false)
 {
 	copies.erase(std::remove_if(copies.begin(), copies.end(),
-					 [&copy](const SaveCopy &c) { return c.user == copy.user; }),
+					 [&](const SaveCopy &c) { return !going && c.user == copy.user; }),
 		copies.end());
 	copies.push_back(std::move(copy));
 	if(copies.size() > kCopiesKept)
@@ -516,6 +516,31 @@ bool writeJsonReplacing(const std::string &path, const Json &json)
 		return false;
 	}
 	return true;
+}
+
+// Notes in info.json which backup a console's user has, with the dates that the console gave its files: so it reads as that one
+// and not as changed, on this console and on the others. A save copied into the vault by hand has no info.json until then.
+void notePlaced(const std::string &path, const std::string &user, const std::string &version, const std::vector<SaveFile> &files, bool going)
+{
+	Json json = readJson(path);
+	if(!json.isObject())
+	{
+		if(pathTaken(path)) // one that cannot be read now is not written over
+			return;
+		ensureDir(fs::u8path(path).parent_path().u8string());
+		json = Json::makeObject();
+	}
+	std::vector<SaveCopy> copies = copiesFromJson(json["copies"]);
+	std::vector<std::string> been = stringsFromJson(json["users"]);
+	const std::string from = json["account"].toString();
+	if(!json.contains("copies") && isAccountId(from))
+		copies.push_back({ from, json["stamp"].toString(), filesFromJson(json["files"]) });
+	addUser(been, isAccountId(from) ? from : std::string());
+	recordCopy(copies, { user, version.empty() ? json["stamp"].toString() : version, files }, going);
+	addUser(been, user);
+	json.set("copies", copiesToJson(copies));
+	json.set("users", stringsToJson(been));
+	writeJsonReplacing(path, json);
 }
 
 // What keepIncoming moved, so that what follows it (writing info.json) can
@@ -1042,10 +1067,12 @@ bool longThere(const std::string &path, const FtpEntry &entry, std::chrono::stea
 // always of the image that is there (asideToPutBack). A failed or cut upload leaves the console's files as they were.
 // `keepOwn` comes before all that: the console's own save, when it has one whole, is in the vault or nothing goes up.
 // `stillAlone` is asked between the uploads, which may take longer than another device waits, and the first change.
+// `goingIn` is told of the new files, with the console's sizes and dates, right before that change: whatever stops it from
+// there on, the vault knows them again. Not where a listing has no dates: the ones there now could read as them.
 bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, const std::string &what,
 	const std::function<bool(std::string *)> &keepOwn,
 	const std::function<bool(std::string *)> &stillAlone, const std::function<void()> &leaveNote,
-	const SaveVault::Progress &progress, std::string *error)
+	const std::function<void(const std::vector<SaveFile> &)> &goingIn, const SaveVault::Progress &progress, std::string *error)
 {
 	auto fail = [error](const std::string &why) {
 		if(error)
@@ -1150,6 +1177,11 @@ bool placeOnConsole(SaveRemote &remote, const std::vector<Placement> &files, con
 		dropParts();
 		return fail(kChangedMeanwhile);
 	}
+	std::vector<SaveFile> fresh; // a file renamed keeps its date
+	for(const Placement &file : files)
+		fresh.push_back({ "savedata/" + nameOf(file.remote), file.size, listedFile(now, nameOf(partPath(file.remote)))->modified });
+	if(!fresh.front().modified.empty())
+		goingIn(fresh);
 
 	const auto place = [&](const Placement &file) {
 		return moveIn(remote, folder, nameOf(partPath(file.remote)), nameOf(file.remote), &why);
@@ -1257,7 +1289,23 @@ bool sameFiles(const std::vector<SaveFile> &console, const std::vector<SaveFile>
 	return true;
 }
 
+// Whether an earlier backup is the console's own save, kept when the latest went over it: dated after the latest. "-before"
+// is of one from before that time, with no date of its own.
+bool keptAfter(const std::string &latest, const std::string &name)
+{
+	return versionBefore(latest, name) && name.find("-before") == std::string::npos;
+}
+
 } // namespace
+
+const SaveCopy *SaveInfo::consoleCopy() const
+{
+	// shortcut: a listing's dates are to the minute, and of two sent in the same one the last noted is said.
+	const auto copy = std::find_if(copies.rbegin(), copies.rend(), [this](const SaveCopy &one) {
+		return onConsole && one.user == account && sameFiles(consoleFiles, one.files, dir);
+	});
+	return copy == copies.rend() ? nullptr : &*copy;
+}
 
 SaveSync SaveInfo::sync() const
 {
@@ -1267,16 +1315,17 @@ SaveSync SaveInfo::sync() const
 		return SaveSync::UsbOnly;
 	if(!onConsole)
 		return SaveSync::VaultOnly;
-	// The copy this console user was last known to have: backed up from
-	// there, or put there from the vault; of the latest backup, or of one
-	// before it (another console's since).
-	for(const SaveCopy &copy : copies)
-		if(copy.user == account && sameFiles(consoleFiles, copy.files, dir))
-			return copy.stamp == stamp ? SaveSync::Same : copy.kept ? SaveSync::Older : SaveSync::Changed;
+	// Backed up from there, or put there from the vault: of the latest
+	// backup, or of an earlier one (put back, or another console's since).
+	// One the console had, kept when the latest went over it, is not older.
+	if(const SaveCopy *copy = consoleCopy())
+		return copy->stamp == stamp || (copy->kept && keptAfter(stamp, copy->stamp)) ? SaveSync::Same
+			: copy->kept ? SaveSync::Older : SaveSync::Changed;
 	// None known for this user: as the latest backup or not, when it can be
 	// that copy (one never there is another console's own save of that name).
+	const bool known = std::any_of(copies.begin(), copies.end(), [this](const SaveCopy &copy) { return copy.user == account; });
 	const bool beenHere = users.empty() || std::find(users.begin(), users.end(), account) != users.end();
-	return beenHere && sameFiles(consoleFiles, vaultFiles, dir) ? SaveSync::Same : SaveSync::Changed;
+	return !known && beenHere && sameFiles(consoleFiles, vaultFiles, dir) ? SaveSync::Same : SaveSync::Changed;
 }
 
 SaveVault::SaveVault(std::string root) : root_(std::move(root)) {}
@@ -2628,7 +2677,9 @@ bool SaveVault::keepConsoles(SaveRemote &remote, const SaveInfo &save, const std
 			plainName(stamp) ? stamp : freshStamp(before, copiesFromJson(before["copies"]))));
 		if(moveNoReplace(incoming, version, &why))
 		{
-			prune(info, madeOnPc(before), version);
+			// The person chose from what is there: the next backup makes room.
+			if(save.version.empty())
+				prune(info, madeOnPc(before), version);
 			if(kept)
 				*kept = true;
 			logInfo("Saves: " + save.key() + ": the one on the console is kept as " + fs::u8path(version).filename().u8string());
@@ -2648,6 +2699,63 @@ bool SaveVault::keepConsoles(SaveRemote &remote, const SaveInfo &save, const std
 	return false;
 }
 
+std::string SaveVault::versionDir(const SaveInfo &save) const
+{
+	return save.version.empty() ? imageDir(save.psid, save.titleId, save.platform)
+		: joinPath(infoDir(save.psid, save.titleId, save.dir, save.platform), save.version);
+}
+
+std::string SaveVault::metaDir(const SaveInfo &save) const
+{
+	// An earlier one with none of its own has the latest's: the same save's.
+	const std::string own = joinPath(versionDir(save), ".meta");
+	return !save.version.empty() && directoryExists(own) ? own
+		: joinPath(infoDir(save.psid, save.titleId, save.dir, save.platform), ".meta");
+}
+
+std::vector<SaveVersion> SaveVault::versions(const SaveInfo &save) const
+{
+	std::vector<std::string> folders = historyOf(infoDir(save.psid, save.titleId, save.dir, save.platform));
+	folders.push_back(std::string()); // the latest
+	const SaveCopy *const there = save.consoleCopy();
+	std::vector<SaveVersion> found;
+	for(auto folder = folders.rbegin(); folder != folders.rend(); ++folder)
+	{
+		SaveVersion one;
+		SaveInfo of = save;
+		of.version = one.name = fs::u8path(*folder).filename().u8string();
+		const std::string image = joinPath(versionDir(of), save.dir);
+		if(!fileExists(image) || (!save.isPs5() && !fileExists(image + ".bin")))
+			continue;
+		const bool latest = one.name.empty();
+		one.stamp = latest ? save.stamp : one.name;
+		one.size = fileSize(image) + (save.isPs5() ? 0 : fileSize(image + ".bin"));
+		one.fromConsole = !latest && keptAfter(save.stamp, one.name);
+		one.onConsole = there && (there->stamp == one.stamp || (!latest && there->stamp + "-pc" == one.name));
+		found.push_back(one);
+	}
+	return found;
+}
+
+bool SaveVault::choose(SaveInfo &save, const std::string &name) const
+{
+	const std::vector<SaveVersion> kept = versions(save);
+	if(name.empty() || std::none_of(kept.begin(), kept.end(), [&name](const SaveVersion &one) { return one.name == name; }))
+		return false;
+	save.version = name;
+	const std::string image = joinPath(versionDir(save), save.dir);
+	save.vaultFiles = { { imageRelative(save.dir), fileSize(image), std::string() } };
+	if(!save.isPs5())
+		save.vaultFiles.push_back({ keyRelative(save.dir), fileSize(image + ".bin"), std::string() });
+	// The names it had then.
+	std::error_code error;
+	for(const auto &entry : fs::recursive_directory_iterator(fs::u8path(metaDir(save)), error))
+		if(const std::string path = entry.path().u8string(); entry.is_regular_file() && fileSize(path) <= kMetaFileMax
+			&& path.find("sce_bu_") == std::string::npos && startsWithBytes(path, "\0PSF", 4))
+			readSfo(path, save);
+	return true;
+}
+
 bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::string &account, std::string *error,
 	const Progress &progress, bool *kept)
 {
@@ -2663,7 +2771,7 @@ bool SaveVault::restore(SaveRemote &remote, const SaveInfo &save, const std::str
 		return fail("This save has no backup in the vault.");
 	if(save.isPs5())
 		return restorePs5(remote, save, user, error, progress, kept);
-	const std::string image = joinPath(imageDir(save.psid, save.titleId), save.dir);
+	const std::string image = joinPath(versionDir(save), save.dir);
 	const std::string key = image + ".bin";
 	if(!fileExists(image) || !fileExists(key))
 		return fail("This save's backup is not whole in the vault.");
@@ -2693,13 +2801,15 @@ bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std
 			*error = why;
 		return false;
 	};
-	const std::string image = joinPath(imageDir(save.psid, save.titleId), save.dir);
+	const std::string image = joinPath(versionDir(save), save.dir);
 	const std::string key = image + ".bin";
 	const std::string target = consoleSaveDir(user, save.titleId);
+	const std::string info = joinPath(infoDir(save.psid, save.titleId, save.dir), "info.json");
 	if(!placeOnConsole(remote, { { image, target + "/sdimg_" + save.dir, fileSize(image) },
 			{ key, target + "/" + save.dir + ".bin", fileSize(key) } }, save.key(),
 			[&](std::string *why) { return keepConsoles(remote, save, user, why, progress, kept); },
-			[&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, progress, error))
+			[&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); },
+			[&](const std::vector<SaveFile> &files) { notePlaced(info, user, save.version, files, true); }, progress, error))
 		return false;
 
 	// Both there, and whole: a save put back in part is worse than none.
@@ -2731,8 +2841,7 @@ bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std
 	// that user: without them the console lists the save as "Unknown", with
 	// no icon. A backup made before they
 	// were kept has none; backing the save up again brings them.
-	const std::string info = infoDir(save.psid, save.titleId, save.dir);
-	const std::string metaFolder = joinPath(info, ".meta");
+	const std::string metaFolder = metaDir(save);
 	if(directoryExists(metaFolder))
 	{
 		const std::string metaRoot = consoleMetaRoot(user, save.titleId);
@@ -2759,28 +2868,10 @@ bool SaveVault::putOnConsole(SaveRemote &remote, const SaveInfo &save, const std
 	else
 		logInfo("Saves: " + save.key() + " has no listing data in the vault: back it up again to keep it.");
 
-	// The console dates what was put there as written now: that user's copy
-	// is recorded with those dates, so it reads as the latest backup and
-	// not as changed, on this console and on the others.
-	Json json = readJson(joinPath(info, "info.json"));
-	if(json.isObject())
-	{
-		std::vector<SaveFile> fresh;
-		for(const auto &want : expected)
-			if(const FtpEntry *entry = listed(want.first))
-				fresh.push_back({ "savedata/" + want.first, entry->size, entry->modified });
-		std::vector<SaveCopy> copies = copiesFromJson(json["copies"]);
-		std::vector<std::string> been = stringsFromJson(json["users"]);
-		const std::string from = json["account"].toString();
-		if(!json.contains("copies") && isAccountId(from))
-			copies.push_back({ from, json["stamp"].toString(), filesFromJson(json["files"]) });
-		addUser(been, isAccountId(from) ? from : std::string());
-		recordCopy(copies, { user, json["stamp"].toString(), fresh });
-		addUser(been, user);
-		json.set("copies", copiesToJson(copies));
-		json.set("users", stringsToJson(been));
-		writeJsonReplacing(joinPath(info, "info.json"), json);
-	}
+	std::vector<SaveFile> fresh;
+	for(const auto &want : expected)
+		fresh.push_back({ "savedata/" + want.first, want.second, listed(want.first)->modified });
+	notePlaced(info, user, save.version, fresh, false);
 	if(progress)
 		progress(std::string(), 1.0);
 	logInfo("Saves: put back " + save.key() + " for user " + user);
@@ -2795,7 +2886,7 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 			*error = why;
 		return false;
 	};
-	const std::string image = joinPath(imageDir(save.psid, save.titleId, SavePlatform::Ps5), save.dir);
+	const std::string image = joinPath(versionDir(save), save.dir);
 	if(fileSize(image) <= 0)
 		return fail("This save's backup is not whole in the vault.");
 	// Only a PS5 game's image goes over a PS5 game's save.
@@ -2837,10 +2928,12 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 			"close it, and put the backup back then.");
 	}
 
+	const std::string info = joinPath(infoDir(save.psid, save.titleId, save.dir, SavePlatform::Ps5), "info.json");
 	return alone(remote, target, error, [&]() {
 		if(!placeOnConsole(remote, { { image, target + "/" + name, fileSize(image) } }, save.key(),
 			   [&](std::string *why) { return keepConsoles(remote, save, user, why, progress, kept); },
-			   [&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); }, progress, error))
+			   [&](std::string *why) { return takeTurn(remote, target, why); }, [&]() { leaveNote(remote, target); },
+			   [&](const std::vector<SaveFile> &files) { notePlaced(info, user, save.version, files, true); }, progress, error))
 			return false;
 
 		// There, and whole: a save put back in part is worse than none.
@@ -2857,22 +2950,7 @@ bool SaveVault::restorePs5(SaveRemote &remote, const SaveInfo &save, const std::
 			return fail("The console did not take " + name + " whole (" + got + ").");
 		}
 
-		// That user's copy is now the latest backup, with the dates the console
-		// gave it, as for a PS4 game's save.
-		const std::string info = infoDir(save.psid, save.titleId, save.dir, SavePlatform::Ps5);
-		Json json = readJson(joinPath(info, "info.json"));
-		if(json.isObject())
-		{
-			std::vector<SaveCopy> copies = copiesFromJson(json["copies"]);
-			std::vector<std::string> been = stringsFromJson(json["users"]);
-			const std::string from = json["account"].toString();
-			addUser(been, isAccountId(from) ? from : std::string());
-			recordCopy(copies, { user, json["stamp"].toString(), { { imageRelative(save.dir), entry->size, entry->modified } } });
-			addUser(been, user);
-			json.set("copies", copiesToJson(copies));
-			json.set("users", stringsToJson(been));
-			writeJsonReplacing(joinPath(info, "info.json"), json);
-		}
+		notePlaced(info, user, save.version, { { imageRelative(save.dir), entry->size, entry->modified } }, false);
 		if(progress)
 			progress(std::string(), 1.0);
 		logInfo("Saves: put back " + save.key() + " for user " + user);
