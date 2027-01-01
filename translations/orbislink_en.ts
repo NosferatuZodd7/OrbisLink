@@ -18903,17 +18903,17 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::PayloadsController</name>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="259"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="263"/>
         <source>Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks.</source>
         <translation>Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="217"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="219"/>
         <source>Byepervisor: a hypervisor jailbreak. OrbisLink does not provide or link to jailbreaks.</source>
         <translation>Byepervisor: a hypervisor jailbreak. OrbisLink does not provide or link to jailbreaks.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1526"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1529"/>
         <source>A payload for the jailbreak&apos;s loader (port %1).</source>
         <translation>A payload for the jailbreak&apos;s loader (port %1).</translation>
     </message>
@@ -18938,27 +18938,22 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>%1 is now %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="245"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="247"/>
         <source>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</source>
         <translation>ps5debug-NG: a debugger for PS5 cheat tools that works with ps5debug&apos;s clients (port 744). Its authors list firmware 3.00 to 14.42.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="253"/>
-        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer).</source>
-        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="208"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="210"/>
         <source>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</source>
         <translation>Kraken Mount: mounts game folders, images and packages, each with a home-screen tile. Do not run it beside ShadowMountPlus.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="210"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="212"/>
         <source>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</source>
         <translation>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1393"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1396"/>
         <source>GitHub did not say what is newer than this list: refresh it later.</source>
         <translation>GitHub did not say what is newer than this list: refresh it later.</translation>
     </message>
@@ -19097,7 +19092,12 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1496"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1390"/>
+        <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
+        <translation>Not offered, because what their authors released could not be checked (the log says why): %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1499"/>
         <source>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</source>
         <translation>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</translation>
     </message>
@@ -19155,7 +19155,7 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1052"/>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1082"/>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1105"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1798"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1801"/>
         <source>→ %1 to %2:%3</source>
         <translation>→ %1 to %2:%3</translation>
     </message>
@@ -19164,7 +19164,7 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1068"/>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1083"/>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1106"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1799"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1802"/>
         <source>Sending %1…</source>
         <translation>Sending %1…</translation>
     </message>
@@ -19180,7 +19180,7 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1311"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1668"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1671"/>
         <source>the site answered %1</source>
         <translation>the site answered %1</translation>
     </message>
@@ -19188,11 +19188,6 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1313"/>
         <source>The payload list could not be read: %1</source>
         <translation>The payload list could not be read: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1386"/>
-        <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
-        <translation>Not offered, because what their authors released could not be checked (the log says why): %1.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="169"/>
@@ -19341,183 +19336,188 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="200"/>
-        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf).</source>
-        <translation>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf).</translation>
+        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff.</source>
+        <translation>kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="205"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="207"/>
         <source>The ELF loader: it takes payloads on port 9021.</source>
         <translation>The ELF loader: it takes payloads on port 9021.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="206"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="208"/>
         <source>Mounts game images, and puts homebrew app folders on the home screen.</source>
         <translation>Mounts game images, and puts homebrew app folders on the home screen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="213"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="215"/>
         <source>A debugger for PS5 cheat tools.</source>
         <translation>A debugger for PS5 cheat tools.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="215"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="217"/>
         <source>Sends the kernel&apos;s log over the network.</source>
         <translation>Sends the kernel&apos;s log over the network.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="218"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="220"/>
         <source>Starts installed PS5 fake packages on firmware up to 13.60, with kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental.</source>
         <translation>Starts installed PS5 fake packages on firmware up to 13.60, with kstuff-lite and ShadowMountPlus inside: load it alone, not with them or Kraken Mount. Experimental.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="221"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="223"/>
         <source>A GDB debugging server on the console.</source>
         <translation>A GDB debugging server on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="223"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="225"/>
         <source>Activates a PSN account on the console offline.</source>
         <translation>Activates a PSN account on the console offline.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="224"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="226"/>
         <source>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</source>
         <translation>By its name, which is all the app goes by here, this file is OffAct. If the console&apos;s current user has no Account ID, it writes one in the console&apos;s registry, offline. This cannot be undone from the app. Its README says that it enables neither Remote Play nor exporting or importing saves. It is not needed when the account is already activated.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="228"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="230"/>
         <source>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
         <translation>An account activator: writes an Account ID and a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="231"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="233"/>
         <source>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
         <translation>By its name, which is all the app goes by here, this file is an account activator. If the console&apos;s current user has no Account ID, it writes one, offline. Unless that account is already marked as signed in, it also writes a fake PSN sign-in: it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="236"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="238"/>
         <source>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</source>
         <translation>Writes a fake PSN sign-in for the console&apos;s current user. Not needed when the account is already activated.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="238"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="240"/>
         <source>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</source>
         <translation>By its name, which is all the app goes by here, this file writes a fake PSN sign-in. Unless the current user&apos;s account is already marked as signed in, it overwrites the user&apos;s auth.dat and config.dat without keeping a copy, and changes settings in the console&apos;s registry, including the first user&apos;s when another is the current one. This cannot be undone from the app. It is not needed when the account is already activated.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="249"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="251"/>
         <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</source>
         <translation>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="257"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
+        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; the one in version 1.50 stops at firmware 13.60: 14.00 to 14.42 needs kstuff-14xx too.</source>
+        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; the one in version 1.50 stops at firmware 13.60: 14.00 to 14.42 needs kstuff-14xx too.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="261"/>
         <source>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</source>
         <translation>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1517"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1520"/>
         <source>A GoldHEN plugin: games load it while it is on.</source>
         <translation>A GoldHEN plugin: games load it while it is on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1518"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1520"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1521"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1523"/>
         <source>A plugin, loaded by the homebrew enabler.</source>
         <translation>A plugin, loaded by the homebrew enabler.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1523"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1526"/>
         <source>An ELF payload: the ELF loader runs it (port %1).</source>
         <translation>An ELF payload: the ELF loader runs it (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1525"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1528"/>
         <source>A payload: GoldHEN&apos;s loader runs it (port %1).</source>
         <translation>A payload: GoldHEN&apos;s loader runs it (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1528"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1531"/>
         <source>A script for its loader (port %1).</source>
         <translation>A script for its loader (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1611"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1614"/>
         <source>from its author, newer than the list</source>
         <translation>from its author, newer than the list</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1612"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1615"/>
         <source>from its author</source>
         <translation>from its author</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1613"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1616"/>
         <source>from the list&apos;s mirror</source>
         <translation>from the list&apos;s mirror</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1675"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1678"/>
         <source>it is not the file the list vouches for (its checksum differs)</source>
         <translation>it is not the file the list vouches for (its checksum differs)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1676"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1679"/>
         <source>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</source>
         <translation>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1714"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1717"/>
         <source>%1 is not in the payload list.</source>
         <translation>%1 is not in the payload list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1719"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1722"/>
         <source>the payload list gives no SHA-256 for %1, so it is not downloaded.</source>
         <translation>the payload list gives no SHA-256 for %1, so it is not downloaded.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1735"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1738"/>
         <source>%1 %2 was not used: the file published for this version changed since you first downloaded it, which a release should never do. Nothing was sent.</source>
         <translation>%1 %2 was not used: the file published for this version changed since you first downloaded it, which a release should never do. Nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1744"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1747"/>
         <source>%1 %2 is downloaded only once you agree to it.</source>
         <translation>%1 %2 is downloaded only once you agree to it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1805"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1872"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1808"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1875"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>%1 could not be downloaded: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1852"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1855"/>
         <source>Installed now, %1 starts by itself too, as the copy it replaces does.</source>
         <translation>Installed now, %1 starts by itself too, as the copy it replaces does.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1853"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1856"/>
         <source>Installed now, %1 does not start by itself until you turn it on.</source>
         <translation>Installed now, %1 does not start by itself until you turn it on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1866"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1869"/>
         <source>Installing %1…</source>
         <translation>Installing %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1893"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1896"/>
         <source>Could not copy %1 to the console: %2</source>
         <translation>Could not copy %1 to the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1935"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1938"/>
         <source>%1 %2 is in %3, and still starts by itself.</source>
         <translation>%1 %2 is in %3, and still starts by itself.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1937"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1940"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 is in %3.</translation>
     </message>
@@ -19548,12 +19548,13 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="211"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="202"/>
         <source>kstuff-ng for firmware 14.00 to 14.42 only: on 13.60 and older, take kstuff-ng. Load only one kstuff.</source>
         <translation>kstuff-ng for firmware 14.00 to 14.42 only: on 13.60 and older, take kstuff-ng. Load only one kstuff.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="218"/>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="203"/>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="205"/>
         <source>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</source>
         <translation>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</translation>
     </message>

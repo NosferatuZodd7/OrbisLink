@@ -197,8 +197,10 @@ const KnownPayload kKnown[] = {
 		"3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B."), "" },
 	{ "kstuff|kstuff-lite", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let fake packages (fPKG) run, and turn on the debug settings."), "" },
 	// EchoStretch/kstuff-ng README and v1.06 notes; its own files are named kstuff.elf and, in 1.06, kstuff-14xx.elf.
-	{ "kstuff-ng|kstuff-14xx", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware "
-		"1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf)."), "" },
+	{ "kstuff-ng", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng: kernel patches that let fake packages (fPKG) run. In version 1.06 this is the "
+		"file for firmware 13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx. Load only one kstuff."), "" },
+	{ "kstuff-14xx", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng for firmware 14.00 to 14.42 only: on 13.60 and older, take "
+		"kstuff-ng. Load only one kstuff."), "" },
 	// Pharaoh2k/kstuff-ng-p2k README and v1.06.5 notes.
 	{ "kstuff-ng-p2k", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Pharaoh2k's build of kstuff-ng: one file for firmware 1.00 to 14.42. "
 		"Load only one kstuff."), "" },
@@ -249,9 +251,11 @@ const KnownPayload kKnown[] = {
 	{ "onionhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). "
 		"Load your own kstuff first; its author lists firmware 4.03 to 14.42."),
 		"https://github.com/aydencharles/onionHEN" },
-	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name.
+	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name. Its docs say 14.00 to 14.42 too, but the
+	// kstuff-ng inside 1.50 has nothing of the part made for 14.x (wrongKstuff()).
 	{ "nexhen|nexhen-ps5|nexhen_ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "
-		"(payloads, plugins, cheats, FTP, package installer)."), "https://github.com/ItsJokerZz/nexHEN" },
+		"(payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; the one in version 1.50 stops at firmware 13.60: "
+		"14.00 to 14.42 needs kstuff-14xx too."), "https://github.com/ItsJokerZz/nexHEN" },
 	// Described in a line, with no link: it carries firmware-library loaders
 	// and a hypervisor exploit, and its page gives exploit steps.
 	{ "hyperhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "HyperHEN: a PS5 homebrew enabler built on OnionHEN."), "" },
@@ -267,6 +271,10 @@ const KnownPayload *knownPayload(const std::string &fileName)
 	const std::string key = payloadKey(fileName);
 	if(key.empty())
 		return nullptr;
+	// Or the longest name before a version with words after it ("kstuff-ng_v1.06-beta"), which payloadKey() leaves there.
+	static const std::regex version("^[-_ .](v[0-9]|[0-9]+\\.[0-9])");
+	const KnownPayload *best = nullptr;
+	size_t longest = 0;
 	for(const KnownPayload &entry : kKnown)
 	{
 		const std::string keys = entry.keys;
@@ -278,10 +286,16 @@ const KnownPayload *knownPayload(const std::string &fileName)
 				end = keys.size();
 			if(keys.compare(start, end - start, key) == 0)
 				return &entry;
+			if(end - start > longest && key.compare(0, end - start, keys, start, end - start) == 0
+				&& std::regex_search(key.substr(end - start), version))
+			{
+				best = &entry;
+				longest = end - start;
+			}
 			start = end + 1;
 		}
 	}
-	return nullptr;
+	return best;
 }
 
 std::vector<Folder> folders(Kind kind)

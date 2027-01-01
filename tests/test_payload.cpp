@@ -1646,7 +1646,21 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK_EQ(source("kraken-mount.elf"), std::string("https://github.com/quer3q/kraken-mount"));
 	CHECK(knownPayload("kstuff-ng_v1.05.elf") != nullptr);
 	CHECK(knownPayload("kstuff-ng_v1.05.elf") != knownPayload("kstuff.elf"));
-	CHECK(knownPayload("kstuff-14xx.elf") == knownPayload("kstuff-ng.elf"));
+	// Each of the two files of kstuff-ng 1.06 says which firmware it is for, and nexHEN what the kstuff inside it is for.
+	const auto says = [](const char *file, const char *words) {
+		const KnownPayload *known = knownPayload(file);
+		return known && std::string(known->text).find(words) != std::string::npos;
+	};
+	CHECK(says("kstuff-ng_v1.06.elf", "13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx"));
+	CHECK(says("kstuff-14xx_v1.06.elf", "for firmware 14.00 to 14.42 only"));
+	CHECK(!says("kstuff-ng.elf", "1.00 to 14.42") && !says("kstuff-14xx.elf", "1.00 to 14.42"));
+	CHECK(says("nexHEN-PS5.elf", "loads its own kstuff") && says("nexHEN-PS5.elf", "1.50 stops at firmware 13.60"));
+	// A version with words after it: the longest name known before it, and never one in the middle of another.
+	CHECK(knownPayload("kstuff-ng_v1.06-beta.elf") == knownPayload("kstuff-ng.elf"));
+	CHECK(knownPayload("kstuff-ng-p2k-1.06.5-test build (1).elf") == knownPayload("kstuff-ng-p2k.elf"));
+	CHECK(knownPayload("AIO-Activator 1.2 fixed.elf") == knownPayload("aio-activator.elf"));
+	CHECK(knownPayload("kstuff-ng-beta.elf") == nullptr && knownPayload("kstuff-ng-2.elf") == nullptr);
+	CHECK(knownPayload("my-kstuff-ng_v1.06-beta.elf") == nullptr && knownPayload("kstuff-ngx_v1.06-beta.elf") == nullptr);
 	// OnionHEN's own loader is not for a PC.
 	CHECK(std::string(knownPayload("OnionHEN.elf")->text).find("9020") == std::string::npos);
 	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));

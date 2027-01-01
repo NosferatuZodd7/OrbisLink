@@ -111,7 +111,8 @@ std::string lowerExtension(const std::string &fileName);
 std::string payloadKey(const std::string &fileName);
 
 // What is known of a payload or plugin people keep on a console, found by
-// its name (payloadKey()), so a file with no description of its own still
+// its name (payloadKey(), or the longest known one that stands before a
+// version: "kstuff-ng_v1.06-beta.elf"), so a file with no description of its own still
 // says what it does. The text is English, marked for translation in
 // PayloadsController's context; the source is its authors' own page, kept
 // only where it was checked ("" otherwise). Never a download address.
