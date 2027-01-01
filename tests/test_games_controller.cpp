@@ -169,7 +169,7 @@ const std::vector<ConverterRelease> &converterReleases();
 
 namespace {
 
-#ifdef __linux__
+#if 1
 const std::string kPs5upload = R"sh(#!/bin/sh
 if [ "$2" = --help ]; then echo "usage: ps5upload-engine convert <source> --to <format>"; exit 0; fi
 for a in "$@"; do echo "$a"; done > "$HERE/asked"
@@ -668,6 +668,8 @@ ORBISLINK_TEST(the_converter_is_downloaded_when_asked_and_used_at_once)
 	CHECK(has(rig.converterText(), "Made by Packwright: "));
 }
 
+#endif
+#if 1
 // With ORBISLINK_REAL_CONVERTER (the program of converterReleases() for this system) and ORBISLINK_REAL_GAME (a made-up
 // game folder): what to run, without a network, before another version is written there.
 ORBISLINK_TEST(the_real_converter)
@@ -704,6 +706,23 @@ ORBISLINK_TEST(the_real_converter)
 		}
 	}
 	CHECK(rig.output() == Names({ rig.game + ".ffpkg", rig.game + ".pkg" }));
+	// A game whose files have paths longer than Windows' old limit.
+	const std::string deep = "Deep/" + std::string(90, 'a') + "/" + std::string(90, 'b') + "/" + std::string(90, 'c');
+	const std::string shortName = rig.game;
+	rig.game = deep;
+	try
+	{
+		fs::create_directories((rig.dir / "dumps" / deep).parent_path());
+		fs::copy(rig.dir / "dumps" / shortName, rig.dir / "dumps" / deep, fs::copy_options::recursive);
+		std::cout << "long path: " << rig.make(false) << "\n";
+		std::cout << "long path, image: " << rig.make(true) << "\n";
+		for(const std::string &name : rig.output())
+			std::cout << "  there: " << name << "\n";
+	}
+	catch(const std::exception &error)
+	{
+		std::cout << "long path: not tried: " << error.what() << "\n";
+	}
 	// Not a game: its own words.
 	rig.game = "empty";
 	fs::create_directories(rig.dir / "dumps/empty");

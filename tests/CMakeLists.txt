@@ -671,3 +671,6 @@ if(Python3_Interpreter_FOUND AND ORBISLINK_BUILD_CLI AND TARGET orbislink_nova A
 			--bridge ${ORBISLINK_NOVA_BRIDGE_HOST})
 	set_tests_properties(integration_nova_bridge PROPERTIES TIMEOUT 120)
 endif()
+
+add_executable(trial_fetch trial_fetch.cpp)
+target_link_libraries(trial_fetch PRIVATE orbislink_core)
