@@ -321,6 +321,11 @@ ORBISLINK_TEST(a_sheet_that_cannot_be_used_is_told_of)
 		"FILE \"gone.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
 	rig.write("games/Alone.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
 	rig.write("games/set/Other.cue", { outside.begin(), outside.end() });
+	// An album is no game, whether its music is there or not.
+	const std::string album = "FILE \"Album.wav\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n";
+	fs::create_directories(rig.dir / "games/music");
+	rig.write("games/music/Album.cue", { album.begin(), album.end() });
+	rig.write("games/music/Album.flac", { 'f', 'L', 'a', 'C' });
 	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
 	rig.page->removeSharedFolder(QString::fromStdString(folder));
 	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });

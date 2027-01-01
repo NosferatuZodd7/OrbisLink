@@ -108,20 +108,19 @@ library::SharedFolders::DiscReader discReader(const std::shared_ptr<std::atomic<
 			std::vector<std::string> files = fpkg::cueFilePaths(path);
 			if(taken)
 				files.push_back(disc.path);
-			else // its tracks are not listed by themselves, in its folder or below: that game would have no music
-				files.erase(std::remove_if(files.begin(), files.end(), [&sheet](const std::string &file) {
-					const fs::path from = fs::u8path(file).lexically_normal().lexically_relative(sheet.parent_path().lexically_normal());
-					return from.empty() || *from.begin() == "..";
-				}), files.end());
-			if(!taken && (!disc.platform.empty() || disc.path == path)) // not for the discs of other consoles; its own path: no image was found
+			else if(!disc.platform.empty() || disc.path == path) // not for the discs of other consoles; its own path: no image was found
 			{
+				// Its tracks are not listed by themselves, in its folder or below: that game would have no music.
 				fpkg::CueSheet cue;
 				fpkg::parseCue(fpkg::readCueText(path), &cue, nullptr);
 				std::string why = fpkg::whyNotConverted(disc);
 				for(const fpkg::CueSheet::File &file : cue.files) // never a path, were it only one written in the sheet
 					if(const size_t at = why.find(file.name); at != std::string::npos)
 						why.replace(at, file.name.size(), file.name.substr(file.name.find_last_of("/\\:") + 1));
-				item->problem = translateMessage(why).toStdString();
+				const bool music = !cue.tracks.empty() && std::all_of(cue.tracks.begin(), cue.tracks.end(),
+					[](const fpkg::CueSheet::Track &track) { return track.mode == "AUDIO"; });
+				if(!music || !disc.platform.empty()) // an album is no game
+					item->problem = translateMessage(why).toStdString();
 			}
 			std::lock_guard<std::mutex> lock(tracks->mutex);
 			for(const std::string &file : files)

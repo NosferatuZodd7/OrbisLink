@@ -10,11 +10,17 @@
 #include "test_support.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
 #include <vector>
+
+#ifdef __linux__
+#include <fcntl.h>
+#include <cstdio>
+#endif
 
 using namespace orbislink;
 using namespace orbislink::library;
@@ -208,14 +214,16 @@ std::vector<fs::path> cut(const fs::path &folder, const std::string &base, const
 	return files;
 }
 
-#ifndef _WIN32 // there it is the folder's attributes that say it
 ORBISLINK_TEST(what_was_deleted_is_left_alone)
 {
 	TempFolder dir("organize-bin");
-	write(dir.path / ".Trash-1000" / "files" / "gone.pkg", package("EP9000-CUSA00207_00-BLOODBORNE0000EU", "Bloodborne", "gd", "01.00"));
+	for(const char *bin : { "$RECYCLE.BIN", "$Recycle.Bin", "System Volume Information", "#recycle", ".Trash-1000" })
+		write(dir.path / bin / "files" / "gone.pkg", package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00"));
+#ifndef _WIN32 // there a dot hides nothing
+	write(dir.path / ".hidden" / "gone.pkg", package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00"));
+#endif
 	CHECK(planOrganize(dir.path.u8string(), {}).empty());
 }
-#endif
 
 ORBISLINK_TEST(a_game_in_parts_is_one_entry_and_still_joins)
 {
@@ -301,6 +309,93 @@ ORBISLINK_TEST(parts_move_all_or_none)
 	CHECK(fs::exists(files[0]));
 	CHECK(fs::exists(files[1]));
 	CHECK(!fs::exists(fs::u8path(plan[0].to)));
+}
+
+#ifdef __linux__
+// Stands before the system's own: no file gets a name with one of these in it.
+static std::vector<std::string> refusedRenames;
+extern "C" int rename(const char *from, const char *to) noexcept
+{
+	for(const std::string &name : refusedRenames)
+		if(std::string(to).find(name) != std::string::npos)
+		{
+			errno = EACCES;
+			return -1;
+		}
+	return renameat(AT_FDCWD, from, AT_FDCWD, to);
+}
+
+ORBISLINK_TEST(parts_that_cannot_all_move_go_back_or_it_is_said)
+{
+	TempFolder dir("organize-parts-stuck");
+	const std::vector<uint8_t> pkg = package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00");
+	const std::vector<fs::path> files = cut(dir.path, "hb", pkg, pkg.size() / 3 + 1);
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), OrganizeOptions());
+	refusedRenames = { "[v01.00]_2.pkg" };
+	OrganizeResult result = applyOrganize(dir.path.u8string(), plan);
+	refusedRenames.clear();
+	CHECK_EQ(result.moved, 0);
+	CHECK_EQ(result.failed.size(), size_t(1));
+	for(const fs::path &file : files)
+		CHECK(fs::exists(file));
+	// Nor can the second go back.
+	refusedRenames = { "[v01.00]_2.pkg", "hb_1.pkg" };
+	result = applyOrganize(dir.path.u8string(), plan);
+	refusedRenames.clear();
+	CHECK_EQ(result.moved, 0);
+	CHECK_EQ(result.failed.size(), size_t(1));
+	CHECK(fs::exists(files[0]));
+	CHECK(!fs::exists(files[1]));
+	CHECK(result.failed[0].find("Homebrew [CUSA00001] [Game] [v01.00]_1.pkg: The package now has two names. These parts kept "
+		"the new one; give them the old one back to join it. What failed: hb_2.pkg: ") == 0);
+}
+#endif
+
+ORBISLINK_TEST(a_part_that_comes_after_the_plan_stops_the_move)
+{
+	TempFolder dir("organize-parts-late");
+	PkgOptions ps5;
+	ps5.contentId = "UP0000-PPSA00001_00-HOMEBREWAPP00001";
+	ps5.sfoEntries = { { "CONTENT_ID", ps5.contentId }, { "TITLE", "Example PS5 Game" }, { "TITLE_ID", "PPSA00001" } };
+	const std::vector<uint8_t> five = buildPs5Pkg(ps5, false);
+	write(dir.path / "five_0.pkg", { five.begin(), five.begin() + 0x800 });
+	write(dir.path / "five_1.pkg", { five.begin() + 0x800, five.end() });
+	const std::vector<uint8_t> four = package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00");
+	cut(dir.path, "hb", four, four.size() / 3 + 1);
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), OrganizeOptions());
+	CHECK_EQ(plan.size(), size_t(2));
+	write(dir.path / "five_2.pkg", { 'x' });
+	write(dir.path / "hb_3.pkg", { 'x' });
+	const OrganizeResult result = applyOrganize(dir.path.u8string(), plan);
+	CHECK_EQ(result.moved, 0);
+	CHECK_EQ(result.failed.size(), size_t(2));
+	CHECK_EQ(result.failed[0], std::string("five_0.pkg: The parts of the package changed since the list was made."));
+	CHECK(result.failed[1].find("hb_0.pkg: The parts are bigger than the package") == 0);
+	for(const char *name : { "five_0.pkg", "five_1.pkg", "five_2.pkg", "hb_0.pkg", "hb_1.pkg", "hb_2.pkg", "hb_3.pkg" })
+		CHECK(fs::exists(dir.path / name));
+}
+
+// A game's folder in another case is the same folder on many disks; a link makes it so on the others.
+ORBISLINK_TEST(a_folder_by_another_name_changes_nothing)
+{
+	TempFolder dir("organize-same");
+	OrganizeOptions options;
+	options.folderPerGame = true;
+	const std::string name = " [Game] [v01.00]";
+	const std::vector<uint8_t> first = package("UP0001-CUSA00001_00-HOMEBREWAPP00001", "Homebrew", "gd", "01.00");
+	cut(dir.path / "homebrew (CUSA00001)", "Homebrew [CUSA00001]" + name, first, first.size() / 3 + 1);
+	write(dir.path / "second (CUSA00002)" / ("Second [CUSA00002]" + name + ".pkg"),
+		package("UP0001-CUSA00002_00-HOMEBREWAPP00002", "Second", "gd", "01.00"));
+	for(const char *game : { "omebrew (CUSA00001)", "econd (CUSA00002)" })
+	{
+		const std::string initial = game[0] == 'o' ? "h" : "s", capital = game[0] == 'o' ? "H" : "S";
+		if(!fs::exists(dir.path / (capital + game)))
+			fs::create_directory_symlink(initial + game, dir.path / (capital + game));
+	}
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), options);
+	CHECK_EQ(plan.size(), size_t(2));
+	for(const OrganizeStep &step : plan)
+		CHECK_EQ(step.to, step.from);
 }
 
 // On a disk that tells upper from lower case these are two files: the one is never renamed over the other.

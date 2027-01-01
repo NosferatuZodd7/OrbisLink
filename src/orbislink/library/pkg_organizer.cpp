@@ -145,13 +145,19 @@ struct Files
 // Whether another file in the folder of `stem` would be taken for one of its parts.
 bool hasOtherParts(const fs::path &stem, const Files &files)
 {
+	const auto ours = [&files](const fs::path &file) { // not by name: a disk may not tell upper from lower case
+		return std::any_of(files.paths.begin(), files.paths.end(), [&file](const fs::path &own) {
+			std::error_code none;
+			return fs::equivalent(own, file, none);
+		});
+	};
 	std::error_code ec;
 	for(fs::directory_iterator it(stem.parent_path(), ec), end; !ec && it != end; it.increment(ec))
 	{
 		std::string base;
 		if(parsePkgPartName(it->path().filename().u8string(), &base, nullptr)
 			&& toLower(base) == toLower(stem.filename().u8string())
-			&& std::find(files.paths.begin(), files.paths.end(), it->path()) == files.paths.end())
+			&& !ours(it->path()))
 			return true;
 	}
 	return false;
@@ -396,6 +402,9 @@ std::vector<OrganizeStep> planOrganize(const std::string &folder, const Organize
 		{
 			const std::string game = gameTitles[info.titleId].second;
 			dir = root / fs::u8path(safeFileName(game + " (" + info.titleId + ")"));
+			std::error_code ec;
+			if(fs::equivalent(dir, from.parent_path(), ec)) // it is there already, in another case
+				dir = from.parent_path();
 		}
 		const fs::path wanted = dir / fs::u8path(name);
 		// Not over another package's new name, nor over any file there is.
@@ -430,6 +439,15 @@ OrganizeResult applyOrganize(const std::string &folder, const std::vector<Organi
 			continue;
 		const Files files(step);
 		const fs::path from = files.paths.front();
+		if(!step.parts.empty())
+			if(const PkgPartSet now = planPkgParts(step.from); !now.ok || now.parts != step.parts)
+			{
+				result.failed.push_back(from.filename().u8string() + ": " + (now.ok
+					? QT_TRANSLATE_NOOP("Messages", "The parts of the package changed since the list was made.") : now.error));
+				if(progress)
+					progress(++done, total);
+				continue;
+			}
 		const fs::path to = fs::u8path(step.to);
 		std::string name = to.filename().u8string();
 		name.resize(name.size() - files.tails.front().size());
@@ -449,15 +467,20 @@ OrganizeResult applyOrganize(const std::string &folder, const std::vector<Organi
 		{
 			std::string why = files.paths[gone].filename().u8string() + ": " + ec.message();
 			// The parts already moved go back.
+			std::string stuck;
 			while(gone > 0)
 			{
 				--gone;
-				std::error_code stuck;
-				fs::rename(files.at(gone, stem), files.paths[gone], stuck);
-				if(stuck)
-					why += " (" + files.at(gone, stem).u8string() + ")";
+				const fs::path moved = files.at(gone, stem);
+				fs::rename(moved, files.paths[gone], ec);
+				if(ec)
+					stuck = moved.lexically_relative(root).u8string() + (stuck.empty() ? "" : ", ") + stuck;
 			}
-			result.failed.push_back(why);
+			if(stuck.empty())
+				result.failed.push_back(why);
+			else // first: the interface says only the first one
+				result.failed.insert(result.failed.begin(), stuck + ": " + QT_TRANSLATE_NOOP("Messages", "The package now has "
+					"two names. These parts kept the new one; give them the old one back to join it. What failed") + ": " + why);
 		}
 		else
 		{
