@@ -1698,7 +1698,7 @@ QString AppController::installerWays() const
 	if(ps5)
 		ways << tr("• In Payloads, press Run on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
-		ways << tr("• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).");
+		ways << tr("• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.");
 	if(name == "OnionHEN" || (name.empty() && ps5))
 		ways << tr("• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it "
 				   "from its Toolbox.");
@@ -1724,7 +1724,7 @@ QString AppController::ftpWays() const
 	if(name.empty() || name == "nexHEN")
 		ways << tr("• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.");
 	if(anyPs5 || name == "etaHEN")
-		ways << tr("• In etaHEN, turn on its FTP (FTP=1 in config.ini).");
+		ways << tr("• In etaHEN, turn on FTP in its toolbox, under Services.");
 	if(anyPs5 || name == "OnionHEN")
 		ways << tr("• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).");
 	// The official ftpsrv does not start there, though it is the one the community list has.
@@ -2834,18 +2834,28 @@ QString AppController::ps5StartHint(uint16_t version) const
 		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng "
 			"1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff "
 			"made for 14.x.");
+	const QString crashes = QLatin1Char(' ') + tr("Some users report that kstuff-ng 1.06 crashes their console on firmware "
+		"13.60 and below, and that 1.05 does not.");
 	if(version <= 0x1160)
 		return tr("Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your "
-			"enabler loads).").arg(firmware);
+			"enabler loads).").arg(firmware) + crashes;
 	if(version <= 0x1360)
 		return tr("On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the "
-			"console: one of them, not both.").arg(firmware) + ready;
+			"console: one of them, not both.").arg(firmware) + crashes + ready;
 	if(version <= 0x1442)
-		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official "
-			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware) + ready + QLatin1Char(' ')
-			+ tr("Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.");
+		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is "
+			"the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every "
+			"restart.").arg(firmware) + ready + QLatin1Char(' ')
+			+ tr("Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.");
 	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")
 		.arg(firmware);
+}
+
+QString AppController::restModeWarning(const QString &address) const
+{
+	return ps5FirmwareOf(settings_, address.toStdString()) < 0x1400 ? QString()
+		: tr("On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a "
+			 "storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.");
 }
 
 bool AppController::queueBusy() const { return queue_ && queue_->working(); }

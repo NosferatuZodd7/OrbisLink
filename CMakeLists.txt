@@ -106,6 +106,7 @@ endif()
 add_library(orbislink_core STATIC
 	src/orbislink/captures/console_captures.cpp
 	src/orbislink/cheats/cheats.cpp
+	src/orbislink/common/disk.cpp
 	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp
@@ -257,6 +258,8 @@ if(OpenSSL_FOUND)
 		src/orbislink/fpkg/disc_scanner.cpp
 		src/orbislink/fpkg/fpkg_crypto.cpp
 		src/orbislink/fpkg/fpkg_keys.cpp
+		src/orbislink/fpkg/game_patch.cpp
+		src/orbislink/fpkg/libcrypt.cpp
 		src/orbislink/fpkg/param_sfo.cpp
 		src/orbislink/fpkg/pfs_builder.cpp
 		src/orbislink/fpkg/pkg_builder.cpp

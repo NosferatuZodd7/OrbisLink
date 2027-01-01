@@ -1017,7 +1017,7 @@ ORBISLINK_TEST(etahen_is_not_asked_on_a_ps4)
 	const ProviderReport report = look(makeEtaHenProvider, targetAt(closedPort(), true), facts);
 	CHECK(report.present);
 	CHECK(report.info(Capability::Install).reach == Reach::Silent);
-	CHECK(contains(report.info(Capability::Install).note, "DPI_v2=1"));
+	CHECK(contains(report.info(Capability::Install).note, "toolbox, under Services"));
 }
 
 // ── Prospero Manager (prospero.json) ─────────────────────────────────────

@@ -347,6 +347,8 @@ std::string cheatFolder(Console console, Format format)
 	// Not etaHEN's, which nexHEN reads too: making that folder would leave nexHEN's no longer the only one in /data.
 	if(console == Console::NexHen)
 		return "/data/nexHEN/cheats";
+	if(console == Console::EtaHen3)
+		return "/data/etaHEN/cheats";
 	return std::string(console == Console::GoldHen ? "/data/GoldHEN/cheats/" : "/data/etaHEN/cheats/")
 		+ formatName(format);
 }
@@ -356,7 +358,7 @@ std::vector<std::string> cheatFolders(Console console)
 	std::vector<std::string> folders { cheatFolder(console, Format::Json) };
 	if(console == Console::OnionHen)
 		return folders;
-	if(console != Console::NexHen)
+	if(console != Console::NexHen && console != Console::EtaHen3)
 		folders.clear();
 	for(Format format : allFormats())
 		folders.push_back(cheatFolder(console == Console::GoldHen ? console : Console::EtaHen, format));

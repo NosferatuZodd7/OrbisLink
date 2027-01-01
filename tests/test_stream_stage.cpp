@@ -15,12 +15,15 @@
 #include <QQuickItem>
 #include <QQuickWindow>
 
+#include <functional>
+
 namespace {
 
 constexpr const char *kSession = R"(import QtQml
 QtObject {
 	property string address: "192.0.2.10"
 	property string sessionAddress: address
+	property bool consolePs5: true
 	property string sessionState: "connected"
 	property string sessionDetail: "The connection was lost. Going back to the game…"
 	property string connectStage: ""
@@ -48,6 +51,7 @@ QtObject {
 	property var henVersions: ({})
 	property var ftpReachable: ({})
 	property var accounts: []
+	function restModeWarning(address) { return address === "192.0.2.14" ? "Keep a backup of your saves." : "" }
 	property QtObject queue: QtObject { property int count: 0; property string totalSpeedText: "" }
 })";
 
@@ -180,6 +184,35 @@ ORBISLINK_TEST(the_stage_of_a_lost_connection)
 	QKeyEvent key(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
 	QCoreApplication::sendEvent(window, &key);
 	CHECK_EQ(stream->property("lastKey").toInt(), int(Qt::Key_Return));
+
+	// The question before rest mode: what the app says of that console's firmware is its warning, on a PS5.
+	const std::function<QQuickItem *(QQuickItem *)> moon = [&moon](QQuickItem *from) -> QQuickItem * {
+		if(from->property("iconName") == QLatin1String("moon"))
+			return from;
+		for(QQuickItem *child : from->childItems())
+			if(QQuickItem *found = moon(child))
+				return found;
+		return nullptr;
+	};
+	QQuickItem *button = moon(all);
+	CHECK(button);
+	const auto question = [&](const char *address, bool ps5) {
+		stream->setProperty("address", QString::fromLatin1(address));
+		stream->setProperty("consolePs5", ps5);
+		QMetaObject::invokeMethod(button, "clicked");
+		settle();
+		QObject *dialog = window->findChild<QObject *>(QStringLiteral("restDialog"));
+		CHECK(dialog && dialog->property("visible").toBool()); // "opened" waits for its animation
+		const QString body = dialog->property("body").toString();
+		CHECK(body.startsWith(QStringLiteral("The session ends")));
+		CHECK_EQ(body.contains(QStringLiteral("Close the game completely first")), ps5);
+		QMetaObject::invokeMethod(dialog, "close");
+		return dialog->property("warning").toString();
+	};
+	CHECK(question("192.0.2.10", true).isEmpty());
+	CHECK(question("192.0.2.14", true) == QStringLiteral("Keep a backup of your saves."));
+	CHECK(question("192.0.2.10", true).isEmpty());
+	CHECK(question("192.0.2.14", false).isEmpty());
 }
 
 int main(int argc, char **argv)

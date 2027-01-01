@@ -305,6 +305,46 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 #endif
 
 #ifdef ORBISLINK_HAS_FPKG
+// A sheet that cannot be used, with its files in a folder below: its data track would be a game without its music,
+// so it is not listed, and the sheet is told of, with what is wrong and no path.
+ORBISLINK_TEST(a_sheet_that_cannot_be_used_is_told_of)
+{
+	Rig rig;
+	fs::create_directories(rig.dir / "games/set/tracks");
+	const std::string sheet = "FILE \"tracks/Game 01.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"C:\\Users\\someone\\Game 02.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	rig.write("games/set/tracks/Game 01.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/set/Game.cue", { sheet.begin(), sheet.end() });
+	rig.write("games/Loose.bin", orbislink_test::disc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\n"));
+	// What a sheet names outside its own folder is still listed by itself.
+	const std::string outside = "FILE \"../Alone.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"gone.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	rig.write("games/Alone.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/set/Other.cue", { outside.begin(), outside.end() });
+	// An album is no game, whether its music is there or not.
+	const std::string album = "FILE \"Album.wav\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n";
+	fs::create_directories(rig.dir / "games/music");
+	rig.write("games/music/Album.cue", { album.begin(), album.end() });
+	rig.write("games/music/Album.flac", { 'f', 'L', 'a', 'C' });
+	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
+	rig.page->removeSharedFolder(QString::fromStdString(folder));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+	QElapsedTimer waited;
+	for(waited.start(); rig.idOf("Loose.bin").empty() && waited.elapsed() < 10000; Rig::turn(50))
+		rig.ask("GET", "/api/state");
+	CHECK(!rig.idOf("Loose.bin").empty());
+	CHECK(rig.idOf("Game 01.bin").empty());
+	CHECK(!rig.idOf("Alone.bin").empty());
+	const Json list = rig.ask("GET", "/api/library").json();
+	CHECK_EQ(list["unusable"].size(), size_t(2));
+	const Json &one = list["unusable"].at(0);
+	CHECK_EQ(one["name"].toString(), std::string("Game.cue"));
+	CHECK_EQ(one["folder"].toString(), std::string("set"));
+	CHECK_EQ(one["why"].toString(), std::string("a file the cue sheet names is not beside it: Game 02.bin"));
+}
+#endif
+
+#ifdef ORBISLINK_HAS_FPKG
 // A disc without a picture gets the one found for it; what has none is asked for by its platform and title ID.
 ORBISLINK_TEST(a_disc_gets_the_cover_found_for_it)
 {

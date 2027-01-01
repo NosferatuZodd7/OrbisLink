@@ -57,7 +57,12 @@ struct ClassicOptions
 	std::string emulator;    // PS2: one of EmulatorInfo::ps2Dirs
 	std::string displayMode; // PS2: "full", "4:3" or "16:9"
 	bool widescreen = false; // PS2: the game's 16:9 patch, when there is one
+	std::vector<std::string> patches; // PS2: others made for this disc, by GamePatch::name
+	std::string pnach;       // PS2: what PCSX2's collection has for this disc (patchFileName), or empty
 	std::string pad;         // PS1: "stick" (the left stick as the D-pad) or "analog"
+	bool sixtyHertz = false; // PS1: a European game at the speed of the others
+	bool skipLogos = false;  // PS1
+	std::string script;      // PS1: the path of a Lua script of the user's
 	std::vector<std::string> configLines; // the user's own lines, over everything else
 	std::string fileName;    // the package's; empty: packageFileName()
 };
@@ -68,6 +73,8 @@ struct ClassicResult
 	std::string contentId;
 	std::string titleId;
 	std::string title;
+	// What was asked for and is not in the package, each with why.
+	std::vector<std::string> leftOut;
 };
 
 // "Some-Game_SLUS20946.pkg": letters, digits and dashes only.

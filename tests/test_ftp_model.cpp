@@ -137,6 +137,9 @@ ORBISLINK_TEST(an_error_that_says_what_failed_and_why_is_translated_whole)
 	CHECK_EQ(shown, std::string("Copiado, mas não foi possível apagar o original: Está em uso, ou é uma pasta montada "
 		"(ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro: "
 		"/data/app/empty (550 Device busy)"));
+	// A file's name first, then what is wrong with it and its value.
+	CHECK_EQ(translateMessage("hb_0.pkg: A part of the package is missing: hb_2.pkg").toStdString(),
+		std::string("hb_0.pkg: Falta uma parte do pacote: hb_2.pkg"));
 }
 
 TEST_MAIN()

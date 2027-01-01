@@ -566,6 +566,27 @@ ORBISLINK_TEST(a_folder_that_cannot_be_read_is_told)
 	CHECK_EQ(shared.items().size(), size_t(2));
 }
 
+ORBISLINK_TEST(a_disc_that_is_there_and_cannot_be_used_is_told)
+{
+	TempFolder temp("unusable");
+	write(temp.path / "games/sub/bad.cue", "nothing");
+	write(temp.path / "home/someone/bad.cue", "nothing");
+	SharedFolders shared([](const std::string &, SharedItem *item) {
+		item->problem = "a file is missing";
+		return false;
+	});
+	shared.setFolders({ temp.dir("games") });
+	CHECK(shared.scan());
+	CHECK(shared.items().empty());
+	CHECK_EQ(shared.listing()["unusable"].dump(), std::string(R"([{"folder":"sub","name":"bad.cue","why":"a file is missing"}])"));
+	const std::string before = shared.summary()["rev"].toString();
+	shared.setFolders({ temp.dir("home/someone") });
+	CHECK_EQ(shared.listing()["unusable"].size(), size_t(0)); // no longer chosen
+	CHECK(shared.scan());
+	CHECK_EQ(shared.listing()["unusable"].at(0)["folder"].toString(), std::string());
+	CHECK(shared.summary()["rev"].toString() != before);
+}
+
 ORBISLINK_TEST(a_cover_is_the_image_beside_it_or_the_packages_own)
 {
 	TempFolder temp("covers");
@@ -780,7 +801,6 @@ ORBISLINK_TEST(the_revision_changes_with_the_list_and_only_then)
 	CHECK_EQ(shared.summary()["counts"]["pc"].toInt(-1), int64_t(0));
 }
 
-#ifndef _WIN32
 ORBISLINK_TEST(what_was_deleted_is_not_offered)
 {
 	TempFolder temp("trash");
@@ -791,7 +811,6 @@ ORBISLINK_TEST(what_was_deleted_is_not_offered)
 	CHECK(shared.scan());
 	CHECK(lists(shared, { "kept.pkg" }));
 }
-#endif
 
 ORBISLINK_TEST(asked_from_other_threads_during_scans)
 {

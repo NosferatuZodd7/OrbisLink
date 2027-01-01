@@ -82,7 +82,7 @@ private:
 		if(!response.transportOk)
 			return InstallerResult::error(ErrorKind::Unreachable,
 				std::string(QT_TRANSLATE_NOOP("Messages",
-					"etaHEN's DPI v2 is not answering: turn it on in etaHEN (DPI_v2=1 in config.ini)."))
+					"etaHEN's DPI v2 is not answering: turn it on in etaHEN's toolbox, under Services."))
 					+ " (" + response.error + ")");
 		InstallerResult result;
 		result.httpStatus = response.status;
@@ -145,7 +145,7 @@ public:
 		install.reach = dpi ? Reach::Answered : Reach::Silent;
 		install.note = dpi ? std::string()
 						   : QT_TRANSLATE_NOOP("Messages", "etaHEN's DPI v2 installer did not answer: turn it on "
-											   "(DPI_v2=1 in config.ini).");
+											   "in etaHEN's toolbox, under Services.");
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
 		report.capabilities[Capability::InstallQueue].note = kNotOffered;
 		// A folder may be left from before: it does not say what runs now.

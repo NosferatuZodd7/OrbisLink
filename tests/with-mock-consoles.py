@@ -181,7 +181,8 @@ def main():
             settings.update({
                 "console_address": ps4, "console_name": "Sala PS4",
                 "consoles": [{"name": "Sala PS4", "address": ps4, "type": "ps4"},
-                             {"name": "Quarto PS5", "address": ps5, "type": "ps5"},
+                             {"name": "Quarto PS5", "address": ps5, "type": "ps5",
+                              "firmware": 0x1442},
                              # One that never answers.
                              *([{"name": "PS5 do escritório", "address": silent, "type": "ps5"}] if pages else [])],
                 "ftp_port": ports4["ftp_port"], "ftp_port_ps5": ports5["ftp_port"],

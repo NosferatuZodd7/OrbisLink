@@ -663,7 +663,7 @@ if(TARGET orbislink-gui)
 		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
 		settings-phone settings-play+ settings-look settings-colour settings-testing settings-stable
 		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind notice-over-window
-		session notice-session session-second session-lost session-again rest-mode settings-session
+		session notice-session session-second session-lost session-again rest-mode rest-mode-ps5 settings-session
 		over-games over-store over-saves over-trophies over-payloads
 		session-connecting session-two session-two-stacked session-two-corner session-layout
 		full-screen full-screen-queue notice-full-screen session-end queue-rail queue-clear)
@@ -686,14 +686,14 @@ if(TARGET orbislink-gui)
 		notice-locked library-home library-empty library-reading library-refused library-gone library-no-games
 		library-place library-pick-none library-picked library-filter library-sort library-add
 		details-package details-more details-ps5 details-payload run-payload console-folder places
-		organise-reading organise archive-password cheats-reading cheats-failed cheats-details converter
+		organise-reading organise organise-parts archive-password cheats-reading cheats-failed cheats-details converter
 		converter-empty captures-offline captures-refused captures-details captures-empty
 		payload-library-reading payload-library-failed payload-library-details decrypted-none
 		trophies-offline trophies-none)
 	set(layout_full_pages
 		library-place library-pick-none library-picked library-filter library-sort library-add
 		details-package details-more details-ps5 details-payload run-payload console-folder places
-		organise-reading organise archive-password installed details-installed installed-picked uninstall
+		organise-reading organise organise-parts archive-password installed details-installed installed-picked uninstall
 		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
 		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings
 		game-discs game-settings-ps1 game-problem discs-dropped converter-failed store-offline store
@@ -701,7 +701,7 @@ if(TARGET orbislink-gui)
 		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
 		queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
-		payload-add-step payload-pc payload-pc-file payload-firmware payload-consent saves-offline saves-reading saves
+		payload-add-step payload-pc payload-pc-file payload-firmware payload-autostart payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
 		save-details-gone save-link save-send save-send-offline save-resign save-resigned saves-kept
 		save-delete trophies-ps5 smp-not-ps5 smp-silent smp smp-move smp-move-confirm smp-uninstall
@@ -972,6 +972,7 @@ endforeach()
 set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+target_compile_definitions(test_payload PRIVATE NAME_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.

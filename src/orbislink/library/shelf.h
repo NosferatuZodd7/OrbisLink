@@ -272,7 +272,7 @@ public:
 	// Whether a folder leads to games, by a key of the folder.
 	bool findLeadsToGames(const std::string &key, bool *leads) const;
 	void storeLeadsToGames(const std::string &key, bool leads);
-	// Writes the index when something changed.
+	// Writes the index when something changed, whole or not at all; the cache may be used meanwhile.
 	void save();
 	const std::string &folder() const { return folder_; }
 
@@ -280,7 +280,8 @@ private:
 	void load();
 
 	std::string folder_;
-	mutable std::mutex mutex_;
+	std::mutex saveMutex_; // taken before mutex_
+	mutable std::mutex mutex_; // never held while the index is written
 	std::map<std::string, ShelfItem> items_;
 	std::map<std::string, std::string> byId_;
 	std::map<std::string, FolderPreview> previews_;

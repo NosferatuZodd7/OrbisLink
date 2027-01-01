@@ -41,6 +41,7 @@ struct PkgPartSet;
 
 namespace fpkg {
 struct ClassicOptions;
+struct GamePatch;
 struct DiscInfo;
 }
 
@@ -90,6 +91,10 @@ public:
 	// And a PS1 game's, from its sister collection.
 	static constexpr char kPs1CoverUrl[] =
 		"https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/%1.jpg";
+	// The patches PCSX2 has for one PS2 disc. They have no licence: fetched from
+	// their authors for the user who asks, never part of the app.
+	static constexpr char kPs2PatchesUrl[] =
+		"https://raw.githubusercontent.com/PCSX2/pcsx2_patches/main/patches/%1";
 
 	explicit GamesController(AppController *app, QObject *parent = nullptr);
 	~GamesController() override;
@@ -182,16 +187,17 @@ public:
 	Q_INVOKABLE void findDiscs(const QStringList &paths, bool nothingElse);
 	// What the user chose for a PS1/PS2 game, kept by its serial and used by
 	// every conversion of it from then on: { emulator, displayMode,
-	// widescreen, pad, lines, icon, background }, all empty or false until
-	// something is chosen; with `platform`, `emulators` (the ones there) and
-	// `known` (OrbisLink has settings of its own for this game).
+	// widescreen, patches (a name a line), pad, sixtyHertz, skipLogos, script,
+	// lines, icon, background }, all empty or false until something is chosen;
+	// with `platform`, `video`, `emulators` (the ones there) and `known`
+	// (OrbisLink has settings of its own for this game).
 	Q_INVOKABLE QVariantMap classicSettings(const QString &path) const;
 	// Keeps them. What is wrong with them, or empty.
 	Q_INVOKABLE QString setClassicSettings(const QString &path, const QVariantMap &values);
 	// A file:// URL (what FileDialog gives) as a path.
 	Q_INVOKABLE QString localPath(const QUrl &url) const { return url.toLocalFile(); }
-	// Whether the emulator files have a 16:9 patch for this disc: it is read
-	// for it, so widescreenChecked brings the answer.
+	// The patches there are for this disc, in the emulator files and in PCSX2's
+	// collection: widescreenChecked brings the answer.
 	Q_INVOKABLE void checkWidescreen(const QString &path);
 	// A PS4 app or game folder on this PC (what a converter leaves before
 	// packing): made into a package, following its .gp4 when it has one,
@@ -223,7 +229,9 @@ signals:
 	// `problem` set when it is not a disc this converts), and the discs in a
 	// folder. Each entry: path, fileName, title, titleId, platform, problem.
 	void discsFound(const QVariantList &discs);
-	void widescreenChecked(const QString &path, bool available);
+	// `available`: a 16:9 one; `patches`: the others, each { name, about };
+	// `note`: why there may be more, or empty.
+	void widescreenChecked(const QString &path, bool available, const QVariantList &patches, const QString &note);
 
 private:
 	// The output folder, made in the documents when none was chosen.
@@ -316,6 +324,8 @@ private:
 	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> discs_;
 	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> dropped_;
 	QJsonObject classicSettings_;
+	// The patches found for a disc (checkWidescreen), by its path.
+	std::map<QString, std::shared_ptr<const std::vector<fpkg::GamePatch>>> patches_;
 	QByteArray savedUnfinished_;
 	quint64 dropRun_ = 0;
 

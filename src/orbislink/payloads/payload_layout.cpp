@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/tr.h"
+#include "orbislink/common/util.h"
 
 #include <algorithm>
 #include <cctype>
@@ -132,31 +133,27 @@ std::string payloadKey(const std::string &fileName)
 	std::string key = fileName;
 	std::transform(key.begin(), key.end(), key.begin(),
 		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-	// Its types: "x.elf", "x.bin", "x.self", "x.prx"…
-	for(bool again = true; again;)
-	{
-		again = false;
-		for(const char *ext : { ".elf", ".bin", ".self", ".prx", ".sprx", ".lua", ".jar", ".js", ".so" })
-		{
-			const std::string e(ext);
-			if(key.size() > e.size() && key.compare(key.size() - e.size(), e.size(), e) == 0)
-			{
-				key.resize(key.size() - e.size());
-				again = true;
-			}
-		}
-	}
-	// The number a second copy gets, from a browser or from this app: "x (2)".
-	static const std::regex copy(R"(^(.+?)(\s*\(\d+\))+$)");
-	std::smatch found;
-	if(std::regex_match(key, found, copy))
-		key = found[1].str();
-	// Then a version at the end, after "-", "_", " " or ".": "-2.5b",
+	// The rule is in words, for the TV app too, in tests/fixtures/payload_names.tsv. No \d and \s: they differ by language.
+	// What a copy gets, from a browser or from this app ("x (2)"), from Windows ("x - Copy", "x - Cópia", "x - Copia")
+	// or from a Linux desktop ("x (copy)"); the accent in either case, and apart from its letter as macOS writes it.
+	static const std::string word = "(copy|copia|c(\xC3\xB3|\xC3\x93|o\xCC\x81)pia)";
+	static const std::regex copy("^(.*[^ ])( *\\(([0-9]+|" + word + ")\\)| - " + word + ")$");
+	// A version at the end, after "-", "_", " " or ".": "-2.5b",
 	// "_v1.10", " 1.0", "_v2.4b18.3" — a "v" or a dot in it, so "_30_fps"
 	// stays part of the name.
-	static const std::regex version(R"(^(.+?)[-_ .](v\d+(\.\d+)*[a-z]*\d*(\.\d+)*|\d+(\.\d+)+[a-z]*\d*(\.\d+)*)$)");
-	if(std::regex_match(key, found, version))
-		key = found[1].str();
+	static const std::regex version(
+		R"(^(.*?[^ ])[-_ .](v[0-9]+(\.[0-9]+)*[a-z]*[0-9]*(\.[0-9]+)*|[0-9]+(\.[0-9]+)+[a-z]*[0-9]*(\.[0-9]+)*)$)");
+	// In any order: "x (1)_v0.1.elf", "x.elf (1).elf", "x_v0.1 - Copy (2)".
+	for(size_t before = 0; before != key.size();)
+	{
+		before = key.size();
+		for(const std::string ext : { ".elf", ".bin", ".self", ".prx", ".sprx", ".plugin", ".lua", ".jar", ".js", ".so" })
+			if(key.size() > ext.size() && endsWith(key, ext))
+				key.resize(key.size() - ext.size());
+		std::smatch found;
+		if(std::regex_match(key, found, copy) || std::regex_match(key, found, version))
+			key = found[1].str();
+	}
 	return key;
 }
 
@@ -166,7 +163,8 @@ namespace {
 // GoldHEN's own plugins (GoldHEN_Plugins_Repository), then the payloads
 // people keep on a PS4 and a PS5. What they do, in a line. The sources are
 // the projects' own pages, as their READMEs and releases were read in
-// December 2026; firmware ranges are the authors' own words.
+// December 2026 (etaHEN's, kstuff-ng's and OnionHEN's on 1 January 2027);
+// firmware ranges are the authors' own words.
 const KnownPayload kKnown[] = {
 	{ "afr", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Redirects a game's files to /data/, for mods (Application File Redirector)."), "" },
 	{ "button_swap", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Swaps the X and O buttons, as on consoles of Asian regions."), "" },
@@ -196,11 +194,11 @@ const KnownPayload kKnown[] = {
 	{ "disable-aslr|disable_aslr", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Turns off address space randomisation, for debugging."), "" },
 	{ "exit-idu|exit_idu", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Takes the console out of its demo (kiosk) mode."), "" },
 	{ "etahen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). "
-		"No public release since December 2025."), "" },
+		"3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B."), "" },
 	{ "kstuff|kstuff-lite", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Kernel patches that let fake packages (fPKG) run, and turn on the debug settings."), "" },
-	// EchoStretch/kstuff-ng README; its own file is named kstuff.elf.
-	{ "kstuff-ng", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware "
-		"1.00 to 13.60."), "" },
+	// EchoStretch/kstuff-ng README and v1.06 notes; its own files are named kstuff.elf and, in 1.06, kstuff-14xx.elf.
+	{ "kstuff-ng|kstuff-14xx", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware "
+		"1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf)."), "" },
 	{ "elfldr|elf-loader|elfloader", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "The ELF loader: it takes payloads on port 9021."), "" },
 	{ "shadowmountplus|shadowmount", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "Mounts game images, and puts homebrew app folders on the home screen."), "" },
 	// quer3q/kraken-mount README.
@@ -246,7 +244,7 @@ const KnownPayload kKnown[] = {
 	// aydencharles/onionHEN README and releases: no kernel exploit; elfldr on
 	// 9021 first, and the user's own kstuff before it.
 	{ "onionhen", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). "
-		"Load your own kstuff first; its author lists firmware 4.03 to 13.60."),
+		"Load your own kstuff first; its author lists firmware 4.03 to 14.42."),
 		"https://github.com/aydencharles/onionHEN" },
 	// ItsJokerZz/nexHEN README; "nexHEN-PS5.elf" is its release's own name.
 	{ "nexhen|nexhen-ps5|nexhen-ps4", QT_TRANSLATE_NOOP("orbislink::PayloadsController", "nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings "

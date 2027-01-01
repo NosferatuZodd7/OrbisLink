@@ -1601,6 +1601,8 @@ const PaneSurface kPaneSurfaces[] = {
 	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, returning: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
 		"cantDisplay: false, connectStage: '', address: stream.address }", "stage1.ctrl.restarting", "stage1.ctrl = Qt.binding(function () { return root.built ? stream : null })", false},
 	{"rest-mode", "StreamArea", "", "restDialog.ask(stream)", "restDialog.opened", "restDialog.close()", true},
+	// A PS5's with firmware 14.x: what users report of it too.
+	{"rest-mode-ps5", "StreamArea", "", "restDialog.ask({ consolePs5: true, address: " PS5_CONSOLE " })", "restDialog.opened && restDialog.warning.length > 0", "restDialog.close()", true},
 	{"settings-session", "", "", "window.openSettings(0)", "window.anyStreaming && settingsDialog.opened", "settingsDialog.close()", true},
 	{"over-games", "", "", "window.showSection('games')", "sectionOverlay.visible && window.overSection === 'games' && " AT_TOP, "", false},
 	{"over-store", "", "", "window.showSection('store')", "window.overSection === 'store' && " AT_TOP, "", false},
@@ -1671,7 +1673,11 @@ const PaneSurface kPaneSurfaces[] = {
 	// Read at once from this disk: put back to not read yet, as it opens.
 	{"organise-reading", "ShelfView", "organizeDialog.contentItem", "view.organize()",
 		"dialog.opened && (!dialog.planned || dialog.steps.length > 0) && !shelf.organizing && (dialog.steps = [], dialog.planned = false, true)", "", true},
-	{"organise", "ShelfView", "organizeDialog.contentItem", "dialog.plan()", "dialog.planned && dialog.steps.length > 4", "dialog.close()", true},
+	{"organise", "ShelfView", "organizeDialog.contentItem", "dialog.plan()", "dialog.planned && dialog.steps.length > 4", "", true},
+	// A package in parts that do not join: why it stays.
+	{"organise-parts", "ShelfView", "organizeDialog.contentItem", "dialog.steps = [{ from: 'Jogo-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha_0.pkg  ·  3 partes', to: '', "
+		"duplicate: false, sameAs: '', changes: false, problem: qsTranslate('orbislink::ShelfController', 'Left as it is: %' + '1').arg('Jogo-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha_2.pkg') }]",
+		"dialog.steps.length === 1", "dialog.close()", true},
 	{"archive-password", "ShelfView", "", "archivePassword.ask('Jogo de Exemplo com um nome mesmo muito comprido.7z', false, null)",
 		"archivePassword.opened", "archivePassword.close()", true},
 	// The console's: installed, their removal, a copy that does not fit this PC.
@@ -1718,15 +1724,21 @@ const PaneSurface kPaneSurfaces[] = {
 	{"converter-picked", "GamesView", "", "root.tab = 1; games.games.forEach(g => root.toggle(g.path))", "root.tab === 1 && root.selected.length > 4", "", false},
 	{"game-many", "GamesView", "", "gameDialog.begin(root.selectedGames())", "gameDialog.opened", "gameDialog.close(); root.selected = []", true},
 	{"game", "GamesView", "", FIND_DISC("g.platform === 'ps2' && g.convertible") "gameDialog.begin([disc])", "gameDialog.opened", "", true},
-	// Every row it has: a wider view known, several emulators, a picture, a line it refuses.
+	// Every row it has: a wider view known, patches, one refused, several emulators, a picture, a line it refuses.
 	{"game-settings", "GamesView", "gameDialog.contentItem",
 		"classic.openSettings(); classic.set('icon', '%1/Capa-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha.png'); "
 		"classic.values = Object.assign({}, classic.values, { known: true, widescreen: true, emulators: ['Exemplo v1', 'Exemplo v2'] }); "
+		"classic.patchRefused = 'Estes dois mudam o mesmo sítio do jogo: escolhe só um deles, e experimenta um de cada vez.'; "
 		"classic.set('lines', 'uma linha que não é uma opção do emulador, e que não acaba logo')",
-		DISC_SETTINGS ".opened && classic.problem.length > 0", DISC_SETTINGS ".close(); dialog.close()", true},
+		// The patches once what is known of the disc has come: it would take their place.
+		DISC_SETTINGS ".opened && classic.problem.length > 0 && classic.patchNote !== qsTranslate('ClassicSettings', 'Looking for patches made for this disc…') && "
+		"(classic.patches = [{ name: '60 FPS', about: 'Patch de Exemplo: 60 imagens por segundo, precisa de um processador mais rápido.' }, "
+		"{ name: 'Sem barras pretas, com um nome mesmo muito comprido para a linha', about: 'por alguém' }]).length > 0", DISC_SETTINGS ".close(); dialog.close()", true},
 	{"game-discs", "GamesView", "", FIND_DISC("g.discs > 1") "gameDialog.begin([disc])",
 		"gameDialog.opened && gameDialog.game.discs > 1", "", true},
-	{"game-settings-ps1", "GamesView", "gameDialog.contentItem", "classic.openSettings()",
+	// A European game, with a script of its own.
+	{"game-settings-ps1", "GamesView", "gameDialog.contentItem", "classic.openSettings(); classic.values = Object.assign({}, classic.values, { video: 'PAL', "
+		"script: '/nada/um-script-de-exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha-onde-aparece.lua' })",
 		DISC_SETTINGS ".opened && classic.values.discs > 1", DISC_SETTINGS ".close(); dialog.close()", true},
 	{"game-problem", "GamesView", "", "gameDialog.begin([Object.assign({}, games.games[0], { convertible: false, serial: '', "
 		"problem: qsTranslate('Messages', 'the cue sheet cannot be followed: a track has no start (INDEX 01)') })])",
@@ -1818,6 +1830,9 @@ const PaneSurface kPaneSurfaces[] = {
 	{"payload-firmware", "PayloadsView", "", "firmwareDialog.heading = 'Exemplo exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf?'; "
 		"firmwareDialog.body = 'Um texto de exemplo tão comprido como o da pergunta: conhece o firmware até 14.22 e esta consola tem o 14.42.'; firmwareDialog.open()",
 		"firmwareDialog.opened", "firmwareDialog.close()", true},
+	// The longest question: an account activator, set to start by itself.
+	{"payload-autostart", "PayloadsView", "", "payloads.setTarget(" PS5_CONSOLE "); root.asksAutoStart('AIO-Activator.elf', '/data/etaHEN/payloads/AIO-Activator.elf')",
+		"autoStartDialog.opened", "autoStartDialog.close()", true},
 	{"payload-consent", "PayloadsView", "",
 		"fetchConsent.ask({ name: 'kstuff-lite', version: '1.0', tag: 'v1.0', origin: 'github.com/exemplo/kstuff-lite', licence: '' }, '')",
 		"fetchConsent.opened", "fetchConsent.close()", true},
@@ -1938,8 +1953,8 @@ const PaneSurface kPaneSurfaces[] = {
 		"root.active && !ftpZone.enabledZone && !installZone.enabledZone && installZone.disabledReason.length > 0 && !/\\n/.test(installZone.disabledReason) "
 		"&& ftpZone.contentTop === installZone.contentTop", "root.hide(); app.selectConsole(" PS5_CONSOLE ")", false},
 	{"drop-off", "DropOverlay", "", "root.show(root.width / 2, root.height / 2); ftpZone.enabledZone = false; "
-		"ftpZone.disabledReason = qsTranslate('orbislink::AppController', 'FTP is not running on the console: load the ftpsrv payload (with your payload loader, or "
-		"Payloads → Send from this PC…), or turn on etaHEN\\'s FTP (FTP=1 in config.ini). Nothing answered on %' + '1.').arg('1337, 2121, 21')",
+		"ftpZone.disabledReason = qsTranslate('orbislink::AppController', 'FTP is not running on the console: nothing answered on %' + '1.').arg('1337, 2121, 21') + ' ' + "
+		"qsTranslate('orbislink::AppController', '• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…')",
 		"root.active && !ftpZone.enabledZone && ftpZone.contentTop === installZone.contentTop",
 		"root.hide(); ftpZone.enabledZone = Qt.binding(function () { return app.canUseFtp }); ftpZone.disabledReason = Qt.binding(function () { return app.ftpHint })", false},
 };

@@ -188,11 +188,11 @@ place, change permissions, delete on the console.*
 | PS5 — nexHEN FTP server | 2121 | comes with nexHEN, on by default |
 | PS5 — nexHEN package server | 9090 | comes with nexHEN; found by itself on a PS5 when the set port is silent |
 | PS5 — OnionHEN's FTP plugin | 1337 | put its plugin `FTPS00001.elf` in `/data/OnionHEN/plugins`; packages go through Prospero Manager |
-| PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
+| PS5 — etaHEN FTP server | 1337 | on in etaHEN's toolbox, under Services (3.0 Beta has it off by default) |
 | PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself); the official 0.23 stops at firmware 14.23 |
 | PS5 — zftpd payload FTP server | 2120 | load the payload, 1.7.3 or newer on firmware 14.40 or newer (the app finds the port by itself) |
 | PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload on the console (Payloads → Library offers it in the testing builds) |
-| PS5 — etaHEN DPI v2 installer | 12800 | `DPI_v2=1` in etaHEN's `config.ini` |
+| PS5 — etaHEN DPI v2 installer | 12800 | on in etaHEN's toolbox, under Services |
 | PS5 — Prospero Manager (when there is no nexHEN or DPI v2) | 7070 | load the Prospero Manager payload |
 
 The PS5 FTP port has its own setting, because it differs from the PS4's:
@@ -342,7 +342,9 @@ release) and keeps them; the package gets the "Jak v2" emulator, its config
 with the game's serial, its param.sfo with the game's IDs and name (from the
 emulator's title list), the settings known for that game, and its official
 cover when there is one. Each game's dialog can change them: the picture's
-quality and shape, a real 16:9 view, the emulator, the controller. PS1
+quality and shape, a real 16:9 view, the patches PCSX2's collection has for
+that disc (50 or 60 frames a second, 480p, no blur; experimental), the emulator,
+the controller. PS1
 discs use the PS1 emulator from the same download, as PS Classics fPKG
 Builder does, with their music: a game with one file per track is joined as it
 is packed. The discs of one game go into one package.
@@ -466,6 +468,10 @@ hundred euros a year, which is not justified for a project that is not sold.
 - [x] PS2 disc converted, sent and installed on a PS4 (Remote Package Installer)
 - [x] PS2 game with settings of its own: the menus of Digimon Rumble Arena 2 on a PS4
 - [ ] PS2 game with a script or a 16:9 patch, and one on the "Rogue v1" emulator
+- [ ] PS2 game with a 60 FPS patch on each emulator, and a patched game that loads several programs
+- [ ] Any PS1 game converted now: each has `--ps1-title-id` in its config
+- [ ] PS1 game with a LibCrypt key, one at 60 Hz, and one with a Lua script
+- [ ] PS1 game on several discs with a different LibCrypt key on each: past the protection on disc 2, with disc 1's save
 - [ ] PS1 game with CD music, and one whose controller setting was changed
 - [ ] PS1 or PS2 game on several discs: changing the disc
 - [x] FTP on a jailbroken PS5: browse, upload, move folders

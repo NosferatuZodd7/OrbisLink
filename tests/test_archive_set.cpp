@@ -3,11 +3,17 @@
 // A game downloaded as an archive: its volumes told apart by name and found
 // beside each other, and what 7-Zip says about it (as 7-Zip 23 prints it)
 // read into what is in it, whether it needs a password and what is wrong.
+#include "orbislink/common/disk.h"
 #include "orbislink/library/archive_set.h"
 #include "test_support.h"
 
 #include <filesystem>
 #include <fstream>
+
+#ifdef __linux__
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
+#endif
 
 using namespace orbislink;
 using namespace orbislink::library;
@@ -160,5 +166,57 @@ ORBISLINK_TEST(tells_what_went_wrong)
 	CHECK(sevenZipProblem("E_FAIL\n", 8).find("exit code 8") != std::string::npos);
 	CHECK(sevenZipProblem("Everything is Ok\n", 0).empty());
 }
+
+// Where an archive and what comes out of it are: said in the log, and to the
+// person only when one hard disk does both jobs.
+ORBISLINK_TEST(tells_when_one_hard_disk_reads_and_writes)
+{
+	const Disk hard { "8:0", Disk::Kind::Mechanical }, fast { "8:1", Disk::Kind::Fast }, silent { "8:2", Disk::Kind::Unknown }, none;
+	CHECK(sameMechanicalDisk(hard, hard));
+	CHECK(!sameMechanicalDisk(hard, { "8:3", Disk::Kind::Mechanical }));
+	CHECK(!sameMechanicalDisk(fast, fast));
+	CHECK(!sameMechanicalDisk(silent, silent));
+	CHECK(!sameMechanicalDisk(none, none));
+	CHECK_EQ(disksInWords(hard, hard), std::string("same disk: yes (mechanical)"));
+	CHECK_EQ(disksInWords(silent, silent), std::string("same disk: yes (unknown)"));
+	CHECK_EQ(disksInWords(hard, fast), std::string("same disk: no (mechanical to fast)"));
+	CHECK_EQ(disksInWords(none, fast), std::string("same disk: unknown (unknown to fast)"));
+	// Whatever this system says of its disk, it says the same of a file and of its folder.
+	TempFolder folder("disk");
+	CHECK_EQ(diskOf(folder.file("game.rar")).id, diskOf(folder.path.u8string()).id);
+}
+
+#ifdef __linux__
+ORBISLINK_TEST(reads_the_disk_of_a_file_from_sys)
+{
+	TempFolder folder("sys");
+	const std::string file = folder.file("game.rar");
+	struct stat st {};
+	CHECK_EQ(::stat(file.c_str(), &st), 0);
+	const fs::path sys = folder.path / "sys", sda = sys / "devices/sda", dm = sys / "devices/dm-0", sdb = sys / "devices/sdb";
+	const fs::path entry = sys / "dev/block" / (std::to_string(major(st.st_dev)) + ":" + std::to_string(minor(st.st_dev)));
+	for(const fs::path &made : { sys / "dev/block", sda / "sda1", sda / "queue", sda / "slaves", sdb / "queue", dm / "slaves" })
+		fs::create_directories(made);
+	std::ofstream(sda / "sda1/partition") << "1\n";
+	std::ofstream(sda / "queue/rotational") << "1\n";
+	std::ofstream(sdb / "queue/rotational") << "0\n";
+	auto on = [&](const fs::path &device) {
+		fs::remove(entry);
+		fs::create_directory_symlink(device, entry);
+		return diskOf(file, sys.string());
+	};
+	CHECK(diskOf(file, sys.string()).id.empty()); // not described there
+	// A partition is on its disk.
+	CHECK(on(sda / "sda1").kind == Disk::Kind::Mechanical);
+	CHECK_EQ(on(sda / "sda1").id, on(sda).id);
+	CHECK(on(sdb).kind == Disk::Kind::Fast);
+	// An encrypted volume is on the disk under it; one over two disks is on neither.
+	fs::create_directory_symlink(sda / "sda1", dm / "slaves/sda1");
+	CHECK_EQ(on(dm).id, on(sda).id);
+	CHECK(on(dm).kind == Disk::Kind::Mechanical);
+	fs::create_directory_symlink(sdb, dm / "slaves/sdb");
+	CHECK(on(dm).id.empty());
+}
+#endif
 
 TEST_MAIN()

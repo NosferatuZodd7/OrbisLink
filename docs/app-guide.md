@@ -295,7 +295,7 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | 📷 | A screenshot of the picture (F12): a PNG at the stream's full size, in the captures folder (Settings → Remote Play; *Pictures/OrbisLink* when empty). Right-click opens the folder. |
 | ● Record | Records the stream (F10) into an MKV file in the same folder, exactly as it arrives (H.264 picture and Opus sound, nothing re-encoded): its quality is the resolution and bitrate asked for. Red with the time while recording; the dot blinks while it waits for the console's next full picture to start the file. Stops by itself when the session ends, when less than 1 GB is left on the disk or when the file cannot be written, the file finished either way. With two sessions, F10 and F12 act on the picture played. |
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
-| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. |
+| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. On a PS5 known to have firmware 14.00 or newer it says too that some users report a PS5 that turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything: turning it off completely is safer. |
 | **End the session** | Disconnects. |
 
 **When the connection is lost.** After 8 seconds with neither picture nor
@@ -669,10 +669,12 @@ home screen*, or why it could not (another copy already there; moved to the
 M.2 after it was prepared). With no Titan Core answering, the card says what
 starts a PS5 fake package on that firmware: up to 11.60, kstuff (kstuff-lite,
 kstuff-ng, or the one the jailbreak loads); from 12.00 to 13.60, kstuff-ng 1.00
-or newer, or Titan Core, not both; from 14.00 to 14.42 it is experimental and
-needs a kstuff made for 14.x, loaded again after every restart (the one inside
-nexHEN and the official kstuff-ng stop at 13.60), and bought PS5 games may
-refuse to start (CE-100096-6) while it is loaded. From 12.00 on, the card also
+or newer, or Titan Core, not both (on 13.60 and below it also says that some users
+report that kstuff-ng 1.06 crashes their console, and that 1.05 does not); from 14.00 to 14.42 it
+is experimental and needs a kstuff made for 14.x, loaded again after every
+restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
+`kstuff.elf`; the one inside nexHEN 1.50 stops at 13.60), and bought PS5 games may
+still refuse to start (CE-100096-6) with some versions of it. From 12.00 on, the card also
 says to wait for kstuff's *FPKG patch installed successfully* before anything
 else. Above 14.42 the app knows of no method (checked December 2026).
 A package made here by Packwright (below) shows the same on its conversion
@@ -707,7 +709,7 @@ window says it in steps, for the console in use and the jailbreak it runs
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. The jailbreak has to be loaded again after
 the console restarts, with its FTP server on: GoldHEN's and nexHEN's are by
-default; etaHEN's is turned on with `FTP=1` in its `config.ini`; OnionHEN's is a
+default; etaHEN's is turned on in its toolbox, under *Services*; OnionHEN's is a
 plugin, `FTPS00001.elf` (port 1337). On a PS5 the ftpsrv payload works too (with
 the payload loader, or **Send from this PC…** in Payloads); on one known to have
 firmware 14.40 or newer, zftpd (1.7.3 or newer, port 2120) or drakmor's ftpsrv
@@ -1036,6 +1038,13 @@ never another archiver.
   stops 7-Zip and removes what it had written. The archive itself stays as
   it is. An archive with no package in it is extracted into a folder named
   after it in the output folder, and the card says where.
+  The speed and the time left are worked out each time 7-Zip says one more
+  percent, so for a very large archive they can stay the same for half a
+  minute. When an archive of 10 GB or more and the output folder are on the same
+  hard disk, the card says that choosing another disk is faster (a hard disk
+  reads or writes, not both at once); a disk that does not say what it is
+  shows nothing. At the end, or when you stop it, the log says the size,
+  the seconds, the average speed, and whether both were on one disk and of which kind.
 - **A password.** It is asked for in OrbisLink's own dialog — before
   extracting, for an archive known to need one, or from the Transfers card
   (the lock button) when 7-Zip says the password is missing or wrong. It is
@@ -1089,7 +1098,14 @@ on a PS4; on a PS5 the folder of the jailbreak found — `/data/nexHEN/cheats/`,
 only OnionHEN's folder is there, and not etaHEN's),
 `/data/etaHEN/cheats/<format>/`, where the file is also added to etaHEN's list
 (`/data/etaHEN/cheats/<format>.txt`) — etaHEN reads it when it starts, or after
-**Reload cheats** in its toolbox. nexHEN reads etaHEN's folders and the ones
+**Reload cheats** in its toolbox. etaHEN 3.0, told by its settings file
+(`/data/etaHEN/config.ini`), has one folder, `/data/etaHEN/cheats/`, and no list:
+it looks for the file when the game's cheats are opened. A copy left in 2.5B's
+folders shows under *Also on the console for this game*, since 3.0 does not see
+it. When that settings file is there and cannot be read, nothing is sent. Going
+back from 3.0 to 2.5B leaves 3.0's file in place, and the app goes on taking it
+for 3.0: open etaHEN's toolbox and change any setting, which writes 2.5B's own, or
+delete `config.ini`. nexHEN reads etaHEN's folders and the ones
 inside its own too: what is there is listed, and **Delete** takes every copy off.
 The dialog says whose folder it is and how to
 open the cheats there; with nexHEN on firmware 14.00 or newer, also that some
@@ -1125,6 +1141,9 @@ A card's picture, the first found of:
 
 The phone page shows the same pictures: the PC looks for them, a moment after
 the shared folders were read, and the phone asks only the PC.
+A disc whose cue sheet cannot be used is not offered there, nor its data track by
+itself, in the sheet's folder or in one below it; the page names the sheet, the
+folder it is in and what is wrong.
 
 Pictures and what each file is are kept (in the app's cache folder, by the
 file's path, size and date), so a folder opened again shows at once and only
@@ -1144,7 +1163,7 @@ fills in as each thing is read; nothing is read whole.
 | Filter | All (the chip says *Filter*), Games found, PKG files, Folders, Other supported files. |
 | Sort | By type (in sections), by name, newest first. |
 | ⟳ | Reads the folder again (at home: every place). |
-| ☰ (a folder of this PC) | **Organise packages**: every `.pkg` in the folder and its folders (four levels down), renamed from what each says about itself. A name preset — *{TITLE} [{TITLE_ID}] [{CATEGORY}] [v{VERSION}]*, *{TITLE_ID} - {TITLE} ({CATEGORY} {VERSION})*, *{TITLE} ({REGION}) v{VERSION}*, *{CONTENT_ID}* — or one's own with the placeholders {TITLE} {TITLE_ID} {VERSION} {CATEGORY} {REGION} {CONTENT_ID} {FIRMWARE} {TYPE}; **Number them in install order** (00 the game, 01 its update, 02 its add-ons); **A folder per game** (*Title (TITLE ID)*: an update and the add-ons go in their game's). The list shows each file and the name it would get, before anything changes; a second copy of the same package (content ID, kind, version) is marked and left as it is, and a name already taken gets *(2)*. **Organise** renames them; folders left empty are removed (never the folder organised). Names are made safe on every system (no `: * ? " < > |`, at most 200 bytes). |
+| ☰ (a folder of this PC) | **Organise packages**: every `.pkg` in the folder and its folders (four levels down; not the recycle bin), renamed from what each says about itself. A name preset — *{TITLE} [{TITLE_ID}] [{CATEGORY}] [v{VERSION}]*, *{TITLE_ID} - {TITLE} ({CATEGORY} {VERSION})*, *{TITLE} ({REGION}) v{VERSION}*, *{CONTENT_ID}* — or one's own with the placeholders {TITLE} {TITLE_ID} {VERSION} {CATEGORY} {REGION} {CONTENT_ID} {FIRMWARE} {TYPE}; **Number them in install order** (00 the game, 01 its update, 02 its add-ons); **A folder per game** (*Title (TITLE ID)*: an update and the add-ons go in their game's). The list shows each file and the name it would get, before anything changes; a second copy of the same package (content ID, kind, version) is marked and left as it is, and a name already taken gets *(2)*. No file is ever renamed over another. A package in parts (*name_0.pkg*, *name_1.pkg*…, and a PS5's *name_sc.pkg*) is one entry: its parts get the new name with the same endings, so they can still be joined, and move all or none; parts that do not join (one is missing), or that changed since the list was made, stay as they are, and the list says why. **Organise** renames them; folders left empty are removed (never the folder organised). Names are made safe on every system (no `: * ? " < > |`, at most 200 bytes). |
 | Folder + | Adds a place: a folder of this PC (the system's folder picker), a folder of the console (its path), Desktop, Downloads, Documents, the console's data/pkg, or a whole drive of this PC. |
 | Sliders | **Places in the library**: one list, every row the same height and columns — the place (its name, renamed where it is, empty for its folder's; its path under it, which a console place's can be changed in place), **Favourite** ★, **Search** (whether the search looks in it), and 🗑 to take it off — the folder itself is never touched. |
 
@@ -1251,9 +1270,13 @@ before keeps what it was made with.
 | **Settings known to help this game** | On for the games the app has settings for (below). Turn it off when a game behaves worse with them. | PS2 |
 | **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
 | **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
-| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when the emulator files have one (about 3,700 discs). | PS2 |
+| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when there is one: PCSX2's first, else the emulator files' (about 3,500 discs). | PS2 |
+| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). | PS2 |
 | **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
 | **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
+| **60 Hz for a European game** | About 20% faster, as the American version runs. Right for a game that was only slowed down for Europe; others run too fast, or their films and music drift, and a few slow down. Off by default, shown for European discs. | PS1 |
+| **Skip the PlayStation logos** | The game starts a few seconds sooner. | PS1 |
+| **Lua script for this game** | A script of yours for the PS1 emulator (text, 1 MB at most), put in the package as `scripts/<serial>.lua`. It may be run twice as the game starts, so it must do no harm when repeated. | PS1 |
 | **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
 | **Picture on the console** | An image of yours instead of the cover. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
@@ -1261,7 +1284,67 @@ before keeps what it was made with.
 Under **Game settings**, the game's dialog also says when the disc's image is
 smaller than the disc says it is (it may be cut short), when its cue sheet has
 a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
-that a package cannot carry. The game is converted all the same.
+that a package cannot carry. The game is converted all the same. Most of those
+files hold the key of LibCrypt, the protection of many European PS1 games: the
+app reads it from the `.sbi`, the `.sub` or an image with its subchannel (2448
+bytes a sector) and gives it to the emulator, with nothing to choose. A file put
+beside the disc later counts from then on.
+
+Some games have a different key on each disc. They are still one package, so the
+save goes from disc to disc: a small script in it gives the emulator the key of
+the disc that is in. Changing the disc from the emulator's menu starts it again
+with the other disc, so save on the memory card first. Do not load a saved state
+of another disc: the old key may stay. This is not tried on a console yet. When one disc of a game has a key and another has
+none, the app says which disc it found no `.sbi` for: the game may stop there.
+A `--libcrypt` line of yours takes the place of all the keys found, and is then
+used for every disc.
+
+A PS1 game that was already started on the console may keep its old settings
+there, so that a new package seems to change nothing, until its application data
+is deleted on the console. Its saves may go with it: copy them first. The app
+deletes nothing there.
+
+**Patches of a PS2 game.** When you open a PS2 game's settings, or convert one
+with such a patch, the app asks GitHub for the one small file that
+[PCSX2's collection](https://github.com/PCSX2/pcsx2_patches) has for that very
+disc, by its serial and the checksum of its program, and keeps it for three
+days ("there is none" too). The patches are the work of the people named beside
+each one; the collection has no licence, so OrbisLink carries none of them. They
+are translated here for the PS2 emulator, and one with anything in it that
+cannot be translated exactly is not offered; neither are those against
+interlacing, nor a frame rate that is not set in every frame.
+
+- They were made for PCSX2 on a PC. A higher frame rate asks more of the
+  console, and many say they need a faster PS2 processor: the game may slow down
+  or run too fast. Try one patch at a time.
+- Two patches that change the same place in the game are not used together: the
+  app says so as you choose the second.
+- A patch writes to the same places for as long as the game runs. Some games
+  load another program as they go (a menu, a film player, a second game on the
+  disc): the patch then writes over that one, which may stop or misbehave. Turn
+  the patch off when that happens.
+- What was chosen and could not be used (a patch that is gone, or the collection
+  could not be read just then) is said on the conversion's card, and that package
+  is not offered again as made. Nor is one made with the 16:9 patch of the
+  emulator files because the collection could not be read.
+- In a package with several discs, the patches are those of the first one.
+  Convert the discs apart when they are for a disc that is another program.
+
+**Lines worth knowing**, for the emulator's config. All of them are for trying,
+one at a time: none was tried by us.
+
+| Line | For |
+|---|---|
+| `--ee-cycle-scalar=1.3` | PS2: the emulated processor does less (up to 5.0), for a game that is slow everywhere. Below 1 (`0.77` is about 130%, `0.56` about 180%) it does more, which a frame rate patch may ask for and the console may not manage. |
+| `--gs-kernel-cl-up="up2x2skipinterp"` or `"up2x2simple"` | PS2: lines or seams in the picture, without going back to the original resolution. Not for a game whose known settings already use this option. |
+| `--gs-optimize-30fps=1` | PS2: a game heavy on graphics that runs at 30 frames a second. |
+| `--force-frame-blend=1` | PS2, *Jak v2* only: a picture that shakes. |
+| `--guncon` | PS1: a game for the light gun. |
+| `--brightness`, `--contrast`, `--gamma`, `--saturation` | PS1: the colours. |
+| `--pace-gpu-dma=true` | PS1: faults in the picture. |
+
+Many PS1 options found on the web are for newer versions of the emulator: the
+game's dialog says when the one being packed does not know a line.
 
 ### What the console takes, and from where
 
@@ -1309,6 +1392,12 @@ when turned off. The package of one disc says which in its file name
 A PS1 disc that does not say its serial (some of the first ones) takes it from
 its file's name, `SLUS-12345 Name.bin`.
 
+The emulator reads one script a game: the 16:9 patch, the others chosen and the
+game's own are written into it together, and only change the game's memory where
+it is different. The 16:9 scripts of the emulator files are never used as they
+are: some do not load, and others write over the wrong places; those are left
+out.
+
 Some PS2 games need more than that. The app carries the settings known for
 about 180 serials and small scripts for 41 — flickering or wrong textures,
 missing characters, black screens, slowness — from
@@ -1317,7 +1406,7 @@ those its authors marked as not tested (some need the newer emulator, and are
 left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
 Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
 a PS4), and Digimon World 4. A game with none of these gets the emulator's own
-config, unchanged. `scripts/make-classic-games.py` writes the table
+config, unchanged (a PS1 game, its serial). `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into
@@ -1509,7 +1598,7 @@ on a decrypted save has that PS5 encrypt a copy re-signed for an account,
 keeps the result in the vault ("Encrypted by" names the PS5) and can send it
 to a console afterwards. The helper knows firmware up to 14.22 (read from its
 file): on a PS5 known to have a newer one it is not sent, and the message says
-so and names garlic-savemgr v2.0.8-sdk-src, used on the console (port 8082).
+so and names garlic-savemgr v2.0.20 or newer, used on the console (port 8082).
 
 ## Homebrew store
 
@@ -1663,9 +1752,20 @@ but for an account activator (below).
   no such list (a payload without the kit, a packed one, or one whose check was
   changed by hand) or does not know the firmware. The firmware is the one the
   PS5 last gave to the network search while it was the console in use.
+- **Before the wrong kstuff.** A file whose name starts with `kstuff` is looked
+  into when the PS5's firmware is known. On 14.00 or newer, one without the part
+  that the kstuffs made for 14.x have is asked about: *By what is in it, this
+  kstuff is for firmware 13.60 and below…* On an older firmware only
+  `kstuff-14xx.elf` of kstuff-ng 1.06 is, by its SHA-256. The firmware list above
+  does not tell them apart. The same is asked before such a file is switched on
+  to start by itself, which reads it from the console first; not when it is put in
+  the autoload list with **Add a file from the folder**, or when a newer version
+  takes the place of one that starts by itself. `kstuff-toggle` is a switch for
+  kstuff, not one: nothing is asked.
 - **Before an account activator.** A file named as one of the three the app
   knows (`AIO-Activator.elf`, `np-fake-signin.elf`, `offact.elf`, whatever the
-  version in the name or the number of a copy: `AIO-Activator (2).elf`) is asked about each time, in the same question as the
+  version in the name, the mark of a copy or the type: `AIO-Activator (2).elf`,
+  `offact - Copy.elf`, `AIO-Activator.plugin`) is asked about each time, in the same question as the
   firmware: what it changes, that it cannot be undone from the app, and that it
   is not needed when the account is already activated. The same is asked when it
   is run from the Library page, before it is switched on to start by itself or
@@ -1696,7 +1796,7 @@ installer):
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
 | **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
-Each has a newest firmware (Titan Core 13.60, kstuff-lite 14.00, checked at
+Two have a newest firmware (Titan Core 13.60, kstuff-lite 14.00, checked at
 v1.11): on a PS5 known to have a newer one, its row says that it may not work
 there. kstuff-lite is not to be loaded together with another kstuff.
 
@@ -1778,7 +1878,12 @@ safety** also reads:
   size first: some console FTP servers do not know `SIZE`. It lists FTP (1337), Klog
   (9081), DPI (9090), DPI v2 (12800) and Discord RPC (8000) as the file
   sets them. The ELF loader (9021, amber) and the command IPC (9028, red)
-  are always on.
+  are always on. With etaHEN 3.0's file (the one with sections) FTP is off
+  unless the file turns it on, on the port it gives; there is no Discord RPC;
+  DPI v2, when on, also lets anyone on the network read the console's files (its
+  README says so); the command IPC is a setting, off by default, that answers the console only
+  (amber when on); and what is always on is the ELF loader and port 9048
+  (amber), where anyone on the network can shut etaHEN down.
 - **ShadowMountPlus** on a PS5: the API values of its `config.ini`, read
   into memory, and one `/api/v1/version` request on its port. It says
   whether its API answers this PC, and warns in red when it does, because
@@ -1794,7 +1899,7 @@ safety** also reads:
   table's date shows, and it is called old after 180 days.
 
 Colours: amber for the usual services (FTP, the loader), red only for a
-shell, a debugger, the command IPC on 9028 (etaHEN's, and nexHEN's daemon,
+shell, a debugger, the command IPC on 9028 (etaHEN 2.5B's, and nexHEN's daemon,
 which launches payloads, installs packages and changes its settings for
 anyone on the network, with no password) or ShadowMountPlus answering the
 network. No port is probed for this: what is known comes from the status

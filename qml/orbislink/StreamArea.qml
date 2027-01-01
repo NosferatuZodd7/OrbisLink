@@ -1647,6 +1647,8 @@ Item {
         function ask(ctrl) {
             payload = ctrl
             heading = qsTr("Put %1 in rest mode?").arg(root.consoleNameOf(ctrl ? ctrl.address : ""))
+            // What users report on a PS5 with firmware 14.x ("" on any other).
+            warning = ctrl && ctrl.consolePs5 ? app.restModeWarning(ctrl.address) : ""
             open()
         }
         body: qsTr("The session ends and the console enters rest mode, like choosing it in its power menu. "

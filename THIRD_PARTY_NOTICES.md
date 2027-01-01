@@ -59,7 +59,10 @@ The emulator settings and Lua scripts some PS2 games need, collected by its
 authors, are in `src/orbislink/fpkg/classic_known_games.h`, written by
 `scripts/make-classic-games.py`. The ones they marked as not tested are left
 out. The 16:9 patches are not part of OrbisLink: they are read from the
-emulator files each user downloads.
+emulator files each user downloads. Neither are PCSX2's patches
+(https://github.com/PCSX2/pcsx2_patches), which state no licence: the app
+fetches the one file for the user's disc from there when it is asked to, and
+shows the names of its authors.
 
 ## Linked only in builds with NOVA pairing
 

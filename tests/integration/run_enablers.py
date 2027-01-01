@@ -36,6 +36,7 @@ ITEMS = ("(function all(item, found) { found.push(item); for (var i = 0; i < ite
          " all(item.children[i], found); return found })(window.contentItem, [])")
 # The same with what is over the page, the dialogs: from the top, which is further up in Qt 6.10 than in 6.4.
 OVER = ITEMS.replace("window.contentItem", "(function top(item) { return item.parent ? top(item.parent) : item })(window.contentItem)")
+BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
 
 
 # The firmwares the ps5-payload-sdk's list had at 7.61 (payloads/payload_firmware.h).
@@ -92,7 +93,7 @@ class Cut:
     """Between the app and the FTP: hangs up on everything for a while, from the first line that has `word` in it."""
 
     def __init__(self, port: int, behind: int) -> None:
-        self.behind, self.word, self.until = behind, b"", 0.0
+        self.behind, self.word, self.until, self.lasts = behind, b"", 0.0, 12
         self.server = socket.create_server(("127.0.0.1", port), backlog=50)
         threading.Thread(target=self._serve, daemon=True).start()
 
@@ -113,7 +114,7 @@ class Cut:
         try:
             while data := source.recv(65536):
                 if self.word and self.word in data:
-                    self.word, self.until = b"", time.monotonic() + 12
+                    self.word, self.until = b"", time.monotonic() + self.lasts
                 if self.down():
                     break
                 target.sendall(data)
@@ -336,14 +337,84 @@ def cheats_with_the_folders_of_nexhen_and_onionhen(start) -> None:
 
 
 def etahen_cheats_as_before(start) -> None:
-    with start({"etaHEN/": b""}) as console:
+    # 2.5B's settings file, or none.
+    for settings in ({"etaHEN/": b""}, {"etaHEN/config.ini": b"[Settings]\nFTP=1\nDPI_v2=1\n"}):
+        with start(settings) as console:
+            kept = console.files()
+            console.runs("etaHEN")
+            for ways in console.ask("[app.installerWays, app.ftpWays]"):
+                assert "toolbox, under Services" in ways and "config.ini" not in ways, ways
+            console.open_cheats()
+            said = console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+            assert "Reload cheats" in said and not console.ask("cheats.etaHen3"), said
+            assert console.files() - kept == {f"etaHEN/cheats/json/{FIRST}", "etaHEN/cheats/json.txt"}, console.files()
+            assert console.cheats() == {FIRST: True, SECOND: False}
+            console.job(f'cheats.removeCheat("{FIRST}")', "cheats")
+            assert console.files() - kept == {"etaHEN/cheats/json.txt"}, console.files()
+
+
+# etaHEN 3.0 Beta's settings file, the head of it.
+SETTINGS3 = b"# etaHEN configuration\n\n[meta]\nschema_version=1\n\n[ftp]\nautoload=true\nport=2100\n"
+
+
+def etahen_3_cheats_go_to_its_one_folder(start) -> None:
+    old = "etaHEN/cheats/json/"
+    with start({"etaHEN/config.ini": SETTINGS3, old + FIRST: CHEAT, "etaHEN/cheats/json.txt": f"{FIRST}=Game\n".encode()}) as console:
         console.runs("etaHEN")
-        console.open_cheats()
-        console.job(f'cheats.installCheat("{FIRST}")', "cheats")
-        assert console.files() == {f"etaHEN/cheats/json/{FIRST}", "etaHEN/cheats/json.txt"}, console.files()
-        assert console.cheats() == {FIRST: True, SECOND: False}
+        # The copy 2.5B used is not one 3.0 has: it is listed with the others, and this one can be sent.
+        assert console.open_cheats() == {FIRST: False, SECOND: False, f"/data/{old}{FIRST}": True}, console.cheats()
+        assert console.ask("cheats.etaHen3") and console.ask("cheats.enabler") == "etaHEN"
+        said = console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+        assert "when the game's cheats are opened" in said and "Reload" not in said, said
+        said = console.job(f'cheats.installCheat("{SECOND}")', "cheats")
+        assert console.files() == {"etaHEN/config.ini", "etaHEN/cheats/json.txt", old + FIRST, f"etaHEN/cheats/{FIRST}",
+                                   f"etaHEN/cheats/{SECOND}"}, console.files()
+        with open(os.path.join(console.data, "etaHEN/cheats/json.txt"), encoding="utf-8") as listed:
+            assert listed.read() == f"{FIRST}=Game\n"
+        assert console.cheats() == {FIRST: True, SECOND: True}, console.cheats()
+        # Off the console is every copy.
         console.job(f'cheats.removeCheat("{FIRST}")', "cheats")
-        assert console.files() == {"etaHEN/cheats/json.txt"}, console.files()
+        assert console.files() == {"etaHEN/config.ini", "etaHEN/cheats/json.txt", f"etaHEN/cheats/{SECOND}"}, console.files()
+
+
+def etahens_settings_not_read_are_not_taken_for_another_version(start) -> None:
+    kept = {"etaHEN/config.ini": SETTINGS3}
+    for lasts in (2, 5, 8, 12):
+        with start(kept, cut=True) as console:
+            console.runs("etaHEN")
+            console.open_cheats()
+            assert console.ask("cheats.etaHen3")
+            console.cut.word, console.cut.lasts = b"RETR config.ini", lasts
+            said = console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+            new = console.files() - set(kept)
+            if console.said[-1]["error"]:
+                assert "could not be sent" in said and not new, (lasts, said, new)
+            else:  # asked again, and read
+                assert new == {f"etaHEN/cheats/{FIRST}"}, (lasts, said, new)
+            # The list: the same, until it can be read.
+            time.sleep(max(0.0, console.cut.until - time.monotonic()))
+            console.cut.word, console.cut.lasts = b"RETR config.ini", 12
+            console.job("cheats.reload()", "cheats")
+            assert not console.ask("cheats.consoleRead") and console.ask("cheats.etaHen3"), lasts
+            time.sleep(max(0.0, console.cut.until - time.monotonic()))
+            console.job("cheats.reload()", "cheats")
+            assert console.ask("cheats.consoleRead") and console.ask("cheats.etaHen3"), lasts
+
+
+def what_depends_on_the_firmware_is_said_for_it(start) -> None:
+    with start({}, firmware=0x1442) as console:
+        assert "storage repair" in console.ask("app.restModeWarning('127.0.0.1')")
+        assert console.ask("app.restModeWarning('192.0.2.1')") == ""
+        hints = {version: console.ask(f"app.ps5StartHint({version})") for version in (0, 0x1160, 0x1360, 0x1400, 0x1442, 0x1443)}
+        for version in (0x1400, 0x1442):
+            assert "kstuff-14xx.elf" in hints[version] and "FPKG patch installed successfully" in hints[version], hints[version]
+        assert "1.06 crashes" in hints[0x1360] and "14xx" not in hints[0x1360], hints[0x1360]
+        assert "1.06 crashes" in hints[0x1160] and "1.06" not in hints[0] + hints[0x1443], hints
+    with start({}, firmware=0x1500) as console:
+        assert "14.00 and newer" in console.ask("app.restModeWarning('127.0.0.1')")
+    for kind, firmware in (("ps5", 0x1360), ("ps5", 0), ("ps4", 0x1400)):
+        with start({}, kind=kind, firmware=firmware) as console:
+            assert console.ask("app.restModeWarning('127.0.0.1')") == "", (kind, firmware)
 
 
 def a_ps5_known_by_its_enabler_gets_a_ps5s_installer_help(start) -> None:
@@ -578,8 +649,38 @@ def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
         assert len(loader.taken) == 1
 
 
+def a_kstuff_for_other_firmware_is_asked_about(start) -> None:
+    made14 = ELF + b"kelf_notf\0"
+    for kind, firmware, asks in (("ps5", 0x1442, True), ("ps5", 0x1360, False), ("ps5", 0, False), ("ps4", 0x1442, False)):
+        loader = Loader(8082, b"")
+        with start({}, kind=kind, firmware=firmware) as console:
+            path = os.path.join(console.folder.name, "kstuff-ng_v1.06.elf")
+            for content in (ELF, made14):
+                with open(path, "wb") as out:
+                    out.write(content)
+                console.job(f"payloads.sendFromPc('{path}', {loader.port})", "payloads")
+                if asks and content == ELF:
+                    asked = console.ask("payloads.output").pop()
+                    assert "kstuff-14xx.elf" in asked and "has 14.42" in asked and not loader.taken, (asked, loader.taken)
+                    console.job("payloads.sendAnyway()", "payloads")
+            assert loader.taken == [ELF, made14], (kind, firmware, loader.taken)
+    # Before it starts by itself too, where nobody is there to answer.
+    asked = OVER + ".filter(function(item) { return item.visible && /^By what is in it/.test(item.text || '') }).length"
+    for firmware, content, asks in ((0x1442, ELF, True), (0x1442, made14, False), (0x1360, ELF, False), (0, ELF, False)):
+        files = {"ps5_autoloader/kstuff.elf": content, "ps5_autoloader/autoload.txt": b"a.elf\n"}
+        with start(files, view="payloads", firmware=firmware) as console:
+            console.read_payloads()
+            listed = lambda: open(os.path.join(console.data, "ps5_autoloader/autoload.txt"), "rb").read()
+            console.job("payloads.setAutoStart('/data/ps5_autoloader/kstuff.elf', true)", "payloads")
+            assert console.ask(asked) == (1 if asks else 0), (firmware, asks)
+            if asks:
+                assert listed() == b"a.elf\n", listed()
+                console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
+            assert listed() == b"a.elf\nkstuff.elf\n", (firmware, listed())
+
+
 def an_account_activator_is_asked_about(start) -> None:
-    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    button = BUTTON
     said = OVER + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
     for kind in ("ps5", "ps4"):
         loader = Loader(8082, b"")
@@ -616,6 +717,15 @@ def an_account_activator_is_asked_about(start) -> None:
             assert "auth.dat" in console.until(said, bool)[0] and loader.taken == [old]
             console.ask(button % "Cancel" + ".clicked()")
             console.until(said, lambda texts: not texts)
+            # Under the names a copy gets, and as a plugin.
+            for name in ("AIO-Activator.plugin", "AIO-Activator (1)_v0.1.elf", "AIO-Activator - C\u00f3pia.elf"):
+                renamed = os.path.join(console.folder.name, name)
+                with open(renamed, "wb") as out:
+                    out.write(ELF)
+                console.job(f"payloads.sendFromPc('{renamed}', {loader.port})", "payloads")
+                assert "auth.dat" in console.until(said, bool)[0] and loader.taken == [old], name
+                console.ask(button % "Cancel" + ".clicked()")
+                console.until(said, lambda texts: not texts)
             # Its switch: off until the answer.
             row = OVER + ".filter(function(item) { return item.switchable !== undefined && item.file.name === '%s' })[0]"
             switch = ITEMS.replace("window.contentItem", row) + ".filter(function(item) { return item.toggled })[0]"
@@ -650,6 +760,10 @@ TESTS = [
     cheats_nexhen_has_elsewhere_are_listed_and_deleted,
     cheats_with_the_folders_of_nexhen_and_onionhen,
     etahen_cheats_as_before,
+    etahen_3_cheats_go_to_its_one_folder,
+    etahens_settings_not_read_are_not_taken_for_another_version,
+    what_depends_on_the_firmware_is_said_for_it,
+    a_kstuff_for_other_firmware_is_asked_about,
     a_ps5_known_by_its_enabler_gets_a_ps5s_installer_help,
     a_folder_left_by_another_enabler_says_so,
     the_drop_window_holds_its_text,

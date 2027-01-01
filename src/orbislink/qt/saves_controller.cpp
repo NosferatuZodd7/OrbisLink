@@ -1343,7 +1343,7 @@ QString SavesController::startHelperOn(const Console &ps5, const QString &helper
 	if(knows != 0 && ps5.ps5Firmware > knows
 		&& !tcpProbe(host, garlic::kHelperPort, 3000) && !stop())
 		return tr("This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. "
-				  "For now, use garlic-savemgr v2.0.8-sdk-src on the console (its page is on port 8082).")
+				  "For now, use garlic-savemgr v2.0.20 or newer on the console (its page is on port 8082).")
 			.arg(upTo, QString::fromStdString(firmwareText(ps5.ps5Firmware)));
 
 	// Running on the PS5: sent to its ELF loader when it does not answer.

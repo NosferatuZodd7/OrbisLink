@@ -239,7 +239,7 @@ signals:
 	void copyFolderChanged();
 	void notice(const QString &message, bool error);
 	void organizeChanged();
-	// [{ from, to, title, duplicate, sameAs, changes }] relative to the
+	// [{ from, to, title, duplicate, sameAs, changes, problem }] relative to the
 	// folder; how many are renamed, how many are copies of another.
 	void organizePlanned(const QVariantList &steps, int changes, int duplicates);
 	void organizeProgress(int done, int total);

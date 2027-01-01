@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <fstream>
 #include <initializer_list>
 #include <mutex>
 #include <set>
@@ -1256,6 +1257,51 @@ ORBISLINK_TEST(names_a_payload_whatever_its_version_and_type)
 	CHECK_EQ(payloads::payloadKey("force_30_fps.prx"), std::string("force_30_fps"));
 }
 
+// The table is the TV app's too, byte for byte.
+ORBISLINK_TEST(every_name_of_the_table)
+{
+	std::ifstream table(NAME_FIXTURES "/payload_names.tsv", std::ios::binary);
+	int cases = 0;
+	for(std::string line; std::getline(table, line);)
+	{
+		if(!line.empty() && line.back() == '\r')
+			line.pop_back();
+		if(line.empty() || line[0] == '#' || line.rfind("file\t", 0) == 0)
+			continue;
+		const size_t key = line.find('\t') + 1, activator = line.find('\t', key) + 1;
+		const std::string file = line.substr(0, key - 1);
+		const payloads::KnownPayload *known = payloads::knownPayload(file);
+		const std::string got = payloads::payloadKey(file) + '\t' + (known && known->asks ? "yes" : "no");
+		if(got != line.substr(key) || activator == 0)
+			orbislink_test::failCheck(file.c_str(), __FILE__, __LINE__, "got: " + got + ", expected: " + line.substr(key));
+		++cases;
+	}
+	CHECK(cases >= 66);
+}
+
+// Made-up bytes, with and without the name only the kstuffs made for 14.x have in them.
+ORBISLINK_TEST(tells_a_kstuff_for_other_firmware)
+{
+	using payloads::wrongKstuff;
+	const std::string with = "\x7f" "ELF....kelf_notf....", without = "\x7f" "ELF....kelf_not....";
+	const std::vector<uint8_t> made14(with.begin(), with.end()), older(without.begin(), without.end());
+	for(const uint16_t firmware : { 0x1400, 0x1442, 0x1500 })
+	{
+		CHECK(wrongKstuff("kstuff.elf", older, firmware));
+		CHECK(wrongKstuff("kstuff-lite_v1.11.elf", older, firmware));
+		CHECK(wrongKstuff("KSTUFF-NG (1).elf", {}, firmware));
+		CHECK(!wrongKstuff("kstuff.elf", made14, firmware));
+		CHECK(!wrongKstuff("nexHEN-PS5.elf", older, firmware)); // not a kstuff by its name
+	}
+	// One file for every firmware has the name too, so on an older one only the file of 1.06 counts.
+	for(const uint16_t firmware : { 0x0403, 0x1360 })
+		CHECK(!wrongKstuff("kstuff.elf", older, firmware) && !wrongKstuff("kstuff.elf", made14, firmware));
+	CHECK(!wrongKstuff("kstuff.elf", older, 0)); // its firmware is not known
+	// A switch for kstuff, not one.
+	for(const char *name : { "kstuff-toggle-1.elf", "kstuff-toggle-ps5.elf", "kstuff_toggle.elf" })
+		CHECK(!wrongKstuff(name, older, 0x1442));
+}
+
 ORBISLINK_TEST(reads_the_payload_catalog)
 {
 	using namespace payloads;
@@ -1332,6 +1378,7 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK_EQ(source("kraken-mount.elf"), std::string("https://github.com/quer3q/kraken-mount"));
 	CHECK(knownPayload("kstuff-ng_v1.05.elf") != nullptr);
 	CHECK(knownPayload("kstuff-ng_v1.05.elf") != knownPayload("kstuff.elf"));
+	CHECK(knownPayload("kstuff-14xx.elf") == knownPayload("kstuff-ng.elf"));
 	// OnionHEN's own loader is not for a PC.
 	CHECK(std::string(knownPayload("OnionHEN.elf")->text).find("9020") == std::string::npos);
 	CHECK_EQ(source("klogsrv.elf"), std::string("https://github.com/ps5-payload-dev/klogsrv"));
