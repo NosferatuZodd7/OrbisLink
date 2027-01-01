@@ -78,7 +78,6 @@
 
 using namespace orbislink;
 
-#ifndef _WIN32
 namespace {
 
 // Ended by itself (an update, the session's end) the window closes without asking about what still runs: only closing the
@@ -97,6 +96,7 @@ struct Application : QGuiApplication
 	}
 };
 
+#ifndef _WIN32
 // The signal handler only writes a byte here; the application reads it and
 // closes, outside the handler.
 int quitPipe[2] = { -1, -1 };
@@ -107,9 +107,9 @@ void onQuitSignal(int)
 	const ssize_t written = ::write(quitPipe[1], &byte, 1);
 	(void)written;
 }
+#endif
 
 } // namespace
-#endif
 
 int main(int argc, char **argv)
 {

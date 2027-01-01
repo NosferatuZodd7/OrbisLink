@@ -17,6 +17,7 @@
 #include <QGuiApplication>
 #include <QThread>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -111,6 +112,13 @@ struct Rig
 	{
 		games->convert({ game(title)["path"].toString() }, false, { title }, reuse);
 		idle();
+	}
+	// The cards are told a moment after the work ends.
+	bool allDone() const
+	{
+		const QVariantList cards = games->conversions();
+		return !games->converting()
+			&& std::all_of(cards.begin(), cards.end(), [](const QVariant &card) { return card.toMap()["state"] == QLatin1String("done"); });
 	}
 	void idle() const
 	{
@@ -314,8 +322,7 @@ ORBISLINK_TEST(a_package_made_and_in_no_queue_is_offered_and_not_made_again)
 	CHECK_EQ(card["state"].toString().toStdString(), std::string("cancelled"));
 	CHECK(card["interrupted"].toBool());
 	rig.games->retryConversion(card["id"].toString());
-	Rig::until([&rig]() { return !rig.games->converting(); });
-	CHECK_EQ(rig.games->conversions()[0].toMap()["state"].toString().toStdString(), std::string("done"));
+	Rig::until([&rig]() { return rig.allDone(); });
 	CHECK(rig.output() == Names({ "Plain_SLUS30002.pkg" }));
 	CHECK_EQ(fs::file_size(rig.dir / "out/Plain_SLUS30002.pkg"), uintmax_t(3));
 }
@@ -344,9 +351,7 @@ ORBISLINK_TEST(a_package_made_is_offered_without_what_it_was_made_of)
 		rig.write(back, { 1, 2, 3 });
 	for(const QVariant &card : rig.games->conversions())
 		rig.games->retryConversion(card.toMap()["id"].toString());
-	Rig::until([&rig]() { return !rig.games->converting() && rig.app.sent.size() == 4; });
-	for(const QVariant &card : rig.games->conversions())
-		CHECK_EQ(card.toMap()["state"].toString().toStdString(), std::string("done"));
+	Rig::until([&rig]() { return rig.allDone() && rig.app.sent.size() == 4; });
 	QStringList sent;
 	for(const QString &path : rig.app.sent)
 		sent << path.section(QLatin1Char('/'), -1);

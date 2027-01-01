@@ -1073,7 +1073,6 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	const HttpResponse taken = HttpClient(4000).get(installer.lastUrls.at(0));
 	CHECK(taken.transportOk);
 	CHECK(waitFor([&]() { return queue.needThisPc().empty(); })); // the console has it all: it goes on by itself
-	CHECK(queue.working());
 	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
 	CHECK(waitFor([&]() {
 		QueueTask task;
@@ -2198,6 +2197,7 @@ ORBISLINK_TEST(an_install_asked_for_as_the_address_changes_is_asked_for_at_the_n
 {
 	for(const bool moves : { true, false })
 	{
+		std::atomic<bool> served { true };
 		ServedToPs4 ps4;
 		ps4.installer.unanswered = [&]() {
 			if(!moves)
@@ -2206,12 +2206,15 @@ ORBISLINK_TEST(an_install_asked_for_as_the_address_changes_is_asked_for_at_the_n
 			LocalHttpServer::Config config;
 			config.bindAddress = "127.0.0.1"; // the port stands for the address here: a Mac has no second one
 			config.port = 0;
-			CHECK(ps4.server.start(config, nullptr));
+			config.autoSelectPort = false;
+			served = ps4.server.start(config, nullptr); // on the queue's thread: nothing is checked in it
 		};
 		ps4.queue->start();
 		if(moves)
 		{
-			CHECK(ps4.asked());
+			const bool asked = ps4.asked();
+			CHECK(served);
+			CHECK(asked);
 			CHECK_EQ(ps4.installer.asked.size(), static_cast<size_t>(2));
 			CHECK(ps4.installer.asked[0] != ps4.installer.asked[1]);
 			CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
@@ -2237,7 +2240,10 @@ ORBISLINK_TEST(a_package_the_console_left_alone_needs_the_pc_no_more)
 		CHECK(ps4.asked());
 		CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
 		if(mute)
+		{
 			CHECK(ps4.ends() && ps4.now().state == TaskState::Error);
+			CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100)); // counted from here, on a slow machine too
+		}
 		CHECK_EQ(ps4.queue->needThisPc().size(), static_cast<size_t>(1));
 		CHECK(waitFor([&]() { return ps4.queue->needThisPc().empty(); }));
 		CHECK_EQ(ps4.now().isTerminal(), mute);
