@@ -399,8 +399,8 @@ Item {
             readonly property bool needInstaller: store.target === app.consoleAddress
                      && (app.installerState === "unavailable" || app.installerState === "not-applicable")
             // In a short window how to turn one on is behind a button: the
-            // lines would leave no room for the apps.
-            readonly property bool brief: root.height < 600
+            // lines would leave no room for the apps (the FTP has no such button).
+            readonly property bool brief: root.height < (Theme.accentLabels && !needFtp ? 600 : 520)
             // It has a jailbreak, but one that runs on both.
             readonly property bool needType: store.targetType === "" && app.jailbreaks[store.target] !== undefined
             visible: store.consoles.length === 0 || needFtp || needType || needInstaller

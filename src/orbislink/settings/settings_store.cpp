@@ -753,6 +753,13 @@ bool sceneTheme(const std::string &theme)
 	return theme == "ember" || theme == "bloom";
 }
 
+void useTheme(Settings &settings, const std::string &theme)
+{
+	if(sceneTheme(settings.theme))
+		settings.scene.theme = settings.theme;
+	settings.theme = theme;
+}
+
 void normaliseConsoles(Settings &settings)
 {
 	std::vector<ConsoleEntry> clean;

@@ -526,7 +526,8 @@ Plate {
         ThemeSwitcher {
             // In a short window the pages come first: the looks are also in
             // Settings → Appearance.
-            visible: nav.height >= (nav.compact ? 816 : 600)
+            visible: nav.height >= (!nav.compact ? 600 : Theme.accentLabels ? 816 : 700)
+            few: nav.compact && nav.height < 816
             Layout.fillWidth: !nav.compact
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.space3

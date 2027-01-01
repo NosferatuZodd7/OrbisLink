@@ -389,6 +389,7 @@ struct Settings
 // "bloom".
 bool knownTheme(const std::string &theme);
 bool sceneTheme(const std::string &theme); // one with a scene drawn with letters
+void useTheme(Settings &settings, const std::string &theme); // the last one with a scene is remembered as it is left
 
 // Makes sure the console in use is in the list (at the front, if it is not)
 // and that the list has no empty or repeated addresses. This is what carries

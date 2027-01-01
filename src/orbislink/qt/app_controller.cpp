@@ -2243,10 +2243,11 @@ void AppController::applyThemePreset(const QString &name)
 	{
 		if(preset.name != name.toStdString())
 			continue;
-		settings_.theme = knownTheme(preset.theme) ? preset.theme : "dark";
+		useTheme(settings_, knownTheme(preset.theme) ? preset.theme : "dark");
 		settings_.themeColors = preset.colors;
 		settings_.activePreset = preset.name;
 		store_.save(settings_);
+		emit backgroundChanged(); // the scene's last theme
 		emit themeColorsChanged();
 		emit settingsChanged();
 		return;
@@ -2267,8 +2268,9 @@ bool AppController::applyCustomLook()
 		return false;
 	settings_.themeColors = settings_.lastCustomColors;
 	if(!settings_.lastCustomTheme.empty())
-		settings_.theme = settings_.lastCustomTheme;
+		useTheme(settings_, settings_.lastCustomTheme);
 	store_.save(settings_);
+	emit backgroundChanged(); // the scene's last theme
 	emit themeColorsChanged();
 	emit settingsChanged();
 	return true;
@@ -5887,9 +5889,7 @@ void AppController::setTheme(const QString &theme)
 	}
 	if(settings_.theme == themeName && !hadCustom)
 		return;
-	if(sceneTheme(settings_.theme))
-		settings_.scene.theme = settings_.theme;
-	settings_.theme = themeName;
+	useTheme(settings_, themeName);
 	store_.save(settings_);
 	emit backgroundChanged(); // the scene's last theme
 	if(hadCustom)

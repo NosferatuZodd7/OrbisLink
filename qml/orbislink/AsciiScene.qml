@@ -9,8 +9,8 @@ import OrbisLink
 
 AsciiItem {
     scene: Theme.scene
-    running: Theme.motion === "full" && !window.resting
-    fps: Theme.software || app.scene.light ? 20 : 60
+    running: !window.resting
+    fps: Theme.motion !== "full" ? 0 : Theme.software || app.scene.light ? 20 : 60
     speed: app.scene.speed / 100
     particles: app.scene.sparks / 100
     glow: app.scene.glow / 100

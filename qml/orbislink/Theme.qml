@@ -577,6 +577,17 @@ QtObject {
             var a = Qt.color(custom.accent)
             fromAccent(a)
             accentText = ensureContrast(a, reading, 4.5, textPrimary)
+            if (marks) { // its lines and its buttons' words are the accent too
+                if (!custom.text)
+                    buttonSecondaryText = accentText
+                buttonSecondaryEdge = strokeHighlight = a
+                strokeControl = mix(a, surfaceBase, 0.25)
+                hudEdge = withAlpha(a, 0.5)
+                strokeSubtle = withAlpha(a, 0.45)
+                divider = withAlpha(a, 0.24)
+                trackFill = withAlpha(a, 0.2)
+                tagFill = withAlpha(a, 0.14)
+            }
             selectionEdge = ensureContrast(a, surfaceRaised, 3, textPrimary)
         }
         if (custom.accent || custom.panel)

@@ -19,10 +19,13 @@ Grid {
 
     // A column, for the folded sidebar.
     property bool vertical: false
+    // No room for all: the first four (the rest is in Settings → Appearance).
+    property bool few: false
 
     // The theme with a scene: the one in use, else the last that was.
     readonly property string scene: Theme.scene.length > 0 ? Theme.name : app.scene.theme
-    readonly property var themes: [
+    readonly property var themes: few ? every.slice(0, 4) : every
+    readonly property var every: [
         { name: "dark", icon: "moon", tip: qsTr("Graphite") },
         { name: "glass", icon: "droplet", tip: qsTr("Glass") },
         { name: "light", icon: "sun", tip: qsTr("Light") },

@@ -526,7 +526,7 @@ FocusScope {
                 spacing: 14
                 TrophyGlyph {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: !Theme.lowWindow && !Theme.accentLabels // the words and the button keep the room
+                    visible: !Theme.accentLabels
                     grade: "silver"
                     size: 54
                     dim: true
@@ -534,7 +534,7 @@ FocusScope {
                 // As every other empty page where the theme has a colour of its own.
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: !Theme.lowWindow && Theme.accentLabels
+                    visible: !Theme.lowWindow && Theme.accentLabels // the words and the button keep the room
                     width: Theme.space12 + Theme.space2
                     height: width
                     radius: Theme.corner(width)

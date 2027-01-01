@@ -110,6 +110,22 @@ ORBISLINK_TEST(it_moves_while_it_may_and_rests_when_it_may_not)
 	CHECK_EQ(shown.item->frames(), made);
 }
 
+// The rose goes at the end of its turn: motion turned down just then leaves the rose, and not an empty picture.
+ORBISLINK_TEST(with_no_motion_it_is_the_still_wherever_it_had_got_to)
+{
+	Shown shown(360, 300, 10, true);
+	CHECK(until([&] { return shown.item->time() > orbislink::ascii::stillSecond("bonfire"); }));
+	shown.item->setProperty("fps", 0);
+	CHECK(shown.item->time() < 0);
+	CHECK(until([&] { return !shown.item->busy(); }));
+	wait(100);
+	const QImage still = shown.window.grabWindow();
+	Shown fresh(360, 300, 10, false);
+	CHECK(until([&] { return fresh.item->frames() > 0 && !fresh.item->busy(); }));
+	wait(100);
+	CHECK(litPixels(still) > 500 && still == fresh.window.grabWindow());
+}
+
 ORBISLINK_TEST(an_unknown_scene_draws_nothing)
 {
 	Shown shown(360, 300, 10, true);

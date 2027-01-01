@@ -29,6 +29,13 @@ constexpr int kLastLevel = int(std::size(kLevels)) - 1;
 // Frames looked at before a level is judged: the first ones also pay for the letters.
 constexpr int kTrial = 40;
 
+// Their own threads: an item that goes waits for its frame, and not for what else the app does.
+QThreadPool &scenesPool()
+{
+	static QThreadPool pool;
+	return pool;
+}
+
 } // namespace
 
 // Used by one frame at a time; the pictures change hands between frames.
@@ -165,6 +172,8 @@ void AsciiItem::settle()
 	{
 		timer_.stop();
 		clock_.invalidate();
+		if(fps_ <= 0)
+			time_ = -1; // no motion at all: the one still picture, and not where it was (Bloom's could be empty)
 	}
 	ask();
 }
@@ -208,7 +217,7 @@ void AsciiItem::ask()
 	studio.look = { float(intensity_), float(particles_), float(glow_) };
 	busy_ = true;
 	// The item outlives the frame: its destructor waits for `made`.
-	QThreadPool::globalInstance()->start([this, &studio] {
+	scenesPool().start([this, &studio] {
 		QElapsedTimer spent;
 		spent.start();
 		studio.make();

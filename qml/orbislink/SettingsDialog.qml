@@ -526,6 +526,7 @@ GlassDialog {
         id: choiceRow
         property alias model: choice.model
         property alias currentIndex: choice.currentIndex
+        property alias asIs: choice.asIs
         signal activated(int index)
         controlWidth: 0
         SegmentedControl {
@@ -1163,6 +1164,7 @@ GlassDialog {
                         ChoiceRow {
                             id: fpsBox
                             label: qsTr("Frame rate")
+                            asIs: true // units
                             model: ["60 fps", "30 fps"]
                         }
                         SettingRow {
@@ -1285,10 +1287,31 @@ GlassDialog {
                     subtitle: qsTr("The theme, what is behind the panes, and the colours on top. Everything "
                                    + "changes at once; a look can be saved to come back to.")
 
+                    // No further than it takes, and again until the page has its final
+                    // layout, unless the person scrolls meanwhile.
                     function bringIntoView(item) {
-                        const flick = lookPage.contentItem
-                        const end = item.mapToItem(flick.contentItem, 0, item.height).y + 2 * Theme.space10
-                        flick.contentY = Math.max(flick.contentY, Math.min(end, flick.contentHeight) - flick.height)
+                        settling.item = item
+                        settling.from = settling.at = contentItem.contentY
+                        settling.left = 12
+                        settling.restart()
+                    }
+                    Timer {
+                        id: settling
+                        property Item item: null
+                        property real from: 0
+                        property real at: 0
+                        property int left: 0
+                        interval: 50
+                        repeat: true
+                        onTriggered: {
+                            const flick = lookPage.contentItem
+                            if (left-- <= 0 || Math.abs(flick.contentY - at) > 1)
+                                return stop()
+                            const top = item.mapToItem(flick.contentItem, 0, 0).y
+                            const end = Math.min(top + item.height + 2 * Theme.space10, flick.contentHeight)
+                            at = Math.max(0, Math.min(top, Math.max(from, end - flick.height)))
+                            flick.contentY = at
+                        }
                     }
 
                     // The colours one can change; everything else is made from them.

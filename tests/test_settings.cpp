@@ -547,6 +547,13 @@ ORBISLINK_TEST(the_scene_a_theme_draws_is_kept_as_the_person_set_it)
 	CHECK_EQ(restored.theme, std::string("tactical"));
 	CHECK(restored.scene.shown);
 	CHECK_EQ(restored.scene.theme, std::string("ember")); // one with no scene is not taken
+
+	// However it is left: for another theme, or for a saved look over one.
+	useTheme(restored, "bloom");
+	CHECK_EQ(restored.scene.theme, std::string("ember"));
+	useTheme(restored, "glass");
+	useTheme(restored, "dark");
+	CHECK(restored.theme == "dark" && restored.scene.theme == "bloom");
 	CHECK_EQ(restored.scene.sparks, 0);
 	CHECK_EQ(restored.scene.glow, 200);
 	CHECK_EQ(restored.scene.speed, 100);
