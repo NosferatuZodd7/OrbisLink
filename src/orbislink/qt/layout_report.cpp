@@ -1731,7 +1731,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"classic.patchRefused = 'Estes dois mudam o mesmo sítio do jogo: escolhe só um deles, e experimenta um de cada vez.'; "
 		"classic.set('lines', 'uma linha que não é uma opção do emulador, e que não acaba logo')",
 		// The patches once what is known of the disc has come: it would take their place.
-		DISC_SETTINGS ".opened && classic.problem.length > 0 && classic.patchNote !== qsTranslate('ClassicSettings', 'Looking for patches made for this disc…') && "
+		DISC_SETTINGS ".opened && classic.problem.length > 0 && classic.patchNote !== qsTranslate('ClassicSettings', 'Looking on GitHub for patches made for this disc, by its serial and checksum…') && "
 		"(classic.patches = [{ name: '60 FPS', about: 'Patch de Exemplo: 60 imagens por segundo, precisa de um processador mais rápido.' }, "
 		"{ name: 'Sem barras pretas, com um nome mesmo muito comprido para a linha', about: 'por alguém' }]).length > 0", DISC_SETTINGS ".close(); dialog.close()", true},
 	{"game-discs", "GamesView", "", FIND_DISC("g.discs > 1") "gameDialog.begin([disc])",

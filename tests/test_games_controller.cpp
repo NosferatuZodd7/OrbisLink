@@ -13,6 +13,7 @@
 #include "orbislink/qt/archive_tool.h"
 #include "orbislink/qt/games_controller.h"
 #include "disc_image.h"
+#include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "fpkg_reader.h"
 #include "test_support.h"
@@ -27,12 +28,14 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <mutex>
 
 using namespace orbislink;
 namespace fs = std::filesystem;
@@ -175,6 +178,17 @@ struct Rig
 
 using Names = std::vector<std::string>;
 
+using Sectors = std::vector<std::array<uint8_t, 3>>;
+std::vector<uint8_t> sbi(const Sectors &sectors)
+{
+	std::vector<uint8_t> out { 'S', 'B', 'I', 0 };
+	for(const auto &s : sectors)
+		out.insert(out.end(), { s[0], s[1], s[2], 2, 0, 0, 0 });
+	return out;
+}
+const Sectors kKeySectors { { 3, 0x08, 0x05 }, { 3, 0x09, 0x56 }, { 3, 0x13, 0x10 }, { 3, 0x14, 0x29 }, { 3, 0x15, 0x24 },
+	{ 3, 0x18, 0x49 }, { 3, 0x20, 0x56 }, { 3, 0x21, 0x55 } };
+
 } // namespace
 
 // Older versions made packages without the settings a game needs, its other
@@ -266,6 +280,7 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 		"eeObj.WriteMem32(0x00200000,0x1)\nend\nemuObj.AddVsyncHook(widescreen)\n"));
 	const std::string word = "patch=1,EE,00100000,word,";
 	int asked = 0;
+	std::string page = "<html>Sign in to this network</html>";
 	test::FakeHttpServer server;
 	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
 		++asked;
@@ -274,6 +289,10 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 			answer.body = "[Widescreen 16:9]\n" + word + "1\n";
 		else if(path == "/SLUS-30002_1234567D.pnach")
 			answer.status = 429;
+		else if(path == "/SLUS-30002_12345671.pnach")
+			answer.body = page;
+		else if(path == "/SLUS-30002_12345670.pnach")
+			answer.body = "[Widescreen 16:9]\ndescription=Ported by Three.\n" + word + "1\n";
 		else if(path != "/SLUS-30002_12345678.pnach")
 			answer.status = 404;
 		else
@@ -287,8 +306,11 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	QVariantList patches;
 	QString note;
 	int answers = 0;
-	QObject::connect(rig.games.get(), &GamesController::widescreenChecked,
-		[&](const QString &, bool, const QVariantList &found, const QString &said) { patches = found, note = said, ++answers; });
+	const auto connectLooks = [&]() {
+		QObject::connect(rig.games.get(), &GamesController::widescreenChecked,
+			[&](const QString &, bool, const QVariantList &found, const QString &said) { patches = found, note = said, ++answers; });
+	};
+	connectLooks();
 	const auto look = [&]() {
 		const int before = answers;
 		rig.games->checkWidescreen(path);
@@ -338,13 +360,23 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	values["patches"] = "60 FPS\nRemove Blur";
 	CHECK(rig.games->setClassicSettings(path, values).contains("60 FPS, Remove Blur"));
 	CHECK_EQ(rig.games->classicSettings(path)["patches"].toString().toStdString(), std::string("60 FPS"));
+	// Two chosen before the file changed: everything else can still be set, and one of them turned off.
+	rig.games.reset();
+	std::ofstream(fs::u8path(SettingsStore::defaultDirectory()) / "classic-games.json")
+		<< R"({"SLUS30002":{"patches":"60 FPS\nRemove Blur","widescreen":true}})";
+	rig.open();
+	connectLooks();
+	look();
+	rig.choose("Plain", "displayMode", "4:3");
+	rig.choose("Plain", "widescreen", false);
+	rig.choose("Plain", "patches", "60 FPS");
+	rig.choose("Plain", "displayMode", "");
 
 	const auto other = [&](uint8_t change) {
 		disc[20 * 2048 + 4] ^= change;
 		rig.write("games/Plain.iso", disc);
 		rig.open();
-		QObject::connect(rig.games.get(), &GamesController::widescreenChecked,
-			[&](const QString &, bool, const QVariantList &found, const QString &said) { patches = found, note = said, ++answers; });
+		connectLooks();
 		qputenv("ORBISLINK_PS2_PATCHES_URL", QByteArray("http://127.0.0.1:") + QByteArray::number(server.port()) + "/%1");
 		look();
 	};
@@ -361,6 +393,30 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	other(6);
 	CHECK_EQ(note.toStdString(), notRead.toStdString());
 	CHECK(!note.contains("internet"));
+	// A page that is not the file is neither used nor kept.
+	other(12);
+	CHECK_EQ(note.toStdString(), notRead.toStdString());
+	page = "[Widescreen 16:9]\n" + word + "1\n";
+	look();
+	CHECK(note.contains("patch is from"));
+	// One kept by a version that took it for the file is asked for again.
+	fs::path kept;
+	for(const auto &file : fs::recursive_directory_iterator(rig.dir / "cache"))
+		if(file.path().filename() == "SLUS-30002_12345671.pnach")
+			kept = file.path();
+	if(!kept.empty()) // on Windows the cache is the user's
+	{
+		std::ofstream(kept) << "<html></html>";
+		look();
+		CHECK(note.contains("patch is from"));
+	}
+	// Without an author, what it says of itself has the credit.
+	other(1);
+	CHECK(note.contains("Ported by Three."));
+	// A 16:9 chosen and not there now is said.
+	rig.choose("Plain", "widescreen", true);
+	other(9);
+	CHECK(note.contains("16:9"));
 }
 
 // A PS1 game whose discs have a LibCrypt key each is one package all the same,
@@ -368,15 +424,8 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 ORBISLINK_TEST(a_set_whose_discs_have_a_key_each_is_one_package)
 {
 	Rig rig;
-	const auto sbi = [](const std::vector<std::array<uint8_t, 3>> &sectors) {
-		std::vector<uint8_t> out { 'S', 'B', 'I', 0 };
-		for(const auto &s : sectors)
-			out.insert(out.end(), { s[0], s[1], s[2], 2, 0, 0, 0 });
-		return out;
-	};
-	const std::vector<std::array<uint8_t, 3>> first { { 3, 0x08, 0x05 }, { 3, 0x09, 0x56 }, { 3, 0x13, 0x10 }, { 3, 0x14, 0x29 },
-		{ 3, 0x15, 0x24 }, { 3, 0x18, 0x49 }, { 3, 0x20, 0x56 }, { 3, 0x21, 0x55 } };
-	std::vector<std::array<uint8_t, 3>> second = first;
+	const Sectors first = kKeySectors;
+	Sectors second = first;
 	second.back() = { 3, 0x35, 0x42 };
 	rig.ps1("Set (Disc 1).bin");
 	rig.write("games/Set (Disc 2).bin", orbislink_test::disc("BOOT = cdrom:\\SCES_114.20;1\r\n"));
@@ -400,6 +449,14 @@ ORBISLINK_TEST(a_set_whose_discs_have_a_key_each_is_one_package)
 	CHECK(card().contains("old settings"));
 	CHECK_EQ(rig.offered("Set"), std::string("Set_SCES01420.pkg"));
 
+	// One that is there and not whole is not one that is missing.
+	rig.write("games/Set (Disc 2).sbi", { 'S', 'B', 'I', 0, 3 });
+	CHECK(!notice().contains("disc 2"));
+	CHECK(rig.games->classicSettings(path)["subchannel"].toBool());
+	rig.convert("Set");
+	CHECK(!card().contains("No .sbi"));
+	CHECK(card().contains("cannot be read"));
+
 	rig.write("games/Set (Disc 2).sbi", sbi(second));
 	CHECK_EQ(rig.offered("Set"), std::string());
 	CHECK_EQ(rig.games->classicSettings(path)["discs"].toInt(), 2);
@@ -409,7 +466,150 @@ ORBISLINK_TEST(a_set_whose_discs_have_a_key_each_is_one_package)
 	CHECK(rig.output() == Names({ "Set_SCES01420.pkg" }));
 	CHECK(rig.holds("Set_SCES01420.pkg", "scripts/orbislink-libcrypt.lua"));
 	CHECK(!card().contains("disc 2"));
+	CHECK(!card().contains("cannot be read"));
 	CHECK_EQ(rig.offered("Set"), std::string("Set_SCES01420.pkg"));
+
+	// Nothing changes the key with a line of the user's, which is for every disc, nor in a package for each.
+	rig.choose("Set", "lines", "--libcrypt=00FF");
+	CHECK(!notice().contains("different"));
+	rig.convert("Set");
+	CHECK(!card().contains("different"));
+	rig.choose("Set", "lines", "");
+	rig.choose("Set", "apart", true);
+	CHECK(!notice().contains("different"));
+}
+
+// A disc of the console brings what is beside it there, and asks for no more than the files it finds.
+ORBISLINK_TEST(a_ps1_disc_of_the_console_comes_with_its_key)
+{
+	Rig rig;
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	rig.app.ftp.host = "127.0.0.1";
+	rig.app.ftp.port = console.port();
+	const auto put = [&console](const std::string &name, const std::vector<uint8_t> &data) {
+		const std::string path = "/data/games/" + name;
+		console.makeFolder(path.substr(0, path.rfind('/')));
+		console.putFile(path, std::string(data.begin(), data.end()));
+	};
+	std::mutex lock;
+	Names asked;
+	using Answers = std::function<std::string(const std::string &)>;
+	const auto isKey = [](const std::string &line) { return line.find("RETR") == 0 && line.find(".sbi") != std::string::npos; };
+	Answers answer;
+	const auto say = [&](const Answers &answers) {
+		std::lock_guard<std::mutex> held(lock);
+		answer = answers;
+	};
+	test::FakeFtpServer::Faults faults;
+	faults.instead = [&](const std::string &line) {
+		Answers now;
+		{
+			std::lock_guard<std::mutex> held(lock);
+			asked.push_back(line);
+			now = answer;
+		}
+		return now ? now(line) : std::string();
+	};
+	console.setFaults(faults);
+	rig.open();
+	const auto count = [&](const std::string &what) {
+		std::lock_guard<std::mutex> held(lock);
+		return std::count_if(asked.begin(), asked.end(), [&](const std::string &line) { return line.find(what) != std::string::npos; });
+	};
+	const auto bring = [&](const char *name) {
+		{
+			std::lock_guard<std::mutex> held(lock);
+			asked.clear();
+		}
+		rig.games->convertFromConsole(QString("/data/games/") + name, "Old", "ps1", false);
+		rig.idle();
+		return rig.games->conversions().last().toMap()["note"].toString();
+	};
+	const auto hasKey = [&rig]() { // the last one made
+		const QString made = rig.games->conversions().last().toMap()["pkgPath"].toString();
+		return rig.text(fs::u8path(made.toStdString()).filename().u8string(), "config-title.txt").find("--libcrypt=") != std::string::npos;
+	};
+
+	const std::string cue = "FILE \"Game (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"Game (Track 2).bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	const auto tracks = [&](const std::string &folder, const std::string &beside) {
+		put(folder + "/Game (Track 1).bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+		put(folder + "/Game (Track 2).bin", std::vector<uint8_t>(2352 * 200));
+		put(folder + "/Game.cue", std::vector<uint8_t>(cue.begin(), cue.end()));
+		put(folder + "/" + beside, sbi(kKeySectors));
+	};
+	// None there: nothing is said of it, and no file is asked for.
+	tracks("none", "Another.sbi");
+	CHECK(!bring("none/Game.cue").contains("Could not"));
+	CHECK_EQ(count("sbi"), 0);
+	CHECK(!hasKey());
+
+	// Named like the cue sheet, like its first file or like an image alone, in any case.
+	tracks("cue", "GAME.SBI");
+	tracks("image", "game (track 1).sbi");
+	tracks("music", "Game (Track 2).sbi"); // no data there
+	for(const char *name : { "cue/Game.cue", "image/Game.cue" })
+	{
+		CHECK(bring(name).contains("old settings"));
+		CHECK(hasKey());
+		CHECK_EQ(count("STOR") + count("DELE") + count("SITE"), 0);
+	}
+	bring("music/Game.cue");
+	CHECK(!hasKey());
+	put("Alone.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	put("Alone.sbi", sbi(kKeySectors));
+	bring("Alone.bin");
+	CHECK(hasKey());
+
+	// There and refused, there and not whole, or a folder that is not listed: said.
+	say([&](const std::string &line) { return isKey(line) ? std::string("550 no") : std::string(); });
+	QString note = bring("Alone.bin");
+	CHECK(note.contains("Alone.sbi"));
+	CHECK(note.contains("copy protection"));
+	CHECK(!hasKey());
+	say([](const std::string &line) { return line.find("LIST") == 0 ? std::string("550 no") : std::string(); });
+	CHECK(bring("Alone.bin").contains("/data/games/"));
+	say(nullptr);
+	put("Alone.sbi", { 'S', 'B', 'I', 0, 3 });
+	CHECK(bring("Alone.bin").contains("cannot be read"));
+
+	// Cancelled while it comes.
+	put("Alone.sbi", sbi(kKeySectors));
+	std::atomic<bool> there { false }, go { false };
+	say([&](const std::string &line) {
+		if(isKey(line))
+			for(there = true; !go; QThread::msleep(5)) { }
+		return std::string();
+	});
+	rig.games->convertFromConsole("/data/games/Alone.bin", "Old", "ps1", false);
+	Rig::until([&]() { return there.load(); });
+	rig.games->cancelConversion(rig.games->conversions().last().toMap()["id"].toString());
+	go = true;
+	rig.idle();
+	CHECK_EQ(rig.games->conversions().last().toMap()["state"].toString().toStdString(), std::string("cancelled"));
+
+	// A PS2 disc has no such key: nothing more than before is asked of the console.
+	say(nullptr);
+	put("Plain.iso", orbislink_test::disc(ps2Cnf("SLUS_300.02"), 2048, 0));
+	put("Plain.sbi", sbi(kKeySectors));
+	bring("Plain.iso");
+	CHECK_EQ(count("LIST") + count("MLSD") + count("sbi"), 0);
+}
+
+// The emulator chosen cannot run the script known for the game: that is said, and the package is still what was asked for.
+ORBISLINK_TEST(a_known_script_left_out_does_not_make_the_game_again_each_time)
+{
+	Rig rig;
+	for(const char *file : { "eboot.bin", "ps2-emu-compiler.self" })
+		rig.write(std::string("classics/emus/Rogue v1/") + file, { 1, 2, 3 });
+	rig.write("classics/emus/Rogue v1/sce_sys/param.sfo", Rig::sfo("gd"));
+	rig.ps2("Halo.iso", "SLES_552.80");
+	rig.open();
+	rig.choose("Halo", "emulator", "Rogue v1");
+	rig.convert("Halo");
+	CHECK(rig.games->conversions().last().toMap()["note"].toString().contains("Jak v2"));
+	CHECK_EQ(rig.offered("Halo"), std::string("Halo_SLES55280.pkg"));
 }
 
 // What was said of a package stays on its card once the package is gone.

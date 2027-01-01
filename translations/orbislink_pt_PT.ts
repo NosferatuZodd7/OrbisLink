@@ -138,13 +138,13 @@
     <name>AccountIdField</name>
     <message>
         <location filename="../qml/orbislink/AccountIdField.qml" line="88"/>
-        <source>Details</source>
-        <translation>Detalhes</translation>
+        <source>Hide details</source>
+        <translation>Ocultar detalhes</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AccountIdField.qml" line="88"/>
-        <source>Hide details</source>
-        <translation>Ocultar detalhes</translation>
+        <source>Details</source>
+        <translation>Detalhes</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AccountIdField.qml" line="50"/>
@@ -200,14 +200,14 @@
 <context>
     <name>AccountManager</name>
     <message>
-        <location filename="../qml/orbislink/AccountManager.qml" line="109"/>
-        <source>No Account ID saved yet</source>
-        <translation>Ainda não há nenhum Account ID guardado</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="87"/>
         <source>Accounts</source>
         <translation>Contas</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/AccountManager.qml" line="109"/>
+        <source>No Account ID saved yet</source>
+        <translation>Ainda não há nenhum Account ID guardado</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/AccountManager.qml" line="91"/>
@@ -533,29 +533,9 @@
 <context>
     <name>CapturesView</name>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="164"/>
-        <source>Open the Files (FTP) tab</source>
-        <translation>Abrir o separador Ficheiros (FTP)</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="156"/>
-        <source>Try again</source>
-        <translation>Tentar de novo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="148"/>
-        <source>Looked in %1, where a PS4 keeps its screenshots and clips (a folder per game). On a PS5 they may be elsewhere: the Files (FTP) tab in Transfers shows the console&apos;s folders.</source>
-        <translation>Procurei em %1, onde uma PS4 guarda as capturas de ecrã e os vídeos (uma pasta por jogo). Numa PS5 podem estar noutro sítio: o separador Ficheiros (FTP) de Transferências mostra as pastas da consola.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="141"/>
-        <source>%1 could not be read on the console. Check that its FTP server is running, then try again.</source>
-        <translation>Não foi possível ler %1 na consola. Confirma que o servidor FTP dela está a correr e tenta de novo.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="137"/>
-        <source>Could not read the captures</source>
-        <translation>Não foi possível ler as capturas</translation>
+        <location filename="../qml/orbislink/CapturesView.qml" line="268"/>
+        <source>Leave out</source>
+        <translation>Deixar de fora</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CapturesView.qml" line="268"/>
@@ -563,9 +543,29 @@
         <translation>Escolher, para fazer várias de uma vez</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CapturesView.qml" line="268"/>
-        <source>Leave out</source>
-        <translation>Deixar de fora</translation>
+        <location filename="../qml/orbislink/CapturesView.qml" line="137"/>
+        <source>Could not read the captures</source>
+        <translation>Não foi possível ler as capturas</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CapturesView.qml" line="141"/>
+        <source>%1 could not be read on the console. Check that its FTP server is running, then try again.</source>
+        <translation>Não foi possível ler %1 na consola. Confirma que o servidor FTP dela está a correr e tenta de novo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CapturesView.qml" line="148"/>
+        <source>Looked in %1, where a PS4 keeps its screenshots and clips (a folder per game). On a PS5 they may be elsewhere: the Files (FTP) tab in Transfers shows the console&apos;s folders.</source>
+        <translation>Procurei em %1, onde uma PS4 guarda as capturas de ecrã e os vídeos (uma pasta por jogo). Numa PS5 podem estar noutro sítio: o separador Ficheiros (FTP) de Transferências mostra as pastas da consola.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CapturesView.qml" line="156"/>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CapturesView.qml" line="164"/>
+        <source>Open the Files (FTP) tab</source>
+        <translation>Abrir o separador Ficheiros (FTP)</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/CapturesView.qml" line="282"/>
@@ -744,19 +744,14 @@
 <context>
     <name>CheatsDialog</name>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="191"/>
-        <source>Try again</source>
-        <translation>Tentar de novo</translation>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="475"/>
+        <source>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</source>
+        <translation>O etaHEN 3.0 procura os ficheiros de cheats quando os cheats do jogo são abertos; só funcionam na versão do jogo que indicam.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="179"/>
-        <source>Check this PC&apos;s internet connection, then try again.</source>
-        <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="178"/>
-        <source>No cheats for this game</source>
-        <translation>Sem cheats para este jogo</translation>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="177"/>
+        <source>The lists could not be fetched</source>
+        <translation>Não foi possível obter as listas</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="178"/>
@@ -764,9 +759,19 @@
         <translation>Sem patches para este jogo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="177"/>
-        <source>The lists could not be fetched</source>
-        <translation>Não foi possível obter as listas</translation>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="178"/>
+        <source>No cheats for this game</source>
+        <translation>Sem cheats para este jogo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="179"/>
+        <source>Check this PC&apos;s internet connection, then try again.</source>
+        <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/CheatsDialog.qml" line="191"/>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="101"/>
@@ -932,11 +937,6 @@
         <translation>Um patch aplica-se quando o jogo arranca: liga-o aqui e depois abre o jogo. O menu do próprio GoldHEN liga e desliga os mesmos interruptores.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/CheatsDialog.qml" line="475"/>
-        <source>etaHEN 3.0 looks for the cheat files when the game&apos;s cheats are opened; they only work for the version of the game they say.</source>
-        <translation>O etaHEN 3.0 procura os ficheiros de cheats quando os cheats do jogo são abertos; só funcionam na versão do jogo que indicam.</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/CheatsDialog.qml" line="478"/>
         <source>etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; they only work for the version of the game they say.</source>
         <translation>O etaHEN lê os ficheiros de cheats novos quando arranca, ou depois de “Reload cheats” na toolbox dele; só funcionam na versão do jogo que indicam.</translation>
@@ -976,9 +976,14 @@
 <context>
     <name>ClassicSettings</name>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="254"/>
-        <source>Patches made for this disc by the people of PCSX2 (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</source>
-        <translation>Patches feitos para este disco pela gente do PCSX2 (github.com/PCSX2/pcsx2_patches), escritos de novo para este emulador. Experimental: experimenta um de cada vez.</translation>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="407"/>
+        <source>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</source>
+        <translation>Imagens (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="392"/>
+        <source>Done</source>
+        <translation>Concluído</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="316"/>
@@ -997,46 +1002,6 @@
         <translation>Escolher um script…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="56"/>
-        <source>Looking for patches made for this disc…</source>
-        <translation>A procurar patches feitos para este disco…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="215"/>
-        <source>60 Hz for a European game</source>
-        <translation>60 Hz para um jogo europeu</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="221"/>
-        <source>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</source>
-        <translation>Cerca de 20% mais rápido, como a versão americana: certo para um jogo que só foi abrandado para a Europa. Outros ficam rápidos demais, ou os filmes e a música perdem o acerto.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
-        <source>Skip the PlayStation logos</source>
-        <translation>Saltar os logótipos da PlayStation</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="377"/>
-        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
-        <translation>Um jogo que já foi aberto na consola pode lá manter as definições antigas até os dados da aplicação serem apagados. As gravações podem ir com eles: copia-as primeiro.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="401"/>
-        <source>Lua scripts (*.lua)</source>
-        <translation>Scripts Lua (*.lua)</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="407"/>
-        <source>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</source>
-        <translation>Imagens (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="392"/>
-        <source>Done</source>
-        <translation>Concluído</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="373"/>
         <source>Used the next time the game is converted.</source>
         <translation>Contam a partir da próxima conversão do jogo.</translation>
@@ -1045,6 +1010,11 @@
         <location filename="../qml/orbislink/ClassicSettings.qml" line="343"/>
         <source>Lines for the emulator&apos;s config</source>
         <translation>Linhas para a configuração do emulador</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="56"/>
+        <source>Looking on GitHub for patches made for this disc, by its serial and checksum…</source>
+        <translation>A procurar no GitHub patches feitos para este disco, pelo número de série e pela soma de verificação…</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="336"/>
@@ -1108,6 +1078,21 @@
         <translation>Resolução original</translation>
     </message>
     <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="215"/>
+        <source>60 Hz for a European game</source>
+        <translation>60 Hz para um jogo europeu</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="221"/>
+        <source>About 20% faster, as the American version is: right for a game that was only slowed down for Europe. Others run too fast, or their films and music drift.</source>
+        <translation>Cerca de 20% mais rápido, como a versão americana: certo para um jogo que só foi abrandado para a Europa. Outros ficam rápidos demais, ou os filmes e a música perdem o acerto.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="227"/>
+        <source>Skip the PlayStation logos</source>
+        <translation>Saltar os logótipos da PlayStation</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="235"/>
         <source>Highest resolution</source>
         <translation>Resolução máxima</translation>
@@ -1116,6 +1101,21 @@
         <location filename="../qml/orbislink/ClassicSettings.qml" line="235"/>
         <source>Sharp pixels</source>
         <translation>Píxeis nítidos</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="254"/>
+        <source>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</source>
+        <translation>Patches para este disco da coleção do PCSX2 (github.com/PCSX2/pcsx2_patches), escritos de novo para este emulador. Experimental: experimenta um de cada vez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="377"/>
+        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
+        <translation>Um jogo que já foi aberto na consola pode lá manter as definições antigas até os dados da aplicação serem apagados. As gravações podem ir com eles: copia-as primeiro.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="401"/>
+        <source>Lua scripts (*.lua)</source>
+        <translation>Scripts Lua (*.lua)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="232"/>
@@ -1223,69 +1223,29 @@
 <context>
     <name>ConsoleCard</name>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="759"/>
-        <source>Files (FTP)</source>
-        <translation>Ficheiros (FTP)</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="189"/>
+        <source>This build was made without Remote Play.</source>
+        <translation>Esta versão foi feita sem Remote Play.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="738"/>
-        <source>Play</source>
-        <translation>Jogar</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="190"/>
+        <source>Check that it is on and on this network.</source>
+        <translation>Confirma que está ligada e nesta rede.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="737"/>
-        <source>Wake</source>
-        <translation>Acordar</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="194"/>
+        <source>Files need the console to answer.</source>
+        <translation>Os ficheiros precisam que a consola responda.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="736"/>
-        <source>Register this PC</source>
-        <translation>Registar este PC</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="195"/>
+        <source>Its FTP server does not answer.</source>
+        <translation>O servidor FTP não responde.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="661"/>
-        <source>Quality and account, then Play</source>
-        <translation>Qualidade e conta, depois Jogar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="656"/>
-        <source>Change</source>
-        <translation>Alterar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="645"/>
-        <source>Remote Play at %1</source>
-        <translation>Remote Play a %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="559"/>
-        <source>Forget this console…</source>
-        <translation>Esquecer esta consola…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="542"/>
-        <source>Details…</source>
-        <translation>Detalhes…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="527"/>
-        <source>More for %1</source>
-        <translation>Mais para %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="512"/>
-        <source>Forget?</source>
-        <translation>Esquecer?</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="508"/>
-        <source>Forget %1?</source>
-        <translation>Esquecer %1?</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="495"/>
-        <source>Forget %1</source>
-        <translation>Esquecer %1</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="277"/>
+        <source>Use %1</source>
+        <translation>Usar %1</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="481"/>
@@ -1295,29 +1255,69 @@
         <translation>Usar esta consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="277"/>
-        <source>Use %1</source>
-        <translation>Usar %1</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="495"/>
+        <source>Forget %1</source>
+        <translation>Esquecer %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="195"/>
-        <source>Its FTP server does not answer.</source>
-        <translation>O servidor FTP não responde.</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="508"/>
+        <source>Forget %1?</source>
+        <translation>Esquecer %1?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="194"/>
-        <source>Files need the console to answer.</source>
-        <translation>Os ficheiros precisam que a consola responda.</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="512"/>
+        <source>Forget?</source>
+        <translation>Esquecer?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="190"/>
-        <source>Check that it is on and on this network.</source>
-        <translation>Confirma que está ligada e nesta rede.</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="527"/>
+        <source>More for %1</source>
+        <translation>Mais para %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleCard.qml" line="189"/>
-        <source>This build was made without Remote Play.</source>
-        <translation>Esta versão foi feita sem Remote Play.</translation>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="542"/>
+        <source>Details…</source>
+        <translation>Detalhes…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="559"/>
+        <source>Forget this console…</source>
+        <translation>Esquecer esta consola…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="645"/>
+        <source>Remote Play at %1</source>
+        <translation>Remote Play a %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="656"/>
+        <source>Change</source>
+        <translation>Alterar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="661"/>
+        <source>Quality and account, then Play</source>
+        <translation>Qualidade e conta, depois Jogar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="736"/>
+        <source>Register this PC</source>
+        <translation>Registar este PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="737"/>
+        <source>Wake</source>
+        <translation>Acordar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="738"/>
+        <source>Play</source>
+        <translation>Jogar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleCard.qml" line="759"/>
+        <source>Files (FTP)</source>
+        <translation>Ficheiros (FTP)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleCard.qml" line="183"/>
@@ -1477,24 +1477,9 @@
 <context>
     <name>ConsoleManager</name>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="560"/>
-        <source>Registered on this PC, but not in the list</source>
-        <translation>Registadas neste PC, mas fora da lista</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="360"/>
-        <source>Registration unknown until it answers</source>
-        <translation>Registo desconhecido até responder</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="359"/>
-        <source>Not registered</source>
-        <translation>Não registada</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="358"/>
-        <source>Registered for Remote Play</source>
-        <translation>Registada para Remote Play</translation>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="220"/>
+        <source>Your consoles</source>
+        <translation>As tuas consolas</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleManager.qml" line="339"/>
@@ -1502,9 +1487,24 @@
         <translation>Em uso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleManager.qml" line="220"/>
-        <source>Your consoles</source>
-        <translation>As tuas consolas</translation>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="358"/>
+        <source>Registered for Remote Play</source>
+        <translation>Registada para Remote Play</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="359"/>
+        <source>Not registered</source>
+        <translation>Não registada</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="360"/>
+        <source>Registration unknown until it answers</source>
+        <translation>Registo desconhecido até responder</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleManager.qml" line="560"/>
+        <source>Registered on this PC, but not in the list</source>
+        <translation>Registadas neste PC, mas fora da lista</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleManager.qml" line="498"/>
@@ -1683,14 +1683,39 @@
 <context>
     <name>ConsoleStatus</name>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="379"/>
-        <source>Technical details: providers, ports and versions checked</source>
-        <translation>Detalhes técnicos: fornecedores, portas e versões verificadas</translation>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="105"/>
+        <source>Answers</source>
+        <translation>Responde</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="328"/>
-        <source>%1 now</source>
-        <translation>%1 agora</translation>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="107"/>
+        <source>Checking…</source>
+        <translation>A verificar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="109"/>
+        <source>Not answering</source>
+        <translation>Não responde</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="111"/>
+        <source>Not running</source>
+        <translation>Não está a correr</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="112"/>
+        <source>Not checked yet</source>
+        <translation>Ainda não verificado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="671"/>
+        <source>Open NOVA&apos;s page</source>
+        <translation>Abrir a página da NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="200"/>
+        <source>said by NOVA, on NOVA&apos;s page</source>
+        <translation>dito pela NOVA, na página da NOVA</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleStatus.qml" line="176"/>
@@ -1699,39 +1724,14 @@
         <translation>porta %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="200"/>
-        <source>said by NOVA, on NOVA&apos;s page</source>
-        <translation>dito pela NOVA, na página da NOVA</translation>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="328"/>
+        <source>%1 now</source>
+        <translation>%1 agora</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="671"/>
-        <source>Open NOVA&apos;s page</source>
-        <translation>Abrir a página da NOVA</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="112"/>
-        <source>Not checked yet</source>
-        <translation>Ainda não verificado</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="111"/>
-        <source>Not running</source>
-        <translation>Não está a correr</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="109"/>
-        <source>Not answering</source>
-        <translation>Não responde</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="107"/>
-        <source>Checking…</source>
-        <translation>A verificar…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ConsoleStatus.qml" line="105"/>
-        <source>Answers</source>
-        <translation>Responde</translation>
+        <location filename="../qml/orbislink/ConsoleStatus.qml" line="379"/>
+        <source>Technical details: providers, ports and versions checked</source>
+        <translation>Detalhes técnicos: fornecedores, portas e versões verificadas</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ConsoleStatus.qml" line="99"/>
@@ -2548,14 +2548,9 @@
 <context>
     <name>DiagnosticsDialog</name>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="260"/>
-        <source>Errors (%1)</source>
-        <translation>Erros (%1)</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="259"/>
-        <source>Warnings (%1)</source>
-        <translation>Avisos (%1)</translation>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="252"/>
+        <source>Filter the lines</source>
+        <translation>Filtrar as linhas</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="259"/>
@@ -2563,9 +2558,14 @@
         <translation>Todas (%1)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="252"/>
-        <source>Filter the lines</source>
-        <translation>Filtrar as linhas</translation>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="259"/>
+        <source>Warnings (%1)</source>
+        <translation>Avisos (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="260"/>
+        <source>Errors (%1)</source>
+        <translation>Erros (%1)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/DiagnosticsDialog.qml" line="22"/>
@@ -2966,14 +2966,14 @@
 <context>
     <name>FtpBrowser</name>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="917"/>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="425"/>
         <source>Remove from the top (Delete)</source>
         <translation>Remover do topo (Delete)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="917"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="418"/>
@@ -3575,14 +3575,9 @@
 <context>
     <name>GameCard</name>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="174"/>
-        <source>Pick, to do several at once</source>
-        <translation>Escolher, para fazer vários de uma vez</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="174"/>
-        <source>Leave out</source>
-        <translation>Deixar de fora</translation>
+        <location filename="../qml/orbislink/GameCard.qml" line="138"/>
+        <source>Not a game</source>
+        <translation>Não é um jogo</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/GameCard.qml" line="138"/>
@@ -3590,9 +3585,14 @@
         <translation>Sem emulador</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GameCard.qml" line="138"/>
-        <source>Not a game</source>
-        <translation>Não é um jogo</translation>
+        <location filename="../qml/orbislink/GameCard.qml" line="174"/>
+        <source>Leave out</source>
+        <translation>Deixar de fora</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GameCard.qml" line="174"/>
+        <source>Pick, to do several at once</source>
+        <translation>Escolher, para fazer vários de uma vez</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/GameCard.qml" line="74"/>
@@ -3922,24 +3922,55 @@
 <context>
     <name>GamesView</name>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="485"/>
-        <source>All files (*)</source>
-        <translation>Todos os ficheiros (*)</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="111"/>
+        <source>Install from this PC…</source>
+        <translation>Instalar a partir deste PC…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="485"/>
-        <source>Packages (*.pkg)</source>
-        <translation>Pacotes (*.pkg)</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="115"/>
+        <source>Packages of this PC, sent to the console and installed</source>
+        <translation>Pacotes deste PC, enviados para a consola e instalados</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="483"/>
-        <source>Packages to install</source>
-        <translation>Pacotes a instalar</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="116"/>
+        <source>The console has no FTP right now</source>
+        <translation>A consola não tem FTP neste momento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="467"/>
-        <source>Pick none</source>
-        <translation>Não escolher nenhum</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="156"/>
+        <source>Read the console again</source>
+        <translation>Ler a consola de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="169"/>
+        <location filename="../qml/orbislink/GamesView.qml" line="171"/>
+        <source>Open the folder on this PC</source>
+        <translation>Abrir a pasta neste PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="228"/>
+        <source>Search every place</source>
+        <translation>Procurar em todos os locais</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="229"/>
+        <source>Search here</source>
+        <translation>Procurar aqui</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="238"/>
+        <source>Done</source>
+        <translation>Concluído</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="238"/>
+        <source>Select</source>
+        <translation>Selecionar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/GamesView.qml" line="240"/>
+        <source>Pick several games and do one thing to all of them</source>
+        <translation>Escolhe vários jogos e faz o mesmo a todos</translation>
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/GamesView.qml" line="454"/>
@@ -3950,55 +3981,24 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="240"/>
-        <source>Pick several games and do one thing to all of them</source>
-        <translation>Escolhe vários jogos e faz o mesmo a todos</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="467"/>
+        <source>Pick none</source>
+        <translation>Não escolher nenhum</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="238"/>
-        <source>Select</source>
-        <translation>Selecionar</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="483"/>
+        <source>Packages to install</source>
+        <translation>Pacotes a instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="238"/>
-        <source>Done</source>
-        <translation>Concluído</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="485"/>
+        <source>Packages (*.pkg)</source>
+        <translation>Pacotes (*.pkg)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="229"/>
-        <source>Search here</source>
-        <translation>Procurar aqui</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="228"/>
-        <source>Search every place</source>
-        <translation>Procurar em todos os locais</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="169"/>
-        <location filename="../qml/orbislink/GamesView.qml" line="171"/>
-        <source>Open the folder on this PC</source>
-        <translation>Abrir a pasta neste PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="156"/>
-        <source>Read the console again</source>
-        <translation>Ler a consola de novo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="116"/>
-        <source>The console has no FTP right now</source>
-        <translation>A consola não tem FTP neste momento</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="115"/>
-        <source>Packages of this PC, sent to the console and installed</source>
-        <translation>Pacotes deste PC, enviados para a consola e instalados</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/GamesView.qml" line="111"/>
-        <source>Install from this PC…</source>
-        <translation>Instalar a partir deste PC…</translation>
+        <location filename="../qml/orbislink/GamesView.qml" line="485"/>
+        <source>All files (*)</source>
+        <translation>Todos os ficheiros (*)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/GamesView.qml" line="88"/>
@@ -4488,104 +4488,34 @@
 <context>
     <name>LaunchView</name>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="401"/>
-        <source>Browse the console&apos;s files over FTP, without Remote Play</source>
-        <translation>Explorar os ficheiros da consola por FTP, sem Remote Play</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="58"/>
+        <source>Back to your consoles (Esc)</source>
+        <translation>Voltar às tuas consolas (Esc)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="395"/>
-        <source>Files (FTP)</source>
-        <translation>Ficheiros (FTP)</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="64"/>
+        <source>Your consoles</source>
+        <translation>As tuas consolas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="380"/>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="79"/>
+        <source>Remote Play</source>
+        <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="362"/>
-        <source>Play</source>
-        <translation>Jogar</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="163"/>
+        <source>Console</source>
+        <translation>Consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="361"/>
-        <source>Wake</source>
-        <translation>Acordar</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="227"/>
+        <source>Plays as</source>
+        <translation>Joga como</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="360"/>
-        <source>Register this PC</source>
-        <translation>Registar este PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="357"/>
-        <source>Connecting to %1…</source>
-        <translation>A ligar à %1…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="356"/>
-        <source>Waking %1…</source>
-        <translation>A acordar a %1…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="337"/>
-        <source>Full screen on connect: off</source>
-        <translation>Ecrã inteiro ao ligar: não</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="337"/>
-        <source>Full screen on connect: on</source>
-        <translation>Ecrã inteiro ao ligar: sim</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="335"/>
-        <source>none connected</source>
-        <translation>nenhum ligado</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="334"/>
-        <source>Controller: %1</source>
-        <translation>Comando: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="321"/>
-        <source>Bitrate, decoding, full screen, rumble, triggers and the touchpad</source>
-        <translation>Bitrate, descodificação, ecrã inteiro, vibração, gatilhos e touchpad</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="317"/>
-        <source>More settings</source>
-        <translation>Mais definições</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
-        <source>Applies from this connection.</source>
-        <translation>Aplica-se a partir desta ligação.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
-        <source>Cancel to change the quality.</source>
-        <translation>Cancela para mudar a qualidade.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="293"/>
-        <source>per second</source>
-        <translation>por segundo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="285"/>
-        <source>Frames per second</source>
-        <translation>Imagens por segundo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="275"/>
-        <source>Frames</source>
-        <translation>Imagens</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="268"/>
-        <source>1080p (PS4 Pro)</source>
-        <translation>1080p (PS4 Pro)</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="241"/>
+        <source>The PSN account Remote Play uses on this console</source>
+        <translation>A conta PSN com que o Remote Play entra nesta consola</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/LaunchView.qml" line="256"/>
@@ -4594,47 +4524,117 @@
         <translation>Resolução</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="241"/>
-        <source>The PSN account Remote Play uses on this console</source>
-        <translation>A conta PSN com que o Remote Play entra nesta consola</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="268"/>
+        <source>1080p (PS4 Pro)</source>
+        <translation>1080p (PS4 Pro)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="227"/>
-        <source>Plays as</source>
-        <translation>Joga como</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="275"/>
+        <source>Frames</source>
+        <translation>Imagens</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="163"/>
-        <source>Console</source>
-        <translation>Consola</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="285"/>
+        <source>Frames per second</source>
+        <translation>Imagens por segundo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="79"/>
-        <source>Remote Play</source>
-        <translation>Remote Play</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="293"/>
+        <source>per second</source>
+        <translation>por segundo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="64"/>
-        <source>Your consoles</source>
-        <translation>As tuas consolas</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
+        <source>Cancel to change the quality.</source>
+        <translation>Cancela para mudar a qualidade.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/LaunchView.qml" line="58"/>
-        <source>Back to your consoles (Esc)</source>
-        <translation>Voltar às tuas consolas (Esc)</translation>
+        <location filename="../qml/orbislink/LaunchView.qml" line="307"/>
+        <source>Applies from this connection.</source>
+        <translation>Aplica-se a partir desta ligação.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="317"/>
+        <source>More settings</source>
+        <translation>Mais definições</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="321"/>
+        <source>Bitrate, decoding, full screen, rumble, triggers and the touchpad</source>
+        <translation>Bitrate, descodificação, ecrã inteiro, vibração, gatilhos e touchpad</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="334"/>
+        <source>Controller: %1</source>
+        <translation>Comando: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="335"/>
+        <source>none connected</source>
+        <translation>nenhum ligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="337"/>
+        <source>Full screen on connect: on</source>
+        <translation>Ecrã inteiro ao ligar: sim</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="337"/>
+        <source>Full screen on connect: off</source>
+        <translation>Ecrã inteiro ao ligar: não</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="356"/>
+        <source>Waking %1…</source>
+        <translation>A acordar a %1…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="357"/>
+        <source>Connecting to %1…</source>
+        <translation>A ligar à %1…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="360"/>
+        <source>Register this PC</source>
+        <translation>Registar este PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="361"/>
+        <source>Wake</source>
+        <translation>Acordar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="362"/>
+        <source>Play</source>
+        <translation>Jogar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="380"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="395"/>
+        <source>Files (FTP)</source>
+        <translation>Ficheiros (FTP)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/LaunchView.qml" line="401"/>
+        <source>Browse the console&apos;s files over FTP, without Remote Play</source>
+        <translation>Explorar os ficheiros da consola por FTP, sem Remote Play</translation>
     </message>
 </context>
 <context>
     <name>ListRow</name>
     <message>
-        <location filename="../qml/orbislink/ListRow.qml" line="185"/>
-        <source>More</source>
-        <translation>Mais</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/ListRow.qml" line="183"/>
         <source>More for %1</source>
         <translation>Mais para %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ListRow.qml" line="185"/>
+        <source>More</source>
+        <translation>Mais</translation>
     </message>
 </context>
 <context>
@@ -4649,20 +4649,9 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="945"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2183"/>
-        <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
-        <translation>Nada foi enviado: larga os ficheiros em “Instalar diretamente” ou “Enviar por FTP”.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/Main.qml" line="756"/>
-        <source>Pause the queue</source>
-        <translation>Pausar a fila</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/Main.qml" line="756"/>
-        <source>Resume the queue</source>
-        <translation>Retomar a fila</translation>
+        <location filename="../qml/orbislink/Main.qml" line="220"/>
+        <source>NOVA</source>
+        <translation>NOVA</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/Main.qml" line="698"/>
@@ -4670,9 +4659,20 @@
         <translation>Abrir o registo (Ctrl+L)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Main.qml" line="220"/>
-        <source>NOVA</source>
-        <translation>NOVA</translation>
+        <location filename="../qml/orbislink/Main.qml" line="756"/>
+        <source>Resume the queue</source>
+        <translation>Retomar a fila</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Main.qml" line="756"/>
+        <source>Pause the queue</source>
+        <translation>Pausar a fila</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Main.qml" line="945"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2183"/>
+        <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
+        <translation>Nada foi enviado: larga os ficheiros em “Instalar diretamente” ou “Enviar por FTP”.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/Main.qml" line="19"/>
@@ -4768,49 +4768,34 @@
 <context>
     <name>Messages</name>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="78"/>
-        <source>PSN account %1</source>
-        <translation>Conta PSN %1</translation>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="147"/>
+        <source>lets anyone on the network shut etaHEN down; it cannot be turned off</source>
+        <translation>deixa qualquer pessoa na rede encerrar o etaHEN; não se pode desligar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="68"/>
-        <source>Check this PC&apos;s internet connection, then try again.</source>
-        <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="146"/>
+        <source>Shutdown port</source>
+        <translation>Porta de encerramento</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="67"/>
-        <source>The server answered with an error: try again later.</source>
-        <translation>O servidor respondeu com um erro: tenta de novo mais tarde.</translation>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="138"/>
+        <source>lets any app on the console jailbreak itself; it answers the console only, not the network</source>
+        <translation>deixa qualquer app da consola desbloquear-se a si própria; só responde à própria consola, não à rede</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="65"/>
-        <source>The connection was cut: try again.</source>
-        <translation>A ligação foi cortada: tenta de novo.</translation>
+        <location filename="../src/orbislink/console/activator_safety.cpp" line="135"/>
+        <source>lets anyone on the network install packages and read files from the console: it has no password</source>
+        <translation>deixa qualquer pessoa na rede instalar pacotes e ler ficheiros da consola: não tem palavra-passe</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="62"/>
-        <source>A secure connection could not be made: check this PC&apos;s date and time.</source>
-        <translation>Não foi possível fazer uma ligação segura: verifica a data e a hora deste PC.</translation>
+        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="147"/>
+        <source>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</source>
+        <translation>O instalador DPI v2 do etaHEN não respondeu: liga-o na toolbox do etaHEN, em Services.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="60"/>
-        <source>The server took too long to answer: try again in a moment.</source>
-        <translation>O servidor demorou demasiado a responder: tenta de novo daqui a pouco.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/translate_message.h" line="57"/>
-        <source>The server&apos;s name could not be found: check this PC&apos;s internet connection.</source>
-        <translation>Não foi possível encontrar o nome do servidor: verifica a ligação à Internet deste PC.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1095"/>
-        <source>The console&apos;s disk is full: free some space on it and try again.</source>
-        <translation>O disco da consola está cheio: liberta espaço nele e tenta outra vez.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="482"/>
-        <source>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</source>
-        <translation>O pacote ficou com dois nomes. Estas partes ficaram com o novo; volta a dar-lhes o antigo para o poderes juntar. O que falhou</translation>
+        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="84"/>
+        <source>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</source>
+        <translation>O DPI v2 do etaHEN não responde: liga-o na toolbox do etaHEN, em Services.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/library/pkg_organizer.cpp" line="446"/>
@@ -4818,44 +4803,49 @@
         <translation>As partes do pacote mudaram desde que a lista foi feita.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="176"/>
-        <source>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</source>
-        <translation>O emulador para com um valor deste tamanho: um número de série tem 9 caracteres (SLES12345) e uma região 4 (SCEE)</translation>
+        <location filename="../src/orbislink/library/pkg_organizer.cpp" line="482"/>
+        <source>The package now has two names. These parts kept the new one; give them the old one back to join it. What failed</source>
+        <translation>O pacote ficou com dois nomes. Estas partes ficaram com o novo; volta a dar-lhes o antigo para o poderes juntar. O que falhou</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="442"/>
-        <source>These two patches change the same place in the game. Use one or the other</source>
-        <translation>Estes dois patches mudam o mesmo sítio do jogo. Escolhe um ou o outro</translation>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1095"/>
+        <source>The console&apos;s disk is full: free some space on it and try again.</source>
+        <translation>O disco da consola está cheio: liberta espaço nele e tenta outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="473"/>
-        <source>this is not a Lua script that can be read (a text file, 1 MB at most)</source>
-        <translation>isto não é um script Lua que se possa ler (um ficheiro de texto, 1 MB no máximo)</translation>
+        <location filename="../src/orbislink/qt/translate_message.h" line="57"/>
+        <source>The server&apos;s name could not be found: check this PC&apos;s internet connection.</source>
+        <translation>Não foi possível encontrar o nome do servidor: verifica a ligação à Internet deste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="546"/>
-        <source>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</source>
-        <translation>o script que se sabe ajudar este jogo precisa do emulador &quot;Jak v2&quot; e ficou de fora</translation>
+        <location filename="../src/orbislink/qt/translate_message.h" line="60"/>
+        <source>The server took too long to answer: try again in a moment.</source>
+        <translation>O servidor demorou demasiado a responder: tenta de novo daqui a pouco.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="554"/>
-        <source>this patch was not found for this disc, and was left out</source>
-        <translation>este patch não foi encontrado para este disco e ficou de fora</translation>
+        <location filename="../src/orbislink/qt/translate_message.h" line="62"/>
+        <source>A secure connection could not be made: check this PC&apos;s date and time.</source>
+        <translation>Não foi possível fazer uma ligação segura: verifica a data e a hora deste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="557"/>
-        <source>this patch changes the same place in the game as another, and was left out</source>
-        <translation>este patch muda o mesmo sítio do jogo que outro e ficou de fora</translation>
+        <location filename="../src/orbislink/qt/translate_message.h" line="65"/>
+        <source>The connection was cut: try again.</source>
+        <translation>A ligação foi cortada: tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="571"/>
-        <source>the emulator&apos;s folder has a script of yours for this game, and this patch was left out</source>
-        <translation>a pasta do emulador tem um script teu para este jogo, e este patch ficou de fora</translation>
+        <location filename="../src/orbislink/qt/translate_message.h" line="67"/>
+        <source>The server answered with an error: try again later.</source>
+        <translation>O servidor respondeu com um erro: tenta de novo mais tarde.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="610"/>
-        <source>the emulator&apos;s folder already has a script for this game: the one chosen was left out</source>
-        <translation>a pasta do emulador já tem um script para este jogo: o escolhido ficou de fora</translation>
+        <location filename="../src/orbislink/qt/translate_message.h" line="68"/>
+        <source>Check this PC&apos;s internet connection, then try again.</source>
+        <translation>Verifica a ligação à Internet deste PC e tenta de novo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/translate_message.h" line="78"/>
+        <source>PSN account %1</source>
+        <translation>Conta PSN %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="1550"/>
@@ -5010,37 +5000,37 @@
         <translation>Há ficheiros e pastas a mais para um só pacote. Empacota menos.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="848"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="899"/>
         <source>no PlayStation boot file on the disc</source>
         <translation>o disco não tem o ficheiro de arranque da PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="800"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="851"/>
         <source>not a PlayStation disc image</source>
         <translation>não é a imagem de um disco PlayStation</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="793"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="844"/>
         <source>the file cannot be read</source>
         <translation>não foi possível ler o ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="529"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="569"/>
         <source>the cue sheet of this disc has a fault: the game may have no music</source>
         <translation>o ficheiro .cue deste disco tem um defeito: o jogo pode ficar sem música</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="480"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="520"/>
         <source>a file the cue sheet names is not beside it</source>
         <translation>um ficheiro que o .cue indica não está ao lado dele</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="462"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="502"/>
         <source>this disc&apos;s other tracks are beside it, but no cue sheet that names them</source>
         <translation>as outras faixas deste disco estão ao lado dele, mas falta o ficheiro .cue que as indica</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="434"/>
+        <location filename="../src/orbislink/fpkg/disc_scanner.cpp" line="474"/>
         <source>the image is smaller than the disc says it is: it may be cut short, and the game may stop</source>
         <translation>a imagem é mais pequena do que o disco diz ser: pode estar cortada, e o jogo pode parar a meio</translation>
     </message>
@@ -5130,12 +5120,57 @@
         <translation>Esta pasta tem outros ficheiros. Escolhe uma vazia para os ficheiros do emulador</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="167"/>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="170"/>
         <source>The game would not start without the value OrbisLink gives this setting. Remove its line</source>
         <translation>O jogo não arrancava sem o valor que o OrbisLink dá a esta definição. Remove a linha dela</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="139"/>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="179"/>
+        <source>The emulator stops at a value of this length: a serial has 9 characters (SLES12345) and a region 4 (SCEE)</source>
+        <translation>O emulador para com um valor deste tamanho: um número de série tem 9 caracteres (SLES12345) e uma região 4 (SCEE)</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="191"/>
+        <source>This is not a LibCrypt key: it is a hexadecimal number with eight bits set (8EE2). Without this line, the key of the .sbi is used</source>
+        <translation>Isto não é uma chave LibCrypt: é um número hexadecimal com oito bits a 1 (8EE2). Sem esta linha, é usada a chave do .sbi</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="458"/>
+        <source>These two patches change the same place in the game. Use one or the other</source>
+        <translation>Estes dois patches mudam o mesmo sítio do jogo. Escolhe um ou o outro</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="495"/>
+        <source>this is not a Lua script that can be read (a text file, 1 MB at most)</source>
+        <translation>isto não é um script Lua que se possa ler (um ficheiro de texto, 1 MB no máximo)</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="569"/>
+        <source>the script known to help this game needs the emulator &quot;Jak v2&quot;, and was left out</source>
+        <translation>o script que se sabe ajudar este jogo precisa do emulador &quot;Jak v2&quot; e ficou de fora</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="577"/>
+        <source>this patch was not found for this disc, and was left out</source>
+        <translation>este patch não foi encontrado para este disco e ficou de fora</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="580"/>
+        <source>this patch changes the same place in the game as another, and was left out</source>
+        <translation>este patch muda o mesmo sítio do jogo que outro e ficou de fora</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="594"/>
+        <source>the emulator&apos;s folder has a script of yours for this game, and this patch was left out</source>
+        <translation>a pasta do emulador tem um script teu para este jogo, e este patch ficou de fora</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="630"/>
+        <source>the emulator&apos;s folder already has a script for this game: the one chosen was left out</source>
+        <translation>a pasta do emulador já tem um script para este jogo: o escolhido ficou de fora</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="141"/>
         <source>Write one setting of the emulator on each line, such as --gs-uprender=2x2. This is not one</source>
         <translation>Escreve uma definição do emulador em cada linha, como --gs-uprender=2x2. Isto não é uma</translation>
     </message>
@@ -5185,7 +5220,7 @@
         <translation>isto não é um disco de PS1 nem de PS2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2284"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2343"/>
         <source>this file is another game now; read the games folder again</source>
         <translation>este ficheiro agora é outro jogo; volta a ler a pasta dos jogos</translation>
     </message>
@@ -6319,37 +6354,37 @@
         <translation>Não foi possível escrever um ficheiro neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2745"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2809"/>
         <source>The archive is not there any more.</source>
         <translation>O arquivo já não está lá.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2756"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2820"/>
         <source>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</source>
         <translation>O 7-Zip não está disponível: é ele que abre os arquivos (.zip, .7z, .rar). Volta a instalar o OrbisLink (vem com ele) ou instala o 7-Zip de 7-zip.org (gratuito).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2771"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2835"/>
         <source>7-Zip could not open it</source>
         <translation>O 7-Zip não o conseguiu abrir</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2777"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2841"/>
         <source>The archive needs a password.</source>
         <translation>O arquivo precisa de uma palavra-passe.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2930"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2994"/>
         <source>No package (.pkg) is in the archive; what it holds is in</source>
         <translation>O arquivo não tem nenhum pacote (.pkg); o que contém está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3063"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3127"/>
         <source>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</source>
         <translation>Um pacote de PS5 em partes é juntado pelo Packwright, que não está instalado. Obtém-no em github.com/itsmemac/Packwright (gratuito, GPL-3.0), ou indica onde está nas definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3221"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3285"/>
         <source>Packwright is not installed: it makes PS5 packages. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is with Choose… in the game&apos;s details.</source>
         <translation>O Packwright não está instalado: é ele que faz os pacotes PS5. Obtém-no em github.com/itsmemac/Packwright (gratuito, GPL-3.0), ou indica onde está com Escolher… nos detalhes do jogo.</translation>
     </message>
@@ -6425,7 +6460,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="231"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2750"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2814"/>
         <source>A volume of the archive is missing</source>
         <translation>Falta um volume do arquivo</translation>
     </message>
@@ -6447,8 +6482,8 @@
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="243"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2802"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3071"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2866"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3135"/>
         <source>Not enough free space for the whole package</source>
         <translation>Não há espaço livre suficiente para o pacote inteiro</translation>
     </message>
@@ -6494,7 +6529,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="395"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3108"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3172"/>
         <source>The joined package could not be read back</source>
         <translation>Não foi possível voltar a ler o pacote juntado</translation>
     </message>
@@ -7126,11 +7161,6 @@
         <translation>Outro instalador responde na porta.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="84"/>
-        <source>etaHEN&apos;s DPI v2 is not answering: turn it on in etaHEN&apos;s toolbox, under Services.</source>
-        <translation>O DPI v2 do etaHEN não responde: liga-o na toolbox do etaHEN, em Services.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="106"/>
         <source>What answers on the installer port is no longer etaHEN&apos;s DPI v2.</source>
         <translation>O que responde na porta do instalador já não é o DPI v2 do etaHEN.</translation>
@@ -7152,11 +7182,6 @@
         <location filename="../src/orbislink/providers/nexhen_provider.cpp" line="374"/>
         <source>Its folder in /data, over FTP.</source>
         <translation>A pasta em /data, por FTP.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/providers/etahen_provider.cpp" line="147"/>
-        <source>etaHEN&apos;s DPI v2 installer did not answer: turn it on in etaHEN&apos;s toolbox, under Services.</source>
-        <translation>O instalador DPI v2 do etaHEN não respondeu: liga-o na toolbox do etaHEN, em Services.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/providers/etahen_provider.cpp" line="137"/>
@@ -7330,19 +7355,9 @@
         <translation>Página web do instalador de pacotes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="135"/>
-        <source>lets anyone on the network install packages and read files from the console: it has no password</source>
-        <translation>deixa qualquer pessoa na rede instalar pacotes e ler ficheiros da consola: não tem palavra-passe</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/console/activator_safety.cpp" line="166"/>
         <source>installs packages from a web page anyone on the network can open</source>
         <translation>instala pacotes a partir de uma página web que qualquer pessoa na rede pode abrir</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="138"/>
-        <source>lets any app on the console jailbreak itself; it answers the console only, not the network</source>
-        <translation>deixa qualquer app da consola desbloquear-se a si própria; só responde à própria consola, não à rede</translation>
     </message>
     <message>
         <location filename="../src/orbislink/console/activator_safety.cpp" line="145"/>
@@ -7355,16 +7370,6 @@
         <location filename="../src/orbislink/console/activator_safety.cpp" line="175"/>
         <source>Command IPC</source>
         <translation>IPC de comandos</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="146"/>
-        <source>Shutdown port</source>
-        <translation>Porta de encerramento</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/console/activator_safety.cpp" line="147"/>
-        <source>lets anyone on the network shut etaHEN down; it cannot be turned off</source>
-        <translation>deixa qualquer pessoa na rede encerrar o etaHEN; não se pode desligar</translation>
     </message>
     <message>
         <location filename="../src/orbislink/console/activator_safety.cpp" line="176"/>
@@ -7512,19 +7517,9 @@
 <context>
     <name>NovaConnectDialog</name>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="233"/>
-        <source>Download NOVA %1?</source>
-        <translation>Descarregar a NOVA %1?</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="170"/>
-        <source>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it.</source>
-        <translation>A app liga o acesso da NOVA pela rede local. O tráfego dela não é cifrado: qualquer pessoa na mesma rede o pode ver.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="138"/>
-        <source>NOVA&apos;s newest version</source>
-        <translation>Versão mais recente da NOVA</translation>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="97"/>
+        <source>The jailbreak must be running on %1. The app sends the file you choose to its ELF loader (port 9021), and pairs this PC.</source>
+        <translation>O jailbreak tem de estar a correr em %1. A app envia o ficheiro que escolheres para o carregador de ELF dele (porta 9021) e emparelha este PC.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="99"/>
@@ -7532,9 +7527,19 @@
         <translation>O jailbreak tem de estar a correr em %1. A app descarrega a versão mais recente da NOVA, verifica-a, envia-a para o carregador de ELF do jailbreak (porta 9021) e emparelha este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="97"/>
-        <source>The jailbreak must be running on %1. The app sends the file you choose to its ELF loader (port 9021), and pairs this PC.</source>
-        <translation>O jailbreak tem de estar a correr em %1. A app envia o ficheiro que escolheres para o carregador de ELF dele (porta 9021) e emparelha este PC.</translation>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="138"/>
+        <source>NOVA&apos;s newest version</source>
+        <translation>Versão mais recente da NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="170"/>
+        <source>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it.</source>
+        <translation>A app liga o acesso da NOVA pela rede local. O tráfego dela não é cifrado: qualquer pessoa na mesma rede o pode ver.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="233"/>
+        <source>Download NOVA %1?</source>
+        <translation>Descarregar a NOVA %1?</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="20"/>
@@ -7672,165 +7677,20 @@
 <context>
     <name>NovaLink</name>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="337"/>
-        <source>Another version…</source>
-        <translation>Outra versão…</translation>
+        <location filename="../qml/orbislink/NovaLink.qml" line="30"/>
+        <source>Update</source>
+        <translation>Atualizar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
-        <source>not paired</source>
-        <translation>não emparelhado</translation>
+        <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="360"/>
+        <source>Connect NOVA</source>
+        <translation>Ligar a NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
-        <source>paired</source>
-        <translation>emparelhado</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="168"/>
-        <source>This PC</source>
-        <translation>Este PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
-        <source>PS5</source>
-        <translation>PS5</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
-        <source>PS4</source>
-        <translation>PS4</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="79"/>
-        <source>With the jailbreak running on %1, the app sends NOVA and pairs this PC. The first time, it asks you to confirm.</source>
-        <translation>Com o jailbreak a correr na %1, a app envia a NOVA e emparelha este PC. Da primeira vez, pede-te que confirmes.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="78"/>
-        <source>NOVA is running on %1, and this PC is not logged in to it.</source>
-        <translation>A NOVA está a funcionar na %1, e este PC não tem sessão iniciada nela.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="75"/>
-        <source>NOVA is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.</source>
-        <translation>A NOVA está a funcionar na %1, e este PC ainda não está emparelhado com ela. A NOVA dá um código, que escreves aqui.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="72"/>
-        <source>%1 is paired, but NOVA does not answer. If you restarted it, run the jailbreak first.</source>
-        <translation>A %1 está emparelhada, mas a NOVA não responde. Se a reiniciaste, corre primeiro o jailbreak.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="70"/>
-        <source>%1 is paired, but NOVA does not answer. With the jailbreak running, “%2” installs %3.</source>
-        <translation>A %1 está emparelhada, mas a NOVA não responde. Com o jailbreak a correr, «%2» instala a %3.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="68"/>
-        <source>Once the jailbreak is running on %1, press “%2”.</source>
-        <translation>Assim que o jailbreak estiver a correr na %1, carrega em «%2».</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="64"/>
-        <source>NOVA is running on %1.</source>
-        <translation>A NOVA está a funcionar na %1.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="63"/>
-        <source>NOVA is running on %1. Version %2.</source>
-        <translation>A NOVA está a funcionar na %1. Versão %2.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="60"/>
-        <source>The notices need a permission this PC was paired without. Pair it again to use them.</source>
-        <translation>Os avisos precisam de uma permissão que este PC não pediu ao emparelhar. Emparelha-o de novo para os usares.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="62"/>
-        <source>What you chose starts to work after these three steps.</source>
-        <translation>O que escolheste começa a funcionar depois destes três passos.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="57"/>
-        <source>%1 has NOVA %2: it does not say exactly which one. These three steps install the newest, %3.</source>
-        <translation>A %1 tem a NOVA %2: ela não diz exatamente qual é. Estes três passos instalam a mais recente, a %3.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="55"/>
-        <source>%1 has NOVA %2. These three steps move it to %3.</source>
-        <translation>A %1 tem a NOVA %2. Estes três passos mudam-na para a %3.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="52"/>
-        <source>The last try with %1 did not work.</source>
-        <translation>A última tentativa com a %1 não resultou.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="51"/>
-        <source>The last try with %1 did not work. The reason is below.</source>
-        <translation>A última tentativa com a %1 não resultou. O motivo está em baixo.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="49"/>
-        <source>Talking to %1.</source>
-        <translation>A falar com a %1.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="45"/>
-        <source>Not connected</source>
-        <translation>Não ligada</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="45"/>
-        <source>Could not connect</source>
-        <translation>Não foi possível ligar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="44"/>
-        <source>Working…</source>
-        <translation>A trabalhar…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
-        <source>No answer</source>
-        <translation>Sem resposta</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
-        <source>Waiting for the console</source>
-        <translation>À espera da consola</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
-        <source>Connected</source>
-        <translation>Ligada</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
-        <source>Connected, the console still has to restart</source>
-        <translation>Ligada, falta reiniciar a consola</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="41"/>
-        <source>Connected, one permission is missing</source>
-        <translation>Ligada, falta uma permissão</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="40"/>
-        <source>There is a newer version</source>
-        <translation>Há uma versão mais recente</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
-        <source>Install</source>
-        <translation>Instalar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="346"/>
-        <source>Check again</source>
-        <translation>Verificar de novo</translation>
+        <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
+        <source>Pair</source>
+        <translation>Emparelhar</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaLink.qml" line="32"/>
@@ -7840,33 +7700,178 @@
         <translation>Voltar a ligar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
-        <source>Pair</source>
-        <translation>Emparelhar</translation>
+        <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="346"/>
+        <source>Check again</source>
+        <translation>Verificar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="360"/>
-        <source>Connect NOVA</source>
-        <translation>Ligar a NOVA</translation>
+        <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
+        <source>Install</source>
+        <translation>Instalar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="30"/>
-        <source>Update</source>
-        <translation>Atualizar</translation>
+        <location filename="../qml/orbislink/NovaLink.qml" line="40"/>
+        <source>There is a newer version</source>
+        <translation>Há uma versão mais recente</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="41"/>
+        <source>Connected, one permission is missing</source>
+        <translation>Ligada, falta uma permissão</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
+        <source>Connected, the console still has to restart</source>
+        <translation>Ligada, falta reiniciar a consola</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
+        <source>Connected</source>
+        <translation>Ligada</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
+        <source>Waiting for the console</source>
+        <translation>À espera da consola</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
+        <source>No answer</source>
+        <translation>Sem resposta</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="44"/>
+        <source>Working…</source>
+        <translation>A trabalhar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="45"/>
+        <source>Could not connect</source>
+        <translation>Não foi possível ligar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="45"/>
+        <source>Not connected</source>
+        <translation>Não ligada</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="49"/>
+        <source>Talking to %1.</source>
+        <translation>A falar com a %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="51"/>
+        <source>The last try with %1 did not work. The reason is below.</source>
+        <translation>A última tentativa com a %1 não resultou. O motivo está em baixo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="52"/>
+        <source>The last try with %1 did not work.</source>
+        <translation>A última tentativa com a %1 não resultou.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="55"/>
+        <source>%1 has NOVA %2. These three steps move it to %3.</source>
+        <translation>A %1 tem a NOVA %2. Estes três passos mudam-na para a %3.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="57"/>
+        <source>%1 has NOVA %2: it does not say exactly which one. These three steps install the newest, %3.</source>
+        <translation>A %1 tem a NOVA %2: ela não diz exatamente qual é. Estes três passos instalam a mais recente, a %3.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="62"/>
+        <source>What you chose starts to work after these three steps.</source>
+        <translation>O que escolheste começa a funcionar depois destes três passos.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="60"/>
+        <source>The notices need a permission this PC was paired without. Pair it again to use them.</source>
+        <translation>Os avisos precisam de uma permissão que este PC não pediu ao emparelhar. Emparelha-o de novo para os usares.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="63"/>
+        <source>NOVA is running on %1. Version %2.</source>
+        <translation>A NOVA está a funcionar na %1. Versão %2.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="64"/>
+        <source>NOVA is running on %1.</source>
+        <translation>A NOVA está a funcionar na %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="68"/>
+        <source>Once the jailbreak is running on %1, press “%2”.</source>
+        <translation>Assim que o jailbreak estiver a correr na %1, carrega em «%2».</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="70"/>
+        <source>%1 is paired, but NOVA does not answer. With the jailbreak running, “%2” installs %3.</source>
+        <translation>A %1 está emparelhada, mas a NOVA não responde. Com o jailbreak a correr, «%2» instala a %3.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="72"/>
+        <source>%1 is paired, but NOVA does not answer. If you restarted it, run the jailbreak first.</source>
+        <translation>A %1 está emparelhada, mas a NOVA não responde. Se a reiniciaste, corre primeiro o jailbreak.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="75"/>
+        <source>NOVA is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.</source>
+        <translation>A NOVA está a funcionar na %1, e este PC ainda não está emparelhado com ela. A NOVA dá um código, que escreves aqui.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="78"/>
+        <source>NOVA is running on %1, and this PC is not logged in to it.</source>
+        <translation>A NOVA está a funcionar na %1, e este PC não tem sessão iniciada nela.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="79"/>
+        <source>With the jailbreak running on %1, the app sends NOVA and pairs this PC. The first time, it asks you to confirm.</source>
+        <translation>Com o jailbreak a correr na %1, a app envia a NOVA e emparelha este PC. Da primeira vez, pede-te que confirmes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
+        <source>PS4</source>
+        <translation>PS4</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
+        <source>PS5</source>
+        <translation>PS5</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="168"/>
+        <source>This PC</source>
+        <translation>Este PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
+        <source>paired</source>
+        <translation>emparelhado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
+        <source>not paired</source>
+        <translation>não emparelhado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="337"/>
+        <source>Another version…</source>
+        <translation>Outra versão…</translation>
     </message>
 </context>
 <context>
     <name>NovaPairDialog</name>
     <message>
         <location filename="../qml/orbislink/NovaPairDialog.qml" line="16"/>
-        <source>NOVA</source>
-        <translation>NOVA</translation>
+        <source>Experimental</source>
+        <translation>Experimental</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaPairDialog.qml" line="16"/>
-        <source>Experimental</source>
-        <translation>Experimental</translation>
+        <source>NOVA</source>
+        <translation>NOVA</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaPairDialog.qml" line="17"/>
@@ -7932,64 +7937,10 @@
 <context>
     <name>NovaSpace</name>
     <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="215"/>
-        <source>The PS4&apos;s storage screen does not count the files in /data, so it may show more free space.</source>
-        <translation>O ecrã de armazenamento da PS4 não conta os ficheiros em /data, por isso pode mostrar mais espaço livre.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="173"/>
-        <source>%1% full</source>
-        <translation>%1% cheio</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="160"/>
-        <source>free of %1</source>
-        <translation>livres de %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="90"/>
-        <source>no reading</source>
-        <translation>sem leitura</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="90"/>
-        <source>reading…</source>
-        <translation>a ler…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="89"/>
-        <source>could not be read</source>
-        <translation>não foi possível ler</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="89"/>
-        <source>not available</source>
-        <translation>não disponível</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="88"/>
-        <source>%1 free of %2</source>
-        <translation>%1 livres de %2</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="49"/>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="48"/>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="45"/>
-        <source>USB drive (%1)</source>
-        <translation>Disco USB (%1)</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="44"/>
-        <source>External disk</source>
-        <translation>Disco externo</translation>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="41"/>
+        <source>en_US</source>
+        <comment>the locale numbers are written in: pt_PT in Portuguese</comment>
+        <translation>pt_PT</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaSpace.qml" line="44"/>
@@ -7997,19 +7948,92 @@
         <translation>Disco interno</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSpace.qml" line="41"/>
-        <source>en_US</source>
-        <comment>the locale numbers are written in: pt_PT in Portuguese</comment>
-        <translation>pt_PT</translation>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="44"/>
+        <source>External disk</source>
+        <translation>Disco externo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="45"/>
+        <source>USB drive (%1)</source>
+        <translation>Disco USB (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="48"/>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="49"/>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="88"/>
+        <source>%1 free of %2</source>
+        <translation>%1 livres de %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="89"/>
+        <source>not available</source>
+        <translation>não disponível</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="89"/>
+        <source>could not be read</source>
+        <translation>não foi possível ler</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="90"/>
+        <source>reading…</source>
+        <translation>a ler…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="90"/>
+        <source>no reading</source>
+        <translation>sem leitura</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="160"/>
+        <source>free of %1</source>
+        <translation>livres de %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="173"/>
+        <source>%1% full</source>
+        <translation>%1% cheio</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSpace.qml" line="215"/>
+        <source>The PS4&apos;s storage screen does not count the files in /data, so it may show more free space.</source>
+        <translation>O ecrã de armazenamento da PS4 não conta os ficheiros em /data, por isso pode mostrar mais espaço livre.</translation>
     </message>
 </context>
 <context>
     <name>NovaState</name>
     <message>
-        <location filename="../qml/orbislink/NovaState.qml" line="59"/>
-        <source>offline</source>
-        <comment>NOVA: not connected, in the sidebar</comment>
-        <translation>desligada</translation>
+        <location filename="../qml/orbislink/NovaState.qml" line="54"/>
+        <source>connected</source>
+        <translation>ligada</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaState.qml" line="54"/>
+        <source>no answer</source>
+        <translation>sem resposta</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaState.qml" line="55"/>
+        <source>working…</source>
+        <translation>a trabalhar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaState.qml" line="55"/>
+        <source>error</source>
+        <translation>erro</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaState.qml" line="56"/>
+        <source>not connected</source>
+        <translation>não ligada</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaState.qml" line="59"/>
@@ -8018,47 +8042,18 @@
         <translation>por emparelhar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaState.qml" line="56"/>
-        <source>not connected</source>
-        <translation>não ligada</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaState.qml" line="55"/>
-        <source>error</source>
-        <translation>erro</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaState.qml" line="55"/>
-        <source>working…</source>
-        <translation>a trabalhar…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaState.qml" line="54"/>
-        <source>no answer</source>
-        <translation>sem resposta</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaState.qml" line="54"/>
-        <source>connected</source>
-        <translation>ligada</translation>
+        <location filename="../qml/orbislink/NovaState.qml" line="59"/>
+        <source>offline</source>
+        <comment>NOVA: not connected, in the sidebar</comment>
+        <translation>desligada</translation>
     </message>
 </context>
 <context>
     <name>NovaSteps</name>
     <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="101"/>
-        <source>once the console is back</source>
-        <translation>quando a consola voltar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="96"/>
-        <source>Run the jailbreak again.</source>
-        <translation>Corre o jailbreak outra vez.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="90"/>
-        <source>Restart the console.</source>
-        <translation>Reinicia a consola.</translation>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="37"/>
+        <source>Step %1, done</source>
+        <translation>Passo %1, feito</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaSteps.qml" line="37"/>
@@ -8066,223 +8061,87 @@
         <translation>Passo %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaSteps.qml" line="37"/>
-        <source>Step %1, done</source>
-        <translation>Passo %1, feito</translation>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="90"/>
+        <source>Restart the console.</source>
+        <translation>Reinicia a consola.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="96"/>
+        <source>Run the jailbreak again.</source>
+        <translation>Corre o jailbreak outra vez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaSteps.qml" line="101"/>
+        <source>once the console is back</source>
+        <translation>quando a consola voltar</translation>
     </message>
 </context>
 <context>
     <name>NovaView</name>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="600"/>
-        <source>Remove NOVA…</source>
-        <translation>Remover a NOVA…</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="118"/>
+        <source>The state of NOVA and of the console</source>
+        <translation>O estado da NOVA e da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="583"/>
-        <source>Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV&apos;s too: it goes over FTP, so the console has to be on, and NOVA does not have to answer.</source>
-        <translation>Esquecer este PC termina só o emparelhamento dele. Remover a NOVA termina todos, o da TV também: é feito por FTP, por isso a consola tem de estar ligada, e a NOVA não precisa de responder.</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="119"/>
+        <source>The free space, and NOVA&apos;s measurements of itself</source>
+        <translation>O espaço livre e as medições da própria NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="581"/>
-        <source>End the pairing</source>
-        <translation>Terminar o emparelhamento</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="120"/>
+        <source>NOVA&apos;s own log</source>
+        <translation>O registo da própria NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="537"/>
-        <source>Nothing in it.</source>
-        <translation>Não tem nada.</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="121"/>
+        <source>The notices on the TV</source>
+        <translation>Os avisos na TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
-        <source>Show the log</source>
-        <translation>Mostrar o registo</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="123"/>
+        <source>Nothing on the console uses it today</source>
+        <translation>Hoje nada na consola a usa</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
-        <source>Hide the log</source>
-        <translation>Esconder o registo</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="134"/>
+        <source>%1 (needs %2)</source>
+        <translation>%1 (precisa de %2)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="246"/>
-        <source>Experimental</source>
-        <translation>Experimental</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="136"/>
+        <source>%1 (not available now)</source>
+        <translation>%1 (não disponível agora)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="520"/>
-        <source>It can be read while NOVA is connected.</source>
-        <translation>Pode ser lido enquanto a NOVA estiver ligada.</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="137"/>
+        <source>%1 (not supported)</source>
+        <translation>%1 (não suportado)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="522"/>
-        <source>The last lines NOVA wrote, for when something fails. Read as you open it.</source>
-        <translation>As últimas linhas que a NOVA escreveu, para quando algo falha. São lidas quando o abres.</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="139"/>
+        <source>Usable: %1</source>
+        <translation>Utilizáveis: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="521"/>
-        <source>The console does not let this PC read it.</source>
-        <translation>A consola não deixa este PC lê-lo.</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="140"/>
+        <source>Not granted: %1</source>
+        <translation>Não concedidas: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="518"/>
-        <location filename="../qml/orbislink/NovaView.qml" line="552"/>
-        <source>NOVA&apos;s log</source>
-        <translation>Registo da NOVA</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="141"/>
+        <source>Not usable: %1</source>
+        <translation>Não utilizáveis: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="476"/>
-        <source>The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):</source>
-        <translation>As permissões que este PC pede ao emparelhar (e NOTIFY_CONSOLE com os avisos ligados):</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="212"/>
+        <source>Forget this PC?</source>
+        <translation>Esquecer este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="475"/>
-        <source>The permissions this PC was given as it was paired:</source>
-        <translation>As permissões que este PC recebeu ao emparelhar:</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="469"/>
-        <source>Details</source>
-        <translation>Detalhes</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="464"/>
-        <source>Tried on one PS4. Never on a PS5.</source>
-        <translation>Experimentada numa PS4. Nunca numa PS5.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="459"/>
-        <source>What passes between the two is not encrypted: use it only on your home network.</source>
-        <translation>O que passa entre os dois não vai cifrado: usa-a só na tua rede de casa.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="454"/>
-        <source>It cannot see or change the console&apos;s files.</source>
-        <translation>Não vê nem muda os ficheiros da consola.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="450"/>
-        <source>Show notices on the TV, only if you turn them on.</source>
-        <translation>Mostrar avisos na TV, só se os ativares.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="449"/>
-        <source>Show notices on the TV, because you turned them on.</source>
-        <translation>Mostrar avisos na TV, porque os ativaste.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="443"/>
-        <source>See the state of NOVA and of the console, the free space and NOVA&apos;s log.</source>
-        <translation>Ver o estado da NOVA e da consola, o espaço livre e o registo da NOVA.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="432"/>
-        <source>What OrbisLink can do through NOVA</source>
-        <translation>O que o OrbisLink pode fazer através da NOVA</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="423"/>
-        <source>What you choose goes with NOVA and works right after connecting.</source>
-        <translation>O que escolheres vai com a NOVA e funciona logo depois de a ligares.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="422"/>
-        <source>NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.</source>
-        <translation>A NOVA só lê estas escolhas quando arranca: ativar uma com que ela não arrancou pede um reinício da consola.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="408"/>
-        <source>Send a test notice</source>
-        <translation>Enviar aviso de teste</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="400"/>
-        <source>A short fixed sentence, with no name of a game, a file, an account or a console. Anyone who sees the TV, a recording or a broadcast sees it too.</source>
-        <translation>Uma frase curta e fixa, sem nome de jogo, ficheiro, conta ou consola. Quem vir a TV, uma gravação ou uma transmissão também a vê.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="387"/>
-        <source>Tell me on the console&apos;s screen when a transfer or an install ends</source>
-        <translation>Avisar no ecrã da consola quando um envio ou uma instalação acabar</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="375"/>
-        <source>Show the free space of the disks</source>
-        <translation>Mostrar o espaço livre dos discos</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="372"/>
-        <source>Choices</source>
-        <translation>Escolhas</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="361"/>
-        <source>The numbers show here after step 3.</source>
-        <translation>Os números aparecem aqui depois do passo 3.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="360"/>
-        <source>The numbers show here while NOVA answers.</source>
-        <translation>Os números aparecem aqui enquanto a NOVA responder.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="359"/>
-        <source>A USB drive shows here while it is plugged into the console.</source>
-        <translation>Um disco USB aparece aqui enquanto estiver ligado à consola.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
-        <source>Turn on free space and notices</source>
-        <translation>Ativar espaço livre e avisos</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
-        <source>Turn on the free space</source>
-        <translation>Ativar o espaço livre</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="338"/>
-        <source>The free space and the notices on the TV are turned off.</source>
-        <translation>O espaço livre e os avisos na TV estão desligados.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="337"/>
-        <source>The free space is turned off.</source>
-        <translation>O espaço livre está desligado.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="331"/>
-        <source>Free space</source>
-        <translation>Espaço livre</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="315"/>
-        <source>The app is still busy with NOVA on %1. The buttons here work again once it ends.</source>
-        <translation>A app ainda está ocupada com a NOVA da %1. Os botões daqui voltam a funcionar quando acabar.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="262"/>
-        <source>Show the consoles</source>
-        <translation>Mostrar as consolas</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="260"/>
-        <source>NOVA runs on a console: add yours first.</source>
-        <translation>A NOVA corre numa consola: adiciona primeiro a tua.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="259"/>
-        <source>No console in use</source>
-        <translation>Nenhuma consola em uso</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="244"/>
-        <source>A small program that runs on the console and talks to this PC.</source>
-        <translation>Um pequeno programa que corre na consola e fala com este PC.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="242"/>
-        <source>NOVA</source>
-        <translation>NOVA</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="213"/>
+        <source>This PC can no longer talk to NOVA on %1 until you pair it again. The other devices stay paired, and the console keeps this PC in its list until NOVA is removed from it.</source>
+        <translation>Este PC deixa de poder falar com a NOVA da %1 até o emparelhares de novo. Os outros aparelhos continuam emparelhados, e a consola mantém este PC na lista dela até a NOVA ser removida.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaView.qml" line="215"/>
@@ -8291,69 +8150,215 @@
         <translation>Esquecer este PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="213"/>
-        <source>This PC can no longer talk to NOVA on %1 until you pair it again. The other devices stay paired, and the console keeps this PC in its list until NOVA is removed from it.</source>
-        <translation>Este PC deixa de poder falar com a NOVA da %1 até o emparelhares de novo. Os outros aparelhos continuam emparelhados, e a consola mantém este PC na lista dela até a NOVA ser removida.</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="242"/>
+        <source>NOVA</source>
+        <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="212"/>
-        <source>Forget this PC?</source>
-        <translation>Esquecer este PC?</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="244"/>
+        <source>A small program that runs on the console and talks to this PC.</source>
+        <translation>Um pequeno programa que corre na consola e fala com este PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="141"/>
-        <source>Not usable: %1</source>
-        <translation>Não utilizáveis: %1</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="259"/>
+        <source>No console in use</source>
+        <translation>Nenhuma consola em uso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="140"/>
-        <source>Not granted: %1</source>
-        <translation>Não concedidas: %1</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="260"/>
+        <source>NOVA runs on a console: add yours first.</source>
+        <translation>A NOVA corre numa consola: adiciona primeiro a tua.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="139"/>
-        <source>Usable: %1</source>
-        <translation>Utilizáveis: %1</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="262"/>
+        <source>Show the consoles</source>
+        <translation>Mostrar as consolas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="137"/>
-        <source>%1 (not supported)</source>
-        <translation>%1 (não suportado)</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="315"/>
+        <source>The app is still busy with NOVA on %1. The buttons here work again once it ends.</source>
+        <translation>A app ainda está ocupada com a NOVA da %1. Os botões daqui voltam a funcionar quando acabar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="136"/>
-        <source>%1 (not available now)</source>
-        <translation>%1 (não disponível agora)</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="331"/>
+        <source>Free space</source>
+        <translation>Espaço livre</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="134"/>
-        <source>%1 (needs %2)</source>
-        <translation>%1 (precisa de %2)</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="337"/>
+        <source>The free space is turned off.</source>
+        <translation>O espaço livre está desligado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="123"/>
-        <source>Nothing on the console uses it today</source>
-        <translation>Hoje nada na consola a usa</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="338"/>
+        <source>The free space and the notices on the TV are turned off.</source>
+        <translation>O espaço livre e os avisos na TV estão desligados.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="121"/>
-        <source>The notices on the TV</source>
-        <translation>Os avisos na TV</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
+        <source>Turn on the free space</source>
+        <translation>Ativar o espaço livre</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="120"/>
-        <source>NOVA&apos;s own log</source>
-        <translation>O registo da própria NOVA</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
+        <source>Turn on free space and notices</source>
+        <translation>Ativar espaço livre e avisos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="119"/>
-        <source>The free space, and NOVA&apos;s measurements of itself</source>
-        <translation>O espaço livre e as medições da própria NOVA</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="359"/>
+        <source>A USB drive shows here while it is plugged into the console.</source>
+        <translation>Um disco USB aparece aqui enquanto estiver ligado à consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="118"/>
-        <source>The state of NOVA and of the console</source>
-        <translation>O estado da NOVA e da consola</translation>
+        <location filename="../qml/orbislink/NovaView.qml" line="360"/>
+        <source>The numbers show here while NOVA answers.</source>
+        <translation>Os números aparecem aqui enquanto a NOVA responder.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="361"/>
+        <source>The numbers show here after step 3.</source>
+        <translation>Os números aparecem aqui depois do passo 3.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="372"/>
+        <source>Choices</source>
+        <translation>Escolhas</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="375"/>
+        <source>Show the free space of the disks</source>
+        <translation>Mostrar o espaço livre dos discos</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="387"/>
+        <source>Tell me on the console&apos;s screen when a transfer or an install ends</source>
+        <translation>Avisar no ecrã da consola quando um envio ou uma instalação acabar</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="400"/>
+        <source>A short fixed sentence, with no name of a game, a file, an account or a console. Anyone who sees the TV, a recording or a broadcast sees it too.</source>
+        <translation>Uma frase curta e fixa, sem nome de jogo, ficheiro, conta ou consola. Quem vir a TV, uma gravação ou uma transmissão também a vê.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="408"/>
+        <source>Send a test notice</source>
+        <translation>Enviar aviso de teste</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="422"/>
+        <source>NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.</source>
+        <translation>A NOVA só lê estas escolhas quando arranca: ativar uma com que ela não arrancou pede um reinício da consola.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="423"/>
+        <source>What you choose goes with NOVA and works right after connecting.</source>
+        <translation>O que escolheres vai com a NOVA e funciona logo depois de a ligares.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="432"/>
+        <source>What OrbisLink can do through NOVA</source>
+        <translation>O que o OrbisLink pode fazer através da NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="443"/>
+        <source>See the state of NOVA and of the console, the free space and NOVA&apos;s log.</source>
+        <translation>Ver o estado da NOVA e da consola, o espaço livre e o registo da NOVA.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="449"/>
+        <source>Show notices on the TV, because you turned them on.</source>
+        <translation>Mostrar avisos na TV, porque os ativaste.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="450"/>
+        <source>Show notices on the TV, only if you turn them on.</source>
+        <translation>Mostrar avisos na TV, só se os ativares.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="454"/>
+        <source>It cannot see or change the console&apos;s files.</source>
+        <translation>Não vê nem muda os ficheiros da consola.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="459"/>
+        <source>What passes between the two is not encrypted: use it only on your home network.</source>
+        <translation>O que passa entre os dois não vai cifrado: usa-a só na tua rede de casa.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="464"/>
+        <source>Tried on one PS4. Never on a PS5.</source>
+        <translation>Experimentada numa PS4. Nunca numa PS5.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="469"/>
+        <source>Details</source>
+        <translation>Detalhes</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="475"/>
+        <source>The permissions this PC was given as it was paired:</source>
+        <translation>As permissões que este PC recebeu ao emparelhar:</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="476"/>
+        <source>The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):</source>
+        <translation>As permissões que este PC pede ao emparelhar (e NOTIFY_CONSOLE com os avisos ligados):</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="518"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="552"/>
+        <source>NOVA&apos;s log</source>
+        <translation>Registo da NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="521"/>
+        <source>The console does not let this PC read it.</source>
+        <translation>A consola não deixa este PC lê-lo.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="522"/>
+        <source>The last lines NOVA wrote, for when something fails. Read as you open it.</source>
+        <translation>As últimas linhas que a NOVA escreveu, para quando algo falha. São lidas quando o abres.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="520"/>
+        <source>It can be read while NOVA is connected.</source>
+        <translation>Pode ser lido enquanto a NOVA estiver ligada.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="246"/>
+        <source>Experimental</source>
+        <translation>Experimental</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
+        <source>Hide the log</source>
+        <translation>Esconder o registo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
+        <source>Show the log</source>
+        <translation>Mostrar o registo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="537"/>
+        <source>Nothing in it.</source>
+        <translation>Não tem nada.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="581"/>
+        <source>End the pairing</source>
+        <translation>Terminar o emparelhamento</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="583"/>
+        <source>Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV&apos;s too: it goes over FTP, so the console has to be on, and NOVA does not have to answer.</source>
+        <translation>Esquecer este PC termina só o emparelhamento dele. Remover a NOVA termina todos, o da TV também: é feito por FTP, por isso a consola tem de estar ligada, e a NOVA não precisa de responder.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaView.qml" line="600"/>
+        <source>Remove NOVA…</source>
+        <translation>Remover a NOVA…</translation>
     </message>
 </context>
 <context>
@@ -8445,129 +8450,26 @@
 <context>
     <name>PayloadsView</name>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1631"/>
-        <source>This runs code on the console, at your own risk.</source>
-        <translation>Isto corre código na consola, por tua conta e risco.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="174"/>
+        <source>Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB drive, or one made for the app you start from, comes before this one.</source>
+        <translation>Ligado: está no autoload.txt e arranca depois do jailbreak, por essa ordem. Uma lista numa pen USB, ou uma feita para a app por onde arrancas, vem antes desta.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1887"/>
-        <source>Start it later</source>
-        <translation>Arrancar mais tarde</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="156"/>
+        <source>The payloads Payload Guest lists. Run sends one to GoldHEN&apos;s BinLoader (port 9090).</source>
+        <translation>Os payloads que o Payload Guest mostra. «Correr» envia um para o BinLoader do GoldHEN (porta 9090).</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1880"/>
-        <source>Start it earlier</source>
-        <translation>Arrancar mais cedo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1608"/>
-        <source>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
-        <translation>Os payloads ELF vão para o loader de ELF (porta 9021: o elfldr ou o do próprio jailbreak); os .bin para o loader do jailbreak (9020); .lua para a 9026, .jar para a 9025, .js para a 50000.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1551"/>
-        <source>No file chosen yet</source>
-        <translation>Ainda não escolheste um ficheiro</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1192"/>
-        <source>Manual</source>
-        <comment>asks before each update</comment>
-        <translation>Manual</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1192"/>
-        <source>Auto</source>
-        <comment>updates without asking</comment>
-        <translation>Auto</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1074"/>
-        <source>No payload here</source>
-        <translation>Nenhum payload aqui</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1074"/>
-        <source>The payload list could not be read</source>
-        <translation>Não foi possível ler a lista de payloads</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="976"/>
-        <source>The payload list could not be read.</source>
-        <translation>Não foi possível ler a lista de payloads.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="959"/>
-        <source>The payloads PLK&apos;s Payload Manager lists, each one checked against its SHA-256. Run starts one now; installing puts it in a folder on the console, in place of an older copy there.</source>
-        <translation>Os payloads que o Payload Manager do PLK lista, cada um verificado pelo SHA-256. «Correr» lança um já; instalar põe-no numa pasta da consola, no lugar de uma cópia mais antiga que lá esteja.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="957"/>
-        <source>%1&apos;s FTP is not answering: installing needs it. Run starts a payload without it.</source>
-        <translation>O FTP da %1 não está a responder: para instalar é preciso. «Correr» lança um payload sem ele.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="925"/>
-        <source>Which payloads</source>
-        <translation>Que payloads</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="169"/>
-        <source>Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).</source>
-        <translation>Ligado: arranca sempre que o OnionHEN carrega. «Correr» arranca um já (porta 9021).</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="164"/>
-        <source>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. Run starts one now (port 9021).</source>
-        <translation>Os que arrancam sozinhos, e por que ordem, escolhem-se na toolbox do nexHEN. «Correr» arranca um já (porta 9021).</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="258"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="787"/>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="1218"/>
-        <source>Run</source>
-        <translation>Correr</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="705"/>
-        <source>Off</source>
-        <comment>a payload that does not start by itself</comment>
-        <translation>Desligado</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="704"/>
-        <source>Auto</source>
-        <comment>a payload that starts by itself</comment>
-        <translation>Automático</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="493"/>
-        <source>Console settings</source>
-        <translation>Definições da consola</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="160"/>
+        <source>Switched on: it starts every time etaHEN loads. Run starts one now (port 9021).</source>
+        <translation>Ligado: arranca sempre que o etaHEN carrega. «Correr» lança-o já (porta 9021).</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/PayloadsView.qml" line="341"/>
-        <source>%n folder(s)</source>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="336"/>
+        <source>%n in the library</source>
         <translation>
-            <numerusform>%n pasta</numerusform>
-            <numerusform>%n pastas</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../qml/orbislink/PayloadsView.qml" line="340"/>
-        <source>%n starting by itself</source>
-        <comment>payloads</comment>
-        <translation>
-            <numerusform>%n com arranque automático</numerusform>
-            <numerusform>%n com arranque automático</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../qml/orbislink/PayloadsView.qml" line="339"/>
-        <source>%n payload(s)</source>
-        <translation>
-            <numerusform>%n payload</numerusform>
-            <numerusform>%n payloads</numerusform>
+            <numerusform>%n na biblioteca</numerusform>
+            <numerusform>%n na biblioteca</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -8580,27 +8482,130 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/PayloadsView.qml" line="336"/>
-        <source>%n in the library</source>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="339"/>
+        <source>%n payload(s)</source>
         <translation>
-            <numerusform>%n na biblioteca</numerusform>
-            <numerusform>%n na biblioteca</numerusform>
+            <numerusform>%n payload</numerusform>
+            <numerusform>%n payloads</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/PayloadsView.qml" line="340"/>
+        <source>%n starting by itself</source>
+        <comment>payloads</comment>
+        <translation>
+            <numerusform>%n com arranque automático</numerusform>
+            <numerusform>%n com arranque automático</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/PayloadsView.qml" line="341"/>
+        <source>%n folder(s)</source>
+        <translation>
+            <numerusform>%n pasta</numerusform>
+            <numerusform>%n pastas</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="160"/>
-        <source>Switched on: it starts every time etaHEN loads. Run starts one now (port 9021).</source>
-        <translation>Ligado: arranca sempre que o etaHEN carrega. «Correr» lança-o já (porta 9021).</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="493"/>
+        <source>Console settings</source>
+        <translation>Definições da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="156"/>
-        <source>The payloads Payload Guest lists. Run sends one to GoldHEN&apos;s BinLoader (port 9090).</source>
-        <translation>Os payloads que o Payload Guest mostra. «Correr» envia um para o BinLoader do GoldHEN (porta 9090).</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="704"/>
+        <source>Auto</source>
+        <comment>a payload that starts by itself</comment>
+        <translation>Automático</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PayloadsView.qml" line="174"/>
-        <source>Switched on: it is in autoload.txt and starts after the jailbreak, in that order. A list on a USB drive, or one made for the app you start from, comes before this one.</source>
-        <translation>Ligado: está no autoload.txt e arranca depois do jailbreak, por essa ordem. Uma lista numa pen USB, ou uma feita para a app por onde arrancas, vem antes desta.</translation>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="705"/>
+        <source>Off</source>
+        <comment>a payload that does not start by itself</comment>
+        <translation>Desligado</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="258"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="787"/>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1218"/>
+        <source>Run</source>
+        <translation>Correr</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="164"/>
+        <source>Which ones start by themselves, and in what order, is set in nexHEN&apos;s toolbox. Run starts one now (port 9021).</source>
+        <translation>Os que arrancam sozinhos, e por que ordem, escolhem-se na toolbox do nexHEN. «Correr» arranca um já (porta 9021).</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="169"/>
+        <source>Switched on: it starts every time OnionHEN loads. Run starts one now (port 9021).</source>
+        <translation>Ligado: arranca sempre que o OnionHEN carrega. «Correr» arranca um já (porta 9021).</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="925"/>
+        <source>Which payloads</source>
+        <translation>Que payloads</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="957"/>
+        <source>%1&apos;s FTP is not answering: installing needs it. Run starts a payload without it.</source>
+        <translation>O FTP da %1 não está a responder: para instalar é preciso. «Correr» lança um payload sem ele.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="959"/>
+        <source>The payloads PLK&apos;s Payload Manager lists, each one checked against its SHA-256. Run starts one now; installing puts it in a folder on the console, in place of an older copy there.</source>
+        <translation>Os payloads que o Payload Manager do PLK lista, cada um verificado pelo SHA-256. «Correr» lança um já; instalar põe-no numa pasta da consola, no lugar de uma cópia mais antiga que lá esteja.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="976"/>
+        <source>The payload list could not be read.</source>
+        <translation>Não foi possível ler a lista de payloads.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1074"/>
+        <source>The payload list could not be read</source>
+        <translation>Não foi possível ler a lista de payloads</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1074"/>
+        <source>No payload here</source>
+        <translation>Nenhum payload aqui</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1192"/>
+        <source>Auto</source>
+        <comment>updates without asking</comment>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1192"/>
+        <source>Manual</source>
+        <comment>asks before each update</comment>
+        <translation>Manual</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1551"/>
+        <source>No file chosen yet</source>
+        <translation>Ainda não escolheste um ficheiro</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1608"/>
+        <source>ELF payloads go to the ELF loader (port 9021: elfldr, or the jailbreak&apos;s own); .bin to the jailbreak&apos;s loader (9020); .lua to 9026, .jar to 9025, .js to 50000.</source>
+        <translation>Os payloads ELF vão para o loader de ELF (porta 9021: o elfldr ou o do próprio jailbreak); os .bin para o loader do jailbreak (9020); .lua para a 9026, .jar para a 9025, .js para a 50000.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1880"/>
+        <source>Start it earlier</source>
+        <translation>Arrancar mais cedo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1887"/>
+        <source>Start it later</source>
+        <translation>Arrancar mais tarde</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PayloadsView.qml" line="1631"/>
+        <source>This runs code on the console, at your own risk.</source>
+        <translation>Isto corre código na consola, por tua conta e risco.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/PayloadsView.qml" line="150"/>
@@ -9808,66 +9813,31 @@
 <context>
     <name>SavesView</name>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1931"/>
-        <source>Open the settings</source>
-        <translation>Abrir as definições</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="758"/>
+        <source>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak with its FTP server on, then read again.</source>
+        <translation>O FTP de %1 não responde: isto é o que está no PC. Carrega o jailbreak com o servidor FTP ligado e lê de novo.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1197"/>
-        <source>The saves backed up from a console are kept here.</source>
-        <translation>As cópias dos saves de uma consola ficam guardadas aqui.</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="542"/>
+        <source>Read the folder again</source>
+        <translation>Ler a pasta outra vez</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1194"/>
-        <source>No saves on this PC yet</source>
-        <translation>Ainda não há saves neste PC</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="597"/>
+        <source>Open the folder</source>
+        <translation>Abrir a pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1193"/>
-        <source>No saves on the console or on the PC</source>
-        <translation>Não há saves na consola nem no PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="1190"/>
-        <source>Nothing here</source>
-        <translation>Nada aqui</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="802"/>
-        <source>Which saves</source>
-        <translation>Que saves</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="771"/>
-        <source>Console settings</source>
-        <translation>Definições da consola</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="663"/>
-        <source>All backed up</source>
-        <translation>Tudo com cópia</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="609"/>
+        <source>Add a decrypted save folder…</source>
+        <translation>Adicionar uma pasta de save decifrado…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="656"/>
-        <source>%n without a backup</source>
-        <comment>saves</comment>
+        <location filename="../qml/orbislink/SavesView.qml" line="635"/>
+        <source>%n save(s) on this PC</source>
         <translation>
-            <numerusform>%n sem cópia</numerusform>
-            <numerusform>%n sem cópia</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="638"/>
-        <source>%1 % backed up</source>
-        <translation>%1 % com cópia</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="637"/>
-        <source>%n on this PC</source>
-        <comment>saves</comment>
-        <translation>
-            <numerusform>%n neste PC</numerusform>
-            <numerusform>%n neste PC</numerusform>
+            <numerusform>%n save neste PC</numerusform>
+            <numerusform>%n saves neste PC</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -9880,32 +9850,67 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/SavesView.qml" line="635"/>
-        <source>%n save(s) on this PC</source>
+        <location filename="../qml/orbislink/SavesView.qml" line="637"/>
+        <source>%n on this PC</source>
+        <comment>saves</comment>
         <translation>
-            <numerusform>%n save neste PC</numerusform>
-            <numerusform>%n saves neste PC</numerusform>
+            <numerusform>%n neste PC</numerusform>
+            <numerusform>%n neste PC</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="609"/>
-        <source>Add a decrypted save folder…</source>
-        <translation>Adicionar uma pasta de save decifrado…</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="638"/>
+        <source>%1 % backed up</source>
+        <translation>%1 % com cópia</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/orbislink/SavesView.qml" line="656"/>
+        <source>%n without a backup</source>
+        <comment>saves</comment>
+        <translation>
+            <numerusform>%n sem cópia</numerusform>
+            <numerusform>%n sem cópia</numerusform>
+        </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="597"/>
-        <source>Open the folder</source>
-        <translation>Abrir a pasta</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="663"/>
+        <source>All backed up</source>
+        <translation>Tudo com cópia</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="542"/>
-        <source>Read the folder again</source>
-        <translation>Ler a pasta outra vez</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="771"/>
+        <source>Console settings</source>
+        <translation>Definições da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SavesView.qml" line="758"/>
-        <source>%1&apos;s FTP is not answering: this is what the PC holds. Load the jailbreak with its FTP server on, then read again.</source>
-        <translation>O FTP de %1 não responde: isto é o que está no PC. Carrega o jailbreak com o servidor FTP ligado e lê de novo.</translation>
+        <location filename="../qml/orbislink/SavesView.qml" line="802"/>
+        <source>Which saves</source>
+        <translation>Que saves</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1190"/>
+        <source>Nothing here</source>
+        <translation>Nada aqui</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1193"/>
+        <source>No saves on the console or on the PC</source>
+        <translation>Não há saves na consola nem no PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1194"/>
+        <source>No saves on this PC yet</source>
+        <translation>Ainda não há saves neste PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1197"/>
+        <source>The saves backed up from a console are kept here.</source>
+        <translation>As cópias dos saves de uma consola ficam guardadas aqui.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SavesView.qml" line="1931"/>
+        <source>Open the settings</source>
+        <translation>Abrir as definições</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SavesView.qml" line="83"/>
@@ -10705,74 +10710,59 @@
 <context>
     <name>SettingsDialog</name>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
-        <source>Reduced</source>
-        <translation>Reduzido</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="802"/>
+        <source>Network</source>
+        <translation>Rede</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
-        <source>Full</source>
-        <translation>Completo</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="804"/>
+        <source>The consoles this PC knows, and how the one in use answers. Its address and ports are under Console in use.</source>
+        <translation>As consolas que este PC conhece e como responde a que está em uso. O endereço e as portas dela estão em Consola em uso.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1863"/>
-        <source>Every animation in the app, the Orbit scene and the water light. Reduced keeps short fades and a slower Orbit; Off stops what moves.</source>
-        <translation>Todas as animações da aplicação, a cena Orbit e a luz de água. Reduzido mantém transições curtas e um Orbit mais lento; Desligado pára o que se move.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="810"/>
+        <source>Accounts</source>
+        <translation>Contas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1862"/>
-        <source>Motion</source>
-        <translation>Movimento</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="812"/>
+        <source>The PSN Account IDs saved on this PC. Each one registers on a console by itself and has its own Remote Play PIN; with two or more, connecting asks which one to use.</source>
+        <translation>Os Account IDs PSN guardados neste PC. Cada um regista-se à parte em cada consola e tem um PIN de Remote Play próprio; com dois ou mais, ao ligar é perguntado qual usar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1858"/>
-        <source>Accessibility</source>
-        <translation>Acessibilidade</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1144"/>
+        <source>Resolution</source>
+        <translation>Resolução</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1851"/>
-        <source>Changes the next time the app opens.</source>
-        <translation>Muda da próxima vez que a aplicação abrir.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1164"/>
+        <source>Frame rate</source>
+        <translation>Fotogramas por segundo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1614"/>
-        <source>Light moves slowly over the background, as through water — only under Motion Full. It rests while Remote Play streams and while the window is in the background.</source>
-        <translation>A luz move-se devagar sobre o fundo, como através da água — só com o Movimento Completo. Pára durante o Remote Play e enquanto a janela está em segundo plano.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1284"/>
+        <source>The theme, what is behind the panes, and the colours on top. Everything changes at once; a look can be saved to come back to.</source>
+        <translation>O tema, o que está por trás dos painéis e as cores por cima. Tudo muda de imediato; um visual pode ser guardado para voltar a ele.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1514"/>
-        <source>The theme&apos;s own, and still. Choose a picture of your own to put behind the panes.</source>
-        <translation>A do próprio tema, parada. Escolhe uma imagem tua para pôr por trás dos painéis.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1336"/>
+        <source>Quiet grey, still</source>
+        <translation>Cinzento sereno, parado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1513"/>
-        <source>The theme&apos;s own room. Choose a picture of your own to put behind the panes.</source>
-        <translation>A sala do próprio tema. Escolhe uma imagem tua para pôr por trás dos painéis.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1338"/>
+        <source>The moving scene, in the logo&apos;s colours</source>
+        <translation>A cena em movimento, nas cores do logótipo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1511"/>
-        <source>Yours, out of focus behind the panes.</source>
-        <translation>A tua, desfocada por trás dos painéis.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1889"/>
+        <source>owner/name</source>
+        <translation>dono/nome</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1343"/>
-        <source>Your colours over any of these</source>
-        <translation>As tuas cores sobre qualquer um destes</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1342"/>
-        <source>Lavender paper, ink text</source>
-        <translation>Papel lavanda, texto a tinta</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1341"/>
-        <source>The room behind frosted panes</source>
-        <translation>A sala por trás de painéis foscos</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1340"/>
-        <source>The same scene in grey</source>
-        <translation>A mesma cena em cinzento</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1985"/>
+        <source>No console is in use.</source>
+        <translation>Nenhuma consola em uso.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="1543"/>
@@ -10781,59 +10771,74 @@
         <translation>Voltar à imagem do tema</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1985"/>
-        <source>No console is in use.</source>
-        <translation>Nenhuma consola em uso.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1340"/>
+        <source>The same scene in grey</source>
+        <translation>A mesma cena em cinzento</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1889"/>
-        <source>owner/name</source>
-        <translation>dono/nome</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1341"/>
+        <source>The room behind frosted panes</source>
+        <translation>A sala por trás de painéis foscos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1338"/>
-        <source>The moving scene, in the logo&apos;s colours</source>
-        <translation>A cena em movimento, nas cores do logótipo</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1342"/>
+        <source>Lavender paper, ink text</source>
+        <translation>Papel lavanda, texto a tinta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1336"/>
-        <source>Quiet grey, still</source>
-        <translation>Cinzento sereno, parado</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1343"/>
+        <source>Your colours over any of these</source>
+        <translation>As tuas cores sobre qualquer um destes</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1284"/>
-        <source>The theme, what is behind the panes, and the colours on top. Everything changes at once; a look can be saved to come back to.</source>
-        <translation>O tema, o que está por trás dos painéis e as cores por cima. Tudo muda de imediato; um visual pode ser guardado para voltar a ele.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1511"/>
+        <source>Yours, out of focus behind the panes.</source>
+        <translation>A tua, desfocada por trás dos painéis.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1164"/>
-        <source>Frame rate</source>
-        <translation>Fotogramas por segundo</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1513"/>
+        <source>The theme&apos;s own room. Choose a picture of your own to put behind the panes.</source>
+        <translation>A sala do próprio tema. Escolhe uma imagem tua para pôr por trás dos painéis.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1144"/>
-        <source>Resolution</source>
-        <translation>Resolução</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1514"/>
+        <source>The theme&apos;s own, and still. Choose a picture of your own to put behind the panes.</source>
+        <translation>A do próprio tema, parada. Escolhe uma imagem tua para pôr por trás dos painéis.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="812"/>
-        <source>The PSN Account IDs saved on this PC. Each one registers on a console by itself and has its own Remote Play PIN; with two or more, connecting asks which one to use.</source>
-        <translation>Os Account IDs PSN guardados neste PC. Cada um regista-se à parte em cada consola e tem um PIN de Remote Play próprio; com dois ou mais, ao ligar é perguntado qual usar.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1614"/>
+        <source>Light moves slowly over the background, as through water — only under Motion Full. It rests while Remote Play streams and while the window is in the background.</source>
+        <translation>A luz move-se devagar sobre o fundo, como através da água — só com o Movimento Completo. Pára durante o Remote Play e enquanto a janela está em segundo plano.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="810"/>
-        <source>Accounts</source>
-        <translation>Contas</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1851"/>
+        <source>Changes the next time the app opens.</source>
+        <translation>Muda da próxima vez que a aplicação abrir.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="804"/>
-        <source>The consoles this PC knows, and how the one in use answers. Its address and ports are under Console in use.</source>
-        <translation>As consolas que este PC conhece e como responde a que está em uso. O endereço e as portas dela estão em Consola em uso.</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1858"/>
+        <source>Accessibility</source>
+        <translation>Acessibilidade</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="802"/>
-        <source>Network</source>
-        <translation>Rede</translation>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1862"/>
+        <source>Motion</source>
+        <translation>Movimento</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1863"/>
+        <source>Every animation in the app, the Orbit scene and the water light. Reduced keeps short fades and a slower Orbit; Off stops what moves.</source>
+        <translation>Todas as animações da aplicação, a cena Orbit e a luz de água. Reduzido mantém transições curtas e um Orbit mais lento; Desligado pára o que se move.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
+        <source>Full</source>
+        <translation>Completo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1865"/>
+        <source>Reduced</source>
+        <translation>Reduzido</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="857"/>
@@ -12258,54 +12263,29 @@
 <context>
     <name>ShelfView</name>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1939"/>
-        <source>Path of %1</source>
-        <translation>Caminho de %1</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="555"/>
+        <source>Manage the places</source>
+        <translation>Gerir os locais</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1928"/>
-        <source>Name of %1</source>
-        <translation>Nome de %1</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="565"/>
+        <source>Add a place to the library</source>
+        <translation>Adicionar um local à biblioteca</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1579"/>
-        <source>This runs code on the console, at your own risk.</source>
-        <translation>Isto corre código na consola, por tua conta e risco.</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="576"/>
+        <source>Organise the packages in this folder</source>
+        <translation>Organizar os pacotes desta pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1576"/>
-        <source>Run this payload on the console?</source>
-        <translation>Correr este payload na consola?</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="595"/>
+        <source>What the places show</source>
+        <translation>O que os locais mostram</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1578"/>
-        <source>It goes from this PC to the loader of %1 now.</source>
-        <translation>Vai agora deste PC para o carregador de %1.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="878"/>
-        <source>Pick none</source>
-        <translation>Não escolher nenhum</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1518"/>
-        <source>Its path on the console, as the Files (FTP) tab in Transfers shows it: /data/games, /mnt/usb0/games…</source>
-        <translation>O caminho na consola, como o separador Ficheiros (FTP) de Transferências o mostra: /data/games, /mnt/usb0/games…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1204"/>
-        <source>Learn more</source>
-        <translation>Saber mais</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="1204"/>
-        <source>Show less</source>
-        <translation>Mostrar menos</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="760"/>
-        <source>Console settings</source>
-        <translation>Definições da consola</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="746"/>
+        <source>%1 is not answering: its places come back when it answers. Check that it is on, on this network, and that its FTP is running.</source>
+        <translation>A %1 não está a responder: os locais dela voltam quando responder. Verifica se está ligada, nesta rede, e com o FTP a correr.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="752"/>
@@ -12314,29 +12294,54 @@
         <translation>Tentar de novo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="746"/>
-        <source>%1 is not answering: its places come back when it answers. Check that it is on, on this network, and that its FTP is running.</source>
-        <translation>A %1 não está a responder: os locais dela voltam quando responder. Verifica se está ligada, nesta rede, e com o FTP a correr.</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="760"/>
+        <source>Console settings</source>
+        <translation>Definições da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="595"/>
-        <source>What the places show</source>
-        <translation>O que os locais mostram</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1204"/>
+        <source>Show less</source>
+        <translation>Mostrar menos</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="576"/>
-        <source>Organise the packages in this folder</source>
-        <translation>Organizar os pacotes desta pasta</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1204"/>
+        <source>Learn more</source>
+        <translation>Saber mais</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="565"/>
-        <source>Add a place to the library</source>
-        <translation>Adicionar um local à biblioteca</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1518"/>
+        <source>Its path on the console, as the Files (FTP) tab in Transfers shows it: /data/games, /mnt/usb0/games…</source>
+        <translation>O caminho na consola, como o separador Ficheiros (FTP) de Transferências o mostra: /data/games, /mnt/usb0/games…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ShelfView.qml" line="555"/>
-        <source>Manage the places</source>
-        <translation>Gerir os locais</translation>
+        <location filename="../qml/orbislink/ShelfView.qml" line="878"/>
+        <source>Pick none</source>
+        <translation>Não escolher nenhum</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1578"/>
+        <source>It goes from this PC to the loader of %1 now.</source>
+        <translation>Vai agora deste PC para o carregador de %1.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1576"/>
+        <source>Run this payload on the console?</source>
+        <translation>Correr este payload na consola?</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1579"/>
+        <source>This runs code on the console, at your own risk.</source>
+        <translation>Isto corre código na consola, por tua conta e risco.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1928"/>
+        <source>Name of %1</source>
+        <translation>Nome de %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ShelfView.qml" line="1939"/>
+        <source>Path of %1</source>
+        <translation>Caminho de %1</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ShelfView.qml" line="296"/>
@@ -13405,9 +13410,9 @@
 <context>
     <name>SideNav</name>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="443"/>
-        <source>NOVA</source>
-        <translation>NOVA</translation>
+        <location filename="../qml/orbislink/SideNav.qml" line="444"/>
+        <source>Connect NOVA, the free space and the notices on the TV · Experimental</source>
+        <translation>Ligar a NOVA, o espaço livre e os avisos na TV · Experimental</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SideNav.qml" line="97"/>
@@ -13417,9 +13422,9 @@
         <translation>em direto</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="444"/>
-        <source>Connect NOVA, the free space and the notices on the TV · Experimental</source>
-        <translation>Ligar a NOVA, o espaço livre e os avisos na TV · Experimental</translation>
+        <location filename="../qml/orbislink/SideNav.qml" line="443"/>
+        <source>NOVA</source>
+        <translation>NOVA</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SideNav.qml" line="37"/>
@@ -13598,9 +13603,9 @@
 <context>
     <name>StateView</name>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="158"/>
-        <source>Hidden</source>
-        <translation>Ocultos</translation>
+        <location filename="../qml/orbislink/StateView.qml" line="157"/>
+        <source>Details</source>
+        <translation>Detalhes</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StateView.qml" line="158"/>
@@ -13608,104 +13613,17 @@
         <translation>Mostrados</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StateView.qml" line="157"/>
-        <source>Details</source>
-        <translation>Detalhes</translation>
+        <location filename="../qml/orbislink/StateView.qml" line="158"/>
+        <source>Hidden</source>
+        <translation>Ocultos</translation>
     </message>
 </context>
 <context>
     <name>StoreView</name>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1763"/>
-        <source>A mirror of the catalog, tried before the built-in addresses. Whatever it serves is checked against the catalog&apos;s signature, as always: a mirror cannot change the apps. Empty, the built-in addresses alone.</source>
-        <translation>Um espelho do catálogo, experimentado antes dos endereços de origem. O que servir é verificado com a assinatura do catálogo, como sempre: um espelho não consegue alterar as apps. Vazio, só os endereços de origem.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1430"/>
-        <source>Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other app, this one takes its place and uses the same saved data.</source>
-        <translation>Há duas apps com o ID %1, e %2 só fica com uma delas. Se a que está instalada é a outra, esta ocupa o lugar dela e usa os mesmos dados guardados.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1349"/>
-        <source>Remove…</source>
-        <translation>Remover…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1334"/>
-        <source>Details</source>
-        <translation>Detalhes</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1157"/>
-        <source>Its details could not be read.</source>
-        <translation>Não foi possível ler os detalhes.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1024"/>
-        <source>Pre-release</source>
-        <translation>Pré-lançamento</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="810"/>
-        <source>Try again</source>
-        <translation>Tentar de novo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="802"/>
-        <source>Choose another folder, or install a file from anywhere on this PC.</source>
-        <translation>Escolhe outra pasta, ou instala um ficheiro de qualquer sítio deste PC.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="798"/>
-        <source>No app archives (.zip) in this folder</source>
-        <translation>Não há arquivos de apps (.zip) nesta pasta</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="673"/>
-        <source>Folder</source>
-        <translation>Pasta</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="533"/>
-        <source>All kinds</source>
-        <translation>Todos os tipos</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="522"/>
-        <source>Which apps</source>
-        <translation>Que apps</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="292"/>
-        <location filename="../qml/orbislink/StoreView.qml" line="799"/>
-        <source>The catalog could not be read</source>
-        <translation>Não foi possível ler o catálogo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="289"/>
-        <source>App archives in a folder on this PC</source>
-        <translation>Arquivos de apps numa pasta deste PC</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="199"/>
-        <source>%1 downloads</source>
-        <comment>how many times an app was downloaded</comment>
-        <translation>%1 descargas</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="865"/>
-        <source>prosperostore.net&apos;s apps install as their folder in /data/homebrew on a PS5, checked against the catalog first; ShadowMountPlus (with kstuff) puts them on the home screen. A store&apos;s packages are downloaded to this PC (checked against their MD5 when the store has one) and installed through the queue on the console in use. The apps are their authors&apos; work, under their own licences.</source>
-        <translation>As apps do prosperostore.net instalam-se, cada uma, como uma pasta em /data/homebrew numa PS5, verificadas primeiro com o catálogo; o ShadowMountPlus (com o kstuff) põe-nas no ecrã inicial. Os pacotes de uma loja são descarregados para este PC (verificados com o MD5 quando a loja o tem) e instalados pela fila na consola em uso. As apps são trabalho dos respetivos autores, com as licenças deles.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="431"/>
-        <source>Open the settings</source>
-        <translation>Abrir as definições</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="368"/>
-        <source>%1 did not answer: its apps are the ones kept from last time.</source>
-        <translation>%1 não respondeu: as apps dela são as guardadas da última vez.</translation>
+        <location filename="../qml/orbislink/StoreView.qml" line="1626"/>
+        <source>Did not answer: the apps kept from last time are shown.</source>
+        <translation>Não respondeu: são mostradas as apps guardadas da última vez.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="55"/>
@@ -13714,9 +13632,96 @@
         <translation>pt_PT</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StoreView.qml" line="1626"/>
-        <source>Did not answer: the apps kept from last time are shown.</source>
-        <translation>Não respondeu: são mostradas as apps guardadas da última vez.</translation>
+        <location filename="../qml/orbislink/StoreView.qml" line="368"/>
+        <source>%1 did not answer: its apps are the ones kept from last time.</source>
+        <translation>%1 não respondeu: as apps dela são as guardadas da última vez.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="431"/>
+        <source>Open the settings</source>
+        <translation>Abrir as definições</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="865"/>
+        <source>prosperostore.net&apos;s apps install as their folder in /data/homebrew on a PS5, checked against the catalog first; ShadowMountPlus (with kstuff) puts them on the home screen. A store&apos;s packages are downloaded to this PC (checked against their MD5 when the store has one) and installed through the queue on the console in use. The apps are their authors&apos; work, under their own licences.</source>
+        <translation>As apps do prosperostore.net instalam-se, cada uma, como uma pasta em /data/homebrew numa PS5, verificadas primeiro com o catálogo; o ShadowMountPlus (com o kstuff) põe-nas no ecrã inicial. Os pacotes de uma loja são descarregados para este PC (verificados com o MD5 quando a loja o tem) e instalados pela fila na consola em uso. As apps são trabalho dos respetivos autores, com as licenças deles.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="199"/>
+        <source>%1 downloads</source>
+        <comment>how many times an app was downloaded</comment>
+        <translation>%1 descargas</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="289"/>
+        <source>App archives in a folder on this PC</source>
+        <translation>Arquivos de apps numa pasta deste PC</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="292"/>
+        <location filename="../qml/orbislink/StoreView.qml" line="799"/>
+        <source>The catalog could not be read</source>
+        <translation>Não foi possível ler o catálogo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="522"/>
+        <source>Which apps</source>
+        <translation>Que apps</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="533"/>
+        <source>All kinds</source>
+        <translation>Todos os tipos</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="673"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="798"/>
+        <source>No app archives (.zip) in this folder</source>
+        <translation>Não há arquivos de apps (.zip) nesta pasta</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="802"/>
+        <source>Choose another folder, or install a file from anywhere on this PC.</source>
+        <translation>Escolhe outra pasta, ou instala um ficheiro de qualquer sítio deste PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="810"/>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="1024"/>
+        <source>Pre-release</source>
+        <translation>Pré-lançamento</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="1157"/>
+        <source>Its details could not be read.</source>
+        <translation>Não foi possível ler os detalhes.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="1334"/>
+        <source>Details</source>
+        <translation>Detalhes</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="1349"/>
+        <source>Remove…</source>
+        <translation>Remover…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="1430"/>
+        <source>Two apps use the ID %1, and %2 keeps only one of them. If the one installed is the other app, this one takes its place and uses the same saved data.</source>
+        <translation>Há duas apps com o ID %1, e %2 só fica com uma delas. Se a que está instalada é a outra, esta ocupa o lugar dela e usa os mesmos dados guardados.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StoreView.qml" line="1763"/>
+        <source>A mirror of the catalog, tried before the built-in addresses. Whatever it serves is checked against the catalog&apos;s signature, as always: a mirror cannot change the apps. Empty, the built-in addresses alone.</source>
+        <translation>Um espelho do catálogo, experimentado antes dos endereços de origem. O que servir é verificado com a assinatura do catálogo, como sempre: um espelho não consegue alterar as apps. Vazio, só os endereços de origem.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="410"/>
@@ -14398,65 +14403,44 @@
 <context>
     <name>StreamArea</name>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1649"/>
-        <source>Put %1 in rest mode?</source>
-        <translation>Pôr %1 em modo de repouso?</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1178"/>
+        <source>Stats</source>
+        <translation>Estatísticas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="858"/>
-        <source>Open the settings</source>
-        <translation>Abrir as definições</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1205"/>
+        <source>More</source>
+        <translation>Mais</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="856"/>
-        <source>%1p · %2 fps</source>
-        <translation>%1p · %2 fps</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1245"/>
+        <source>Screenshot (F12)</source>
+        <translation>Captura (F12)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="769"/>
-        <source>Setup wizard</source>
-        <translation>Assistente</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1252"/>
+        <source>Record (F10)</source>
+        <translation>Gravar (F10)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="757"/>
-        <source>A PS4 or a PS5 on this network. It is found by itself, or you type its address.</source>
-        <translation>Uma PS4 ou uma PS5 nesta rede. É encontrada sozinha, ou escreves o endereço.</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1212"/>
+        <source>Picture shape: %1</source>
+        <translation>Formato da imagem: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="756"/>
-        <source>Add your first console</source>
-        <translation>Adiciona a tua primeira consola</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1224"/>
+        <source>Remote Play on a second console…</source>
+        <translation>Remote Play numa segunda consola…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="739"/>
-        <location filename="../qml/orbislink/StreamArea.qml" line="762"/>
-        <source>Add console</source>
-        <translation>Adicionar consola</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="705"/>
-        <source>No consoles yet</source>
-        <translation>Ainda sem consolas</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="87"/>
-        <source>Undo</source>
-        <translation>Anular</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="86"/>
-        <source>%1 was forgotten.</source>
-        <translation>%1 foi esquecida.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1351"/>
-        <source>Recording %1</source>
-        <translation>A gravar %1</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
+        <source>The two pictures…</source>
+        <translation>As duas imagens…</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="1287"/>
-        <source>Mic: off</source>
-        <translation>Micro: desligado</translation>
+        <source>Mic: on</source>
+        <translation>Micro: ligado</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="1287"/>
@@ -14465,43 +14449,64 @@
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="1287"/>
-        <source>Mic: on</source>
-        <translation>Micro: ligado</translation>
+        <source>Mic: off</source>
+        <translation>Micro: desligado</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1231"/>
-        <source>The two pictures…</source>
-        <translation>As duas imagens…</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1351"/>
+        <source>Recording %1</source>
+        <translation>A gravar %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1224"/>
-        <source>Remote Play on a second console…</source>
-        <translation>Remote Play numa segunda consola…</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="86"/>
+        <source>%1 was forgotten.</source>
+        <translation>%1 foi esquecida.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1212"/>
-        <source>Picture shape: %1</source>
-        <translation>Formato da imagem: %1</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="87"/>
+        <source>Undo</source>
+        <translation>Anular</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1252"/>
-        <source>Record (F10)</source>
-        <translation>Gravar (F10)</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="705"/>
+        <source>No consoles yet</source>
+        <translation>Ainda sem consolas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1245"/>
-        <source>Screenshot (F12)</source>
-        <translation>Captura (F12)</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="739"/>
+        <location filename="../qml/orbislink/StreamArea.qml" line="762"/>
+        <source>Add console</source>
+        <translation>Adicionar consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1205"/>
-        <source>More</source>
-        <translation>Mais</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="756"/>
+        <source>Add your first console</source>
+        <translation>Adiciona a tua primeira consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/StreamArea.qml" line="1178"/>
-        <source>Stats</source>
-        <translation>Estatísticas</translation>
+        <location filename="../qml/orbislink/StreamArea.qml" line="757"/>
+        <source>A PS4 or a PS5 on this network. It is found by itself, or you type its address.</source>
+        <translation>Uma PS4 ou uma PS5 nesta rede. É encontrada sozinha, ou escreves o endereço.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StreamArea.qml" line="769"/>
+        <source>Setup wizard</source>
+        <translation>Assistente</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StreamArea.qml" line="856"/>
+        <source>%1p · %2 fps</source>
+        <translation>%1p · %2 fps</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StreamArea.qml" line="858"/>
+        <source>Open the settings</source>
+        <translation>Abrir as definições</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/StreamArea.qml" line="1649"/>
+        <source>Put %1 in rest mode?</source>
+        <translation>Pôr %1 em modo de repouso?</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/StreamArea.qml" line="663"/>
@@ -15049,29 +15054,9 @@
 <context>
     <name>Theme</name>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="473"/>
-        <source>Remote Play is not in this build</source>
-        <translation>Remote Play não incluído nesta versão</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/Theme.qml" line="472"/>
-        <source>Checking…</source>
-        <translation>A verificar…</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/Theme.qml" line="471"/>
-        <source>In rest mode</source>
-        <translation>Em repouso</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/Theme.qml" line="470"/>
-        <source>Not responding</source>
-        <translation>Não responde</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/Theme.qml" line="469"/>
-        <source>Not registered for Remote Play</source>
-        <translation>Não registada para Remote Play</translation>
+        <location filename="../qml/orbislink/Theme.qml" line="467"/>
+        <source>Ready</source>
+        <translation>Pronta</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/Theme.qml" line="468"/>
@@ -15079,32 +15064,37 @@
         <translation>Liga diretamente</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/Theme.qml" line="467"/>
-        <source>Ready</source>
-        <translation>Pronta</translation>
+        <location filename="../qml/orbislink/Theme.qml" line="469"/>
+        <source>Not registered for Remote Play</source>
+        <translation>Não registada para Remote Play</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="470"/>
+        <source>Not responding</source>
+        <translation>Não responde</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="471"/>
+        <source>In rest mode</source>
+        <translation>Em repouso</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="472"/>
+        <source>Checking…</source>
+        <translation>A verificar…</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/Theme.qml" line="473"/>
+        <source>Remote Play is not in this build</source>
+        <translation>Remote Play não incluído nesta versão</translation>
     </message>
 </context>
 <context>
     <name>ThemeSwitcher</name>
     <message>
-        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="58"/>
-        <source>Custom look (Settings → Appearance)</source>
-        <translation>Visual personalizado (Definições → Aspeto)</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="25"/>
-        <source>Orbit · Graphite</source>
-        <translation>Orbit · Grafite</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="25"/>
-        <source>Orbit · Indigo</source>
-        <translation>Orbit · Índigo</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="24"/>
-        <source>Light</source>
-        <translation>Claro</translation>
+        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="22"/>
+        <source>Graphite</source>
+        <translation>Grafite</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ThemeSwitcher.qml" line="23"/>
@@ -15112,9 +15102,24 @@
         <translation>Vidro</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="22"/>
-        <source>Graphite</source>
-        <translation>Grafite</translation>
+        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="24"/>
+        <source>Light</source>
+        <translation>Claro</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="25"/>
+        <source>Orbit · Indigo</source>
+        <translation>Orbit · Índigo</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="25"/>
+        <source>Orbit · Graphite</source>
+        <translation>Orbit · Grafite</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ThemeSwitcher.qml" line="58"/>
+        <source>Custom look (Settings → Appearance)</source>
+        <translation>Visual personalizado (Definições → Aspeto)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/ThemeSwitcher.qml" line="57"/>
@@ -15126,13 +15131,13 @@
     <name>TitleCard</name>
     <message>
         <location filename="../qml/orbislink/TitleCard.qml" line="59"/>
-        <source>add-on on PC</source>
-        <translation>extra no PC</translation>
+        <source>update on PC</source>
+        <translation>atualização no PC</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TitleCard.qml" line="59"/>
-        <source>update on PC</source>
-        <translation>atualização no PC</translation>
+        <source>add-on on PC</source>
+        <translation>extra no PC</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TitleCard.qml" line="36"/>
@@ -15220,9 +15225,9 @@
 <context>
     <name>TopBar</name>
     <message>
-        <location filename="../qml/orbislink/TopBar.qml" line="127"/>
-        <source>Transfers</source>
-        <translation>Transferências</translation>
+        <location filename="../qml/orbislink/TopBar.qml" line="89"/>
+        <source>NOVA</source>
+        <translation>NOVA</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TopBar.qml" line="94"/>
@@ -15230,9 +15235,9 @@
         <translation>Abrir a página da NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TopBar.qml" line="89"/>
-        <source>NOVA</source>
-        <translation>NOVA</translation>
+        <location filename="../qml/orbislink/TopBar.qml" line="127"/>
+        <source>Transfers</source>
+        <translation>Transferências</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TopBar.qml" line="62"/>
@@ -15380,19 +15385,9 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>TransferPanel</name>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="950"/>
-        <source>All done</source>
-        <translation>Tudo feito</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="932"/>
-        <source>%1 of %2 to go</source>
-        <translation>faltam %1 de %2</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="658"/>
-        <source>Waiting for the installer</source>
-        <translation>À espera do instalador</translation>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="366"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="382"/>
@@ -15400,9 +15395,19 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="366"/>
-        <source>%1%</source>
-        <translation>%1%</translation>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="658"/>
+        <source>Waiting for the installer</source>
+        <translation>À espera do instalador</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="932"/>
+        <source>%1 of %2 to go</source>
+        <translation>faltam %1 de %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="950"/>
+        <source>All done</source>
+        <translation>Tudo feito</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="996"/>
@@ -16262,14 +16267,39 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>orbislink::AppController</name>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4262"/>
-        <source>Another console is in use by now, or its address changed: nothing was deleted.</source>
-        <translation>Já é outra consola que está em uso, ou o endereço dela mudou: nada foi apagado.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2857"/>
+        <source>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</source>
+        <translation>No firmware 14.00 ou mais recente, alguns utilizadores dizem que a PS5 se desligou sozinha no modo de repouso e depois precisou de uma reparação do armazenamento ou de uma reposição de fábrica, que apaga tudo. Desligá-la por completo é mais seguro. Guarda uma cópia dos teus saves.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1699"/>
-        <source>• In Payloads, press Run on Prospero Manager (when it is on the console).</source>
-        <translation>• Em Payloads, carrega em Correr no Prospero Manager (quando está na consola).</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2849"/>
+        <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
+        <translation>Os jogos de PS5 comprados podem continuar a não arrancar (CE-100096-6) com algumas versões do kstuff carregadas.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2846"/>
+        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</source>
+        <translation>Experimental no firmware %1: precisa de um kstuff feito para o 14.x. No kstuff-ng oficial 1.06 é o ficheiro kstuff-14xx.elf, não o kstuff.elf. O que vem no nexHEN 1.50 para no 13.60. Volta a carregá-lo depois de cada reinício.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2837"/>
+        <source>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</source>
+        <translation>Alguns utilizadores dizem que o kstuff-ng 1.06 faz a consola deles ir abaixo no firmware 13.60 ou anterior, e que o 1.05 não.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1727"/>
+        <source>• In etaHEN, turn on FTP in its toolbox, under Services.</source>
+        <translation>• No etaHEN, liga o FTP na toolbox dele, em Services.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1701"/>
+        <source>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</source>
+        <translation>• No etaHEN, liga o DPI v2 (Direct Package Installer V2) na toolbox dele, em Services.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1467"/>
+        <source>It has jobs in the queue: finish or remove them first.</source>
+        <translation>Tem trabalhos na fila: termina-os ou tira-os primeiro.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1472"/>
@@ -16277,9 +16307,14 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>%1 continua na lista.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1467"/>
-        <source>It has jobs in the queue: finish or remove them first.</source>
-        <translation>Tem trabalhos na fila: termina-os ou tira-os primeiro.</translation>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1699"/>
+        <source>• In Payloads, press Run on Prospero Manager (when it is on the console).</source>
+        <translation>• Em Payloads, carrega em Correr no Prospero Manager (quando está na consola).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4262"/>
+        <source>Another console is in use by now, or its address changed: nothing was deleted.</source>
+        <translation>Já é outra consola que está em uso, ou o endereço dela mudou: nada foi apagado.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3419"/>
@@ -16502,7 +16537,7 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3185"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1452"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1479"/>
         <source>None of the dropped files can be used.</source>
         <translation>Nenhum ficheiro utilizável foi largado.</translation>
     </message>
@@ -16598,34 +16633,9 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>• Não se sabe se é uma PS4 ou uma PS5, por isso foi perguntado na porta 12800 e não na 9090. A app fica a saber quando encontrar a consola na rede, ligada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1701"/>
-        <source>• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.</source>
-        <translation>• No etaHEN, liga o DPI v2 (Direct Package Installer V2) na toolbox dele, em Services.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1727"/>
-        <source>• In etaHEN, turn on FTP in its toolbox, under Services.</source>
-        <translation>• No etaHEN, liga o FTP na toolbox dele, em Services.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1783"/>
         <source>No installer is running on the console:</source>
         <translation>Não há nenhum instalador a correr na consola:</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2837"/>
-        <source>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</source>
-        <translation>Alguns utilizadores dizem que o kstuff-ng 1.06 faz a consola deles ir abaixo no firmware 13.60 ou anterior, e que o 1.05 não.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2846"/>
-        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</source>
-        <translation>Experimental no firmware %1: precisa de um kstuff feito para o 14.x. No kstuff-ng oficial 1.06 é o ficheiro kstuff-14xx.elf, não o kstuff.elf. O que vem no nexHEN 1.50 para no 13.60. Volta a carregá-lo depois de cada reinício.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2849"/>
-        <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
-        <translation>Os jogos de PS5 comprados podem continuar a não arrancar (CE-100096-6) com algumas versões do kstuff carregadas.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2901"/>
@@ -16854,11 +16864,6 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2831"/>
         <source>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</source>
         <translation>Depois de carregares o kstuff, espera pela mensagem dele que começa por &quot;FPKG patch installed successfully&quot; antes de enviares mais alguma coisa ou de abrires um jogo (cerca de 20 segundos no 14.x).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2857"/>
-        <source>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</source>
-        <translation>No firmware 14.00 ou mais recente, alguns utilizadores dizem que a PS5 se desligou sozinha no modo de repouso e depois precisou de uma reparação do armazenamento ou de uma reposição de fábrica, que apaga tudo. Desligá-la por completo é mais seguro. Guarda uma cópia dos teus saves.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3880"/>
@@ -17595,6 +17600,11 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>orbislink::CheatsController</name>
     <message>
+        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="664"/>
+        <source>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</source>
+        <translation>%1 está na consola. O etaHEN procura-o quando os cheats do jogo são abertos.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="666"/>
         <source>%1 is on the console, in its cheats folder: %2.</source>
         <translation>%1 está na consola, na pasta de cheats dela: %2.</translation>
@@ -17635,11 +17645,6 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="661"/>
         <source>%1 could not be sent: %2</source>
         <translation>Não foi possível enviar %1: %2</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/cheats_controller.cpp" line="664"/>
-        <source>%1 is on the console. etaHEN looks for it when the game&apos;s cheats are opened.</source>
-        <translation>%1 está na consola. O etaHEN procura-o quando os cheats do jogo são abertos.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="678"/>
@@ -17705,92 +17710,22 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1967"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2026"/>
         <source>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</source>
         <translation>O arquivo e a pasta de saída estão no mesmo disco rígido. Escolher outro disco é mais rápido.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="236"/>
-        <source>PCSX2&apos;s collection of patches could not be read now. Try again later.</source>
-        <translation>Não foi possível ler agora a coleção de patches do PCSX2. Tenta outra vez mais tarde.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="244"/>
-        <source>More frames a second: some games then run too fast, or the console cannot keep up.</source>
-        <translation>Mais imagens por segundo: alguns jogos ficam rápidos demais, ou a consola não consegue acompanhar.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="245"/>
-        <source>Starts the European game in 60 Hz, like the American one.</source>
-        <translation>Abre o jogo europeu a 60 Hz, como o americano.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="246"/>
-        <source>Draws every line of the picture each time, not every other one.</source>
-        <translation>Desenha todas as linhas da imagem de cada vez, e não linha sim, linha não.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="247"/>
-        <source>Takes off a blur or a glow the game adds.</source>
-        <translation>Tira um desfoque ou um brilho que o jogo acrescenta.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="248"/>
-        <source>Fills the black bars the game leaves.</source>
-        <translation>Preenche as barras pretas que o jogo deixa.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="254"/>
-        <source>By %1.</source>
-        <translation>De %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="774"/>
-        <source>This emulator does not know %1: the line does nothing.</source>
-        <translation>Este emulador não conhece %1: a linha não faz nada.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="876"/>
-        <source>The 16:9 patch is from PCSX2&apos;s collection.</source>
-        <translation>O patch 16:9 é da coleção do PCSX2.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="886"/>
-        <source>Not found for this disc now: the game would be made without it.</source>
-        <translation>Agora não foi encontrado para este disco: o jogo seria feito sem ele.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="877"/>
-        <source>The 16:9 patch is from PCSX2&apos;s collection, by %1.</source>
-        <translation>O patch 16:9 é da coleção do PCSX2, feito por %1.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="224"/>
-        <source>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</source>
-        <translation>Os discos deste jogo têm chaves de proteção contra cópia diferentes, e o pacote muda a chave com o disco. Isto ainda não foi experimentado numa consola.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="228"/>
-        <source>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</source>
-        <translation>Não foi encontrado nenhum .sbi para o disco %1, e outro disco deste jogo tem uma chave de proteção contra cópia: o jogo pode parar nesse.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2382"/>
-        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
-        <translation>Um jogo que já foi aberto na consola pode lá manter as definições antigas até os dados da aplicação serem apagados. As gravações podem ir com eles: copia-as primeiro.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2374"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2433"/>
         <source>No cover was found for this game: the console shows the emulator&apos;s picture.</source>
         <translation>Não se encontrou a capa deste jogo: a consola mostra a imagem do emulador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1387"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1414"/>
         <source>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</source>
         <translation>Estes pacotes precisam de cerca de %1 e o disco da pasta de saída tem %2 livres: os últimos podem não caber.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1240"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1267"/>
         <source>%n in a format that cannot be converted yet: %1</source>
         <translation>
             <numerusform>%n num formato que ainda não se pode converter: %1</numerusform>
@@ -17798,52 +17733,52 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1111"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1138"/>
         <source>what came is not the file OrbisLink knows, and it was not used</source>
         <translation>o que chegou não é o ficheiro que o OrbisLink conhece, e não foi usado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1075"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1102"/>
         <source>There is not enough free space for the emulator files (they need %1 in %2).</source>
         <translation>Não há espaço livre que chegue para os ficheiros do emulador (precisam de %1 em %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="917"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="944"/>
         <source>The picture chosen for this game could not be read: %1</source>
         <translation>Não foi possível ler a imagem escolhida para este jogo: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="839"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="860"/>
         <source>The settings could not be saved: %1</source>
         <translation>Não foi possível guardar as definições: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="793"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="809"/>
         <source>This disc has no serial to keep settings under.</source>
         <translation>Este disco não tem número de série para guardar as definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1107"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1134"/>
         <source>the server answered %1</source>
         <translation>o servidor respondeu %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1139"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1166"/>
         <source>Could not get the emulator files: %1</source>
         <translation>Não foi possível obter os ficheiros do emulador: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1182"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1209"/>
         <source>Looking for games…</source>
         <translation>A procurar jogos…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1235"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1262"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>Não há discos de PS1 ou PS2 nesta pasta.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1236"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1263"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n jogo</numerusform>
@@ -17851,87 +17786,173 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1360"/>
         <location filename="../src/orbislink/qt/games_controller.cpp" line="1387"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1488"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2467"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1414"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1515"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2531"/>
         <source>Convert</source>
         <translation>Converter</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1360"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1387"/>
         <source>Choose where the packages go first.</source>
         <translation>Escolhe primeiro onde ficam os pacotes.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="312"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="329"/>
         <source>Not a PS1/PS2 disc this can convert.</source>
         <translation>Não é um disco PS1/PS2 que se possa converter.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1489"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="261"/>
+        <source>PCSX2&apos;s collection of patches could not be read now. Try again later.</source>
+        <translation>Não foi possível ler agora a coleção de patches do PCSX2. Tenta outra vez mais tarde.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="269"/>
+        <source>More frames a second: some games then run too fast, or the console cannot keep up.</source>
+        <translation>Mais imagens por segundo: alguns jogos ficam rápidos demais, ou a consola não consegue acompanhar.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="270"/>
+        <source>Starts the European game in 60 Hz, like the American one.</source>
+        <translation>Abre o jogo europeu a 60 Hz, como o americano.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="271"/>
+        <source>Draws every line of the picture each time, not every other one.</source>
+        <translation>Desenha todas as linhas da imagem de cada vez, e não linha sim, linha não.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="273"/>
+        <source>Fills the black bars the game leaves.</source>
+        <translation>Preenche as barras pretas que o jogo deixa.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="279"/>
+        <source>By %1.</source>
+        <translation>De %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="790"/>
+        <source>This emulator does not know %1: the line does nothing.</source>
+        <translation>Este emulador não conhece %1: a linha não faz nada.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="899"/>
+        <source>The 16:9 patch is from PCSX2&apos;s collection.</source>
+        <translation>O patch 16:9 é da coleção do PCSX2.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="913"/>
+        <source>Not found for this disc now: the game would be made without it.</source>
+        <translation>Agora não foi encontrado para este disco: o jogo seria feito sem ele.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="901"/>
+        <source>The 16:9 patch is from PCSX2&apos;s collection, by %1.</source>
+        <translation>O patch 16:9 é da coleção do PCSX2, feito por %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="249"/>
+        <source>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</source>
+        <translation>Os discos deste jogo têm chaves de proteção contra cópia diferentes, e o pacote muda a chave com o disco. Isto ainda não foi experimentado numa consola.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="253"/>
+        <source>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</source>
+        <translation>Não foi encontrado nenhum .sbi para o disco %1, e outro disco deste jogo tem uma chave de proteção contra cópia: o jogo pode parar nesse.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1516"/>
         <source>%1 is not a PS1/PS2 disc this can convert.</source>
         <translation>%1 não é um disco PS1/PS2 que isto converta.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1568"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1603"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1650"/>
         <source>Could not read %1 on the console.</source>
         <translation>Não foi possível ler %1 na consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1573"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1608"/>
         <source>The cue sheet names no file.</source>
         <translation>O ficheiro .cue não indica nenhum ficheiro.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1598"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1595"/>
         <source>Could not bring %1 from the console: %2</source>
         <translation>Não foi possível trazer %1 da consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1609"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="239"/>
+        <source>If this game has copy protection, it may stop.</source>
+        <translation>Se este jogo tiver proteção contra cópia, pode parar.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="272"/>
+        <source>Takes off a blur, a glow or a grain the game adds.</source>
+        <translation>Tira um desfoque, um brilho ou um grão que o jogo acrescenta.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="909"/>
+        <source>The 16:9 patch was not found for this disc now: the game would be made without it.</source>
+        <translation>Agora não foi encontrado o patch 16:9 para este disco: o jogo seria feito sem ele.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1642"/>
         <source>%1 is not a PS1/PS2 disc this can convert (%2).</source>
         <translation>%1 não é um disco PS1/PS2 que isto consiga converter (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1964"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2023"/>
         <source>The image was deleted from the output folder: the console has it.</source>
         <translation>A imagem foi apagada da pasta de saída: a consola já a tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1965"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2024"/>
         <source>The package was deleted from the output folder: the console has it.</source>
         <translation>O pacote foi apagado da pasta de saída: a consola já o tem.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2465"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2442"/>
+        <source>The .sbi or .sub file beside the disc cannot be read.</source>
+        <translation>Não é possível ler o ficheiro .sbi ou .sub ao lado do disco.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2444"/>
+        <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
+        <translation>Um jogo que já foi aberto na consola pode lá manter as definições antigas até os dados da aplicação serem apagados. As gravações podem ir com eles: copia-as primeiro.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2529"/>
         <source>Extract</source>
         <translation>Extrair</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2466"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2530"/>
         <source>Join the parts</source>
         <translation>Juntar as partes</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2468"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2532"/>
         <source>Pack</source>
         <translation>Empacotar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2468"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2532"/>
         <source>Image</source>
         <translation>Imagem</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2506"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2507"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2570"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2571"/>
         <source>%1 is ready in the output folder.</source>
         <translation>%1 está pronto na pasta de saída.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2511"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2512"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2575"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2576"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -18459,119 +18480,9 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>orbislink::NovaController</name>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="260"/>
-        <source>Changing NOVA&apos;s settings on the console…</source>
-        <translation>A mudar as definições da NOVA na consola…</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1294"/>
-        <source>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). To use it, pair again.</source>
-        <translation>Esta NOVA tem a função ligada, mas este PC foi emparelhado sem a permissão para ela (NOTIFY_CONSOLE). Para a usares, emparelha de novo.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1119"/>
-        <source>Reading…</source>
-        <translation>A ler…</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1067"/>
-        <source>%1, dev.2 or earlier</source>
-        <translation>%1, dev.2 ou anterior</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="877"/>
-        <source>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and connect NOVA.</source>
-        <translation>Gravado na consola, com uma cópia das definições antigas. A NOVA só as lê quando arranca: reinicia a consola, corre outra vez o jailbreak e volta a ligar a NOVA.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="795"/>
-        <source>NOVA is connected. After the console restarts, use &quot;Reconnect&quot;.</source>
-        <translation>A NOVA está ligada. Depois de reiniciares a consola, usa «Voltar a ligar».</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="689"/>
-        <source>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and connect NOVA.</source>
-        <translation>As definições da NOVA na consola já o tinham ligado. Se aqui ainda não funciona, reinicia a consola, corre outra vez o jailbreak e liga a NOVA.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="403"/>
-        <source>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and connect NOVA from this app.</source>
-        <translation>A NOVA não conseguiu mostrar um código no ecrã da consola. Pede outro. Se nunca aparecer, essa NOVA é uma versão mais antiga, que só dá um código quando é carregada: reinicia a consola, corre outra vez o jailbreak e liga a NOVA a partir desta app.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="234"/>
-        <source>NOVA started but did not hand this app a pairing code.</source>
-        <translation>A NOVA arrancou, mas não entregou a esta app o código de emparelhamento.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="228"/>
-        <source>NOVA is running on the console, so nothing was sent.</source>
-        <translation>A NOVA está a funcionar na consola, por isso nada foi enviado.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="225"/>
-        <source>NOVA is already running on the console, so nothing was sent.</source>
-        <translation>A NOVA já está a funcionar na consola, por isso nada foi enviado.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="207"/>
-        <source>NOVA&apos;s settings did not stay as they were set: another device, or NOVA itself, changed them each time. Close OrbisLink on the other devices and try again.</source>
-        <translation>As definições da NOVA não ficaram como foram definidas: outro aparelho, ou a própria NOVA, mudou-as de cada vez. Fecha o OrbisLink nos outros aparelhos e tenta de novo.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="182"/>
-        <source>NOVA %1 is downloaded only once you agree to it.</source>
-        <translation>A NOVA %1 só é descarregada depois de concordares.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="173"/>
-        <source>NOVA&apos;s newest version is too old for this OrbisLink. Nothing was downloaded or sent: it is NOVA that has to be updated, so wait for its next version.</source>
-        <translation>A versão mais recente da NOVA é demasiado antiga para este OrbisLink. Nada foi descarregado nem enviado: é a NOVA que tem de ser atualizada, por isso espera pela próxima versão dela.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="170"/>
-        <source>NOVA&apos;s newest version needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then connect NOVA again.</source>
-        <translation>A versão mais recente da NOVA precisa de um OrbisLink mais recente. Nada foi descarregado nem enviado: atualiza o OrbisLink e depois liga a NOVA outra vez.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="166"/>
-        <source>NOVA&apos;s newest version is not as it should be (its files and its manifest do not agree), so nothing was sent. Wait for the next one, or choose a file from this PC.</source>
-        <translation>A versão mais recente da NOVA não está como devia (os ficheiros e o manifesto dela não coincidem), por isso nada foi enviado. Espera pela próxima, ou escolhe um ficheiro deste PC.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="163"/>
-        <source>GitHub answered, but NOVA could not be downloaded. Nothing was sent. Try again.</source>
-        <translation>O GitHub respondeu, mas não foi possível descarregar a NOVA. Nada foi enviado. Tenta outra vez.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="160"/>
-        <source>There is no test version of NOVA for this console yet. Try again later, or choose a file from this PC.</source>
-        <translation>Ainda não há uma versão de teste da NOVA para esta consola. Tenta mais tarde, ou escolhe um ficheiro deste PC.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="132"/>
-        <source>Press &quot;Connect NOVA&quot; again, or &quot;Pair&quot; once it is there: this PC then asks for a code and says where to read it.</source>
-        <translation>Carrega outra vez em «Ligar a NOVA», ou em «Emparelhar» quando esse botão aparecer: este PC pede então um código e diz onde o ler.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="126"/>
-        <source>NOVA refused it. What it said is in Log and diagnostics.</source>
-        <translation>A NOVA recusou. O que ela disse está em Registo e diagnóstico.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="102"/>
-        <source>NOVA did not answer. Check that the console is on, on the same network, and that NOVA is running, then try again.</source>
-        <translation>A NOVA não respondeu. Confirma que a consola está ligada, na mesma rede, e que a NOVA está a funcionar, e tenta de novo.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1296"/>
-        <source>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget this PC and pair it again.</source>
-        <translation>Esta NOVA tem a função ligada, mas este PC foi emparelhado sem a permissão para ela (READ_TELEMETRY). Esquece este PC e emparelha-o de novo.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1288"/>
-        <source>The NOVA on this console does not have this function. It needs a newer NOVA.</source>
-        <translation>A NOVA desta consola não tem esta função. É preciso uma NOVA mais recente.</translation>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="237"/>
+        <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA…&quot;, then connect again.</source>
+        <translation>A NOVA não aceitou este PC. Se foi removido na consola, usa «Remover a NOVA…» e depois volta a ligar.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="666"/>
@@ -18579,9 +18490,119 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Deixa o OrbisLink aberto até acabar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="237"/>
-        <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA…&quot;, then connect again.</source>
-        <translation>A NOVA não aceitou este PC. Se foi removido na consola, usa «Remover a NOVA…» e depois volta a ligar.</translation>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1288"/>
+        <source>The NOVA on this console does not have this function. It needs a newer NOVA.</source>
+        <translation>A NOVA desta consola não tem esta função. É preciso uma NOVA mais recente.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1296"/>
+        <source>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget this PC and pair it again.</source>
+        <translation>Esta NOVA tem a função ligada, mas este PC foi emparelhado sem a permissão para ela (READ_TELEMETRY). Esquece este PC e emparelha-o de novo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="102"/>
+        <source>NOVA did not answer. Check that the console is on, on the same network, and that NOVA is running, then try again.</source>
+        <translation>A NOVA não respondeu. Confirma que a consola está ligada, na mesma rede, e que a NOVA está a funcionar, e tenta de novo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="126"/>
+        <source>NOVA refused it. What it said is in Log and diagnostics.</source>
+        <translation>A NOVA recusou. O que ela disse está em Registo e diagnóstico.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="132"/>
+        <source>Press &quot;Connect NOVA&quot; again, or &quot;Pair&quot; once it is there: this PC then asks for a code and says where to read it.</source>
+        <translation>Carrega outra vez em «Ligar a NOVA», ou em «Emparelhar» quando esse botão aparecer: este PC pede então um código e diz onde o ler.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="160"/>
+        <source>There is no test version of NOVA for this console yet. Try again later, or choose a file from this PC.</source>
+        <translation>Ainda não há uma versão de teste da NOVA para esta consola. Tenta mais tarde, ou escolhe um ficheiro deste PC.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="163"/>
+        <source>GitHub answered, but NOVA could not be downloaded. Nothing was sent. Try again.</source>
+        <translation>O GitHub respondeu, mas não foi possível descarregar a NOVA. Nada foi enviado. Tenta outra vez.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="166"/>
+        <source>NOVA&apos;s newest version is not as it should be (its files and its manifest do not agree), so nothing was sent. Wait for the next one, or choose a file from this PC.</source>
+        <translation>A versão mais recente da NOVA não está como devia (os ficheiros e o manifesto dela não coincidem), por isso nada foi enviado. Espera pela próxima, ou escolhe um ficheiro deste PC.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="170"/>
+        <source>NOVA&apos;s newest version needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then connect NOVA again.</source>
+        <translation>A versão mais recente da NOVA precisa de um OrbisLink mais recente. Nada foi descarregado nem enviado: atualiza o OrbisLink e depois liga a NOVA outra vez.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="173"/>
+        <source>NOVA&apos;s newest version is too old for this OrbisLink. Nothing was downloaded or sent: it is NOVA that has to be updated, so wait for its next version.</source>
+        <translation>A versão mais recente da NOVA é demasiado antiga para este OrbisLink. Nada foi descarregado nem enviado: é a NOVA que tem de ser atualizada, por isso espera pela próxima versão dela.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="182"/>
+        <source>NOVA %1 is downloaded only once you agree to it.</source>
+        <translation>A NOVA %1 só é descarregada depois de concordares.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="207"/>
+        <source>NOVA&apos;s settings did not stay as they were set: another device, or NOVA itself, changed them each time. Close OrbisLink on the other devices and try again.</source>
+        <translation>As definições da NOVA não ficaram como foram definidas: outro aparelho, ou a própria NOVA, mudou-as de cada vez. Fecha o OrbisLink nos outros aparelhos e tenta de novo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="225"/>
+        <source>NOVA is already running on the console, so nothing was sent.</source>
+        <translation>A NOVA já está a funcionar na consola, por isso nada foi enviado.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="228"/>
+        <source>NOVA is running on the console, so nothing was sent.</source>
+        <translation>A NOVA está a funcionar na consola, por isso nada foi enviado.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="234"/>
+        <source>NOVA started but did not hand this app a pairing code.</source>
+        <translation>A NOVA arrancou, mas não entregou a esta app o código de emparelhamento.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="403"/>
+        <source>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and connect NOVA from this app.</source>
+        <translation>A NOVA não conseguiu mostrar um código no ecrã da consola. Pede outro. Se nunca aparecer, essa NOVA é uma versão mais antiga, que só dá um código quando é carregada: reinicia a consola, corre outra vez o jailbreak e liga a NOVA a partir desta app.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="689"/>
+        <source>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and connect NOVA.</source>
+        <translation>As definições da NOVA na consola já o tinham ligado. Se aqui ainda não funciona, reinicia a consola, corre outra vez o jailbreak e liga a NOVA.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="795"/>
+        <source>NOVA is connected. After the console restarts, use &quot;Reconnect&quot;.</source>
+        <translation>A NOVA está ligada. Depois de reiniciares a consola, usa «Voltar a ligar».</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="877"/>
+        <source>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and connect NOVA.</source>
+        <translation>Gravado na consola, com uma cópia das definições antigas. A NOVA só as lê quando arranca: reinicia a consola, corre outra vez o jailbreak e volta a ligar a NOVA.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1067"/>
+        <source>%1, dev.2 or earlier</source>
+        <translation>%1, dev.2 ou anterior</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1119"/>
+        <source>Reading…</source>
+        <translation>A ler…</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1294"/>
+        <source>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). To use it, pair again.</source>
+        <translation>Esta NOVA tem a função ligada, mas este PC foi emparelhado sem a permissão para ela (NOTIFY_CONSOLE). Para a usares, emparelha de novo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="260"/>
+        <source>Changing NOVA&apos;s settings on the console…</source>
+        <translation>A mudar as definições da NOVA na consola…</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="111"/>
@@ -18877,9 +18898,39 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 <context>
     <name>orbislink::PayloadsController</name>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
-        <source>Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks.</source>
-        <translation>Relapse: um jailbreak da PS5. O OrbisLink não fornece nem indica jailbreaks.</translation>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="246"/>
+        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</source>
+        <translation>OnionHEN: um desbloqueio da PS5 com uma Toolbox nas definições (payloads, plugins, cheats). Carrega primeiro o teu próprio kstuff; o autor indica o firmware 4.03 a 14.42.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="200"/>
+        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf).</source>
+        <translation>kstuff-ng: patches ao kernel que deixam correr pacotes falsos (fPKG). Os autores indicam o firmware 1.00 a 14.42; a versão 1.06 tem um ficheiro à parte para o 14.x (kstuff-14xx.elf).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="196"/>
+        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</source>
+        <translation>etaHEN: um desbloqueio da PS5 (FTP, instalador de pacotes, cheats, plugins). O 3.0 Beta é para o firmware 14.00 a 14.42: no 13.60 ou anterior, o autor diz para ficar no 2.5B.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="902"/>
+        <source>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</source>
+        <translation>Este é o kstuff-14xx.elf, o ficheiro do kstuff-ng 1.06 para o firmware 14.00 a 14.42, e esta PS5 tem o %1: no 13.60 ou anterior usa o outro ficheiro dele, o kstuff.elf. O errado pode fazer a consola ir abaixo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="899"/>
+        <source>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</source>
+        <translation>Pelo que tem lá dentro, este kstuff é para o firmware 13.60 ou anterior, e esta PS5 tem o %1. Do 14.00 ao 14.42 usa um feito para o 14.x (no kstuff-ng 1.06, o ficheiro kstuff-14xx.elf). O errado pode fazer a consola ir abaixo.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1003"/>
+        <source>Another action is still running on the console: try again once it is done.</source>
+        <translation>Ainda está a decorrer outra ação na consola: tenta de novo quando ela terminar.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1326"/>
+        <source>A payload for the jailbreak&apos;s loader (port %1).</source>
+        <translation>Um payload para o loader do jailbreak (porta %1).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="214"/>
@@ -18887,14 +18938,9 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Byepervisor: um jailbreak do hipervisor. O OrbisLink não fornece nem indica jailbreaks.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1322"/>
-        <source>A payload for the jailbreak&apos;s loader (port %1).</source>
-        <translation>Um payload para o loader do jailbreak (porta %1).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1002"/>
-        <source>Another action is still running on the console: try again once it is done.</source>
-        <translation>Ainda está a decorrer outra ação na consola: tenta de novo quando ela terminar.</translation>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
+        <source>Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks.</source>
+        <translation>Relapse: um jailbreak da PS5. O OrbisLink não fornece nem indica jailbreaks.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="123"/>
@@ -18932,12 +18978,12 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Payload Manager: guarda payloads na PS5, corre-os e arranca sozinho os escolhidos, a partir da página dele na porta 8084.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1184"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1188"/>
         <source>GitHub did not say what is newer than this list: refresh it later.</source>
         <translation>O GitHub não disse o que há de mais recente do que esta lista: atualiza-a mais tarde.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1189"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1193"/>
         <source>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</source>
         <translation>Outras versões nos autores, que só aparecem quando a lista as tiver (entre parênteses, as da lista): %1.</translation>
     </message>
@@ -19071,16 +19117,6 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Este ficheiro conhece firmware até ao %1 e esta PS5 tem o %2: o mais provável é não arrancar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="899"/>
-        <source>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</source>
-        <translation>Pelo que tem lá dentro, este kstuff é para o firmware 13.60 ou anterior, e esta PS5 tem o %1. Do 14.00 ao 14.42 usa um feito para o 14.x (no kstuff-ng 1.06, o ficheiro kstuff-14xx.elf). O errado pode fazer a consola ir abaixo.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="902"/>
-        <source>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</source>
-        <translation>Este é o kstuff-14xx.elf, o ficheiro do kstuff-ng 1.06 para o firmware 14.00 a 14.42, e esta PS5 tem o %1: no 13.60 ou anterior usa o outro ficheiro dele, o kstuff.elf. O errado pode fazer a consola ir abaixo.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/payloads_controller.cpp" line="968"/>
         <source>%1 did not go: %2 (port %3)</source>
         <translation>%1 não foi: %2 (porta %3)</translation>
@@ -19116,50 +19152,50 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Esta versão pode não conhecer o firmware desta PS5 (%1): procura uma mais recente.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1017"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1018"/>
         <source>%1 was not sent: another console was chosen meanwhile.</source>
         <translation>%1 não foi enviado: entretanto foi escolhida outra consola.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1034"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1061"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1084"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1579"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1035"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1065"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1088"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1584"/>
         <source>→ %1 to %2:%3</source>
         <translation>→ %1 para %2:%3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1035"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1046"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1062"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1085"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1580"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1036"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1051"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1066"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1089"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1585"/>
         <source>Sending %1…</source>
         <translation>A enviar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1070"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1074"/>
         <source>Could not read %1 from the console: %2</source>
         <translation>Não consegui ler %1 da consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1090"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1094"/>
         <source>Could not read %1 on this PC.</source>
         <translation>Não consegui ler %1 neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1145"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1447"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1149"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1451"/>
         <source>the site answered %1</source>
         <translation>o site respondeu %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1147"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1151"/>
         <source>The payload list could not be read: %1</source>
         <translation>Não foi possível ler a lista de payloads: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1225"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1229"/>
         <source>%1 is not offered: its release could not be checked. The log says why.</source>
         <translation>O %1 não é oferecido: não foi possível verificar a versão publicada. O registo diz porquê.</translation>
     </message>
@@ -19299,19 +19335,9 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Tira a consola do modo de demonstração (quiosque).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="196"/>
-        <source>etaHEN: a PS5 homebrew enabler (FTP, package installer, cheats, plugins). 3.0 Beta is for firmware 14.00 to 14.42: on 13.60 and below, its author says to stay on 2.5B.</source>
-        <translation>etaHEN: um desbloqueio da PS5 (FTP, instalador de pacotes, cheats, plugins). O 3.0 Beta é para o firmware 14.00 a 14.42: no 13.60 ou anterior, o autor diz para ficar no 2.5B.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="198"/>
         <source>Kernel patches that let fake packages (fPKG) run, and turn on the debug settings.</source>
         <translation>Patches ao kernel que deixam correr pacotes falsos (fPKG) e ligam as definições de depuração.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="200"/>
-        <source>kstuff-ng: kernel patches that let fake packages (fPKG) run. Its authors list firmware 1.00 to 14.42; version 1.06 has a separate file for 14.x (kstuff-14xx.elf).</source>
-        <translation>kstuff-ng: patches ao kernel que deixam correr pacotes falsos (fPKG). Os autores indicam o firmware 1.00 a 14.42; a versão 1.06 tem um ficheiro à parte para o 14.x (kstuff-14xx.elf).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="202"/>
@@ -19374,94 +19400,89 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Pelo nome, que é tudo em que a app se baseia aqui, este ficheiro escreve um início de sessão falso na PSN. Se a conta do utilizador atual ainda não estiver marcada como tendo sessão iniciada, substitui o auth.dat e o config.dat do utilizador sem guardar cópia, e muda definições no registo do sistema da consola, incluindo as do primeiro utilizador quando o atual é outro. Não é possível desfazer isto a partir da app. Não é preciso quando a conta já está ativada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="246"/>
-        <source>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</source>
-        <translation>OnionHEN: um desbloqueio da PS5 com uma Toolbox nas definições (payloads, plugins, cheats). Carrega primeiro o teu próprio kstuff; o autor indica o firmware 4.03 a 14.42.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="254"/>
         <source>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</source>
         <translation>HyperHEN: um homebrew enabler para a PS5 feito sobre o OnionHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1313"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1317"/>
         <source>A GoldHEN plugin: games load it while it is on.</source>
         <translation>Um plugin do GoldHEN: os jogos carregam-no enquanto está ligado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1314"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1316"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1318"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1320"/>
         <source>A plugin, loaded by the homebrew enabler.</source>
         <translation>Um plugin, carregado pelo jailbreak.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1319"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1323"/>
         <source>An ELF payload: the ELF loader runs it (port %1).</source>
         <translation>Um payload ELF: o carregador de ELF corre-o (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1321"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1325"/>
         <source>A payload: GoldHEN&apos;s loader runs it (port %1).</source>
         <translation>Um payload: o loader do GoldHEN corre-o (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1324"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1328"/>
         <source>A script for its loader (port %1).</source>
         <translation>Um script para o loader dele (porta %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1456"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1460"/>
         <source>it is not the file the list vouches for (its checksum differs)</source>
         <translation>não é o ficheiro que a lista garante (o checksum é diferente)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1457"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1461"/>
         <source>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</source>
         <translation>o SHA-256 dele não é o que a versão publicada em %1 indica, por isso não foi usado. Nada foi enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1496"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1500"/>
         <source>%1 is not in the payload list.</source>
         <translation>%1 não está na lista de payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1501"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1505"/>
         <source>the payload list gives no SHA-256 for %1, so it is not downloaded.</source>
         <translation>a lista de payloads não indica nenhum SHA-256 para %1, por isso não é descarregado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1517"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1521"/>
         <source>%1 %2 was not used: the file published for this version changed since you first downloaded it, which a release should never do. Nothing was sent.</source>
         <translation>%1 %2 não foi usado: o ficheiro publicado para esta versão mudou desde que o descarregaste pela primeira vez, o que uma versão publicada nunca deve fazer. Nada foi enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1526"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1530"/>
         <source>%1 %2 is downloaded only once you agree to it.</source>
         <translation>O %1 %2 só é descarregado depois de concordares.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1586"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1641"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1591"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1647"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>Não foi possível transferir %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1635"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1641"/>
         <source>Installing %1…</source>
         <translation>A instalar %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1662"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1668"/>
         <source>Could not copy %1 to the console: %2</source>
         <translation>Não foi possível copiar %1 para a consola: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1704"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1710"/>
         <source>%1 %2 is in %3, and still starts by itself.</source>
         <translation>%1 %2 está em %3, e continua a arrancar sozinho.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1706"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1712"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 está em %3.</translation>
     </message>
@@ -19496,6 +19517,11 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 </context>
 <context>
     <name>orbislink::SavesController</name>
+    <message>
+        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1345"/>
+        <source>This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. For now, use garlic-savemgr v2.0.20 or newer on the console (its page is on port 8082).</source>
+        <translation>Este auxiliar de saves conhece firmware até ao %1 e esta PS5 tem o %2: não ia arrancar, por isso não foi enviado. Para já, usa o garlic-savemgr v2.0.20 ou mais recente na consola (a página dele está na porta 8082).</translation>
+    </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="321"/>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="760"/>
@@ -19712,11 +19738,6 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="1338"/>
         <source>Starting the save helper on %1…</source>
         <translation>A iniciar o auxiliar de saves na %1…</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/saves_controller.cpp" line="1345"/>
-        <source>This save helper knows firmware up to %1 and this PS5 has %2: it would not start, so it was not sent. For now, use garlic-savemgr v2.0.20 or newer on the console (its page is on port 8082).</source>
-        <translation>Este auxiliar de saves conhece firmware até ao %1 e esta PS5 tem o %2: não ia arrancar, por isso não foi enviado. Para já, usa o garlic-savemgr v2.0.20 ou mais recente na consola (a página dele está na porta 8082).</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/saves_controller.cpp" line="1354"/>
@@ -20277,11 +20298,6 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
 </context>
 <context>
     <name>orbislink::ShelfController</name>
-    <message>
-        <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2102"/>
-        <source>Left as it is: %1</source>
-        <translation>Fica como está: %1</translation>
-    </message>
     <message numerus="yes">
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2094"/>
         <source>%n parts</source>
@@ -20289,6 +20305,11 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
             <numerusform>%n parte</numerusform>
             <numerusform>%n partes</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/shelf_controller.cpp" line="2102"/>
+        <source>Left as it is: %1</source>
+        <translation>Fica como está: %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/shelf_controller.cpp" line="584"/>

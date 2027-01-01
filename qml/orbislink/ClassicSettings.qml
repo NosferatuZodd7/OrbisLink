@@ -53,7 +53,7 @@ RowLayout {
         wide = false
         patches = []
         patchRefused = ""
-        patchNote = ps2 ? qsTr("Looking for patches made for this disc…") : ""
+        patchNote = ps2 ? qsTr("Looking on GitHub for patches made for this disc, by its serial and checksum…") : ""
         if (ps2)
             games.checkWidescreen(path)
         settings.open()
@@ -251,7 +251,7 @@ RowLayout {
             }
             Note {
                 visible: panel.ps2 && panel.patches.length > 0
-                text: qsTr("Patches made for this disc by the people of PCSX2 (github.com/PCSX2/pcsx2_patches), written again "
+                text: qsTr("Patches for this disc from PCSX2's collection (github.com/PCSX2/pcsx2_patches), written again "
                            + "for this emulator. Experimental: try them one at a time.")
             }
             Repeater {

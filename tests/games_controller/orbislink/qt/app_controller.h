@@ -22,6 +22,7 @@ class AppController : public QObject
 public:
 	Settings saved;
 	QStringList sent;
+	FtpClient::Config ftp;
 	QVariantMap moved; // what the console did with each file
 
 	const Settings &settings() const { return saved; }
@@ -32,7 +33,7 @@ public:
 	}
 	std::string consoleInUse() const { return "console"; }
 	bool mayGoOnHere(const std::string &, const QString &) const { return true; }
-	FtpClient::Config ftpClientConfigFor(const std::string &) const { return {}; }
+	FtpClient::Config ftpClientConfigFor(const std::string &) const { return ftp; }
 	void addPaths(const QStringList &paths, int) { sent << paths; }
 	void sendTo(const QString &path, const QString &, bool, const std::string &) { sent << path; }
 	QVariantMap transfers() const { return moved; }

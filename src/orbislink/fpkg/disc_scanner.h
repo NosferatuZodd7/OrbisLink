@@ -79,8 +79,11 @@ struct DiscInfo
 // even when a `problem` keeps the disc from being converted.
 DiscInfo inspectDisc(const std::string &path);
 
+// The names, in lower case, of the files beside a disc that may have its key.
+std::vector<std::string> keyFileNames(const DiscInfo &disc);
+
 // `libcrypt` and `subchannelFile` of its discs, read again: a file may have
-// been put beside one since.
+// been put beside one since. scanFolder() leaves them out: each disc reads its folder.
 void readKeys(DiscInfo *disc);
 
 // The same as inspectDisc, from any source of bytes (a file on the console, read in

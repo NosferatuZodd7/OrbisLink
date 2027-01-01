@@ -91,8 +91,8 @@ public:
 	// And a PS1 game's, from its sister collection.
 	static constexpr char kPs1CoverUrl[] =
 		"https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/%1.jpg";
-	// The patches PCSX2 has for one PS2 disc. They have no licence: fetched from
-	// their authors for the user who asks, never part of the app.
+	// What PCSX2's collection has for one PS2 disc, by its serial and checksum. It has no licence, so it is never part
+	// of the app: asked of GitHub as a PS2 game's settings are opened, or as it is made with a patch, every three days at most.
 	static constexpr char kPs2PatchesUrl[] =
 		"https://raw.githubusercontent.com/PCSX2/pcsx2_patches/main/patches/%1";
 

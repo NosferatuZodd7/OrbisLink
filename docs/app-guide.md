@@ -1284,11 +1284,13 @@ before keeps what it was made with.
 Under **Game settings**, the game's dialog also says when the disc's image is
 smaller than the disc says it is (it may be cut short), when its cue sheet has
 a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
-that a package cannot carry. The game is converted all the same. Most of those
-files hold the key of LibCrypt, the protection of many European PS1 games: the
+that a package cannot carry, or cannot be read (the conversion's card says it
+too). The game is converted all the same. Most of those files hold the key of LibCrypt, the protection of many European PS1 games: the
 app reads it from the `.sbi`, the `.sub` or an image with its subchannel (2448
 bytes a sector) and gives it to the emulator, with nothing to choose. A file put
-beside the disc later counts from then on.
+beside the disc later counts from then on. A PS1 disc converted from the console
+brings the `.sbi` and the `.sub` there are beside it there, named like its cue
+sheet or its image; the card says when one of them could not be brought.
 
 Some games have a different key on each disc. They are still one package, so the
 save goes from disc to disc: a small script in it gives the emulator the key of
@@ -1297,7 +1299,8 @@ with the other disc, so save on the memory card first. Do not load a saved state
 of another disc: the old key may stay. This is not tried on a console yet. When one disc of a game has a key and another has
 none, the app says which disc it found no `.sbi` for: the game may stop there.
 A `--libcrypt` line of yours takes the place of all the keys found, and is then
-used for every disc.
+used for every disc; one that is not a key (a hexadecimal number with eight bits
+set) is refused.
 
 A PS1 game that was already started on the console may keep its old settings
 there, so that a new package seems to change nothing, until its application data
@@ -1308,9 +1311,11 @@ deletes nothing there.
 with such a patch, the app asks GitHub for the one small file that
 [PCSX2's collection](https://github.com/PCSX2/pcsx2_patches) has for that very
 disc, by its serial and the checksum of its program, and keeps it for three
-days ("there is none" too). The patches are the work of the people named beside
-each one; the collection has no licence, so OrbisLink carries none of them. They
-are translated here for the PS2 emulator, and one with anything in it that
+days ("there is none" too). An answer that is not such a file, as the page of a
+network that asks for a login, is not used or kept. PCSX2 only collects the
+patches: beside each one is its author, when the file names one, and what the
+file says of it, where others have their credit. The collection has no licence,
+so OrbisLink carries none of them. They are translated here for the PS2 emulator, and one with anything in it that
 cannot be translated exactly is not offered; neither are those against
 interlacing, nor a frame rate that is not set in every frame.
 
@@ -1326,7 +1331,9 @@ interlacing, nor a frame rate that is not set in every frame.
 - What was chosen and could not be used (a patch that is gone, or the collection
   could not be read just then) is said on the conversion's card, and that package
   is not offered again as made. Nor is one made with the 16:9 patch of the
-  emulator files because the collection could not be read.
+  emulator files because the collection could not be read. A script known to help
+  the game that the emulator chosen cannot run is said too, and the package is
+  offered: you did not choose that script.
 - In a package with several discs, the patches are those of the first one.
   Convert the discs apart when they are for a disc that is another program.
 

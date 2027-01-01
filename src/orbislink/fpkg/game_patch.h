@@ -40,6 +40,10 @@ struct GamePatch
 // The largest file of the collection has 79 KB.
 constexpr size_t kMaxPnach = 256u << 10;
 
+// Whether an answer from the network is a .pnach at all. Some of the
+// collection's have nothing but notes in them.
+bool isPnach(const std::string &text);
+
 // The groups of a .pnach that can be offered, in its order: 16:9, frame rate,
 // NTSC, 480p, blur and black bars. A group with anything in it that has no
 // exact counterpart in the emulator is left out whole.

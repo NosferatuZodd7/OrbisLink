@@ -876,13 +876,14 @@ ORBISLINK_TEST(notes_what_it_cannot_carry_or_convert)
 {
 	const Folder folder("notes");
 	folder.file("Game.bin", disc(kPs1Cnf));
-	CHECK(!scanFolder(folder.path.u8string())[0].subchannelFile);
+	CHECK(!inspectDisc((folder.path / "Game.bin").u8string()).subchannelFile);
 	folder.file("Game.sbi", Bytes(4, 1));
 	for(const char *name : {"a/One.chd", "Two.CSO", "Three.zso", "Four.mdf", "Five.bin.ecm", "Six.nrg", "EBOOT.PBP", "Seven.zip", "Eight.txt"})
 		folder.file(name, Bytes(10, 1));
 	std::vector<std::string> notYet;
-	const auto found = scanFolder(folder.path.u8string(), {}, &notYet);
+	auto found = scanFolder(folder.path.u8string(), {}, &notYet);
 	CHECK_EQ(found.size(), size_t(1));
+	readKeys(&found[0]);
 	CHECK(found[0].subchannelFile);
 	CHECK_EQ(notYet.size(), size_t(7));
 	CHECK(std::is_sorted(notYet.begin(), notYet.end()));
@@ -909,12 +910,16 @@ ORBISLINK_TEST(a_libcrypt_key_is_read_from_what_is_beside_the_disc)
 	CHECK_EQ(libcryptOfSbi(sbi(8, 1, 10).substr(0, 200)), 0);
 	CHECK_EQ(libcryptOfSbi("SBI"), 0);
 
-	// The subchannel of 16200 sectors, a part after the other or mixed.
-	const auto subchannel = [&](bool mixed, bool isProtected) {
+	// The subchannel of 16200 sectors, a part after the other or mixed. `off`: the place each says it has is so much further.
+	const auto subchannel = [&](bool mixed, bool isProtected, uint32_t off = 0) {
 		std::string all;
 		for(uint32_t sector = 150; sector < 16200; ++sector)
 		{
-			uint8_t q[12] = {0x41, 1, 1, static_cast<uint8_t>(sector), static_cast<uint8_t>(sector >> 8)};
+			const uint32_t at = sector + off;
+			uint8_t q[12] = {0x41, 1, 1, static_cast<uint8_t>(sector), static_cast<uint8_t>(sector >> 8), 0, 0,
+				static_cast<uint8_t>(bcd(at / 75 / 60)), static_cast<uint8_t>(bcd(at / 75 % 60)), static_cast<uint8_t>(bcd(at % 75))};
+			if(sector == 14106) // now and then the disc's own number, which has no place
+				q[0] = 0x42, q[7] = 0x99;
 			uint16_t crc = 0;
 			for(int bit = 0; bit < 80; ++bit)
 			{
@@ -954,6 +959,9 @@ ORBISLINK_TEST(a_libcrypt_key_is_read_from_what_is_beside_the_disc)
 	uint16_t none = 0;
 	CHECK(!read(std::string(16200 * 96, 'x'), &none));
 	CHECK(!read(subchannel(false, true).substr(0, 96 * 15000), &none));
+	// One that starts at another sector says nothing of these.
+	for(const bool mixed : {false, true})
+		CHECK(!read(subchannel(mixed, true, 150), &none));
 
 	// Beside a disc: then there is nothing to warn of.
 	const Folder folder("libcrypt");
@@ -986,6 +994,23 @@ ORBISLINK_TEST(a_libcrypt_key_is_read_from_what_is_beside_the_disc)
 	CHECK_EQ(inspectDisc((folder.path / "Clean.bin").u8string()).libcrypt, 0);
 	put("Clean.sbi", sbi(8, 1, 10));
 	CHECK_EQ(inspectDisc((folder.path / "Clean.bin").u8string()).libcrypt, key);
+
+	// A clean one hides neither the key of another file nor a file that is not whole.
+	folder.file("Tracks (Track 1).bin", disc(kPs1Cnf));
+	put("Tracks.cue", "FILE \"Tracks (Track 1).bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n");
+	put("Tracks.sub", subchannel(false, false));
+	const std::string tracks = (folder.path / "Tracks.cue").u8string();
+	CHECK(!inspectDisc(tracks).subchannelFile);
+	put("Tracks (Track 1).sbi", sbi(8, 1, 10).substr(0, 60));
+	CHECK(inspectDisc(tracks).subchannelFile);
+	put("Tracks (Track 1).sbi", sbi(8, 1, 10));
+	info = inspectDisc(tracks);
+	CHECK_EQ(info.libcrypt, key);
+	CHECK(!info.subchannelFile);
+	// Names in another case, as on Windows.
+	folder.file("upper.bin", disc(kPs1Cnf));
+	put("UPPER.Sbi", sbi(8, 1, 10));
+	CHECK_EQ(inspectDisc((folder.path / "upper.bin").u8string()).libcrypt, key);
 }
 
 ORBISLINK_TEST(says_when_the_emulator_files_are_not_whole)

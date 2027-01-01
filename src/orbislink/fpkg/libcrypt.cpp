@@ -35,6 +35,14 @@ bool isSound(const uint8_t *q)
 	return static_cast<uint16_t>(~crc) == ((q[10] << 8) | q[11]);
 }
 
+// Whether it says it is that sector: one that gives the disc's own number (2)
+// or a track's (3) says no place.
+bool isAt(const uint8_t *q, uint32_t sector)
+{
+	const auto decimal = [](uint8_t b) { return static_cast<uint32_t>((b >> 4) * 10 + (b & 15)); };
+	return (q[0] & 15) != 1 || (decimal(q[7]) * 60 + decimal(q[8])) * 75 + decimal(q[9]) == sector;
+}
+
 } // namespace
 
 uint16_t libcryptOfSbi(const std::string &sbi)
@@ -75,7 +83,8 @@ bool libcryptOfSubchannel(const std::function<bool(uint32_t sector, uint8_t *out
 			uint8_t q[12] = {};
 			for(size_t i = 0; mixed && i < sizeof all; ++i)
 				q[i / 8] = static_cast<uint8_t>(q[i / 8] | (((all[i] >> 6) & 1) << (7 - i % 8)));
-			*is = isSound(mixed ? q : all + 12);
+			const uint8_t *const part = mixed ? q : all + 12;
+			*is = isSound(part) && isAt(part, sector);
 			return true;
 		};
 		uint16_t found = 0;
@@ -85,7 +94,7 @@ bool libcryptOfSubchannel(const std::function<bool(uint32_t sector, uint8_t *out
 			bool first = false, next = false, sixth = false;
 			if(!sound(kSectors[i], &first) || !sound(kSectors[i] + 1, &next) || !sound(kSectors[i] + 5, &sixth))
 				return false;
-			readable = next; // the one between them is like any other
+			readable = next; // the one between them is like any other, or the file begins elsewhere
 			if(!first || !sixth)
 				found = static_cast<uint16_t>(found | (0x8000 >> i));
 		}
