@@ -3,9 +3,11 @@
 
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/library/game_parts.h"
+#include "orbislink/library/install_rules.h"
 #include "orbislink/library/installed_titles.h"
 #include "orbislink/library/pkg_organizer.h"
 #include "orbislink/library/shelf.h"
+#include "orbislink/settings/settings_store.h"
 
 #include <QAbstractListModel>
 #include <QElapsedTimer>
@@ -26,6 +28,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -141,6 +144,8 @@ class ShelfController : public QObject
 	// this PC; `organizing` while a plan is made or applied.
 	Q_PROPERTY(bool canOrganize READ canOrganize NOTIFY placeChanged)
 	Q_PROPERTY(bool organizing READ organizing NOTIFY organizeChanged)
+	// [{ id, name, address (only to tell two of one name apart), platform, inUse, reading, can, says }] after readConsoles()
+	Q_PROPERTY(QVariantList consoleChoices READ consoleChoices NOTIFY consoleChoicesChanged)
 
 public:
 	ShelfController(AppController *app, GamesController *games, LibraryController *consoleLibrary,
@@ -206,14 +211,17 @@ public:
 	// The record of the console in use, kept with the phones'. Without one nothing is said to be there.
 	void setRecord(WebRemoteController *record);
 	double room() const;
+	QVariantList consoleChoices();
 	bool readingConsole() const { return firstReading_; }
 	// A job of the queue tried again: not when the console has it by now, or it is on its way.
 	Q_INVOKABLE void retryTask(const QString &taskId);
 	// A game's packages, by their paths (its card's "pieces"), to the queue: what of them is there, or
 	// on its way, by now stays.
 	Q_INVOKABLE void installPieces(const QString &key, const QStringList &paths);
-	// All that another console lacks of the game, without changing the one in use: what it has is read first.
-	Q_INVOKABLE void installElsewhere(const QString &key, const QString &consoleId);
+	// All that each of those consoles lacks of the game, without changing the one in use: what it has is read first.
+	Q_INVOKABLE void installOn(const QString &key, const QStringList &consoles);
+	// Reads what each console of the list has, for consoleChoices to say what it would get of that game.
+	Q_INVOKABLE void readConsoles(const QString &key);
 
 	// Several cards picked at once, by their keys: what can be done to all
 	// of them — { install, converts (of those, made into a package first),
@@ -250,6 +258,7 @@ public:
 	Q_INVOKABLE void setInSearch(const QString &id, bool on);
 
 signals:
+	void consoleChoicesChanged();
 	void placeChanged();
 	void placeOpened(); // another one, and not the same one told again
 	void stateChanged();
@@ -398,7 +407,32 @@ private:
 	std::thread worker_;
 	QThreadPool elsewhere_; // reads another console before something goes there
 	std::mutex elsewhereMutex_;
-	FtpClient *elsewhereFtp_ = nullptr; // the one reading now
+	std::set<FtpClient *> elsewhereFtp_; // those reading now
+	// A game of this PC, every piece that has a file.
+	struct WholeGame
+	{
+		QStringList paths;
+		std::vector<library::InstallPackage> packages;
+	};
+	WholeGame wholeGame(const QString &key);
+	struct WhatItHas
+	{
+		bool answers = false; // its FTP, or only who installs there
+		std::shared_ptr<const std::vector<library::InstalledTitle>> titles; // null: not known
+		int64_t freeBytes = -1;
+		QStringList over; // the jobs that had ended as it began to be read
+	};
+	void readConsole(const ConsoleEntry &console, std::function<void(const WhatItHas &)> then);
+	library::InstallPlan planFor(const ConsoleEntry &console, const WhatItHas &has, const std::vector<library::InstallPackage> &packages) const;
+	struct Choice
+	{
+		ConsoleEntry console;
+		WhatItHas has;
+		bool read = false;
+	};
+	std::vector<Choice> choices_;
+	QString choicesKey_;
+	uint64_t choicesAsked_ = 0;
 	std::mutex jobsMutex_;
 	std::condition_variable jobsWake_;
 	std::deque<std::function<void()>> urgent_;

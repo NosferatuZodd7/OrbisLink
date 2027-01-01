@@ -17,6 +17,9 @@ set(ORBISLINK_TESTS
 	test_remote_move
 	test_console_leftovers
 	test_title_groups
+	test_activity
+	test_activity_keeper
+	test_send_budget
 	test_game_parts
 	test_ascii_scene
 	test_install_rules
@@ -651,7 +654,7 @@ if(TARGET orbislink-gui)
 		row-menu folder-menu rename permissions editor delete delete-many server-stop server-writable move-to
 		move-new-folder console-menu files-empty files-loading files-error files-error-details)
 	set(layout_pane_done queue-done)
-	set(layout_pane_queue queue queue-paused console-blocked files-tabs password conflict rail)
+	set(layout_pane_queue queue queue-paused queue-cancel-all files-tabs password conflict rail)
 	set(layout_pane_waiting queue-waiting installer-help files-waiting)
 	set(layout_pane_gone ftp-gone ftp-help)
 	set(layout_pane_empty queue-empty)
@@ -706,14 +709,14 @@ if(TARGET orbislink-gui)
 		trophies-offline trophies-none)
 	set(layout_full_pages
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more library-read details-whole details-elsewhere details-ps5 details-payload run-payload console-folder places
+		details-package details-more library-read details-whole details-consoles details-ps5 details-payload run-payload console-folder places
 		organise-reading organise archive-password installed details-installed installed-picked uninstall
 		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
 		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings
 		game-discs game-settings-ps1 game-problem discs-dropped converter-failed store-offline store
 		store-counted store-details store-checked store-row store-target store-replace store-update store-source
 		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
-		queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
+		queue-others queue-others-end queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
 		payload-add-step payload-pc payload-pc-file payload-firmware payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
@@ -988,7 +991,9 @@ endforeach()
 set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
-target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+foreach(test_name test_install_rules test_activity)
+	target_compile_definitions(${test_name} PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+endforeach()
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")
@@ -1088,6 +1093,12 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_library_games PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
+	# Two computers on one console.
+	add_test(NAME integration_two_apps
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_two_apps.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_two_apps PROPERTIES TIMEOUT 400 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_ps5_programs
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_programs.py
 			--gui $<TARGET_FILE:orbislink-gui>

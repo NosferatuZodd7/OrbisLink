@@ -61,6 +61,10 @@ public:
 	// Returns a null Json on error; `error` receives the description.
 	static Json parse(const std::string &text, std::string *error = nullptr);
 
+	// RFC 8259 to the letter, for a file two apps must read alike. An integer that does not fit is a Double, and half a
+	// surrogate pair stays in the text as it was written, which is not UTF-8.
+	static Json parseStrict(const std::string &text, std::string *error = nullptr);
+
 	static std::string escape(const std::string &s);
 
 private:

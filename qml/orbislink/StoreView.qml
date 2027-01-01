@@ -306,8 +306,7 @@ Item {
                 maximumWidth: Theme.sideNavWidth
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
-                ToolTip.text: !enabled && hovered && app.consoleSwitchBlock().length > 0 ? app.consoleSwitchBlock()
-                              : enabled && store.consoles.length > 1
+                ToolTip.text: enabled && store.consoles.length > 1
                               ? qsTr("Apps are installed on this console, the one in use. Click for another (it becomes the one in use).")
                               : qsTr("Apps are installed on this console")
                 ToolTip.delay: Theme.tooltipDelay
@@ -1402,13 +1401,7 @@ Item {
                 text: modelData.name + (modelData.type.length > 0 ? "  ·  " + modelData.type.toUpperCase() : "")
                       + (modelData.ftp ? "" : "  ·  " + qsTr("no FTP"))
                 iconName: modelData.target ? "check" : "gamepad"
-                onTriggered: {
-                    var block = modelData.target ? "" : app.consoleSwitchBlock()
-                    if (block.length > 0)
-                        toast.show(block, true)
-                    else
-                        store.setTarget(modelData.address)
-                }
+                onTriggered: store.setTarget(modelData.address)
             }
             onObjectAdded: (index, object) => targetMenu.insertItem(index, object)
             onObjectRemoved: (index, object) => targetMenu.removeItem(object)

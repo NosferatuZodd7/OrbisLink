@@ -215,6 +215,22 @@ def consoles(root4, root5):
         app_folder(root5 / "data/OrbisLinkFPKG" / name.replace(":", " -"), tid, name, version)
 
 
+def others(root):
+    """What other devices keep on the console while they work on it (library/activity.h)."""
+    def job(n, who, state, percent, title, title_id, op="install_pkg"):
+        return {"id": f"{n:016x}", "op": op, "from": who, "state": state, "title": title, "titleId": title_id, "percent": percent,
+                "bytes": 48 << 30, "paths": [], "target": ""}
+
+    there = root / "data/orbislink/activity"
+    there.mkdir(parents=True, exist_ok=True)
+    for by, form, jobs in (
+            ("aaaaaaaa", 1, [job(1, "tv", "sending", 42, LONG, "PPSA00011"), job(2, "phone-tv", "waiting", -1, "Jogo de Exemplo", "PPSA00012")]),
+            ("bbbbbbbb", 1, [job(3, "pc", "installing", 97, LONG, "PPSA00013"), job(4, "pc", "removing", -1, LONG, "PPSA00014", "uninstall")]),
+            ("cccccccc", 2, [])):
+        (there / f"{by}.json").write_text(json.dumps(
+            {"format": form, "by": by, "run": "00000001", "count": 1, "more": 0, "jobs": jobs, "history": []}))
+
+
 def full(root4, root5, vault, cache, files, web):
     """The rest: games installed, captures, trophies, a decrypted save, the lists of cheats and payloads."""
     for tid, title in GAMES:

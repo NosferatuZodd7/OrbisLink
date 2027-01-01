@@ -21,7 +21,6 @@ Item {
 
     readonly property bool hasConsole: app.consoleAddress.length > 0 && app.consoles.length > 0
     // Why another console cannot be chosen now ("" when it can).
-    property string block: ""
     readonly property string mood: window.consoleMood
     readonly property bool connected: mood === "ready"
     readonly property bool ftpUp: app.ftpState === "available"
@@ -177,10 +176,8 @@ Item {
     function press() {
         if (!chip.hasConsole)
             addDialog.open()
-        else {
-            chip.block = app.consoleSwitchBlock()
+        else
             picker.popup(0, chip.height + Theme.space2)
-        }
     }
     MouseArea {
         id: mouse
@@ -222,8 +219,7 @@ Item {
             return w
         }
         background: Plate {
-            implicitWidth: Math.min(Theme.dialogMedium, Math.max(picker.widest, chip.width,
-                                                                 chip.block.length > 0 ? Theme.listRowWidth : 0))
+            implicitWidth: Math.min(Theme.dialogMedium, Math.max(picker.widest, chip.width))
             level: "overlay"
             radius: Theme.radiusCard
         }
@@ -238,7 +234,6 @@ Item {
                 text: modelData.name + "  ·  " + modelData.address
                       + (window.inSession(modelData.address) ? "  ·  " + qsTr("Remote Play") : "")
                 iconName: modelData.active ? "check" : (modelData.type === "ps5" ? "monitor" : "gamepad")
-                enabled: modelData.active || chip.block.length === 0
                 // Closed first: choosing rebuilds this list under the menu.
                 onTriggered: {
                     picker.close()
@@ -246,12 +241,6 @@ Item {
                         app.selectConsole(modelData.address)
                 }
             }
-        }
-        StyledMenuItem {
-            visible: chip.block.length > 0
-            height: visible ? implicitHeight : 0
-            enabled: false
-            text: chip.block
         }
         MenuSeparator {
             contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }

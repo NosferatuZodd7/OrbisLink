@@ -127,6 +127,8 @@ add_library(orbislink_core STATIC
 	src/orbislink/ascii/ascii_scene.cpp
 	src/orbislink/ascii/bloom.cpp
 	src/orbislink/ascii/bonfire.cpp
+	src/orbislink/library/activity.cpp
+	src/orbislink/library/activity_keeper.cpp
 	src/orbislink/library/game_parts.cpp
 	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp
@@ -136,6 +138,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/shelf.cpp
 	src/orbislink/library/title_groups.cpp
 	src/orbislink/net/curl_global.cpp
+	src/orbislink/net/send_budget.cpp
 	src/orbislink/net/http_client.cpp
 	src/orbislink/net/klog_client.cpp
 	src/orbislink/net/console_locator.cpp
@@ -162,6 +165,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/providers/prospero_provider.cpp
 	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/queue/queue_activity.cpp
 	src/orbislink/queue/saved_queues.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp

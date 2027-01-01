@@ -25,6 +25,18 @@ std::string sanitizeFileName(const std::string &name);
 std::string urlEncodePath(const std::string &path);
 std::string urlDecode(const std::string &text);
 
+// Decodes UTF-8 into code points. False when it is not UTF-8: a stray or
+// missing continuation byte, an overlong form, a surrogate, or a value past
+// U+10FFFF.
+bool decodeUtf8(const std::string &text, std::vector<uint32_t> *out);
+// Characters that do not show but change what a name looks like: C1
+// controls, bidirectional overrides and isolates (which turn "gpj.exe"
+// around on screen), zero-width spaces and joiners, the byte-order mark and
+// the other Unicode format characters.
+bool isInvisibleCharacter(uint32_t c);
+// Text another program wrote, fit to show: without control characters or those, cut at so many characters; empty when it is not UTF-8.
+std::string shownText(const std::string &text, size_t maxCharacters);
+
 std::string baseName(const std::string &path);
 std::string fileExtensionLower(const std::string &path);
 std::string joinPath(const std::string &a, const std::string &b);

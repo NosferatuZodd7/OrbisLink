@@ -144,6 +144,7 @@ QVariantList QueueModel::rows() const
 		map[QStringLiteral("active")] = row.active;
 		map[QStringLiteral("localKey")] = row.localKey;
 		map[QStringLiteral("superseded")] = row.superseded;
+		map[QStringLiteral("heldByOther")] = row.heldByOther;
 		map[QStringLiteral("canMoveUp")] = row.canMoveUp;
 		map[QStringLiteral("canMoveDown")] = row.canMoveDown;
 		map[QStringLiteral("iconSource")] = icons_.value(row.id);
@@ -179,6 +180,7 @@ void QueueModel::applySnapshot(const std::vector<QueueTask> &tasks, const std::m
 		if(const auto its = consoles.find(task.id); its != consoles.end())
 			row.console = QString::fromStdString(its->second);
 		row.category = translateMessage(pkgCategoryLabel(task.category));
+		row.heldByOther = task.heldByOther && !task.isTerminal();
 		switch(task.category)
 		{
 			case PkgCategory::Game: row.kind = QStringLiteral("game"); break;

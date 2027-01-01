@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/net/http_client.h"
+#include "orbislink/net/net_utils.h"
 #include "orbislink/payloads/payload_layout.h"
 #include "orbislink/pkg/pkg_inspector.h"
 #include "orbislink/qt/app_controller.h"
@@ -434,7 +435,7 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 	});
 	connect(consoleLibrary_, &LibraryController::finished, this, &ShelfController::notice);
 
-	elsewhere_.setMaxThreadCount(1);
+	elsewhere_.setMaxThreadCount(4);
 	worker_ = std::thread([this]() { workLoop(); });
 	seedLocations();
 	checkVolumes();
@@ -455,8 +456,8 @@ ShelfController::~ShelfController()
 	jobsWake_.notify_all();
 	{
 		std::lock_guard<std::mutex> lock(elsewhereMutex_);
-		if(elsewhereFtp_)
-			elsewhereFtp_->stop();
+		for(FtpClient *const ftp : elsewhereFtp_)
+			ftp->stop();
 	}
 	elsewhere_.waitForDone();
 	if(worker_.joinable())
@@ -2696,85 +2697,201 @@ void ShelfController::installPieces(const QString &key, const QStringList &paths
 	showCards();
 }
 
-void ShelfController::installElsewhere(const QString &key, const QString &consoleId)
+ShelfController::WholeGame ShelfController::wholeGame(const QString &key)
 {
 	const QVariantMap card = cardByKey(key);
-	QStringList paths;
-	std::vector<library::InstallPackage> packages;
+	WholeGame game;
 	for(const QVariant &entry : card.value(QStringLiteral("pieces")).toList())
 	{
 		const QVariantMap piece = entry.toMap();
 		if(const QString path = piece.value(QStringLiteral("ids")).toStringList().value(0); !path.isEmpty())
 		{
-			paths << path;
-			packages.push_back(pieceOf(card, piece));
+			game.paths << path;
+			game.packages.push_back(pieceOf(card, piece));
 		}
 	}
-	const std::vector<ConsoleEntry> &consoles = app_->settings().consoles;
-	const std::string id = consoleId.toStdString();
-	const auto there = std::find_if(consoles.begin(), consoles.end(), [&id](const ConsoleEntry &one) { return one.id == id; });
-	if(paths.isEmpty() || there == consoles.end())
-	{
-		emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
-		return;
-	}
-	const QString name = QString::fromStdString(there->name.empty() ? there->address : there->name);
-	FtpClient::Config config = app_->ftpClientConfigFor(there->address);
+	return game;
+}
+
+void ShelfController::readConsole(const ConsoleEntry &console, std::function<void(const WhatItHas &)> then)
+{
+	FtpClient::Config config = app_->ftpClientConfigFor(console.address);
 	config.maxRetries = 1;
-	emit notice(tr("Reading what %1 has…").arg(name), false);
 	// What is over by now is in what will be read. What ends while it is read may not be.
 	QStringList over;
 	for(const QVariant &entry : app_->queue()->rows())
 		if(const QVariantMap row = entry.toMap(); jobEnded(row.value(QStringLiteral("state")).toString()))
 			over << row.value(QStringLiteral("taskId")).toString();
 	// Not on the shelf's worker: a console that says nothing would hold up what is opened meanwhile.
-	elsewhere_.start([this, paths, packages, id, name, config, over, platform = there->type, cancel = coversCancel_]() {
+	elsewhere_.start([this, config, then, over, port = console.installerPort != 0 ? console.installerPort : Settings().installerPort, cancel = coversCancel_]() {
 		FtpClient ftp(config);
 		{
 			std::lock_guard<std::mutex> lock(elsewhereMutex_);
 			if(cancel->load())
 				return;
-			elsewhereFtp_ = &ftp;
+			elsewhereFtp_.insert(&ftp);
 		}
-		int64_t freeBytes = -1;
-		const auto titles = library::readWholeConsole(ftp, cancel.get(), &freeBytes);
+		WhatItHas has;
+		has.over = over;
+		has.titles = library::readWholeConsole(ftp, cancel.get(), &has.freeBytes);
 		{
 			std::lock_guard<std::mutex> lock(elsewhereMutex_);
-			elsewhereFtp_ = nullptr;
+			elsewhereFtp_.erase(&ftp);
 		}
-		onUi([this, paths, packages, id, name, over, platform, titles, freeBytes]() {
-			if(!titles)
-			{
-				emit notice(tr("%1 does not answer over FTP, so what it has is not known: nothing was sent to it.").arg(name), true);
+		// A PS4 with only its installer on takes packages too.
+		has.answers = has.titles || (!cancel->load() && tcpProbe(config.host, port, 1500));
+		onUi([then, has]() { then(has); });
+	});
+}
+
+library::InstallPlan ShelfController::planFor(const ConsoleEntry &console, const WhatItHas &has,
+	const std::vector<library::InstallPackage> &packages) const
+{
+	library::InstallTarget target;
+	target.platform = console.type;
+	target.installed = has.titles.get();
+	target.freeBytes = has.freeBytes;
+	for(const QVariant &entry : app_->queue()->rows())
+	{
+		const QVariantMap row = entry.toMap();
+		const QString state = row.value(QStringLiteral("state")).toString();
+		const QString task = row.value(QStringLiteral("taskId")).toString();
+		if((!jobEnded(state) || (state == QLatin1String("completed") && !has.over.contains(task))) && app_->consoleOf(task) == console.id)
+			target.queued.push_back(packageOfJob(row));
+	}
+	return library::whatGoes(packages, target);
+}
+
+void ShelfController::readConsoles(const QString &key)
+{
+	choicesKey_ = key;
+	choices_.clear();
+	const uint64_t asked = ++choicesAsked_;
+	for(const ConsoleEntry &console : app_->settings().consoles)
+		choices_.push_back({ console, {}, false });
+	for(size_t i = 0; i < choices_.size(); ++i)
+		readConsole(choices_[i].console, [this, i, asked](const WhatItHas &has) {
+			if(asked != choicesAsked_)
 				return;
-			}
-			library::InstallTarget target;
-			target.platform = platform;
-			target.installed = titles.get();
-			target.freeBytes = freeBytes;
-			for(const QVariant &entry : app_->queue()->rows())
+			choices_[i].has = has;
+			choices_[i].read = true;
+			emit consoleChoicesChanged();
+		});
+	emit consoleChoicesChanged();
+}
+
+QVariantList ShelfController::consoleChoices()
+{
+	const std::vector<library::InstallPackage> packages = wholeGame(choicesKey_).packages;
+	QVariantList list;
+	for(const Choice &choice : choices_)
+	{
+		const ConsoleEntry &console = choice.console;
+		const auto sameName = [&console](const Choice &one) { return one.console.name == console.name; };
+		QStringList says;
+		bool can = false;
+		if(!choice.read)
+			says << tr("Reading what it has…");
+		else if(!choice.has.answers)
+			says << tr("Off: turn it on to choose it");
+		else
+		{
+			const library::InstallPlan plan = planFor(console, choice.has, packages);
+			can = !plan.goes.empty();
+			if(!can)
+				says << translateMessage(library::refusalText(plan.nothing));
+			else
 			{
-				const QVariantMap row = entry.toMap();
-				const QString state = row.value(QStringLiteral("state")).toString();
-				const QString task = row.value(QStringLiteral("taskId")).toString();
-				if((!jobEnded(state) || (state == QLatin1String("completed") && !over.contains(task))) && app_->consoleOf(task) == id)
-					target.queued.push_back(packageOfJob(row));
+				int64_t bytes = 0;
+				for(const size_t place : plan.goes)
+					bytes += packages[place].size;
+				says << tr("%n package(s) to send, %1", "", static_cast<int>(plan.goes.size())).arg(QString::fromStdString(humanBytes(bytes)));
+				if(!choice.has.titles)
+					says << tr("what it has could not be read");
+				says << (choice.has.freeBytes >= 0 ? tr("%1 free").arg(QString::fromStdString(humanBytes(choice.has.freeBytes)))
+												   : tr("free space not known"));
 			}
-			const library::InstallPlan plan = library::whatGoes(packages, target);
+		}
+		list << QVariantMap { { QStringLiteral("id"), QString::fromStdString(console.id) },
+			{ QStringLiteral("name"), QString::fromStdString(console.name.empty() ? console.address : console.name) },
+			{ QStringLiteral("address"), !console.name.empty() && std::count_if(choices_.begin(), choices_.end(), sameName) > 1
+					? QString::fromStdString(console.address) : QString() },
+			{ QStringLiteral("platform"), QString::fromStdString(console.type).toUpper() },
+			{ QStringLiteral("inUse"), console.id == app_->consoleInUse() },
+			{ QStringLiteral("reading"), !choice.read }, { QStringLiteral("can"), can },
+			{ QStringLiteral("says"), says.join(QStringLiteral(" · ")) } };
+	}
+	return list;
+}
+
+void ShelfController::installOn(const QString &key, const QStringList &consoles)
+{
+	const WholeGame game = wholeGame(key);
+	std::vector<ConsoleEntry> chosen;
+	for(const ConsoleEntry &console : app_->settings().consoles)
+		if(consoles.contains(QString::fromStdString(console.id)))
+			chosen.push_back(console);
+	if(game.paths.isEmpty() || chosen.empty() || chosen.size() < static_cast<size_t>(consoles.size()))
+	{
+		emit notice(tr("The list changed meanwhile, and nothing was done. Look at it again."), true);
+		return;
+	}
+	// One word at the end for all of them: one after the other would hide the one before.
+	struct Round
+	{
+		size_t left;
+		QStringList said;
+		bool error = false;
+	};
+	const auto round = std::make_shared<Round>(Round { chosen.size(), {}, false });
+	emit notice(tr("Reading what each console has…"), false);
+	for(const ConsoleEntry &console : chosen)
+		// Read again: a while may have gone by since they were shown.
+		readConsole(console, [this, game, console, round](const WhatItHas &has) {
+			const QString name = QString::fromStdString(console.name.empty() ? console.address : console.name);
+			QString failed;
+			int sent = 0;
+			const library::InstallPlan plan = planFor(console, has, game.packages);
 			QStringList goes;
 			for(const size_t place : plan.goes)
-				goes << paths[static_cast<int>(place)];
-			if(changedMeanwhile(goes))
-				return;
-			int sent = 0;
-			for(const QString &path : std::as_const(goes))
-				sent += app_->installOn(id, path) ? 1 : 0;
-			if(plan.goes.empty())
-				emit notice(tr("Nothing was sent to %1: %2").arg(name, translateMessage(library::refusalText(plan.nothing))), true);
+				goes << game.paths[static_cast<int>(place)];
+			const bool wasRead = std::any_of(choices_.begin(), choices_.end(),
+				[&console](const Choice &one) { return one.console.id == console.id && one.has.titles; });
+			if(!has.answers)
+				failed = tr("it does not answer.");
+			else if(!has.titles && wasRead) // what it has was shown, and it is not sent again for a reading that failed
+				failed = tr("what it has could not be read this time. Try again.");
+			else if(goes.isEmpty())
+				failed = translateMessage(library::refusalText(plan.nothing));
+			else if(!stillThere(goes))
+				failed = tr("its files on this PC changed meanwhile.");
+			else if(record_ && console.id == app_->consoleInUse())
+			{
+				std::vector<library::InstallPackage> asked;
+				for(const size_t place : plan.goes)
+					asked.push_back(game.packages[place]);
+				const library::PhoneLibrary::Taken taken = record_->take(asked);
+				failed = translateMessage(taken.error);
+				QStringList here;
+				for(const size_t place : taken.goes)
+					here << goes[static_cast<int>(place)];
+				goes = here;
+			}
+			if(failed.isEmpty())
+				for(const QString &path : std::as_const(goes))
+					sent += app_->installOn(console.id, { path }) ? 1 : 0;
+			if(!failed.isEmpty())
+			{
+				round->said << tr("Nothing was sent to %1: %2").arg(name, failed);
+				round->error = true;
+			}
 			else if(sent > 0)
-				emit notice(tr("%n package(s) in the queue of %1.", "", sent).arg(name), false);
+				round->said << tr("%n package(s) in the queue of %1.", "", sent).arg(name);
+			if(--round->left == 0 && !round->said.isEmpty())
+				emit notice(round->said.join(QLatin1Char('\n')), round->error);
+			if(console.id == app_->consoleInUse())
+				showCards();
 		});
-	});
 }
 
 void ShelfController::actOn(const QVariantMap &card, const QString &action)

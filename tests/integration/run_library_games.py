@@ -20,8 +20,8 @@ import subprocess
 import sys
 import time
 
-from run_enablers import ITEMS, Console
-from run_integration import child_env
+from run_enablers import ITEMS, Console, Cut
+from run_integration import child_env, free_port
 
 FOLDER = "My games"
 # The shelf's cards, by title ID, and what the details show, as a person reads it.
@@ -150,12 +150,13 @@ def second(arguments: argparse.Namespace, console: Console, game: bytes):
     os.makedirs(os.path.join(disk, "user", "app", "CUSA00005"))
     with open(os.path.join(disk, "user", "app", "CUSA00005", "app.pkg"), "wb") as out:
         out.write(game)
-    mock = subprocess.Popen([sys.executable, arguments.mock, "--print-ports", "--host", "127.0.0.2", "--ftp-port", str(console.ftp),
+    behind = free_port()
+    mock = subprocess.Popen([sys.executable, arguments.mock, "--print-ports", "--host", "127.0.0.2", "--ftp-port", str(behind),
                              "--api-port", str(console.api), "--root", disk, "--slow", "3", "--ftp-slow-folder", "app"], stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, text=True, env=child_env())
     try:
         mock.stdout.readline()
-        yield
+        yield Cut(console.ftp, behind, "127.0.0.2")
     finally:
         mock.kill()
         mock.wait()
@@ -243,11 +244,11 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
         # Whole on this one, wanted on another: that one is read first, and the one in use stays. Twice is once.
         other = ask("app.consoles[1].id")
         there = f"{QUEUE}.filter(function (row) {{ return row[5] === 'Other' }})"
-        send = f"(shelf.installElsewhere('game:CUSA00003', '{other}'), 0)"
+        send = f"(shelf.installOn('game:CUSA00003', ['{other}']), 0)"
         ask(send)  # it is off
-        until("1", lambda _: any("does not answer over FTP" in entry["said"] for entry in console.said))
+        until("1", lambda _: any("Nothing was sent to Other: it does not answer" in entry["said"] for entry in console.said))
         assert ask(there) == []
-        with second(arguments, console, pc["blocks.pkg"]):
+        with second(arguments, console, pc["blocks.pkg"]) as its_ftp:
             ask(send)
             rows = until(there, lambda now: len(now) == 2)
             assert [row[1] for row in rows] == ["game", "update"], rows
@@ -255,6 +256,38 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
             ask(send)
             until("1", lambda _: any(entry["said"].startswith("Nothing was sent to Other") for entry in console.said))
             assert len(ask(there)) == 2 and ask("app.consoleAddress") == "127.0.0.1"
+
+            # Several at once: each says what it would get, and a package on its way to both is given up on both.
+            ask("(shelf.readConsoles('game:CUSA00001'), 0)")
+            choices = until("shelf.consoleChoices", lambda now: not any(one["reading"] for one in now))
+            assert [(one["inUse"], one["can"]) for one in choices] == [(True, True), (False, True)], choices
+            assert all("to send" in one["says"] for one in choices), choices
+            both = json.dumps([one["id"] for one in choices])
+            rows = "app.queue.rows.filter(function (row) { return row.titleId === 'CUSA00001' && row.state === '%s' })"
+            ask(f"(app.pauseQueue(), shelf.installOn('game:CUSA00001', {both}), 0)")
+            waiting = until(rows % "pending", lambda now: len({row["console"] for row in now}) == 2)
+            first = next(row for row in waiting if row["category"] == "DLC")  # a game takes what goes with it along
+            names = ask(f"app.alsoGoingTo('{first['taskId']}')")
+            assert len(names) == 1 and names != [first["console"]], (names, first)
+            ask(f"(app.cancelEverywhere('{first['taskId']}'), 0)")
+            gone = until(rows % "cancelled", lambda now: len(now) == 2)
+            assert gone[0]["title"] == gone[1]["title"] and gone[0]["console"] != gone[1]["console"], gone
+            assert len(ask(rows % "pending")) == len(waiting) - 2
+            ask(f"({rows % 'pending'}.map(function (row) {{ return row.taskId }}).forEach(function (id) {{ app.cancelTask(id) }}), 0)")
+            until(rows % "cancelled", lambda now: len(now) == len(waiting))
+            ask(f"({rows % 'cancelled'}.map(function (row) {{ return row.taskId }}).forEach(function (id) {{ app.removeTask(id) }}), app.resumeQueue(), 0)")
+            library.cards(lambda now: now["CUSA00001"]["lacks"] == 4)
+
+            # What the other has was read and shown: when it cannot be read again, all of it is not sent once more.
+            ask("(shelf.readConsoles('game:CUSA00003'), 0)")
+            until("shelf.consoleChoices", lambda now: not any(one["reading"] for one in now))
+            before = len(ask(there))
+            its_ftp.until = time.monotonic() + 3600
+            console.said.clear()
+            ask(send)
+            until("1", lambda _: any("could not be read this time" in entry["said"] for entry in console.said))
+            assert len(ask(there)) == before
+            its_ftp.until = 0
 
             # Right after the console is changed: what it has is read before anything goes to it, and the page says so.
             key = "game:CUSA00001"

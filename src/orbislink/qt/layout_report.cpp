@@ -1418,8 +1418,10 @@ const PaneSurface kPaneSurfaces[] = {
 		"if (!root.busy) { app.addPaths(['%1/a-instalar.pkg'], 0); app.addPaths([1, 2, 3, 4, 5, 6].map(n => '%1/a-seguir-' + n + '.pkg'), 0) }",
 		"root.runningCount > 0 && root.waitingCount > 4 && root.finishedCount > 1", "", false},
 	{"queue-paused", "TransferPanel", "", "app.pauseQueue()", "app.queuePaused", "app.resumeQueue()", false},
-	{"console-blocked", "ConsoleSwitch", "", "root.open()", "menu.opened && root.block.length > 0", "menu.close()", true},
 	{"password", "TransferPanel", "", "tabs.currentIndex = 0; archivePassword.ask('Jogo de Exemplo.7z', true, null)", "archivePassword.opened", "archivePassword.close()", true},
+	{"queue-cancel-all", "TransferPanel", "", "cancelDialog.here = 'Uma consola com um nome mesmo muito comprido'; cancelDialog.body = "
+		"'Um jogo de exemplo com um título mesmo muito comprido também vai a caminho de Sala PS4, Quarto PS5.'; cancelDialog.open()",
+		"cancelDialog.opened", "cancelDialog.close()", true},
 	{"conflict", "", "", "app.addPaths(['%1/leia-me.txt', '%1/Jogo-de-Exemplo.pkg'], 1, '/data/pkg/')", "uploadConflictDialog.opened",
 		"uploadConflictDialog.close()", true},
 	// The pane closed: its jobs in a narrow column.
@@ -1665,9 +1667,10 @@ const PaneSurface kPaneSurfaces[] = {
 		"!shelf.loading && Array.from(Array(shelf.count).keys()).some(function (i) { return shelf.card(i).state === 'complete' })", "", false},
 	// A game with nothing more to send: the other consoles.
 	{"details-whole", "ShelfView", "", FIND_CARD("shelf.card(i).state === 'complete'") "view.activate(card, 0)",
-		"(view.inspecting || detailsDialog.opened) && gameParts.elsewhereButton.visible", "", false},
-	{"details-elsewhere", "ShelfView", "", "gameParts.elsewhereButton.clicked()", "gameParts.elsewhereMenu.opened",
-		"gameParts.elsewhereMenu.close(); detailsDialog.close()", true},
+		"(view.inspecting || detailsDialog.opened) && gameParts.consolesButton.visible", "", false},
+	{"details-consoles", "ShelfView", "", "gameParts.consolesButton.clicked()",
+		"consolesDialog.opened && !consolesDialog.choices.some(function (one) { return one.reading })",
+		"consolesDialog.close(); detailsDialog.close()", true},
 	{"details-ps5", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'PPSA00003'") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
 	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",
@@ -1788,6 +1791,11 @@ const PaneSurface kPaneSurfaces[] = {
 		"app.shadowMountSilent && store.working.length === 0 && (root.inspecting || detailsDialog.opened || (detailsDialog.open(), false))",
 		"detailsDialog.close()", false},
 	{"queue-scan-silent", "", "", "window.panelVisible = true", "window.panelShown", "window.panelVisible = false; " ASK_WEB("/job-none", ""), false},
+	// What the TV and another PC say they are doing on the PS5, and a file of a newer app's.
+	{"queue-others", "", "", ASK_WEB("/others", "window.panelVisible = true; app.checkServicesNow()"),
+		"window.panelShown && app.otherDevices.length > 3 && app.otherDevicesUnsure && transferPanel.visible", "", false},
+	{"queue-others-end", "", "transferPanel.children[0]", "window.panelVisible = true; list.contentY = Math.max(0, list.contentHeight - list.height)",
+		"window.panelShown && list.atYEnd", "window.panelVisible = false; " ASK_WEB("/others-none", ""), false},
 	// A PS5 with nexHEN (tests/with-mock-consoles.py): its own queue over the app's.
 	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
 		"window.panelVisible = true", "window.panelShown && app.nexHenQueue.length > 5",
