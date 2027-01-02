@@ -40,7 +40,7 @@ ColumnLayout {
     property string speed: ""
     property string eta: ""
     // A conversion's steps, each with its bar in place of the one track: [{ label, percent, tone, state: "done", "current",
-    // "error" or "todo" }].
+    // "error", "stopped" or "todo" }].
     property var steps: []
     // Several files on their way at the same time: [{ name, percent }].
     property var files: []
@@ -135,16 +135,26 @@ ColumnLayout {
                     Layout.fillWidth: true
                     value: stepBar.step.percent / 100
                     fill: stepBar.step.tone
-                    Accessible.name: name.text
+                    Accessible.name: stepBar.step.label + " · " + Math.floor(stepBar.step.percent) + "%"
                 }
-                ElideText {
-                    id: name
+                RowLayout {
                     Layout.fillWidth: true
-                    text: stepBar.current && stepBar.step.percent > 0 && stepBar.step.percent < 100
-                          ? stepBar.step.label + " · " + Math.floor(stepBar.step.percent) + "%" : stepBar.step.label
-                    color: stepBar.step.state === "error" ? Theme.errorText : stepBar.current ? Theme.textPrimary
-                         : stepBar.step.state === "todo" ? Theme.textTertiary : Theme.textSecondary
-                    font: Theme.typeCaption
+                    spacing: Theme.space1
+                    ElideText {
+                        Layout.fillWidth: true
+                        text: stepBar.step.label
+                        color: stepBar.step.state === "error" ? Theme.errorText : stepBar.current ? Theme.textPrimary
+                             : stepBar.step.state === "todo" ? Theme.textTertiary : Theme.textSecondary
+                        font: Theme.typeCaption
+                    }
+                    // Of its own: where there is no room for both, the name is the one cut.
+                    Text {
+                        textFormat: Text.PlainText
+                        visible: stepBar.current && stepBar.step.percent > 0 && stepBar.step.percent < 100
+                        text: Math.floor(stepBar.step.percent) + "%"
+                        color: Theme.textPrimary
+                        font: Theme.typeCaption
+                    }
                 }
             }
         }

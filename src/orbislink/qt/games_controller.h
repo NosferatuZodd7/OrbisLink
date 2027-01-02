@@ -305,15 +305,16 @@ private:
 	// The conversions with their package's journey (sending, installing),
 	// as the queue has it.
 	QVariantList withTransfers(QVariantList conversions) const;
-	// Where the queue has that file: { stage, percent, message, taskId }, AppController::transfers' but for an install that a PS5
+	// Where the queue has that file: { stage, percent, message, taskId, send, console }, AppController::transfers' but for an install that a PS5
 	// goes on with by itself: "sent", with "goesOn" true, as nobody says when it ends.
 	QVariantMap transferOf(const QString &file) const;
 	static QVariantMap told(QVariantMap transfer); // what the queue has, as transferOf says it
 	bool hasCard(const QString &pkg) const;           // a conversion in the list made that file
 	// The packages made here that are on the console now (installed, given to
 	// it to install from there, or sent when not installed): deleted from the output folder, unless the
-	// settings keep them. Whether any was.
+	// settings keep them or another card still has a use for the file. Whether any was.
 	bool dropDeliveredPackages();
+	void dropCards(const std::function<bool(const Job &)> &which); // those not waiting nor at work, with their queue tasks
 	void updateProgress();
 	void loadUnfinished();
 

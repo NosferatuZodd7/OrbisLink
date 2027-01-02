@@ -811,8 +811,7 @@ ORBISLINK_TEST(a_package_deleted_after_its_install_keeps_its_note)
 	const auto card = [&]() { return rig.games->conversions().last().toMap(); };
 	CHECK(card()["note"].toString().contains("60 FPS"));
 	rig.app.saved.keepConvertedPackages = false;
-	rig.app.moved[card()["pkgPath"].toString()] = QVariantMap { { "stage", "installed" }, { "taskId", "1" } };
-	emit rig.app.transfersChanged();
+	rig.app.says("1", "installed");
 	Rig::until([&]() { return rig.output().empty(); });
 	Rig::until([&]() { return card()["note"].toString().contains("deleted"); });
 	CHECK(card()["note"].toString().contains("60 FPS"));
@@ -937,8 +936,6 @@ ORBISLINK_TEST(a_package_brought_back_is_made_again_for_other_settings)
 	const std::string package = "Plain_SLUS30002.pkg";
 	for(const bool other : { false, true })
 	{
-		rig.app.moved[QString::fromStdString((rig.dir / "out" / package).u8string())] = QVariantMap { { "stage", "waiting" }, { "taskId", "1" } };
-		emit rig.app.transfersChanged();
 		rig.games.reset();
 		rig.app.moved.clear(); // in no queue
 		rig.open();
@@ -953,6 +950,122 @@ ORBISLINK_TEST(a_package_brought_back_is_made_again_for_other_settings)
 	}
 }
 
+// The same package for two consoles, which failed on the first: it is deleted once nobody has a use for it.
+ORBISLINK_TEST(a_package_stays_while_a_card_has_a_use_for_it)
+{
+	for(const bool sentAgain : { true, false })
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		for(int i = 0; i < 2; ++i)
+		{
+			rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
+			rig.idle();
+		}
+		const auto card = [&](int i) { return rig.games->conversions().at(i).toMap(); };
+		const auto deleted = [&](int i) { return card(i)["note"].toString().contains("deleted"); };
+		CHECK_EQ(rig.output().size(), size_t(1));
+		rig.app.says("1", "error");
+		rig.app.says("2", "installed");
+		CHECK_EQ(rig.output().size(), size_t(1));
+		CHECK(!deleted(0) && !deleted(1));
+		if(sentAgain)
+			rig.app.says("1", "installed");
+		else
+			rig.games->removeConversion(card(0)["id"].toString());
+		CHECK(rig.output().empty());
+		for(int i = 0; i < rig.games->conversions().size(); ++i)
+			CHECK(deleted(i));
+	}
+}
+
+// The same game made with other settings before the first is on the console: each one installs what its settings say.
+ORBISLINK_TEST(a_package_on_its_way_is_not_written_over)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.open();
+	const auto convert = [&](const char *quality) {
+		rig.choose("Plain", "quality", quality);
+		rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+		rig.idle();
+		return QFileInfo(rig.games->conversions().last().toMap()["pkgPath"].toString()).fileName().toStdString();
+	};
+	CHECK_EQ(convert("sharp"), std::string("Plain_SLUS30002.pkg"));
+	CHECK_EQ(convert("original"), std::string("Plain_SLUS30002 (2).pkg"));
+	CHECK(rig.app.sent.at(0) != rig.app.sent.at(1));
+	// One that failed may be sent again; one that is there leaves its name.
+	rig.app.says("1", "error");
+	CHECK_EQ(convert("sharp"), std::string("Plain_SLUS30002 (3).pkg"));
+	rig.app.says("1", "installed");
+	CHECK_EQ(convert("original"), std::string("Plain_SLUS30002.pkg"));
+}
+
+// The app closed with two sends of one file in the queue: the newest says nothing of the other's card.
+ORBISLINK_TEST(each_card_comes_back_with_its_own_send)
+{
+	for(const bool older : { false, true })
+	{
+		Rig rig;
+		rig.ps1("Old.bin");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		for(int i = 0; i < 2; ++i)
+		{
+			rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, true);
+			rig.idle();
+		}
+		rig.app.says("1", "installing");
+		rig.app.says("2", "installed");
+		rig.games.reset();
+		QFile kept(QString::fromStdString((fs::u8path(SettingsStore::defaultDirectory()) / "conversions.json").u8string()));
+		CHECK(kept.open(QIODevice::ReadOnly));
+		QJsonArray cards = QJsonDocument::fromJson(kept.readAll()).array();
+		CHECK_EQ(cards.size(), 1); // the other is over
+		kept.close();
+		if(older) // as v1.4.5-dev.185 wrote it
+		{
+			QJsonObject card = cards.at(0).toObject();
+			card.remove("sends");
+			CHECK(kept.open(QIODevice::WriteOnly) && kept.write(QJsonDocument(QJsonArray { card }).toJson()) > 0);
+			kept.close();
+			rig.app.says("1", "installing"); // the file's newest
+		}
+		rig.open();
+		CHECK_EQ(rig.games->conversions().size(), 1);
+		const QVariantMap card = rig.games->conversions().at(0).toMap();
+		CHECK_EQ(card["state"].toString().toStdString(), std::string("done"));
+		CHECK_EQ(card["transfer"].toMap()["taskId"].toString().toStdString(), std::string("1"));
+		CHECK_EQ(card["transfer"].toMap()["stage"].toString().toStdString(), std::string("installing"));
+		rig.app.says("1", "installed");
+		CHECK(rig.output().empty());
+	}
+}
+
+// The package to be sent again went meanwhile: it is made again, and not said to be ready.
+ORBISLINK_TEST(a_package_that_went_is_made_again)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	rig.idle();
+	rig.games.reset();
+	rig.app.moved.clear(); // in no queue
+	rig.open();
+	const auto card = [&]() { return rig.games->conversions().last().toMap(); };
+	CHECK(card()["interrupted"].toBool());
+	for(const std::string &file : rig.output())
+		fs::remove(rig.dir / "out" / file);
+	rig.games->retryConversion(card()["id"].toString());
+	rig.idle();
+	CHECK_EQ(card()["state"].toString().toStdString(), std::string("done"));
+	CHECK_EQ(rig.output().size(), size_t(1));
+}
+
 // The same game made three times is three sends of one file: each card follows its own, and says how that one ended.
 ORBISLINK_TEST(each_conversion_of_a_game_follows_its_own_send)
 {
@@ -960,18 +1073,12 @@ ORBISLINK_TEST(each_conversion_of_a_game_follows_its_own_send)
 	rig.ps1("Old.bin");
 	rig.open();
 	const auto convert = [&]() {
-		rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, false);
+		rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, true);
 		rig.idle();
 	};
 	const auto card = [&](int i) { return rig.games->conversions().at(i).toMap(); };
 	const auto stage = [&](int i) { return card(i)["transfer"].toMap()["stage"].toString().toStdString(); };
-	// What the queue says: of each send its own, and of the file the newest.
-	const auto queue = [&](const char *task, const char *stage) {
-		const QVariantMap said { { "stage", stage }, { "taskId", task } };
-		rig.app.moved[task] = rig.app.moved[card(0)["pkgPath"].toString()] = said;
-		emit rig.app.transfersChanged();
-		QCoreApplication::processEvents();
-	};
+	const auto queue = [&](const char *task, const char *stage) { rig.app.says(task, stage); };
 	convert();
 	queue("1", "installing");
 	convert();
@@ -984,9 +1091,9 @@ ORBISLINK_TEST(each_conversion_of_a_game_follows_its_own_send)
 	CHECK_EQ(stage(0), std::string("installed"));
 	CHECK_EQ(stage(1), std::string("error"));
 	CHECK_EQ(stage(2), std::string("sending"));
-	// The first card gone: what the queue keeps of the file is still the others'. After the last one it goes.
+	// The first card gone: its own send goes with it, and nothing of the others'.
 	rig.games->removeConversion(card(0)["id"].toString());
-	CHECK(rig.app.forgotten.isEmpty());
+	CHECK(rig.app.forgotten == QStringList { "1" });
 	queue("3", "installed");
 	rig.app.moved.remove("2"); // the queue keeps so many
 	emit rig.app.transfersChanged();
@@ -994,7 +1101,7 @@ ORBISLINK_TEST(each_conversion_of_a_game_follows_its_own_send)
 	CHECK(card(0)["forgotten"].toBool());
 	CHECK(!card(1)["forgotten"].toBool());
 	rig.games->clearFinishedConversions();
-	CHECK(!rig.app.forgotten.isEmpty());
+	CHECK(rig.app.forgotten == QStringList({ "1", "2", "3" }));
 	// One the queue does not take is not "sending next" for ever: it was made, and why it did not go is said.
 	rig.app.refuses = "Not a valid package";
 	rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, false);

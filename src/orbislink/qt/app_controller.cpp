@@ -2677,6 +2677,13 @@ void AppController::refreshQueueModel()
 	// come after it.
 	QVariantMap transfers, ofTasks;
 	const auto sendOf = [](const QueueTask &task) { return QString::fromStdString(task.sentBy.empty() ? task.id : task.sentBy); };
+	const auto tellWhose = [&](QVariantMap &item, const QueueTask &task) {
+		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
+		item[QStringLiteral("send")] = sendOf(task);
+		item[QStringLiteral("mode")] = task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
+		if(const auto its = whose.find(task.id); its != whose.end()) // only when it is not the console in use
+			item[QStringLiteral("console")] = QString::fromStdString(its->second);
+	};
 	for(const QueueTask &task : tasks)
 	{
 		if(task.isTerminal())
@@ -2695,9 +2702,7 @@ void AppController::refreshQueueModel()
 		item[QStringLiteral("etaText")] = moving && task.etaSeconds > 0
 			? QString::fromStdString(humanDuration(task.etaSeconds))
 			: QString();
-		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
-		item[QStringLiteral("mode")] =
-			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
+		tellWhose(item, task);
 		if(installing || !transfers.contains(key))
 			transfers[key] = item;
 		if(installing || !ofTasks.contains(sendOf(task)))
@@ -2713,9 +2718,7 @@ void AppController::refreshQueueModel()
 			: task.state == TaskState::Cancelled ? QStringLiteral("cancelled") : QStringLiteral("error");
 		item[QStringLiteral("percent")] = 100.0;
 		item[QStringLiteral("message")] = translateMessage(task.message);
-		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
-		item[QStringLiteral("mode")] =
-			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
+		tellWhose(item, task);
 		item[QStringLiteral("note")] = queueModel_.note(QString::fromStdString(task.id));
 		item[QStringLiteral("fromConsole")] = task.installedFromConsole;
 		if(!transfers.contains(key))
@@ -4437,6 +4440,11 @@ void AppController::removeFinishedTasksOf(const QString &localPath)
 		return;
 	const QString key = transferKey(localPath);
 	removeFinished([&key](const QueueTask &task) { return transferKey(QString::fromStdString(task.localPath)) == key; });
+}
+
+void AppController::removeFinishedSend(const QString &send)
+{
+	removeFinished([id = send.toStdString()](const QueueTask &task) { return task.id == id || task.sentBy == id; });
 }
 
 void AppController::goOverOther(const QString &id)

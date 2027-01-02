@@ -511,6 +511,8 @@ public:
 	// Drops the finished tasks (sent, installed, failed, cancelled) of one
 	// file: a conversion card that goes away takes its queue tasks along.
 	void removeFinishedTasksOf(const QString &localPath);
+	// The same for one send (sendTo) alone, with the install that came of it.
+	void removeFinishedSend(const QString &send);
 	// A converted game: over FTP into `directory` and, with `install`,
 	// installed once there and the copy on the console deleted after it. To `console` (its identifier), whichever is in
 	// use by now; to the one in use when empty. Its task in the queue (transferOfTask); "" when the queue did not take it, with
