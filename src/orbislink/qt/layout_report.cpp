@@ -343,6 +343,7 @@ struct Walk
 	QList<QQuickItem *> bars;
 	// Every list and page on screen, and the round discs an icon or two letters sit in.
 	QList<QQuickItem *> pages, discs;
+	QList<QPointer<QQuickItem>> codes; // looked at once the frame is over: its picture draws the window again
 
 	void add(const QString &line)
 	{
@@ -424,6 +425,13 @@ struct Walk
 		auto off = [](qreal v) { return std::abs(v - std::round(v)) > 0.01; };
 		if(window->effectiveDevicePixelRatio() == 1 && (off(rect.x()) || off(rect.y())))
 			add(QStringLiteral("snap: %1 at %2 is between pixels").arg(name, rectText(rect)));
+	}
+
+	void qrCodes()
+	{
+		for(const QPointer<QQuickItem> &item : std::as_const(codes))
+			if(item)
+				qrCode(item);
 	}
 
 	// As a phone's camera needs it, on the window's own picture: a whole number of
@@ -875,7 +883,7 @@ struct Walk
 		if(self && inherits(item, "QQuickRowLayout"))
 			rowPlaces(item);
 		if(self && item->objectName() == QLatin1String("qrCode"))
-			qrCode(item);
+			codes << item;
 		if(self && !typeAmong(item, {QStringLiteral("QueueRail")}).isEmpty())
 			jobsCounted(item);
 		// The sidebar as it stands: every item whole, or out of sight.
@@ -1091,6 +1099,7 @@ struct Walk
 		bars.clear();
 		pages.clear();
 		discs.clear();
+		codes.clear();
 		visit(top);
 		covers();
 		textsApart();
@@ -1178,6 +1187,7 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 		}
 		else if(!walked) // not drawn at all: nothing changes meanwhile
 			walk.pass();
+		walk.qrCodes();
 	};
 	pass();
 	if(!rests)
