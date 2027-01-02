@@ -86,7 +86,7 @@ QImage read(const QString &path, int longest)
 	QImageReader reader(path);
 	// Phone pictures carry their rotation apart from the pixels.
 	reader.setAutoTransform(true);
-	// Made smaller as it is read: Qt refuses one that takes more than 256 MB whole.
+	// Qt refuses one that takes more than 256 MB whole. Only a JPEG is made smaller as it is read in every version of Qt.
 	if(const QSize whole = reader.size(); std::max(whole.width(), whole.height()) > longest)
 		reader.setScaledSize(longSide(whole, longest));
 	const QImage image = reader.read();

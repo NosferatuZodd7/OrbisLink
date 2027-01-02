@@ -35,7 +35,9 @@ QtObject {
 		widescreenChecked(path, true, [{ name: "60 FPS", about: "faster" }, { name: "480p Mode", about: "sharper" }], "credit")
 	}
 	function classicSettings(path) { return kept }
+	property int saves: 0
 	function setClassicSettings(path, values) {
+		++saves
 		if ((values.lines || "").indexOf("bad") >= 0 || (values.patches || "") === "60 FPS\n480p Mode")
 			return "refused"
 		kept = values
@@ -193,6 +195,20 @@ ORBISLINK_TEST(a_package_made_with_other_settings_is_not_sent)
 	// As it was made: it can be sent again.
 	quality("");
 	CHECK(reusing());
+}
+
+// The window stands still while a large picture is looked at: once is enough.
+ORBISLINK_TEST(a_picture_is_kept_for_icon_and_background_in_one_go)
+{
+	Window made;
+	for(const char *picture : { "/own.png", "" })
+	{
+		made.games->setProperty("saves", 0);
+		QMetaObject::invokeMethod(made.settings, "set", Q_ARG(QVariant, "icon"), Q_ARG(QVariant, picture));
+		const QVariantMap kept = made.games->property("kept").toMap();
+		CHECK(kept["icon"].toString() == picture && kept["background"].toString() == picture);
+		CHECK_EQ(made.games->property("saves").toInt(), 1);
+	}
 }
 
 ORBISLINK_TEST(a_patch_refused_goes_back_and_costs_no_line)

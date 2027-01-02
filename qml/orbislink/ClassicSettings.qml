@@ -67,6 +67,8 @@ RowLayout {
         for (var k in values)
             next[k] = values[k]
         next[key] = value
+        if (key === "icon") // one picture for both, looked at once
+            next.background = value
         problem = games.setClassicSettings(path, next)
         if (problem.length > 0)
             return false
@@ -299,7 +301,7 @@ RowLayout {
                     visible: (panel.values.icon || "").length > 0
                     chip: true
                     text: qsTr("Use the cover")
-                    onClicked: { panel.set("icon", ""); panel.set("background", "") }
+                    onClicked: panel.set("icon", "")
                 }
                 StyledButton {
                     chip: true
@@ -406,10 +408,6 @@ RowLayout {
         id: pictureDialog
         title: qsTr("Choose a picture…")
         nameFilters: [qsTr("Pictures (%1)").arg(games.pictureTypes)]
-        onAccepted: {
-            var file = games.localPath(selectedFile)
-            if (panel.set("icon", file))
-                panel.set("background", file)
-        }
+        onAccepted: panel.set("icon", games.localPath(selectedFile))
     }
 }

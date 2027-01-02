@@ -466,12 +466,19 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 		"eeObj.WriteMem32(0x00200000,0x1)\nend\nemuObj.AddVsyncHook(widescreen)\n"));
 	const std::string word = "patch=1,EE,00100000,word,";
 	int asked = 0;
+	std::function<void()> later;
 	std::string page = "<html>Sign in to this network</html>";
 	test::FakeHttpServer server;
 	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
 		++asked;
 		test::FakeHttpServer::Answer answer;
-		if(path == "/SLUS-30002_1234567B.pnach")
+		if(later)
+		{
+			later();
+			later = nullptr;
+			answer.body = "[60 FPS]\nauthor=One\n" + word + "1\n";
+		}
+		else if(path == "/SLUS-30002_1234567B.pnach")
 			answer.body = "[Widescreen 16:9]\n" + word + "1\n";
 		else if(path == "/SLUS-30002_1234567D.pnach")
 			answer.status = 429;
@@ -572,6 +579,7 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	look();
 	CHECK_EQ(asked, 2);
 	CHECK(note.contains("bloom"));
+	CHECK(!note.contains("There is no patch")); // the collection may have one that is not for this app
 	CHECK_EQ(patches.size(), qsizetype(1)); // the one chosen before
 	// A 16:9 whose author is not named still says where it is from.
 	other(2);
@@ -604,6 +612,26 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	rig.choose("Plain", "widescreen", true);
 	other(9);
 	CHECK(note.contains("16:9"));
+	// A disc whose program cannot be read is not said to have no patch.
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.open();
+	connectLooks();
+	look();
+	CHECK(!note.contains("bloom"));
+	// A picture saved again while the package is made is not the one in it: the server holds the conversion meanwhile.
+	disc[20 * 2048 + 4] ^= 64;
+	rig.write("games/Plain.iso", disc);
+	rig.open();
+	QImage(8, 8, QImage::Format_RGB32).save(QString::fromStdString((rig.dir / "own.png").u8string()));
+	rig.choose("Plain", "widescreen", false);
+	rig.choose("Plain", "patches", "60 FPS");
+	rig.choose("Plain", "icon", QString::fromStdString((rig.dir / "own.png").u8string()));
+	later = [&]() { fs::last_write_time(rig.dir / "own.png", fs::last_write_time(rig.dir / "own.png") + std::chrono::hours(1)); };
+	convert();
+	CHECK(!later); // it was asked
+	CHECK_EQ(rig.offered("Plain"), std::string());
+	convert();
+	CHECK_EQ(rig.offered("Plain"), std::string("Plain_SLUS30002.pkg"));
 }
 
 // A PS1 game whose discs have a LibCrypt key each is one package all the same,
@@ -881,15 +909,29 @@ ORBISLINK_TEST(a_picture_of_ones_own_is_the_packages)
 	CHECK(alike(standing.pixelColor(256, 100), Qt::blue));
 	CHECK(alike(standing.pixelColor(256, 412), mine));
 
-	// One larger than Qt reads whole.
+	// A JPEG larger than Qt reads whole.
 	const int limit = QImageReader::allocationLimit();
-	filled(6000, 5000).save(file("large.png"));
 	filled(6000, 5000).save(file("large.jpg"), "JPEG", 95);
 	QImageReader::setAllocationLimit(100);
-	for(const char *name : { "large.png", "large.jpg" })
-		CHECK(alike(made(name).front().pixelColor(256, 256), mine));
+	CHECK(alike(made("large.jpg").front().pixelColor(256, 256), mine));
 	QImageReader::setAllocationLimit(limit);
+	// One line is a picture too.
+	for(const QSize &line : { QSize(20000, 1), QSize(1, 20000) })
+	{
+		filled(line.width(), line.height()).save(file("line.png"));
+		for(const QImage &image : made("line.png"))
+		{
+			CHECK(alike(image.pixelColor((image.width() - 1) / 2, (image.height() - 1) / 2), mine));
+			CHECK(image.pixelColor(5, 5).red() > 90); // and its blurred copy around it
+		}
+	}
+	made("large.jpg");
 
+	// Gone, it is no difference: the package has it.
+	fs::rename(rig.dir / "large.jpg", rig.dir / "away.jpg");
+	CHECK_EQ(rig.offered("Plain"), package);
+	rig.convert("Plain", true);
+	fs::rename(rig.dir / "away.jpg", rig.dir / "large.jpg");
 	// Changed since in the same place, it makes another package.
 	fs::last_write_time(rig.dir / "large.jpg", fs::last_write_time(rig.dir / "large.jpg") + std::chrono::hours(1));
 	CHECK_EQ(rig.offered("Plain"), std::string());
@@ -911,6 +953,7 @@ ORBISLINK_TEST(a_picture_of_ones_own_is_the_packages)
 	const auto ended = [&]() { return rig.games->conversions().last().toMap(); };
 	Rig::until([&]() { return ended()["state"] == QLatin1String("error"); });
 	CHECK(ended()["message"].toString().contains("large.jpg"));
+	CHECK(ended()["message"].toString().contains("on the PC")); // the phone shows it too, and has no such settings
 	CHECK(rig.picture(package, 0x1200).toStdString() == before);
 	CHECK(rig.app.sent.isEmpty());
 	// Without the choice, the same card goes on.
@@ -1256,6 +1299,50 @@ ORBISLINK_TEST(a_package_that_went_is_made_again)
 	CHECK_EQ(rig.output().size(), size_t(1));
 }
 
+// The same for one that something was left out of, and for one whose disc is gone too: that one goes, and it is said.
+ORBISLINK_TEST(a_package_brought_back_knows_what_it_was_made_with)
+{
+	for(const bool gone : { false, true })
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		rig.choose("Plain", "patches", "60 FPS"); // not found now
+		rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+		rig.idle();
+		const auto card = [&rig]() { return rig.games->conversions().last().toMap(); };
+		const auto back = [&]() {
+			rig.app.moved[QString::fromStdString((rig.dir / "out/Plain_SLUS30002.pkg").u8string())] = QVariantMap { { "stage", "waiting" }, { "taskId", "1" } };
+			emit rig.app.transfersChanged();
+			rig.games.reset();
+			rig.app.moved.clear(); // in no queue
+			rig.open();
+		};
+		const auto again = [&]() {
+			rig.games->retryConversion(card()["id"].toString());
+			rig.idle();
+		};
+		const auto original = [&rig]() { return rig.text("Plain_SLUS30002.pkg", "config-emu-ps4.txt").find("--gs-upscale=none") != std::string::npos; };
+		if(gone)
+		{
+			// Nothing changed: nothing to say.
+			back();
+			fs::rename(rig.dir / "games/Plain.iso", rig.dir / "away.iso");
+			again();
+			CHECK(!card()["note"].toString().contains("before"));
+			fs::rename(rig.dir / "away.iso", rig.dir / "games/Plain.iso");
+		}
+		back();
+		rig.choose("Plain", "quality", "original");
+		if(gone)
+			fs::remove(rig.dir / "games/Plain.iso");
+		again();
+		CHECK_EQ(original(), !gone);
+		CHECK_EQ(card()["note"].toString().contains("the settings the game had before"), gone);
+	}
+}
+
 // The same game made three times is three sends of one file: each card follows its own, and says how that one ended.
 ORBISLINK_TEST(each_conversion_of_a_game_follows_its_own_send)
 {
@@ -1475,7 +1562,7 @@ ORBISLINK_TEST(a_package_made_is_offered_without_what_it_was_made_of)
 		<< R"(.iso","pkgPath":")" << out("Plain_SLUS30002.pkg") << R"(","packages":{")" << out("Plain_SLUS30002.pkg") << R"(":""}},)"
 		<< R"({"title":"Pack","install":true,"path":")" << gone << R"(.7z","archiveFirst":")" << gone << R"(.7z","packages":{")"
 		<< out("Game.pkg") << R"(":"",")" << out("Update.pkg") << R"(":""}},)"
-		<< R"({"title":"One","install":true,"path":")" << gone << R"(1.7z","archiveFirst":")" << gone << R"(1.7z","packages":{")"
+		<< R"({"title":"One","install":true,"made":{"settings":{"quality":"sharp"}},"path":")" << gone << R"(1.7z","archiveFirst":")" << gone << R"(1.7z","packages":{")"
 		<< out("One.pkg") << R"(":""}},)"
 		<< R"({"title":"Never made","platform":"ps2","path":")" << gone << R"(.iso","reusePath":")" << out("None.pkg") << "\"}]";
 	rig.open();
@@ -1491,6 +1578,9 @@ ORBISLINK_TEST(a_package_made_is_offered_without_what_it_was_made_of)
 		sent << path.section(QLatin1Char('/'), -1);
 	sent.sort();
 	CHECK_EQ(sent.join(QLatin1Char(' ')).toStdString(), std::string("Game.pkg One.pkg Plain_SLUS30002.pkg Update.pkg"));
+	// Of a game in an archive, what was chosen since is not known, and not said.
+	for(const QVariant &card : rig.games->conversions())
+		CHECK(!card.toMap()["note"].toString().contains("the settings the game had before"));
 }
 
 ORBISLINK_TEST(a_ps1_disc_without_a_serial_says_what_to_do)

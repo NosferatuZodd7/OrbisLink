@@ -1450,14 +1450,14 @@ before keeps what it was made with.
 | **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
 | **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
 | **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when there is one: PCSX2's first, else the emulator files' (about 3,500 discs). | PS2 |
-| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). When the collection has none that takes off bloom or blur, the window says so: no other setting does it. | PS2 |
+| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). When there is none the app can use that takes off bloom or blur, the window says so: no other setting does it. | PS2 |
 | **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
 | **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
 | **60 Hz for a European game** | About 20% faster, as the American version runs. Right for a game that was only slowed down for Europe; others run too fast, or their films and music drift, and a few slow down. Off by default, shown for European discs. | PS1 |
 | **Skip the PlayStation logos** | The game starts a few seconds sooner. | PS1 |
 | **Lua script for this game** | A script of yours for the PS1 emulator (text, 1 MB at most), put in the package as `scripts/<serial>.lua`. It may be run twice as the game starts, so it must do no harm when repeated. | PS1 |
 | **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
-| **Picture on the console** | An image of yours instead of the cover: PNG, JPEG, WebP or BMP, turned and made smaller as needed. One the app cannot read is refused as you choose it. If the file is gone or cannot be read when the game is converted, the conversion stops before anything is made or sent, and the card says so: choose another, or go back to the cover, and **Try again**. | Both |
+| **Picture on the console** | An image of yours instead of the cover: PNG, JPEG, WebP or BMP, turned and made smaller as needed (a very large one, over some 60 million pixels, as JPEG). One the app cannot read is refused as you choose it. If the file is gone or cannot be read when the game is converted, the conversion stops before anything is made or sent, and the card says so: choose another, or go back to the cover, and **Try again**. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
 
 Under **Game settings**, the game's dialog also says when the disc's image is
@@ -1595,7 +1595,9 @@ those its authors marked as not tested (some need the newer emulator, and are
 left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
 Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
 a PS4), and Digimon World 4. A game with none of these gets the emulator's own
-config, unchanged (a PS1 game, its serial). `scripts/make-classic-games.py` writes the table
+config, unchanged (a PS1 game, its serial), but for the folders of patches,
+trophies and features that *Rogue v1* names and the package does not have:
+those lines are turned off. `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 ### The converter for PS5 games
