@@ -148,6 +148,8 @@ public:
 	// Asked again and again until it is `who`'s turn: one that stopped asking loses its place.
 	bool take(const void *who);
 	void give();
+	// It asks no more: its place in the line goes to the next, and a wait() of its own ends.
+	void leave(const void *who);
 	// Until there may be room for `who`, or that long.
 	void wait(const void *who, std::chrono::milliseconds most);
 

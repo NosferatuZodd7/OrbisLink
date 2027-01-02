@@ -225,6 +225,46 @@ std::string activityOf(const std::string &fileName)
 	return fileName == by + ".json" && isInstallationId(by) ? by : std::string();
 }
 
+namespace {
+
+// An account (16 figures: SAVEDATA/<account>/…) or a user of the console (8: /user/home/<user>/…).
+bool somebody(const std::string &name, const std::string &in)
+{
+	if((name.size() != 16 && name.size() != 8) || name.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
+		return false;
+	// A date, where nobody has a folder of their own.
+	const bool date = name.size() == 8 && name.find_first_not_of("0123456789") == std::string::npos && (startsWith(name, "19") || startsWith(name, "20"))
+		&& name.substr(4, 2) >= "01" && name.substr(4, 2) <= "12" && name.substr(6) >= "01" && name.substr(6) <= "31";
+	return !date || in == "home" || in == "SAVEDATA";
+}
+
+bool namesSomebody(const std::string &whole)
+{
+	// Ours, for what is on its way, has the names of this installation and of the job.
+	const std::string path = whole.substr(0, whole.find("/orbislink/staging/"));
+	std::string in;
+	for(size_t from = 0; from <= path.size();)
+	{
+		const size_t to = std::min(path.find('/', from), path.size());
+		const std::string name = path.substr(from, to - from);
+		const size_t dot = name.rfind('.');
+		if(somebody(name, in) || (dot != std::string::npos && somebody(name.substr(0, dot), in)))
+			return true;
+		in = name;
+		from = to + 1;
+	}
+	return false;
+}
+
+} // namespace
+
+void forgetNames(ActivityJob *job)
+{
+	if(namesSomebody(job->title))
+		job->title.clear();
+	job->paths.erase(std::remove_if(job->paths.begin(), job->paths.end(), namesSomebody), job->paths.end());
+}
+
 bool activityTouches(const ActivityJob &job, const std::string &titleId, const std::vector<std::string> &paths)
 {
 	if(!titleId.empty() && job.titleId == titleId)

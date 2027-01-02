@@ -869,6 +869,7 @@ private:
 		std::shared_ptr<provider::ProviderRouter> installer;
 		std::shared_ptr<FtpClient> ftp;
 		std::shared_ptr<library::ActivityKeeper> activity; // what this app says there of its queue, and what the other devices say
+		std::shared_ptr<library::ActivityKeeper::Besides> besides; // what the Store or the Library does there, also once that one ended
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
 		uint16_t installerPort = 0; // what the installer was made with
 		bool ps5 = false;

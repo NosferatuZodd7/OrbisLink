@@ -90,6 +90,7 @@ constexpr const char *kAlreadyInstalled = QT_TRANSLATE_NOOP("Messages", "This pa
 constexpr const char *kHeldWords = QT_TRANSLATE_NOOP("Messages", "It waits for an install under way: the settings changed, and "
 	"are used once that one ends.");
 constexpr const char *kTurnWords = QT_TRANSLATE_NOOP("Messages", "It waits its turn: two other consoles are being sent to.");
+constexpr int64_t kRestMs = 3000; // with nothing to do, its FTP connections are let go of
 
 // How fast it goes, measured at most twice a second from the bytes done.
 void samplePace(QueueTask &task, int64_t nowMs, int64_t *lastBytes, int64_t *lastSampleMs)
@@ -385,6 +386,15 @@ void SendTurns::give()
 	room_.notify_all();
 }
 
+void SendTurns::leave(const void *who)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		line_.erase(std::remove_if(line_.begin(), line_.end(), [who](const Place &one) { return one.who == who; }), line_.end());
+	}
+	room_.notify_all();
+}
+
 void SendTurns::wait(const void *who, std::chrono::milliseconds most)
 {
 	std::unique_lock<std::mutex> lock(mutex_);
@@ -663,8 +673,12 @@ void InstallQueue::stop()
 	if(deps_.ftp)
 		deps_.ftp->cancel();
 	wakeup_.notify_all();
+	if(deps_.turns)
+		deps_.turns->leave(this);
 	if(worker_.joinable())
 		worker_.join();
+	if(deps_.turns)
+		deps_.turns->leave(this); // it may have asked once more
 }
 
 void InstallQueue::pause(const std::string &reason)
@@ -1270,6 +1284,8 @@ bool InstallQueue::mayBegin(QueueTask *taken)
 		return true;
 	QueueTask asked = task;
 	asked.installAfter = installs(task, settings()); // the settings may say so for it
+	if(deps_.ftp)
+		deps_.ftp->dropIdleHandles(); // the others are asked on another connection, and the server may take only one
 	const HeldByOther held = deps_.mayBegin(asked);
 	if(held.againMs <= 0)
 	{
@@ -1374,6 +1390,10 @@ void InstallQueue::workerLoop()
 				deps_.turns->wait(this, std::chrono::milliseconds(500));
 				continue;
 			}
+			if(deps_.turns)
+				deps_.turns->leave(this);
+			if(deps_.ftp)
+				deps_.ftp->dropIdleHandles(kRestMs);
 			std::unique_lock<std::mutex> lock(wakeupMutex_);
 			wakeup_.wait_for(lock, std::chrono::milliseconds(500),
 				[this]() { return !running_.load(); });

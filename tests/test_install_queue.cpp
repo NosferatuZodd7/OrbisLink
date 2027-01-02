@@ -1229,17 +1229,68 @@ ORBISLINK_TEST(a_queue_is_told_to_the_others_as_what_a_person_sees)
 	over.installAfter = true; // that is a job of its own
 	CHECK_EQ(activityJobOf(over, false).state, std::string("unconfirmed"));
 	CHECK_EQ(activityJobOf(over, false).paths.size(), size_t(1));
-	// Where a loose file goes is not told, nor a place with somebody's number in it.
+	// The setting to install what is copied says so for it too; not of one that is only to be copied, nor of what is no package.
+	over.installAfter = false;
+	over.localPath = "/home/a.pkg";
+	CHECK_EQ(activityJobOf(over, false, true).op, std::string("install_pkg"));
+	over.copyOnly = true;
+	CHECK_EQ(activityJobOf(over, false, true).op, std::string("copy_to_console"));
+	over.copyOnly = false;
+	over.localPath = "/home/a.zip";
+	CHECK_EQ(activityJobOf(over, false, true).op, std::string("copy_to_console"));
+	// Where a loose file goes is not told.
 	over.titleId.clear();
 	CHECK(activityJobOf(over, false).paths.empty() && !activityJobOf(over, false).title.empty());
 	QueueTask folder = history.back();
 	folder.stagedFolder = "/data/orbislink/staging/" + installationId() + "/0123456789abcdef/PPSA00000-app";
 	CHECK_EQ(activityJobOf(folder, false).paths.size(), size_t(2));
-	for(const char *place : { "/data/SAVEDATA/0123456789abcdef/CUSA00000", "/data/SAVEDATA/0123456789abcdef", "/user/home/1000ab0c/x" })
+}
+
+// One that stops asking gives its place to the next at once, and a queue that waits for its turn stops at once.
+ORBISLINK_TEST(a_place_in_the_line_is_left_by_who_stops_asking)
+{
+	SendTurns line(1);
+	int first, second, third;
+	CHECK(line.take(&first) && !line.take(&second) && !line.take(&third));
+	line.give();
+	CHECK(!line.take(&third)); // the second is before it
+	line.leave(&second);
+	CHECK(line.take(&third));
+
+	PkgFile game("turns-left.pkg", gameOptions("CUSA00010", "Left"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	const auto turns = std::make_shared<SendTurns>(1);
+	CHECK(turns->take(&first));
+	FakeInstaller installer;
+	InstallQueue::Dependencies deps;
+	deps.httpServer = &server;
+	deps.installer = &installer;
+	deps.turns = turns;
+	int64_t longest = 0;
+	for(const bool pauses : { true, false, false, false })
 	{
-		folder.finalFolder = place;
-		CHECK(activityJobOf(folder, false).paths.empty() && activityJobOf(folder, false).title.empty());
+		InstallQueue queue(deps, Settings(), fastTuning());
+		queue.enqueueOne(game.path, TransferMode::DirectInstall);
+		queue.start();
+		CHECK(waitFor([&]() { return startsWith(queue.tasks().at(0).message, "It waits its turn"); }));
+		if(pauses)
+		{
+			queue.pause();
+			turns->give();
+			CHECK(waitFor([&]() { return turns->take(&third); }, 1500)); // 5 s before
+			continue;
+		}
+		const int64_t from = monotonicMillis();
+		queue.stop();
+		longest = std::max(longest, monotonicMillis() - from);
 	}
+	CHECK(longest < 250);
+	server.stop();
 }
 
 // Dependencies::mayChange: while another console answers at the address, its jobs wait, and one under way goes back to waiting.

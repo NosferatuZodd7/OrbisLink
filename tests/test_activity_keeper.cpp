@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <future>
 #include <memory>
@@ -41,7 +42,7 @@ ActivityJob job(const std::string &id, const std::string &state, const std::stri
 // One app, with the jobs the test gives it.
 struct App
 {
-	App(const std::string &id, uint16_t port, std::vector<ActivityJob> had = {})
+	App(const std::string &id, uint16_t port, std::vector<ActivityJob> had = {}, std::shared_ptr<ActivityKeeper::Besides> besides = nullptr)
 		: me(id), jobs(std::move(had))
 	{
 		ActivityKeeper::Setup setup;
@@ -57,6 +58,7 @@ struct App
 			return mine;
 		};
 		setup.changed = [this]() { ++news; };
+		setup.besides = std::move(besides);
 		setup.tickMs = 20;
 		setup.writeMs = 200;
 		setup.readMs = setup.readOthersMs = 100;
@@ -162,10 +164,10 @@ ORBISLINK_TEST(work_besides_the_queue_is_told_while_it_lasts)
 	pc.keeper->end("0123456789abcdef", "done");
 	pc.keeper->end("0123456789abcdef", "done"); // once
 	CHECK(until([&]() { return tv.keeper->others().at(0).activity.history.size() == 1; }));
-	CHECK(!tv.keeper->installed("0123456789abcdef")); // taken off, and not put there
+	CHECK(!tv.keeper->installed("0123456789abcdef", "PPSA00000", {})); // taken off, and not put there
 	tv.keeper->end("fedcba9876543210", "done");
-	CHECK(until([&]() { return pc.keeper->installed("fedcba9876543210").has_value(); }));
-	CHECK(!pc.keeper->installed("aaaaaaaaaaaaaaaa"));
+	CHECK(until([&]() { return pc.keeper->installed("fedcba9876543210", "PPSA00001", {}).has_value(); }));
+	CHECK(!pc.keeper->installed("aaaaaaaaaaaaaaaa", "PPSA00000", {}));
 	CHECK(tv.keeper->begin(job("aaaaaaaaaaaaaaaa", "sending", "PPSA00000"), &whose));
 }
 
@@ -251,17 +253,172 @@ ORBISLINK_TEST(what_another_device_ended_holds_the_same_game_only_when_it_was_an
 		CHECK_EQ(asks(copy).againMs, 0);
 		CHECK_EQ(since.why.find("If the game itself is not there") != std::string::npos, one.holds && !one.putThere);
 	}
-	// Still so once the other no longer says it.
-	const HeldByOther before = asks(game);
-	for(int i = 0; i < 6; ++i)
+	// The queue keeps the answer until the person says: asked about again, they tried again, and it goes.
+	CHECK_EQ(asks(game).againMs, 0);
+}
+
+// A package that is sent and then installed is two jobs, and the console may go on with an install by itself.
+ORBISLINK_TEST(what_another_device_sent_and_did_not_see_installed_is_asked_about)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data");
+	App pc("11111111", console.port()), tv("22222222", console.port());
+	const auto asks = askOthers(std::shared_ptr<ActivityKeeper>(pc.keeper.get(), [](ActivityKeeper *) {}));
+	QueueTask game;
+	game.titleId = "CUSA00000";
+	game.category = PkgCategory::Game;
+	game.totalBytes = 5000;
+	ActivityJob whose;
+	const auto over = [&](const std::string &id) { return until([&]() { return pc.keeper->ended().count(id) > 0; }); };
+	// One of the same game that was over before does not count.
+	ActivityJob old = job("0123456789000009", "installing", "CUSA00000");
+	old.bytes = 5000;
+	CHECK(tv.keeper->begin(old, &whose));
+	tv.keeper->end(old.id, "done");
+	CHECK(over(old.id));
+	for(const std::string &then : { "done", "waiting", "none" })
 	{
-		ActivityJob whose;
-		const std::string id = "ccccccccccccccc" + std::to_string(i);
-		CHECK(tv.keeper->begin(job(id, "sending", "CUSA00009"), &whose));
-		tv.keeper->end(id, "done");
+		const std::string number = then.substr(0, 1) == "d" ? "1" : then.substr(0, 1) == "w" ? "2" : "3";
+		game.id = "aaaaaaaaaaaaaaa" + number;
+		ActivityJob upload = job("012345678900001" + number, "sending", "CUSA00000"), install = upload;
+		upload.bytes = install.bytes = 5000;
+		install.id = "012345678900002" + number;
+		install.op = "install_on_console";
+		install.state = then == "waiting" ? "waiting" : "installing";
+		CHECK(tv.keeper->begin(upload, &whose));
+		CHECK(asks(game).againMs > 0);
+		if(then != "none")
+			CHECK(tv.keeper->begin(install, &whose));
+		if(then == "done")
+			tv.keeper->end(install.id, "done");
+		tv.keeper->end(upload.id, "unconfirmed");
+		CHECK(over(upload.id));
+		HeldByOther since = asks(game);
+		if(then == "waiting")
+		{
+			CHECK(!since.untilSaid && since.againMs < 15000 && since.why.find("Another PC is working") == 0);
+			tv.keeper->end(install.id, "done");
+			CHECK(over(install.id));
+			since = asks(game);
+		}
+		CHECK_EQ(since.againMs, 60 * 1000);
+		CHECK(since.untilSaid);
+		CHECK_EQ(since.putThere, then != "none");
+		CHECK_EQ(since.why.find("does not know whether") != std::string::npos, then == "none");
 	}
-	CHECK(until([&]() { return !pc.keeper->installed("0123456789000004"); }));
-	CHECK(asks(game).againMs == 60 * 1000 && asks(game).why == before.why);
+	// Sent, its install still to go, and then that device is switched off: nobody waits for it for ever.
+	game.id = "aaaaaaaaaaaaaaa4";
+	ActivityJob upload = job("0123456789000014", "sending", "CUSA00000");
+	CHECK(tv.keeper->begin(upload, &whose));
+	CHECK(asks(game).againMs > 0);
+	tv.now({ job("0123456789000024", "waiting", "CUSA00000") });
+	tv.keeper->end(upload.id, "unconfirmed");
+	CHECK(over(upload.id));
+	CHECK(!asks(game).untilSaid);
+	tv.keeper->stop();
+	CHECK(until([&]() { return asks(game).untilSaid; }));
+}
+
+// The last reading failed while the job ran, or this app's settings were saved meanwhile: what became of the job is said all the same.
+ORBISLINK_TEST(the_end_of_a_job_is_always_said)
+{
+	for(const bool watched : { true, false })
+	{
+		test::FakeFtpServer console;
+		CHECK(console.start());
+		console.makeFolder("/data");
+		App pc("11111111", console.port());
+		pc.keeper->watch(watched);
+		pc.now({ job("fedcba9876543210", "sending", "CUSA00001") });
+		CHECK(until([&]() { return console.file(pc.path()).find("sending") != std::string::npos; }));
+		test::FakeFtpServer::Faults busy;
+		busy.instead = [](const std::string &line) { return line.rfind("USER", 0) == 0 ? std::string() : std::string("close"); };
+		console.setFaults(busy);
+		std::this_thread::sleep_for(std::chrono::milliseconds(400));
+		pc.now({});
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		console.setFaults({});
+		CHECK(until([&]() { return console.file(pc.path()).find("fedcba9876543210") == std::string::npos; }));
+	}
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data");
+	auto before = std::make_unique<App>("11111111", console.port());
+	const ActivityJob store = job("fedcba9876543210", "installing", "CUSA00001");
+	ActivityJob whose;
+	CHECK(before->keeper->begin(store, &whose));
+	before->keeper->stop();
+	App after("11111111", console.port(), { job("0123456789abcdef", "sending", "CUSA00002") }, before->keeper->besides());
+	CHECK(until([&]() { return console.file(after.path()).find("CUSA00002") != std::string::npos; }));
+	CHECK(console.file(after.path()).find("CUSA00001") != std::string::npos);
+	before->keeper->end(store.id, "done"); // told to the one it began with
+	CHECK(until([&]() {
+		Activity said;
+		return readActivity(console.file(after.path()), "11111111", &said) == ActivityRead::Good && said.history.size() == 1 && said.jobs.size() == 1;
+	}));
+}
+
+// An FTP server that takes one connection at a time: what is said there leaves it to the files, and is said all the same.
+ORBISLINK_TEST(a_server_that_takes_one_connection_is_shared)
+{
+	const auto run = [](const std::string &refusal) {
+		test::FakeFtpServer console;
+		console.most = 1;
+		console.tooMany = refusal;
+		CHECK(console.start());
+		console.makeFolder("/data");
+		const std::string number = refusal.empty() ? "0" : refusal.substr(0, 1);
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = console.port();
+		FtpClient ftp(config);
+		ActivityKeeper::Setup setup;
+		setup.ftp = config;
+		setup.me = "1111111" + number;
+		setup.draft = (std::filesystem::temp_directory_path() / ("orbislink-test-activity-one-" + number + ".json")).u8string();
+		const auto its = std::make_shared<std::weak_ptr<InstallQueue>>();
+		setup.mine = [its]() {
+			const std::shared_ptr<InstallQueue> queue = its->lock();
+			return queue ? activityOfQueue(queue->tasks(), queue->history(100), queue->paused()) : Activity();
+		};
+		setup.tickMs = 50;
+		setup.readMs = setup.readOthersMs = 1000;
+		const auto keeper = std::make_shared<ActivityKeeper>(setup);
+		InstallQueue::Dependencies deps;
+		deps.ftp = &ftp;
+		deps.mayBegin = askOthers(keeper);
+		const auto queue = std::make_shared<InstallQueue>(deps, Settings());
+		*its = queue;
+		keeper->start();
+		const std::string file = (std::filesystem::temp_directory_path() / ("orbislink-test-one-" + number + ".bin")).u8string();
+		std::ofstream(std::filesystem::u8path(file), std::ios::binary) << std::string(300000, 'x');
+		for(int i = 0; i < 3; ++i)
+			queue->enqueue({ file }, TransferMode::FtpUpload, nullptr, nullptr, [&](QueueTask &task) {
+				task.titleId = "PPSA0000" + std::to_string(i); // each asked about
+				task.remoteDirectory = "/data/" + std::to_string(i);
+			});
+		std::this_thread::sleep_for(std::chrono::milliseconds(1500)); // the keeper was there before
+		queue->start();
+		CHECK(until([&]() {
+			if(queue->waitingForService())
+				queue->resume(true); // as the app does once it answers
+			return queue->tasks().empty();
+		}, 40));
+		for(const QueueTask &task : queue->history())
+			CHECK_EQ(task.message + taskStateLabel(task.state), "Sent to the console: " + task.remotePath + taskStateLabel(TaskState::Completed));
+		Activity said;
+		CHECK(until([&]() {
+			return readActivity(console.file(std::string(kActivityFolder) + "/" + setup.me + ".json"), setup.me, &said) == ActivityRead::Good
+				&& said.jobs.empty() && said.history.size() == 3;
+		}, 20));
+		queue->stop();
+		keeper->stop();
+		std::filesystem::remove(std::filesystem::u8path(file));
+	};
+	run("421 Too many connections");
+	run("530 Too many users");
+	run(""); // it hangs up
 }
 
 // A console that is not the one in use, and one whose FTP is known to be off, are left alone until there is something to do there.

@@ -560,7 +560,8 @@ other, only before something begins on it. So:
   its card says who is at it; the rest of the queue goes on. **Install anyway**
   sends it all the same. One that the other device installed meanwhile is not
   sent again by itself, and its update and DLC go on; when what was installed
-  has another size, the card says to install anyway if the game is not there.
+  has another size, or that device sent it and could not see whether it was
+  installed, the card says to install anyway if the game is not there.
   What was held so stays held after the app is closed and opened again. A plain
   copy to the console's disk is not held by an install;
 - the Store, an uninstall or a deletion asked for meanwhile is refused, with who
@@ -571,8 +572,10 @@ other, only before something begins on it. So:
 
 The file has titles, title IDs, sizes, progress and where a game goes on the
 console: never the name or address of a device, nor an account. Of a file that
-belongs to no game it says only its name, and of a folder with an account's
-number in its path, such as the saves', not even that.
+belongs to no game it says only its name; a name or a path with an account's
+number in it, such as the saves' folders, is left out. It is read and written
+over a connection that is closed right after: some FTP servers take only one at
+a time, and the files come first.
 
 **On several consoles.** A game's details have **Install on several consoles**
 (**Install on another console** once all of it is on the one in use). It lists

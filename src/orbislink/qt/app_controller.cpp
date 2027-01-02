@@ -542,6 +542,7 @@ void AppController::makePost(const SavedQueue &saved)
 	const Settings its = settingsFor(settings_, saved.console.address);
 	// The one before may still be running, with all its work done: it uses what goes with it.
 	std::shared_ptr<library::ActivityKeeper> activityThere;
+	std::shared_ptr<library::ActivityKeeper::Besides> besides;
 	if(const auto before = posts_.find(saved.console.id); before != posts_.end())
 	{
 		const FtpClient::Config was = before->second.ftp->config();
@@ -550,6 +551,7 @@ void AppController::makePost(const SavedQueue &saved)
 			activityThere = before->second.activity; // what the Store or the Library does there goes on being said
 		else if(before->second.activity)
 			endActivity(before->second.activity);
+		besides = before->second.besides;
 		before->second.queue->stop();
 		endChecks(before->second.console);
 	}
@@ -598,9 +600,11 @@ void AppController::makePost(const SavedQueue &saved)
 	const auto itsQueue = std::make_shared<std::weak_ptr<InstallQueue>>();
 	activity.mine = [itsQueue]() {
 		const std::shared_ptr<InstallQueue> queue = itsQueue->lock();
-		return queue ? activityOfQueue(queue->tasks(), queue->history(100), queue->paused()) : library::Activity();
+		return queue ? activityOfQueue(queue->tasks(), queue->history(100), queue->paused(), queue->settings().installAfterUpload)
+					 : library::Activity();
 	};
 	activity.changed = [this, life = lifeline_]() { life->post([this]() { readOthers(); }); };
+	activity.besides = besides;
 	if(!activityThere)
 	{
 		post.activity = std::make_shared<library::ActivityKeeper>(activity);
@@ -609,14 +613,15 @@ void AppController::makePost(const SavedQueue &saved)
 	}
 	else
 		post.activity = activityThere;
+	post.besides = post.activity->besides();
 	deps.mayBegin = askOthers(post.activity);
 	deps.turns = sendTurns_;
 	post.queue = std::make_shared<InstallQueue>(deps, its);
 	*itsQueue = post.queue;
-	if(activityThere)
-		activityThere->setMine(activity.mine);
 	if(!saved.jobs.empty())
 		post.queue->fromJson(saved.jobs);
+	if(activityThere)
+		activityThere->setMine(activity.mine); // with its jobs in it, as it may be asked at once
 	if(pausedByPerson_)
 		pauseByPerson(*post.queue);
 	if(!served_.empty() && served_ != fileServerOf(settings_))
