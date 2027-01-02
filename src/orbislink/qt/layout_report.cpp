@@ -1471,6 +1471,11 @@ const PaneSurface kPaneSurfaces[] = {
 		// Its help comes up once by itself: put away, the banner under it is what is measured.
 		"app.waitingForInstaller && window.installerHelpSeen && (serviceHelpDialog.close(), !serviceHelpDialog.visible)", "", false},
 	{"installer-help", "", "", "window.showInstallerHelp()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},
+	{"nexhen-ask", "", "", "nexHenDialog.heading = qsTranslate('Main', 'Send nexHEN to %' + '1?').arg('Quarto PS5'); nexHenDialog.body = ["
+		"qsTranslate('orbislink::PayloadsController', 'The install waits for nexHEN, which is not running on this console. With it there, the install goes on by itself.'), "
+		"qsTranslate('orbislink::PayloadsController', 'It is the one on this PC: %' + '1').arg('/home/exemplo/Transferências/jailbreak/nexHEN-PS5_v1.50.elf'), "
+		"qsTranslate('orbislink::PayloadsController', 'On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be loaded too, in Payloads.')"
+		"].join('\\n\\n'); nexHenDialog.open()", "nexHenDialog.opened", "nexHenDialog.close()", true},
 	{"files-waiting", "FtpBrowser", "", "tabs.currentIndex = 1; app.ftpNavigate('/data/pkg/')", "root.visible && files.count > 4", "", false},
 	// ── the FTP gone too: no tabs, the queue alone; then nothing in it, the
 	// installer back (with neither service and no jobs there is no pane)

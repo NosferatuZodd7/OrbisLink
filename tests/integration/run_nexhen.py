@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""An install on a PS5 whose nexHEN is off: the app asks before it sends nexHEN, sends it once, and the install goes on.
+
+run_nexhen.py --gui <orbislink-gui> --mock <mock_console.py>
+"""
+
+from __future__ import annotations
+
+import argparse
+import functools
+import json
+import os
+import queue
+import socket
+import struct
+import sys
+import threading
+import time
+import traceback
+
+from run_enablers import ELF, NEW, OVER, Console, loader_at, release
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "mock-console"))
+from make_test_pkg import build_pkg  # noqa: E402
+
+NEXHEN = ELF + b"nexHEN"
+ASKED = "payloads.nexHenQuestion.address || ''"
+JOBS = "app.queue.rows.map(function (row) { return [row.titleId, row.state] })"
+HELP = OVER + ".filter(function(item) { return item.text === 'Open Payloads' && item.clicked && item.visible }).length > 0"
+BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+
+
+def package(console: Console, title: str = "CUSA00001") -> str:
+    path = os.path.join(console.folder.name, title + ".pkg")
+    with open(path, "wb") as out:
+        out.write(build_pkg(f"UP0000-{title}_00-GAME000000000000", "Game", "gd", "01.00", 2000))
+    return path
+
+
+def nexhen_on_this_pc(console: Console, more: bytes = b"") -> str:
+    """Sent from there once before, as the page's own button does."""
+    path = os.path.join(console.folder.name, "nexHEN-PS5_v1.50.elf")
+    with open(path, "wb") as out:
+        out.write(NEXHEN + more)
+    console.job(f"payloads.sendFromPc({json.dumps('file://' + path)}, 0)", "payloads")
+    return path
+
+
+def install(console: Console, path: str) -> None:
+    console.ask(f"(app.addPaths([{json.dumps(path)}], 0), 0)")
+
+
+def press(console: Console, name: str) -> None:
+    console.until("!!(" + BUTTON % name + ")", bool)
+    console.ask("(" + BUTTON % name + ".clicked(), 0)")
+
+
+def done(rows: list) -> bool:
+    return bool(rows) and all(state == "completed" for _, state in rows)
+
+
+def asked_sent_once_and_the_install_goes_on(start) -> None:
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1442) as console:
+        path = nexhen_on_this_pc(console)
+        loader.taken.clear()
+        install(console, package(console))
+        console.until(ASKED, lambda address: address == "127.0.0.1")
+        text = console.ask("payloads.nexHenQuestion.text")
+        assert path in text and "kstuff-14xx.elf" in text, text
+        assert not console.ask(HELP)
+        # Not now: nothing goes, the install stays in the queue and nobody is asked again by itself.
+        press(console, "Not now")
+        console.until(ASKED, lambda address: address == "")
+        time.sleep(8)
+        assert console.ask(ASKED) == "" and not loader.taken
+        assert [row[0] for row in console.ask(JOBS)] == ["CUSA00001"] and not done(console.ask(JOBS))
+        # The queue's own button asks again.
+        console.ask("(window.showInstallerHelp(), 0)")
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        time.sleep(1)  # a while to start
+        console.turn_on("--nexhen")
+        console.until(JOBS, done)
+        assert loader.taken == [NEXHEN] and console.ask(ASKED) == "", len(loader.taken)
+
+
+def it_comes_by_itself(start) -> None:
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        nexhen_on_this_pc(console)
+        loader.taken.clear()
+        install(console, package(console))
+        console.until(ASKED, bool)
+        assert "kstuff" not in console.ask("payloads.nexHenQuestion.text")
+        console.turn_on("--nexhen")
+        console.until(ASKED, lambda address: address == "")
+        console.until("!!(" + BUTTON % "Send nexHEN" + ")", lambda there: not there)
+        console.until(JOBS, done)
+        # And asked for by hand on the Payloads page while it runs, that is said first.
+        console.job(f"payloads.sendFromPc({json.dumps(os.path.join(console.folder.name, 'nexHEN-PS5_v1.50.elf'))}, 0)", "payloads")
+        console.until("!!(" + BUTTON % "Send anyway" + ")", bool)
+        assert not loader.taken
+
+
+def from_its_author_or_the_console(start) -> None:
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1442) as console:
+        kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+        with open(os.path.join(kept, "releases.json"), "w", encoding="utf-8") as out:
+            json.dump(release("ItsJokerZz/nexHEN", "v1.50", "nexHEN-PS4.elf", "nexHEN-PS5.elf"), out)
+        with open(os.path.join(kept, "files", "nexHEN_v1.50.elf"), "wb") as out:
+            out.write(NEW)  # downloaded before
+        loader.taken.clear()
+        install(console, package(console))
+        text = (console.until(ASKED, bool), console.ask("payloads.nexHenQuestion.text"))[1]
+        assert "GitHub (1.50" in text and "GPL-3.0" in text, text
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        assert loader.taken == [NEW]
+    # A copy on the console, whose FTP is another payload's.
+    with start({"ps5_autoloader/nexHEN-PS5.elf": NEXHEN, "nexHEN/config.ini": b""}, api=9090) as console:
+        console.until("app.ftpState", lambda state: state == "available")
+        loader.taken.clear()
+        install(console, package(console))
+        console.until(ASKED, bool)
+        assert "/data/ps5_autoloader/nexHEN-PS5.elf" in console.ask("payloads.nexHenQuestion.text")
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        assert loader.taken == [NEXHEN]
+
+
+def cut_half_way(start) -> None:
+    """A loader that hangs up: said, nothing installed, and it can be asked for again."""
+    server = socket.create_server(("127.0.0.5", 9021))
+
+    def hang_up() -> None:
+        while True:
+            client = server.accept()[0]
+            client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+            client.close()
+
+    threading.Thread(target=hang_up, daemon=True).start()
+    with start({}, on=False, api=9090) as console:
+        nexhen_on_this_pc(console, bytes(20_000_000))  # more than the network keeps on the way
+        console.ask("(app.addConsole('Fifth', '127.0.0.5', 'ps5'), app.selectConsole('127.0.0.5'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console))
+        console.until(ASKED, lambda address: address == "127.0.0.5")
+        console.said.clear()
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and any(entry["error"] for entry in console.said))
+        assert not done(console.ask(JOBS))
+        console.ask("(window.showInstallerHelp(), 0)")
+        console.until(ASKED, lambda address: address == "127.0.0.5")
+
+
+def not_where_it_cannot_go(start) -> None:
+    loader = loader_at("127.0.0.1")
+    # No ELF loader: what to do is said, and the install waits all the same.
+    with start({}, on=False, api=9090) as console:
+        nexhen_on_this_pc(console)
+        console.ask("(app.addConsole('Third', '127.0.0.3', 'ps5'), app.selectConsole('127.0.0.3'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console))
+        console.until(HELP, bool)
+        assert "9021) does not answer" in console.ask("app.installerHelpText")
+        assert console.ask(ASKED) == "" and len(console.ask(JOBS)) == 1
+    # Another enabler's, a PS4's, a PS5 that never had it, and no copy of it anywhere: as before.
+    for files, flags in (({"OnionHEN/": b""}, {"api": 9090}), ({}, {"api": 9090, "kind": "ps4"}), ({}, {}), ({}, {"api": 9090})):
+        with start(files, **flags) as console:
+            console.until("app.ftpState", lambda state: state == "available")
+            loader.taken.clear()
+            install(console, package(console))
+            console.until(OVER + ".filter(function(item) { return item.text === 'Close' && item.clicked && item.visible }).length", bool)
+            time.sleep(3)
+            assert console.ask(ASKED) == "" and not loader.taken, flags
+
+
+def one_question_for_each_console(start) -> None:
+    here, other = loader_at("127.0.0.1"), loader_at("127.0.0.2")
+    with start({}, on=False, api=9090) as console:
+        nexhen_on_this_pc(console)
+        console.ask("(app.addConsole('Other', '127.0.0.2', 'ps5'), app.selectConsole('127.0.0.2'), app.applySettings({ installerPort: 9090 }), 0)")
+        here.taken.clear(), other.taken.clear()
+        install(console, package(console))
+        install(console, package(console, "CUSA00002"))
+        console.until(ASKED, lambda address: address == "127.0.0.2")
+        # The other console is used meanwhile: its question comes after this one's answer.
+        console.ask("(app.selectConsole('127.0.0.1'), 0)")
+        install(console, package(console, "CUSA00003"))
+        time.sleep(4)
+        assert console.ask(ASKED) == "127.0.0.2"
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and len(other.taken) > 0)
+        console.until(ASKED, lambda address: address == "127.0.0.1")
+        press(console, "Not now")
+        time.sleep(4)
+        assert console.ask(ASKED) == "" and other.taken == [NEXHEN] and not here.taken
+
+
+TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_author_or_the_console, cut_half_way,
+         not_where_it_cannot_go, one_question_for_each_console]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--gui", required=True)
+    parser.add_argument("--mock", required=True)
+    parser.add_argument("names", nargs="*", help="only these")
+    arguments = parser.parse_args()
+    arguments.cheats = "http://127.0.0.1:1/"
+    failed = 0
+    for test in TESTS:
+        if arguments.names and test.__name__ not in arguments.names:
+            continue
+        began = time.monotonic()
+        try:
+            test(functools.partial(Console, arguments))
+            print(f"[ok]   {test.__name__} ({time.monotonic() - began:.0f} s)", flush=True)
+        except (AssertionError, queue.Empty) as wrong:
+            failed += 1
+            line = traceback.extract_tb(wrong.__traceback__)[1].line
+            print(f"[FAIL] {test.__name__}: {type(wrong).__name__} {wrong} in: {line}", flush=True)
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

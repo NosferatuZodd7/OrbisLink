@@ -77,7 +77,8 @@ class Loader:
                     taken += part
             except TimeoutError:
                 pass
-            self.taken.append(taken)
+            if taken:  # else somebody only looked whether it answers
+                self.taken.append(taken)
             client.close()
             if taken == self.knows:
                 time.sleep(6)
@@ -133,14 +134,14 @@ class Console:
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
                  view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
-                 others: dict[str, str] = {}) -> None:
+                 others: dict[str, str] = {}, api: int = 0) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
         os.makedirs(self.data)
         for path, content in files.items():
             self.put(path, content)
-        self.ftp, self.api = free_port(), free_port()
+        self.ftp, self.api = free_port(), api or free_port()
         self.cut = None
         if cut:
             outer = free_port()

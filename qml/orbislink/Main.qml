@@ -978,6 +978,26 @@ ApplicationWindow {
     FirstRunWizard { id: firstRunWizard }
     UpdateDialog { id: updateDialog }
     DiscDropDialog { id: discDropDialog }
+    // An install waits for nexHEN, and that console can take it now.
+    ConfirmDialog {
+        id: nexHenDialog
+        objectName: "nexHenDialog"
+        readonly property var asked: payloads.nexHenQuestion
+        otherText: qsTr("Not now")
+        confirmText: qsTr("Send nexHEN")
+        confirmIcon: "zap"
+        onAskedChanged: {
+            if (!asked.address)
+                return close()
+            payload = asked.address
+            heading = qsTr("Send nexHEN to %1?").arg(asked.name)
+            body = asked.text
+            open()
+        }
+        onConfirmed: (address) => payloads.answerNexHen(address, true)
+        // The button closes it before it confirms: by then that answer was taken, and this one is of nothing.
+        onClosed: Qt.callLater(function(address) { payloads.answerNexHen(address, false) }, payload)
+    }
     ConfirmDialog {
         id: foreignTaskConfirm
         objectName: "foreignTaskConfirm"

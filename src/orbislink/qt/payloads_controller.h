@@ -86,6 +86,8 @@ class PayloadsController : public QObject
 	Q_PROPERTY(bool catalogOffline READ catalogOffline NOTIFY catalogChanged)
 	// When the list shown was made ("" when that is not known).
 	Q_PROPERTY(QString catalogDate READ catalogDate NOTIFY catalogChanged)
+	// Asked before nexHEN goes to a PS5 whose installs wait for it: { address, name, text }, empty for nothing to ask.
+	Q_PROPERTY(QVariantMap nexHenQuestion READ nexHenQuestion NOTIFY nexHenQuestionChanged)
 
 public:
 	explicit PayloadsController(AppController *app, QObject *parent = nullptr);
@@ -110,6 +112,8 @@ public:
 	QString catalogError() const { return catalogError_; }
 	bool catalogOffline() const { return catalogOffline_; }
 	QString catalogDate() const;
+	QVariantMap nexHenQuestion() const;
+	Q_INVOKABLE void answerNexHen(const QString &address, bool send);
 	QString catalogNote() const { return catalogNote_; }
 
 	Q_INVOKABLE void refresh();
@@ -183,6 +187,7 @@ signals:
 	void busyChanged();
 	void outputChanged();
 	void catalogChanged();
+	void nexHenQuestionChanged();
 	// Installing `version` would delete `there` (what is in that folder now),
 	// which is not known to be older.
 	void replaceAsked(const QString &name, const QString &folderId, const QString &there, const QString &version);
@@ -252,6 +257,23 @@ private:
 	std::pair<QString, QString> sending_; // the file and its console, from when it is asked for until it ends or asks
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
+
+	// nexHEN, for the installs that wait for it: one console at a time is looked at and asked about, the first of these.
+	struct NexHenLook
+	{
+		bool loader = false;  // the console's ELF loader answers
+		bool runs = false;    // nexHEN does, or another enabler
+		QString onConsole;    // a copy there
+	};
+	void offerNexHen(const QString &address);
+	void lookForNexHen();
+	void nexHenSeen(const QString &address, const NexHenLook &seen, bool listAsked = false);
+	void nextNexHen();
+	QStringList nexHenFor_;
+	bool nexHenLooking_ = false;
+	QVariantMap nexHenQuestion_;
+	QString nexHenSource_; // "console:<path>", "pc:<path>" or "author:<tag>"
+	std::thread nexHenThread_;
 
 	// The library.
 	void publishCatalog();

@@ -705,6 +705,18 @@ window says it in steps, for the console in use and the jailbreak it runs
   time: Prospero Manager's switch in Payloads (its page's autoload list, when
   Payload Manager keeps it), which nexHEN does not use (its own package server
   starts with it).
+- **PS5 that installs through nexHEN, with nexHEN off**: instead of that window,
+  **the app asks whether to send nexHEN now**. With *Send nexHEN* it goes to the
+  console's ELF loader (port 9021) and the install goes on by itself once it
+  answers; with *Not now* the install stays in the queue, and the bar's button asks
+  again. Nothing is ever sent without that answer, which is for that one time. It
+  sends the copy on the console when its FTP answers (in the payload folders), else
+  the one last sent from this PC, else, in test builds, the one of its author's
+  release, whose version and licence the question says. The console is looked at
+  first: with no ELF loader the window above says so (run the jailbreak again), and
+  with nexHEN or another enabler running nothing is offered. Asked about a console
+  at a time, with its name; never on a PS4. On 14.00–14.42 the question says that
+  nexHEN 1.50 and older need `kstuff-14xx.elf` too: the app does not send it by itself.
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. The jailbreak has to be loaded again after

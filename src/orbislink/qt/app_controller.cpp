@@ -631,6 +631,13 @@ void AppController::makePost(const SavedQueue &saved)
 					handImageToShadowMount(taskId, imageLanded, address);
 				}
 				emit queueStateChanged();
+				// Once, as the queue starts waiting, what to do: on a PS4 open
+				// Remote Package Installer; on a PS5 the installer is a payload
+				// or an etaHEN setting.
+				if(!from->waitingForService())
+					waitingHelpSaid_.erase(id);
+				else if(!from->waitingForFtp())
+					sayWaitingHelp(id, *from);
 				if(inUse)
 				{
 					// Waiting for the installer: a fresh look at the console
@@ -638,13 +645,6 @@ void AppController::makePost(const SavedQueue &saved)
 					const bool waiting = from->waitingForService();
 					if(waiting && !installerRecheckPending_)
 						checkServices(false);
-					// Once, as the queue starts waiting, what to do: on a PS4 open
-					// Remote Package Installer; on a PS5 the installer is a payload
-					// or an etaHEN setting.
-					if(!waiting)
-						waitingHelpSaid_ = false;
-					else if(!from->waitingForFtp())
-						sayWaitingHelp();
 				}
 				if(terminal)
 				{
@@ -1695,6 +1695,9 @@ QString AppController::installerWays() const
 		   }))
 		ways << tr("• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The "
 				   "app learns which once it finds the console on the network, turned on.");
+	if(ps5 && silentLoader_ == settings_.consoleAddress)
+		ways << tr("• nexHEN is not running and cannot be sent: the console's ELF loader (port 9021) does not answer. Run "
+				   "the jailbreak again, then open this help again: it offers to send nexHEN.");
 	if(ps5)
 		ways << tr("• In Payloads, press Run on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
@@ -3138,7 +3141,8 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 		emit serviceHelp(QStringLiteral("ftp"), ftpHelpTitle(), ftpHelpText());
 		return;
 	}
-	if(mode != 1 && activeIsPs5() && installerDown && ftpDown)
+	// With nexHEN off both are: the install waits while it is asked whether to send it.
+	if(mode != 1 && activeIsPs5() && installerDown && ftpDown && !goesByNexHen(settings_.consoleAddress))
 	{
 		showInstallerHelp();
 		return;
@@ -3615,12 +3619,47 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 	askNextQuestion();
 }
 
-void AppController::sayWaitingHelp()
+void AppController::sayWaitingHelp(const std::string &console, const InstallQueue &queue)
 {
-	if(waitingHelpSaid_ || canInstallDirectly())
+	const bool inUse = &queue == queue_.get();
+	const std::string address = queue.settings().consoleAddress;
+	if((inUse ? canInstallDirectly() : !goesByNexHen(address)) || !waitingHelpSaid_.insert(console).second)
 		return;
-	waitingHelpSaid_ = true;
-	showInstallerHelp();
+	if(inUse)
+		showInstallerHelp();
+	else // of the others only what can be done from here
+		emit nexHenIsOff(QString::fromStdString(address));
+}
+
+bool AppController::goesByNexHen(const std::string &address) const
+{
+	const provider::Jailbreak runs = jailbreaks_.value(QString::fromStdString(address));
+	return consoleIsPs5(address) && !runs.answered() && (runs.name.empty() || runs.name == "nexHEN")
+		&& (settingsFor(settings_, address).installerPort == 9090 || !settings_.nexHenFile.empty() || runs.name == "nexHEN");
+}
+
+bool AppController::installerSilent(const std::string &address) const
+{
+	if(address == settings_.consoleAddress)
+		return !canInstallDirectly();
+	return std::any_of(posts_.begin(), posts_.end(), [&address](const auto &post) {
+		return post.second.entry.address == address && post.second.queue->waitingForService();
+	});
+}
+
+void AppController::showInstallerHelp()
+{
+	if(goesByNexHen(settings_.consoleAddress))
+		emit nexHenIsOff(QString::fromStdString(settings_.consoleAddress));
+	else
+		sayInstallerHelp();
+}
+
+void AppController::sayInstallerHelp(const std::string &silentLoader)
+{
+	silentLoader_ = silentLoader;
+	emit statusChanged(); // the text follows it
+	emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText());
 }
 
 void AppController::resumeWhenInstallerIsBack()
@@ -3640,7 +3679,9 @@ void AppController::resumeWhenInstallerIsBack()
 	}
 	// The installer can go between two checks: the queue waits before they say so.
 	if(!queue_->waitingForFtp())
-		sayWaitingHelp();
+		for(const auto &[id, post] : posts_)
+			if(post.queue == queue_)
+				sayWaitingHelp(id, *queue_);
 	// Until then, ask again every few seconds.
 	if(installerRecheckPending_)
 		return;
