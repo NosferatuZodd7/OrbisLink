@@ -29,6 +29,12 @@ struct Tones
 // side. Null when it cannot be read.
 QImage load(const QString &path, int longest = 2560);
 
+// The same, with what it has of transparent.
+QImage read(const QString &path, int longest = 2560);
+
+// "*.png *.jpg": what of it this build of Qt reads, for a file dialog. WebP comes in a module of its own.
+QString fileTypes();
+
 // The picture out of focus: 0 is as it is, 100 a soft wash of its colours.
 QImage blurred(const QImage &image, int strength);
 

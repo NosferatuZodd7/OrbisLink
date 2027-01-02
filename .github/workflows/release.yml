@@ -139,8 +139,9 @@ jobs:
         with:
           version: '6.8.1'
           arch: 'win64_msvc2022_64'
-          # The Remote Play video uses QtMultimedia's VideoOutput.
-          modules: 'qtmultimedia'
+          # The Remote Play video uses QtMultimedia's VideoOutput; qtimageformats reads
+          # WebP, what many pictures from the web are.
+          modules: 'qtmultimedia qtimageformats'
           cache: true
       # Without a cache, building these packages takes over ten minutes on
       # every run. The key includes the vcpkg version of the runner image: if it
@@ -411,6 +412,10 @@ jobs:
           if (-not (Test-Path "dist/gui/sqldrivers/qsqlite.dll")) {
             throw "The sqldrivers/qsqlite.dll plugin is missing"
           }
+          # Without it a WebP picture chosen for a game or for the background is refused.
+          if (-not (Test-Path "dist/gui/imageformats/qwebp.dll")) {
+            throw "The imageformats/qwebp.dll plugin is missing"
+          }
           # Without QtMultimedia's QML module VideoOutput does not exist and the
           # Remote Play window stays black without saying why. Where it
           # lands changes between windeployqt versions, so both
@@ -608,7 +613,7 @@ jobs:
           # file dialogs need), and Remote Play's libraries.
           sudo apt-get install -y cmake ninja-build pkg-config file libfuse2 \
             libcurl4-openssl-dev libssl-dev \
-            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libqt6sql6-sqlite libqt6svg6 \
+            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libqt6sql6-sqlite libqt6svg6 qt6-image-formats-plugins \
             qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
             qml6-module-qtquick-layouts qml6-module-qtquick-shapes qml6-module-qtquick-templates \
             qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qtmultimedia \

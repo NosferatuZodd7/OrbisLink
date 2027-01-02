@@ -977,17 +977,27 @@
 <context>
     <name>ClassicSettings</name>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="401"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="408"/>
+        <source>Pictures (%1)</source>
+        <translation>Pictures (%1)</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="237"/>
+        <source>Automatic is already the best this emulator gives.</source>
+        <translation>Automatic is already the best this emulator gives.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="402"/>
         <source>Lua scripts (*.lua)</source>
         <translation>Lua scripts (*.lua)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="377"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="378"/>
         <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
         <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="254"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="255"/>
         <source>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</source>
         <translation>Patches for this disc from PCSX2&apos;s collection (github.com/PCSX2/pcsx2_patches), written again for this emulator. Experimental: try them one at a time.</translation>
     </message>
@@ -1012,23 +1022,23 @@
         <translation>Looking on GitHub for patches made for this disc, by its serial and checksum…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="328"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="400"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="329"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="401"/>
         <source>Choose a script…</source>
         <translation>Choose a script…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="323"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="324"/>
         <source>Use none</source>
         <translation>Use none</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="316"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="317"/>
         <source>Lua script for this game: none</source>
         <translation>Lua script for this game: none</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="373"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="374"/>
         <source>Used the next time the game is converted.</source>
         <translation>Used the next time the game is converted.</translation>
     </message>
@@ -1055,8 +1065,8 @@
         <location filename="../qml/orbislink/ClassicSettings.qml" line="154"/>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="204"/>
         <location filename="../qml/orbislink/ClassicSettings.qml" line="234"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="243"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="282"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="244"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="283"/>
         <source>Automatic</source>
         <translation>Automatic</translation>
     </message>
@@ -1124,75 +1134,70 @@
         <translation>Original resolution</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="237"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="238"/>
         <source>If the picture has lines or broken pieces, try the original resolution.</source>
         <translation>If the picture has lines or broken pieces, try the original resolution.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="241"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="242"/>
         <source>Picture shape</source>
         <translation>Picture shape</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="243"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="244"/>
         <source>Whole screen</source>
         <translation>Whole screen</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="244"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="245"/>
         <source>4:3, as the original</source>
         <translation>4:3, as the original</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="248"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="249"/>
         <source>Wider view (16:9 patch made for this game)</source>
         <translation>Wider view (16:9 patch made for this game)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="280"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="281"/>
         <source>Emulator</source>
         <translation>Emulator</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="284"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="285"/>
         <source>If a game stops or misbehaves, the other emulator is worth a try.</source>
         <translation>If a game stops or misbehaves, the other emulator is worth a try.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="293"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="294"/>
         <source>Picture on the console: the game&apos;s cover</source>
         <translation>Picture on the console: the game&apos;s cover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="300"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="301"/>
         <source>Use the cover</source>
         <translation>Use the cover</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="305"/>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="406"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="306"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="407"/>
         <source>Choose a picture…</source>
         <translation>Choose a picture…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="336"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="337"/>
         <source>Lines for the emulator&apos;s config, one option each (for those who know them)</source>
         <translation>Lines for the emulator&apos;s config, one option each (for those who know them)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="343"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="344"/>
         <source>Lines for the emulator&apos;s config</source>
         <translation>Lines for the emulator&apos;s config</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="392"/>
+        <location filename="../qml/orbislink/ClassicSettings.qml" line="393"/>
         <source>Done</source>
         <translation>Done</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/ClassicSettings.qml" line="407"/>
-        <source>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</source>
-        <translation>Pictures (*.png *.jpg *.jpeg *.webp *.bmp)</translation>
     </message>
 </context>
 <context>
@@ -2132,27 +2137,27 @@
         <translation>Install on which consoles?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsolesDialog.qml" line="32"/>
+        <location filename="../qml/orbislink/ConsolesDialog.qml" line="33"/>
         <source>Each console gets only what it lacks of this game. The one in use stays the same, and two are sent to at a time.</source>
         <translation>Each console gets only what it lacks of this game. The one in use stays the same, and two are sent to at a time.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsolesDialog.qml" line="52"/>
+        <location filename="../qml/orbislink/ConsolesDialog.qml" line="53"/>
         <source>Not now</source>
         <translation>Not now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsolesDialog.qml" line="73"/>
+        <location filename="../qml/orbislink/ConsolesDialog.qml" line="74"/>
         <source>In use now</source>
         <translation>In use now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsolesDialog.qml" line="101"/>
+        <location filename="../qml/orbislink/ConsolesDialog.qml" line="102"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/ConsolesDialog.qml" line="108"/>
+        <location filename="../qml/orbislink/ConsolesDialog.qml" line="109"/>
         <source>Install on %n console(s)</source>
         <translation>
             <numerusform>Install on %n console</numerusform>
@@ -2160,7 +2165,7 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/ConsolesDialog.qml" line="108"/>
+        <location filename="../qml/orbislink/ConsolesDialog.qml" line="109"/>
         <source>Install</source>
         <translation>Install</translation>
     </message>
@@ -4229,7 +4234,7 @@
 <context>
     <name>JobCard</name>
     <message>
-        <location filename="../qml/orbislink/JobCard.qml" line="187"/>
+        <location filename="../qml/orbislink/JobCard.qml" line="196"/>
         <source>about %1 left</source>
         <translation>about %1 left</translation>
     </message>
@@ -4845,6 +4850,11 @@
 <context>
     <name>Messages</name>
     <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1006"/>
+        <source>The picture chosen for this game cannot be read, so nothing was made. In the game&apos;s settings choose another one, or the cover, and try again</source>
+        <translation>The picture chosen for this game cannot be read, so nothing was made. In the game&apos;s settings choose another one, or the cover, and try again</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/fpkg/classic_settings.cpp" line="630"/>
         <source>the emulator&apos;s folder already has a script for this game: the one chosen was left out</source>
         <translation>the emulator&apos;s folder already has a script for this game: the one chosen was left out</translation>
@@ -4900,7 +4910,7 @@
         <translation>The parts of the package changed since the list was made.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1904"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1906"/>
         <source>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</source>
         <translation>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</translation>
     </message>
@@ -4915,7 +4925,7 @@
         <translation>Cancelled here. The console could not be told: see its Downloads list for what it has of it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2211"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2213"/>
         <source>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</source>
         <translation>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</translation>
     </message>
@@ -5612,35 +5622,35 @@
         <translation>Cancelled</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="552"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="554"/>
         <source>File rejected.</source>
         <translation>File rejected.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="604"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1484"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="606"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1486"/>
         <source>This file is not a valid PS4 pkg.</source>
         <translation>This file is not a valid PS4 pkg.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="616"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1491"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="618"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1493"/>
         <source>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</source>
         <translation>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="81"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="745"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1526"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1616"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1960"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2074"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="747"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1528"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1618"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1962"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2076"/>
         <source>Cancelled by the user.</source>
         <translation>Cancelled by the user.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1473"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1849"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1475"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1851"/>
         <source>Direct install unavailable (HTTP server or installer missing).</source>
         <translation>Direct install unavailable (HTTP server or installer missing).</translation>
     </message>
@@ -5650,24 +5660,24 @@
         <translation>Already on the console — skipped.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1537"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1539"/>
         <source>Could not expose the file to the local HTTP server.</source>
         <translation>Could not expose the file to the local HTTP server.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1657"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1748"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2038"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1659"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1750"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2040"/>
         <source>Installation complete.</source>
         <translation>Installation complete.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1737"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1739"/>
         <source>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</source>
         <translation>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1809"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1811"/>
         <source>The console already has a task for this that this app did not start, so nothing was changed. Try again to choose whether to remove it.</source>
         <translation>The console already has a task for this that this app did not start, so nothing was changed. Try again to choose whether to remove it.</translation>
     </message>
@@ -5682,8 +5692,8 @@
         <translation>The console is installing it: follow it in its notifications.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1658"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2093"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1660"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2095"/>
         <source>Sent: the console finishes installing it (see its notifications).</source>
         <translation>Sent: the console finishes installing it (see its notifications).</translation>
     </message>
@@ -5693,12 +5703,12 @@
         <translation>It waits for an install under way: the settings changed, and are used once that one ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="743"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="745"/>
         <source>Cancelled by the user. An earlier try was cut as it replaced the file on the console: if that one is not in its place, it is beside it, with a name that ends in -old.</source>
         <translation>Cancelled by the user. An earlier try was cut as it replaced the file on the console: if that one is not in its place, it is beside it, with a name that ends in -old.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="773"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="775"/>
         <source>It was already being put in its place when it was cancelled: it ends once the console answers.</source>
         <translation>It was already being put in its place when it was cancelled: it ends once the console answers.</translation>
     </message>
@@ -5718,97 +5728,97 @@
         <translation>It waits its turn: two other consoles are being sent to.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1090"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1092"/>
         <source>Not sent: its game did not install.</source>
         <translation>Not sent: its game did not install.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2107"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2109"/>
         <source>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</source>
         <translation>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2132"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2134"/>
         <source>FTP client unavailable.</source>
         <translation>FTP client unavailable.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2168"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2170"/>
         <source>Could not see what is in that folder of the console, so nothing was put there. Try again.</source>
         <translation>Could not see what is in that folder of the console, so nothing was put there. Try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2312"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2314"/>
         <source>A file of that name is already there: nothing was overwritten. Delete or rename the one on the console first.</source>
         <translation>A file of that name is already there: nothing was overwritten. Delete or rename the one on the console first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2332"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2334"/>
         <source>Not sent: another file of its folder did not arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in</source>
         <translation>Not sent: another file of its folder did not arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2461"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2463"/>
         <source>The folder was not put in place: what is on the console does not add up to what was sent. Try again sends what is missing; what arrived is in</source>
         <translation>The folder was not put in place: what is on the console does not add up to what was sent. Try again sends what is missing; what arrived is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2496"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2498"/>
         <source>Sent to the console. An older file of that name, set aside as one took its place, is still beside it; delete it when you no longer want it. It is in</source>
         <translation>Sent to the console. An older file of that name, set aside as one took its place, is still beside it; delete it when you no longer want it. It is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2505"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2507"/>
         <source>Sent, and its folder put in place. The size of each file was checked; their contents were not read back</source>
         <translation>Sent, and its folder put in place. The size of each file was checked; their contents were not read back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2508"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2510"/>
         <source>Sent. It waits outside where ShadowMountPlus looks until its folder is whole</source>
         <translation>Sent. It waits outside where ShadowMountPlus looks until its folder is whole</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2511"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2513"/>
         <source>Sent. Its size was checked; its contents were not read back</source>
         <translation>Sent. Its size was checked; its contents were not read back</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2292"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2294"/>
         <source>The name is too long for the console&apos;s drive.</source>
         <translation>The name is too long for the console&apos;s drive.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1137"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1139"/>
         <source>Waiting for an installer on the console. The install goes on by itself once one answers.</source>
         <translation>Waiting for an installer on the console. The install goes on by itself once one answers.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2339"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2341"/>
         <source>A folder of that name is already there: nothing was sent over it. Delete or rename the one on the console first</source>
         <translation>A folder of that name is already there: nothing was sent over it. Delete or rename the one on the console first</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2415"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2417"/>
         <source>A file of that name appeared there meanwhile: nothing was overwritten.</source>
         <translation>A file of that name appeared there meanwhile: nothing was overwritten.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2465"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2467"/>
         <source>A folder of that name appeared there meanwhile: nothing was written over. What was sent is in</source>
         <translation>A folder of that name appeared there meanwhile: nothing was written over. What was sent is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2499"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2501"/>
         <source>Copied to the console (not a PS4 package, so not installed)</source>
         <translation>Copied to the console (not a PS4 package, so not installed)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2502"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2504"/>
         <source>Copied to the console (a PS5 package: a PS4 does not install it)</source>
         <translation>Copied to the console (a PS5 package: a PS4 does not install it)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2513"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2515"/>
         <source>Sent to the console</source>
         <translation>Sent to the console</translation>
     </message>
@@ -6066,7 +6076,7 @@
         <translation>No releases have been published yet.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="645"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="647"/>
         <source>Firmware library overrides are not sent by this app.</source>
         <translation>Firmware library overrides are not sent by this app.</translation>
     </message>
@@ -6077,12 +6087,12 @@
         <translation>The console this was for is no longer in the list: nothing was sent to another one</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5768"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5782"/>
         <source>FTP is not answering</source>
         <translation>FTP is not answering</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5973"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5987"/>
         <location filename="../src/orbislink/update/update_checker.cpp" line="267"/>
         <source>A new version is available</source>
         <translation>A new version is available</translation>
@@ -6155,77 +6165,77 @@
         <translation>Could not write a file on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="496"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="497"/>
         <source>The converter cannot be used</source>
         <translation>The converter cannot be used</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="497"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="498"/>
         <source>The converter could not be downloaded</source>
         <translation>The converter could not be downloaded</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="498"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="499"/>
         <source>The converter you chose is not there; choose it again, or ps5upload&apos;s, in the ⋮ menu of the game&apos;s details</source>
         <translation>The converter you chose is not there; choose it again, or ps5upload&apos;s, in the ⋮ menu of the game&apos;s details</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2436"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2476"/>
         <source>this file is another game now; read the games folder again</source>
         <translation>this file is another game now; read the games folder again</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2902"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2971"/>
         <source>The archive is not there any more.</source>
         <translation>The archive is not there any more.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2913"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2982"/>
         <source>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</source>
         <translation>7-Zip is not installed: it opens archives (.zip, .7z, .rar). Get it from 7-zip.org (free), or install OrbisLink again: it comes with it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2928"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2997"/>
         <source>7-Zip could not open it</source>
         <translation>7-Zip could not open it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2934"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3003"/>
         <source>The archive needs a password.</source>
         <translation>The archive needs a password.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3087"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3156"/>
         <source>No package (.pkg) is in the archive; what it holds is in</source>
         <translation>No package (.pkg) is in the archive; what it holds is in</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3218"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3287"/>
         <source>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</source>
         <translation>A PS5 package in parts is joined by Packwright, which is not installed. Get it from github.com/itsmemac/Packwright (free, GPL-3.0), or show where it is in the settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3359"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3428"/>
         <source>No converter is on this PC, and none can be downloaded for this system: choose one in the ⋮ menu of the game&apos;s details</source>
         <translation>No converter is on this PC, and none can be downloaded for this system: choose one in the ⋮ menu of the game&apos;s details</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3383"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3452"/>
         <source>This is not a whole PS5 game (a folder has sce_sys/param.json in it), so the converter was not downloaded for it</source>
         <translation>This is not a whole PS5 game (a folder has sce_sys/param.json in it), so the converter was not downloaded for it</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3407"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3476"/>
         <source>There is not enough free space in the output folder</source>
         <translation>There is not enough free space in the output folder</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3592"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3661"/>
         <source>What was made could not take its name in the output folder; is the one there in use?</source>
         <translation>What was made could not take its name in the output folder; is the one there in use?</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3657"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3726"/>
         <source>The converter did not make it, and left nothing behind. What it said</source>
         <translation>The converter did not make it, and left nothing behind. What it said</translation>
     </message>
@@ -6301,7 +6311,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="231"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2907"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2976"/>
         <source>A volume of the archive is missing</source>
         <translation>A volume of the archive is missing</translation>
     </message>
@@ -6323,8 +6333,8 @@
     <message>
         <location filename="../src/orbislink/library/archive_set.cpp" line="243"/>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="316"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2959"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3226"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3028"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3295"/>
         <source>Not enough free space for the whole package</source>
         <translation>Not enough free space for the whole package</translation>
     </message>
@@ -6370,7 +6380,7 @@
     </message>
     <message>
         <location filename="../src/orbislink/pkg/pkg_parts.cpp" line="395"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3269"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3338"/>
         <source>The joined package could not be read back</source>
         <translation>The joined package could not be read back</translation>
     </message>
@@ -11238,6 +11248,11 @@
 <context>
     <name>SettingsDialog</name>
     <message>
+        <location filename="../qml/orbislink/SettingsDialog.qml" line="1756"/>
+        <source>Pictures (%1)</source>
+        <translation>Pictures (%1)</translation>
+    </message>
+    <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="858"/>
         <source>nexHEN on a PS5: 9090</source>
         <translation>nexHEN on a PS5: 9090</translation>
@@ -11620,11 +11635,6 @@
         <location filename="../qml/orbislink/SettingsDialog.qml" line="1754"/>
         <source>Picture for the background</source>
         <translation>Picture for the background</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/SettingsDialog.qml" line="1756"/>
-        <source>Pictures (*.jpg *.jpeg *.png *.webp *.bmp)</source>
-        <translation>Pictures (*.jpg *.jpeg *.png *.webp *.bmp)</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SettingsDialog.qml" line="1756"/>
@@ -16127,7 +16137,7 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>TransferPanel</name>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1077"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1078"/>
         <source>The console is installing it</source>
         <translation>The console is installing it</translation>
     </message>
@@ -16394,137 +16404,137 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Files at the same time</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1056"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1057"/>
         <source>Waiting to convert</source>
         <translation>Waiting to convert</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1056"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1057"/>
         <source>Waiting to extract</source>
         <translation>Waiting to extract</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1058"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1059"/>
         <source>Bringing it from the console… %1%</source>
         <translation>Bringing it from the console… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1059"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1060"/>
         <source>Downloading the converter… %1%</source>
         <translation>Downloading the converter… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1060"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1061"/>
         <source>Downloading the emulator files… %1%</source>
         <translation>Downloading the emulator files… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1061"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1062"/>
         <source>Unpacking the emulator files… %1%</source>
         <translation>Unpacking the emulator files… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1062"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1063"/>
         <source>Getting the cover…</source>
         <translation>Getting the cover…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1064"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1065"/>
         <source>Signing… %1%</source>
         <translation>Signing… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1065"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1066"/>
         <source>Joining the parts… %1%</source>
         <translation>Joining the parts… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1066"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1067"/>
         <source>Extracting… %1%</source>
         <translation>Extracting… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1067"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1068"/>
         <source>Making the image… %1%</source>
         <translation>Making the image… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1068"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1069"/>
         <source>Packing… %1%</source>
         <translation>Packing… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1069"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1070"/>
         <source>Converting… %1%</source>
         <translation>Converting… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1070"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1071"/>
         <source>Package ready</source>
         <translation>Package ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1070"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1071"/>
         <source>Image ready</source>
         <translation>Image ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1071"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1072"/>
         <source>Image made — sending next</source>
         <translation>Image made — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1072"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1073"/>
         <source>Parts joined — sending next</source>
         <translation>Parts joined — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1073"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1074"/>
         <source>Extracted — sending next</source>
         <translation>Extracted — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1074"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1075"/>
         <source>Converted — sending next</source>
         <translation>Converted — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1074"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1075"/>
         <source>Packed — sending next</source>
         <translation>Packed — sending next</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1076"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1077"/>
         <source>Waiting to send</source>
         <translation>Waiting to send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1076"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1077"/>
         <source>Sending to the console… %1%</source>
         <translation>Sending to the console… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1077"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1078"/>
         <source>On the console</source>
         <translation>On the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1079"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1080"/>
         <source>Waiting to install</source>
         <translation>Waiting to install</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1079"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1080"/>
         <source>Installing… %1%</source>
         <translation>Installing… %1%</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1081"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1082"/>
         <source>Stopped when the app closed</source>
         <translation>Stopped when the app closed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1092"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
         <source>Pack</source>
         <translation>Pack</translation>
     </message>
@@ -16551,14 +16561,14 @@ It goes only over your local network, and only after you type the code the TV sh
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="342"/>
         <location filename="../qml/orbislink/TransferPanel.qml" line="814"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1080"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1081"/>
         <source>Installed</source>
         <translation>Installed</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/TransferPanel.qml" line="816"/>
         <location filename="../qml/orbislink/TransferPanel.qml" line="821"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1081"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1082"/>
         <source>Cancelled</source>
         <translation>Cancelled</translation>
     </message>
@@ -16566,37 +16576,37 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../qml/orbislink/TransferPanel.qml" line="343"/>
         <location filename="../qml/orbislink/TransferPanel.qml" line="815"/>
         <location filename="../qml/orbislink/TransferPanel.qml" line="820"/>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1082"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1083"/>
         <source>Failed</source>
         <translation>Failed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1092"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
         <source>Convert</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1092"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
         <source>Send</source>
         <translation>Send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1092"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1092"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
         <source>Join</source>
         <translation>Join</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1092"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
         <source>Extract</source>
         <translation>Extract</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/TransferPanel.qml" line="1093"/>
+        <location filename="../qml/orbislink/TransferPanel.qml" line="1094"/>
         <source>Install</source>
         <translation>Install</translation>
     </message>
@@ -17088,27 +17098,32 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::AppController</name>
     <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2312"/>
+        <source>This picture cannot be read: it is damaged, too large or of a kind this version does not read. Save it again as PNG or JPEG, or smaller, and choose that one.</source>
+        <translation>This picture cannot be read: it is damaged, too large or of a kind this version does not read. Save it again as PNG or JPEG, or smaller, and choose that one.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1631"/>
         <source>It has jobs in the queue: finish or remove them first.</source>
         <translation>It has jobs in the queue: finish or remove them first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3739"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3746"/>
         <source>it is not all there: its copy to the console may have stopped, or still be going on.</source>
         <translation>it is not all there: its copy to the console may have stopped, or still be going on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4025"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4039"/>
         <source>Transfers</source>
         <translation>Transfers</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4025"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4039"/>
         <source>The console&apos;s FTP answers: what was left goes on.</source>
         <translation>The console&apos;s FTP answers: what was left goes on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6080"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6094"/>
         <source>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</source>
         <translation>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</translation>
     </message>
@@ -17175,43 +17190,43 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>OrbisLink finds it by itself on the usual ports (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3129"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3135"/>
         <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</source>
         <translation>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3135"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3141"/>
         <source>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</source>
         <translation>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3138"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3144"/>
         <source>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</source>
         <translation>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3145"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3151"/>
         <source>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</source>
         <translation>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4481"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5333"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4495"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5347"/>
         <source>FTP is not connected. Check the console IP and that its FTP server is running.</source>
         <translation>FTP is not connected. Check the console IP and that its FTP server is running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4531"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4545"/>
         <source>The console&apos;s FTP is not answering: start it on the console and try again.</source>
         <translation>The console&apos;s FTP is not answering: start it on the console and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5745"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5759"/>
         <source>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</source>
         <translation>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5746"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5760"/>
         <source>Settings this app can read: nexHEN&apos;s.</source>
         <translation>Settings this app can read: nexHEN&apos;s.</translation>
     </message>
@@ -17226,12 +17241,12 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>• In etaHEN, turn on FTP in its toolbox, under Services.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3132"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3138"/>
         <source>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</source>
         <translation>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3144"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3150"/>
         <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
         <translation>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</translation>
     </message>
@@ -17246,12 +17261,12 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3126"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3132"/>
         <source>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</source>
         <translation>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3152"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3158"/>
         <source>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</source>
         <translation>On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.</translation>
     </message>
@@ -17326,29 +17341,29 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>stopped</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2495"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2496"/>
         <source>Look &quot;%1&quot; saved.</source>
         <translation>Look &quot;%1&quot; saved.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2568"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2569"/>
         <source>%1 pinned to the top.</source>
         <translation>%1 pinned to the top.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2583"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2584"/>
         <source>%1 removed from the top.</source>
         <translation>%1 removed from the top.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3742"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4025"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3749"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4039"/>
         <source>Install</source>
         <translation>Install</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3505"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1532"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3512"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1554"/>
         <source>None of the dropped files can be used.</source>
         <translation>None of the dropped files can be used.</translation>
     </message>
@@ -17364,57 +17379,52 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2312"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2321"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2322"/>
         <source>Background</source>
         <translation>Background</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2312"/>
-        <source>That file could not be read as a picture.</source>
-        <translation>That file could not be read as a picture.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2321"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2322"/>
         <source>The picture could not be saved in the data folder.</source>
         <translation>The picture could not be saved in the data folder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3003"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3009"/>
         <source>nexHEN did not take the command: %1</source>
         <translation>nexHEN did not take the command: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3099"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3105"/>
         <source>An official store package: it installs only with its licence. A jailbroken console installs fake packages (fpkg).</source>
         <translation>An official store package: it installs only with its licence. A jailbroken console installs fake packages (fpkg).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3104"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3110"/>
         <source>A PS5 package: only a PS5 installs it.</source>
         <translation>A PS5 package: only a PS5 installs it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3107"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3113"/>
         <source>Needs firmware %1, and this PS5 runs %2: it installs, but does not start. Look for a backport of it.</source>
         <translation>Needs firmware %1, and this PS5 runs %2: it installs, but does not start. Look for a backport of it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3116"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3122"/>
         <source>Needs firmware %1, and this PS4 runs %2: it installs, but does not start. Look for a version backported to %2.</source>
         <translation>Needs firmware %1, and this PS4 runs %2: it installs, but does not start. Look for a version backported to %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3209"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3216"/>
         <source>ShadowMountPlus: asking it to look…</source>
         <translation>ShadowMountPlus: asking it to look…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3239"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3246"/>
         <source>ShadowMountPlus: it puts it on the home screen now.</source>
         <translation>ShadowMountPlus: it puts it on the home screen now.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3234"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3241"/>
         <source>ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs (load it in Payloads).</source>
         <translation>ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs (load it in Payloads).</translation>
     </message>
@@ -17424,92 +17434,92 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The app learns which once it finds the console on the network, turned on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3220"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3227"/>
         <source>ShadowMountPlus was asked to look: waiting for it to list the image…</source>
         <translation>ShadowMountPlus was asked to look: waiting for it to list the image…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3236"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3243"/>
         <source>ShadowMountPlus lists the image: it puts it on the home screen.</source>
         <translation>ShadowMountPlus lists the image: it puts it on the home screen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3237"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3244"/>
         <source>ShadowMountPlus was asked to look, but does not list the image yet: it may still be checking it. Look at the console&apos;s home screen in a minute.</source>
         <translation>ShadowMountPlus was asked to look, but does not list the image yet: it may still be checking it. Look at the console&apos;s home screen in a minute.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3265"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3272"/>
         <source>Starting ShadowMountPlus again…</source>
         <translation>Starting ShadowMountPlus again…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3279"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3286"/>
         <source>ShadowMountPlus&apos;s file is not on the console: nothing was sent.</source>
         <translation>ShadowMountPlus&apos;s file is not on the console: nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3281"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3288"/>
         <source>ShadowMountPlus was started again: it scans everything in a few seconds.</source>
         <translation>ShadowMountPlus was started again: it scans everything in a few seconds.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3343"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3350"/>
         <source>Titan Core: looking for it…</source>
         <translation>Titan Core: looking for it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3401"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3408"/>
         <source>Titan Core has not found it yet: once the console finishes installing it, Titan Core prepares it.</source>
         <translation>Titan Core has not found it yet: once the console finishes installing it, Titan Core prepares it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3416"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3423"/>
         <source>Titan Core: ready — it starts from the home screen.</source>
         <translation>Titan Core: ready — it starts from the home screen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3423"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3430"/>
         <source>Titan Core could not prepare it: the game was moved (to the M.2?) after it was prepared. Move it back to the console&apos;s storage.</source>
         <translation>Titan Core could not prepare it: the game was moved (to the M.2?) after it was prepared. Move it back to the console&apos;s storage.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3425"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3432"/>
         <source>Titan Core could not prepare it: %1</source>
         <translation>Titan Core could not prepare it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3430"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3437"/>
         <source>Titan Core: another copy of this game is already there.</source>
         <translation>Titan Core: another copy of this game is already there.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3433"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3440"/>
         <source>Titan Core: preparing it to start (building its cache)…</source>
         <translation>Titan Core: preparing it to start (building its cache)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3434"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3441"/>
         <source>Titan Core: checking it…</source>
         <translation>Titan Core: checking it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3604"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3611"/>
         <source>%1 was not sent: firmware library overrides are not sent by this app.</source>
         <translation>%1 was not sent: firmware library overrides are not sent by this app.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3606"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3613"/>
         <source>Upload</source>
         <translation>Upload</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3618"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3625"/>
         <source>The dropped folder has no files to send.</source>
         <translation>The dropped folder has no files to send.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3642"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3649"/>
         <source>%n file(s) queued, with their folders, for %1.</source>
         <translation>
             <numerusform>%n file queued, with their folders, for %1.</numerusform>
@@ -17517,12 +17527,12 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3693"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3700"/>
         <source>To copy a file as it is, drop it on Send over FTP.</source>
         <translation>To copy a file as it is, drop it on Send over FTP.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3696"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3703"/>
         <source>%n file(s) queued.</source>
         <translation>
             <numerusform>%n file queued.</numerusform>
@@ -17530,27 +17540,27 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3738"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3745"/>
         <source>%1 was not installed: %2</source>
         <translation>%1 was not installed: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3753"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3760"/>
         <source>%1: queued to install on the console.</source>
         <translation>%1: queued to install on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3809"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3823"/>
         <source>Checking what is already on the console…</source>
         <translation>Checking what is already on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3884"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3898"/>
         <source>queued</source>
         <translation>queued</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3898"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3912"/>
         <source>%n file(s) already on the console.</source>
         <translation>
             <numerusform>%n file already on the console.</numerusform>
@@ -17558,63 +17568,63 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3944"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3958"/>
         <source>Nothing was sent: every file was skipped.</source>
         <translation>Nothing was sent: every file was skipped.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="146"/>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="525"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4269"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4323"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4283"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4337"/>
         <source>Consoles</source>
         <translation>Consoles</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4270"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4284"/>
         <source>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</source>
         <translation>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4293"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4307"/>
         <source>%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.</source>
         <translation>%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4455"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4469"/>
         <source>Paused by you.</source>
         <translation>Paused by you.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4487"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4501"/>
         <source>FTP is busy with another operation. Wait for it to finish.</source>
         <translation>FTP is busy with another operation. Wait for it to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4590"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4604"/>
         <source>%1 is not on this console: showing %2.</source>
         <translation>%1 is not on this console: showing %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4598"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4612"/>
         <source>%1: %2 entries</source>
         <translation>%1: %2 entries</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4611"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4734"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4765"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4803"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5006"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5064"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5067"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5390"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4625"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4748"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4779"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4817"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5020"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5078"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5081"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5404"/>
         <source>FTP: %1</source>
         <translation>FTP: %1</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2171"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4612"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4626"/>
         <source>FTP</source>
         <translation>FTP</translation>
     </message>
@@ -17624,145 +17634,145 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>• nexHEN cannot be sent: the console&apos;s ELF loader (port 9021) does not answer. Run the jailbreak again, then press Try now in the queue. If the app does not offer to send nexHEN then, send it in Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4613"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4627"/>
         <source>I could not list %1: %2</source>
         <translation>I could not list %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4691"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4694"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4736"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4705"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4708"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4750"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4724"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4966"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5055"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4738"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4980"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5069"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4734"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4748"/>
         <source>Deleted.</source>
         <translation>Deleted.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4739"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4753"/>
         <source>I could not delete it: %1</source>
         <translation>I could not delete it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4750"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4753"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4766"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4764"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4767"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4780"/>
         <source>Create folder</source>
         <translation>Create folder</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4750"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4764"/>
         <source>Type the folder name first.</source>
         <translation>Type the folder name first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4765"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4767"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4779"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4781"/>
         <source>Folder created.</source>
         <translation>Folder created.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4767"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4781"/>
         <source>I could not create the folder: %1</source>
         <translation>I could not create the folder: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4780"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4788"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4791"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4794"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4802"/>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="4805"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4819"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4780"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4794"/>
         <source>Type the new name.</source>
         <translation>Type the new name.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4787"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4788"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4801"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4802"/>
         <source>The name cannot contain slashes.</source>
         <translation>The name cannot contain slashes.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4803"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4817"/>
         <source>Renamed.</source>
         <translation>Renamed.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4806"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4820"/>
         <source>I could not rename it: %1</source>
         <translation>I could not rename it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4830"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5011"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4844"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5025"/>
         <source>Move</source>
         <translation>Move</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4830"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5008"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4844"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5022"/>
         <source>Copy</source>
         <translation>Copy</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4834"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4848"/>
         <source>Type the folder to move it to.</source>
         <translation>Type the folder to move it to.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4834"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4848"/>
         <source>Type the folder to copy it to.</source>
         <translation>Type the folder to copy it to.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4936"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4950"/>
         <source>Copying %1 through this PC…</source>
         <translation>Copying %1 through this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4937"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4951"/>
         <source>Moving %1 to another disk through this PC…</source>
         <translation>Moving %1 to another disk through this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5002"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5016"/>
         <source>Copy cancelled: the original is where it was.</source>
         <translation>Copy cancelled: the original is where it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5003"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5017"/>
         <source>Move cancelled: the original is where it was.</source>
         <translation>Move cancelled: the original is where it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5008"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5022"/>
         <source>%1 of %2 copied. I could not copy %3</source>
         <translation>%1 of %2 copied. I could not copy %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5009"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5023"/>
         <source>I could not copy it: %1</source>
         <translation>I could not copy it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5011"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5025"/>
         <source>%1 of %2 moved. I could not move %3</source>
         <translation>%1 of %2 moved. I could not move %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5015"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5029"/>
         <source>%n item(s) copied.</source>
         <translation>
             <numerusform>%n item copied.</numerusform>
@@ -17770,101 +17780,101 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5015"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5029"/>
         <source>Copied to %1</source>
         <translation>Copied to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5017"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5031"/>
         <source>Moved to %1</source>
         <translation>Moved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5012"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5026"/>
         <source>I could not move it: %1</source>
         <translation>I could not move it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5253"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5275"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5267"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5289"/>
         <source>FTP is not connected.</source>
         <translation>FTP is not connected.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5324"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5338"/>
         <source>A download is already running.</source>
         <translation>A download is already running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5325"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5332"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5339"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5346"/>
         <source>Bring to the PC</source>
         <translation>Bring to the PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4883"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5326"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4897"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5340"/>
         <source>A transfer is already running (%1). Wait for it to finish.</source>
         <translation>A transfer is already running (%1). Wait for it to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5343"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6008"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6052"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5357"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6022"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6066"/>
         <source>Downloading %1…</source>
         <translation>Downloading %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5384"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5398"/>
         <source>Download cancelled.</source>
         <translation>Download cancelled.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5391"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5392"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5405"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5406"/>
         <source>Download failed</source>
         <translation>Download failed</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5398"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5412"/>
         <source>%1 is ready to drag.</source>
         <translation>%1 is ready to drag.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5403"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5404"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5417"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5418"/>
         <source>%1 saved to %2</source>
         <translation>%1 saved to %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5405"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5406"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5419"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5420"/>
         <source>Download finished</source>
         <translation>Download finished</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5464"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5478"/>
         <source>FTP uploads will now go to %1</source>
         <translation>FTP uploads will now go to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5832"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5846"/>
         <source>Could not write the diagnostics file: %1</source>
         <translation>Could not write the diagnostics file: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5833"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5837"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5847"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5851"/>
         <source>Diagnostics</source>
         <translation>Diagnostics</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5836"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5850"/>
         <source>Diagnostics saved to %1</source>
         <translation>Diagnostics saved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5837"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5851"/>
         <source>Saved to %1</source>
         <translation>Saved to %1</translation>
     </message>
@@ -17940,7 +17950,7 @@ It goes only over your local network, and only after you type the code the TV sh
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="1300"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6322"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6336"/>
         <source>Settings saved. What changed in the connection is used once the install under way ends.</source>
         <translation>Settings saved. What changed in the connection is used once the install under way ends.</translation>
     </message>
@@ -18040,67 +18050,67 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>The console took only %1 at a time. The other files wait for their turn.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3141"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3147"/>
         <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every restart.</source>
         <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every restart.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3165"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3171"/>
         <source>Copying %1 to the console</source>
         <translation>Copying %1 to the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3166"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3172"/>
         <source>Installing %1 from this PC</source>
         <translation>Installing %1 from this PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3169"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3175"/>
         <source>Moving %1</source>
         <translation>Moving %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3169"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3175"/>
         <source>Copying %1</source>
         <translation>Copying %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3177"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3183"/>
         <source>%1 is still running. Closing stops it.</source>
         <translation>%1 is still running. Closing stops it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3178"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3184"/>
         <source>These are still running, and closing stops them:</source>
         <translation>These are still running, and closing stops them:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3282"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3289"/>
         <source>ShadowMountPlus could not be started again: the log says why.</source>
         <translation>ShadowMountPlus could not be started again: the log says why.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3516"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3523"/>
         <source>%1 is neither a .pkg nor a PS1/PS2 disc image — only the FTP zone takes it.</source>
         <translation>%1 is neither a .pkg nor a PS1/PS2 disc image — only the FTP zone takes it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3710"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3717"/>
         <source>Reading %1 on the console…</source>
         <translation>Reading %1 on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4026"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4040"/>
         <source>The console&apos;s installer answers: the install goes on.</source>
         <translation>The console&apos;s installer answers: the install goes on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4691"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4705"/>
         <source>Another console is in use by now, or its address changed: nothing was deleted.</source>
         <translation>Another console is in use by now, or its address changed: nothing was deleted.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4737"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4751"/>
         <source>%n item(s) deleted from the console.</source>
         <translation>
             <numerusform>%n item deleted from the console.</numerusform>
@@ -18108,12 +18118,12 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4738"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4752"/>
         <source>%1 of %2 deleted. I could not delete %3</source>
         <translation>%1 of %2 deleted. I could not delete %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4921"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4935"/>
         <source>%n item(s)</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -18121,7 +18131,7 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5017"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5031"/>
         <source>%n item(s) moved.</source>
         <translation>
             <numerusform>%n item moved.</numerusform>
@@ -18129,24 +18139,24 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5028"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5031"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5065"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5042"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5045"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5079"/>
         <source>Permissions</source>
         <translation>Permissions</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5028"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5042"/>
         <source>The permissions are three digits from 0 to 7, as 755 or 777.</source>
         <translation>The permissions are three digits from 0 to 7, as 755 or 777.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5066"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5080"/>
         <source>The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.</source>
         <translation>The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5071"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5085"/>
         <source>Permissions %1 set on %n item(s).</source>
         <translation>
             <numerusform>Permissions %1 set on %n item.</numerusform>
@@ -18154,205 +18164,205 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5090"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5109"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5104"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5123"/>
         <source>It is too big to edit here (%1; up to 1 MB).</source>
         <translation>It is too big to edit here (%1; up to 1 MB).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5109"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5123"/>
         <source>over 1 MB</source>
         <translation>over 1 MB</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5113"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5127"/>
         <source>It is not a text file.</source>
         <translation>It is not a text file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5115"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5129"/>
         <source>It is not UTF-8 text: saving it from here could spoil it.</source>
         <translation>It is not UTF-8 text: saving it from here could spoil it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5126"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5151"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5140"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5165"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5136"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5150"/>
         <source>Could not write a temporary file on this PC.</source>
         <translation>Could not write a temporary file on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5149"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5163"/>
         <source>%1 saved on the console.</source>
         <translation>%1 saved on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5151"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5165"/>
         <source>Could not save %1: %2</source>
         <translation>Could not save %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5164"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5173"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5175"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5178"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5187"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5189"/>
         <source>FTP server</source>
         <translation>FTP server</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5173"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5187"/>
         <source>The console&apos;s FTP server answered %1: %2</source>
         <translation>The console&apos;s FTP server answered %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5176"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5190"/>
         <source>The console&apos;s FTP server does not take %1 (%2). Only ftpsrv on a PS5 has it.</source>
         <translation>The console&apos;s FTP server does not take %1 (%2). Only ftpsrv on a PS5 has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5617"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5631"/>
         <source>Could not write the report: %1</source>
         <translation>Could not write the report: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5620"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5634"/>
         <source>Report to share saved to %1 (addresses, ids and names taken out)</source>
         <translation>Report to share saved to %1 (addresses, ids and names taken out)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5644"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5658"/>
         <source>This app&apos;s firmware table could not be read.</source>
         <translation>This app&apos;s firmware table could not be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5682"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5696"/>
         <source>Its settings put ShadowMountPlus&apos;s API on port %1, which another service on the console uses: this app sends nothing there.</source>
         <translation>Its settings put ShadowMountPlus&apos;s API on port %1, which another service on the console uses: this app sends nothing there.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5685"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5699"/>
         <source>Give its API a free port (port under [api]; 10101 is its default), then start it again.</source>
         <translation>Give its API a free port (port under [api]; 10101 is its default), then start it again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5690"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5704"/>
         <source>ShadowMountPlus is installed, and its settings turn its API off. To let this PC use it, set enabled = on under [api] in /data/shadowmount/config.ini (1.7beta1: api_enabled=1), then start ShadowMountPlus again.</source>
         <translation>ShadowMountPlus is installed, and its settings turn its API off. To let this PC use it, set enabled = on under [api] in /data/shadowmount/config.ini (1.7beta1: api_enabled=1), then start ShadowMountPlus again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5696"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5710"/>
         <source>ShadowMountPlus&apos;s settings let only the console itself use its API (bind address 127.0.0.1), so it does not answer this PC. To let this PC use it, set bind_address = 0.0.0.0 under [api] in /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0), then start ShadowMountPlus again. Any device on your network can then use its API, with no password.</source>
         <translation>ShadowMountPlus&apos;s settings let only the console itself use its API (bind address 127.0.0.1), so it does not answer this PC. To let this PC use it, set bind_address = 0.0.0.0 under [api] in /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0), then start ShadowMountPlus again. Any device on your network can then use its API, with no password.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5700"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5714"/>
         <source>ShadowMountPlus is installed, but its API does not answer this PC: it may not be running. If it is not, start it from Payloads.</source>
         <translation>ShadowMountPlus is installed, but its API does not answer this PC: it may not be running. If it is not, start it from Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5706"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5720"/>
         <source>ShadowMountPlus was not found: there is no settings file at /data/shadowmount/config.ini, and its API does not answer this PC. If it is installed, start it from Payloads.</source>
         <translation>ShadowMountPlus was not found: there is no settings file at /data/shadowmount/config.ini, and its API does not answer this PC. If it is installed, start it from Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5728"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5742"/>
         <source>not known</source>
         <translation>not known</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5752"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5766"/>
         <source>FTP is not answering: its settings cannot be read.</source>
         <translation>FTP is not answering: its settings cannot be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5675"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5689"/>
         <source>ShadowMountPlus %1 answers this PC on port %2.</source>
         <translation>ShadowMountPlus %1 answers this PC on port %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5678"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5692"/>
         <source>ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.</source>
         <translation>ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5688"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5702"/>
         <source>Port %1 answered, but not as ShadowMountPlus&apos;s API: nothing more is sent.</source>
         <translation>Port %1 answered, but not as ShadowMountPlus&apos;s API: nothing more is sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5703"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5717"/>
         <source>Can&apos;t tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not answering.</source>
         <translation>Can&apos;t tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not answering.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5711"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5725"/>
         <source>Can&apos;t tell whether ShadowMountPlus is installed: its settings file could not be read, and its API does not answer this PC.</source>
         <translation>Can&apos;t tell whether ShadowMountPlus is installed: its settings file could not be read, and its API does not answer this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5800"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5814"/>
         <source>Its settings file (%1) could not be read: %2. Its defaults are shown.</source>
         <translation>Its settings file (%1) could not be read: %2. Its defaults are shown.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5844"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5858"/>
         <source>Diagnostics copied.</source>
         <translation>Diagnostics copied.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5899"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5913"/>
         <source>Looking for new versions…</source>
         <translation>Looking for new versions…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5915"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5932"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5929"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5946"/>
         <source>Updates</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6012"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6026"/>
         <source>There is a new version: %1.</source>
         <translation>There is a new version: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6027"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6041"/>
         <source>The app closes to be updated, and something is still running. Update it when that ends.</source>
         <translation>The app closes to be updated, and something is still running. Update it when that ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6107"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6121"/>
         <source>The download failed: %1</source>
         <translation>The download failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6010"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6110"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6024"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6124"/>
         <source>The downloaded file does not match the published SHA-256. I will not install it.</source>
         <translation>The downloaded file does not match the published SHA-256. I will not install it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6029"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6083"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6121"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6043"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6097"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6135"/>
         <source>Update</source>
         <translation>Update</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6127"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6141"/>
         <source>Downloaded. The installer will open and the app will close.</source>
         <translation>Downloaded. The installer will open and the app will close.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6137"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6151"/>
         <source>I could not open the installer at %1.</source>
         <translation>I could not open the installer at %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="6324"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="6338"/>
         <source>Settings saved.</source>
         <translation>Settings saved.</translation>
     </message>
@@ -18625,117 +18635,127 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::GamesController</name>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2537"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="970"/>
+        <source>There is no patch for this disc that takes off bloom or blur, and no other setting here does it.</source>
+        <translation>There is no patch for this disc that takes off bloom or blur, and no other setting here does it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="905"/>
+        <source>This picture cannot be read: %1. It is damaged, too large or of a kind this version does not read. Save it again as PNG or JPEG, or smaller, and choose that one.</source>
+        <translation>This picture cannot be read: %1. It is damaged, too large or of a kind this version does not read. Save it again as PNG or JPEG, or smaller, and choose that one.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2594"/>
         <source>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</source>
         <translation>A game that was already started on the console may keep its old settings there until its application data is deleted. Its saves may go with it: copy them first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2535"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2592"/>
         <source>The .sbi or .sub file beside the disc cannot be read.</source>
         <translation>The .sbi or .sub file beside the disc cannot be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="954"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="966"/>
         <source>The 16:9 patch was not found for this disc now: the game would be made without it.</source>
         <translation>The 16:9 patch was not found for this disc now: the game would be made without it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="270"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="271"/>
         <source>Takes off a blur, a glow or a grain the game adds.</source>
         <translation>Takes off a blur, a glow or a grain the game adds.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="237"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="238"/>
         <source>If this game has copy protection, it may stop.</source>
         <translation>If this game has copy protection, it may stop.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="251"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="252"/>
         <source>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</source>
         <translation>No .sbi was found for disc %1, and another disc of this game has a copy protection key: the game may stop on that one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="247"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="248"/>
         <source>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</source>
         <translation>The discs of this game have different copy protection keys, and the package changes the key with the disc. This is not tried on a console yet.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="946"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="958"/>
         <source>The 16:9 patch is from PCSX2&apos;s collection, by %1.</source>
         <translation>The 16:9 patch is from PCSX2&apos;s collection, by %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="958"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="974"/>
         <source>Not found for this disc now: the game would be made without it.</source>
         <translation>Not found for this disc now: the game would be made without it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="944"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="956"/>
         <source>The 16:9 patch is from PCSX2&apos;s collection.</source>
         <translation>The 16:9 patch is from PCSX2&apos;s collection.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="835"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="839"/>
         <source>This emulator does not know %1: the line does nothing.</source>
         <translation>This emulator does not know %1: the line does nothing.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="277"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="278"/>
         <source>By %1.</source>
         <translation>By %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="271"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="272"/>
         <source>Fills the black bars the game leaves.</source>
         <translation>Fills the black bars the game leaves.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="269"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="270"/>
         <source>Draws every line of the picture each time, not every other one.</source>
         <translation>Draws every line of the picture each time, not every other one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="268"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="269"/>
         <source>Starts the European game in 60 Hz, like the American one.</source>
         <translation>Starts the European game in 60 Hz, like the American one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="267"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="268"/>
         <source>More frames a second: some games then run too fast, or the console cannot keep up.</source>
         <translation>More frames a second: some games then run too fast, or the console cannot keep up.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="259"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="260"/>
         <source>PCSX2&apos;s collection of patches could not be read now. Try again later.</source>
         <translation>PCSX2&apos;s collection of patches could not be read now. Try again later.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2105"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2130"/>
         <source>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</source>
         <translation>The archive and the output folder are on the same hard disk. Choosing another disk is faster.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1187"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1209"/>
         <source>the server answered %1</source>
         <translation>the server answered %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1219"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1241"/>
         <source>Could not get the emulator files: %1</source>
         <translation>Could not get the emulator files: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1262"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1284"/>
         <source>Looking for games…</source>
         <translation>Looking for games…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1315"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1337"/>
         <source>No PS1 or PS2 discs in this folder.</source>
         <translation>No PS1 or PS2 discs in this folder.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1316"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1338"/>
         <source>%n game(s)</source>
         <translation>
             <numerusform>%n game</numerusform>
@@ -18743,70 +18763,65 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1440"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1467"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1568"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2624"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1462"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1489"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1590"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2681"/>
         <source>Convert</source>
         <translation>Convert</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1440"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1462"/>
         <source>Choose where the packages go first.</source>
         <translation>Choose where the packages go first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="327"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="328"/>
         <source>Not a PS1/PS2 disc this can convert.</source>
         <translation>Not a PS1/PS2 disc this can convert.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="854"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="858"/>
         <source>This disc has no serial to keep settings under.</source>
         <translation>This disc has no serial to keep settings under.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="905"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="917"/>
         <source>The settings could not be saved: %1</source>
         <translation>The settings could not be saved: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="989"/>
-        <source>The picture chosen for this game could not be read: %1</source>
-        <translation>The picture chosen for this game could not be read: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1041"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1063"/>
         <source>The program chosen is not a converter OrbisLink knows, so it is not used: %1.</source>
         <translation>The program chosen is not a converter OrbisLink knows, so it is not used: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1043"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1065"/>
         <source>The first time, OrbisLink downloads ps5upload&apos;s converter (%1; free, by phantomptr, GPL-3.0) from its author&apos;s GitHub, then converts.</source>
         <translation>The first time, OrbisLink downloads ps5upload&apos;s converter (%1; free, by phantomptr, GPL-3.0) from its author&apos;s GitHub, then converts.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1046"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1068"/>
         <source>No converter can be downloaded for this system: choose one in the ⋮ menu.</source>
         <translation>No converter can be downloaded for this system: choose one in the ⋮ menu.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1047"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1069"/>
         <source>The game must be decrypted already.</source>
         <translation>The game must be decrypted already.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1155"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1177"/>
         <source>There is not enough free space for the emulator files (they need %1 in %2).</source>
         <translation>There is not enough free space for the emulator files (they need %1 in %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1191"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1213"/>
         <source>what came is not the file OrbisLink knows, and it was not used</source>
         <translation>what came is not the file OrbisLink knows, and it was not used</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1320"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1342"/>
         <source>%n in a format that cannot be converted yet: %1</source>
         <translation>
             <numerusform>%n in a format that cannot be converted yet: %1</numerusform>
@@ -18814,95 +18829,95 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1467"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1489"/>
         <source>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</source>
         <translation>These packages need about %1 and the output folder&apos;s drive has %2 free: the last ones may not fit.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1569"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1591"/>
         <source>%1 is not a PS1/PS2 disc this can convert.</source>
         <translation>%1 is not a PS1/PS2 disc this can convert.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1656"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1703"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1678"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1725"/>
         <source>Could not read %1 on the console.</source>
         <translation>Could not read %1 on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1661"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1683"/>
         <source>The cue sheet names no file.</source>
         <translation>The cue sheet names no file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3475"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3544"/>
         <source>%1 was not replaced, so this one is %2.</source>
         <translation>%1 was not replaced, so this one is %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="3510"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="3579"/>
         <source>The converter had been changed since it was downloaded, so it was deleted and downloaded again.</source>
         <translation>The converter had been changed since it was downloaded, so it was deleted and downloaded again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1648"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1670"/>
         <source>Could not bring %1 from the console: %2</source>
         <translation>Could not bring %1 from the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="1695"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="1717"/>
         <source>%1 is not a PS1/PS2 disc this can convert (%2).</source>
         <translation>%1 is not a PS1/PS2 disc this can convert (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2102"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2127"/>
         <source>The image was deleted from the output folder: the console has it.</source>
         <translation>The image was deleted from the output folder: the console has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2103"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2128"/>
         <source>The package was deleted from the output folder: the console has it.</source>
         <translation>The package was deleted from the output folder: the console has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2112"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2137"/>
         <source>From ps5upload, by phantomptr: %1, only this once.</source>
         <translation>From ps5upload, by phantomptr: %1, only this once.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2526"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2583"/>
         <source>No cover was found for this game: the console shows the emulator&apos;s picture.</source>
         <translation>No cover was found for this game: the console shows the emulator&apos;s picture.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2622"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2679"/>
         <source>Extract</source>
         <translation>Extract</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2623"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2680"/>
         <source>Join the parts</source>
         <translation>Join the parts</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2625"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2682"/>
         <source>Pack</source>
         <translation>Pack</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2625"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2682"/>
         <source>Image</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2663"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2664"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2732"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2733"/>
         <source>%1 is ready in the output folder.</source>
         <translation>%1 is ready in the output folder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2668"/>
-        <location filename="../src/orbislink/qt/games_controller.cpp" line="2669"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2737"/>
+        <location filename="../src/orbislink/qt/games_controller.cpp" line="2738"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -22804,25 +22819,25 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Register this PC on that console first, from its card, then connect a second session.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1943"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1955"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1964"/>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1968"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1941"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1953"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1962"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1966"/>
         <source>Microphone</source>
         <translation>Microphone</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1943"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1941"/>
         <source>Start Remote Play first.</source>
         <translation>Start Remote Play first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1956"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1954"/>
         <source>The console did not accept the microphone: %1</source>
         <translation>The console did not accept the microphone: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1969"/>
+        <location filename="../src/orbislink/qt/stream_controller.cpp" line="1967"/>
         <source>Talking to the console (%1).</source>
         <translation>Talking to the console (%1).</translation>
     </message>

@@ -52,6 +52,8 @@ class GamesController : public QObject
 {
 	Q_OBJECT
 	Q_PROPERTY(bool available READ available CONSTANT)
+	// The pictures a file dialog offers: "*.png *.jpg".
+	Q_PROPERTY(QString pictureTypes READ pictureTypes CONSTANT)
 	Q_PROPERTY(QString gamesFolder READ gamesFolder NOTIFY foldersChanged)
 	Q_PROPERTY(QString outputFolder READ outputFolder NOTIFY foldersChanged)
 	// What makes PS5 packages and images here, as found by lookForConverter():
@@ -199,6 +201,7 @@ public:
 	Q_INVOKABLE QVariantMap classicSettings(const QString &path) const;
 	// Keeps them. What is wrong with them, or empty.
 	Q_INVOKABLE QString setClassicSettings(const QString &path, const QVariantMap &values);
+	QString pictureTypes() const;
 	// A file:// URL (what FileDialog gives) as a path.
 	Q_INVOKABLE QString localPath(const QUrl &url) const { return url.toLocalFile(); }
 	// The patches there are for this disc, in the emulator files and in PCSX2's
@@ -256,8 +259,8 @@ private:
 	// Whether the user wants a package for each disc of this game.
 	bool discsApart(const fpkg::DiscInfo &disc) const;
 #endif
-	// The user's choices for a game put into its conversion.
-	void applyClassicSettings(const Job &job, fpkg::ClassicOptions *options, QString *note) const;
+	// The user's choices for a game put into its conversion; why they cannot be, or empty.
+	std::string applyClassicSettings(const Job &job, fpkg::ClassicOptions *options) const;
 	QString toLocalPath(const QString &folder) const;
 	QString assetsFolder() const;
 	// Downloads and unpacks the emulator files unless they are there; one

@@ -234,7 +234,8 @@ RowLayout {
                 options: [["", qsTr("Automatic")],
                           ["sharp", panel.ps2 ? qsTr("Sharp pixels") : qsTr("Highest resolution")],
                           ["original", qsTr("Original resolution")]]
-                note: qsTr("If the picture has lines or broken pieces, try the original resolution.")
+                note: (panel.ps2 && panel.values.known !== true ? qsTr("Automatic is already the best this emulator gives.") + " " : "")
+                      + qsTr("If the picture has lines or broken pieces, try the original resolution.")
             }
             Choice {
                 visible: panel.ps2
@@ -404,7 +405,7 @@ RowLayout {
     FileDialog {
         id: pictureDialog
         title: qsTr("Choose a picture…")
-        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.webp *.bmp)")]
+        nameFilters: [qsTr("Pictures (%1)").arg(games.pictureTypes)]
         onAccepted: {
             var file = games.localPath(selectedFile)
             if (panel.set("icon", file))

@@ -30,6 +30,9 @@
 #include <QJsonObject>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QBuffer>
+#include <QImage>
+#include <QImageReader>
 #include <QThread>
 #include <QTranslator>
 
@@ -184,6 +187,13 @@ struct Rig
 		const fpkg_reader::Package pkg(dir / "out" / fs::u8path(package));
 		CHECK_EQ(pkg.problems.text(), std::string());
 		return pkg.inner->files.count(file) > 0;
+	}
+	// A picture of its sce_sys, which a package has outside its files.
+	QByteArray picture(const std::string &package, uint32_t id) const
+	{
+		const fpkg_reader::Package pkg(dir / "out" / fs::u8path(package));
+		const fpkg_reader::Entry *found = pkg.entry(id);
+		return found ? QByteArray(reinterpret_cast<const char *>(found->data.data()), static_cast<int>(found->data.size())) : QByteArray();
 	}
 	std::string text(const std::string &package, const std::string &file) const
 	{
@@ -523,6 +533,7 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	qputenv("ORBISLINK_PS2_PATCHES_URL", QByteArray("http://127.0.0.1:") + QByteArray::number(server.port()) + "/%1");
 	look();
 	CHECK(note.contains("by Two"));
+	CHECK(!note.contains("bloom")); // one of them takes the blur off
 	CHECK_EQ(patches.size(), qsizetype(2));
 	CHECK_EQ(patches[0].toMap()["name"].toString().toStdString(), std::string("60 FPS"));
 	CHECK(patches[0].toMap()["about"].toString().endsWith("May need more. By One."));
@@ -560,7 +571,7 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	other(1);
 	look();
 	CHECK_EQ(asked, 2);
-	CHECK(note.isEmpty());
+	CHECK(note.contains("bloom"));
 	CHECK_EQ(patches.size(), qsizetype(1)); // the one chosen before
 	// A 16:9 whose author is not named still says where it is from.
 	other(2);
@@ -792,19 +803,154 @@ ORBISLINK_TEST(a_known_script_left_out_does_not_make_the_game_again_each_time)
 ORBISLINK_TEST(a_package_deleted_after_its_install_keeps_its_note)
 {
 	Rig rig;
-	rig.ps1("Old.bin");
+	rig.ps2("Plain.iso", "SLUS_300.02");
 	rig.open();
-	rig.choose("Old", "icon", "/nowhere/picture.png");
-	rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, false);
+	rig.choose("Plain", "patches", "60 FPS"); // not found now
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
 	rig.idle();
 	const auto card = [&]() { return rig.games->conversions().last().toMap(); };
-	CHECK(card()["note"].toString().contains("picture.png"));
+	CHECK(card()["note"].toString().contains("60 FPS"));
 	rig.app.saved.keepConvertedPackages = false;
 	rig.app.moved[card()["pkgPath"].toString()] = QVariantMap { { "stage", "installed" }, { "taskId", "1" } };
 	emit rig.app.transfersChanged();
 	Rig::until([&]() { return rig.output().empty(); });
 	Rig::until([&]() { return card()["note"].toString().contains("deleted"); });
-	CHECK(card()["note"].toString().contains("picture.png"));
+	CHECK(card()["note"].toString().contains("60 FPS"));
+}
+
+// Whatever picture the person chooses is what the console gets, in the sizes and the format it takes.
+ORBISLINK_TEST(a_picture_of_ones_own_is_the_packages)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.open();
+	const auto file = [&rig](const char *name) { return QString::fromStdString((rig.dir / name).u8string()); };
+	const QColor mine(200, 40, 30);
+	const auto filled = [&](int width, int height, QImage::Format format = QImage::Format_RGB32) {
+		QImage image(width, height, format);
+		image.fill(mine);
+		return image;
+	};
+	const auto alike = [](const QColor &a, const QColor &b) {
+		return std::abs(a.red() - b.red()) < 12 && std::abs(a.green() - b.green()) < 12 && std::abs(a.blue() - b.blue()) < 12;
+	};
+	const std::string package = "Plain_SLUS30002.pkg";
+	const auto made = [&](const char *name) {
+		rig.choose("Plain", "icon", file(name));
+		rig.choose("Plain", "background", file(name));
+		rig.convert("Plain");
+		CHECK_EQ(rig.games->conversions().last().toMap()["note"].toString().toStdString(), std::string());
+		CHECK_EQ(rig.offered("Plain"), package);
+		std::vector<QImage> images;
+		for(const auto &[id, size] : { std::pair(0x1200u, QSize(512, 512)), { 0x1220u, { 1920, 1080 } }, { 0x1006u, { 1920, 1080 } } })
+		{
+			const QByteArray png = rig.picture(package, id);
+			CHECK(png.startsWith("\x89PNG") && png.size() > 29);
+			CHECK_EQ(int(png[24]), 8); // bits
+			CHECK_EQ(int(png[25]), 2); // RGB, no alpha
+			CHECK_EQ(int(png[28]), 0); // not interlaced
+			images.push_back(QImage::fromData(png));
+			CHECK(images.back().size() == size);
+		}
+		return images;
+	};
+	filled(300, 200).save(file("own.png"));
+	filled(200, 300).save(file("own.jpg"), "JPEG", 95);
+	QImage clear = filled(400, 400, QImage::Format_ARGB32);
+	for(int y = 0; y < 400; ++y)
+		for(int x = 0; x < 100; ++x)
+			clear.setPixelColor(x, y, QColor(0, 0, 0, 0));
+	clear.save(file("clear.png"));
+	for(const char *name : { "own.png", "own.jpg", "clear.png" })
+		for(const QImage &image : made(name))
+			CHECK(alike(image.pixelColor(image.rect().center()), mine));
+
+	// A phone's portrait: its pixels lie on their side, and it says so.
+	QImage lying = filled(300, 200);
+	for(int y = 0; y < 200; ++y)
+		for(int x = 0; x < 150; ++x)
+			lying.setPixelColor(x, y, Qt::blue);
+	QByteArray phone;
+	QBuffer buffer(&phone);
+	lying.save(&buffer, "JPEG", 95);
+	// EXIF's orientation 6, by hand: Qt's own writer turns the pixels instead.
+	phone.insert(2, QByteArray::fromHex("ffe100224578696600004d4d002a00000008000101120003000000010006000000000000"));
+	QFile turned(file("phone.jpg"));
+	CHECK(turned.open(QIODevice::WriteOnly) && turned.write(phone) == phone.size());
+	turned.close();
+	const QImage standing = made("phone.jpg").front();
+	CHECK(alike(standing.pixelColor(256, 100), Qt::blue));
+	CHECK(alike(standing.pixelColor(256, 412), mine));
+
+	// One larger than Qt reads whole.
+	const int limit = QImageReader::allocationLimit();
+	filled(6000, 5000).save(file("large.png"));
+	filled(6000, 5000).save(file("large.jpg"), "JPEG", 95);
+	QImageReader::setAllocationLimit(100);
+	for(const char *name : { "large.png", "large.jpg" })
+		CHECK(alike(made(name).front().pixelColor(256, 256), mine));
+	QImageReader::setAllocationLimit(limit);
+
+	// Changed since in the same place, it makes another package.
+	fs::last_write_time(rig.dir / "large.jpg", fs::last_write_time(rig.dir / "large.jpg") + std::chrono::hours(1));
+	CHECK_EQ(rig.offered("Plain"), std::string());
+
+	// One that cannot be read is refused as it is chosen, and the one before stays.
+	rig.write("own.webp", { 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P' });
+	const QString path = rig.game("Plain")["path"].toString();
+	QVariantMap values = rig.games->classicSettings(path);
+	values["icon"] = file("own.webp");
+	CHECK(rig.games->setClassicSettings(path, values).contains("own.webp"));
+	CHECK(rig.games->classicSettings(path)["icon"].toString() == file("large.jpg"));
+	rig.open(); // read again from the disk
+	CHECK(rig.games->classicSettings(path)["icon"].toString() == file("large.jpg"));
+	// Gone since: every other setting can still be changed, and nothing is made with a picture that is not theirs.
+	const std::string before = rig.picture(package, 0x1200).toStdString();
+	fs::remove(rig.dir / "large.jpg");
+	rig.choose("Plain", "quality", "sharp");
+	rig.games->convert({ path }, true, { "Plain" }, false);
+	const auto ended = [&]() { return rig.games->conversions().last().toMap(); };
+	Rig::until([&]() { return ended()["state"] == QLatin1String("error"); });
+	CHECK(ended()["message"].toString().contains("large.jpg"));
+	CHECK(rig.picture(package, 0x1200).toStdString() == before);
+	CHECK(rig.app.sent.isEmpty());
+	// Without the choice, the same card goes on.
+	rig.choose("Plain", "icon", "");
+	rig.choose("Plain", "background", "");
+	rig.games->retryConversion(ended()["id"].toString());
+	Rig::until([&]() { return ended()["state"] == QLatin1String("done") && !rig.app.sent.isEmpty(); });
+	CHECK(rig.picture(package, 0x1200).isEmpty()); // these emulator files have none of their own
+
+	CHECK(rig.games->pictureTypes().startsWith("*.png *.jpg"));
+	CHECK_EQ(rig.games->pictureTypes().contains("webp"), QImageReader::supportedImageFormats().contains("webp"));
+}
+
+// The app closed before its package was sent, and the person chose something else meanwhile.
+ORBISLINK_TEST(a_package_brought_back_is_made_again_for_other_settings)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	rig.idle();
+	const std::string package = "Plain_SLUS30002.pkg";
+	for(const bool other : { false, true })
+	{
+		rig.app.moved[QString::fromStdString((rig.dir / "out" / package).u8string())] = QVariantMap { { "stage", "waiting" }, { "taskId", "1" } };
+		emit rig.app.transfersChanged();
+		rig.games.reset();
+		rig.app.moved.clear(); // in no queue
+		rig.open();
+		QImage(8, 8, QImage::Format_RGB32).save(QString::fromStdString((rig.dir / "own.png").u8string()));
+		if(other)
+			rig.choose("Plain", "icon", QString::fromStdString((rig.dir / "own.png").u8string()));
+		const QVariantMap card = rig.games->conversions().last().toMap();
+		CHECK(card["interrupted"].toBool());
+		rig.games->retryConversion(card["id"].toString());
+		rig.idle();
+		CHECK_EQ(rig.picture(package, 0x1200).isEmpty(), !other);
+	}
 }
 
 // The same game made three times is three sends of one file: each card follows its own, and says how that one ended.

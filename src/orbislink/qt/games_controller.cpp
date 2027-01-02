@@ -14,6 +14,7 @@
 #include "orbislink/library/archive_set.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/archive_tool.h"
+#include "orbislink/qt/backdrop.h"
 #include "orbislink/qt/converter_tool.h"
 #include "orbislink/qt/translate_message.h"
 #include "orbislink/queue/install_queue.h"
@@ -438,10 +439,10 @@ QJsonObject madeOf(const fpkg::DiscInfo &disc, const QJsonObject &settings)
 			keys.append(other.libcrypt);
 		of[QStringLiteral("keys")] = keys;
 	}
-	// Changed since, it makes another package.
-	const QString script = settings.value(QStringLiteral("script")).toString();
-	if(!script.isEmpty())
-		of[QStringLiteral("scriptOf")] = QFileInfo(script).lastModified().toMSecsSinceEpoch();
+	// Changed since, they make another package.
+	for(const char *key : { "script", "icon", "background" })
+		if(const QString file = settings.value(QLatin1String(key)).toString(); !file.isEmpty())
+			of[QLatin1String(key) + QStringLiteral("Of")] = QFileInfo(file).lastModified().toMSecsSinceEpoch();
 	return of;
 }
 
@@ -897,6 +898,14 @@ QString GamesController::setClassicSettings(const QString &path, const QVariantM
 		fpkg::readUserScript(script.toString().toStdString(), &text, &error);
 	if(!error.empty())
 		return translateMessage(error);
+	for(const char *name : { "icon", "background" })
+	{
+		const QString picture = kept.value(QLatin1String(name)).toString();
+		if(!picture.isEmpty() && picture != before.value(QLatin1String(name)).toString() && backdrop::read(picture).isNull())
+			return tr("This picture cannot be read: %1. It is damaged, too large or of a kind this version does not read. "
+				"Save it again as PNG or JPEG, or smaller, and choose that one.")
+				.arg(QFileInfo(picture).fileName());
+	}
 
 	if(kept.isEmpty())
 		classicSettings_.remove(id);
@@ -955,6 +964,10 @@ void GamesController::checkWidescreen(const QString &path)
 			if(!available && kept.value(QStringLiteral("widescreen")).toBool())
 				note = (note + QLatin1Char(' ')
 					+ tr("The 16:9 patch was not found for this disc now: the game would be made without it.")).trimmed();
+			if(known && std::none_of(found->begin(), found->end(),
+				[](const fpkg::GamePatch &patch) { return patch.kind == fpkg::GamePatch::Kind::Blur; }))
+				note = (note + QLatin1Char(' ')
+					+ tr("There is no patch for this disc that takes off bloom or blur, and no other setting here does it.")).trimmed();
 			// Chosen before and not there now: they can still be turned off.
 			for(const QString &gone : std::as_const(chosen))
 				shown << QVariantMap { { QStringLiteral("name"), gone },
@@ -967,7 +980,7 @@ void GamesController::checkWidescreen(const QString &path)
 #endif
 }
 
-void GamesController::applyClassicSettings(const Job &job, fpkg::ClassicOptions *options, QString *note) const
+std::string GamesController::applyClassicSettings(const Job &job, fpkg::ClassicOptions *options) const
 {
 #ifdef ORBISLINK_HAS_FPKG
 	const QJsonObject kept = job.chosen();
@@ -984,23 +997,29 @@ void GamesController::applyClassicSettings(const Job &job, fpkg::ClassicOptions 
 	options->configLines = qualityLines(job.disc.platform, text("quality"));
 	for(const std::string &line : linesOf(text("lines")))
 		options->configLines.push_back(line);
+	std::string unread;
 	const auto picture = [&](const char *key, int width, int height, fpkg::Bytes *out) {
 		if(text(key).isEmpty())
 			return;
-		const QImage image(text(key));
+		const QImage image = backdrop::read(text(key));
 		if(image.isNull())
-			*note = tr("The picture chosen for this game could not be read: %1").arg(QFileInfo(text(key)).fileName());
+			unread = std::string(QT_TRANSLATE_NOOP("Messages", "The picture chosen for this game cannot be read, so nothing was made. "
+				"In the game's settings choose another one, or the cover, and try again")) + ": "
+				+ QFileInfo(text(key)).fileName().toStdString();
 		else
 			*out = png(composeCover(image, width, height));
 	};
 	picture("icon", 512, 512, &options->icon);
 	picture("background", 1920, 1080, &options->background);
+	return unread;
 #else
 	Q_UNUSED(job);
 	Q_UNUSED(options);
-	Q_UNUSED(note);
+	return {};
 #endif
 }
+
+QString GamesController::pictureTypes() const { return backdrop::fileTypes(); }
 
 void GamesController::setGamesFolder(const QString &folder)
 {
@@ -2466,6 +2485,17 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 		return;
 	}
 
+	// Brought back by a restart, and tried again with other settings: it is made again.
+	if(!job->reusePath.isEmpty())
+	{
+		fpkg::DiscInfo disc = job->disc;
+		fpkg::readKeys(&disc);
+		const QJsonValue made = madePackages().value(packageDigest(job->reusePath));
+		std::lock_guard<std::mutex> lock(mutex_);
+		if(made.isObject() && made.toObject() != madeOf(disc, job->chosen()))
+			job->reusePath.clear();
+	}
+
 	fpkg::ClassicOptions options;
 	options.title = job->title.toStdString();
 	options.outputDir = job->outputFolder.toStdString();
@@ -2489,6 +2519,14 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 			free = QStringLiteral("%1 (%2).pkg").arg(QFileInfo(name).completeBaseName()).arg(n);
 		options.fileName = free.toStdString();
 	}
+
+	// Never the internet's cover in place of the picture of one's own.
+	if(job->reusePath.isEmpty())
+		if(const std::string unread = applyClassicSettings(*job, &options); !unread.empty())
+		{
+			finishJob(job, false, {}, unread);
+			return;
+		}
 
 	// First use: the emulator files, as easy-ps2-fpkg fetches them.
 	QString assetsError;
@@ -2515,8 +2553,6 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	}
 	const fpkg::EmulatorInfo emus = fpkg::findEmulators(assetsFolder().toStdString());
 	QString note = translateMessage(job->disc.notice);
-	if(job->reusePath.isEmpty())
-		applyClassicSettings(*job, &options, &note);
 	bool patchesKnown = true;
 	if(job->reusePath.isEmpty() && job->disc.platform == "ps2" && (options.widescreen || !options.patches.empty()))
 	{

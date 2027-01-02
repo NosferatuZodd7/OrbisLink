@@ -24,6 +24,7 @@ QtObject {
 	property string storageFolder: "/data"
 	property string assetsState: "ready"
 	property var drives: ({})
+	property string pictureTypes: "*.png"
 	property var kept: ({ platform: "ps2", emulators: [] })
 	property string madeWith: ""
 	signal widescreenChecked(string path, bool available, var patches, string note)
