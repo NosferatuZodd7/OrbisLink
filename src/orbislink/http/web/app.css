@@ -359,6 +359,7 @@ html:has(dialog[open]) { overflow: hidden; }
 	#ask .primary { min-height: 50px; order: 1; }
 }
 @media (max-width: 340px) { .tabs button { font-size: 12px; } }
+@media (max-width: 300px) { .tabs button { font-size: 11px; } }
 @media (max-width: 380px) {
 	.consoles .choice { column-gap: 8px; }
 	.which .chev { width: 20px; }

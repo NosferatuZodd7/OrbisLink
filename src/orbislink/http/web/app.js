@@ -474,7 +474,9 @@
 		}
 		// Over the scene, never touched by its changes: how far it is, or the code.
 		function figures() {
-			const tone = view.kind === 'paused' ? WARN : WHITE, size = round(figure() * (view.figure.length > 2 ? part < 1 ? 0.74 : 0.84 : 1)), y = under(), wide = mask('0', size).width; let x = side;
+			const tone = view.kind === 'paused' ? WARN : WHITE, long = view.figure.length, y = under(), end = (size) => side + mask('0', size).width * long + 1.5 * u + mask('%', round(size * 0.5)).width; let size = round(figure() * (long > 2 ? part < 1 ? 0.74 : 0.84 : 1)), x = side;
+			while (part < 1 && size > 8 && end(size) > cols - 3) --size; // a phone with a wide type: the figures keep off the scene
+			const wide = mask('0', size).width;
 			for (let i = 0; i < view.figure.length; ++i) { const w = mask(view.figure[i], size).width; glyph(i, view.figure[i], x + (wide - w) / 2, y, size, tone, 1); x += wide; }
 			glyph(9 + view.figure.length, '%', x + 1.5 * u, y, round(size * 0.5), tone, 0.9);
 			firmEnd = y + 2;
