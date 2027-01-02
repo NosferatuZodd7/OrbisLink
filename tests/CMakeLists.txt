@@ -23,6 +23,7 @@ set(ORBISLINK_TESTS
 	test_providers
 	test_settings
 	test_console_probe
+	test_console_said
 	test_link_rate
 	test_console_locator
 	test_update
@@ -365,6 +366,29 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
 	endif()
 	add_test(NAME test_prepare_controller COMMAND test_prepare_controller)
+	# What that screen knows and does, with the app's own controllers: only Remote Play is stood in for.
+	add_executable(test_prepare_host test_prepare_host.cpp
+		prepare_host/orbislink/qt/stream_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_host.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/nova_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/app_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/backdrop.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/ftp_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/queue_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/shadowmount_control.cpp)
+	set_target_properties(test_prepare_host PROPERTIES AUTOMOC ON)
+	set_source_files_properties(${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_host.cpp PROPERTIES
+		COMPILE_DEFINITIONS ORBISLINK_HAS_STREAM=1) # of this folder's targets only
+	target_link_libraries(test_prepare_host PRIVATE orbislink_core Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_prepare_host BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/prepare_host ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_prepare_host PRIVATE ORBISLINK_VERSION_STRING="test")
+	if(TARGET orbislink_nova)
+		target_link_libraries(test_prepare_host PRIVATE orbislink_nova)
+	endif()
+	add_test(NAME test_prepare_host COMMAND test_prepare_host)
+	set_tests_properties(test_prepare_host PROPERTIES RESOURCE_LOCK nova_port) # the app looks for a NOVA at its console
 	add_executable(test_nova_dialog test_nova_dialog.cpp)
 	target_link_libraries(test_nova_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_nova_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -985,6 +1009,8 @@ foreach(test_name ${ORBISLINK_TESTS})
 endforeach()
 # It lets consoles go silent, and waits: 84 s on the Windows runners.
 set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
+# It listens on 9090, which test_prepare_host may ask.
+set_tests_properties(test_console_said PROPERTIES RESOURCE_LOCK nova_port)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

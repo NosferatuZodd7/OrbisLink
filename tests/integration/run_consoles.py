@@ -136,6 +136,7 @@ def main() -> int:
             while True:
                 process = subprocess.Popen(
                     [sys.executable, arguments.mock, "--print-ports", "--host", address, "--ftp-port", str(ports[letter][0]),
+                     "--ftp-greeting", "220 ready",
                      "--api-port", str(ports[letter][1]), "--root", root, "--ftp-slow", "0.02", "--ftp-slow-download", "0.005", "--slow", "0.02"],
                     stdout=subprocess.PIPE, stderr=open(os.path.join(home, letter + ".log"), "ab"), text=True, env=child_env())
                 if process.stdout.readline():

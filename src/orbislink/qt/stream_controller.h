@@ -238,6 +238,8 @@ public:
 	// Asks the console what state it is in (discovery) and reports the result
 	// in a notification: this is what runs when the refresh is requested.
 	Q_INVOKABLE void refreshConsole();
+	// The same with no word about it, for a screen that follows the console while it is open.
+	Q_INVOKABLE void lookAgain();
 	// Wakes a console in rest mode.
 	Q_INVOKABLE void wakeUp();
 	// Registers this PC on the console. The Account ID may come in hexadecimal,
@@ -539,6 +541,7 @@ private:
 	bool loginPinSent_ = false;
 	bool searching_ = false;
 	bool notifyWhenDone_ = false;
+	bool looking_ = false; // lookAgain()
 
 	HostInfo host_;
 	StreamCredentials credentials_;

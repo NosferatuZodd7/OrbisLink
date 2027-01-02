@@ -438,6 +438,10 @@ int main(int argc, char **argv)
 	std::unique_ptr<AppController> controller;
 #ifdef ORBISLINK_HAS_STREAM
 	AppController::askWho = [](const std::string &address) { return StreamDiscovery::peek(address, 1000).id; };
+	provider::setAskConsoleKind([](const std::string &address) {
+		const HostInfo info = StreamDiscovery::peek(address, 1000);
+		return std::string(!info.found ? "" : info.ps5 ? "ps5" : "ps4");
+	});
 #endif
 	if(selfTestConsoles)
 		AppController::askWho = consolesselftest::whoAnswers;

@@ -341,9 +341,15 @@ void AppController::rebuildBackends()
 void AppController::knowConsoles()
 {
 	std::map<std::string, WhoAnswers::Saved> consoles;
+	std::set<std::string> ps5s;
 	for(const ConsoleEntry &console : settings_.consoles)
+	{
 		consoles[console.id] = { console.address, console.hostId, console.mac };
+		if(console.type == "ps5" && !console.hostId.empty()) // both came with its own answer (rememberConsoleType)
+			ps5s.insert(console.address);
+	}
 	who_->know(std::move(consoles));
+	provider::consolesSavedAsPs5(ps5s);
 }
 
 bool AppController::asSettings(const ConsolePost &post, const ConsoleEntry &console) const
@@ -694,6 +700,7 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	post->installer->adopt(status.providers);
 	if(status.canUseFtp() && status.ftpPort != 0)
 		adoptFtpPort(*post, status.ftpPort);
+	QMetaObject::invokeMethod(this, [this, number]() { correctConsoleType(number); }, Qt::QueuedConnection);
 	if(status.nexHenPort != 0) // later: it may put another post in this one's place
 		QMetaObject::invokeMethod(this, [this, number, port = status.nexHenPort]() { adoptInstallerPort(number, port); },
 			Qt::QueuedConnection);
@@ -1087,10 +1094,13 @@ void AppController::rememberConsoleType(const QString &address, bool ps5, const 
 		}
 		if(console.type == kind && (id.empty() || others || console.hostId == id))
 			return;
+		const bool wrong = !console.type.empty() && console.type != kind;
 		console.type = kind;
 		if(!id.empty() && !others)
 			console.hostId = id;
 		store_.save(settings_);
+		if(wrong) // what was made for the other kind is made again
+			settle();
 		emit settingsChanged();
 		emit statusChanged();
 		return;
@@ -1156,6 +1166,7 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		target->hostId.clear();
 		target->mac.clear();
 		target->forgetNova();
+		provider::forgetConsoleSaid(to);
 	}
 	const bool active = from == settings_.consoleAddress;
 	if(active)
@@ -1258,8 +1269,11 @@ void AppController::setConsoleKind(const QString &address, bool ps5)
 {
 	const std::string at = address.trimmed().toStdString();
 	for(ConsoleEntry &console : settings_.consoles)
-		if(console.address == at && console.type.empty())
+		if(console.address == at && console.type != (ps5 ? "ps5" : "ps4"))
 		{
+			const provider::ConsoleSaid said = provider::consoleSaid(at);
+			if((said.sure && said.kind != (ps5 ? "ps5" : "ps4")) || (ps5 && !console.type.empty() && !console.hostId.empty()))
+				return; // it says itself what it is, or did
 			console.type = ps5 ? "ps5" : "ps4";
 			store_.save(settings_);
 			settle();
@@ -1274,13 +1288,19 @@ void AppController::useInstallerPort(int port)
 {
 	if(port <= 0 || port > 65535 || settings_.consoleAddress.empty())
 		return;
-	if(port == 9090 && activeConsoleType() != "ps5")
+	if(port == 9090 && (activeConsoleType() != "ps5" || provider::consoleSaid(settings_.consoleAddress).kind == "ps4"))
 		return; // a PS4 takes payloads on it
 	setPortsFor(settings_, settings_.consoleAddress, activeFtpPort(), static_cast<uint16_t>(port));
 	store_.save(settings_);
 	settle();
 	emit settingsChanged();
 	checkServices(false);
+}
+
+void AppController::lookAgain()
+{
+	if(consoleAway() && status_.nova.found)
+		console_->askNovaAgain();
 }
 
 QVariantList AppController::consoleProviders() const
@@ -1439,6 +1459,7 @@ void AppController::probeFtp(const QStringList &addresses)
 				facts.ftpPort = target.ftpPort;
 				facts.ftpGreeting = greeting;
 			}
+			provider::consoleGreeted(target.console.host, facts.ftpGreeting);
 			provider::findJailbreak(target.console, provider::makeConsoleProviders(target.console), facts);
 			// No greeting (rest mode, or a server busy with a transfer): what
 			// was known stays for a moment, and it is asked at the next look.
@@ -1531,6 +1552,7 @@ void AppController::removeConsole(const QString &address)
 		items.end());
 	if(items.size() == before)
 		return;
+	provider::forgetConsoleSaid(trimmedAddress);
 	for(auto &[id, post] : posts_)
 		if(!post.gone && id == gone)
 		{
@@ -1621,6 +1643,19 @@ void AppController::adoptInstallerPort(uint64_t number, uint16_t port)
 						 .arg(before));
 	settle();
 	emit settingsChanged();
+}
+
+void AppController::correctConsoleType(uint64_t number)
+{
+	const ConsolePost *const post = postNumber(number);
+	if(!post || post->gone || !answersForItsConsole(*post))
+		return;
+	const std::string address = post->entry.address;
+	const provider::ConsoleSaid said = provider::consoleSaid(address);
+	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's.
+	for(const ConsoleEntry &console : settings_.consoles)
+		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind)
+			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5");
 }
 
 void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)

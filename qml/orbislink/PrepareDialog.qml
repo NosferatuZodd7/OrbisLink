@@ -145,6 +145,18 @@ GlassDialog {
     // NOVA's settings are not the ones last saved: asked here for what was started here (NovaView.qml asks for its own).
     property bool reconnecting: false
     property bool allowing: false
+    // Turned on, put to rest or turned off while this is open: the lines follow. Nothing asks once it is closed.
+    Timer {
+        running: dialog.opened && !dialog.choosing
+        interval: 8000
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            if (dialog.hasStream)
+                stream.lookAgain()
+            app.lookAgain()
+        }
+    }
     // What was pressed here failed, while NOVA itself goes on connected: its line has no room for it.
     property bool pressed: false
     readonly property string failure: pressed && novaState.failedMessage && (!lines[4] || lines[4].text !== novaState.message)
@@ -371,12 +383,22 @@ GlassDialog {
     }
 
     footer: GlassDialog.Footer {
-        leading: StyledButton {
-            subtle: true
-            visible: dialog.choosing || (dialog.hasStream && dialog.playLine.action !== "by-hand")
-            text: dialog.choosing ? qsTr("Type its address…") : qsTr("Register with a PIN…")
-            onClicked: dialog.choosing ? addDialog.open() : byHandDialog.open()
-        }
+        leading: [
+            StyledButton {
+                subtle: true
+                visible: dialog.choosing || (dialog.hasStream && dialog.playLine.action !== "by-hand")
+                text: dialog.choosing ? qsTr("Type its address…") : qsTr("Register with a PIN…")
+                onClicked: dialog.choosing ? addDialog.open() : byHandDialog.open()
+            },
+            // Somebody said which it is, and the console did not: a wrong answer is put right here.
+            StyledButton {
+                objectName: "prepareKindAgain"
+                subtle: true
+                visible: !dialog.choosing && (dialog.lines[0] || ({})).byPerson === true && (dialog.lines[2] || ({})).action !== "kind"
+                text: qsTr("PS4 or PS5…")
+                onClicked: kindQuestion.open()
+            }
+        ]
         StyledButton {
             visible: dialog.changing && dialog.hasConsole
             text: qsTr("Back")
@@ -426,8 +448,8 @@ GlassDialog {
         id: kindQuestion
         objectName: "prepareKind"
         heading: qsTr("Is it a PS4 or a PS5?")
-        body: qsTr("%1 answers, but does not say which. Look at the console itself: the app goes by your answer. If you choose the wrong one, forget "
-                   + "the console and add it again.").arg(app.consoleName)
+        body: qsTr("%1 answers, but does not say which. Look at the console itself: the app goes by your answer, and you can change "
+                   + "it on this screen.").arg(app.consoleName)
         otherText: "PS4"
         confirmText: "PS5"
         payload: app.consoleAddress

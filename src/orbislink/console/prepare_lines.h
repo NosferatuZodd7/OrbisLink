@@ -13,6 +13,7 @@ struct PrepareFacts
 {
 	bool chosen = false; // a console is in use
 	std::string kind;    // "ps4", "ps5", "" while not known for certain
+	bool kindByPerson = false; // somebody said so, and the console did not: it can be changed
 	enum class Seen { Unknown, On, Rest, Silent };
 	Seen seen = Seen::Unknown; // what Remote Play's search says
 	bool checked = false;      // FTP and the installer were asked since it is in use
@@ -20,6 +21,7 @@ struct PrepareFacts
 	bool jailbreak = false;     // something only a jailbreak opens answers
 	std::string jailbreakName;  // "" while it did not say which
 	bool nexHenFolder = false;  // nexHEN's folder is in /data, alone or with others'
+	bool goldHen = false;       // GoldHEN was seen on it: 9090 is not for it, whatever it is saved as
 
 	bool ftp = false;
 	bool installs = false;      // a package can go now

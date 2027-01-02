@@ -624,10 +624,12 @@ public:
 	// provider's id. For the console in use it applies at once, without a
 	// restart (an install under way keeps its provider).
 	Q_INVOKABLE void setConsoleProvider(const QString &address, const QString &providerId);
-	// What the person says it is, for a console whose type is not known (found by its FTP only), and a look at it at once.
+	// What the person says it is, and a look at it at once. Not against what the console says itself.
 	Q_INVOKABLE void setConsoleKind(const QString &address, bool ps5);
 	// The installer's port of the console in use, and a look at it at once. 9090 only on a PS5.
 	Q_INVOKABLE void useInstallerPort(int port);
+	// "Prepare the console" is open: with the console gone quiet, NOVA is asked again at the next check.
+	Q_INVOKABLE void lookAgain();
 	// Every console provider, in the order Automatic tries them: id, name
 	// and the versions checked. Asks the console nothing.
 	Q_INVOKABLE QVariantList consoleProviders() const;
@@ -894,6 +896,8 @@ private:
 	void adoptFtpPort(ConsolePost &post, uint16_t port);
 	// nexHEN's on a PS5: its package server was found there, with nothing on the set port.
 	void adoptInstallerPort(uint64_t post, uint16_t port);
+	// Saved as the other kind than what the console says it is.
+	void correctConsoleType(uint64_t post);
 	// The ports found by this post are still its console's to keep.
 	bool answersForItsConsole(const ConsolePost &post) const;
 	static bool unfinished(const InstallQueue &queue);

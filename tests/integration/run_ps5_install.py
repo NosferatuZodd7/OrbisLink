@@ -54,7 +54,7 @@ def main() -> int:
             with open(heard_in, "w", encoding="utf-8") as out:
                 mock = subprocess.Popen(
                     [sys.executable, arguments.mock, "--ftp-port", str(free_port()), "--api-port", str(free_port()), "--root", root,
-                     "--print-ports", "--nexhen", "--paths", paths, "--install-seconds", str(seconds)],
+                     "--ftp-greeting", "220 ready", "--print-ports", "--nexhen", "--paths", paths, "--install-seconds", str(seconds)],
                     stdout=out, text=True, encoding="utf-8", env=child_env())
 
             def heard(words: str = "", wait: float = 0) -> str:

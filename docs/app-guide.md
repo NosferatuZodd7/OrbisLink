@@ -291,7 +291,7 @@ needed*, *Could not see*) and at most one button:
 |---|---|---|
 | The console | PS4 or PS5, its firmware and address; resting or not answering | **Change…** |
 | Jailbreak | Which one answers. None: it is started on the console, not by this app, and the line changes by itself once it runs | — |
-| Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, or that may be running it; 12800 otherwise). **PS4 or PS5…**, for a console that did not say which (found by its FTP only): port 9090 is only ever asked on a PS5 |
+| Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, or that may be running it; 12800 otherwise). **PS4 or PS5…**, for a console that did not say which (found by its FTP only): port 9090 is only ever asked on a PS5. The answer can be changed at the foot of the screen; what the console itself says wins over it |
 | Files (FTP) | The port; or where that jailbreak turns FTP on | — |
 | NOVA (builds with NOVA) | What it adds; never needed | What NOVA's page offers next |
 | Remote Play | Registered, or *Not needed*: installing goes without it | **Register…**, **Allow…**, **Pair…** or **Use the PIN…** |

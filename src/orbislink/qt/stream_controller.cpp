@@ -1000,6 +1000,25 @@ void StreamController::scanNetwork()
 
 void StreamController::refreshConsole() { probe(true); }
 
+void StreamController::lookAgain()
+{
+	if(address_.isEmpty() || looking_ || searching_ || holdsConsole())
+		return;
+	looking_ = true;
+	std::thread([this, life = lifeline_, address = address_.toStdString()]() {
+		HostInfo info = StreamDiscovery::peek(address, 1200);
+		if(!info.found) // one reply that is lost is not a console turned off
+			info = StreamDiscovery::peek(address, 1200);
+		life->post([this, info, address]() {
+			looking_ = false;
+			if(address != address_.toStdString() || searching_ || holdsConsole())
+				return;
+			if(consoleState_ != (info.found ? stateName(info.state) : QStringLiteral("offline")))
+				applyHost(info);
+		});
+	}).detach();
+}
+
 void StreamController::probe(bool reportResult)
 {
 	// Always say something: when the address is missing and when it ends. A

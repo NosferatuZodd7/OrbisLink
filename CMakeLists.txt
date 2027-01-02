@@ -150,6 +150,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/pkg/pkg_parts.cpp
 	src/orbislink/pkg/sfo_parser.cpp
 	src/orbislink/providers/console_provider.cpp
+	src/orbislink/providers/console_said.cpp
 	src/orbislink/providers/etahen_provider.cpp
 	src/orbislink/providers/generic_provider.cpp
 	src/orbislink/providers/goldhen_rpi_provider.cpp

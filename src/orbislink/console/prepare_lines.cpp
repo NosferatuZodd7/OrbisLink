@@ -57,8 +57,10 @@ PrepareLine installLine(const PrepareFacts &facts)
 		return line;
 	if(facts.kind.empty())
 		return { line.id, PrepareState::NeedsYou, "kind", "kind" };
+	if(facts.goldHen && facts.kind == "ps5")
+		return { line.id, PrepareState::NeedsYou, "ps4-maybe", "kind" };
 	if(facts.installerPort != usualInstallerPort(facts))
-		return { line.id, PrepareState::NeedsYou, facts.kind == "ps5" && facts.jailbreakName.empty() ? "port-maybe" : "port",
+		return { line.id, PrepareState::NeedsYou, usualInstallerPort(facts) == 9090 && facts.jailbreakName.empty() ? "port-maybe" : "port",
 			"usual-port" };
 	return { line.id, PrepareState::NeedsYou, "none", "" };
 }
@@ -128,7 +130,7 @@ PrepareLine remotePlayLine(const PrepareFacts &facts)
 
 uint16_t usualInstallerPort(const PrepareFacts &facts)
 {
-	if(facts.kind != "ps5")
+	if(facts.kind != "ps5" || facts.goldHen)
 		return 12800;
 	// Which one runs is not known: a 9090 that is set stays, its installer may only have stopped.
 	const bool maybe = facts.jailbreakName.empty() && (facts.nexHenFolder || facts.installerPort == 9090);

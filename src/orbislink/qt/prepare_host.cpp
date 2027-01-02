@@ -73,10 +73,14 @@ PrepareController::Host prepareHost(AppController *app, NovaController *nova, St
 		const QString address = app->consoleAddress(), id = hostIdOf(console);
 		const QVariantMap details = app->consoleStatusDetails();
 		const provider::Jailbreak runs = app->jailbreakAt(address);
-		facts.kind = !console->type.empty() ? console->type
+		const provider::ConsoleSaid said = provider::consoleSaid(console->address);
+		facts.kind = said.sure ? said.kind
+			: !console->type.empty() ? console->type
 			: runs.name == "GoldHEN" ? "ps4"
 			: runs.name == "etaHEN" || runs.name == "OnionHEN" ? "ps5" // nexHEN runs on both
 															   : "";
+		facts.kindByPerson = !console->type.empty() && console->hostId.empty() && !said.sure;
+		facts.goldHen = said.kind == "ps4";
 		const QString ftpState = app->ftpState();
 		facts.checked = ftpState != QLatin1String("unknown") && ftpState != QLatin1String("checking");
 		if(facts.checked)
@@ -95,7 +99,11 @@ PrepareController::Host prepareHost(AppController *app, NovaController *nova, St
 		const QVariantMap panel = nova->panel(id, address, novaPort, QString(), details.value(QStringLiteral("novaVersion")).toString());
 		facts.novaState = panel.value(QStringLiteral("state")).toString().toStdString();
 		facts.novaAction = panel.value(QStringLiteral("action")).toString().toStdString();
-		if(nova->sessionAddress() == address)
+		// A login outlives the console that was turned off: nothing tells it.
+		const bool gone = facts.checked && !facts.jailbreak;
+		if(gone && facts.novaState == "on")
+			facts.novaState = "silent";
+		if(nova->sessionAddress() == address && !gone)
 			facts.registerState = nova->registerState().toStdString();
 		facts.registerWaits = nova->registerWaits(id, address);
 		facts.registerRefused = nova->registerRefused(id, address);

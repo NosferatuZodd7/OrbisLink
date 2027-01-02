@@ -1480,8 +1480,8 @@ def main() -> int:
                         help="answers AVBL with the free space (the consoles' servers do not)")
     parser.add_argument("--ftp-decrypts", action="store_true",
                         help="sends programs decrypted until told SELF, as ftpsrv does on a PS5")
-    parser.add_argument("--ftp-greeting", default=FtpSession.greeting, metavar="TEXT",
-                        help="what the FTP server says on connecting")
+    parser.add_argument("--ftp-greeting", metavar="TEXT",
+                        help="what the FTP server says on connecting (by default GoldHEN's, and no name on a PS5)")
     parser.add_argument("--discovery-port", type=int, default=0, metavar="PORT",
                         help="answers Remote Play discovery on this port "
                              "(987 is the real one, but needs privileges)")
@@ -1538,7 +1538,9 @@ def main() -> int:
     FtpSession.avbl = arguments.ftp_avbl
     FtpSession.mlsd = arguments.ftp_mlsd
     FtpSession.decrypts = arguments.ftp_decrypts
-    FtpSession.greeting = arguments.ftp_greeting
+    # GoldHEN is never on a PS5: a console that greets as it is a PS4, whatever it is saved as.
+    FtpSession.greeting = arguments.ftp_greeting or (
+        "220 FTP Server (mock-console)" if arguments.dpi_v2 or arguments.discovery_ps5 else FtpSession.greeting)
     FtpSession.slow_folder = arguments.ftp_slow_folder
     FtpSession.hold = arguments.ftp_hold
     FtpSession.broken_folder = arguments.ftp_broken_folder

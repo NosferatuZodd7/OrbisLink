@@ -24,7 +24,8 @@ struct NovaLinkResult;
 class PrepareController : public QObject
 {
 	Q_OBJECT
-	// {id, title, state: "ready", "needs", "optional", "unseen" or "checking", stateText, text, action, actionText}
+	// {id, title, state: "ready", "needs", "optional", "unseen" or "checking", stateText, text, action, actionText}; on the
+	// console's, byPerson: somebody said whether it is a PS4 or a PS5, and it can be changed.
 	Q_PROPERTY(QVariantList lines READ lines NOTIFY changed)
 	// The registration: "" (none), "warn" (nothing was asked yet), "asking" (who is signed in), "confirm" (which of several
 	// `users`), "registering", "done" or "failed". `message` says it, and `next` is what its button does: "again", "allow",
@@ -55,6 +56,7 @@ public:
 		std::function<bool(const std::string &pin, const std::string &accountId)> registerConsole;
 		std::function<void()> cancelRegistering;
 	};
+	struct Secrets; // the account ids and the PIN, wiped when the last holder lets them go (prepare_secrets.h)
 	explicit PrepareController(Host host, QObject *parent = nullptr);
 	~PrepareController() override;
 
@@ -92,7 +94,6 @@ signals:
 	void stepChanged();
 
 private:
-	struct Secrets; // the account ids and the PIN, wiped when the last holder lets them go
 	QVariantMap words(const PrepareLine &line, const Console &console) const;
 	void setStep(const QString &step, const QString &message = QString(), const QString &next = QString());
 	void askUsers();

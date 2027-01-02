@@ -207,6 +207,13 @@ public:
 		novaPort_ = port;
 	}
 
+	// The NOVA Bridge is asked at the next check, without waiting for its minute.
+	void askNovaAgain()
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		lastNovaProbeMs_ = -1;
+	}
+
 	// Where nexHEN's package server is looked for on a PS5, and how long until
 	// one that takes the connection and says nothing is asked again (tests use
 	// others).

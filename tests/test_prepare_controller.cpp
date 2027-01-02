@@ -7,6 +7,7 @@
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/nova/nova_link.h"
 #include "orbislink/qt/prepare_controller.h"
+#include "orbislink/qt/prepare_secrets.h"
 #include "test_support.h"
 
 #include <QCoreApplication>
@@ -93,6 +94,28 @@ ORBISLINK_TEST(a_secret_is_written_over_before_it_is_emptied)
 	CHECK(pin.empty() && pin.data() == at);
 	for(int i = 0; i < 8; ++i)
 		CHECK_EQ(static_cast<int>(at[i]), 0);
+}
+
+ORBISLINK_TEST(the_account_ids_and_the_pin_are_written_over_together)
+{
+	PrepareController::Secrets secrets;
+	secrets.users.resize(2);
+	std::vector<std::string *> all { &secrets.pin.pin };
+	for(NovaRemotePlayUser &user : secrets.users)
+		all.push_back(&user.accountId);
+	std::vector<const char *> at;
+	for(std::string *one : all)
+	{
+		*one = "01234567";
+		at.push_back(one->data());
+	}
+	secrets.wipe();
+	for(size_t i = 0; i < all.size(); ++i)
+	{
+		CHECK(all[i]->empty() && all[i]->data() == at[i]);
+		for(int byte = 0; byte < 8; ++byte)
+			CHECK_EQ(static_cast<int>(at[i][byte]), 0);
+	}
 }
 
 ORBISLINK_TEST(each_line_has_a_sentence_and_changes_are_told_once)

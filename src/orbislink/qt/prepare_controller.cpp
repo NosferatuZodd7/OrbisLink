@@ -3,8 +3,8 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
-#include "orbislink/nova/nova_link.h"
 #include "orbislink/providers/nova_probe.h"
+#include "orbislink/qt/prepare_secrets.h"
 
 #include <QRegularExpression>
 #include <QStringList>
@@ -16,21 +16,6 @@
 #include <utility>
 
 namespace orbislink {
-
-// shortcut: what NOVA-SDK, chiaki and the system's sockets copied while they worked is theirs to free, not wiped here; until
-// they wipe it themselves.
-struct PrepareController::Secrets
-{
-	std::vector<NovaRemotePlayUser> users;
-	NovaRegistrationPin pin;
-	~Secrets() { wipe(); }
-	void wipe()
-	{
-		for(NovaRemotePlayUser &user : users)
-			wipeText(&user.accountId);
-		wipeText(&pin.pin);
-	}
-};
 
 PrepareController::PrepareController(Host host, QObject *parent) : QObject(parent), host_(std::move(host))
 {
@@ -83,6 +68,8 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 			: why == "port-maybe" ? tr("Nothing installs on port %1. If it is nexHEN that runs, its installer is on port %2.")
 										.arg(host_.facts().installerPort).arg(installerPort())
 			: why == "kind" ? tr("Say whether it is a PS4 or a PS5: the installer is not in the same place on both.")
+			: why == "ps4-maybe" ? tr("GoldHEN's folder is on it, and GoldHEN is for the PS4. If it is a PS5, turn on Remote Play in its settings: "
+									  "it then says so itself.")
 			: why == "none" ? host_.ways(true)
 			: QString();
 	}
@@ -155,7 +142,8 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 	return { { QStringLiteral("id"), QString::fromStdString(line.id) }, { QStringLiteral("title"), title },
 		{ QStringLiteral("state"), QString::fromLatin1(states[state]) }, { QStringLiteral("stateText"), stateTexts[state] },
 		{ QStringLiteral("text"), text }, { QStringLiteral("action"), QString::fromStdString(action) },
-		{ QStringLiteral("actionText"), actionText } };
+		{ QStringLiteral("actionText"), actionText },
+		{ QStringLiteral("byPerson"), line.id == "console" && host_.facts().kindByPerson } };
 }
 
 void PrepareController::refresh()

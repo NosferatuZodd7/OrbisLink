@@ -136,6 +136,10 @@ ORBISLINK_TEST(port_9090_is_offered_on_a_ps5_only_and_never_taken_from_one)
 		facts.installerPort = 9090;
 		CHECK_EQ(said(facts, "install"), std::string("needs:none"));
 	}
+	facts.goldHen = true; // saved as a PS5, and it may be a PS4
+	CHECK_EQ(said(facts, "install"), std::string("needs:ps4-maybe/kind"));
+	CHECK_EQ(usualInstallerPort(facts), uint16_t(12800));
+	facts.goldHen = false;
 	facts.jailbreakName = "etaHEN"; // etaHEN's own does not install on it
 	CHECK_EQ(said(facts, "install"), std::string("needs:port/usual-port"));
 
