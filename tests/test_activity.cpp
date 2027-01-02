@@ -255,6 +255,27 @@ ORBISLINK_TEST(a_job_that_makes_no_sense_is_left_out_and_counted)
 		CHECK(activityOf(name).empty());
 }
 
+// What every device can read names nobody: an account's folder, or a user's of the console.
+ORBISLINK_TEST(nobody_is_named)
+{
+	ActivityJob one = job(1, "sending");
+	const auto kept = [&one](const std::string &title, const std::string &path) {
+		one.title = title;
+		one.paths = { path, "/data/homebrew/PPSA00000-app" };
+		forgetNames(&one);
+		return std::string(one.title.empty() ? "" : "title ") + (one.paths.size() == 2 ? "path" : "");
+	};
+	for(const char *path : { "/data/SAVEDATA/0123456789abcdef/CUSA00000", "/data/SAVEDATA/0123456789abcdef", "/user/home/1000ab0c/game.pkg",
+			"/user/home/20240101/game.pkg", "/mnt/usb0/PS4/SAVEDATA/0011223344556677.zip" })
+		CHECK_EQ(kept("Jogo de Exemplo", path), std::string("title "));
+	for(const char *title : { "1000ab0c", "0011223344556677", "0011223344556677.zip", "1000ab0c.pkg" })
+		CHECK_EQ(kept(title, "/data/pkg/a.pkg"), std::string("path"));
+	// A date is nobody, nor is where this app puts what is on its way.
+	for(const char *path : { "/mnt/usb0/20240101/Jogo de Exemplo", "/data/orbislink/staging/3f9a1c07/0123456789abcdef/PPSA00000-app" })
+		CHECK_EQ(kept("Jogo de Exemplo", path), std::string("title path"));
+	CHECK_EQ(kept("20240101", "/data/pkg/a.pkg"), std::string("title path"));
+}
+
 ORBISLINK_TEST(the_same_game_or_place_is_touched)
 {
 	ActivityJob its = job(1, "sending");

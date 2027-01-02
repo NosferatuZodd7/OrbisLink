@@ -219,6 +219,10 @@ public:
 	static std::vector<FtpEntry> parseMachineListing(const std::string &listing, const std::string &baseDir,
 		int64_t nowUnix, bool *unread = nullptr);
 
+	// Lets go of the connections kept open for the next operation, those put down at least so long ago: some servers take only
+	// one at a time, and another of this app's may be waiting for it.
+	void dropIdleHandles(int64_t restedMs = 0);
+
 private:
 	struct Slot;
 	FtpResult withRetries(const std::string &what, const std::function<FtpResult()> &operation);
@@ -243,7 +247,6 @@ private:
 	// The connections kept open between operations (see takeHandle).
 	void *takeHandle(const std::function<bool()> &stop = nullptr); // `stop`: asked while SELF waits for its answer
 	void giveBack(void *handle, bool reusable);
-	void dropIdleHandles();
 
 	mutable std::mutex mutex_;
 	Config config_;

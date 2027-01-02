@@ -359,6 +359,10 @@ ShelfController::ShelfController(AppController *app, GamesController *games, Lib
 
 	reloadTimer_.setSingleShot(true);
 	reloadTimer_.setInterval(700);
+	// A console that takes the connection and says no more holds nothing up: as after a reading that failed.
+	firstReadingLimit_.setSingleShot(true);
+	firstReadingLimit_.setInterval(30 * 1000);
+	connect(&firstReadingLimit_, &QTimer::timeout, this, [this]() { setFirstReading(false); });
 	connect(&reloadTimer_, &QTimer::timeout, this, [this]() {
 		if(!place_.sourceId.isEmpty() && !loading_)
 			loadPlace();
@@ -2629,6 +2633,10 @@ bool ShelfController::changedMeanwhile(const QStringList &paths)
 
 void ShelfController::setFirstReading(bool on)
 {
+	if(on)
+		firstReadingLimit_.start(); // again with each title
+	else
+		firstReadingLimit_.stop();
 	if(on == firstReading_)
 		return;
 	firstReading_ = on;
@@ -2756,7 +2764,11 @@ library::InstallPlan ShelfController::planFor(const ConsoleEntry &console, const
 		const QVariantMap row = entry.toMap();
 		const QString state = row.value(QStringLiteral("state")).toString();
 		const QString task = row.value(QStringLiteral("taskId")).toString();
-		if((!jobEnded(state) || (state == QLatin1String("completed") && !has.over.contains(task))) && app_->consoleOf(task) == console.id)
+		// A copy installs nothing; one with an install after it has that as a job of its own by the time it is over.
+		const bool counts = jobEnded(state)
+			? state == QLatin1String("completed") && !has.over.contains(task) && row.value(QStringLiteral("install")).toBool()
+			: !onlyCopied(row, app_->settings().installAfterUpload);
+		if(counts && app_->consoleOf(task) == console.id)
 			target.queued.push_back(packageOfJob(row));
 	}
 	return library::whatGoes(packages, target);
@@ -2793,7 +2805,7 @@ QVariantList ShelfController::consoleChoices()
 		if(!choice.read)
 			says << tr("Reading what it has…");
 		else if(!choice.has.answers)
-			says << tr("Off: turn it on to choose it");
+			says << tr("It does not answer: turn it on, with its FTP or its installer running");
 		else
 		{
 			const library::InstallPlan plan = planFor(console, choice.has, packages);
@@ -3395,7 +3407,8 @@ void ShelfController::loadInstalled(bool forPlace)
 {
 	const Source *found = source(kConsoleInstalled);
 	const bool first = found && found->available && record_ && !record_->knowsConsole();
-	setFirstReading(first);
+	if(!first)
+		setFirstReading(false);
 	if(!found)
 		return;
 	if(forPlace)
@@ -3418,9 +3431,13 @@ void ShelfController::loadInstalled(bool forPlace)
 		// A cancelled read ends without showing what it read: this one is
 		// made after it.
 		if(installedCancel_ && installedCancel_->load())
+		{
 			installedAgain_ = true;
-		return;
+			setFirstReading(first);
+		}
+		return; // the one under way says itself when it is over
 	}
+	setFirstReading(first);
 	installedReading_ = true;
 	installedAgain_ = false;
 	const Source copy = *found;
@@ -3459,6 +3476,8 @@ void ShelfController::loadInstalled(bool forPlace)
 						installedReadEnded();
 					return;
 				}
+				if(firstReading_)
+					firstReadingLimit_.start();
 				installedCards_ = list;
 				searchIndex_[kConsoleInstalled] = list;
 				if(last)

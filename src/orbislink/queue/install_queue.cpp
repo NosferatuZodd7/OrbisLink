@@ -90,6 +90,7 @@ constexpr const char *kAlreadyInstalled = QT_TRANSLATE_NOOP("Messages", "This pa
 constexpr const char *kHeldWords = QT_TRANSLATE_NOOP("Messages", "It waits for an install under way: the settings changed, and "
 	"are used once that one ends.");
 constexpr const char *kTurnWords = QT_TRANSLATE_NOOP("Messages", "It waits its turn: two other consoles are being sent to.");
+constexpr int64_t kRestMs = 3000; // with nothing to do, its FTP connections are let go of
 
 // How fast it goes, measured at most twice a second from the bytes done.
 void samplePace(QueueTask &task, int64_t nowMs, int64_t *lastBytes, int64_t *lastSampleMs)
@@ -200,7 +201,8 @@ Json taskToJson(const QueueTask &task)
 	json.set("copy_only", Json::fromBool(task.copyOnly));
 	json.set("game_task", Json::fromString(task.gameTask));
 	json.set("installed_from_console", Json::fromBool(task.installedFromConsole));
-	json.set("put_there_by_other", Json::fromBool(task.putThereByOther && task.isTerminal())); // of one that waits, asked again
+	json.set("put_there_by_other", Json::fromBool(task.putThereByOther && (task.untilSaid || task.isTerminal()))); // else asked again
+	json.set("until_said", Json::fromBool(task.untilSaid && !task.isTerminal()));
 	json.set("message", Json::fromString(task.message));
 	json.set("error_code", Json::fromInt(static_cast<int64_t>(task.errorCode)));
 	json.set("attempts", Json::fromInt(task.attempts));
@@ -242,6 +244,7 @@ QueueTask taskFromJson(const Json &json)
 	task.gameTask = json["game_task"].toString();
 	task.installedFromConsole = json["installed_from_console"].toLooseBool(false);
 	task.putThereByOther = json["put_there_by_other"].toLooseBool(false);
+	task.heldByOther = task.untilSaid = json["until_said"].toLooseBool(false);
 	task.message = json["message"].toString();
 	if(task.message == kHeldWords || task.message == kTurnWords)
 		task.message.clear(); // true only until the app closes
@@ -376,8 +379,29 @@ bool SendTurns::take(const void *who)
 
 void SendTurns::give()
 {
-	std::lock_guard<std::mutex> lock(mutex_);
-	++left_;
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		++left_;
+	}
+	room_.notify_all();
+}
+
+void SendTurns::leave(const void *who)
+{
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		line_.erase(std::remove_if(line_.begin(), line_.end(), [who](const Place &one) { return one.who == who; }), line_.end());
+	}
+	room_.notify_all();
+}
+
+void SendTurns::wait(const void *who, std::chrono::milliseconds most)
+{
+	std::unique_lock<std::mutex> lock(mutex_);
+	room_.wait_for(lock, most, [&]() {
+		const auto its = std::find_if(line_.begin(), line_.end(), [who](const Place &one) { return one.who == who; });
+		return its == line_.end() || its - line_.begin() < left_;
+	});
 }
 
 InstallQueue::InstallQueue(Dependencies dependencies, Settings settings)
@@ -649,8 +673,12 @@ void InstallQueue::stop()
 	if(deps_.ftp)
 		deps_.ftp->cancel();
 	wakeup_.notify_all();
+	if(deps_.turns)
+		deps_.turns->leave(this);
 	if(worker_.joinable())
 		worker_.join();
+	if(deps_.turns)
+		deps_.turns->leave(this); // it may have asked once more
 }
 
 void InstallQueue::pause(const std::string &reason)
@@ -787,7 +815,7 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 			task.foreignTaskId = -1;
 			task.installedFromConsole = false; // the person says to ask for it again
 			task.gameTask.clear();
-			task.heldByOther = task.putThereByOther = false; // asked about again, and at once
+			task.heldByOther = task.putThereByOther = task.untilSaid = false; // asked about again, and at once
 			askAgainAtMs_.erase(task.id);
 			withdrawAddress(task); // still kept for a console that had not asked: never two at once
 			task.finishedAtUnix = 0;
@@ -816,7 +844,7 @@ bool InstallQueue::retry(const std::string &id, bool clearForeignTask)
 					again.finishedAtUnix = 0;
 					again.createdAtUnix = task.createdAtUnix;
 					again.gameTask.clear();
-					again.heldByOther = again.putThereByOther = false;
+					again.heldByOther = again.putThereByOther = again.untilSaid = false;
 					askAgainAtMs_.erase(again.id);
 					folder.push_back(again);
 				}
@@ -1194,7 +1222,8 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 		behind = behind || (noFtp && goesIn && !install);
 		if(behind || (noFtp && !install))
 			continue; // why is on the queue's notice
-		if(const auto again = askAgainAtMs_.find(queued.id); again != askAgainAtMs_.end() && monotonicMillis() < again->second)
+		if(const auto again = askAgainAtMs_.find(queued.id);
+			queued.untilSaid || (again != askAgainAtMs_.end() && monotonicMillis() < again->second))
 		{
 			if(queued.category == PkgCategory::Game && goesIn && !queued.titleId.empty() && !queued.putThereByOther)
 				heldGames[queued.titleId] = queued.message;
@@ -1226,6 +1255,7 @@ bool InstallQueue::takeNextTask(QueueTask *task, std::vector<QueueTask> *held)
 				queued.message = kTurnWords;
 				held->push_back(queued);
 			}
+			inLine_ = true;
 			return false;
 		}
 		currentId_ = queued.id;
@@ -1252,7 +1282,11 @@ bool InstallQueue::mayBegin(QueueTask *taken)
 	if(!deps_.mayBegin || task.overOther || (task.titleId.empty() && task.finalFolder.empty() && !installs(task, settings()))
 		|| (!task.stagedFolder.empty() && task.stagedFolder == folderLetGo_))
 		return true;
-	const HeldByOther held = deps_.mayBegin(task);
+	QueueTask asked = task;
+	asked.installAfter = installs(task, settings()); // the settings may say so for it
+	if(deps_.ftp)
+		deps_.ftp->dropIdleHandles(); // the others are asked on another connection, and the server may take only one
+	const HeldByOther held = deps_.mayBegin(asked);
 	if(held.againMs <= 0)
 	{
 		folderLetGo_ = task.stagedFolder;
@@ -1263,7 +1297,7 @@ bool InstallQueue::mayBegin(QueueTask *taken)
 			{
 				if(one.id == task.id)
 					task.overOther = one.overOther; // said meanwhile: kept to its end, also when it is cut and goes on later
-				if(one.heldByOther && !one.putThereByOther && !task.titleId.empty() && one.titleId == task.titleId)
+				if(one.heldByOther && !one.putThereByOther && !one.untilSaid && !task.titleId.empty() && one.titleId == task.titleId)
 				{
 					one.heldByOther = false;
 					one.message.clear();
@@ -1294,6 +1328,7 @@ bool InstallQueue::mayBegin(QueueTask *taken)
 				one.message = held.why;
 				one.heldByOther = true;
 				one.putThereByOther = held.putThere;
+				one.untilSaid = held.untilSaid;
 				askAgainAtMs_[one.id] = monotonicMillis() + held.againMs;
 			}
 		currentId_.clear();
@@ -1315,7 +1350,7 @@ bool InstallQueue::goOverOther(const std::string &id)
 		for(QueueTask &one : tasks_)
 			if(one.heldByOther && (one.id == id || (!titleId.empty() && one.titleId == titleId) || (!folder.empty() && one.finalFolder == folder)))
 			{
-				one.heldByOther = one.putThereByOther = false;
+				one.heldByOther = one.putThereByOther = one.untilSaid = false;
 				one.overOther = true;
 				one.message.clear();
 				askAgainAtMs_.erase(one.id);
@@ -1347,8 +1382,18 @@ void InstallQueue::workerLoop()
 		QueueTask task;
 		// Asking takes its time: paused or stopped meanwhile counts.
 		const auto stands = [this]() { return paused_.load() && !waitingForFtp_.load(); };
+		inLine_ = false;
 		if(stands() || !mayGoOn() || stands() || !running_.load() || !takeNextTask(&task))
 		{
+			if(inLine_) // the moment another is over: a folder's files each take a turn
+			{
+				deps_.turns->wait(this, std::chrono::milliseconds(500));
+				continue;
+			}
+			if(deps_.turns)
+				deps_.turns->leave(this);
+			if(deps_.ftp)
+				deps_.ftp->dropIdleHandles(kRestMs);
 			std::unique_lock<std::mutex> lock(wakeupMutex_);
 			wakeup_.wait_for(lock, std::chrono::milliseconds(500),
 				[this]() { return !running_.load(); });
@@ -1564,6 +1609,8 @@ void InstallQueue::runDirectInstall(QueueTask task)
 			}
 		};
 		look();
+		if(haveStats && allTaken(stats))
+			giveTurn(); // it installs by itself from here
 
 		if(!result.ok)
 		{

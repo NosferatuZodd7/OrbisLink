@@ -79,13 +79,30 @@ def what_another_does_goes_with_its_console(start, taken: bool) -> None:
             app.ask(f"(app.removeConsole('{used}'), 0)")
         else:  # its post is made anew
             app.ask(f"(app.selectConsole('{used}'), 0)")
-        assert app.ask("app.otherDevices") == []
+        app.until("app.otherDevices", lambda jobs: not jobs, 3)
         if taken:  # and nobody speaks to it any more
             time.sleep(2)
             heard = app.cut.heard
             time.sleep(7)
             assert app.cut.heard == heard, app.cut.heard - heard
     print(f"What another device did, with its console {'taken away' if taken else 'used again'}: passed")
+
+
+def a_console_that_takes_one_connection(start) -> None:
+    """What the app says there uses a connection of its own, and the files come first."""
+    with start({}, "--ftp-connections", "1", kind="ps4") as app:
+        app.until("app.ftpState", lambda state: state == "available")
+        time.sleep(4)  # what it looked at there is over by then
+        files = []
+        for name in ("one.bin", "two.bin"):
+            files.append(os.path.join(app.folder.name, name))
+            with open(files[-1], "wb") as out:
+                out.write(b"x" * 3_000_000)
+        app.ask(f"(app.addPaths({json.dumps(files)}, 1, '/data/'), 0)")
+        states = "app.queue.rows.map(function (row) { return row.state + ': ' + row.message })"
+        app.until(states, lambda now: len(now) == 2 and all(one.startswith("completed") for one in now), 30)
+        assert all(os.path.getsize(os.path.join(app.data, name)) == 3_000_000 for name in ("one.bin", "two.bin"))
+    print("A console that takes one connection at a time: passed")
 
 
 def main() -> int:
@@ -107,6 +124,7 @@ def main() -> int:
         start = functools.partial(Console, arguments)
         for taken in (True, False):
             what_another_does_goes_with_its_console(start, taken)
+        a_console_that_takes_one_connection(start)
         one_game_from_two(start, packages)
     return 0
 

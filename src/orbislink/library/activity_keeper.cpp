@@ -41,8 +41,47 @@ ActivityKeeper::ActivityKeeper(Setup setup)
 		config.idleTimeoutSeconds = std::min(config.idleTimeoutSeconds, 10);
 		return config;
 	}())
+	, mine_(setup_.mine)
 	, news_(setup_.silentMs)
+	, besides_(setup_.besides ? setup_.besides : std::make_shared<Besides>())
 {
+}
+
+void ActivityKeeper::setMine(std::function<Activity()> mine)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	mine_ = std::move(mine);
+}
+
+void ActivityKeeper::watch(bool on)
+{
+	if(!on)
+		forget_ = true;
+	watched_ = on;
+}
+
+void ActivityKeeper::setReachable(bool on)
+{
+	if(!reachable_.exchange(on) && on)
+		lookNow_ = true;
+}
+
+Activity ActivityKeeper::mine() const
+{
+	std::unique_lock<std::mutex> lock(mutex_);
+	const std::function<Activity()> queue = mine_;
+	lock.unlock();
+	Activity all = queue(); // it may wait for the queue's own lock
+	{
+		std::lock_guard<std::mutex> held(besides_->mutex);
+		all.jobs.insert(all.jobs.begin(), besides_->jobs.begin(), besides_->jobs.end());
+		all.history.insert(all.history.begin(), besides_->ended.begin(), besides_->ended.end());
+	}
+	std::for_each(all.jobs.begin(), all.jobs.end(), [](ActivityJob &job) { forgetNames(&job); });
+	std::for_each(all.history.begin(), all.history.end(), [](ActivityJob &job) { forgetNames(&job); });
+	all.by = setup_.me;
+	all.run = run_;
+	return all;
 }
 
 void ActivityKeeper::setPort(uint16_t port)
@@ -84,14 +123,26 @@ void ActivityKeeper::loop()
 		}
 		bool news = false;
 		{
-			std::lock_guard<std::mutex> lock(work_);
+			const Turn turn(this);
 			const int64_t now = monotonicMillis();
+			const Activity mine = this->mine();
+			// Until the last thing was said there, too: else the others go on waiting for a job that is over.
+			const bool looks = watched_ || !mine.jobs.empty() || (mineThere_ && gist(mine) != said_);
+			const bool forget = forget_.exchange(false) && mine.jobs.empty();
 			bool somebody;
 			{
 				std::lock_guard<std::mutex> state(mutex_);
+				if((!looks || forget) && looked_) // a console that nobody uses here is left alone, and what was there is not known any more
+				{
+					files_.clear();
+					looked_ = false;
+					readAgain_ = true;
+				}
 				somebody = !files_.empty();
 			}
-			if(lookNow_.exchange(false) || !looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs))
+			// One known to be there is asked about also with its FTP silent: it may be busy with that very device.
+			if(looks && (reachable_ || somebody)
+				&& (lookNow_.exchange(false) || !looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs)))
 				read(false);
 			write(false);
 			if(std::exchange(readAgain_, false)) // here, or for a job about to begin
@@ -110,29 +161,24 @@ void ActivityKeeper::loop()
 bool ActivityKeeper::write(bool evenIfSame)
 {
 	const int64_t now = monotonicMillis();
-	Activity mine = setup_.mine();
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		mine.jobs.insert(mine.jobs.begin(), besides_.begin(), besides_.end());
-		mine.history.insert(mine.history.begin(), ended_.begin(), ended_.end());
-	}
-	mine.by = setup_.me;
-	mine.run = run_;
+	Activity mine = this->mine();
 	for(ActivityJob &job : mine.jobs)
 		if(job.id == beginning_ && !job.running() && now < beginningUntilMs_)
 			job.state = "sending";
 	const std::string says = gist(mine);
-	// Viewing writes nothing: with no job and no history there is a file only when one of an earlier run has to be put right.
-	if(mine.jobs.empty() && mine.history.empty() && !mineThere_)
+	// Viewing writes nothing: the file is there from the first job on, or from an earlier run, and has to be put right.
+	if(mine.jobs.empty() && !mineThere_)
 		return true;
 	const bool due = says != said_ ? now - wroteMs_ >= (failed_ ? setup_.writeMs : 1000) : anyRunning(mine) && now - wroteMs_ >= setup_.writeMs;
 	if(!evenIfSame && !due)
 		return true;
-	if(!answers_)
+	if(!answers_ || (!evenIfSame && !reachable_))
 		return false; // asked again at the next reading
-	mine.count = ++count_;
 	wroteMs_ = now;
 	failed_ = true;
+	if(!evenIfSame && setup_.ftp.mayChange && !setup_.ftp.mayChange(nullptr))
+		return false; // another console is at that address; for a job about to begin it was asked already
+	mine.count = ++count_;
 	if(!writeFileReplacing(setup_.draft, writeActivity(mine)))
 		return false;
 	const std::string folder = kActivityFolder, path = folder + "/" + setup_.me + ".json";
@@ -265,14 +311,36 @@ bool ActivityKeeper::unsure() const
 	return tooMany_ || std::any_of(files_.begin(), files_.end(), [](const auto &one) { return one.second.bad >= 2 || one.second.activity.more > 0; });
 }
 
-std::optional<ActivityJob> ActivityKeeper::installed(const std::string &job) const
+std::optional<ActivityJob> ActivityKeeper::installed(const std::string &job, const std::string &titleId, const std::set<std::string> &before) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
+	const auto installs = [](const ActivityJob &one) { return one.op == "install_pkg" || one.op == "install_on_console"; };
+	for(const auto &[by, file] : files_)
+	{
+		const std::vector<ActivityJob> &over = file.activity.history, &left = file.activity.jobs;
+		const auto its = std::find_if(over.begin(), over.end(), [&](const ActivityJob &one) { return one.id == job && installs(one); });
+		if(its == over.end())
+			continue;
+		if(its->state != "unconfirmed")
+			return its->state == "done" ? std::make_optional(*its) : std::nullopt;
+		const auto goesOn = [&](const ActivityJob &one) { return installs(one) && one.titleId == titleId; };
+		if(const auto then = std::find_if(over.begin(), over.end(), [&](const ActivityJob &one) { return goesOn(one) && one.state == "done" && !before.count(one.id); });
+			then != over.end())
+			return *then;
+		const auto then = std::find_if(left.begin(), left.end(), goesOn);
+		return then != left.end() && !news_.silent(by) ? *then : *its; // of one switched off, nobody waits for what it has left
+	}
+	return std::nullopt;
+}
+
+std::set<std::string> ActivityKeeper::ended() const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	std::set<std::string> ids;
 	for(const auto &[by, file] : files_)
 		for(const ActivityJob &one : file.activity.history)
-			if(one.id == job && one.state == "done" && (one.op == "install_pkg" || one.op == "install_on_console"))
-				return one;
-	return std::nullopt;
+			ids.insert(one.id);
+	return ids;
 }
 
 bool ActivityKeeper::inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const
@@ -290,7 +358,7 @@ bool ActivityKeeper::inTheWay(const std::string &titleId, const std::vector<std:
 
 bool ActivityKeeper::mayBegin(const std::string &id, const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose)
 {
-	std::lock_guard<std::mutex> lock(work_);
+	const Turn turn(this);
 	if(!looked_ || !answers_ || inTheWay(titleId, paths, whose))
 		read(true);
 	if(inTheWay(titleId, paths, whose))
@@ -312,26 +380,28 @@ bool ActivityKeeper::mayBegin(const std::string &id, const std::string &titleId,
 bool ActivityKeeper::begin(const ActivityJob &job, ActivityJob *whose)
 {
 	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		besides_.push_back(job);
+		std::lock_guard<std::mutex> lock(besides_->mutex);
+		besides_->jobs.push_back(job);
 	}
 	if(mayBegin(job.id, job.titleId, job.paths, whose))
 		return true;
-	std::lock_guard<std::mutex> lock(mutex_);
-	besides_.erase(std::find_if(besides_.begin(), besides_.end(), [&job](const ActivityJob &one) { return one.id == job.id; }));
+	std::lock_guard<std::mutex> lock(besides_->mutex);
+	std::vector<ActivityJob> &jobs = besides_->jobs;
+	jobs.erase(std::find_if(jobs.begin(), jobs.end(), [&job](const ActivityJob &one) { return one.id == job.id; }));
 	return false;
 }
 
 void ActivityKeeper::end(const std::string &id, const std::string &state)
 {
-	std::lock_guard<std::mutex> lock(mutex_);
-	const auto its = std::find_if(besides_.begin(), besides_.end(), [&id](const ActivityJob &one) { return one.id == id; });
-	if(its == besides_.end())
+	std::lock_guard<std::mutex> lock(besides_->mutex);
+	std::vector<ActivityJob> &jobs = besides_->jobs, &ended = besides_->ended;
+	const auto its = std::find_if(jobs.begin(), jobs.end(), [&id](const ActivityJob &one) { return one.id == id; });
+	if(its == jobs.end())
 		return;
 	its->state = state;
-	ended_.insert(ended_.begin(), *its);
-	ended_.resize(std::min<size_t>(ended_.size(), 5));
-	besides_.erase(its);
+	ended.insert(ended.begin(), *its);
+	ended.resize(std::min<size_t>(ended.size(), 5));
+	jobs.erase(its);
 }
 
 int ActivityKeeper::askAgainMs()

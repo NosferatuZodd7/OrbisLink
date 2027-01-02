@@ -512,12 +512,15 @@ void FtpClient::giveBack(void *handle, bool reusable)
 	endCurl(static_cast<CURL *>(handle));
 }
 
-void FtpClient::dropIdleHandles()
+void FtpClient::dropIdleHandles(int64_t restedMs)
 {
 	std::vector<std::pair<void *, int64_t>> idle;
 	{
 		std::lock_guard<std::mutex> lock(poolMutex_);
-		idle.swap(idle_);
+		const auto rested = std::stable_partition(idle_.begin(), idle_.end(),
+			[before = monotonicMillis() - restedMs](const auto &entry) { return entry.second > before; });
+		idle.assign(rested, idle_.end());
+		idle_.erase(rested, idle_.end());
 	}
 	for(const auto &entry : idle)
 		endCurl(static_cast<CURL *>(entry.first));

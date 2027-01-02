@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/queue/queue_activity.h"
 #include "orbislink/common/tr.h"
+#include "orbislink/common/util.h"
 #include "orbislink/library/activity_keeper.h"
 
 #include <algorithm>
 #include <map>
+#include <set>
 
 namespace orbislink {
 
@@ -21,12 +23,13 @@ std::string worse(const std::string &one, const std::string &other)
 
 } // namespace
 
-library::ActivityJob activityJobOf(const QueueTask &task, bool paused)
+library::ActivityJob activityJobOf(const QueueTask &task, bool paused, bool installsAfter)
 {
 	library::ActivityJob job;
 	job.id = task.id;
 	job.op = task.mode == TransferMode::ConsoleInstall ? "install_on_console"
-		: task.mode == TransferMode::DirectInstall || task.installAfter ? "install_pkg" : "copy_to_console";
+		: task.mode == TransferMode::DirectInstall || task.installAfter
+			|| (installsAfter && !task.copyOnly && fileExtensionLower(task.localPath) == ".pkg") ? "install_pkg" : "copy_to_console";
 	job.from = "pc"; // shortcut: also for what the phone page asked this PC for; the queue does not keep who asked
 	switch(task.state)
 	{
@@ -34,7 +37,8 @@ library::ActivityJob activityJobOf(const QueueTask &task, bool paused)
 		case TaskState::Validating:
 		case TaskState::Sending: job.state = "sending"; break;
 		case TaskState::Installing: job.state = "installing"; break;
-		case TaskState::Completed: job.state = "done"; break;
+		// "done" says it is there. What was only sent is not installed yet: that is another job's, or the console's own.
+		case TaskState::Completed: job.state = job.op == "copy_to_console" || task.installed() ? "done" : "unconfirmed"; break;
 		case TaskState::Error: job.state = "failed"; break;
 		case TaskState::Cancelled: job.state = "cancelled"; break;
 	}
@@ -47,19 +51,19 @@ library::ActivityJob activityJobOf(const QueueTask &task, bool paused)
 		job.title = task.finalFolder.substr(task.finalFolder.find_last_of('/') + 1);
 		job.paths = { task.stagedFolder, task.finalFolder };
 	}
-	else if(!task.remotePath.empty())
+	else if(!task.remotePath.empty() && !task.titleId.empty()) // a loose file is nobody else's: where it goes is not their business
 		job.paths = { task.remotePath };
 	return job;
 }
 
-library::Activity activityOfQueue(const std::vector<QueueTask> &tasks, const std::vector<QueueTask> &history, bool paused)
+library::Activity activityOfQueue(const std::vector<QueueTask> &tasks, const std::vector<QueueTask> &history, bool paused, bool installsAfter)
 {
 	library::Activity activity;
 	std::map<std::string, size_t> folders; // each one's job, by where it goes
 	std::map<std::string, int64_t> sent;
 	for(const QueueTask &task : tasks)
 	{
-		library::ActivityJob job = activityJobOf(task, paused);
+		library::ActivityJob job = activityJobOf(task, paused, installsAfter);
 		if(task.finalFolder.empty())
 		{
 			activity.jobs.push_back(std::move(job));
@@ -79,7 +83,7 @@ library::Activity activityOfQueue(const std::vector<QueueTask> &tasks, const std
 	std::map<std::string, size_t> ended;
 	for(const QueueTask &task : history)
 	{
-		library::ActivityJob job = activityJobOf(task, false);
+		library::ActivityJob job = activityJobOf(task, false, installsAfter);
 		if(task.finalFolder.empty())
 			activity.history.push_back(std::move(job));
 		else if(!folders.count(task.finalFolder)) // what arrived of one still going
@@ -98,24 +102,38 @@ library::Activity activityOfQueue(const std::vector<QueueTask> &tasks, const std
 
 std::function<HeldByOther(const QueueTask &)> askOthers(std::shared_ptr<library::ActivityKeeper> keeper)
 {
-	// Which job of theirs each of this queue's waits for, and what is said from its end on, if that put there what this one would.
+	// Which job of theirs each of this queue's waits for, and what was over before it waited.
 	struct Waits
 	{
 		std::string whose;
-		HeldByOther since;
+		std::set<std::string> before;
 	};
 	return [keeper, waits = std::make_shared<std::map<std::string, Waits>>()](const QueueTask &task) {
+		const auto waitsFor = [](const library::ActivityJob &whose) {
+			return HeldByOther { library::ActivityKeeper::askAgainMs(),
+				whose.from == "tv" ? QT_TRANSLATE_NOOP("Messages", "The TV is working on this game on this console: it waits until that ends.")
+				: whose.from == "pc" ? QT_TRANSLATE_NOOP("Messages", "Another PC is working on this game on this console: it waits until that ends.")
+				: QT_TRANSLATE_NOOP("Messages", "Somebody is working on this game on this console from the phone: it waits until that ends."), false };
+		};
+		// What their job put there, if that is what this one would.
 		const auto putThere = [&]() {
 			const auto its = waits->find(task.id);
-			if(its == waits->end() || task.category != PkgCategory::Game)
+			if(its == waits->end() || task.category != PkgCategory::Game || (task.mode == TransferMode::FtpUpload && !task.installAfter))
+				return HeldByOther(); // a copy is not put there by an install
+			const auto there = keeper->installed(its->second.whose, task.titleId, its->second.before);
+			if(!there)
 				return HeldByOther();
-			if(const auto there = keeper->installed(its->second.whose); there && its->second.since.againMs == 0)
-				// The file does not say which package it was: of the same size, this one; else perhaps only an update.
-				its->second.since = there->bytes > 0 && there->bytes == task.totalBytes
-					? HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed this game on this console meanwhile."), true }
-					: HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed something of this game on this console "
-						"meanwhile. If the game itself is not there, install it anyway."), false };
-			return its->second.since;
+			if(there->state != "done" && there->state != "unconfirmed")
+				return waitsFor(*there); // sent, and its install is still to go
+			waits->erase(its); // the queue keeps it until the person says; asked about again, they want it all the same
+			if(there->state == "unconfirmed")
+				return HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device sent this game to this console meanwhile, and "
+					"does not know whether it was installed. If it is not there, install it anyway."), false, true };
+			// The file does not say which package it was: of the same size, this one; else perhaps only an update.
+			return there->bytes > 0 && there->bytes == task.totalBytes
+				? HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed this game on this console meanwhile."), true, true }
+				: HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed something of this game on this console "
+					"meanwhile. If the game itself is not there, install it anyway."), false, true };
 		};
 		if(HeldByOther there = putThere(); there.againMs > 0)
 			return there;
@@ -129,11 +147,11 @@ std::function<HeldByOther(const QueueTask &)> askOthers(std::shared_ptr<library:
 			waits->erase(task.id);
 			return HeldByOther();
 		}
-		(*waits)[task.id] = { whose.id, {} };
-		return HeldByOther { library::ActivityKeeper::askAgainMs(),
-			whose.from == "tv" ? QT_TRANSLATE_NOOP("Messages", "The TV is working on this game on this console: it waits until that ends.")
-			: whose.from == "pc" ? QT_TRANSLATE_NOOP("Messages", "Another PC is working on this game on this console: it waits until that ends.")
-			: QT_TRANSLATE_NOOP("Messages", "Somebody is working on this game on this console from the phone: it waits until that ends."), false };
+		Waits &its = (*waits)[task.id];
+		if(its.whose.empty())
+			its.before = keeper->ended();
+		its.whose = whose.id;
+		return waitsFor(whose);
 	};
 }
 

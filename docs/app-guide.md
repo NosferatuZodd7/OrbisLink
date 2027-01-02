@@ -590,9 +590,10 @@ as the console's firmware is known.
 
 **On other devices.** With more than one app on the same console (OrbisLink TV,
 another PC), each keeps what it is doing there in a small file of its own on the
-console, `/data/orbislink/activity/<installation>.json`, read and written over
-FTP: every 30 seconds, every 5 once somebody else has one there, and always
-before something begins. So:
+console, `/data/orbislink/activity/<installation>.json`, made with its first job
+there. The console in use, and any with work of this app's, is looked at over
+FTP every 30 seconds, every 5 once somebody else has such a file there; any
+other, only before something begins on it. So:
 
 - the others' jobs show below this app's, only to be seen: each is stopped where
   it was begun. One with no news for a while says so, and then holds nobody;
@@ -600,15 +601,22 @@ before something begins. So:
   its card says who is at it; the rest of the queue goes on. **Install anyway**
   sends it all the same. One that the other device installed meanwhile is not
   sent again by itself, and its update and DLC go on; when what was installed
-  has another size, the card says to install anyway if the game is not there;
+  has another size, or that device sent it and could not see whether it was
+  installed, the card says to install anyway if the game is not there.
+  What was held so stays held after the app is closed and opened again. A plain
+  copy to the console's disk is not held by an install;
 - the Store, an uninstall or a deletion asked for meanwhile is refused, with who
   is at it;
 - nothing is held when the console's FTP does not answer, nor because of an app
   that does not keep such a file (an older version). A file that cannot be read,
   or of a later version, is said as "not all is known".
 
-The file has titles, title IDs, sizes, progress and places on the console:
-never the name or address of a device, nor an account.
+The file has titles, title IDs, sizes, progress and where a game goes on the
+console: never the name or address of a device, nor an account. Of a file that
+belongs to no game it says only its name; a name or a path with an account's
+number in it, such as the saves' folders, is left out. It is read and written
+over a connection that is closed right after: some FTP servers take only one at
+a time, and the files come first.
 
 **On several consoles.** A game's details have **Install on several consoles**
 (**Install on another console** once all of it is on the one in use). It lists
