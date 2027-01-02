@@ -379,7 +379,7 @@ QtObject {
             weight: t.weight,
             // A theme's larger titles and notes are for windows with the height for them.
             pixelSize: !lowWindow ? t.size : t.family === "display" ? Math.min(t.size, Tokens.TOKENS.type[role].size)
-                     : role === "typeCaption" ? Math.min(t.size, 14) : t.size,
+                     : role === "typeCaption" ? Math.min(t.size, 13) : t.size, // 13: what goes into a line of 16
             letterSpacing: t.spacing || 0,
             capitalization: t.capitals && !asIs ? Font.AllUppercase : Font.MixedCase
         })
