@@ -4,6 +4,7 @@
 #include "orbislink/providers/provider_vocabulary.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,8 @@ struct InstallTaskHandle
 {
 	int taskId = -1;
 	std::string title;
+	// The address given is not where the package is any more: another try with it is no use.
+	std::function<bool()> moved;
 };
 
 // Fields returned by /api/get_task_progress (see Remote Package Installer's

@@ -61,6 +61,8 @@ public:
 
 	bool enabled() const;
 	bool running() const { return server_.running(); }
+	// A phone is sending a file to this PC.
+	bool receiving() const { return server_.reservedUploadBytes() > 0; }
 	QString url() const;
 	QString pairingCode() const;
 	int deviceCount() const { return deviceCount_; }

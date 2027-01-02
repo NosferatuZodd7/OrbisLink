@@ -1115,9 +1115,9 @@ QString copiesPath()
 
 } // namespace
 
-void LibraryController::saveUnfinishedCopies()
+void LibraryController::saveUnfinishedCopies(bool forGood)
 {
-	savedForGood_ = true; // what ends after this is not seen to: it is offered again the next time
+	savedForGood_ = forGood; // what ends after this is not seen to: it is offered again the next time
 	QJsonArray kept;
 	for(const QVariant &entry : jobs_)
 	{

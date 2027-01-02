@@ -72,7 +72,7 @@ public:
 
 	// The copies not finished when the app closes, kept for the next time
 	// (copies.json beside the settings) and shown then, stopped, to go on.
-	void saveUnfinishedCopies();
+	void saveUnfinishedCopies(bool forGood = true);
 
 	// Reads the folders again.
 	Q_INVOKABLE void refresh();

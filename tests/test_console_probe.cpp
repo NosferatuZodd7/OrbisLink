@@ -430,15 +430,53 @@ ORBISLINK_TEST(files_are_served_where_the_pc_is_now)
 		}
 		return interfaces;
 	};
-	const std::string console = "192.0.2.30", old = "192.0.2.10", now = "192.0.2.11", elsewhere = "198.51.100.5";
-	for(const bool offered : { false, true })
+	const std::string console = "192.0.2.30", old = "192.0.2.10", now = "192.0.2.11", elsewhere = "198.51.100.5", other = "198.51.100.30";
+	using To = std::vector<std::string>;
+	for(const To &offered : { To {}, To { console } })
 	{
+		const bool free = offered.empty();
 		CHECK(serveMove(old, console, offered, with({ old, elsewhere })) == ServeMove::Stay);
+		CHECK(serveMove(old, console, offered, with({ elsewhere, old })) == ServeMove::Stay);
 		CHECK(serveMove(old, console, offered, with({ now })) == ServeMove::Now);
 		CHECK(serveMove("127.0.0.1", console, offered, with({ now })) == ServeMove::Now); // it was opened with no network
 		CHECK(serveMove(old, console, offered, with({})) == ServeMove::Stay);             // nowhere to go yet
-		// Two at once, and the other one is the console's: what is being downloaded goes on.
-		CHECK(serveMove(elsewhere, console, offered, with({ elsewhere, now })) == (offered ? ServeMove::Stay : ServeMove::WhenFree));
+		CHECK(serveMove("", console, offered, with({})) == ServeMove::Now);               // it did not start: tried again
+		CHECK(serveMove("", console, offered, with({ old })) == ServeMove::Now);
+		// On one the console does not reach, it goes back as soon as it can.
+		CHECK(serveMove(elsewhere, console, offered, with({ elsewhere, now })) == (free ? ServeMove::WhenFree : ServeMove::Now));
+	}
+	// Another console's download goes on, whichever is in use; also while its network is out for a moment.
+	CHECK(serveMove(elsewhere, console, { other }, with({ elsewhere, now })) == ServeMove::Stay);
+	CHECK(serveMove(elsewhere, console, { console, other }, with({ elsewhere, now })) == ServeMove::Stay);
+	CHECK(serveMove(elsewhere, console, { other }, with({ now })) == ServeMove::Stay);
+	// The address is gone and only the console not in use is downloading: it goes where that one finds it.
+	CHECK(serveMove(old, console, { "192.0.2.31" }, with({ now })) == ServeMove::Now);
+	// A console behind a router is on no network of this PC: any address left will do.
+	CHECK(serveMove(elsewhere, console, {}, with({ "203.0.113.5" })) == ServeMove::Now);
+}
+
+// The cable is out for some seconds, on a PC with a virtual network that never is: the console asks again at the same
+// address, and finds its package.
+ORBISLINK_TEST(a_download_survives_a_network_that_comes_back)
+{
+	const std::string console = "192.0.2.30", mine = "192.0.2.10", virtualOne = "198.51.100.5";
+	const auto address = [](const std::string &at) {
+		LocalInterface one;
+		one.address = at;
+		one.netmask = "255.255.255.0";
+		return one;
+	};
+	const std::vector<LocalInterface> both { address(mine), address(virtualOne) }, out { address(virtualOne) };
+	for(const bool offered : { true, false })
+	{
+		std::string serving = mine;
+		for(const auto *now : { &both, &out, &out, &both, &both })
+		{
+			const std::vector<std::string> to = offered ? std::vector<std::string> { console } : std::vector<std::string> {};
+			if(serveMove(serving, console, to, *now) != ServeMove::Stay)
+				serving = localAddressForConsole(console, *now);
+			CHECK_EQ(serving, mine); // also with nothing offered: the next install would be given an address the console cannot reach
+		}
 	}
 }
 

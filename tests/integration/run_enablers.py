@@ -594,6 +594,38 @@ def a_payload_run_from_the_library_is_asked_about_too(start) -> None:
                 console.ask(button % "Send anyway" + ".clicked()")
             console.until(job, lambda jobs: "old: error" in str(jobs))
             assert not console.ask(said)
+            if kind == "ps4":
+                continue
+            # The answer is about the payload asked about, though it waits and another is asked about meanwhile.
+            loader = Loader(8082, b"")
+            path = os.path.join(console.folder.name, "garlic-savemgr_v1.elf")
+            for knows in (0x1422, 0x1442):
+                with open(path, "wb") as out:
+                    out.write(payload_up_to(knows))
+                console.ask(f"payloads.sendFromPc('{path}', {loader.port})")
+                if knows == 0x1422:
+                    console.until(said, bool)
+                    console.until("payloads.busy", lambda busy: not busy)
+            jobs = console.ask("consoleLibrary.jobs.length")
+            assert console.ask("payloads.busy")  # the newer one goes, and its port is waited for
+            console.ask(button % "Send anyway" + ".clicked()")
+            console.until(said, lambda texts: not texts)
+            console.ask(f"shelf.act('{key['old.elf']}', 'run')")
+            console.until(said, bool)
+            console.until("payloads.busy", lambda busy: not busy)
+            console.until("[payloads.busy]", lambda _: len(loader.taken) == 2)
+            assert loader.taken == [payload_up_to(0x1442), payload_up_to(0x1422)], [len(taken) for taken in loader.taken]
+            assert console.ask("consoleLibrary.jobs.length") == jobs, "the second was run with nobody's word"
+            # Another console chosen while this one's file is still being read: it is not the one that was meant.
+            console.ask(button % "Cancel" + ".clicked()")
+            console.until(said, lambda texts: not texts)
+            console.ask(f"[shelf.act('{key['old.elf']}', 'run'), app.addConsole('Other', '127.0.0.2', 'ps4')]")
+            console.until(said, bool)
+            jobs = console.ask("consoleLibrary.jobs.length")
+            assert console.ask("app.consoleAddress") == "127.0.0.2"
+            console.ask(button % "Send anyway" + ".clicked()")
+            console.until(said, lambda texts: not texts)
+            assert console.ask("consoleLibrary.jobs.length") == jobs, "sent to another console"
 
 
 def closing_asks_first_only_while_something_runs(start) -> None:
@@ -621,10 +653,60 @@ def closing_asks_first_only_while_something_runs(start) -> None:
                 assert console.ask("app.closingQuestion()") == ""
                 console.app.stdin.write("window.close()\n")
             console.app.stdin.flush()
-            assert console.app.wait(15) == 0
+            ended = console.app.wait(15)
+            assert ended == 0, f"the app ended with {ended}"
+
+
+def sending(console: Console) -> None:
+    """A file on its way for a good while."""
+    console.until("payloads.online", bool)
+    path = os.path.join(console.folder.name, "big.bin")
+    with open(path, "wb") as out:
+        out.write(bytes(1 << 20))
+    console.ask(f"app.addPaths(['{path}'], 1)")
+    console.until("app.closingQuestion()", bool)
+
+
+def what_ends_the_app_by_itself_is_not_asked_about(start) -> None:
+    with start({}, "--no-api", "--ftp-slow", "20") as console:
+        sending(console)
+        console.app.stdin.write("Qt.quit()\n")
+        console.app.stdin.flush()
+        assert console.app.wait(30) == 0
+
+
+def an_update_waits_for_any_work(start) -> None:
+    with start({"big.bin": bytes(1 << 20)}, "--no-api", "--ftp-slow-download", "20") as console:
+        console.until("payloads.online", bool)
+        console.ask("app.loadDemoUpdate()")
+        console.ask("app.ftpPrepareForDrag('/data/big.bin', 'big.bin', 1048576)")
+        console.until("app.closingQuestion()", bool)
+        console.ask("app.installUpdate()")
+        assert "still running" in console.ask("app.updateMessage"), console.ask("app.updateMessage")
+
+
+def the_question_ends_with_the_work_and_the_window_comes_back_as_it_was(start) -> None:
+    asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).length"
+    with start({}, "--no-api", "--ftp-slow", "20") as console:
+        sending(console)
+        for show, visibility in (("showMaximized", 4), ("showNormal", 2)):
+            console.ask(f"window.{show}()")
+            console.until("window.visibility", lambda seen: seen == visibility)
+            console.ask("window.showMinimized()")
+            console.until("window.visibility", lambda seen: seen == 3)
+            console.ask("window.close()")
+            console.until(asked, bool)
+            assert console.ask("window.visibility") == visibility, (show, console.ask("window.visibility"))
+        console.turn_off()
+        console.until("app.closingQuestion()", lambda text: not text, 60)
+        console.until(asked, lambda count: not count, 5)
+        assert console.ask("window.visible")
 
 
 TESTS = [
+    what_ends_the_app_by_itself_is_not_asked_about,
+    an_update_waits_for_any_work,
+    the_question_ends_with_the_work_and_the_window_comes_back_as_it_was,
     a_payload_run_from_the_library_is_asked_about_too,
     closing_asks_first_only_while_something_runs,
     a_payload_that_does_not_know_the_firmware_is_asked_about,

@@ -232,6 +232,7 @@ private:
 		std::function<void()> anyway = nullptr; // of askFirst(): done instead of sending it from here
 	};
 	Unsent unsent_;
+	void sendUnsent(const Unsent &unsent);
 	std::shared_ptr<std::atomic<bool>> cancel_ = std::make_shared<std::atomic<bool>>(false);
 	std::thread worker_;
 

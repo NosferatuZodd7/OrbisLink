@@ -17,6 +17,7 @@
 #include <QGuiApplication>
 #include <QThread>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -111,6 +112,13 @@ struct Rig
 	{
 		games->convert({ game(title)["path"].toString() }, false, { title }, reuse);
 		idle();
+	}
+	// The cards are told a moment after the work ends.
+	bool allDone() const
+	{
+		const QVariantList cards = games->conversions();
+		return !games->converting()
+			&& std::all_of(cards.begin(), cards.end(), [](const QVariant &card) { return card.toMap()["state"] == QLatin1String("done"); });
 	}
 	void idle() const
 	{
@@ -314,8 +322,7 @@ ORBISLINK_TEST(a_package_made_and_in_no_queue_is_offered_and_not_made_again)
 	CHECK_EQ(card["state"].toString().toStdString(), std::string("cancelled"));
 	CHECK(card["interrupted"].toBool());
 	rig.games->retryConversion(card["id"].toString());
-	Rig::until([&rig]() { return !rig.games->converting(); });
-	CHECK_EQ(rig.games->conversions()[0].toMap()["state"].toString().toStdString(), std::string("done"));
+	Rig::until([&rig]() { return rig.allDone(); });
 	CHECK(rig.output() == Names({ "Plain_SLUS30002.pkg" }));
 	CHECK_EQ(fs::file_size(rig.dir / "out/Plain_SLUS30002.pkg"), uintmax_t(3));
 }
@@ -325,7 +332,7 @@ ORBISLINK_TEST(a_package_made_is_offered_without_what_it_was_made_of)
 {
 	Rig rig;
 	const auto out = [&rig](const char *name) { return (rig.dir / "out" / name).generic_u8string(); };
-	for(const char *name : { "Plain_SLUS30002.pkg", "Game.pkg", "Update.pkg" })
+	for(const char *name : { "Plain_SLUS30002.pkg", "Game.pkg", "Update.pkg", "One.pkg" })
 		rig.write(std::string("out/") + name, { 1, 2, 3 });
 	const std::string gone = (rig.dir / "games" / "Gone").generic_u8string();
 	fs::create_directories(fs::u8path(SettingsStore::defaultDirectory()));
@@ -334,19 +341,22 @@ ORBISLINK_TEST(a_package_made_is_offered_without_what_it_was_made_of)
 		<< R"(.iso","pkgPath":")" << out("Plain_SLUS30002.pkg") << R"(","packages":{")" << out("Plain_SLUS30002.pkg") << R"(":""}},)"
 		<< R"({"title":"Pack","install":true,"path":")" << gone << R"(.7z","archiveFirst":")" << gone << R"(.7z","packages":{")"
 		<< out("Game.pkg") << R"(":"",")" << out("Update.pkg") << R"(":""}},)"
+		<< R"({"title":"One","install":true,"path":")" << gone << R"(1.7z","archiveFirst":")" << gone << R"(1.7z","packages":{")"
+		<< out("One.pkg") << R"(":""}},)"
 		<< R"({"title":"Never made","platform":"ps2","path":")" << gone << R"(.iso","reusePath":")" << out("None.pkg") << "\"}]";
 	rig.open();
-	CHECK_EQ(rig.games->conversions().size(), qsizetype(3));
+	CHECK_EQ(rig.games->conversions().size(), qsizetype(4));
+	// The drive is back, and with it the archives: what they held is not taken out of them again.
+	for(const char *back : { "games/Gone.7z", "games/Gone1.7z" })
+		rig.write(back, { 1, 2, 3 });
 	for(const QVariant &card : rig.games->conversions())
 		rig.games->retryConversion(card.toMap()["id"].toString());
-	Rig::until([&rig]() { return !rig.games->converting() && rig.app.sent.size() == 3; });
-	for(const QVariant &card : rig.games->conversions())
-		CHECK_EQ(card.toMap()["state"].toString().toStdString(), std::string("done"));
+	Rig::until([&rig]() { return rig.allDone() && rig.app.sent.size() == 4; });
 	QStringList sent;
 	for(const QString &path : rig.app.sent)
 		sent << path.section(QLatin1Char('/'), -1);
 	sent.sort();
-	CHECK_EQ(sent.join(QLatin1Char(' ')).toStdString(), std::string("Game.pkg Plain_SLUS30002.pkg Update.pkg"));
+	CHECK_EQ(sent.join(QLatin1Char(' ')).toStdString(), std::string("Game.pkg One.pkg Plain_SLUS30002.pkg Update.pkg"));
 }
 
 ORBISLINK_TEST(a_ps1_disc_without_a_serial_says_what_to_do)

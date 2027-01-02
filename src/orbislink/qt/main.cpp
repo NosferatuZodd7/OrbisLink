@@ -78,9 +78,25 @@
 
 using namespace orbislink;
 
-#ifndef _WIN32
 namespace {
 
+// Ended by itself (an update, the session's end) the window closes without asking about what still runs: only closing the
+// window asks. On a Mac the same event is also the person's Quit, which does ask.
+struct Application : QGuiApplication
+{
+	using QGuiApplication::QGuiApplication;
+	std::function<void()> ending;
+	bool event(QEvent *event) override
+	{
+#ifndef Q_OS_MACOS
+		if(event->type() == QEvent::Quit && ending)
+			ending();
+#endif
+		return QGuiApplication::event(event);
+	}
+};
+
+#ifndef _WIN32
 // The signal handler only writes a byte here; the application reads it and
 // closes, outside the handler.
 int quitPipe[2] = { -1, -1 };
@@ -91,9 +107,9 @@ void onQuitSignal(int)
 	const ssize_t written = ::write(quitPipe[1], &byte, 1);
 	(void)written;
 }
+#endif
 
 } // namespace
-#endif
 
 int main(int argc, char **argv)
 {
@@ -133,7 +149,7 @@ int main(int argc, char **argv)
 		qInfo("Rendering mode: software.");
 	}
 
-	QGuiApplication app(argc, argv);
+	Application app(argc, argv);
 #ifndef _WIN32
 	// Logging out or shutting down sends SIGTERM, Ctrl+C in a terminal
 	// SIGINT: the application closes as it does from its window, so the
@@ -430,6 +446,11 @@ int main(int argc, char **argv)
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
 	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
 #endif
+	// The phone page (off until turned on in Settings): the queue from a
+	// phone on the same network.
+	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
+	webRemote->setCoverFinder([shelf = shelf.get()](const std::string &platform, const std::string &titleId,
+		const std::atomic<bool> *cancel, std::string *file) { return shelf->coverFile(platform, titleId, cancel, file); });
 	// What the window's close asks about, and the PC does not sleep through.
 	controller->setOtherWork([&]() {
 		QStringList work;
@@ -446,6 +467,8 @@ int main(int argc, char **argv)
 		if(!store->working().isEmpty())
 			work << AppController::tr("Installing an app");
 #endif
+		if(webRemote->receiving())
+			work << AppController::tr("Receiving files from a phone");
 		return work;
 	});
 	StayAwake awake;
@@ -453,11 +476,16 @@ int main(int argc, char **argv)
 	QObject::connect(&awakeCheck, &QTimer::timeout, controller.get(),
 		[&awake, app = controller.get()]() { awake.keep(!app->underWay().isEmpty()); });
 	awakeCheck.start(2000);
-	// The phone page (off until turned on in Settings): the queue from a
-	// phone on the same network.
-	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
-	webRemote->setCoverFinder([shelf = shelf.get()](const std::string &platform, const std::string &titleId,
-		const std::atomic<bool> *cancel, std::string *file) { return shelf->coverFile(platform, titleId, cancel, file); });
+	app.ending = [app = controller.get()]() { app->endsByItself(); };
+#ifndef QT_NO_SESSIONMANAGER
+	// The session ends: nothing is asked, and what is unfinished is saved now, as there may be no time after it.
+	QObject::connect(&app, &QGuiApplication::commitDataRequest, controller.get(), [&](QSessionManager &) {
+		controller->endsByItself();
+		games->saveUnfinished(false);
+		consoleLibrary->saveUnfinishedCopies(false);
+		controller->saveForNextTime();
+	}, Qt::DirectConnection);
+#endif
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },

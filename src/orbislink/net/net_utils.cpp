@@ -9,6 +9,7 @@
 #	include <net/if_dl.h>
 #endif
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -198,16 +199,39 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 	return (ia & im) == (ib & im);
 }
 
-ServeMove serveMove(const std::string &serving, const std::string &consoleIp, bool offered,
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, const std::vector<std::string> &offeredTo,
 	const std::vector<LocalInterface> &interfaces)
 {
+	if(serving.empty())
+		return ServeMove::Now;
 	const std::string best = localAddressForConsole(consoleIp, interfaces);
 	if(best.empty() || best == serving) // with no network at all it waits for one
 		return ServeMove::Stay;
+	bool there = false, reached = false;
 	for(const LocalInterface &iface : interfaces)
-		if(!iface.loopback && iface.address == serving)
-			return offered ? ServeMove::Stay : ServeMove::WhenFree;
-	return ServeMove::Now;
+	{
+		if(iface.loopback)
+			continue;
+		const auto reaches = [&](const std::string &console) { return sameSubnet(best, console, iface.netmask); };
+		reached = reached || (iface.address == best
+			&& (offeredTo.empty() ? reaches(consoleIp) : std::any_of(offeredTo.begin(), offeredTo.end(), reaches)));
+		if(iface.address != serving)
+			continue;
+		there = true;
+		for(const std::string &console : offeredTo)
+			if(sameSubnet(serving, console, iface.netmask))
+				return ServeMove::Stay;
+	}
+	if(offeredTo.empty())
+	{
+		if(there)
+			return ServeMove::WhenFree;
+		// On the console's own network until a moment ago: a virtual one that is always there would be given to the next
+		// install, and the console cannot reach it. Waited for, as it comes back.
+		// shortcut: the mask of a network that is gone is not known; /24 is what homes have.
+		return reached || !sameSubnet(serving, consoleIp, "255.255.255.0") ? ServeMove::Now : ServeMove::Stay;
+	}
+	return reached ? ServeMove::Now : ServeMove::Stay;
 }
 
 std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces)

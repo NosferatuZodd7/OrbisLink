@@ -51,7 +51,7 @@ bool refusesPaths(const std::string &address, bool now = false)
 const char *const kStoppedAnswering = QT_TRANSLATE_NOOP("Messages",
 	"The console stopped answering while it installed this. See on it whether it ended.");
 const char *const kStoppedTaking = QT_TRANSLATE_NOOP("Messages", "The console stopped downloading the package. See its Downloads "
-	"list: it may be paused there. It can go on for as long as this app is open.");
+	"list: it may be paused there. It can go on for as long as this app is open; if this PC's address changed, cancel it and try again.");
 const char *const kNotTold = QT_TRANSLATE_NOOP("Messages",
 	"Cancelled here. The console could not be told: see its Downloads list for what it has of it.");
 const char *const kNotListed = QT_TRANSLATE_NOOP("Messages",
@@ -380,18 +380,26 @@ bool InstallQueue::working() const
 	return !currentId_.empty();
 }
 
-bool InstallQueue::needsThisPc(QueueTask *task) const
+std::vector<QueueTask> InstallQueue::needThisPc() const
 {
+	std::vector<QueueTask> need;
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		const auto now = std::find_if(tasks_.begin(), tasks_.end(), [this](const QueueTask &one) { return one.id == currentId_; });
-		if(currentId_.empty() || now == tasks_.end() || now->mode == TransferMode::ConsoleInstall)
-			return false;
-		*task = *now;
+		for(const QueueTask &task : tasks_)
+			if(task.id == currentId_ && task.mode != TransferMode::ConsoleInstall)
+				need.push_back(task);
+		for(const QueueTask &task : history_) // given up on here, and the console may still ask for it
+			if(!task.httpToken.empty())
+				need.push_back(task);
 	}
-	ServedFileStats served;
-	return task->httpToken.empty() || !deps_.httpServer || !deps_.httpServer->statsForToken(task->httpToken, &served)
-		|| served.bytesCovered < served.size;
+	need.erase(std::remove_if(need.begin(), need.end(), [this](const QueueTask &task) {
+		if(task.httpToken.empty())
+			return false; // being sent, or about to be served
+		ServedFileStats served;
+		return !deps_.httpServer || !deps_.httpServer->statsForToken(task.httpToken, &served) || served.bytesCovered >= served.size
+			|| monotonicMillis() - served.lastAskedMs > tuning_.forgottenMs;
+	}), need.end());
+	return need;
 }
 
 bool InstallQueue::holdInstalls(bool hold)
@@ -1433,11 +1441,20 @@ std::string InstallQueue::consoleTaskName(int number) const
 
 InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
 {
+	std::string at = uri;
 	const auto ask = [&]() {
-		InstallerResult result;
-		if(!deps_.mayChange || deps_.mayChange(&result.message))
-			result = deps_.installer->installDirect({ uri }, handle);
-		return result;
+		for(;;)
+		{
+			handle->moved = [server = deps_.httpServer, token = task.httpToken, at]() {
+				return !token.empty() && server->urlForToken(token) != at;
+			};
+			InstallerResult result;
+			if(!deps_.mayChange || deps_.mayChange(&result.message))
+				result = deps_.installer->installDirect({ at }, handle);
+			if(result.ok || !handle->moved() || thisThreadsWorkIsOver())
+				return result;
+			at = deps_.httpServer->urlForToken(task.httpToken); // this PC's address changed while the console was asked
+		}
 	};
 	InstallerResult install = ask();
 	// The console has a task for it in its downloads already (BGFT "task
@@ -1921,8 +1938,9 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	{
 		if(!task.sending.empty()) // what an earlier try left there
 		{
-			deps_.ftp->removeFile(library::stagingPath(task.remotePath, task.id));
-			removeCopy(*deps_.ftp, task.remotePath);
+			for(const std::string &left : { library::stagingPath(task.remotePath, task.id), task.remotePath })
+				if(const FtpResult gone = deps_.ftp->removeFile(left); !gone.ok && !deps_.ftp->command("NOOP").ok)
+					return fail(gone.message); // FTP is away: what is there is deleted once it is back
 			dropJobFolder(*deps_.ftp, task.remotePath);
 			task.sending.clear();
 			task.placing.clear();

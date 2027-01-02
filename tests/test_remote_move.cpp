@@ -1009,7 +1009,9 @@ ORBISLINK_TEST(a_console_asleep_is_noticed_as_soon_with_ten_as_with_one)
 		CHECK(!several.result.ok);
 	}
 	std::cout << "a console asleep: said after " << took[0] << " s with one, " << took[1] << " s with ten\n";
-	CHECK(took[1] < took[0] * 1.5 + 2);
+	// With ten there are two more rounds of a second, asking for fewer connections, and a second for who still deletes:
+	// what this keeps out is ten waits one after the other.
+	CHECK(took[1] < took[0] * 1.5 + 5);
 }
 
 ORBISLINK_TEST(another_file_begins_only_with_room_here_for_all_of_them)
