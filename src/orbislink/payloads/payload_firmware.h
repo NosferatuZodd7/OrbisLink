@@ -41,9 +41,12 @@ bool nexHenNeedsKstuff14(const std::string &version);
 bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware);
 
 // Of the files that start by themselves, the others that load a kstuff when `fileName` does too, by their names: the
-// kstuffs, and nexHEN and Titan Core with the one inside them. Not nexHEN up to 1.50 beside a kstuff made for 14.x on
-// that firmware: its own stops at 13.60.
+// kstuffs, and nexHEN and Titan Core with the one inside them. Not nexHEN up to 1.50, by its name, beside a kstuff made
+// for 14.x on that firmware: its own stops at 13.60.
 std::vector<std::string> otherKstuffs(const std::string &fileName, const std::vector<std::string> &starting, uint16_t firmware);
+// One is nexHEN with no version in its name, as its author names it, and the other a kstuff made for 14.x on that firmware:
+// nexHEN 1.50 needs it, and 2.00 has its own.
+bool nexHenMayNeed(const std::string &one, const std::string &other, uint16_t firmware);
 
 } // namespace payloads
 } // namespace orbislink

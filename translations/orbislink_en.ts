@@ -17231,11 +17231,6 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Some users report that kstuff-ng 1.06 crashes their console on firmware 13.60 and below, and that 1.05 does not.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3138"/>
-        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</source>
-        <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every restart.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3141"/>
         <source>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</source>
         <translation>Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.</translation>
@@ -18043,6 +18038,11 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../src/orbislink/qt/app_controller.cpp" line="2168"/>
         <source>The console took only %1 at a time. The other files wait for their turn.</source>
         <translation>The console took only %1 at a time. The other files wait for their turn.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3138"/>
+        <source>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every restart.</source>
+        <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every restart.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="3162"/>
@@ -19843,23 +19843,23 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::PayloadsController</name>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1097"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1367"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1098"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1368"/>
         <source>Another action is still running on the console: try again once it is done.</source>
         <translation>Another action is still running on the console: try again once it is done.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="172"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="173"/>
         <source>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</source>
         <translation>If nexHEN starts it by itself, choose it again in its toolbox: its list still has the old name.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="221"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="222"/>
         <source>Payload Manager keeps its payloads and its list itself: change them on its page.</source>
         <translation>Payload Manager keeps its payloads and its list itself: change them on its page.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="831"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="832"/>
         <source>%1 is now %2.</source>
         <translation>%1 is now %2.</translation>
     </message>
@@ -19879,82 +19879,82 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Payload Manager: keeps payloads on the PS5, runs them and starts the chosen ones by itself, from its page on port 8084.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1674"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1675"/>
         <source>GitHub did not say what is newer than this list: refresh it later.</source>
         <translation>GitHub did not say what is newer than this list: refresh it later.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1615"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1616"/>
         <source>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</source>
         <translation>Other versions at their authors, not offered until the list has them (the list&apos;s in brackets): %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="996"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="997"/>
         <source>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</source>
         <translation>This file knows firmware up to %1 and this PS5 has %2: it will probably not start.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1217"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1218"/>
         <source>%1 was sent to %2 a moment ago: give it time to start.</source>
         <translation>%1 was sent to %2 a moment ago: give it time to start.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1343"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1344"/>
         <source>nexHEN&apos;s package server does not answer there. With nexHEN loaded, the installs that wait go on by themselves.</source>
         <translation>nexHEN&apos;s package server does not answer there. With nexHEN loaded, the installs that wait go on by themselves.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1345"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1346"/>
         <source>If nexHEN, etaHEN or OnionHEN is already loaded, choose Not now: nexHEN over it may lock the console up.</source>
         <translation>If nexHEN, etaHEN or OnionHEN is already loaded, choose Not now: nexHEN over it may lock the console up.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1668"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1669"/>
         <source>Not offered, because what their authors released could not be checked (the log says why): %1.</source>
         <translation>Not offered, because what their authors released could not be checked (the log says why): %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1777"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1786"/>
         <source>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</source>
         <translation>Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. To use %2 in its place, turn the other off first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="979"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="980"/>
         <source>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</source>
         <translation>By what is in it, this kstuff is for firmware 13.60 and below, and this PS5 has %1. On 14.00 to 14.42 use one made for 14.x (with kstuff-ng 1.06, the file kstuff-14xx.elf). The wrong one may crash the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="982"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="983"/>
         <source>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</source>
         <translation>This is kstuff-14xx.elf, the file of kstuff-ng 1.06 for firmware 14.00 to 14.42, and this PS5 has %1: on 13.60 and below use its other file, kstuff.elf. The wrong one may crash the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1077"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1078"/>
         <source>%1 was sent. This app cannot see whether it started.</source>
         <translation>%1 was sent. This app cannot see whether it started.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1080"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1081"/>
         <source>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</source>
         <translation>%1 was sent, but it seems not to have started: nothing answers on its port, %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1073"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1074"/>
         <source>%1 started on the console (port %2).</source>
         <translation>%1 started on the console (port %2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1084"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1085"/>
         <source>This version may not know this PS5&apos;s firmware: look for a newer one.</source>
         <translation>This version may not know this PS5&apos;s firmware: look for a newer one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1085"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1086"/>
         <source>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</source>
         <translation>This version may not know this PS5&apos;s firmware (%1): look for a newer one.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1122"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1123"/>
         <source>%1 was not sent: another console was chosen meanwhile.</source>
         <translation>%1 was not sent: another console was chosen meanwhile.</translation>
     </message>
@@ -19999,32 +19999,27 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>OnionHEN: a PS5 homebrew enabler with a Toolbox in the settings (payloads, plugins, cheats). Load your own kstuff first; its author lists firmware 4.03 to 14.42.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
-        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</source>
-        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff; in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1892"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1901"/>
         <source>from its author, newer than the list</source>
         <translation>from its author, newer than the list</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1893"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1902"/>
         <source>from its author</source>
         <translation>from its author</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1894"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1903"/>
         <source>from the list&apos;s mirror</source>
         <translation>from the list&apos;s mirror</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2133"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2142"/>
         <source>Installed now, %1 starts by itself too, as the copy it replaces does.</source>
         <translation>Installed now, %1 starts by itself too, as the copy it replaces does.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2134"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2143"/>
         <source>Installed now, %1 does not start by itself until you turn it on.</source>
         <translation>Installed now, %1 does not start by itself until you turn it on.</translation>
     </message>
@@ -20049,9 +20044,9 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>etaHEN: a PS5 homebrew enabler.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/payloads/payload_catalog.h" line="235"/>
-        <source>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</source>
-        <translation>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff.</translation>
+        <location filename="../src/orbislink/payloads/payload_catalog.h" line="236"/>
+        <source>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it: load no other. Only version 1.50 and older, on firmware 14.00 to 14.42, need kstuff-14xx too: from 2.00 on it has the one for that firmware.</source>
+        <translation>A homebrew enabler with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). It has kstuff-ng inside and loads it: load no other. Only version 1.50 and older, on firmware 14.00 to 14.42, need kstuff-14xx too: from 2.00 on it has the one for that firmware.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/payloads/payload_catalog.h" line="211"/>
@@ -20066,32 +20061,32 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Pharaoh2k&apos;s build of kstuff-ng: one file for firmware 1.00 to 14.42. Load only one kstuff.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="164"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="165"/>
         <source>Done, but the list of what starts by itself could not be changed: %1</source>
         <translation>Done, but the list of what starts by itself could not be changed: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="684"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="685"/>
         <source>Done.</source>
         <translation>Done.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="686"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="687"/>
         <source>The payloads&apos; folders could not be read: %1</source>
         <translation>The payloads&apos; folders could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="717"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="718"/>
         <source>Reading the console&apos;s payloads…</source>
         <translation>Reading the console&apos;s payloads…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="732"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="733"/>
         <source>Sending to the console…</source>
         <translation>Sending to the console…</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="755"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="756"/>
         <source>%n file(s) sent to %1.</source>
         <translation>
             <numerusform>%n file sent to %1.</numerusform>
@@ -20099,181 +20094,186 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="756"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="757"/>
         <source>Not everything went: %1</source>
         <translation>Not everything went: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="768"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="769"/>
         <source>Deleting…</source>
         <translation>Deleting…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="773"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="774"/>
         <source>Could not delete %1: %2</source>
         <translation>Could not delete %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="794"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="795"/>
         <source>%1 deleted.</source>
         <translation>%1 deleted.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="810"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="811"/>
         <source>Renaming…</source>
         <translation>Renaming…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="815"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="816"/>
         <source>Could not rename %1: %2</source>
         <translation>Could not rename %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="849"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="850"/>
         <source>Turning auto-start on…</source>
         <translation>Turning auto-start on…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="849"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="850"/>
         <source>Turning auto-start off…</source>
         <translation>Turning auto-start off…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="872"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="888"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="873"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="889"/>
         <source>Could not change it: %1</source>
         <translation>Could not change it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="896"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="897"/>
         <source>Downloading…</source>
         <translation>Downloading…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="903"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="904"/>
         <source>Could not download %1: %2</source>
         <translation>Could not download %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="908"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="909"/>
         <source>Saved to %1</source>
         <translation>Saved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="916"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="917"/>
         <source>Reading %1…</source>
         <translation>Reading %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="922"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="923"/>
         <source>Could not read %1: %2</source>
         <translation>Could not read %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="931"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="932"/>
         <source>%1 was not opened: another console was chosen meanwhile.</source>
         <translation>%1 was not opened: another console was chosen meanwhile.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="942"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="943"/>
         <source>Saving %1…</source>
         <translation>Saving %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="945"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="946"/>
         <source>%1 saved on the console.</source>
         <translation>%1 saved on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="947"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="948"/>
         <source>Could not save %1: %2</source>
         <translation>Could not save %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1007"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1008"/>
         <source>Something of another enabler answers on this console. nexHEN over it may lock it up: restart the console first.</source>
         <translation>Something of another enabler answers on this console. nexHEN over it may lock it up: restart the console first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1008"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1009"/>
         <source>%1 already runs on this console. nexHEN over it may lock it up: restart the console first.</source>
         <translation>%1 already runs on this console. nexHEN over it may lock it up: restart the console first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1058"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1059"/>
         <source>%1 did not go: %2 (port %3)</source>
         <translation>%1 did not go: %2 (port %3)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1066"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1067"/>
         <source>%1 sent to the console.</source>
         <translation>%1 sent to the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1140"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1170"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1193"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2079"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1141"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1171"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1194"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2088"/>
         <source>→ %1 to %2:%3</source>
         <translation>→ %1 to %2:%3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1141"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1156"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1171"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1194"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2080"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1142"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1157"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1172"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1195"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2089"/>
         <source>Sending %1…</source>
         <translation>Sending %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1179"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1180"/>
         <source>Could not read %1 from the console: %2</source>
         <translation>Could not read %1 from the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1199"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1200"/>
         <source>Could not read %1 on this PC.</source>
         <translation>Could not read %1 on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1333"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1334"/>
         <source>It is the one on this PC: %1</source>
         <translation>It is the one on this PC: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1333"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1334"/>
         <source>It is the one on the console: %1</source>
         <translation>It is the one on the console: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1339"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1340"/>
         <source>It comes from its author&apos;s release on GitHub (%1, licence %2), and is checked before it goes.</source>
         <translation>It comes from its author&apos;s release on GitHub (%1, licence %2), and is checked before it goes.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1348"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1349"/>
         <source>On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be loaded too, in Payloads.</source>
         <translation>On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be loaded too, in Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1374"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1375"/>
         <source>nexHEN was not sent: that console is no longer in the list.</source>
         <translation>nexHEN was not sent: that console is no longer in the list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1589"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1949"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1590"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1958"/>
         <source>the site answered %1</source>
         <translation>the site answered %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1591"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1592"/>
         <source>The payload list could not be read: %1</source>
         <translation>The payload list could not be read: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1807"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1783"/>
+        <source>Already starting by itself from this folder: %1. On firmware 14.00 to 14.42, nexHEN 1.50 and older need a kstuff made for 14.x beside them. nexHEN 2.00 and newer have their own, and only one is to be loaded. The name of its file does not say which version it is.</source>
+        <translation>Already starting by itself from this folder: %1. On firmware 14.00 to 14.42, nexHEN 1.50 and older need a kstuff made for 14.x beside them. nexHEN 2.00 and newer have their own, and only one is to be loaded. The name of its file does not say which version it is.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1816"/>
         <source>A payload for the jailbreak&apos;s loader (port %1).</source>
         <translation>A payload for the jailbreak&apos;s loader (port %1).</translation>
     </message>
@@ -20443,6 +20443,11 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Byepervisor: a hypervisor jailbreak. OrbisLink does not provide or link to jailbreaks.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/payloads/payload_layout.cpp" line="256"/>
+        <source>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff. Only version 1.50 and older, on firmware 14.00 to 14.42, need kstuff-14xx too: from 2.00 on it has the one for that firmware.</source>
+        <translation>nexHEN: a homebrew enabler for the PS5 and the PS4, with a toolbox in the settings (payloads, plugins, cheats, FTP, package installer). On a PS5 it loads its own kstuff. Only version 1.50 and older, on firmware 14.00 to 14.42, need kstuff-14xx too: from 2.00 on it has the one for that firmware.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/payloads/payload_layout.cpp" line="263"/>
         <source>Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks.</source>
         <translation>Relapse: a PS5 jailbreak. OrbisLink does not provide or link to jailbreaks.</translation>
@@ -20468,84 +20473,84 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>HyperHEN: a PS5 homebrew enabler built on OnionHEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1798"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1807"/>
         <source>A GoldHEN plugin: games load it while it is on.</source>
         <translation>A GoldHEN plugin: games load it while it is on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1799"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1801"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1808"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1810"/>
         <source>A plugin, loaded by the homebrew enabler.</source>
         <translation>A plugin, loaded by the homebrew enabler.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1804"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1813"/>
         <source>An ELF payload: the ELF loader runs it (port %1).</source>
         <translation>An ELF payload: the ELF loader runs it (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1806"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1815"/>
         <source>A payload: GoldHEN&apos;s loader runs it (port %1).</source>
         <translation>A payload: GoldHEN&apos;s loader runs it (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1809"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1818"/>
         <source>A script for its loader (port %1).</source>
         <translation>A script for its loader (port %1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1956"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1965"/>
         <source>it is not the file the list vouches for (its checksum differs)</source>
         <translation>it is not the file the list vouches for (its checksum differs)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1957"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1966"/>
         <source>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</source>
         <translation>its SHA-256 is not the one its release at %1 gives, so it was not used. Nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="1995"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2004"/>
         <source>%1 is not in the payload list.</source>
         <translation>%1 is not in the payload list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2000"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2009"/>
         <source>the payload list gives no SHA-256 for %1, so it is not downloaded.</source>
         <translation>the payload list gives no SHA-256 for %1, so it is not downloaded.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2016"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2025"/>
         <source>%1 %2 was not used: the file published for this version changed since you first downloaded it, which a release should never do. Nothing was sent.</source>
         <translation>%1 %2 was not used: the file published for this version changed since you first downloaded it, which a release should never do. Nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2025"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2034"/>
         <source>%1 %2 is downloaded only once you agree to it.</source>
         <translation>%1 %2 is downloaded only once you agree to it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2086"/>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2153"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2095"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2162"/>
         <source>%1 could not be downloaded: %2</source>
         <translation>%1 could not be downloaded: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2147"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2156"/>
         <source>Installing %1…</source>
         <translation>Installing %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2174"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2183"/>
         <source>Could not copy %1 to the console: %2</source>
         <translation>Could not copy %1 to the console: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2216"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2225"/>
         <source>%1 %2 is in %3, and still starts by itself.</source>
         <translation>%1 %2 is in %3, and still starts by itself.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2218"/>
+        <location filename="../src/orbislink/qt/payloads_controller.cpp" line="2227"/>
         <source>%1 %2 is in %3.</source>
         <translation>%1 %2 is in %3.</translation>
     </message>

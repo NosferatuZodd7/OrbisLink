@@ -903,13 +903,19 @@ def another_kstuff_that_starts_by_itself_is_named(start) -> None:
         assert "kstuff.elf" in console.until(said, bool)[0] and listed() == b"kstuff.elf\nftpsrv.elf\n", listed()
         console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
         assert listed() == b"kstuff.elf\nftpsrv.elf\nnexHEN-PS5.elf\n", listed()
-    # The pair for 14.x.
-    files = {here + "kstuff-14xx.elf": ELF + b"kelf_notf\0", here + "nexHEN-PS5.elf": ELF, here + "autoload.txt": b"nexHEN-PS5.elf\n"}
-    with start(files, view="payloads", firmware=0x1442) as console:
-        console.read_payloads()
-        console.job("payloads.setAutoStart('/data/ps5_autoloader/kstuff-14xx.elf', true)", "payloads")
-        with open(os.path.join(console.data, here + "autoload.txt"), "rb") as out:
-            assert out.read() == b"nexHEN-PS5.elf\nkstuff-14xx.elf\n" and not console.ask(said)
+    # The pair for 14.x: nexHEN 1.50 needs it, and a file that does not say its version is asked about.
+    for nexhen, asks in (("nexHEN_v1.50.elf", False), ("nexHEN-PS5.elf", True)):
+        files = {here + "kstuff-14xx.elf": ELF + b"kelf_notf\0", here + nexhen: ELF, here + "autoload.txt": nexhen.encode() + b"\n"}
+        with start(files, view="payloads", firmware=0x1442) as console:
+            console.read_payloads()
+            console.job("payloads.setAutoStart('/data/ps5_autoloader/kstuff-14xx.elf', true)", "payloads")
+            if asks:
+                asked = console.until(said, bool)[0]
+                assert nexhen in asked and "nexHEN 2.00 and newer have their own" in asked, asked
+                console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
+            with open(os.path.join(console.data, here + "autoload.txt"), "rb") as out:
+                assert out.read() == nexhen.encode() + b"\nkstuff-14xx.elf\n"
+            assert asks or not console.ask(said)
 
 
 def a_payload_kept_here_is_checked_and_its_row_says_who_gave_it(start) -> None:

@@ -826,7 +826,7 @@ or newer, or Titan Core, not both (on 13.60 and below it also says that some use
 report that kstuff-ng 1.06 crashes their console, and that 1.05 does not); from 14.00 to 14.42 it
 is experimental and needs a kstuff made for 14.x, loaded again after every
 restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
-`kstuff.elf`; the one inside nexHEN 1.50 stops at 13.60), and bought PS5 games may
+`kstuff.elf`; nexHEN 2.00 and newer load the right one, the one inside 1.50 stops at 13.60), and bought PS5 games may
 still refuse to start (CE-100096-6) with some versions of it. From 12.00 on, the card also
 says to wait for kstuff's *FPKG patch installed successfully* before anything
 else. Above 14.42 the app knows of no method (checked December 2026).
@@ -875,7 +875,8 @@ window says it in steps, for the console in use and the jailbreak it runs
   the question says so: if nexHEN, etaHEN or OnionHEN is already loaded, choose
   *Not now*. Asked about a console
   at a time, with its name; never on a PS4. On 14.00–14.42 the question says that
-  nexHEN 1.50 and older need `kstuff-14xx.elf` too: the app does not send it by itself.
+  nexHEN 1.50 and older need `kstuff-14xx.elf` too (2.00 has its own): the app does not
+  send it by itself.
   Right before it goes the console is asked once more: with an enabler running by then,
   the app says which one instead of sending nexHEN.
 
@@ -2017,7 +2018,8 @@ but for an account activator (below).
   from the library, in a folder where another already starts by itself, the
   app names that other file and asks. Nothing is deleted or switched off for
   you: turn off the one you do not want. nexHEN up to 1.50 with `kstuff-14xx`
-  or kstuff-ng-p2k on 14.00 or newer is not asked about. They are told by
+  or kstuff-ng-p2k on 14.00 or newer is not asked about; `nexHEN-PS5.elf`, with no
+  version in its name, is, and the question says which version needs it. They are told by
   their names, one folder at a time; files copied with **Add…** are asked
   about when they are switched on, and a list edited as text is not looked at.
 - **Before an account activator.** A file named as one of the three the app
@@ -2055,7 +2057,7 @@ installer):
 | **kstuff-ng**: the same, in version 1.06 for firmware 13.60 and older | `github.com/EchoStretch/kstuff-ng`, `kstuff.elf` (GPL-3.0) |
 | **kstuff-14xx**: kstuff-ng for firmware 14.00–14.42 | the same release, `kstuff-14xx.elf`, for as long as it has one |
 | **kstuff-ng-p2k**: another author's build of kstuff-ng, one file for firmware 1.00–14.42 | `github.com/Pharaoh2k/kstuff-ng-p2k`, its latest release's `.elf` (GPL-3.0) |
-| **nexHEN**: a homebrew enabler, with kstuff-ng inside (the one in 1.50 stops at 13.60: on 14.00–14.42 it needs kstuff-14xx too) | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
+| **nexHEN**: a homebrew enabler, with kstuff-ng inside (2.00 has the one for 14.00–14.42 too; the one in 1.50 stops at 13.60, so there it needs kstuff-14xx) | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
 | **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
 Each but etaHEN says which firmware it is for (Titan Core up to 13.60;
