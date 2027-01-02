@@ -5,6 +5,7 @@
 #include "orbislink/payloads/payload_catalog.h"
 #include "orbislink/payloads/payload_layout.h"
 
+#include <QDeadlineTimer>
 #include <QHash>
 #include <QObject>
 #include <QString>
@@ -267,12 +268,13 @@ private:
 	};
 	void offerNexHen(const QString &address);
 	void lookForNexHen();
-	void nexHenSeen(const QString &address, const NexHenLook &seen, bool listAsked = false);
+	void nexHenSeen(const QString &address, const NexHenLook &seen, int waited = 0);
 	void nextNexHen();
 	QStringList nexHenFor_;
 	bool nexHenLooking_ = false;
 	QVariantMap nexHenQuestion_;
 	QString nexHenSource_; // "console:<path>", "pc:<path>" or "author:<tag>"
+	QHash<QString, QDeadlineTimer> nexHenSent_; // by address: it may be starting until then
 	std::thread nexHenThread_;
 
 	// The library.

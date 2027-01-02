@@ -80,7 +80,7 @@ class Loader:
             if taken:  # else somebody only looked whether it answers
                 self.taken.append(taken)
             client.close()
-            if taken == self.knows:
+            if taken and taken == self.knows:
                 time.sleep(6)
                 self.running = socket.create_server(("127.0.0.1", self.opens))
 

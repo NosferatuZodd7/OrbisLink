@@ -5,6 +5,7 @@
 #include "orbislink/common/util.h"
 #include "orbislink/net/http_client.h"
 #include "orbislink/net/net_utils.h"
+#include "orbislink/net/curl_global.h"
 #include "orbislink/net/payload_sender.h"
 #include "orbislink/payloads/payload_firmware.h"
 #include "orbislink/pkg/pkg_inspector.h"
@@ -42,8 +43,8 @@ namespace orbislink {
 using namespace payloads;
 
 namespace {
-// The enabler that names itself on that PS5 now; "" for none.
-std::string whatRuns(const std::string &host, uint16_t ftpPort)
+// The enabler that names itself on that PS5 now; "" for none. `ftp`: whether an FTP server greets there.
+std::string whatRuns(const std::string &host, uint16_t ftpPort, bool *ftp = nullptr)
 {
 	provider::ProviderTarget console;
 	console.host = host;
@@ -58,8 +59,16 @@ std::string whatRuns(const std::string &host, uint16_t ftpPort)
 		facts.ftpPort = ftpPort;
 		facts.ftpGreeting = greeting;
 	}
+	if(ftp)
+		*ftp = facts.ftpOk;
 	provider::findJailbreak(console, provider::makeConsoleProviders(console), facts);
 	return facts.jailbreak.answered() ? facts.jailbreak.name : std::string();
+}
+
+bool startsAsElf(const QString &path)
+{
+	QFile file(path);
+	return !path.isEmpty() && file.open(QIODevice::ReadOnly) && file.read(4) == "\x7f" "ELF";
 }
 
 QString localPathOf(const QString &file)
@@ -278,10 +287,15 @@ PayloadsController::PayloadsController(AppController *app, QObject *parent) : QO
 	// What is installed, and which is older, follows each reading.
 	connect(this, &PayloadsController::foldersChanged, this, &PayloadsController::publishCatalog);
 	connect(app_, &AppController::nexHenIsOff, this, &PayloadsController::offerNexHen);
-	// Back by itself, or its console gone from the list: there is nothing left to ask.
+	// Back by itself, another enabler there, or its console gone from the list: there is nothing left to ask.
 	connect(this, &PayloadsController::consolesChanged, this, [this]() {
-		if(!nexHenQuestion_.isEmpty() && !app_->installerSilent(nexHenFor_.first().toStdString()))
+		const std::string asked = nexHenQuestion_.value(QStringLiteral("address")).toString().toStdString();
+		if(!asked.empty() && !(app_->installerSilent(asked) && app_->goesByNexHen(asked)))
 			nextNexHen();
+	});
+	connect(this, &PayloadsController::finished, this, [this](const QString &, bool error) {
+		if(error) // it may not have gone: asked about as before
+			nexHenSent_.clear();
 	});
 }
 
@@ -963,9 +977,10 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 					.arg(QString::fromStdString(firmwareText(knows)), firmware);
 	if(const QString note = kstuffNote(name, payload, loader); !note.isEmpty())
 		asks << note;
-	if(loader.ps5 && !loader.anyway && isNexHen(name.toStdString())
-		&& whatRuns(console.config().host, console.config().port) == "nexHEN")
-		asks << tr("nexHEN already runs on this console. Another one over it may lock it up: restart the console first.");
+	if(loader.ps5 && !loader.anyway && isNexHen(name.toStdString()))
+		if(const std::string runs = whatRuns(console.config().host, console.config().port); !runs.empty())
+			asks << tr("%1 already runs on this console. nexHEN over it may lock it up: restart the console first.")
+						.arg(QString::fromStdString(runs));
 	if(!loader.anyway && !asks.isEmpty())
 	{
 		const QString question = asks.join(QStringLiteral("\n\n"));
@@ -1157,6 +1172,11 @@ QVariantMap PayloadsController::nexHenQuestion() const { return nexHenQuestion_;
 
 void PayloadsController::offerNexHen(const QString &address)
 {
+	if(!nexHenSent_.value(address).hasExpired())
+	{
+		emit finished(tr("nexHEN was sent to this console a moment ago: give it time to start."), false);
+		return;
+	}
 	if(!nexHenFor_.contains(address))
 		nexHenFor_ << address;
 	if(nexHenFor_.size() == 1 && !nexHenLooking_ && nexHenQuestion_.isEmpty())
@@ -1181,18 +1201,25 @@ void PayloadsController::lookForNexHen()
 	const QString address = nexHenFor_.first();
 	if(nexHenThread_.joinable())
 		nexHenThread_.join();
-	nexHenThread_ = std::thread([this, address, config = app_->ftpClientConfigFor(address.toStdString())]() {
+	nexHenThread_ = std::thread([this, address, config = app_->ftpClientConfigFor(address.toStdString())]() mutable {
+		endThisThreadsWorkWhen(cancel_.get());
 		NexHenLook seen;
 		seen.loader = tcpProbe(config.host, static_cast<uint16_t>(loaderPort(Kind::Ps5, "nexHEN.elf")), 3000);
-		seen.runs = seen.loader && !whatRuns(config.host, config.port).empty();
-		if(seen.loader && !seen.runs && tcpProbe(config.host, config.port, 1200)) // nexHEN's own FTP is off with it
+		bool ftpGreets = false; // nexHEN's own is off with it
+		seen.runs = seen.loader && !whatRuns(config.host, config.port, &ftpGreets).empty();
+		if(seen.loader && !seen.runs && ftpGreets)
 		{
+			// Somebody waits for the question: a server that stops answering is not waited for.
+			config.connectTimeoutSeconds = 3;
+			config.idleTimeoutSeconds = 5;
+			config.maxRetries = 0;
 			FtpClient ftp(config);
 			for(const Folder &folder : payloads::folders(Kind::Ps5))
 			{
 				std::vector<FtpEntry> files;
-				if(cancel_->load() || !ftp.list(folder.path, &files).ok)
-					continue; // shortcut: not the ones Payload Manager keeps a folder each for; read them too when somebody has it there
+				// shortcut: not the ones Payload Manager keeps a folder each for; read them too when somebody has it there
+				if(const FtpResult read = ftp.list(folder.path, &files); !read.ok && !read.refused)
+					break;
 				for(const FtpEntry &file : files)
 					if(seen.onConsole.isEmpty() && !file.isDirectory && isNexHen(file.name))
 						seen.onConsole = QString::fromStdString(folder.path + "/" + file.name);
@@ -1202,33 +1229,35 @@ void PayloadsController::lookForNexHen()
 	});
 }
 
-void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &seen, bool listAsked)
+void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &seen, int waited)
 {
 	const Settings &settings = app_->settings();
 	const QString onPc = QString::fromStdString(settings.nexHenFile);
-	const bool needed = app_->installerSilent(address.toStdString());
-	const bool has = !seen.onConsole.isEmpty() || QFileInfo(onPc).isFile();
+	const bool silent = app_->installerSilent(address.toStdString());
+	const bool wanted = silent && seen.loader && !seen.runs && app_->goesByNexHen(address.toStdString());
+	const bool has = !seen.onConsole.isEmpty() || startsAsElf(onPc);
 	const CatalogPayload *author = nullptr;
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
-	author = catalogEntry(QStringLiteral("nexHEN"));
-	if(needed && seen.loader && !seen.runs && !has && !author)
+	if(wanted && !has)
 	{
-		if(!listAsked)
+		if(waited == 0)
 			openCatalog();
-		if(catalogLoading_)
+		if(catalogLoading_ && waited < 20) // five seconds; then with the list there is
 		{
-			connect(this, &PayloadsController::catalogChanged, this, [this, address, seen]() { nexHenSeen(address, seen, true); },
-				static_cast<Qt::ConnectionType>(Qt::SingleShotConnection | Qt::QueuedConnection));
+			QTimer::singleShot(250, this, [this, address, seen, waited]() { nexHenSeen(address, seen, waited + 1); });
 			return;
 		}
+		author = catalogEntry(QStringLiteral("nexHEN"));
 	}
 #endif
 	nexHenLooking_ = false;
-	if(!needed || !seen.loader || seen.runs || (!has && !author))
+	if(!wanted || (!has && !author))
 	{
 		nextNexHen();
-		if(needed && address.toStdString() == settings.consoleAddress)
+		if(silent && address.toStdString() == settings.consoleAddress)
 			app_->sayInstallerHelp(seen.loader ? std::string() : address.toStdString());
+		else if(silent)
+			app_->helpNotSaid(address.toStdString());
 		return;
 	}
 	QString from;
@@ -1247,10 +1276,10 @@ void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &se
 		from = tr("It comes from its author's release on GitHub (%1, licence %2), and is checked before it goes.")
 				   .arg(QString::fromStdString(author->version), QString::fromStdString(author->licence));
 	}
-	QStringList text { tr("The install waits for nexHEN, which is not running on this console. With it there, the install goes "
-						  "on by itself."), from };
+	QStringList text { tr("Installs on this console go through nexHEN, which is not running there. With it there, those that wait "
+						  "go on by themselves."), from };
 	const uint16_t firmware = ps5FirmwareOf(settings, address.toStdString());
-	if((firmware == 0 || firmware >= 0x1400) && versionOrder(version, "2.0").value_or(-1) < 0)
+	if((firmware == 0 || (firmware >= 0x1400 && firmware <= 0x1442)) && nexHenNeedsKstuff14(version))
 		text << tr("On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be "
 				   "loaded too, in Payloads.");
 	QString name = address;
@@ -1277,9 +1306,19 @@ void PayloadsController::answerNexHen(const QString &address, bool send)
 		return;
 	}
 	const QString what = source.section(QLatin1Char(':'), 1);
+	const bool author = source.startsWith(QLatin1String("author:"));
+	const CatalogPayload *newest = author ? catalogEntry(QStringLiteral("nexHEN")) : nullptr;
+	if(busy_)
+		emit finished(tr("Another action is still running on the console: try again once it is done."), true);
+	if(busy_ || (author && (!newest || QString::fromStdString(newest->tag) != what))) // a newer one came out meanwhile
+	{
+		offerNexHen(address);
+		return;
+	}
+	nexHenSent_[address] = QDeadlineTimer(30000);
 	if(source.startsWith(QLatin1String("console:")))
 		sendFromConsole(what, 0);
-	else if(source.startsWith(QLatin1String("pc:")))
+	else if(!author)
 		sendFromPc(what, 0);
 	else
 	{

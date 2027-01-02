@@ -29,6 +29,17 @@ ASKED = "payloads.nexHenQuestion.address || ''"
 JOBS = "app.queue.rows.map(function (row) { return [row.titleId, row.state] })"
 HELP = OVER + ".filter(function(item) { return item.text === 'Open Payloads' && item.clicked && item.visible }).length > 0"
 BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+CLOSE = "!!(" + BUTTON % "Close" + ")"
+SEND = "!!(" + BUTTON % "Send nexHEN" + ")"
+PS4 = "(app.addConsole('Fourth', '127.0.0.4', 'ps4'), app.selectConsole('%s'), 0)"
+
+
+class Mute:
+    """A port that takes connections and says nothing, as rest mode can leave one."""
+
+    def __init__(self, host: str, port: int) -> None:
+        self.server, self.taken = socket.create_server((host, port), backlog=50), []
+        threading.Thread(target=lambda: [self.taken.append(self.server.accept()[0]) for _ in iter(int, 1)], daemon=True).start()
 
 
 def package(console: Console, title: str = "CUSA00001") -> str:
@@ -176,6 +187,146 @@ def not_where_it_cannot_go(start) -> None:
             assert console.ask(ASKED) == "" and not loader.taken, flags
 
 
+def another_enabler_comes_up(start) -> None:
+    """Nothing is left to ask; and sent by hand over it, that one is named first."""
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        path = nexhen_on_this_pc(console)
+        loader.taken.clear()
+        install(console, package(console))
+        console.until(ASKED, bool)
+        console.turn_on("--no-api", "--ftp-greeting", "220 Welcome to etaHEN 2.5B FTP")
+        console.until(ASKED, lambda address: address == "")
+        console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
+        console.until("!!(" + BUTTON % "Send anyway" + ")", bool)
+        assert console.ask(OVER + ".some(function(item) { return /etaHEN already runs/.test(item.text || '') })")
+        assert not loader.taken
+
+
+def a_console_that_takes_connections_and_says_nothing(start) -> None:
+    with start({}, on=False, api=9090) as console:
+        mute = [Mute("127.0.0.7", port) for port in (9021, 9090, 1337)]  # 1337: a PS5's FTP, unless it has its own
+        console.ask("(app.addConsole('Seventh', '127.0.0.7', 'ps5'), app.selectConsole('127.0.0.7'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console))
+        console.until(CLOSE, bool, 30)
+        # And closing the app does not wait for it.
+        console.ask("(app.showInstallerHelp(), 0)")
+        time.sleep(2)
+        began = time.monotonic()
+        console.app.stdin.close()
+        console.app.wait(30)
+        assert time.monotonic() - began < 6, time.monotonic() - began
+        assert all(one.taken for one in mute)
+
+
+def asked_again_where_the_console_went(start) -> None:
+    """The console came back at another address, or was not in use when there was nothing to offer."""
+    loader_at("127.0.0.1"), loader_at("127.0.0.2")
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        nexhen_on_this_pc(console)
+        install(console, package(console))
+        console.until(ASKED, lambda address: address == "127.0.0.1")
+        for old, new in (("127.0.0.1", "127.0.0.2"), ("127.0.0.2", "127.0.0.1")):
+            console.ask(f"(app.updateConsole('{old}', 'Console', '{new}', 'ps5'), 0)")
+            console.until(ASKED, lambda address: address == new, 15)
+        press(console, "Not now")
+        # A PS5 with no ELF loader, left for another at once: its help comes when it is chosen again.
+        console.ask("(app.addConsole('Third', '127.0.0.3', 'ps5'), app.selectConsole('127.0.0.3'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console, "CUSA00002"))
+        console.ask(PS4 % "127.0.0.4")
+        time.sleep(8)
+        assert not console.ask(CLOSE)
+        console.ask("(app.selectConsole('127.0.0.3'), 0)")
+        console.until(CLOSE, bool, 15)
+
+
+def one_window_at_a_time(start) -> None:
+    loader_at("127.0.0.1")
+    both = f"[{SEND}, {CLOSE}]"
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        nexhen_on_this_pc(console)
+        console.ask(PS4 % "127.0.0.1")
+        # The question first, then the PS4's help.
+        install(console, package(console))
+        console.until(ASKED, bool)
+        console.until(SEND, bool)
+        console.ask("(app.selectConsole('127.0.0.4'), 0)")
+        install(console, package(console, "CUSA00002"))
+        for _ in range(24):
+            assert console.ask(both) != [True, True]
+            time.sleep(0.25)
+        press(console, "Not now")
+        console.until(both, lambda seen: seen == [False, True])
+        # The help first, then the question.
+        console.ask("(app.selectConsole('127.0.0.1'), app.showInstallerHelp(), 0)")
+        console.until(ASKED, bool)
+        for _ in range(8):
+            assert console.ask(both) == [False, True]
+            time.sleep(0.25)
+        press(console, "Close")
+        console.until(both, lambda seen: seen == [True, False])
+
+
+def only_where_nexhen_is_known_to_go(start) -> None:
+    """A second PS5, never seen with it, and a file that is not a payload any more."""
+    loader, other = loader_at("127.0.0.1"), loader_at("127.0.0.2")
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        path = nexhen_on_this_pc(console)
+        loader.taken.clear(), other.taken.clear()
+        console.ask("(app.addConsole('Other', '127.0.0.2', 'ps5'), app.selectConsole('127.0.0.2'), app.applySettings({ installerPort: 12800 }), 0)")
+        install(console, package(console))
+        console.until(CLOSE, bool)
+        assert console.ask(ASKED) == ""
+        press(console, "Close")
+        with open(path, "wb") as out:
+            out.write(b"a shopping list")
+        console.ask("(app.selectConsole('127.0.0.1'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console, "CUSA00002"))
+        console.until(CLOSE, bool)
+        assert console.ask(ASKED) == "" and not loader.taken and not other.taken
+
+
+def from_an_author_that_is_slow_or_has_a_newer_one(start) -> None:
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1442) as console:
+        kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+
+        def has(tag: str, at: int) -> None:
+            answers = release("ItsJokerZz/nexHEN", tag, "nexHEN-PS4.elf", "nexHEN-PS5.elf")
+            for answer in answers.values():
+                answer["at"] = at or answer["at"]
+            with open(os.path.join(kept, "releases.json"), "w", encoding="utf-8") as out:
+                json.dump(answers, out)
+            with open(os.path.join(kept, "files", f"nexHEN_{tag}.elf"), "wb") as out:
+                out.write(NEW)
+
+        has("v1.50", 0)
+        loader.taken.clear()
+        install(console, package(console))
+        console.until(ASKED, bool)
+        console.until("payloads.catalogLoading", lambda loading: not loading)
+        has("v1.60", int(time.time()))
+        console.ask("(payloads.refreshCatalog(), 0)")
+        console.until("payloads.catalog.filter(function(entry) { return entry.name === 'nexHEN' })[0].version", lambda version: version == "1.60")
+        press(console, "Send nexHEN")
+        text = console.until("payloads.nexHenQuestion.text || ''", lambda text: "GitHub (1.60" in text)
+        assert not loader.taken and "kstuff" not in text, text
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        # It may be starting still: not offered again at once.
+        console.said.clear()
+        console.ask("(window.showInstallerHelp(), 0)")
+        time.sleep(3)
+        assert console.ask(ASKED) == "" and any("a moment ago" in entry["said"] for entry in console.said), console.said
+        assert loader.taken == [NEW]
+    # Nothing anywhere, and an internet that takes connections and says nothing.
+    Mute("127.0.0.1", 1)
+    with start({}, on=False, api=9090, firmware=0x1442) as console:
+        install(console, package(console))
+        console.until(CLOSE, bool, 20)
+        assert console.ask(ASKED) == ""
+
+
 def one_question_for_each_console(start) -> None:
     here, other = loader_at("127.0.0.1"), loader_at("127.0.0.2")
     with start({}, on=False, api=9090) as console:
@@ -199,7 +350,9 @@ def one_question_for_each_console(start) -> None:
 
 
 TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_author_or_the_console, cut_half_way,
-         not_where_it_cannot_go, one_question_for_each_console]
+         not_where_it_cannot_go, one_question_for_each_console, another_enabler_comes_up,
+         a_console_that_takes_connections_and_says_nothing, asked_again_where_the_console_went, one_window_at_a_time,
+         only_where_nexhen_is_known_to_go, from_an_author_that_is_slow_or_has_a_newer_one]
 
 
 def main() -> int:

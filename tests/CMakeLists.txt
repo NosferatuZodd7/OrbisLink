@@ -1069,7 +1069,7 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_nexhen.py
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
-	set_tests_properties(integration_nexhen PROPERTIES TIMEOUT 480 RESOURCE_LOCK mock_consoles)
+	set_tests_properties(integration_nexhen PROPERTIES TIMEOUT 900 RESOURCE_LOCK mock_consoles)
 	# Two consoles, and the one in use changed at every moment: each gets its own jobs only.
 	add_test(NAME integration_consoles
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_consoles.py

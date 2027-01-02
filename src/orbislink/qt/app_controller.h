@@ -650,6 +650,8 @@ public:
 	bool goesByNexHen(const std::string &address) const;
 	// The installer that console's installs wait for has not answered yet.
 	bool installerSilent(const std::string &address) const;
+	// nexHenIsOff came to nothing, and that console was not the one in use: said once it is.
+	void helpNotSaid(const std::string &address);
 	// Remembers the type of a console that answered, to show it even when
 	// it is off. Only saves if it changed.
 	Q_INVOKABLE void rememberConsoleType(const QString &address, bool ps5,
@@ -991,7 +993,7 @@ private:
 	std::deque<UploadQuestion> uploadQuestions_;
 
 	// What to do about the wait for the installer was said: once per wait.
-	std::set<std::string> waitingHelpSaid_; // the consoles whose queue waits and it was said, by id
+	std::map<std::string, bool> waitingHelpSaid_; // by the id of each console whose queue waits; false: nothing was said after all
 	std::string silentLoader_; // sayInstallerHelp
 	// Only the most recent check matters: earlier ones are discarded when
 	// they arrive, so the result never contradicts what is on screen.

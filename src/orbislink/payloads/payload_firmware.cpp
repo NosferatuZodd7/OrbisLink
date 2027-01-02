@@ -221,6 +221,8 @@ static std::string keyOf(const std::string &name)
 
 bool isNexHen(const std::string &fileName) { return keyOf(fileName) == "nexhen" || keyOf(fileName) == "nexhen-ps5"; }
 
+bool nexHenNeedsKstuff14(const std::string &version) { return versionOrder(version, "1.50").value_or(0) <= 0; }
+
 bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware)
 {
 	if(firmware == 0 || !isKstuff(fileName))
@@ -236,7 +238,7 @@ std::vector<std::string> otherKstuffs(const std::string &fileName, const std::ve
 {
 	const auto loadsOne = [](const std::string &name) { return isKstuff(name) || isNexHen(name) || keyOf(name) == "titan-core"; };
 	const auto goTogether = [firmware](const std::string &nexHen, const std::string &kstuff) {
-		return isNexHen(nexHen) && versionOrder(versionInName("nexHEN", nexHen), "1.50").value_or(0) <= 0
+		return isNexHen(nexHen) && nexHenNeedsKstuff14(versionInName("nexHEN", nexHen))
 			&& ((keyOf(kstuff) == "kstuff-14xx" && (firmware == 0 || firmware >= 0x1400))
 				|| (keyOf(kstuff) == "kstuff-ng-p2k" && firmware >= 0x1400));
 	};
