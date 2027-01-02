@@ -869,16 +869,17 @@ window says it in steps, for the console in use and the jailbreak it runs
   the one last sent from this PC, else, in test builds, the one of its author's
   release, whose version and licence the question says. The console is looked at
   first: with no ELF loader the window above says so (run the jailbreak again), and
-  with anything of another enabler answering (its FTP, its package installer)
-  nothing is offered, nor in the half minute after an enabler was sent. One that
+  with anything answering that may be another enabler's (its FTP, its package installer, an FTP port that is open and does
+  not greet) nothing is offered, nor in the half minute after an enabler was sent. One that
   answers nowhere, or nexHEN with only its package server off, cannot be told, and
-  the question says so: if nexHEN, etaHEN or OnionHEN is already loaded, choose
+  the question says so: if nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose
   *Not now*. Asked about a console
   at a time, with its name; never on a PS4. On 14.00–14.42 the question says that
   nexHEN 1.50 and older need `kstuff-14xx.elf` too (2.00 has its own): the app does not
   send it by itself.
   Right before it goes the console is asked once more: with an enabler running by then,
-  the app says which one instead of sending nexHEN.
+  the app says which one instead of sending nexHEN. Where another console answers at that
+  address by then, none of its ports is asked, and the app says that.
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. The jailbreak has to be loaded again after
@@ -1541,9 +1542,12 @@ game's dialog says when the one being packed does not know a line.
 
 Stages: waiting → (emulator files the first time) → cover → converting →
 signing → sending → installing → installed. Each step asked for has its own
-bar — Convert alone for *Convert only*; Convert and Send for a disc of the
-console put back without installing; Convert, Send and Install otherwise —
-and under them, while one moves bytes, its speed and the time left. Done
+bar, side by side — Convert and Send for a disc of the console put back
+without installing; Convert, Send and Install otherwise; *Convert only* has
+one — with its name under it and, in the one under way, how far it is; and
+below, while one moves bytes, its speed and the time left. The same game
+converted again is a card of its own, with its own send: the earlier one
+keeps how it ended. A package the queue does not take says why on its card. Done
 (package ready, on the console, installed), the card is green. ✕ cancels
 while it runs and removes the card when it is over; ⟲ retries a failed send
 or install; 📂 opens the output folder.

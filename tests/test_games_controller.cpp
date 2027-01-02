@@ -807,6 +807,56 @@ ORBISLINK_TEST(a_package_deleted_after_its_install_keeps_its_note)
 	CHECK(card()["note"].toString().contains("picture.png"));
 }
 
+// The same game made three times is three sends of one file: each card follows its own, and says how that one ended.
+ORBISLINK_TEST(each_conversion_of_a_game_follows_its_own_send)
+{
+	Rig rig;
+	rig.ps1("Old.bin");
+	rig.open();
+	const auto convert = [&]() {
+		rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, false);
+		rig.idle();
+	};
+	const auto card = [&](int i) { return rig.games->conversions().at(i).toMap(); };
+	const auto stage = [&](int i) { return card(i)["transfer"].toMap()["stage"].toString().toStdString(); };
+	// What the queue says: of each send its own, and of the file the newest.
+	const auto queue = [&](const char *task, const char *stage) {
+		const QVariantMap said { { "stage", stage }, { "taskId", task } };
+		rig.app.moved[task] = rig.app.moved[card(0)["pkgPath"].toString()] = said;
+		emit rig.app.transfersChanged();
+		QCoreApplication::processEvents();
+	};
+	convert();
+	queue("1", "installing");
+	convert();
+	convert();
+	CHECK_EQ(card(0)["pkgPath"].toString().toStdString(), card(2)["pkgPath"].toString().toStdString());
+	queue("2", "sending");
+	queue("3", "sending");
+	queue("1", "installed");
+	queue("2", "error");
+	CHECK_EQ(stage(0), std::string("installed"));
+	CHECK_EQ(stage(1), std::string("error"));
+	CHECK_EQ(stage(2), std::string("sending"));
+	// The first card gone: what the queue keeps of the file is still the others'. After the last one it goes.
+	rig.games->removeConversion(card(0)["id"].toString());
+	CHECK(rig.app.forgotten.isEmpty());
+	queue("3", "installed");
+	rig.app.moved.remove("2"); // the queue keeps so many
+	emit rig.app.transfersChanged();
+	QCoreApplication::processEvents();
+	CHECK(card(0)["forgotten"].toBool());
+	CHECK(!card(1)["forgotten"].toBool());
+	rig.games->clearFinishedConversions();
+	CHECK(!rig.app.forgotten.isEmpty());
+	// One the queue does not take is not "sending next" for ever: it was made, and why it did not go is said.
+	rig.app.refuses = "Not a valid package";
+	rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, false);
+	Rig::until([&]() { return !rig.games->conversions().isEmpty() && !card(0)["message"].toString().isEmpty(); });
+	CHECK_EQ(card(0)["message"].toString().toStdString(), std::string("Not a valid package"));
+	CHECK(!card(0)["send"].toBool());
+}
+
 ORBISLINK_TEST(a_ps1_games_own_script_goes_in_and_its_changes_count)
 {
 	Rig rig;

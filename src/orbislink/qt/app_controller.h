@@ -294,6 +294,8 @@ public:
 	// All that is known of it; with no name when none was found.
 	provider::Jailbreak jailbreakAt(const QString &address) const { return jailbreaks_.value(address); }
 	QVariantMap transfers() const { return transfers_; }
+	// The same news of one send (sendTo's id): its upload, then the install made of it. Told with transfersChanged.
+	QVariantMap transferOfTask(const QString &id) const { return ofTasks_.value(id).toMap(); }
 	static QString transferKey(const QString &localPath);
 	bool downloadActive() const { return downloadActive_; }
 	QString downloadName() const { return downloadName_; }
@@ -511,8 +513,10 @@ public:
 	void removeFinishedTasksOf(const QString &localPath);
 	// A converted game: over FTP into `directory` and, with `install`,
 	// installed once there and the copy on the console deleted after it. To `console` (its identifier), whichever is in
-	// use by now; to the one in use when empty.
-	void sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string());
+	// use by now; to the one in use when empty. Its task in the queue (transferOfTask); "" when the queue did not take it, with
+	// why in the app's language.
+	QString sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string(),
+		QString *why = nullptr);
 	// What was got ready for `console`, put in its queue to install, whichever is in use by now.
 	// False: it is no longer in the list, and it was said.
 	bool installOn(const std::string &console, const QStringList &packages);
@@ -1037,7 +1041,7 @@ private:
 	bool shadowMountStarting_ = false;
 	QString shadowMountDownloadFrom_;
 	std::atomic<bool> nexHenAsking_ { false };
-	QVariantMap transfers_;
+	QVariantMap transfers_, ofTasks_;
 	// The console whose files the list shows: when the console in use
 	// changes, the previous one's listing must not stay on screen.
 	std::string listedConsole_;

@@ -203,6 +203,7 @@ Json taskToJson(const QueueTask &task)
 	json.set("delete_after_install", Json::fromBool(task.deleteAfterInstall));
 	json.set("copy_only", Json::fromBool(task.copyOnly));
 	json.set("game_task", Json::fromString(task.gameTask));
+	json.set("sent_by", Json::fromString(task.sentBy));
 	json.set("installed_from_console", Json::fromBool(task.installedFromConsole));
 	json.set("put_there_by_other", Json::fromBool(task.putThereByOther && (task.untilSaid || task.isTerminal()))); // else asked again
 	json.set("until_said", Json::fromBool(task.untilSaid && !task.isTerminal()));
@@ -245,6 +246,7 @@ QueueTask taskFromJson(const Json &json)
 	task.deleteAfterInstall = json["delete_after_install"].toLooseBool(false);
 	task.copyOnly = json["copy_only"].toLooseBool(false);
 	task.gameTask = json["game_task"].toString();
+	task.sentBy = json["sent_by"].toString();
 	task.installedFromConsole = json["installed_from_console"].toLooseBool(false);
 	task.putThereByOther = json["put_there_by_other"].toLooseBool(false);
 	task.heldByOther = task.untilSaid = json["until_said"].toLooseBool(false);
@@ -2529,6 +2531,7 @@ void InstallQueue::runFtpUpload(QueueTask task)
 		const std::vector<std::string> ids = enqueue({ task.localPath },
 			byPath ? TransferMode::ConsoleInstall : TransferMode::DirectInstall, nullptr, nullptr, [&](QueueTask &install) {
 				install.next = true;
+				install.sentBy = task.id;
 				install.overOther = task.overOther; // said for this package, not for its copy alone
 				if(byPath)
 					install.remotePath = remotePath;

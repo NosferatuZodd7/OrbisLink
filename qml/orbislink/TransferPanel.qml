@@ -126,8 +126,8 @@ Item {
         for (i = 0; i < convs.length; ++i) {
             var c = convs[i]
             var j = journey(c)
-            if (c.pkgKey && c.pkgKey.length > 0)
-                followed[c.pkgKey] = true
+            if (j.taskId.length > 0)
+                followed[j.taskId] = true
             var cRunning = !j.finished && (c.state === "converting"
                            || ((j.stage === "sending" || j.stage === "installing") && !j.waiting))
             key = "c" + c.id
@@ -151,7 +151,7 @@ Item {
         for (i = 0; i < rows.length; ++i) {
             var r = rows[i]
             speed += r.active ? (r.bytesPerSecond || 0) : 0
-            if (r.superseded || followed[r.localKey])
+            if (r.superseded || followed[r.taskId])
                 continue
             key = "t" + r.taskId
             var tStage = taskStage(r)
@@ -741,7 +741,7 @@ Item {
                                     stage: j.stage || ""
                                     percent: j.percent || 0
                                     waiting: j.waiting === true
-                                    progress: entry.running && moving ? (j.percent || 0) / 100 : -1
+                                    progress: entry.running && moving && steps.length === 0 ? (j.percent || 0) / 100 : -1
                                     steps: j.steps && j.steps.length > 1 ? j.steps : []
                                     speed: j.speed || ""
                                     eta: j.eta || ""
@@ -1049,6 +1049,7 @@ Item {
     // bars of every step and whether it is over.
     function journey(c) {
         var t = c.transfer || {}
+        var send = !!c.send && !c.forgotten, install = !!c.install && !c.forgotten
         var stage = c.state === "done" ? (t.stage || "converted") : c.state
         var pct = function (v) { return Math.floor(v || 0) }
         var text = ""
@@ -1067,7 +1068,7 @@ Item {
                  : c.image ? qsTr("Making the image… %1%").arg(pct(c.percent))
                  : c.kind === "pack" ? qsTr("Packing… %1%").arg(pct(c.percent))
                  : qsTr("Converting… %1%").arg(pct(c.percent)); break
-        case "converted": text = !c.send ? (c.image ? qsTr("Image ready") : qsTr("Package ready"))
+        case "converted": text = !send ? (c.image ? qsTr("Image ready") : qsTr("Package ready"))
                                 : c.image ? qsTr("Image made — sending next")
                                 : c.kind === "join" ? qsTr("Parts joined — sending next")
                                 : c.kind === "extract" ? qsTr("Extracted — sending next")
@@ -1093,12 +1094,12 @@ Item {
                       qsTr("Install")]
         // Over, and well: the package made (and no more asked), on the
         // console, or installed. The card goes green.
-        var done = stage === "installed" || stage === "sent" || (stage === "converted" && !c.send)
+        var done = stage === "installed" || stage === "sent" || (stage === "converted" && !send)
         var tones = done ? [Theme.ok, Theme.ok, Theme.ok] : [Theme.warn, Theme.accent, Theme.ok]
         var steps = []
         // Only the steps asked for: making it, sending it, installing it.
-        var count = c.install || stage === "installing" || stage === "installed" ? 3
-                  : c.send || stage === "sending" || stage === "sent" ? 2 : 1
+        var count = install || stage === "installing" || stage === "installed" ? 3
+                  : send || stage === "sending" || stage === "sent" ? 2 : 1
         for (var i = 0; i < count; ++i) {
             var p = 0
             if (i < reached)
@@ -1109,7 +1110,6 @@ Item {
                 p = t.waiting ? 0 : (t.percent || 0)
             steps.push({ label: labels[i], percent: p,
                          tone: i === failedAt ? Theme.error : tones[i],
-                         current: !done && (i === reached || i === failedAt),
                          state: i === failedAt ? "error" : p >= 100 || done ? "done"
                               : i === reached ? "current" : "todo" })
         }
@@ -1122,8 +1122,8 @@ Item {
         var speedIcon = stage === "sending" ? "upload" : stage === "installing" ? "package"
                       : ["fetch", "download", "converter"].indexOf(c.stage) >= 0 ? "download" : "cpu"
         // Converted and on the way to the queue: it waits its turn there.
-        var waiting = stage === "waiting" || t.waiting === true || (stage === "converted" && !!c.send)
-        return { stage: done ? "done" : stage === "converted" && c.send ? "sending" : stage,
+        var waiting = stage === "waiting" || t.waiting === true || (stage === "converted" && send)
+        return { stage: done ? "done" : stage === "converted" && send ? "sending" : stage,
                  percent: stage === "converting" ? (c.percent || 0) : (t.percent || 0),
                  waiting: waiting,
                  text: text, steps: steps, finished: finished, done: done,

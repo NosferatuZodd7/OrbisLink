@@ -305,6 +305,8 @@ private:
 	// Where the queue has that file: { stage, percent, message, taskId }, AppController::transfers' but for an install that a PS5
 	// goes on with by itself: "sent", with "goesOn" true, as nobody says when it ends.
 	QVariantMap transferOf(const QString &file) const;
+	static QVariantMap told(QVariantMap transfer); // what the queue has, as transferOf says it
+	bool hasCard(const QString &pkg) const;           // a conversion in the list made that file
 	// The packages made here that are on the console now (installed, given to
 	// it to install from there, or sent when not installed): deleted from the output folder, unless the
 	// settings keep them. Whether any was.

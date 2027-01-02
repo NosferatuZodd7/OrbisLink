@@ -2672,16 +2672,16 @@ void AppController::refreshQueueModel()
 	}
 
 	// Each file's latest news: a task under way wins (installing over
-	// sending), otherwise the newest finished one says how it ended.
-	QVariantMap transfers;
+	// sending), otherwise the newest finished one says how it ended. And each send's own, as another of the same file may have
+	// come after it.
+	QVariantMap transfers, ofTasks;
+	const auto sendOf = [](const QueueTask &task) { return QString::fromStdString(task.sentBy.empty() ? task.id : task.sentBy); };
 	for(const QueueTask &task : tasks)
 	{
 		if(task.isTerminal())
 			continue;
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		const bool installing = task.mode != TransferMode::FtpUpload;
-		if(transfers.contains(key) && !installing)
-			continue;
 		QVariantMap item;
 		item[QStringLiteral("stage")] = installing ? QStringLiteral("installing") : QStringLiteral("sending");
 		item[QStringLiteral("percent")] = task.percent();
@@ -2697,13 +2697,14 @@ void AppController::refreshQueueModel()
 		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
 		item[QStringLiteral("mode")] =
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
-		transfers[key] = item;
+		if(installing || !transfers.contains(key))
+			transfers[key] = item;
+		if(installing || !ofTasks.contains(sendOf(task)))
+			ofTasks[sendOf(task)] = item;
 	}
 	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
-		if(transfers.contains(key))
-			continue;
 		QVariantMap item;
 		const bool installing = task.mode != TransferMode::FtpUpload || task.installedFromConsole;
 		item[QStringLiteral("stage")] = task.state == TaskState::Completed
@@ -2716,11 +2717,15 @@ void AppController::refreshQueueModel()
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		item[QStringLiteral("note")] = queueModel_.note(QString::fromStdString(task.id));
 		item[QStringLiteral("fromConsole")] = task.installedFromConsole;
-		transfers[key] = item;
+		if(!transfers.contains(key))
+			transfers[key] = item;
+		if(!ofTasks.contains(sendOf(task)))
+			ofTasks[sendOf(task)] = item;
 	}
-	if(transfers != transfers_)
+	if(transfers != transfers_ || ofTasks != ofTasks_)
 	{
 		transfers_ = transfers;
+		ofTasks_ = ofTasks;
 		emit transfersChanged();
 	}
 }
@@ -3190,16 +3195,17 @@ void AppController::setTaskNote(const QString &taskId, const QString &text)
 	queueModel_.setNote(taskId, text);
 	// A package or image made here shows it on its conversion card too.
 	bool changed = false;
-	for(auto it = transfers_.begin(); it != transfers_.end(); ++it)
-	{
-		QVariantMap item = it.value().toMap();
-		if(item.value(QStringLiteral("taskId")).toString() != taskId
-			|| item.value(QStringLiteral("note")).toString() == text)
-			continue;
-		item[QStringLiteral("note")] = text;
-		it.value() = item;
-		changed = true;
-	}
+	for(QVariantMap *const map : { &transfers_, &ofTasks_ })
+		for(auto it = map->begin(); it != map->end(); ++it)
+		{
+			QVariantMap item = it.value().toMap();
+			if(item.value(QStringLiteral("taskId")).toString() != taskId
+				|| item.value(QStringLiteral("note")).toString() == text)
+				continue;
+			item[QStringLiteral("note")] = text;
+			it.value() = item;
+			changed = true;
+		}
 	if(changed)
 		emit transfersChanged();
 }
@@ -3767,22 +3773,29 @@ bool AppController::installOn(const std::string &console, const QStringList &pac
 	return true;
 }
 
-void AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console)
+QString AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console, QString *why)
 {
 	const std::shared_ptr<InstallQueue> queue = queueFor(console);
 	if(!queue)
-		return;
+	{
+		if(why)
+			*why = translateMessage("The console this was for is no longer in the list: nothing was sent to another one");
+		return {};
+	}
 	std::string error;
 	const std::string id = queue->enqueueUploadTo(pkg.toStdString(), directory.toStdString(), install, &error);
 	if(id.empty())
 	{
 		setStatusMessage(translateMessage(error));
-		return;
+		if(why)
+			*why = translateMessage(error);
+		return {};
 	}
 	workIfAny(console);
 	readPackageFacts(QStringList { pkg }, QStringList { QString::fromStdString(id) });
 	refreshQueueModel();
 	emit showPanel(QStringLiteral("queue"));
+	return QString::fromStdString(id);
 }
 
 namespace {
