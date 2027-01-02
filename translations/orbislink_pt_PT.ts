@@ -2987,7 +2987,7 @@
     <name>FtpBrowser</name>
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="402"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1329"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1334"/>
         <source>Remove from the top</source>
         <translation>Remover do topo</translation>
     </message>
@@ -3002,91 +3002,91 @@
         <translation>a preparar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1009"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1013"/>
         <source>Moving %1</source>
         <translation>A mover %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1010"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1014"/>
         <source>Downloading %1</source>
         <translation>A transferir %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1042"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1044"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1531"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1686"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1834"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2006"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2139"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1046"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1048"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1536"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1691"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1839"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2011"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2144"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1213"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1218"/>
         <source>Create</source>
         <translation>Criar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1301"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1306"/>
         <source>folder</source>
         <translation>pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1320"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1325"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1329"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1334"/>
         <source>Pin to the top</source>
         <translation>Afixar no topo</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1336"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1341"/>
         <source>Use as the upload folder</source>
         <translation>Usar como pasta de envio</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1344"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1349"/>
         <source>Install on the console</source>
         <translation>Instalar na consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1115"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1352"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1120"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1357"/>
         <source>Download to the desktop</source>
         <translation>Transferir para o ambiente de trabalho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1357"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1746"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1362"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1751"/>
         <source>Download to…</source>
         <translation>Transferir para…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1365"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1370"/>
         <source>Get it ready to drag</source>
         <translation>Preparar para arrastar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1377"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1382"/>
         <source>Show the local copy</source>
         <translation>Mostrar a cópia local</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1405"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1410"/>
         <source>Copy the path</source>
         <translation>Copiar o caminho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1410"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1415"/>
         <source>Rename…</source>
         <translation>Mudar o nome…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1126"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1415"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1131"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1420"/>
         <source>Move to…</source>
         <translation>Mover para…</translation>
     </message>
@@ -3130,7 +3130,7 @@
         <translation>%1 livres neste disco</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1094"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1099"/>
         <source>%n selected</source>
         <translation>
             <numerusform>%n selecionado</numerusform>
@@ -3138,20 +3138,20 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1107"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1166"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1112"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1171"/>
         <source>Clear the selection</source>
         <translation>Limpar a seleção</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1107"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1112"/>
         <source>Select all</source>
         <translation>Selecionar tudo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1129"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1140"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1925"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1134"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1145"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1930"/>
         <source>%n item(s)</source>
         <translation>
             <numerusform>%n item</numerusform>
@@ -3161,8 +3161,8 @@
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="845"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="848"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1149"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1440"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1154"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1445"/>
         <source>Delete on the console</source>
         <translation>Apagar na consola</translation>
     </message>
@@ -3195,7 +3195,7 @@
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="322"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="325"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1807"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1812"/>
         <source>The console&apos;s FTP server</source>
         <translation>O servidor FTP da consola</translation>
     </message>
@@ -3248,7 +3248,7 @@
     <message>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="823"/>
         <location filename="../qml/orbislink/FtpBrowser.qml" line="826"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1158"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1163"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -3278,58 +3278,58 @@
         <translation>%1 de %2 visíveis</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1008"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1012"/>
         <source>Copying %1</source>
         <translation>A copiar %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1137"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1420"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1142"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1425"/>
         <source>Copy to…</source>
         <translation>Copiar para…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1203"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1208"/>
         <source>New folder name</source>
         <translation>Nome da nova pasta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1394"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1399"/>
         <source>Select</source>
         <translation>Selecionar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1425"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1430"/>
         <source>Edit as text…</source>
         <translation>Editar como texto…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1432"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1754"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1437"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1759"/>
         <source>Permissions…</source>
         <translation>Permissões…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1451"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1456"/>
         <source>Where to save</source>
         <translation>Onde guardar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1506"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1610"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1913"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2089"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1511"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1615"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1918"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2094"/>
         <source>Console files</source>
         <translation>Ficheiros da consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1507"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1536"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1512"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1541"/>
         <source>Rename</source>
         <translation>Mudar o nome</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1611"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1616"/>
         <source>Delete %n item(s) on the console?</source>
         <translation>
             <numerusform>Apagar %n item na consola?</numerusform>
@@ -3337,17 +3337,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1612"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1617"/>
         <source>Delete the folder on the console?</source>
         <translation>Apagar a pasta na consola?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1612"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1617"/>
         <source>Delete on the console?</source>
         <translation>Apagar na consola?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1649"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1654"/>
         <source>and %n more</source>
         <translation>
             <numerusform>e mais %n</numerusform>
@@ -3355,143 +3355,143 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1663"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1668"/>
         <source>The folder and everything inside it are deleted from the console. This cannot be undone.</source>
         <translation>A pasta e tudo o que tem dentro são apagados da consola. Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1665"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1670"/>
         <source>They are deleted from the console, folders with everything inside them. This cannot be undone.</source>
         <translation>São apagados da consola, as pastas com tudo o que têm dentro. Não se pode desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1667"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1672"/>
         <source>The file is deleted from the console. This cannot be undone.</source>
         <translation>O ficheiro é apagado da consola. Não é possível desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1668"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1673"/>
         <source>The files are deleted from the console. This cannot be undone.</source>
         <translation>Os ficheiros são apagados da consola. Não se pode desfazer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1691"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1696"/>
         <source>Delete</source>
         <translation>Apagar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1722"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1727"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1722"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1727"/>
         <source>Size</source>
         <translation>Tamanho</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1723"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1728"/>
         <source>Date</source>
         <translation>Data</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1774"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1779"/>
         <source>Make /system writable (ftpsrv)</source>
         <translation>Permitir escrita em /system (ftpsrv)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1779"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1784"/>
         <source>Stop the FTP server (ftpsrv)</source>
         <translation>Parar o servidor FTP (ftpsrv)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1808"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1813"/>
         <source>Stop the FTP server?</source>
         <translation>Parar o servidor FTP?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1808"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1813"/>
         <source>Make /system writable?</source>
         <translation>Permitir escrita em /system?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1819"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1824"/>
         <source>ftpsrv stops itself: FTP is gone until the payload is loaded again on the console.</source>
         <translation>O ftpsrv desliga-se: o FTP desaparece até o payload voltar a ser carregado na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1820"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1825"/>
         <source>ftpsrv remounts /system and /system_ex with writing allowed until the console restarts. A wrong change there can stop the console from starting: only for those who know what they change.</source>
         <translation>O ftpsrv volta a montar /system e /system_ex com escrita permitida até a consola reiniciar. Uma alteração errada ali pode impedir a consola de arrancar: só para quem sabe o que está a mudar.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1839"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1844"/>
         <source>Stop it</source>
         <translation>Parar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1839"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1844"/>
         <source>Make it writable</source>
         <translation>Permitir escrita</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1914"/>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1964"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1919"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1969"/>
         <source>Permissions</source>
         <translation>Permissões</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1938"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1943"/>
         <source>everyone reads, the owner writes</source>
         <translation>todos leem, só o dono escreve</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1939"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1944"/>
         <source>everyone reads and writes</source>
         <translation>todos leem e escrevem</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1940"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1945"/>
         <source>files: everyone reads, the owner writes</source>
         <translation>ficheiros: todos leem, só o dono escreve</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1981"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1986"/>
         <source>Also everything inside the folders</source>
         <translation>Também tudo o que está dentro das pastas</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="1992"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="1997"/>
         <source>Sent as SITE CHMOD. Not every console&apos;s FTP server takes it; when one does not, nothing changes and the app says so.</source>
         <translation>Enviado como SITE CHMOD. Nem todos os servidores FTP das consolas o aceitam; quando um não aceita, nada muda e a app avisa.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2012"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2017"/>
         <source>Apply</source>
         <translation>Aplicar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2055"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2060"/>
         <source>Could not open it: %1</source>
         <translation>Não foi possível abrir: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2110"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2115"/>
         <source>Reading it from the console…</source>
         <translation>A ler da consola…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2133"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2138"/>
         <source>Saving on the console…</source>
         <translation>A guardar na consola…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2134"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2139"/>
         <source>Changed — saving puts it on the console.</source>
         <translation>Alterado — ao guardar fica na consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/FtpBrowser.qml" line="2143"/>
+        <location filename="../qml/orbislink/FtpBrowser.qml" line="2148"/>
         <source>Save on the console</source>
         <translation>Guardar na consola</translation>
     </message>
@@ -4573,7 +4573,7 @@
         <translation>A cópia na consola não está completa, ou não se conseguiu ler o tamanho dela, por isso não foi instalada. Envia-a outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="617"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="632"/>
         <source>The console&apos;s FTP server may send programs decrypted, and it did not say that this is off now: nothing was copied, as the copy might not be the same as the original</source>
         <translation>O servidor FTP da consola pode enviar os programas decifrados, e não disse que isso está desligado agora: nada foi copiado, porque a cópia podia não ser igual ao original</translation>
     </message>
@@ -4926,134 +4926,134 @@
         <translation>Não responde à pesquisa na rede, mas aceita ligação direta: o Remote Play liga na mesma.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1081"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1745"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1761"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1772"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1782"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1947"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2043"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="301"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1104"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1770"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1786"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1797"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1807"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1972"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2068"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="302"/>
         <source>Protected system area: turn on Advanced mode in the settings.</source>
         <translation>Zona protegida do sistema: ativa o Modo avançado nas definições.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1085"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1108"/>
         <source>Local file not accessible</source>
         <translation>Ficheiro local inacessível</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1171"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1197"/>
         <source>The copy on the console came out a different size from the file sent.</source>
         <translation>A cópia na consola ficou com um tamanho diferente do ficheiro enviado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1243"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1269"/>
         <source>Could not open the file</source>
         <translation>Não foi possível abrir o ficheiro</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1660"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1685"/>
         <source>The file is too big to be changed here.</source>
         <translation>O ficheiro é demasiado grande para ser alterado aqui.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1695"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1720"/>
         <source>The path contains a line break or a null character, which an FTP command cannot carry.</source>
         <translation>O caminho tem uma quebra de linha ou um carácter nulo, que um comando FTP não consegue levar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1885"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1910"/>
         <source>Part of it was already deleted</source>
         <translation>Uma parte já tinha sido apagada</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1886"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1911"/>
         <source>Nothing was deleted</source>
         <translation>Não se apagou nada</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1908"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1933"/>
         <source>What was in it was deleted, but the console did not delete the folder itself</source>
         <translation>O que lá estava foi apagado, mas a consola não apagou a própria pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1922"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1947"/>
         <source>Stopped for safety: the console did not say whether it is a folder or a link: nothing in it was touched</source>
         <translation>Parou por segurança: a consola não disse se é uma pasta ou um atalho: não se tocou em nada do que lá está</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2006"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2031"/>
         <source>There is a folder with that name on the console: nothing was put in its place.</source>
         <translation>Há uma pasta com esse nome na consola: não se pôs nada no lugar dela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2010"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2035"/>
         <source>The connection was lost while a file was being replaced. If it is not in its place, it is in</source>
         <translation>A ligação perdeu-se quando um ficheiro estava a ser substituído. Se não estiver no sítio, está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2014"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2039"/>
         <source>The new file did not take the old one&apos;s place, and the old one could not go back to it. It is in</source>
         <translation>O ficheiro novo não ficou no lugar do antigo, e o antigo não conseguiu voltar para lá. Está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2020"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="2045"/>
         <source>The console says that the new file took the old one&apos;s place, but it is not there. The old one is in</source>
         <translation>A consola diz que o ficheiro novo ficou no lugar do antigo, mas ele não está lá. O antigo está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1919"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1944"/>
         <source>Its name, or that of a folder it is in, has the words the console answers with (&quot;not empty&quot;, &quot;not a directory&quot;), so the answer cannot be trusted: nothing in it was touched. Rename that folder first</source>
         <translation>O nome dela, ou o de uma pasta onde está, tem as palavras com que a consola responde (&quot;not empty&quot;, &quot;not a directory&quot;), por isso a resposta não é de confiança: não se mexeu em nada lá dentro. Muda primeiro o nome dessa pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="918"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="935"/>
         <source>The copies under way are using all the places the console has. Fewer files at the same time leave room for the rest</source>
         <translation>As cópias em curso estão a ocupar todos os lugares que a consola tem. Com menos ficheiros ao mesmo tempo sobra lugar para o resto</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1654"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1679"/>
         <source>The file is missing, and a copy of it was left aside, perhaps by a change that was cut. In Files, give that copy the file&apos;s name, or delete it to begin without one. It is in</source>
         <translation>O ficheiro não está lá, e ficou uma cópia dele posta de parte, talvez por uma alteração que foi cortada. Em Ficheiros, dá a essa cópia o nome do ficheiro, ou apaga-a para começar sem ele. Está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1905"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1930"/>
         <source>Something the listing does not show is still in it, perhaps a link to a drive that is not connected</source>
         <translation>Ainda lá está algo que a listagem não mostra, talvez um atalho para um disco que não está ligado</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1910"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1935"/>
         <source>It is a link the console did not delete; what it leads to was not touched</source>
         <translation>É um atalho que a consola não apagou; não se tocou naquilo para onde aponta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1912"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1937"/>
         <source>Stopped for safety: this app is not sure what the console&apos;s answer means. It may be about another path, perhaps the real one of a folder reached through a link: nothing in it was touched. If so, open the folder by its real path and delete, move or change it there</source>
         <translation>Parou por segurança: esta app não tem a certeza do que a resposta da consola quer dizer. Pode ser sobre outro caminho, talvez o caminho real de uma pasta a que se chega por um atalho: não se tocou em nada do que lá está. Se for o caso, abre a pasta pelo caminho real e apaga-a, move-a ou muda-a por lá</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1916"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1941"/>
         <source>It is in use, or a mounted folder (ShadowMountPlus, a USB drive): nothing in it was touched. Unmount it first</source>
         <translation>Está em uso, ou é uma pasta montada (ShadowMountPlus, um disco USB): não se tocou em nada do que lá está. Desmonta-a primeiro</translation>
     </message>
     <message>
         <location filename="../src/orbislink/ftp/ftp_client.cpp" line="254"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="592"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="744"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1127"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1163"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1368"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="607"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="759"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1150"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1189"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1393"/>
         <location filename="../src/orbislink/ftp/ftp_stream.cpp" line="127"/>
         <location filename="../src/orbislink/ftp/ftp_stream.cpp" line="173"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="422"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="423"/>
         <location filename="../src/orbislink/saves/save_decrypted.cpp" line="161"/>
         <source>Operation cancelled.</source>
         <translation>Operação cancelada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1427"/>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1478"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1455"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1503"/>
         <source>Could not write to the file</source>
         <translation>Não foi possível escrever no ficheiro</translation>
     </message>
@@ -5991,48 +5991,48 @@
         <translation>Não há espaço livre suficiente neste PC para o copiar</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="266"/>
-        <source>Only part of these arrived, and they have to be deleted there by hand</source>
-        <translation>Destes só chegou uma parte, e têm de ser apagados lá à mão</translation>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="267"/>
+        <source>These may be there only in part, and the app could not delete them: look at them on the console</source>
+        <translation>Estes podem ter ficado lá só em parte, e a app não os conseguiu apagar: vê-os na consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="277"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="278"/>
         <source>It is not on the console any more</source>
         <translation>Já não está na consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="305"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="306"/>
         <source>A folder cannot be moved into itself.</source>
         <translation>Uma pasta não pode ser movida para dentro de si própria.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="307"/>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="395"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="308"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="396"/>
         <source>There is already something with that name there</source>
         <translation>Já existe algo com esse nome lá</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="391"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="392"/>
         <source>A folder cannot be copied into itself.</source>
         <translation>Uma pasta não pode ser copiada para dentro de si própria.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="414"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="415"/>
         <source>It is a link to another folder: change the permissions there</source>
         <translation>É um atalho para outra pasta: muda as permissões nessa pasta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="194"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="195"/>
         <source>The copy on the console is not the same size</source>
         <translation>A cópia na consola não tem o mesmo tamanho</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/remote_move.cpp" line="347"/>
+        <location filename="../src/orbislink/ftp/remote_move.cpp" line="348"/>
         <source>Copied, but the original could not be deleted</source>
         <translation>Copiado, mas não foi possível apagar o original</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1681"/>
+        <location filename="../src/orbislink/ftp/ftp_client.cpp" line="1706"/>
         <location filename="../src/orbislink/qt/cheats_controller.cpp" line="186"/>
         <source>Could not write a file on this PC.</source>
         <translation>Não foi possível escrever um ficheiro neste PC.</translation>
@@ -16977,14 +16977,14 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
     </message>
     <message>
         <location filename="../src/orbislink/qt/library_controller.cpp" line="1379"/>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1704"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1705"/>
         <source>Copy to this PC</source>
         <translation>Copiar para este PC</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/library_controller.cpp" line="768"/>
         <location filename="../src/orbislink/qt/library_controller.cpp" line="1379"/>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1658"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1659"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
@@ -17030,12 +17030,12 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>A ver o que há em %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1487"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1488"/>
         <source>Could not make the folder %1.</source>
         <translation>Não foi possível criar a pasta %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1506"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1507"/>
         <source>Not enough room in %1: it needs %2 and has %3.</source>
         <translation>Não há espaço em %1: precisa de %2 e tem %3.</translation>
     </message>
@@ -17065,7 +17065,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>A copiar %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1530"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1531"/>
         <source>Copying %n file(s) at the same time (%1 of %2)</source>
         <translation>
             <numerusform>A copiar %n ficheiro (%1 de %2)</numerusform>
@@ -17073,32 +17073,32 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1544"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1545"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1678"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1679"/>
         <source>Stopped. What was copied is kept: copying it again goes on from there.</source>
         <translation>Parado. O que já foi copiado fica guardado: copiar outra vez continua daí.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1602"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1603"/>
         <source>Could not copy %1: %2</source>
         <translation>Não foi possível copiar %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1620"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1621"/>
         <source>%1 did not arrive as it was on the console, and was deleted from this PC. Copy it again.</source>
         <translation>%1 não chegou igual ao que está na consola e foi apagado deste PC. Copia-o outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1637"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1638"/>
         <source>Could not name the copy %1.</source>
         <translation>Não foi possível dar o nome à cópia %1.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1685"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1686"/>
         <source>%n file(s) were not copied. The first, %1</source>
         <translation>
             <numerusform>%n ficheiro não foi copiado: %1</numerusform>
@@ -17106,7 +17106,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1689"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1690"/>
         <source>In the folder %1</source>
         <translation>Na pasta %1</translation>
     </message>
@@ -17124,7 +17124,7 @@ Só passa pela sua rede local, e só depois de escrever o código que a TV mostr
         <translation>%1 está neste PC; instala-se agora na %2, que passa a ser a consola em uso.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/library_controller.cpp" line="1704"/>
+        <location filename="../src/orbislink/qt/library_controller.cpp" line="1705"/>
         <source>%1 is on this PC.</source>
         <translation>%1 está neste PC.</translation>
     </message>

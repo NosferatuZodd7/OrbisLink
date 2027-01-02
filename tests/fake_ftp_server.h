@@ -86,6 +86,7 @@ public:
 		// How the one too many is sent away: this instead of the greeting or, when it is a 530, of the answer to its
 		// password; "" hangs up without a word.
 		std::string tooMany = "421 too many connections";
+		bool awayInSilence = false; // the one too many is left connected, without a word
 		const std::atomic<bool> *mute = nullptr; // while true, a new connection gets no word
 		int commandDelayMs = 0;    // a pause before each answer, as a console far away
 		int readDelayMs = 0;       // a pause before each 64 KB of a RETR
@@ -424,11 +425,13 @@ private:
 		int most = 0;
 		std::string tooMany;
 		const std::atomic<bool> *mute = nullptr;
+		bool silent = false;
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			mute = faults_.mute;
 			most = faults_.most;
 			tooMany = faults_.tooMany;
+			silent = faults_.awayInSilence;
 		}
 		while(mute && *mute && running_ && !readable(client, 50)) // readable: whoever it is hung up
 			;
@@ -437,7 +440,9 @@ private:
 			++sentAway_;
 		if(away && tooMany.rfind("530", 0) != 0)
 		{
-			if(!tooMany.empty())
+			while(silent && running_ && !readable(client, 50)) // readable: whoever it is hung up
+				;
+			if(!silent && !tooMany.empty())
 				reply(client, tooMany);
 			std::lock_guard<std::mutex> lock(mutex_);
 			clients_.erase(client);

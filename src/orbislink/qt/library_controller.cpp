@@ -1446,10 +1446,11 @@ bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
 		}
 		for(CopyItem &file : copy.files)
 			file.fresh = given.contains(nameKey(file.local + QStringLiteral(".part")));
-		// Before the one whose name its part has, which would be written over.
-		std::stable_sort(copy.files.begin(), copy.files.end(), [](const CopyItem &a, const CopyItem &b) {
-			return a.fresh && (!b.fresh || a.local.size() < b.local.size());
-		});
+		// Before the one whose name its part has, which would be written over. One at a time, in the order they always had.
+		if(FtpClient::filesAtOnce(job.config) > 1)
+			std::stable_sort(copy.files.begin(), copy.files.end(), [](const CopyItem &a, const CopyItem &b) {
+				return a.fresh && (!b.fresh || a.local.size() < b.local.size());
+			});
 	}
 
 	if(job.config.asStored)

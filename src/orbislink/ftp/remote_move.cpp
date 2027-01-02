@@ -190,9 +190,10 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 		if(step.ok)
 			step = ftp.upload(local, target, [&](int64_t sent, int64_t) { return told(item.size + sent); });
 		int64_t landed = -1;
-		if(step.ok && (!ftp.remoteSize(target, &landed).ok || landed != item.size))
-			step = FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
-				"The copy on the console is not the same size")) + ": " + target);
+		if(step.ok)
+			if(const FtpResult asked = ftp.remoteSize(target, &landed, true); !asked.ok || landed != item.size)
+				step = asked.turnedAway ? asked : FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages",
+					"The copy on the console is not the same size")) + ": " + target);
 		std::error_code ignored;
 		fs::remove(fs::u8path(local), ignored);
 		// The half-made copy goes; the original was never touched.
@@ -263,8 +264,8 @@ FtpResult copyThroughPc(FtpClient &ftp, const std::string &from, const std::stri
 	{
 		ftp.dropIdleHandles(); // as many as files went: the console may have no other place
 		if(!half.empty() && !result.cancelled)
-			result.message = std::string(QT_TRANSLATE_NOOP("Messages", "Only part of these arrived, and they have to be "
-				"deleted there by hand")) + ": " + half + ": " + result.message;
+			result.message = std::string(QT_TRANSLATE_NOOP("Messages", "These may be there only in part, and the app could "
+				"not delete them: look at them on the console")) + ": " + half + ": " + result.message;
 	}
 	return result;
 }

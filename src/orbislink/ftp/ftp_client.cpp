@@ -441,7 +441,14 @@ int64_t FtpClient::lastAnsweredMs() const
 	return lastAnsweredMs_.load();
 }
 
-bool FtpClient::askForFewer(int refusals)
+uint64_t FtpClient::timesLetIn() const
+{
+	const std::string server = serverOf(config());
+	std::lock_guard<std::mutex> lock(slots().mutex);
+	return slots().servers[server].entries;
+}
+
+bool FtpClient::askForFewer(int refusals, uint64_t since)
 {
 	const Config cfg = config();
 	const int asked = filesAtOnce(cfg);
@@ -449,11 +456,12 @@ bool FtpClient::askForFewer(int refusals)
 	{
 		std::unique_lock<std::mutex> lock(slots().mutex);
 		ServerUse &use = slots().servers[serverOf(cfg)];
-		if(asked < 2 || use.files == 0)
+		if(asked < 2)
 			return false;
-		// The others may be only arriving, or between two files.
-		const uint64_t entries = use.entries;
-		const auto oneIn = [&] { return use.in > 0 || use.entries != entries; };
+		// The others may be only arriving, between two files, or done while this one waited for an answer.
+		const auto oneIn = [&] { return use.in > 0 || use.entries != since; };
+		if(use.files == 0 && !oneIn())
+			return false;
 		slots().available.wait_for(lock, std::chrono::seconds(1), [&] { return oneIn() || use.files == 0; });
 		if(!oneIn())
 		{
@@ -900,12 +908,13 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 {
 	const Config cfg = config();
 	FtpResult result;
+	uint64_t since = 0;
 	for(int attempt = 0; attempt < std::max(1, cfg.maxRetries); ++attempt)
 	{
 		if(attempt > 0)
 		{
 			if(result.turnedAway)
-				askForFewer(0);
+				askForFewer(0, since);
 			const int delayMs = 500 * (1 << (attempt - 1));
 			logWarning("FTP: " + what + " failed (" + result.message + "); retrying in "
 				+ std::to_string(delayMs) + " ms.");
@@ -913,6 +922,7 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 			if(const Config now = config(); now.connectionLost)
 				now.connectionLost();
 		}
+		since = timesLetIn();
 		result = operation();
 		result.cancelled = result.cancelled || (!result.ok && over());
 		if(result.ok || result.cancelled || result.final)
@@ -1074,10 +1084,16 @@ bool FtpClient::isDirectory(const std::string &remotePath)
 	return code == CURLE_OK;
 }
 
-FtpResult FtpClient::remoteSize(const std::string &remotePath, int64_t *size)
+FtpResult FtpClient::remoteSize(const std::string &remotePath, int64_t *size, bool waitForRoom)
 {
 	const std::string path = normalizeRemotePath(remotePath);
-	return withRetries("get size of " + path, [&]() -> FtpResult { return querySize(path, size); });
+	for(;;)
+	{
+		const uint64_t since = timesLetIn();
+		const FtpResult result = withRetries("get size of " + path, [&]() -> FtpResult { return querySize(path, size); });
+		if(!waitForRoom || !result.turnedAway || result.cancelled || !askForFewer(0, since))
+			return result;
+	}
 }
 
 FtpResult FtpClient::upload(const std::string &localPath, const std::string &remotePath,
@@ -1155,9 +1171,12 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 
 		int64_t reached = alreadyThere;
 		int refusals = 0;
+		uint64_t since = 0;
 		do
+		{
+			since = timesLetIn();
 			result = uploadOnce(localPath, path, progress, localSize, alreadyThere, &reached, generation);
-		while(result.turnedAway && askForFewer(++refusals)); // not a try: it waits for one of the others to end
+		} while(result.turnedAway && askForFewer(++refusals, since)); // not a try: it waits for one of the others to end
 		if(result.ok)
 		{
 			// The console's own count of what it got: a data connection that
@@ -1389,9 +1408,12 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 		int64_t reached = from;
 		bool restRefused = false;
 		int refusals = 0;
+		uint64_t since = 0;
 		do
+		{
+			since = timesLetIn();
 			result = downloadOnce(path, localPath, progress, from, from - initial, &reached, &restRefused, generation);
-		while(result.turnedAway && askForFewer(++refusals)); // not a try: it waits for one of the others to end
+		} while(result.turnedAway && askForFewer(++refusals, since)); // not a try: it waits for one of the others to end
 		if(result.ok || result.cancelled || result.final)
 			break;
 		if(restRefused)

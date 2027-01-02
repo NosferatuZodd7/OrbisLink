@@ -905,6 +905,37 @@ ORBISLINK_TEST(a_console_that_takes_fewer_is_moved_as_many_as_it_takes)
 	}
 }
 
+// The files it took end long before the others stop waiting for a word, or for their size.
+ORBISLINK_TEST(small_files_all_arrive_however_few_the_console_takes)
+{
+	struct Case
+	{
+		int takes, most;
+		bool silent;
+	};
+	for(const Case &one : { Case { 1, 4, true }, Case { 3, 10, true }, Case { 1, 10, false } })
+	{
+		Rig rig(true);
+		rig.faults.most = one.takes;
+		rig.faults.awayInSilence = one.silent;
+		rig.server.setFaults(rig.faults);
+		manyIn(rig, 12);
+		FtpClient::Config config = rig.ftp->config();
+		config.atOnce = std::make_shared<std::atomic<int>>(one.most);
+		config.connectTimeoutSeconds = 1;
+		config.maxRetries = 3;
+		rig.ftp->setConfig(config);
+		Several several;
+		several.most = one.most;
+		several.run([&](const ManyFiles &many) {
+			return moveOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, nullptr, nullptr, many);
+		});
+		CHECK_EQ(several.result.message, std::string());
+		CHECK_EQ(wholeIn(rig, "/usb/big", 12), 12);
+		CHECK(!rig.server.hasFolder("/data/big"));
+	}
+}
+
 // A PS5's: one client renames and looks, another copies.
 ORBISLINK_TEST(the_client_that_copies_finds_the_places_of_the_other_free)
 {
@@ -1063,7 +1094,7 @@ ORBISLINK_TEST(what_is_left_in_part_on_a_console_gone_is_said)
 	CHECK(!several.result.ok);
 	CHECK(rig.server.hasFile("/usb/big/0"));
 	CHECK(several.result.message.find("/usb/big/0") != std::string::npos);
-	CHECK(several.result.message.find("deleted there by hand") != std::string::npos);
+	CHECK(several.result.message.find("only in part") != std::string::npos);
 }
 
 ORBISLINK_TEST(a_listing_does_not_wait_for_the_files_under_way)

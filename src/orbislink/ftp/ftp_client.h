@@ -138,7 +138,8 @@ public:
 	// already here when resuming).
 	FtpResult download(const std::string &remotePath, const std::string &localPath,
 		FtpProgressCallback progress = nullptr, bool resume = false);
-	FtpResult remoteSize(const std::string &remotePath, int64_t *size);
+	// `waitForRoom`: turned away while files are under way, it asks again as they end.
+	FtpResult remoteSize(const std::string &remotePath, int64_t *size, bool waitForRoom = false);
 	// Whether a file is there, asked of itself: false only when the server refuses to read it too, as some do not do SIZE.
 	bool isThere(const std::string &remotePath);
 	// Whether a listing shows that the path, or a folder on its way, is not there.
@@ -260,8 +261,10 @@ private:
 	void giveBack(void *handle, bool reusable, bool slot = false); // `slot`: whoever calls holds one
 	// A server that lets no more in is asked for no more than it takes, for a while, and the one turned away waits its turn:
 	// true when to try again. `refusals`: how many in a row this file had; 0 is not a file, and the next one leaves room.
-	// With none of the others let in, it is not for lack of room that nothing answers: false.
-	bool askForFewer(int refusals);
+	// With none of the others let in since `since` (timesLetIn() before this one tried), it is not for lack of room that
+	// nothing answers: false.
+	bool askForFewer(int refusals, uint64_t since);
+	uint64_t timesLetIn() const;
 
 	mutable std::mutex mutex_;
 	Config config_;
