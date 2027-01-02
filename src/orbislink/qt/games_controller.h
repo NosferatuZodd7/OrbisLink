@@ -316,7 +316,7 @@ private:
 	// The packages made here that are on the console now (installed, given to
 	// it to install from there, or sent when not installed): deleted from the output folder, unless the
 	// settings keep them or another card still has a use for the file. Whether any was.
-	// `delivered`: those of cards that have just gone.
+	// `delivered`: those of cards that have just gone. What the queue still has a use for waits in toDrop_.
 	bool dropDeliveredPackages(QStringList delivered = {});
 	void dropCards(const std::function<bool(const Job &)> &which); // those not waiting nor at work, with their queue tasks
 	void updateProgress();
@@ -349,6 +349,12 @@ private:
 	QMap<QString, QString> packageOf_;
 	mutable std::mutex mutex_;
 	std::deque<std::shared_ptr<Job>> jobs_;
+	// Under mutex_ too. By transferKey: the files the queue has a use for, whoever sent them, and whether that is right now (else a
+	// send that can be tried again).
+	QMap<QString, bool> queued_;
+	// The packages a console has that only wait for the queue to be done with them; their card may have gone.
+	// shortcut: until the app closes; one whose card went stays in the folder then.
+	QStringList toDrop_;
 	std::condition_variable wakeup_;
 	std::atomic<bool> stopping_ { false };
 	std::atomic<bool> publishPending_ { false };

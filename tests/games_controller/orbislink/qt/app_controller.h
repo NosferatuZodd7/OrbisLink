@@ -64,7 +64,15 @@ public:
 	void removeFinishedSend(const QString &send)
 	{
 		forgotten << send;
+		const QString file = sent.value(send.toInt() - 1);
 		moved.remove(send);
+		if(moved.value(file).toMap().value("send") != send)
+			return;
+		moved.remove(file); // the newest of its others, if any, is what is said of it now
+		for(int i = 0; i < sent.size(); ++i)
+			if(const QString other = QString::number(i + 1); sent.at(i) == file && moved.contains(other))
+				moved[file] = moved.value(other);
+		emit transfersChanged();
 	}
 	void setStatusMessage(const QString &) {}
 

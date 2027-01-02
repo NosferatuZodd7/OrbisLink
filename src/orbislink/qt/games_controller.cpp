@@ -59,6 +59,7 @@
 #include <filesystem>
 #include <map>
 #include <set>
+#include <utility>
 #include <vector>
 
 namespace orbislink {
@@ -602,8 +603,11 @@ struct GamesController::Job
 	bool pkgRemoved = false;
 	// A console has the file, by this card's send or another's: it is deleted once no card needs it.
 	bool pkgDelivered = false;
-	// The file is not this card's to delete: asked for in the folder too, or written over by another conversion.
+	// The file is not this card's to delete: asked for in the folder too, by this card or another (`forFolder`: by this one)…
 	bool pkgKept = false;
+	bool forFolder = false;
+	// … or written over by another conversion, whose it is now.
+	bool pkgReplaced = false;
 	// The settings it runs with (takeSettings), not kept in conversions.json:
 	// taken again when it is queued again.
 	QString outputFolder;
@@ -695,7 +699,7 @@ struct GamesController::Job
 	{
 		return state == QLatin1String("done") && !pkgPath.isEmpty() && AppController::transferKey(pkgPath) == file;
 	}
-	bool hasDelivered() const { return pkgDelivered && !pkgRemoved && !pkgKept; }
+	bool hasDelivered() const { return pkgDelivered && !pkgRemoved && !pkgKept && !pkgReplaced; }
 	// Its send has not ended.
 	bool sending() const { return toSend && (sendStage.isEmpty() || onItsWay(sendStage)); }
 	// That file is still of use to it.
@@ -704,7 +708,7 @@ struct GamesController::Job
 		const auto is = [&file](const QString &path) { return !path.isEmpty() && AppController::transferKey(path) == file; };
 		if(state != QLatin1String("done"))
 			return is(reusePath);
-		return is(pkgPath) && !pkgRemoved && (toSend || !(install || sendBack));
+		return is(pkgPath) && !pkgRemoved && (toSend || forFolder);
 	}
 	void stopMeter()
 	{
@@ -1853,7 +1857,7 @@ void GamesController::retryConversion(const QString &id)
 			job->wrongPassword = false;
 			job->extraPkgs.clear();
 			job->extraTasks.clear();
-			job->toSend = job->pkgDelivered = job->pkgKept = false;
+			job->toSend = job->pkgDelivered = job->pkgKept = job->forFolder = job->pkgReplaced = false;
 			job->sendStage.clear();
 			takeSettings(*job);
 			// A disc of the console is brought here again.
@@ -1924,7 +1928,7 @@ void GamesController::saveUnfinished(bool forGood)
 			kept.append(QJsonObject { { QStringLiteral("packages"), packages }, { QStringLiteral("sends"), sends },
 				{ QStringLiteral("pkgPath"), job->pkgPath }, { QStringLiteral("pkgRemoved"), job->pkgRemoved },
 				{ QStringLiteral("pkgDelivered"), job->pkgDelivered }, { QStringLiteral("pkgKept"), job->pkgKept },
-				{ QStringLiteral("title"), job->title },
+				{ QStringLiteral("pkgReplaced"), job->pkgReplaced }, { QStringLiteral("title"), job->title },
 				{ QStringLiteral("moreDiscs"), QJsonArray::fromStringList(moreDiscs) },
 				{ QStringLiteral("platform"), job->platform }, { QStringLiteral("path"), job->path },
 				{ QStringLiteral("listedPath"), job->listedPath }, { QStringLiteral("install"), job->install },
@@ -1992,6 +1996,8 @@ void GamesController::loadUnfinished()
 		// The app may have died before its queue was kept (it is written a little later): what no queue has is still to be sent.
 		const QJsonObject packages = saved.value(QStringLiteral("packages")).toObject();
 		const QJsonValue sends = saved.value(QStringLiteral("sends"));
+		const QString first = saved.value(QStringLiteral("pkgPath")).toString();
+		const bool delivered = saved.value(QStringLiteral("pkgDelivered")).toBool();
 		QStringList lost;
 		QMap<QString, QString> tasks;
 		for(auto it = packages.begin(); it != packages.end(); ++it)
@@ -2005,7 +2011,7 @@ void GamesController::loadUnfinished()
 			}
 			if(!app_->transferOfTask(task).isEmpty())
 				tasks[it.key()] = task;
-			else if(QFileInfo::exists(it.key()))
+			else if(QFileInfo::exists(it.key()) && !(delivered && it.key() == first)) // the queue may keep nothing of one the console has
 				lost << it.key();
 		}
 		const bool gone = !sourceHere(*job);
@@ -2027,10 +2033,11 @@ void GamesController::loadUnfinished()
 			job->reusePath.clear();
 		if(!tasks.isEmpty() && lost.isEmpty())
 		{
-			job->pkgPath = saved.value(QStringLiteral("pkgPath")).toString();
+			job->pkgPath = first;
 			job->pkgRemoved = saved.value(QStringLiteral("pkgRemoved")).toBool();
-			job->pkgDelivered = saved.value(QStringLiteral("pkgDelivered")).toBool();
+			job->pkgDelivered = delivered;
 			job->pkgKept = saved.value(QStringLiteral("pkgKept")).toBool();
+			job->pkgReplaced = saved.value(QStringLiteral("pkgReplaced")).toBool();
 			job->staleTaskId = packages.value(job->pkgPath).toString();
 			job->sendTask = tasks.contains(job->pkgPath) ? tasks.take(job->pkgPath) : sends[job->pkgPath].toString();
 			job->extraPkgs = tasks.keys();
@@ -2072,7 +2079,11 @@ void GamesController::clearFinishedConversions()
 		if(stage == QLatin1String("sending") || stage == QLatin1String("installing"))
 			travelling.insert(m.value(QStringLiteral("id")).toString());
 	}
-	dropCards([&travelling](const Job &job) { return !travelling.contains(job.id); });
+	dropCards([&](const Job &job) {
+		return !travelling.contains(job.id) && std::none_of(job.extraPkgs.begin(), job.extraPkgs.end(), [&](const QString &extra) {
+			return onItsWay(app_->transferOfTask(job.extraTasks.value(extra)).value(QStringLiteral("stage")).toString());
+		});
+	});
 }
 
 QUrl GamesController::folderUrl(const QString &path) const
@@ -2195,7 +2206,19 @@ bool GamesController::dropDeliveredPackages(QStringList delivered)
 	const Settings settings = app_->settings();
 	const bool keeps = settings.keepConvertedPackages || settings.convertOutputFolder.empty();
 	const QString folder = QFileInfo(QString::fromStdString(settings.convertOutputFolder)).absoluteFilePath();
+	const QVariantMap transfers = app_->transfers();
 	std::lock_guard<std::mutex> lock(mutex_); // to the end: the worker takes no name that is about to go
+	queued_.clear();
+	for(auto it = transfers.begin(); it != transfers.end(); ++it)
+	{
+		const QVariantMap t = told(it.value().toMap());
+		const QString stage = t.value(QStringLiteral("stage")).toString();
+		// A PS5 that goes on by itself reads it from here, but for a copy of its own.
+		const bool now = onItsWay(stage) || (t.value(QStringLiteral("goesOn")).toBool() && !t.value(QStringLiteral("fromConsole")).toBool());
+		if(now || stage == QLatin1String("error") || stage == QLatin1String("cancelled") || t.value(QStringLiteral("unfinished")).toBool())
+			queued_[it.key()] = now;
+	}
+	delivered += std::exchange(toDrop_, {});
 	for(const auto &job : jobs_)
 	{
 		if(job->state != QLatin1String("done") || job->pkgPath.isEmpty() || !(job->install || job->sendBack))
@@ -2235,9 +2258,11 @@ bool GamesController::dropDeliveredPackages(QStringList delivered)
 		// Only a package of the output folder, never one of the person's own, and only when no other card has a use for it, nor
 		// the queue: the same file may have been sent from elsewhere in the app.
 		const QString key = AppController::transferKey(path);
-		const QString stage = transferOf(path).value(QStringLiteral("stage")).toString();
-		const bool stays = keeps || QFileInfo(path).absolutePath() != folder || onItsWay(stage)
+		const bool kept = keeps || QFileInfo(path).absolutePath() != folder
 			|| std::any_of(jobs_.begin(), jobs_.end(), [&key](const std::shared_ptr<Job> &job) { return job->wants(key); });
+		const bool stays = kept || queued_.contains(key);
+		if(stays && !kept)
+			toDrop_ << path;
 		for(const auto &job : jobs_)
 			if(job->isOf(key))
 				(stays ? job->pkgDelivered : job->pkgRemoved) = true;
@@ -2733,8 +2758,15 @@ QString GamesController::freeName(const std::shared_ptr<Job> &job, const QString
 		if(other != job && (!made || ((needed || !sameGame(*other)) && !other->pkgRemoved)) && QFileInfo::exists(file))
 			taken.insert(AppController::transferKey(file));
 	}
+	// Nor one sent from elsewhere in the app, which the queue alone knows of.
+	const auto isTaken = [&](const QString &file) {
+		const QString key = AppController::transferKey(file);
+		const auto queued = queued_.constFind(key);
+		return taken.count(key) > 0
+			|| (queued != queued_.constEnd() && (*queued || job->packFolder.isEmpty()) && QFileInfo::exists(file));
+	};
 	QString free = name;
-	for(int n = 2; taken.count(AppController::transferKey(folder.filePath(free))) > 0; ++n)
+	for(int n = 2; isTaken(folder.filePath(free)); ++n)
 		free = QStringLiteral("%1 (%2).pkg").arg(QFileInfo(name).completeBaseName()).arg(n);
 	return free;
 }
@@ -2751,16 +2783,18 @@ void GamesController::finishJob(const std::shared_ptr<Job> &job, bool ok, const 
 			job->percent = 100;
 			job->pkgPath = QString::fromStdString(pkgPath);
 			job->toSend = job->install || job->sendBack;
+			job->forFolder = !job->toSend;
 			// Cards of the same file: when one only asked for it in the folder, none deletes it, though that card may go first.
 			const QString key = AppController::transferKey(job->pkgPath);
+			toDrop_.removeIf([&key](const QString &file) { return AppController::transferKey(file) == key; });
 			const bool usedAgain = !job->reusePath.isEmpty() && AppController::transferKey(job->reusePath) == key;
 			for(const auto &other : jobs_)
 			{
 				if(other == job || !other->isOf(key) || other->pkgRemoved)
 					continue;
-				const bool onlyMade = !(other->install || other->sendBack);
-				job->pkgKept = job->pkgKept || onlyMade || (usedAgain && other->pkgKept);
-				other->pkgKept = other->pkgKept || !usedAgain || !job->toSend;
+				job->pkgKept = job->pkgKept || other->forFolder || (usedAgain && other->pkgKept);
+				other->pkgKept = other->pkgKept || job->forFolder;
+				other->pkgReplaced = other->pkgReplaced || !usedAgain;
 			}
 		}
 		else if(job->cancel)
@@ -3655,6 +3689,8 @@ bool GamesController::runPs5Pack(const std::shared_ptr<Job> &job, const std::fun
 		{
 			bool its = false;
 			std::lock_guard<std::mutex> lock(mutex_);
+			if(queued_.value(AppController::transferKey(file))) // sent from elsewhere in the app
+				return false;
 			for(const auto &other : jobs_)
 				if(other->state == QLatin1String("done") && !other->pkgRemoved
 					&& QFileInfo(other->pkgPath).absoluteFilePath().compare(QFileInfo(file).absoluteFilePath(), Qt::CaseInsensitive) == 0)

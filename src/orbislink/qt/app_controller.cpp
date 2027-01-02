@@ -2708,9 +2708,12 @@ void AppController::refreshQueueModel()
 		if(installing || !ofTasks.contains(sendOf(task)))
 			ofTasks[sendOf(task)] = item;
 	}
+	QSet<QString> unfinished;
 	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
+		if(task.state != TaskState::Completed)
+			unfinished.insert(key);
 		QVariantMap item;
 		const bool installing = task.mode != TransferMode::FtpUpload || task.installedFromConsole;
 		item[QStringLiteral("stage")] = task.state == TaskState::Completed
@@ -2725,6 +2728,12 @@ void AppController::refreshQueueModel()
 			transfers[key] = item;
 		if(!ofTasks.contains(sendOf(task)))
 			ofTasks[sendOf(task)] = item;
+	}
+	for(const QString &key : std::as_const(unfinished))
+	{
+		QVariantMap item = transfers.value(key).toMap();
+		item[QStringLiteral("unfinished")] = true;
+		transfers[key] = item;
 	}
 	if(transfers != transfers_ || ofTasks != ofTasks_)
 	{

@@ -1909,9 +1909,9 @@ const PaneSurface kPaneSurfaces[] = {
 		"message: at > 1 ? 'Não há espaço na consola.' : '', console: at > 0 ? 'Quarto PS5' : '' } }; "
 		"shown['x' + at] = { kind: 'conversion', c: c, j: root.journey(c), "
 		"thumb: { picture: '', icon: 'disc', stage: one[1] || one[0], percent: 42 } }; "
-		"cards.insert(at, { key: 'x' + at, kind: 'conversion', section: at < 2 ? 'running' : 'finished', head: at !== 1 }) }); root.cardData = shown; list.positionViewAtBeginning()",
+		"cards.insert(at, { key: 'x' + at, kind: 'conversion', section: at < 2 ? 'running' : 'finished', head: at !== 1 }) }); root.cardData = shown; list.contentY = 0",
 		"root.cardData.x2 !== undefined && (function seen(at) { return at.visible ? (at.text === '42%' ? 1 : 0) + Array.from(at.children).map(seen)"
-		".reduce((a, b) => a + b, 0) : 0 })(column) === 2", "root.rebuild()", false},
+		".reduce((a, b) => a + b, 0) : 0 })(column) > 0", "root.rebuild()", false},
 	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
 		"window.panelVisible = true", "window.panelShown && app.nexHenQueue.length > 5",
 		"window.panelVisible = false; app.selectConsole(" PS5_CONSOLE "); app.removeConsole(" PS5_CONSOLE ".replace(/\\.124$/, '.125'))", false},

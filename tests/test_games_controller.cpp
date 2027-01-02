@@ -9,6 +9,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/fpkg/param_sfo.h"
+#include "orbislink/queue/install_queue.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/archive_tool.h"
 #include "orbislink/qt/converter_tool.h"
@@ -1039,12 +1040,127 @@ ORBISLINK_TEST(a_package_the_queue_still_sends_is_not_deleted)
 		QCoreApplication::processEvents();
 	};
 	rig.app.moved["1"] = QVariantMap { { "stage", "installed" }, { "taskId", "1" }, { "send", "1" } };
-	for(const char *stage : { "sending", "installing" })
+	for(const char *stage : { "sending", "installing", "error", "cancelled" }) // one that ended badly can be tried again
 	{
 		theOther(stage);
 		CHECK_EQ(rig.output().size(), size_t(1));
 	}
+	// The newest went well, and an older one, to another console, did not.
+	rig.app.moved[rig.app.sent.at(0)] = QVariantMap { { "stage", "installed" }, { "unfinished", true }, { "taskId", "y" }, { "send", "y" } };
+	emit rig.app.transfersChanged();
+	CHECK_EQ(rig.output().size(), size_t(1));
+	// A PS5 that goes on by itself reads it from this PC.
+	rig.app.moved[rig.app.sent.at(0)] =
+		QVariantMap { { "stage", "installed" }, { "message", kGoesOnByItself }, { "taskId", "y" }, { "send", "y" } };
+	emit rig.app.transfersChanged();
+	CHECK_EQ(rig.output().size(), size_t(1));
+	rig.games->clearFinishedConversions(); // its card may go first
+	CHECK(rig.games->conversions().isEmpty());
+	CHECK_EQ(rig.output().size(), size_t(1));
 	theOther("installed");
+	CHECK(rig.output().empty());
+}
+
+// Nor is it written over by the game converted again, of which the queue alone knows.
+ORBISLINK_TEST(a_package_sent_by_hand_is_not_written_over)
+{
+	for(const std::string how : { "listed", "its card closed", "failed" })
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.open();
+		rig.convert("Plain", false);
+		const QString file = rig.games->conversions().at(0).toMap()["pkgPath"].toString();
+		if(how == "its card closed")
+			rig.games->clearFinishedConversions();
+		rig.app.moved[file] = QVariantMap { { "stage", how == "failed" ? "error" : "installing" }, { "taskId", "x" }, { "send", "x" } };
+		emit rig.app.transfersChanged();
+		rig.choose("Plain", "quality", "sharp");
+		rig.convert("Plain", false);
+		CHECK_EQ(rig.output().size(), size_t(2));
+		rig.app.moved.remove(file); // over, and forgotten: the name is free again
+		emit rig.app.transfersChanged();
+		rig.convert("Plain", false);
+		CHECK_EQ(rig.output().size(), size_t(2));
+	}
+}
+
+// Kept for who asked for it in the folder, through each card that uses it again. One written over is the last one's alone.
+ORBISLINK_TEST(a_package_goes_by_who_made_what_is_there_now)
+{
+	const auto make = [](Rig &rig, bool install, bool reuse) {
+		rig.games->convert({ rig.game("Plain")["path"].toString() }, install, { "Plain" }, reuse);
+		rig.idle();
+	};
+	const auto close = [](Rig &rig, int i) { rig.games->removeConversion(rig.games->conversions().at(i).toMap()["id"].toString()); };
+	const auto keepsNoMore = [](Rig &rig) {
+		rig.app.saved.keepConvertedPackages = false;
+		emit rig.app.transfersChanged();
+		QCoreApplication::processEvents();
+	};
+	for(const bool openedAgain : { false, true })
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		make(rig, false, false);
+		make(rig, true, true);
+		if(openedAgain)
+			rig.open(); // the first one is not kept
+		else
+		{
+			close(rig, 0);
+			make(rig, true, true);
+			rig.app.says("2", "installed");
+			close(rig, 0);
+		}
+		rig.app.says("1", "installed");
+		CHECK_EQ(rig.output().size(), size_t(1));
+	}
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.open();
+		make(rig, true, false);
+		rig.app.says("1", "installed");
+		rig.choose("Plain", "quality", "sharp");
+		make(rig, true, false); // over the first one
+		CHECK_EQ(rig.output().size(), size_t(1));
+		rig.app.says("2", "installed");
+		make(rig, true, true);
+		keepsNoMore(rig);
+		CHECK_EQ(rig.output().size(), size_t(1));
+		rig.app.says("3", "installed"); // the second one's, used again: whoever had it, the console has it now
+		CHECK(rig.output().empty());
+	}
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.open();
+		make(rig, true, false);
+		rig.app.says("1", "installed");
+		rig.choose("Plain", "quality", "sharp");
+		make(rig, true, false);
+		rig.app.says("2", "error");
+		close(rig, 1);
+		keepsNoMore(rig);
+		CHECK_EQ(rig.output().size(), size_t(1)); // no console has it: what the first one sent was written over
+	}
+	// Made to be installed and refused by the queue: that is not one asked for in the folder.
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	rig.app.refuses = "Not a valid package";
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	Rig::until([&]() { return !rig.games->conversions().last().toMap()["message"].toString().isEmpty(); });
+	CHECK_EQ(rig.output().size(), size_t(1));
+	rig.app.refuses.clear();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
+	Rig::until([&]() { return rig.app.sent.size() == 1; });
+	CHECK_EQ(rig.output().size(), size_t(1));
+	rig.app.says("1", "installed");
 	CHECK(rig.output().empty());
 }
 
@@ -1092,17 +1208,6 @@ ORBISLINK_TEST(a_package_asked_for_in_the_folder_stays_there)
 	rig.app.saved.keepConvertedPackages = false;
 	emit rig.app.transfersChanged();
 	rig.games->removeConversion(rig.games->conversions().last().toMap()["id"].toString());
-	CHECK_EQ(rig.output().size(), size_t(1));
-	// Made, and refused by the queue: it is still there to be installed.
-	rig.app.refuses = "Not a valid package";
-	rig.games->clearFinishedConversions();
-	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
-	Rig::until([&]() { return !rig.games->conversions().isEmpty()
-		&& !rig.games->conversions().last().toMap()["message"].toString().isEmpty(); });
-	rig.app.refuses.clear();
-	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
-	Rig::until([&]() { return rig.app.sent.size() == 2; });
-	rig.app.says("2", "installed");
 	CHECK_EQ(rig.output().size(), size_t(1));
 }
 
@@ -1622,13 +1727,17 @@ ORBISLINK_TEST(a_folder_packed_twice_does_not_write_over_what_is_being_sent)
 		rig.idle();
 	};
 	pack();
-	rig.app.says("1", "sending");
-	pack();
+	pack(); // the queue has not said a word of the first one yet
 	CHECK(rig.output() == Names({ "Example-App_TEST00001 (2).pkg", "Example-App_TEST00001.pkg" }));
 	rig.app.says("1", "error");
 	pack();
 	CHECK_EQ(rig.output().size(), size_t(2));
 	CHECK(rig.app.sent.at(2) == rig.app.sent.at(0));
+	rig.app.says("3", "error");
+	rig.app.moved[rig.app.sent.at(0)] = QVariantMap { { "stage", "installing" }, { "taskId", "x" }, { "send", "x" } }; // sent by hand too
+	emit rig.app.transfersChanged();
+	pack();
+	CHECK(rig.app.sent.at(3) != rig.app.sent.at(0));
 }
 
 #ifndef _WIN32
@@ -1638,6 +1747,48 @@ ORBISLINK_TEST(an_archives_packages_go_with_its_card)
 	const std::string script = "#!/bin/sh\ncase \"$1\" in\nl) printf 'Path = A.pkg\\nSize = 2\\n\\nPath = B.pkg\\nSize = 2\\n\\n' ;;\n"
 		"x) for a; do case \"$a\" in -o*) out=${a#-o} ;; esac; done\necho xxx > \"$out/A.pkg\"; echo y > \"$out/B.pkg\" ;;\n"
 		"*) echo 7-Zip ;;\nesac\n";
+	const auto archive = [&script](Rig &rig) {
+		rig.write("7z", { script.begin(), script.end() });
+		fs::permissions(rig.dir / "7z", fs::perms::owner_all);
+		qputenv("ORBISLINK_7ZIP", QByteArray::fromStdString((rig.dir / "7z").u8string()));
+		rig.write("game.zip", { 1 });
+		rig.open();
+		rig.games->extractArchive(QString::fromStdString((rig.dir / "game.zip").u8string()), "Game", true);
+		rig.idle();
+		CHECK_EQ(rig.app.sent.size(), 2);
+	};
+	{
+		// Cleared with one of them still going: the card waits for it.
+		Rig rig;
+		rig.app.saved.keepConvertedPackages = false;
+		archive(rig);
+		rig.app.says("1", "installed");
+		rig.games->clearFinishedConversions();
+		CHECK_EQ(rig.games->conversions().size(), 1);
+		// Sent by hand too, it goes when that one has ended.
+		const QVariantMap installed { { "stage", "installed" }, { "taskId", "2" }, { "send", "2" } };
+		rig.app.moved["2"] = installed;
+		rig.app.moved[rig.app.sent.at(1)] = QVariantMap { { "stage", "installing" }, { "taskId", "x" }, { "send", "x" } };
+		emit rig.app.transfersChanged();
+		CHECK_EQ(rig.output().size(), size_t(1));
+		rig.app.moved[rig.app.sent.at(1)] = installed;
+		emit rig.app.transfersChanged();
+		CHECK(rig.output().empty());
+	}
+	{
+		// The queue keeps nothing of the first one, which the console has; the second one failed. The card still follows that one.
+		Rig rig;
+		archive(rig);
+		rig.app.says("1", "installed");
+		rig.app.says("2", "error");
+		rig.app.moved.remove("1");
+		emit rig.app.transfersChanged();
+		QCoreApplication::processEvents();
+		rig.open();
+		CHECK_EQ(rig.games->conversions().size(), 1);
+		CHECK(!rig.games->conversions().at(0).toMap()["interrupted"].toBool());
+		CHECK_EQ(rig.output().size(), size_t(2));
+	}
 	for(const bool both : { true, false })
 	{
 		Rig rig;

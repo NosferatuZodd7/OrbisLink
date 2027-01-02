@@ -117,7 +117,8 @@ class AppController : public QObject
 	// Where each local file stands in the queue, by its path (normalised
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
 	// "installed" | "error" | "cancelled", percent, message, and once over
-	// "fromConsole": installed there from its own copy, which stays }.
+	// "fromConsole": installed there from its own copy, which stays; "unfinished": a send of it, maybe an older one, failed or
+	// was cancelled and can be tried again }.
 	Q_PROPERTY(QVariantMap transfers READ transfers NOTIFY transfersChanged)
 	Q_PROPERTY(bool downloadActive READ downloadActive NOTIFY downloadChanged)
 	Q_PROPERTY(QString downloadName READ downloadName NOTIFY downloadChanged)
