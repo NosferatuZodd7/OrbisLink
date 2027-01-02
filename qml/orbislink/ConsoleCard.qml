@@ -110,6 +110,7 @@ Item {
     signal remove()
     signal openFtp()
     signal details()
+    signal prepare()
     signal chooseAccount(string accountId)
     signal manageAccounts()
     // "Change ›": the launch view (quality and account, then Play).
@@ -537,6 +538,13 @@ Item {
                         text: card.registered ? qsTr("Register this PC again")
                                               : qsTr("Register this PC on the console")
                         onTriggered: card.edit()
+                    }
+                    StyledMenuItem {
+                        visible: card.current
+                        height: visible ? implicitHeight : 0
+                        iconName: "sparkles"
+                        text: qsTr("Prepare the console…")
+                        onTriggered: card.prepare()
                     }
                     StyledMenuItem {
                         iconName: "settings"

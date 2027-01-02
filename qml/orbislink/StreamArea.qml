@@ -624,7 +624,7 @@ Item {
     // it with Add console, all of a row one height. What the console in use
     // calls for (the registration PIN, the reason for a failure, the game
     // running) is said in its card. With no console, the page is one way
-    // in: the logo, Add console and the setup wizard.
+    // in: the logo, Add console and preparing the console.
     //
     // The console in use first, then the others in their order.
     readonly property var ordered: {
@@ -781,8 +781,8 @@ Item {
                         subtle: true
                         large: true
                         iconName: "sparkles"
-                        text: qsTr("Setup wizard")
-                        onClicked: firstRunWizard.begin()
+                        text: qsTr("Prepare the console")
+                        onClicked: prepareDialog.begin()
                     }
                 }
             }
@@ -901,6 +901,7 @@ Item {
                         onChoose: root.chooseAndConnect(modelData.address)
                         onUse: root.useConsole(modelData.address)
                         onDetails: window.openSettings(0)
+                        onPrepare: prepareDialog.begin()
                         visible: root.forgetting !== modelData.id
                         // Not counting one whose Undo is still offered: it goes too.
                         forgettable: app.consoles.length - (root.forgetting.length > 0 ? 1 : 0) > 1

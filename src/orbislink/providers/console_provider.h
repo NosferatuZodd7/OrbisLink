@@ -2,6 +2,7 @@
 #pragma once
 
 #include "orbislink/installer/installer_backend.h"
+#include "orbislink/providers/console_said.h"
 #include "orbislink/providers/nova_probe.h"
 #include "orbislink/providers/provider_vocabulary.h"
 
@@ -29,8 +30,9 @@ struct ProviderTarget
 	int backoffBaseMs = 1000;
 
 	// The setting is one for every console: on a PS4, a payload loader may
-	// listen on the PS5's 9090, so it is never asked there.
-	uint16_t askedPort() const { return !ps5 && installerPort == 9090 ? 12800 : installerPort; }
+	// listen on the PS5's 9090, so it is never asked there, nor on one saved
+	// as a PS5 that turns out to be a PS4. May wait for the console to say it.
+	uint16_t askedPort() const { return installerPort != 9090 || (ps5 && takesPs5Port(host)) ? installerPort : 12800; }
 };
 
 // What says which jailbreak runs.

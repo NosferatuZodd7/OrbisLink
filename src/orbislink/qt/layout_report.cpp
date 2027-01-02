@@ -1583,12 +1583,39 @@ const PaneSurface kPaneSurfaces[] = {
 		"codeField.visible", "", true},
 	{"tv-confirm", "ConsoleChip", "transferDialog.contentItem", "dialog.phase = 'confirming'; confirmation.text = '482 913'; outcome.text = qsTranslate('orbislink::TransferController', 'Confirm on %' + '1 with the code %' + '2').arg('Sala PS4').arg('482 913')", "confirmation.visible",
 		"dialog.phase = 'idle'; dialog.close()", true},
-	// ── the first run, step by step, and an address nothing answers at
-	{"wizard-1", "", "", "firstRunWizard.begin()", "firstRunWizard.opened && firstRunWizard.probeState !== 'checking' && firstRunWizard.probeState !== 'idle'", "", true},
-	{"wizard-1-fail", "", "firstRunWizard.contentItem", "addressInput.text = '192.0.2.150'", "wizard.probeState === 'fail'", "", true},
-	{"wizard-2", "", "", "firstRunWizard.next()", "firstRunWizard.step === 1", "", true},
-	{"wizard-3", "", "firstRunWizard.contentItem", "wizard.next(); accountWizardField.text = app.accounts[0].accountId; accountWizardField.expanded = true",
-		"wizard.step === 2", "wizard.close()", true},
+	// ── preparing the console: which one, its lines, the longest of each, and registering through NOVA
+	{"prepare", "", "", "prepareDialog.begin()", "prepareDialog.opened && prepareDialog.lines.length === 6", "", true},
+	{"prepare-choose", "", "prepareDialog.contentItem",
+		"dialog.changing = true; dialog.found = [{ name: 'Sala PS4 com um nome mesmo muito comprido', address: '192.0.2.10', state: 'standby', kind: 'ps4' }, "
+		"{ name: '', address: '192.0.2.124', state: 'ftp', kind: '' }]",
+		"dialog.choosing && dialog.choices.length > 1 && dialog.choices[0].address === '192.0.2.10'", "dialog.changing = false; dialog.found = Qt.binding(function () { return stream ? stream.scanResults : [] })", true},
+	{"prepare-lines", "", "prepareDialog.contentItem",
+		"var t = function (w) { return qsTranslate('orbislink::PrepareController', w) }; "
+		"var l = function (id, title, state, word, text, action, button) { return { id: id, title: title, state: state, stateText: t(word), text: text, action: action, actionText: button } }; "
+		"dialog.lines = [l('console', 'Quarto PS5 com um nome mesmo muito comprido para uma linha só', 'ready', 'Ready', 'PS5  ·  192.0.2.24', 'change', t('Change…')), "
+		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console: this app does not do that. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
+		"l('install', t('Installing packages'), 'needs', 'Needs you', app.installerWays, 'usual-port', t('Use port %' + '1').arg(12800)), "
+		"l('files', t('Files (FTP)'), 'unseen', 'Could not see', app.ftpWays, '', ''), "
+		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Connect NOVA…')), "
+		"l('remoteplay', t('Remote Play'), 'optional', 'Not needed', t('Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. Or use the PIN now.'), 'by-hand', t('Use the PIN…'))]",
+		"dialog.lines[0].action === 'change'", "dialog.lines = Qt.binding(function () { return prepare.lines })", true},
+	{"prepare-allow", "", "prepareDialog.contentItem", "allowQuestion.open()", "allowQuestion.opened", "allowQuestion.close()", true},
+	{"prepare-connect", "", "prepareDialog.contentItem", "connectDialog.start('connect', '', '192.0.2.24', true, 2121, true)", "connectDialog.opened", "connectDialog.close()", true},
+	{"prepare-kind", "", "prepareDialog.contentItem", "kindQuestion.open()", "kindQuestion.opened", "kindQuestion.close()", true},
+	{"prepare-warn", "", "prepareDialog.contentItem", "registerDialog.step = 'warn'; registerDialog.open()", "registerDialog.opened", "", true},
+	{"prepare-who", "", "prepareDialog.contentItem",
+		"registerDialog.users = [{ name: 'PlayerOne', usable: true, front: true }, { name: 'Um nome de utilizador mesmo muito comprido', usable: true, front: false }, { name: 'Guest', usable: false, none: false, front: false }]; "
+		"registerDialog.step = 'confirm'; registerDialog.user = 0; registerDialog.open()",
+		"registerDialog.opened && registerDialog.users.length === 3", "", true},
+	{"prepare-working", "", "prepareDialog.contentItem",
+		"registerDialog.step = 'registering'; registerDialog.message = qsTranslate('orbislink::PrepareController', 'Registering this PC… The console shows a notice on the TV.')",
+		"registerDialog.working", "", true},
+	{"prepare-failed", "", "prepareDialog.contentItem",
+		"registerDialog.step = 'failed'; registerDialog.next = 'again'; registerDialog.message = qsTranslate('orbislink::PrepareController', 'The console did not do it: this firmware may not have it, or the notice on the TV could not be shown. Try again, or use the PIN from the console\\'s settings.')",
+		"registerDialog.failed", "", true},
+	{"prepare-done", "", "prepareDialog.contentItem",
+		"registerDialog.step = 'done'; registerDialog.message = qsTranslate('orbislink::PrepareController', 'This PC is registered. Remote Play opens from now on without a PIN.')",
+		"registerDialog.step === 'done'", "registerDialog.close(); dialog.close()", true},
 	// ── a new version, its download and one that failed
 	{"update", "", "", "app.loadDemoUpdate(); updateDialog.open()", "updateDialog.opened && app.updateState === 'available'", "", true},
 	{"update-downloading", "", "", "app.loadDemoUpdate('downloading')", "app.updateState === 'downloading'", "", true},

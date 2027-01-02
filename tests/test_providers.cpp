@@ -1438,6 +1438,7 @@ ORBISLINK_TEST(onionhens_installer_names_it_and_installs_nothing)
 ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
 {
 	const ProviderTarget target = targetAt(9090, true);
+	consoleGreeted(target.host, "");
 	CHECK(contains(makeNexHenProvider(target)->installer()->endpoint(), ":9090"));
 	CHECK(contains(makeEtaHenProvider(target)->installer()->endpoint(), ":12800")); // DPI v2's, always
 }

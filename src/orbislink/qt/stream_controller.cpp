@@ -1000,6 +1000,25 @@ void StreamController::scanNetwork()
 
 void StreamController::refreshConsole() { probe(true); }
 
+void StreamController::lookAgain()
+{
+	if(address_.isEmpty() || looking_ || searching_ || holdsConsole())
+		return;
+	looking_ = true;
+	std::thread([this, life = lifeline_, address = address_.toStdString()]() {
+		HostInfo info = StreamDiscovery::peek(address, 1200);
+		if(!info.found) // one reply that is lost is not a console turned off
+			info = StreamDiscovery::peek(address, 1200);
+		life->post([this, info, address]() {
+			looking_ = false;
+			if(address != address_.toStdString() || searching_ || holdsConsole())
+				return;
+			if(consoleState_ != (info.found ? stateName(info.state) : QStringLiteral("offline")))
+				applyHost(info);
+		});
+	}).detach();
+}
+
 void StreamController::probe(bool reportResult)
 {
 	// Always say something: when the address is missing and when it ends. A
@@ -1130,13 +1149,45 @@ QVariantMap StreamController::accountIdReversed(const QString &message) const
 	return formsFromAccountId(parsed.valid ? reverseAccountIdBytes(parsed) : parsed);
 }
 
+struct StreamController::PairingSecret
+{
+	std::string pin, account;
+	~PairingSecret()
+	{
+		wipeText(&pin);
+		wipeText(&account);
+	}
+};
+
 void StreamController::registerConsole(const QString &pin, const QString &accountIdBase64)
 {
+	registerConsole(pin.trimmed().toStdString(), accountIdBase64.toStdString());
+}
+
+void StreamController::endRegistering(bool ok, const QString &message)
+{
+	registering_ = false;
+	registration_->forget();
+	if(registeringTyped_)
+		emit notify(tr("Registration"), message, !ok && !registeringStopped_);
+	if(ok)
+		emit registrationSucceeded();
+	emit registrationEnded(ok, message);
+	emit registrationChanged();
+}
+
+void StreamController::registerConsole(std::string pin, std::string accountId, bool typed)
+{
+	const auto secret = std::make_shared<PairingSecret>();
+	secret->pin.swap(pin);
+	secret->account.swap(accountId);
 	if(registering_)
 		return;
+	registeringStopped_ = false;
+	registeringTyped_ = typed;
 	if(address_.isEmpty())
 	{
-		emit notify(tr("Registration"), tr("Set the console's IP address first."), true);
+		endRegistering(false, tr("Set the console's IP address first."));
 		return;
 	}
 
@@ -1146,19 +1197,22 @@ void StreamController::registerConsole(const QString &pin, const QString &accoun
 	if(!host_.found)
 	{
 		const std::string address = address_.toStdString();
-		const QString pinCopy = pin;
-		const QString accountCopy = accountIdBase64;
 		registering_ = true;
 		emit registrationChanged();
-		std::thread([this, life = lifeline_, address, pinCopy, accountCopy]() {
+		std::thread([this, life = lifeline_, address, secret]() {
 			const HostInfo info = StreamDiscovery::probe(address, 1500);
 			life->post(
-				[this, info, pinCopy, accountCopy]() {
-					registering_ = false;
+				[this, info, address, secret]() {
+					// Another console meanwhile: that one's PIN is not for it.
+					if(registeringStopped_ || address_.toStdString() != address)
+					{
+						endRegistering(false, translateMessage("Registration cancelled."));
+						return;
+					}
 					applyHost(info);
 					if(info.found)
 					{
-						registerWith(pinCopy, accountCopy, info.target, info.ps5);
+						registerWith(secret, info.target, info.ps5);
 						return;
 					}
 					// Some PS4s never answer discovery and still register
@@ -1173,39 +1227,38 @@ void StreamController::registerConsole(const QString &pin, const QString &accoun
 						"registering it as a ") + (ps5 ? "PS5" : "PS4") + " all the same.";
 					StreamTrace::instance().note(note);
 					logInfo(note);
-					registerWith(pinCopy, accountCopy, target, ps5);
+					registerWith(secret, target, ps5);
 				});
 		}).detach();
 		return;
 	}
-	registerWith(pin, accountIdBase64, host_.target, host_.ps5);
+	registerWith(secret, host_.target, host_.ps5);
 }
 
-void StreamController::registerWith(const QString &pin, const QString &accountIdBase64, int target, bool ps5)
+void StreamController::registerWith(const std::shared_ptr<PairingSecret> &secret, int target, bool ps5)
 {
-
 	// What comes in here may be hexadecimal, decimal or already base64: it
 	// is converted here, so no path in the interface can send the console
 	// a form it does not understand.
-	const AccountId account = parseAccountId(accountIdBase64.toStdString());
+	AccountId account = parseAccountId(secret->account);
 	if(!account.valid)
 	{
-		emit notify(tr("Registration"), translateMessage(account.error), true);
+		endRegistering(false, translateMessage(account.error));
 		return;
 	}
 
 	StreamRegistration::Request request;
 	request.address = address_.toStdString();
 	request.accountIdBase64 = account.base64;
-	request.pin = pin.trimmed().toUInt();
+	request.pin = QByteArray::fromRawData(secret->pin.data(), static_cast<qsizetype>(secret->pin.size())).toUInt(); // no copy of it
+	request.typed = registeringTyped_;
 	request.target = target;
 	request.ps5 = ps5;
 
 	if(request.target == 0)
 	{
-		emit notify(tr("Registration"),
-			tr("The console answered but did not report its system version. Click its box to search again."),
-			true);
+		endRegistering(false,
+			tr("The console answered but did not report its system version. Click its box to search again."));
 		return;
 	}
 
@@ -1213,54 +1266,52 @@ void StreamController::registerWith(const QString &pin, const QString &accountId
 	// Always stored in base64, whatever form it was typed in: it is the
 	// only one the console accepts, and this way there are not two things
 	// stored under the same name.
-	const QString accountToSave = QString::fromStdString(account.base64);
+	secret->account.swap(account.base64);
 	const bool started = registration_->start(
 		request,
-		[this, life = lifeline_, accountToSave](bool ok, StreamCredentials credentials, std::string error) {
+		[this, life = lifeline_, secret, address = address_](bool ok, StreamCredentials credentials, std::string error) {
 			const QString message = translateMessage(error);
 			life->post(
-				[this, ok, credentials, message, accountToSave]() {
-					registering_ = false;
+				[this, ok, credentials, message, secret, address]() {
 					if(ok)
 					{
+						const QString accountToSave = QString::fromStdString(secret->account);
 						// The registration belongs to the account it was made with.
 						StreamCredentials stored = credentials;
-						stored.accountId = accountToSave.toStdString();
-						credentials_ = stored;
+						stored.accountId = secret->account;
+						if(address_ == address)
+							credentials_ = stored;
 						store_.save(stored);
 						// The console told its host-id while registering:
 						// kept, so its registration is found again even if
 						// it never answers discovery.
 						if(!stored.hostId.empty())
 						{
-							consoleHostIds_[address_.toStdString()] = stored.hostId;
-							consoleTypes_[address_.toStdString()] = stored.ps5 ? "ps5" : "ps4";
-							emit consoleIdentified(address_, stored.ps5, QString::fromStdString(stored.hostId));
+							consoleHostIds_[address.toStdString()] = stored.hostId;
+							consoleTypes_[address.toStdString()] = stored.ps5 ? "ps5" : "ps4";
+							emit consoleIdentified(address, stored.ps5, QString::fromStdString(stored.hostId));
 						}
 						// Stored only after the console accepts it: a wrong
 						// ID does not get in the way of the next attempt.
 						if(!accountToSave.isEmpty())
 						{
-							accountId_ = accountToSave;
-							emit accountIdAccepted(address_, accountToSave);
+							if(address_ == address)
+								accountId_ = accountToSave;
+							emit accountIdAccepted(address, accountToSave);
 							emit settingsApplied();
 						}
-						emit notify(tr("Registration"),
-							tr("Console registered. The Account ID is saved — next time you only need the PIN."), false);
-						emit registrationSucceeded();
 					}
-					else
-					{
-						emit notify(tr("Registration"), message, true);
-					}
-					emit registrationChanged();
+					endRegistering(ok, ok
+							? tr("Console registered. The Account ID is saved — next time you only need the PIN.") : message);
 				});
 		},
 		&err);
+	for(std::string *text : { &secret->pin, &account.base64, &account.hex, &account.decimal, &request.accountIdBase64 })
+		wipeText(text);
 
 	if(!started)
 	{
-		emit notify(tr("Registration"), translateMessage(err), true);
+		endRegistering(false, translateMessage(err));
 		return;
 	}
 	registering_ = true;
@@ -1271,6 +1322,7 @@ void StreamController::cancelRegistration()
 {
 	if(!registering_)
 		return;
+	registeringStopped_ = true;
 	registration_->cancel();
 }
 

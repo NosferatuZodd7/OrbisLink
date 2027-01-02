@@ -210,8 +210,10 @@ ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
 	const provider::ProviderFacts &known)
 {
 	ProbeResult result = probeFtp(address, ftpPort, timeoutMs, otherFtpPorts);
-	if(!trim(address).empty())
-		detectProviders(result, address, installerPort, timeoutMs, ps5, known);
+	if(trim(address).empty())
+		return result;
+	provider::consoleGreeted(address, result.ftpDetail.compare(0, 3, "220") == 0 ? result.ftpDetail : std::string());
+	detectProviders(result, address, installerPort, timeoutMs, ps5, known);
 	return result;
 }
 
@@ -481,7 +483,9 @@ ConsoleStatus ConsoleManager::checkNow()
 		// etaHEN's DPI v1, which shows a notification for each connection. So
 		// it is asked where nothing answers on the set port and nexHEN's is
 		// the only folder in /data; and, as the set port (it may be kept from
-		// another day), where it is not etaHEN that runs.
+		// another day), where it is not etaHEN that runs. And, saved as a PS5
+		// or not, never where the console says otherwise (takesPs5Port).
+		provider::consoleGreeted(cfg.consoleAddress, known.ftpGreeting);
 		const bool ps5 = activeConsoleIsPs5(cfg);
 		uint16_t nexHenPort = 0;
 		int64_t againMs = 0;
@@ -495,7 +499,8 @@ ConsoleStatus ConsoleManager::checkNow()
 			mayAsk = mayAskNexHen_;
 		}
 		const bool isSet = ps5 && cfg.installerPort == nexHenPort;
-		const bool goesOn = isSet && result.jailbreak.installer == "nexhen" && (!mayAsk || mayAsk());
+		const bool goesOn = isSet && result.jailbreak.installer == "nexhen" && (!mayAsk || mayAsk())
+			&& provider::takesPs5Port(cfg.consoleAddress);
 		detectProviders(probe, cfg.consoleAddress, isSet && !goesOn ? Settings().installerPort : cfg.installerPort, 2000, ps5,
 			known, activeProviderChoice(cfg));
 		const provider::Jailbreak &runs = probe.jailbreak;
@@ -504,6 +509,7 @@ ConsoleStatus ConsoleManager::checkNow()
 									  : probe.ftpOk && runs.name == "nexHEN";
 		result.nexHenPort = 0;
 		if(ps5 && !goesOn && mayBeThere && runs.installer.empty() && now >= againMs && (!mayAsk || mayAsk())
+			&& provider::takesPs5Port(cfg.consoleAddress)
 			&& askPorts(cfg.consoleAddress, { nexHenPort }, 1000).front().open)
 		{
 			const HttpResponse said = HttpClient(3000).get("http://" + cfg.consoleAddress + ":" + std::to_string(nexHenPort) + "/state");

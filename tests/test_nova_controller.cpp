@@ -1230,6 +1230,111 @@ ORBISLINK_TEST(the_panels_switches_are_saved_on_the_console_and_wait_for_nova_to
 	CHECK(state(0) == "off");
 }
 
+// Registering for Remote Play with no PIN typed: the two settings on the console, then the permission by a code on its screen.
+ORBISLINK_TEST(remote_play_is_allowed_on_the_console_and_then_by_a_code_on_its_screen)
+{
+	freshStore();
+	std::mutex mutex;
+	std::string screen;
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.rate_limits = false;
+	config.output_closed = true;
+	config.on_screen_code = [&](const std::string &code, const std::string &, const std::vector<std::string> &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		screen = code;
+	};
+	const auto bridge = [&](bool approval) {
+		config.screen_approval = approval;
+		return std::make_unique<nova::mock::MockBridge>(config);
+	};
+	auto mock = bridge(false);
+	const int port = mock->listen("127.0.0.1", 0).value();
+	nova::Capability off;
+	off.id = "remoteplay.register";
+	mock->set_capability(off);
+	test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	ftp.makeFolder("/data/nova");
+	ftp.putFile("/data/nova/config.json", R"({"schema_version":2,"features":{"files":false}})");
+	NovaController nova(host());
+	const auto idle = [&]() { return waitFor([&]() { return !nova.busy(); }); };
+	const auto pair = [&](int at, bool notices, bool remotePlay) {
+		nova.beginPairing("host-a", "127.0.0.1", at, notices, remotePlay);
+		CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+		std::string code;
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			code = screen;
+		}
+		nova.completePairing(QString::fromStdString(code));
+		CHECK(waitFor([&]() { return nova.sessionAddress() == "127.0.0.1" && !nova.busy() && !nova.waitingForCode(); }));
+	};
+	const auto waits = [&]() { return nova.registerWaits("host-a", "127.0.0.1"); };
+	const auto refused = [&]() { return nova.registerRefused("host-a", "127.0.0.1"); };
+	CHECK(nova.registerState().isEmpty());
+	pair(port, true, false);
+	CHECK(nova.registerState() == "off" && !waits());
+
+	// The settings: both, the rest as it was. They are there for the next NOVA, not for this one.
+	nova.allowRegister("host-a", "127.0.0.1", ftp.port());
+	CHECK(waitFor([&]() { return !nova.busy() && nova.message().contains("Saved on the console"); }));
+	CHECK(nlohmann::json::parse(ftp.file("/data/nova/config.json"))["features"]
+		== nlohmann::json::parse(R"({"files":false,"screen_approval":true,"remote_play":true})"));
+	CHECK(waits());
+	nova.refresh("host-a", "127.0.0.1", port);
+	CHECK(idle() && waits());
+	// One that could not be written does not wait for anything.
+	ftp.putFile("/data/nova/config.json", "{not json");
+	nova.allowRegister("host-a", "127.0.0.1", ftp.port());
+	CHECK(waitFor([&]() { return !nova.busy() && nova.messageIsError(); }));
+	CHECK(!waits());
+
+	// On by hand without the other one: the permission does not come, and that is said.
+	off.supported = off.available = true;
+	off.permission_required = nova::Scope::PairRemotePlay;
+	mock->set_capability(off);
+	pair(port, false, true);
+	CHECK(!nova.messageIsError() && nova.message().contains("did not give the permission"));
+	CHECK(nova.registerState() == "refused" && refused());
+	nova.noticeBridge("host-a", "127.0.0.1", 0); // the console restarts
+	CHECK(!refused());
+
+	// A NOVA that started with both: a code on the screen gives it, and the permissions there were stay.
+	auto next = bridge(true);
+	const int again = next->listen("127.0.0.1", 0).value();
+	next->set_capability(off);
+	nova.forget("host-a", "127.0.0.1");
+	pair(again, true, false);
+	CHECK(nova.registerState() == "refused" && !refused());
+	pair(again, false, true);
+	CHECK(nova.registerState() == "ready" && !nova.messageIsError());
+	CHECK(nova.grantedScopes().contains("PAIR_REMOTE_PLAY") && nova.grantedScopes().contains("NOTIFY_CONSOLE"));
+	pair(again, true, false);
+	CHECK(nova.grantedScopes().contains("PAIR_REMOTE_PLAY"));
+	CHECK(!nova.identityOf("host-a", "127.0.0.1").helloProvider.empty());
+}
+
+// One thing at a time on the console's loader: while a payload is on its way NOVA is not sent, and the turn is given back.
+ORBISLINK_TEST(nova_waits_its_turn_for_the_loader)
+{
+	freshStore();
+	NovaController::Host app = host();
+	bool taken = true;
+	QStringList turns;
+	app.loaderTurn = [&](bool take) {
+		turns << (take ? "take" : "free");
+		return !taken;
+	};
+	NovaController nova(app);
+	nova.connectNova("", "127.0.0.2", test::closedPort(), true);
+	CHECK(!nova.busy() && nova.messageIsError() && nova.message().contains("still running"));
+	taken = false;
+	nova.connectNova("", "127.0.0.2", test::closedPort(), true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(turns == QStringList({ "take", "take", "free" }));
+}
+
 // Paired the usual way, so without the notices' permission: the choice is kept, and the button gets it.
 ORBISLINK_TEST(notices_turned_on_without_their_permission_lead_to_pairing_again)
 {

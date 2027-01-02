@@ -149,4 +149,5 @@ files.
 The PS5's 9090 is looked at by itself only on a PS5 where nexHEN alone is
 named and nothing answers on the set installer port: the same port can be
 etaHEN's optional DPI v1, a raw JSON socket that shows a notification on the
-console for every connection it takes. Never on a PS4.
+console for every connection it takes. Never on a PS4, nor on one
+saved as a PS5 that gives itself away ([PROVIDERS.md](PROVIDERS.md)).

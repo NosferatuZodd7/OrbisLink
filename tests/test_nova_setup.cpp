@@ -1305,6 +1305,52 @@ ORBISLINK_TEST(functions_ask_about_the_settings_too_and_turn_nothing_off)
 	}
 }
 
+// The two lines that let an app register for Remote Play with no PIN typed (PROTOCOL.md §10.8): together, or not at all.
+ORBISLINK_TEST(remote_play_is_two_lines_of_the_config_and_nothing_else)
+{
+	NovaFunctions functions;
+	functions.screenApproval = functions.remotePlay = true;
+	Setup setup;
+	CHECK(setNovaFunctions(functions, setup.deps()).wroteConfig);
+	CHECK(configOf(setup.console)
+		== nlohmann::json::parse(R"({"schema_version":2,"features":{"remote_play":true,"screen_approval":true}})"));
+
+	const std::string before = R"({"schema_version": 2, "bridge": {"lan_enabled": true, "port": 7710}, "features": )"
+		R"({"screen_approval": false, "files": false, "notify": true, "later": 3}, "future": [1, 2]})";
+	setup.console.files[kNovaConfigPath] = before;
+	CHECK(setNovaFunctions(functions, setup.deps()).ok());
+	nlohmann::json expected = nlohmann::json::parse(before);
+	expected["features"]["screen_approval"] = true;
+	expected["features"]["remote_play"] = true;
+	CHECK(configOf(setup.console) == expected);
+	CHECK_EQ(setup.console.files[kNovaConfigBackupPath], before);
+	// Seen on already: nothing is written, and it is no difference to ask about.
+	const int writes = setup.console.writes;
+	const NovaSetupResult again = setNovaFunctions(functions, setup.deps());
+	CHECK(again.ok() && !again.wroteConfig);
+	CHECK_EQ(setup.console.writes, writes);
+
+	// On since the copy: bringing the saved ones back leaves it on.
+	const std::string saved = R"({"schema_version":2,"bridge":{"lan_enabled":true,"port":7711}})";
+	setup.console.files[kNovaConfigBackupPath] = saved;
+	NovaFunctions space;
+	space.diskSpace = true;
+	NovaSetupDeps deps = setup.deps();
+	deps.settings = NovaSettingsChoice::BringBack;
+	CHECK(setNovaFunctions(space, deps).ok());
+	CHECK(configOf(setup.console)["features"]["screen_approval"] == true && configOf(setup.console)["features"]["remote_play"] == true);
+	CHECK_EQ(configOf(setup.console)["bridge"]["port"].get<int>(), 7711);
+
+	// Broken, or it cannot be written: left as it is.
+	setup.console.files = { { kNovaConfigPath, "{\"schema_version\":2" } };
+	CHECK(setNovaFunctions(functions, setup.deps()).error == NovaSetupError::ConfigRefused);
+	CHECK_EQ(setup.console.files.size(), size_t(1));
+	setup.console.files[kNovaConfigPath] = before;
+	setup.console.refusals = 4;
+	CHECK(setNovaFunctions(functions, setup.deps()).error == NovaSetupError::Files);
+	CHECK_EQ(setup.console.files[kNovaConfigPath], before);
+}
+
 // "Done" is said only once the change is still there some seconds later.
 ORBISLINK_TEST(a_change_undone_after_it_was_seen_is_made_again_or_said)
 {

@@ -90,7 +90,8 @@ def main() -> int:
             heard_in = os.path.join(home, "console.out")
             with open(heard_in, "w", encoding="utf-8") as out:
                 mock = subprocess.Popen([sys.executable, arguments.mock, "--ftp-port", str(free_port()), "--api-port", str(free_port()),
-                                         "--root", root, "--print-ports", "--ftp-decrypts"], stdout=out, text=True, encoding="utf-8",
+                                         "--root", root, "--print-ports", "--ftp-decrypts", "--ftp-greeting", "220 ready"],
+                                        stdout=out, text=True, encoding="utf-8",
                                         env=child_env())
             app = None
             try:

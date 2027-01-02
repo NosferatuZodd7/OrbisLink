@@ -10,7 +10,8 @@
 // what is saved, and pairing again is explained before anything is asked of the
 // console. Nothing is cut in either language, the page's buttons stay inside it,
 // and a Bridge's words are never read as rich text. ConsoleStatus.qml says the
-// same state in a line.
+// same state in a line. PrepareDialog.qml: each of the two answers, PS4 and PS5,
+// is the one that is saved, and the console is followed only while it is open.
 #include "test_support.h"
 
 #include <QDir>
@@ -150,6 +151,7 @@ ApplicationWindow {
 	property alias page: page
 	property alias panel: status
 	property string went: ""
+	property QtObject prepareDialog: QtObject { property bool opened: false }
 	function goTo(name) { went = name }
 	// As the app's window does (Main.qml): the one Motion setting, and NOVA's state, read once.
 	Binding { target: Theme; property: "motion"; value: app.backgroundAnimation === "on" ? "full" : app.backgroundAnimation }
@@ -157,6 +159,56 @@ ApplicationWindow {
 	NovaView { id: page; width: 660; height: 560 }
 	ConsoleStatus { id: status; visible: false; width: 560 }
 	function start() { page.connect() }
+})";
+
+// What "Prepare the console" reads and calls besides.
+constexpr const char *kPrepareApp = R"(import QtQml
+QtObject {
+	property string consoleAddress: "192.0.2.10"
+	property string consoleName: "Sala"
+	property var consoles: [{ address: "192.0.2.10", name: "Sala", type: "ps5", hostId: "", active: true }]
+	property string ftpState: "available"
+	property string installerState: "unavailable"
+	property string remotePlayState: "unavailable"
+	property string consoleFirmware: ""
+	property var ftpReachable: ({})
+	property var ftpSpace: ({})
+	property var jailbreaks: ({})
+	property string backgroundAnimation: "off"
+	property string streamAccountId: ""
+	property var accounts: []
+	property string said: ""
+	property int looks: 0
+	function setConsoleKind(address, ps5) { said = address + (ps5 ? " ps5" : " ps4") }
+	function lookAgain() { ++looks }
+	function consoleStatusDetails() { return ({ freeSpace: [], titanCore: "", ftpPort: 2121 }) }
+	function settingsMap() { return ({ firstRunDone: true }) }
+	function applySettings(change) { }
+})";
+
+constexpr const char *kPrepare = R"(import QtQml
+QtObject {
+	property var lines: [{ id: "console", title: "Sala", state: "ready", stateText: "Ready", text: "PS5", action: "change", actionText: "Change…", byPerson: true }]
+	property string step: ""
+	property string message: ""
+	property string next: ""
+	property var users: []
+	property int user: -1
+	function installerPort() { return 9090 }
+	function giveUp() { }
+})";
+
+constexpr const char *kPrepareWindow = R"(import QtQuick
+import QtQuick.Controls
+ApplicationWindow {
+	id: window
+	visible: true
+	width: 900
+	height: 600
+	property alias screen: screen
+	Binding { target: Theme; property: "motion"; value: "off" }
+	NovaState { id: novaState }
+	PrepareDialog { id: screen }
 })";
 
 // Twice: a text's new size moves the layout only once it was drawn.
@@ -420,7 +472,7 @@ ORBISLINK_TEST(connect_nova_that_finds_it_running_asks_for_the_code_by_itself)
 	QObject *const connect = made.dialog("NovaConnectDialog"), *const pair = made.dialog("NovaPairDialog");
 	const auto start = [&](const char *mode) {
 		QMetaObject::invokeMethod(connect, "start", Q_ARG(QVariant, mode), Q_ARG(QVariant, ""),
-			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false));
 		settle();
 		call(connect, "send");
 	};
@@ -951,12 +1003,12 @@ ORBISLINK_TEST(nothing_is_cut_in_either_language)
 		settle();
 		CHECK(made.cutText().startsWith(QStringLiteral("nova-hen-")));
 		QMetaObject::invokeMethod(dialog, "start", Q_ARG(QVariant, "remove"), Q_ARG(QVariant, ""),
-			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121));
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false));
 		settle();
 		CHECK_EQ(made.cutText().toStdString(), "");
 		call(dialog, "close");
 		QMetaObject::invokeMethod(pairDialog, "start", Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-			Q_ARG(QVariant, 7710), Q_ARG(QVariant, false));
+			Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 		settle();
 		CHECK_EQ(made.cutText().toStdString(), "");
 		made.nova->setProperty("messageIsError", false);
@@ -1004,7 +1056,7 @@ ORBISLINK_TEST(the_bridges_words_are_plain_text)
 	check(2); // the page behind and the dialog
 	call(dialog, "close");
 	QMetaObject::invokeMethod(pairDialog, "start", Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-		Q_ARG(QVariant, 7710), Q_ARG(QVariant, false));
+		Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 	settle();
 	check(2);
 }
@@ -1151,6 +1203,67 @@ ORBISLINK_TEST(settings_says_where_the_free_space_is)
 	CHECK(said() == without);
 	nova->setProperty("sessionAddress", "");
 	CHECK(said() == without);
+}
+
+ORBISLINK_TEST(each_answer_is_saved_as_what_it_says_and_only_an_open_screen_follows_the_console)
+{
+	QQmlEngine engine;
+	const QUrl folder = QUrl::fromLocalFile(QStringLiteral(NOVA_QML_DIR "/"));
+	const auto make = [&](const char *qml) {
+		QQmlComponent component(&engine);
+		component.setData(qml, folder.resolved(QUrl(QStringLiteral("TestWindow.qml"))));
+		QObject *made = component.create();
+		if(!made)
+			std::printf("%s\n", qPrintable(component.errorString()));
+		CHECK(made);
+		return made;
+	};
+	const QScopedPointer<QObject> nova(make(kNova)), app(make(kPrepareApp)), prepare(make(kPrepare));
+	engine.rootContext()->setContextProperty(QStringLiteral("softwareRendering"), true);
+	engine.rootContext()->setContextProperty(QStringLiteral("nova"), nova.data());
+	engine.rootContext()->setContextProperty(QStringLiteral("app"), app.data());
+	engine.rootContext()->setContextProperty(QStringLiteral("prepare"), prepare.data());
+	const QScopedPointer<QObject> window(make(kPrepareWindow));
+	QObject *const screen = window->property("screen").value<QObject *>();
+	CHECK(screen);
+	settle();
+	CHECK_EQ(app->property("looks").toInt(), 0);
+	call(screen, "begin");
+	CHECK_EQ(app->property("looks").toInt(), 1);
+
+	QObject *const question = screen->findChild<QObject *>(QStringLiteral("prepareKind"));
+	QObject *const again = screen->findChild<QObject *>(QStringLiteral("prepareKindAgain"));
+	CHECK(question && again && again->property("visible").toBool());
+	const auto press = [&](const char *words) {
+		QMetaObject::invokeMethod(again, "clicked");
+		settle();
+		CHECK(question->property("opened").toBool());
+		QList<QQuickItem *> left { qobject_cast<QQuickWindow *>(window.data())->contentItem()->parentItem()
+				? qobject_cast<QQuickWindow *>(window.data())->contentItem()->parentItem()
+				: qobject_cast<QQuickWindow *>(window.data())->contentItem() };
+		while(!left.isEmpty())
+		{
+			QQuickItem *const item = left.takeFirst();
+			if(item->isVisible() && item->property("text").toString() == QLatin1String(words)
+				&& item->metaObject()->indexOfSignal("clicked()") >= 0)
+			{
+				QMetaObject::invokeMethod(item, "clicked");
+				settle();
+				return app->property("said").toString().toStdString();
+			}
+			left << item->childItems();
+		}
+		return std::string("no such button");
+	};
+	CHECK_EQ(press("PS5"), std::string("192.0.2.10 ps5"));
+	CHECK_EQ(press("PS4"), std::string("192.0.2.10 ps4"));
+
+	call(screen, "close");
+	const int looks = app->property("looks").toInt();
+	QElapsedTimer waited;
+	for(waited.start(); waited.elapsed() < 9000;)
+		QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+	CHECK_EQ(app->property("looks").toInt(), looks);
 }
 
 int main(int argc, char **argv)

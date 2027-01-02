@@ -75,7 +75,8 @@ Loaded whatRuns(const std::string &host, uint16_t ftpPort)
 		facts.ftpGreeting = answer.greeting;
 	}
 	// 9090 open and not nexHEN's: etaHEN's DPI v1. Not asked with a greeting that says whose it is.
-	loaded.another = loaded.another || (!named && tcpProbe(host, console.installerPort, 1200));
+	provider::consoleGreeted(host, facts.ftpGreeting);
+	loaded.another = loaded.another || (!named && provider::takesPs5Port(host) && tcpProbe(host, console.installerPort, 1200));
 	provider::findJailbreak(console, provider::makeConsoleProviders(console), facts);
 	if(facts.jailbreak.answered() && facts.jailbreak.by != provider::JailbreakBy::Port)
 		loaded.name = facts.jailbreak.name;
@@ -1096,6 +1097,16 @@ bool PayloadsController::takesOne(const QString &file, const QString &address)
 	if(sending_ != asked) // else the button pressed twice
 		emit finished(tr("Another action is still running on the console: try again once it is done."), true);
 	return false;
+}
+
+bool PayloadsController::hold(bool take)
+{
+	static const QString nova = QStringLiteral("NOVA");
+	if(take && !sending_.isEmpty())
+		return false;
+	if(take || sending_ == nova)
+		sending_ = take ? nova : QString();
+	return true;
 }
 
 void PayloadsController::sendWhenFree(const QString &file, const QString &address, std::function<void()> send)

@@ -75,7 +75,7 @@ set(NOVA_SDK_DIR "" CACHE PATH "A NOVA-SDK checkout; empty: fetched at NOVA_SDK_
 # NOVA-HEN pins the same one, since a Bridge and a client on different SDKs may
 # not accept each other's message signatures. Keep NOVA_SDK_REF in
 # .github/workflows/ci.yml equal. Not a cache entry: a bump here moves every build.
-set(NOVA_SDK_COMMIT "0872317adf4ac27ee790d313583b0f3186b55207")
+set(NOVA_SDK_COMMIT "09879c210de0dece4909f3be103b4858c108193d")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(CURL REQUIRED)
@@ -116,6 +116,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/console/activator_safety.cpp
 	src/orbislink/console/compat_table.cpp
 	src/orbislink/console/console_manager.cpp
+	src/orbislink/console/prepare_lines.cpp
 	src/orbislink/ftp/ftp_client.cpp
 	src/orbislink/ftp/ftp_stream.cpp
 	src/orbislink/ftp/at_once.cpp
@@ -160,6 +161,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/pkg/ps5_converter.cpp
 	src/orbislink/pkg/sfo_parser.cpp
 	src/orbislink/providers/console_provider.cpp
+	src/orbislink/providers/console_said.cpp
 	src/orbislink/providers/etahen_provider.cpp
 	src/orbislink/providers/generic_provider.cpp
 	src/orbislink/providers/goldhen_rpi_provider.cpp
@@ -435,6 +437,8 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/window_chrome.cpp
 			src/orbislink/qt/web_remote_controller.cpp
 			src/orbislink/qt/nova_controller.cpp
+			src/orbislink/qt/prepare_controller.cpp
+			src/orbislink/qt/prepare_host.cpp
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_output.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_input.cpp>
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/gamepad.cpp>

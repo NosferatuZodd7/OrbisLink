@@ -30,6 +30,8 @@ GlassDialog {
     property bool confirmEnabled: true
     // The other of two answers, in the place of Cancel (the corner and Esc still cancel); "" for none.
     property string otherText: ""
+    // What is confirmed takes nothing away (it can be undone): not in red.
+    property bool harmless: false
     // Whatever the caller wants back when it is confirmed.
     property var payload: undefined
     // Where the keyboard goes back to once it closes: what had it when it
@@ -136,7 +138,8 @@ GlassDialog {
             objectName: "confirmAccept"
             text: dialog.confirmText
             iconName: dialog.confirmIcon
-            danger: dialog.otherText.length === 0 // of two answers, neither is the dangerous one
+            danger: dialog.otherText.length === 0 && !dialog.harmless // of two answers, neither is the dangerous one
+            primary: dialog.harmless
             solid: danger
             enabled: dialog.confirmEnabled && (dialog.checkText.length === 0 || consent.checked)
             KeyNavigation.tab: dialog.firstButton

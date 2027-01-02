@@ -44,7 +44,8 @@
         <file alias="FtpFolderPicker.qml">FtpFolderPicker.qml</file>
         <file alias="SettingsDialog.qml">SettingsDialog.qml</file>
         <file alias="ColorPicker.qml">ColorPicker.qml</file>
-        <file alias="FirstRunWizard.qml">FirstRunWizard.qml</file>
+        <file alias="PrepareDialog.qml">PrepareDialog.qml</file>
+        <file alias="NovaRegisterDialog.qml">NovaRegisterDialog.qml</file>
         <file alias="DiagnosticsDialog.qml">DiagnosticsDialog.qml</file>
         <file alias="KlogPanel.qml">KlogPanel.qml</file>
         <file alias="UpdateDialog.qml">UpdateDialog.qml</file>

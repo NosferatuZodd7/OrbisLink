@@ -6,6 +6,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,7 +31,8 @@ struct NovaLinkResult
 	std::string code;    // the protocol's error code ("UNAUTHENTICATED", "TRANSPORT_ERROR", …), "" on success
 	provider::ErrorKind kind = provider::ErrorKind::Failed; // the code's kind (PROVIDER.md §6.4)
 	std::string message; // what the SDK or the Bridge said (English, for the log and the dialog)
-	int64_t retryAfterMs = 0; // RATE_LIMITED: how long the Bridge asks to wait
+	int64_t retryAfterMs = 0; // RATE_LIMITED, CONFLICT: how long the Bridge asks to wait
+	std::string consoleCode; // BACKEND_ERROR of a Remote Play call: the console's own ("0x80FC0000"), else ""
 };
 
 struct NovaSessionInfo
@@ -72,6 +74,43 @@ struct NovaLogLine
 enum class NovaNotice { TransferFinished, InstallFinished, Test };
 const char *novaNoticeText(NovaNotice notice, bool portuguese);
 
+// A user signed in on the console now (PROTOCOL.md §10.8). Name and account id are for the screen and the
+// registration only, never for a log.
+struct NovaRemotePlayUser
+{
+	enum class Account { Known, None, NotSaid }; // None: registering would fail for this user
+	int userId = 0;
+	std::string name; // "" when the console does not give it
+	Account account = Account::NotSaid;
+	std::string accountId; // Known: base64 of the 8 bytes, the form StreamRegistration takes
+	bool foreground = false; // the user whose turn it is on the screen
+};
+
+// The PIN of a Remote Play registration: a secret while it lives, never for a log.
+struct NovaRegistrationPin
+{
+	std::string pin; // 8 digits, leading zeros kept
+	int expiresInS = 0;
+};
+
+// What a result of the Remote Play calls means, for the app to say in words.
+enum class NovaRemotePlayOutcome
+{
+	Done,
+	Missing,     // this NOVA has no such function: it needs a newer one
+	Off,         // turned off on the console, or its kind has no such function (a PIN on a PS4)
+	NotAllowed,  // this PC was paired without PAIR_REMOTE_PLAY
+	NotPaired,   // the console no longer knows this PC
+	Unavailable, // this firmware lacks the call, or it or the notice on the TV did not go through
+	Busy,        // another device is registering: retryAfterMs
+	Wait,        // too many tries: retryAfterMs
+	Refused,     // the console's own call failed: consoleCode
+	Ended,       // no PIN of this PC lives: it expired, or was ended
+	Network,     // no answer, or the connection was lost
+	Failed,      // anything else, as another provider: code and message
+};
+NovaRemotePlayOutcome novaRemotePlayOutcome(const NovaLinkResult &result);
+
 // Pairing with and logging in to a console's NOVA Bridge through NOVA-SDK's
 // nova::client. Every call blocks (each one time-boxed): call it off the GUI
 // thread, one at a time. The secret never goes to the log.
@@ -87,9 +126,12 @@ public:
 	// in its output (that of the tool that loaded it) or, once nobody reads that,
 	// shows it on the console's screen only (PROTOCOL.md §10.7): codeOnScreen().
 	// The connection stays open for completePairing(). `notices` asks for
-	// NOTIFY_CONSOLE on top of the desktop's default permissions.
+	// NOTIFY_CONSOLE on top of the desktop's default permissions, `remotePlay` for
+	// PAIR_REMOTE_PLAY. The console gives that one only for a code on its screen,
+	// and only with features.screen_approval on (§10.4): otherwise the pairing goes
+	// on without it, and the credential's grantedScopes do not name it.
 	NovaLinkResult beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
-		int timeoutMs = 5000, bool notices = false);
+		int timeoutMs = 5000, bool notices = false, bool remotePlay = false);
 	// The code the person typed; on success `out` holds the credential (its
 	// address is the host paired with) and the connection is closed. A wrong
 	// code or RATE_LIMITED keeps the pairing (it lives on this connection).
@@ -119,14 +161,33 @@ public:
 	NovaLinkResult sendNotice(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, NovaNotice notice, bool portuguese, int timeoutMs = 5000);
 
+	// Registering this PC for Remote Play with nothing typed (PROTOCOL.md §10.8; needs hardware test). On one
+	// NovaLink, in this order: the users, the PIN, chiaki's registration, the end. The connection stays open in
+	// between, because the PIN ends with it: close() gives it up. So does a call that fails, or one for another
+	// console. The network can read the account ids and the PIN: the person is told before beginRegistration().
+	// With more than one user, the one in front is proposed: the console may take no other (needs hardware test).
+	// 10 s: NOVA waits a few seconds for each console call, and answers why when one hangs.
+	NovaLinkResult remotePlayUsers(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, std::vector<NovaRemotePlayUser> *out, int timeoutMs = 10000);
+	// Shows a notice on the TV each time: only when the person asks, never again by itself.
+	NovaLinkResult beginRegistration(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, NovaRegistrationPin *out, int timeoutMs = 10000);
+	// Only once the registration has ended, well or badly, or to give up: before that it makes the console refuse
+	// it. `registered`: what the console says, empty when it does not; credentials that chiaki handed over are
+	// good whatever this answers. Closes.
+	NovaLinkResult endRegistration(std::optional<bool> *registered, int timeoutMs = 10000);
+
 	void close();
 
 private:
 	NovaLinkResult open(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		NovaSessionInfo *out, int timeoutMs);
-	// open(), then whether this PC may use `capability` there.
+	// open(), then whether this PC may use `capability` there (null: the Bridge says so itself when asked).
 	NovaLinkResult openFor(const char *capability, const std::string &host, uint16_t port,
 		const NovaDeviceCredential &credential, const provider::NovaIdentity &known, int timeoutMs);
+	bool loggedIn() const; // on the connection an earlier call left open
+	// The same, and to this console as this device: a call for another one opens its own.
+	bool loggedInTo(const std::string &host, uint16_t port, const NovaDeviceCredential &credential) const;
 	struct Impl;
 	std::unique_ptr<Impl> impl_;
 };

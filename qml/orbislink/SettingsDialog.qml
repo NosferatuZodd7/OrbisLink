@@ -43,9 +43,8 @@ GlassDialog {
     // Sending a registration to OrbisLinkTV is built in (it needs OpenSSL).
     readonly property bool canTransfer: typeof transfer !== "undefined" && transfer !== null
 
-    // The first-run wizard lives in Main.qml; from here we only ask for it
-    // to appear again.
-    signal openWizard()
+    // "Prepare the console" lives in Main.qml; from here we only ask for it.
+    signal prepareConsole()
     signal aboutToLoad()
 
     function resolutionToIndex(resolution) {
@@ -622,12 +621,12 @@ GlassDialog {
     footer: GlassDialog.Footer {
         leading: StyledButton {
             subtle: true
-            text: qsTr("Setup wizard…")
+            text: qsTr("Prepare the console…")
             iconName: "sparkles"
             ToolTip.visible: hovered
             ToolTip.delay: Theme.tooltipDelay
-            ToolTip.text: qsTr("See the three first-run steps again")
-            onClicked: dialog.openWizard()
+            ToolTip.text: qsTr("See what the console in use is ready for, and what is missing")
+            onClicked: dialog.prepareConsole()
         }
         StyledButton {
             visible: dialog.section < 6 || dialog.edited

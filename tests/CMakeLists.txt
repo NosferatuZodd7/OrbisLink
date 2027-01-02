@@ -29,6 +29,7 @@ set(ORBISLINK_TESTS
 	test_providers
 	test_settings
 	test_console_probe
+	test_console_said
 	test_link_rate
 	test_console_locator
 	test_update
@@ -55,6 +56,7 @@ set(ORBISLINK_TESTS
 	test_activator_safety
 	test_http_client
 	test_compat_table
+	test_prepare
 	test_shadowmount
 )
 
@@ -422,6 +424,41 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	endif()
 	add_test(NAME test_nova_controller COMMAND test_nova_controller)
 	set_tests_properties(test_nova_controller PROPERTIES RESOURCE_LOCK nova_port) # Connect NOVA looks for one there first
+	# The screen "Prepare the console": the registration through NOVA, from its first question to the PIN forgotten.
+	add_executable(test_prepare_controller test_prepare_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_controller.cpp)
+	set_target_properties(test_prepare_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_prepare_controller PRIVATE orbislink_core Qt6::Core)
+	target_include_directories(test_prepare_controller PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	if(TARGET orbislink_nova AND TARGET nova::mock_bridge)
+		target_link_libraries(test_prepare_controller PRIVATE orbislink_nova nova::mock_bridge)
+		target_compile_definitions(test_prepare_controller PRIVATE
+			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+	endif()
+	add_test(NAME test_prepare_controller COMMAND test_prepare_controller)
+	# What that screen knows and does, with the app's own controllers: only Remote Play is stood in for.
+	add_executable(test_prepare_host test_prepare_host.cpp
+		prepare_host/orbislink/qt/stream_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_host.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/nova_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/app_controller.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/backdrop.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/ftp_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/queue_model.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/shadowmount_control.cpp)
+	set_target_properties(test_prepare_host PROPERTIES AUTOMOC ON)
+	set_source_files_properties(${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_host.cpp PROPERTIES
+		COMPILE_DEFINITIONS ORBISLINK_HAS_STREAM=1) # of this folder's targets only
+	target_link_libraries(test_prepare_host PRIVATE orbislink_core Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_prepare_host BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/prepare_host ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_prepare_host PRIVATE ORBISLINK_VERSION_STRING="test")
+	if(TARGET orbislink_nova)
+		target_link_libraries(test_prepare_host PRIVATE orbislink_nova)
+	endif()
+	add_test(NAME test_prepare_host COMMAND test_prepare_host)
+	set_tests_properties(test_prepare_host PROPERTIES RESOURCE_LOCK nova_port) # the app looks for a NOVA at its console
 	add_executable(test_nova_dialog test_nova_dialog.cpp)
 	target_link_libraries(test_nova_dialog PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_nova_dialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -731,7 +768,7 @@ if(TARGET orbislink-gui)
 		tip-shared tip-card tip-service tip-page tip-page-last chip-menu chip-add
 		add-console+ add-console-none add-console-found register+ register-details account-picker login-pin
 		login-pin-wrong launch launch-connecting keys keys-editing tv-details tv-notice tv-send tv-code tv-confirm
-		wizard-1 wizard-1-fail wizard-2 wizard-3 update update-downloading update-error
+		prepare prepare-choose prepare-lines update update-downloading update-error
 		settings-consoles settings-edit+ settings-add settings-accounts settings-account-new settings-account-edit
 		settings-phone settings-phone-on settings-phone-alone settings-play+ settings-look settings-colour settings-testing settings-stable
 		log-empty log-console-empty log-console log-console-paused store-replace store-replace-package notice-left-behind notice-over-window
@@ -744,6 +781,8 @@ if(TARGET orbislink-gui)
 	endif()
 	if(TARGET orbislink_nova)
 		list(TRANSFORM layout_win REPLACE "^over-payloads$" "over-nova;over-payloads")
+		list(TRANSFORM layout_win REPLACE "^prepare-lines$"
+			"prepare-lines;prepare-allow;prepare-connect;prepare-kind;prepare-warn;prepare-who;prepare-working;prepare-failed;prepare-done")
 	endif()
 	list(TRANSFORM layout_win PREPEND "win:")
 	list(TRANSFORM layout_win REPLACE "\\+$" ",combos")
@@ -1046,6 +1085,8 @@ endforeach()
 set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Many small files, one after the other: 83 s there on a good day.
 set_tests_properties(test_save_vault PROPERTIES TIMEOUT 300)
+# It listens on 9090, which test_prepare_host may ask.
+set_tests_properties(test_console_said PROPERTIES RESOURCE_LOCK nova_port)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_payload PRIVATE NAME_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")

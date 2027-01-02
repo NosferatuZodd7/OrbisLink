@@ -205,9 +205,14 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	ProviderFacts &facts)
 {
 	facts.installers.clear();
-	// On 9090 GoldHEN has its payload loader and etaHEN its DPI v1: where one of them greets, nexHEN's is not looked for there.
-	const std::string greets = ftpServerFromGreeting(facts.ftpGreeting).name;
-	const bool others = target.installerPort == 9090 && (greets == "GoldHEN" || greets == "etaHEN");
+	// Only a greeting: with none here, its FTP may not have been looked at yet, or be busy. Who looked says so (consoleGreeted).
+	if(facts.ftpGreeting.compare(0, 3, "220") == 0)
+		consoleGreeted(target.host, facts.ftpGreeting);
+	// GoldHEN's folder is looked for before 9090 is asked, not after.
+	if(target.ps5 && target.installerPort == 9090 && facts.ftpOk && facts.ftpPort != 0 && consoleSaid(target.host).kind.empty())
+		consoleHasFolders(target.host, jailbreakFolders(target.host, facts.ftpPort));
+	// etaHEN's DPI v1 is on 9090: where it greets, nexHEN's is not looked for there.
+	const bool others = target.installerPort == 9090 && ftpServerFromGreeting(facts.ftpGreeting).name == "etaHEN";
 	std::vector<std::thread> threads;
 	for(const auto &provider : providers)
 		if(provider->tellsJailbreak() && !(others && provider->id() == "nexhen"))
@@ -229,6 +234,8 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	if(signs.ftpPort == 0 || !facts.jailbreak.answered() || facts.jailbreak.by == JailbreakBy::Port)
 	{
 		signs.folders = jailbreakFolders(target.host, signs.ftpPort);
+		if(signs.ftpPort != 0)
+			consoleHasFolders(target.host, signs.folders);
 		facts.jailbreak = tellJailbreak(signs);
 	}
 }

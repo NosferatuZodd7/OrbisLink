@@ -73,8 +73,10 @@ setting first_run_done false
 shot 32-first-run.png --screenshot-delay 3500
 setting first_run_done true consoles "$CONSOLES"
 use_ps4
-shot 33-wizard-on-the-console.png --screenshot-delay 3500 --demo-wizard --shot-scene wizard-2
-shot 34-wizard-remote-play.png --screenshot-delay 3500 --demo-wizard --shot-scene wizard-3
+shot 33-prepare-choose.png --screenshot-delay 6000 --demo-wizard --shot-scene prepare-choose
+use_ps5
+shot 34-prepare-ps5.png --screenshot-delay 6000 --demo-wizard
+use_ps4
 
 # ── A console that does not answer, and one whose FTP refuses.
 setting consoles "[{\"name\":\"Sala PS4\",\"address\":\"$PS4_IP\",\"type\":\"ps4\"},

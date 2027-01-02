@@ -19,6 +19,7 @@
 #include "orbislink/qt/shelf_controller.h"
 #include "orbislink/qt/stay_awake.h"
 #include "orbislink/qt/payloads_controller.h"
+#include "orbislink/qt/prepare_host.h"
 #ifdef ORBISLINK_HAS_STORE
 #include "orbislink/qt/store_controller.h"
 #endif
@@ -460,6 +461,10 @@ int main(int argc, char **argv)
 	std::unique_ptr<AppController> controller;
 #ifdef ORBISLINK_HAS_STREAM
 	AppController::askWho = [](const std::string &address) { return StreamDiscovery::peek(address, 1000).id; };
+	provider::setAskConsoleKind([](const std::string &address) {
+		const HostInfo info = StreamDiscovery::peek(address, 1000);
+		return std::string(!info.found ? "" : info.ps5 ? "ps5" : "ps4");
+	});
 #endif
 	if(selfTestConsoles)
 		AppController::askWho = consolesselftest::whoAnswers;
@@ -577,7 +582,8 @@ int main(int argc, char **argv)
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
-		nullptr, nullptr, [app = controller.get()](const std::string &address) { return app->mayChangeAt(address); } });
+		nullptr, nullptr, [app = controller.get()](const std::string &address) { return app->mayChangeAt(address); },
+		[payloads = payloads.get()](bool take) { return payloads->hold(take); } });
 #ifdef ORBISLINK_HAS_NOVA
 	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
 		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
@@ -591,6 +597,7 @@ int main(int argc, char **argv)
 	auto shadowMount = std::make_unique<ShadowMountController>(controller.get());
 #endif
 
+	std::unique_ptr<PrepareController> prepare; // before the engine: its bindings read it to the end
 	QQmlApplicationEngine engine;
 	QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed, &app,
 		[](const QUrl &url) {
@@ -769,14 +776,24 @@ int main(int argc, char **argv)
 	// the question open.
 	controller->setAudioProbe([ptr = stream.get()]() { return ptr->audioPipeline(); });
 	controller->setVideoProbe([ptr = stream.get()]() { return ptr->videoSummary(); });
+	prepare = std::make_unique<PrepareController>(prepareHost(controller.get(), nova.get(), stream.get()));
+	QObject::connect(stream.get(), &StreamController::registrationEnded, prepare.get(), &PrepareController::registrationEnded);
+	QObject::connect(stream.get(), &StreamController::registrationChanged, prepare.get(), &PrepareController::refresh);
+	QObject::connect(stream.get(), &StreamController::consoleChanged, prepare.get(), &PrepareController::refresh);
 	engine.rootContext()->setContextProperty(QStringLiteral("stream"), stream.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("stream2"), stream2.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("streamBuiltIn"), true);
 #else
+	prepare = std::make_unique<PrepareController>(prepareHost(controller.get(), nova.get(), nullptr));
 	engine.rootContext()->setContextProperty(QStringLiteral("stream"), QVariant());
 	engine.rootContext()->setContextProperty(QStringLiteral("stream2"), QVariant());
 	engine.rootContext()->setContextProperty(QStringLiteral("streamBuiltIn"), false);
 #endif
+	for(const auto what : { &AppController::settingsChanged, &AppController::statusChanged, &AppController::ftpReachableChanged,
+			&AppController::consoleFirmwareChanged })
+		QObject::connect(controller.get(), what, prepare.get(), &PrepareController::refresh);
+	QObject::connect(nova.get(), &NovaController::changed, prepare.get(), &PrepareController::refresh);
+	engine.rootContext()->setContextProperty(QStringLiteral("prepare"), prepare.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("demoOverlay"), demoOverlay);
 	engine.rootContext()->setContextProperty(QStringLiteral("demoTab"), demoTab);
 	engine.rootContext()->setContextProperty(QStringLiteral("demoGames"), demoGames);

@@ -30,12 +30,12 @@ Item {
     readonly property string henLabel: henVersion.length > 0 ? jailbreak + " " + henVersion : jailbreak
     readonly property string henNote: jailbreak.length > 0 ? (app.jailbreakNotes[app.consoleAddress] || "") : ""
     readonly property string firmware: connected ? app.consoleFirmware : ""
-    // "PS4" or "PS5", for the badge.
+    // "PS4", "PS5", or "PS" while it is not known, for the badge.
     readonly property string kind: {
         for (var i = 0; i < app.consoles.length; ++i) {
             var c = app.consoles[i]
             if (c.address === app.consoleAddress)
-                return c.type === "ps5" ? "PS5" : "PS4"
+                return c.type === "ps5" ? "PS5" : c.type === "ps4" ? "PS4" : "PS"
         }
         return "PS"
     }

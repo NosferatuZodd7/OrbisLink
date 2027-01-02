@@ -116,9 +116,8 @@ Item {
     // ───────────────────────────── the scenes
     // Each is a list of pauses (ms after the step before) and steps.
     readonly property var scenes: ({
-        // The first-run wizard's second and third steps (--demo-wizard opens it).
-        "wizard-2": [1200, function () { firstRunWizard.next() }],
-        "wizard-3": [1200, function () { firstRunWizard.next(); firstRunWizard.next() }],
+        // "Prepare the console", choosing another one (--demo-wizard opens it).
+        "prepare-choose": [1200, function () { prepareDialog.act({ action: "change" }) }],
 
         // The consoles' page.
         "add-console": [1500, function () { first("AddConsoleCard").add() }],

@@ -134,14 +134,18 @@ struct Session : Attempt
 struct Registration : Attempt
 {
 	StreamRegistration registration;
-	Registration()
+	std::weak_ptr<int> kept; // what its answer holds: on the app's side, the account id
+	explicit Registration(bool typed = true)
 	{
+		const auto held = std::make_shared<int>();
+		kept = held;
 		StreamRegistration::Request request;
 		request.address = "127.0.0.1";
 		request.accountIdBase64 = "AAAAAAAAAAA=";
 		request.pin = 12345678;
+		request.typed = typed;
 		request.target = CHIAKI_TARGET_PS4_10;
-		CHECK(registration.start(request, [this](bool ok, StreamCredentials, std::string error) {
+		CHECK(registration.start(request, [this, held](bool ok, StreamCredentials, std::string error) {
 			said = ok ? "registered" : error;
 			over = true;
 		}));
@@ -199,6 +203,13 @@ ORBISLINK_TEST(silence_is_told_from_a_refusal)
 		Registration notWaiting; // the port is closed: its screen is not open
 		notWaiting.waitUntilOver();
 		CHECK(notWaiting.saidThat("The console is not waiting for a registration."));
+		CHECK(!notWaiting.kept.expired());
+		notWaiting.registration.forget();
+		CHECK(notWaiting.kept.expired());
+		// With NOVA's PIN nobody has a screen to open or a PIN to type.
+		Registration novas(false);
+		novas.waitUntilOver();
+		CHECK(novas.saidThat("The console was not waiting for a registration.") && novas.said.find("Link Device") == std::string::npos);
 	}
 	const socket_t search = openPort(SOCK_DGRAM);
 	{

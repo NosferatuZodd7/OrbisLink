@@ -240,12 +240,16 @@ public:
 	// Asks the console what state it is in (discovery) and reports the result
 	// in a notification: this is what runs when the refresh is requested.
 	Q_INVOKABLE void refreshConsole();
+	// The same with no word about it, for a screen that follows the console while it is open.
+	Q_INVOKABLE void lookAgain();
 	// Wakes a console in rest mode.
 	Q_INVOKABLE void wakeUp();
 	// Registers this PC on the console. The Account ID may come in hexadecimal,
 	// decimal or base64 — the conversion is done here, so no path in the
 	// interface can send the console a form it refuses.
 	Q_INVOKABLE void registerConsole(const QString &pin, const QString &accountIdBase64);
+	// Not `typed`: NOVA's PIN, and whoever asked says how it ended (registrationEnded), not a toast.
+	void registerConsole(std::string pin, std::string accountId, bool typed = true);
 	// The same Account ID in the three forms, so the interface can show the
 	// other two while one of them is being typed.
 	Q_INVOKABLE QVariantMap accountIdForms(const QString &message) const;
@@ -334,6 +338,8 @@ signals:
 	// The console accepted this PC: the registration dialog closes and the
 	// window goes back to the console's card.
 	void registrationSucceeded();
+	// Each registerConsole() ends here once, also one that never began: the message says why not.
+	void registrationEnded(bool ok, const QString &message);
 	// Registration told who the console is (its kind and host-id), also
 	// when discovery never got an answer from it.
 	void consoleIdentified(const QString &address, bool ps5, const QString &hostId);
@@ -371,7 +377,9 @@ private:
 	void applyHost(const HostInfo &info);
 	void loadCredentials();
 	bool expectedPs5() const;
-	void registerWith(const QString &pin, const QString &accountIdBase64, int target, bool ps5);
+	struct PairingSecret; // the PIN and the account id, wiped with their last holder
+	void registerWith(const std::shared_ptr<PairingSecret> &secret, int target, bool ps5);
+	void endRegistering(bool ok, const QString &message);
 	// The console asked for the account PIN: the account's own saved one
 	// goes once, otherwise the user is asked.
 	void answerLoginPin(bool incorrect);
@@ -387,6 +395,8 @@ private:
 	QString sessionState_ = QStringLiteral("idle");
 	QString sessionDetail_;
 	bool registering_ = false;
+	bool registeringTyped_ = true;
+	bool registeringStopped_ = false; // cancelled while the console was still being asked what it is
 	bool streaming_ = false;
 	// The "not streaming this screen" notice (chiaki's word, or the picture's).
 	DisplayBlock display_;
@@ -533,6 +543,7 @@ private:
 	bool loginPinSent_ = false;
 	bool searching_ = false;
 	bool notifyWhenDone_ = false;
+	bool looking_ = false; // lookAgain()
 
 	HostInfo host_;
 	StreamCredentials credentials_;

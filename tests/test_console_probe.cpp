@@ -495,6 +495,8 @@ ORBISLINK_TEST(only_a_ps5_is_asked_on_9090)
 	target.installerPort = 9090;
 	CHECK_EQ(target.askedPort(), 12800);
 	target.ps5 = true;
+	target.host = "192.0.2.9";
+	provider::consoleGreeted(target.host, ""); // looked at, and nothing says it is a PS4 (test_console_said)
 	CHECK_EQ(target.askedPort(), 9090);
 	target.ps5 = false;
 	target.installerPort = 12801;

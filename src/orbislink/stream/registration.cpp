@@ -22,6 +22,7 @@ struct StreamRegistration::Impl
 	ChiakiRegist regist {};
 	std::atomic<bool> running { false };
 	bool started = false;
+	bool typed = true;
 	std::string host;
 	Finished finished;
 
@@ -36,6 +37,13 @@ struct StreamRegistration::Impl
 };
 
 namespace {
+
+void writeOver(void *data, size_t size)
+{
+	volatile unsigned char *at = static_cast<unsigned char *>(data); // volatile: the compiler may not leave it out
+	for(size_t i = 0; i < size; ++i)
+		at[i] = 0;
+}
 
 StreamCredentials fromChiaki(const ChiakiRegisteredHost *host)
 {
@@ -62,6 +70,33 @@ struct Refusal
 	std::string diagnostics;
 	std::string message;
 };
+
+// With a PIN that NOVA asked for: no screen to open, no PIN to type. "" for what is said the same.
+std::string withNoPinTyped(const ConsoleReply &reply)
+{
+	switch(reply.reason)
+	{
+		case CHIAKI_RP_APPLICATION_REASON_INVALID_PSN_ID:
+			return QT_TRANSLATE_NOOP("Messages", "The console did not take that user's PSN account. Choose the user in front on "
+				"the TV, then try again.");
+		case CHIAKI_RP_APPLICATION_REASON_REGIST_FAILED:
+			return QT_TRANSLATE_NOOP("Messages", "The console refused the PIN it gave. Try again: it gives a new one.");
+		case CHIAKI_RP_APPLICATION_REASON_IN_USE:
+		case CHIAKI_RP_APPLICATION_REASON_CRASH:
+		case CHIAKI_RP_APPLICATION_REASON_RP_VERSION:
+			return {};
+		default:
+			break;
+	}
+	if(reply.answered)
+		return QT_TRANSLATE_NOOP("Messages", "The console answered, but did not complete the registration. Try again: it gives a "
+			"new PIN.") + reply.code();
+	if(reply.reached)
+		return QT_TRANSLATE_NOOP("Messages", "The console was not waiting for a registration. Check that Remote Play is turned on "
+			"in its settings, then try again.");
+	return QT_TRANSLATE_NOOP("Messages", "The console did not answer. Check that it is on and on the same network as this PC, then "
+		"try again.");
+}
 
 Refusal explainRefusal(const ConsoleReply &reply)
 {
@@ -138,7 +173,10 @@ void registCallback(ChiakiRegistEvent *event, void *user)
 		default:
 		{
 			impl->running.store(false);
-			const Refusal refusal = explainRefusal(takeConsoleReply());
+			const ConsoleReply reply = takeConsoleReply();
+			Refusal refusal = explainRefusal(reply);
+			if(const std::string other = impl->typed ? std::string() : withNoPinTyped(reply); !other.empty())
+				refusal.message = other;
 			StreamTrace::instance().fail(refusal.diagnostics);
 			if(finished)
 				finished(false, {}, refusal.message);
@@ -187,17 +225,13 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 	// A previous attempt (a wrong PIN, say) has already finished, but its
 	// thread, stop pipe and copied strings are only released by fini, which
 	// joins: chiaki_regist_start would overwrite them.
-	if(impl_->started)
-	{
-		chiaki_regist_stop(&impl_->regist);
-		chiaki_regist_fini(&impl_->regist);
-		impl_->started = false;
-	}
+	forget();
 
 	{
 		std::lock_guard<std::mutex> lock(impl_->mutex);
 		impl_->finished = std::move(finished);
 		impl_->host = request.address;
+		impl_->typed = request.typed;
 	}
 
 	ChiakiRegistInfo info {};
@@ -220,6 +254,8 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 	surviveDroppedConnections();
 	const ChiakiErrorCode result =
 		chiaki_regist_start(&impl_->regist, chiakiLog(), &info, registCallback, impl_.get());
+	writeOver(&info, sizeof(info));
+	writeOver(accountId, sizeof(accountId));
 	if(result != CHIAKI_ERR_SUCCESS)
 	{
 		impl_->running.store(false);
@@ -232,6 +268,21 @@ bool StreamRegistration::start(const Request &request, Finished finished, std::s
 	impl_->started = true;
 	logInfo("Remote Play: registration started on " + request.address);
 	return true;
+}
+
+void StreamRegistration::forget()
+{
+	if(impl_->running.load())
+		return;
+	if(impl_->started)
+	{
+		chiaki_regist_stop(&impl_->regist);
+		chiaki_regist_fini(&impl_->regist); // joins its thread
+		writeOver(&impl_->regist, sizeof(impl_->regist));
+		impl_->started = false;
+	}
+	std::lock_guard<std::mutex> lock(impl_->mutex);
+	impl_->finished = nullptr;
 }
 
 void StreamRegistration::cancel()

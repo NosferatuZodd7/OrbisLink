@@ -232,8 +232,8 @@ already has a jailbreak and pairs this PC with it in one go
   yet**: the builds tried on the PS4 below still wrote `config.json` in place.
 - The backup is one, shared by every app. NOVA writes its defaults over a file
   it cannot read, so before a change the values are compared with it, but for
-  the three the apps set (`bridge.lan_enabled`, `features.disk_space`,
-  `features.notify`): when another one differs or is missing, nothing is
+  the five the apps set (`bridge.lan_enabled`, `features.disk_space`,
+  `features.notify`, `features.screen_approval`, `features.remote_play`): when another one differs or is missing, nothing is
   written and the app asks whether to keep the settings there now or bring the
   saved ones back. A missing file is made from the `-old` another run left
   beside it, else from the backup, never from defaults.
@@ -256,6 +256,11 @@ already has a jailbreak and pairs this PC with it in one go
   starts: with one running they work after the console restarts and NOVA is
   connected again. This app never turns them off there, as another app may use
   them, and never writes `features.files`.
+- `features.screen_approval` and `features.remote_play` are turned on the same way,
+  only from **Prepare the console** (`NovaController::allowRegister()` after its
+  question, or in Connect NOVA's own write when it was opened there for a PS5).
+- NOVA's ELF takes the payloads' turn (`PayloadsController::hold()`): none is
+  sent while another is on its way.
 - **Reconnect** (paired, no Bridge answering, e.g. after a restart) sends
   the kept file again and logs in with the saved pairing: no new code, no
   internet. With no file kept the button is **Connect NOVA**. **Another version…**
@@ -288,6 +293,23 @@ downloaded from GitHub and accepted by this code on a PC
 (`ORBISLINK_LIVE_NOVA=1 test_nova_setup`; a normal run does not go out to the
 internet). On a console it has run on one PS4 only: the two tests below,
 with builds from before `config.json` was replaced whole.
+
+### Registering for Remote Play with no PIN typed (PS5)
+
+`PrepareController` warns first and asks nothing until **Register** is pressed.
+Then, with one `NovaLink` kept open to the end: `remoteplay.users` (their account
+ids cross the network too), the choice when there are several, the PIN, chiaki's
+own registration, `endRegistration`. NOVA has it from v0.1.0-dev.4 on. It needs `features.remote_play` on, and a
+pairing with `PAIR_REMOTE_PLAY`, which NOVA gives only for a code typed from the
+TV (`features.screen_approval`): a PC paired through the loader pairs once more,
+keeping the permissions it has. A request is never repeated without a press.
+Every outcome of `novaRemotePlayOutcome()` has its words and a next step
+(`PrepareController::explain()`). Closing the window, changing console or quitting
+closes the connection, which ends the PIN.
+
+Only tried against the mock Bridge. On a PS5 it is still to be seen: that the
+console accepts the PIN for the user chosen, the notice on the TV, each refusal,
+and that NOVA takes the two settings after its restart.
 
 ### Five-minute test: PS4 with nexHEN 1.10
 
