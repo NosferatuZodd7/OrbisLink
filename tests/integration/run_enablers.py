@@ -941,7 +941,6 @@ def a_payload_kept_here_is_checked_and_its_row_says_who_gave_it(start) -> None:
 
 def closing_asks_first_only_while_something_runs(start) -> None:
     asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).map(function(item) { return item.text })"
-    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
     for agrees in (True, False):
         with start({}, "--no-api", "--ftp-slow", "20") as console:
             console.until("payloads.online", bool)
@@ -954,12 +953,12 @@ def closing_asks_first_only_while_something_runs(start) -> None:
                 console.ask("window.close()")
                 text = console.until(asked, bool)
                 assert "big.bin" in str(text), text
-                console.ask(button % "Cancel" + ".clicked()")
+                console.ask(BUTTON % "Cancel" + ".clicked()")
                 console.until(asked, lambda texts: not texts)
                 assert console.ask("window.visible")
                 console.ask("window.close()")
                 console.until(asked, bool)
-                console.app.stdin.write(button % "Close" + ".clicked()\n")
+                console.app.stdin.write(BUTTON % "Close" + ".clicked()\n")
             else:
                 assert console.ask("app.closingQuestion()") == ""
                 console.app.stdin.write("window.close()\n")
