@@ -321,6 +321,23 @@ ORBISLINK_TEST(scan_backup_change_delete)
 
 // A save the console lost goes back as it was backed up, to its own user,
 // whole, and then reads as the same save again.
+// The game writes another chapter of the same length: the file's size says nothing, its time does.
+ORBISLINK_TEST(what_a_save_says_follows_the_game)
+{
+	Fixture f;
+	TestConsole console(f.consoleRoot);
+	SaveVault vault((f.base / "vault").string());
+	std::string error;
+	std::vector<SaveInfo> saves = vault.scan(console, &error);
+	CHECK_EQ(find(saves, "SAVE0")->detail, std::string("Chapter 5 - 34%"));
+	writeData(f.home / "savedata_meta/user/CUSA00001/SAVE0/param.sfo",
+		buildSfo({ { "MAINTITLE", "Orbis Racing" }, { "SUBTITLE", "Slot SAVE0" },
+			{ "DETAIL", "Chapter 6 - 41%" }, { "ACCOUNT_ID", "ABCDEFGH" } }));
+	console.touch("/user/home/3a7c5e91/savedata_meta/user/CUSA00001/SAVE0/param.sfo", "Oct 04 09:00");
+	saves = vault.scan(console, &error);
+	CHECK_EQ(find(saves, "SAVE0")->detail, std::string("Chapter 6 - 41%"));
+}
+
 ORBISLINK_TEST(a_lost_save_goes_back_whole)
 {
 	Fixture f;
