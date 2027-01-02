@@ -18,6 +18,7 @@ Item {
     // A group label over the title ("Console files", a game's name...);
     // without it the title stands alone.
     property string eyebrow: ""
+    property bool eyebrowAsIs: false
     // The dialog the close button closes; without one there is no button.
     property var dialog: null
     property bool closable: dialog !== null
@@ -54,6 +55,7 @@ Item {
             width: parent.width
             visible: header.eyebrow.length > 0
             text: header.eyebrow
+            asIs: header.eyebrowAsIs
             color: Theme.textSecondary
             elide: Text.ElideRight
         }

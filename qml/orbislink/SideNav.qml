@@ -526,8 +526,10 @@ Plate {
         ThemeSwitcher {
             // In a short window the pages come first: the looks are also in
             // Settings → Appearance.
-            visible: nav.height >= (!nav.compact ? 600 : Theme.accentLabels ? 816 : 700)
-            few: nav.compact && nav.height < 816
+            // Folded: every page and every look, each in sight.
+            readonly property int roomForAll: 440 + room.items * room.pitch
+            visible: nav.height >= (!nav.compact ? 600 : Theme.accentLabels ? roomForAll : 700)
+            few: nav.compact && nav.height < roomForAll
             Layout.fillWidth: !nav.compact
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.space3

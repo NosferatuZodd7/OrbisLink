@@ -358,16 +358,17 @@ QtObject {
     readonly property font typeCaption: fontOf("typeCaption")
     // The label of a 28 px chip button.
     readonly property font typeChip: fontOf("typeChip")
-    // The same two for a name somebody gave: never in a theme's capitals.
+    // The same for a name somebody gave: never in a theme's capitals.
     readonly property font typeLabelAsIs: fontOf("typeLabel", true)
     readonly property font typeChipAsIs: fontOf("typeChip", true)
+    readonly property font typeGroupLabelAsIs: fontOf("typeGroupLabel", true)
     readonly property font typeMono: fontOf("typeMono")
     readonly property font typeMonoSmall: fontOf("typeMonoSmall")
     readonly property font typeGroupLabel: fontOf("typeGroupLabel")
     // Line heights for paragraphs (lineHeightMode: Text.FixedHeight), so
     // baselines sit on the grid.
     readonly property int lineBody: typeSet.typeBody.line
-    readonly property int lineCaption: typeSet.typeCaption.line
+    readonly property int lineCaption: lowWindow ? Math.min(typeSet.typeCaption.line, 16) : typeSet.typeCaption.line
     readonly property int lineHeading: typeSet.typeHeading.line
     readonly property int lineDialogTitle: typeSet.typeDialogTitle.line
 
@@ -376,8 +377,9 @@ QtObject {
         return Qt.font({
             family: t.family === "display" ? fontDisplay : t.family === "mono" ? fontMono : fontSans,
             weight: t.weight,
-            // A theme's larger titles are for windows with the height for them.
-            pixelSize: lowWindow && t.family === "display" ? Math.min(t.size, Tokens.TOKENS.type[role].size) : t.size,
+            // A theme's larger titles and notes are for windows with the height for them.
+            pixelSize: !lowWindow ? t.size : t.family === "display" ? Math.min(t.size, Tokens.TOKENS.type[role].size)
+                     : role === "typeCaption" ? Math.min(t.size, 14) : t.size,
             letterSpacing: t.spacing || 0,
             capitalization: t.capitals && !asIs ? Font.AllUppercase : Font.MixedCase
         })

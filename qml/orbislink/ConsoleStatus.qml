@@ -326,6 +326,7 @@ Column {
         topPadding: Theme.space6
         bottomPadding: Theme.space2
         text: qsTr("%1 now").arg(panel.consoleName)
+        asIs: true
     }
 
     Plate {

@@ -329,6 +329,7 @@ Item {
         focus: true
         onClosed: { full = ""; index = -1 }
         eyebrow: viewer.capture.game || qsTr("Capture")
+        eyebrowAsIs: !!viewer.capture.game
         title: [viewer.capture.name || "", viewer.capture.dateText || ""].filter(function (p) {
             return p.length > 0 }).join(" · ")
         contentItem: Item {
