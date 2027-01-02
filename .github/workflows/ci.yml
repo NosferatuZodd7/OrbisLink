@@ -187,7 +187,7 @@ jobs:
       matrix:
         part: [1, 2, 3, 4]
     env:
-      NOVA_SDK_REF: 42cd53e737c549b33bc76e6d3dc735885239bbe2
+      NOVA_SDK_REF: 688a9f8b41f35ee479796a2232a152dbd0351ef1
     steps:
       - uses: actions/checkout@v4
         with:
