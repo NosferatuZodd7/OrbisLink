@@ -15,9 +15,13 @@ namespace orbislink {
 // console in use, or the last good one kept on this PC (docs/NOVA_INTEGRATION.md,
 // "Connect NOVA"). Only in builds with ORBISLINK_WITH_NOVA. The rules are
 // those of the tools taken from their authors' releases (payload_catalog.h):
-// the official repository only, HTTPS all the way, the SHA-256 checked and
-// kept per release, and the user's agreement to that exact release first.
+// the official repository only, HTTPS all the way, and the SHA-256 checked and
+// kept per release. The user's yes is one per console (nova_setup.h).
 // A failed check sends nothing and never falls back to another file.
+
+// Where every release comes from, and its licence: the user says yes to both first.
+constexpr const char *kNovaOrigin = "https://github.com/NosferatuZodd7/NOVA-HEN";
+constexpr const char *kNovaLicence = "GPL-3.0-or-later";
 
 // Every way Connect NOVA (this and nova_setup.h) can end.
 enum class NovaSetupError
@@ -34,18 +38,21 @@ enum class NovaSetupError
 	NovaTooOld,       // its protocol is older than this app speaks
 	HashMismatch,     // size or SHA-256: not the file the manifest, or GitHub's digest, gives
 	ReleaseChanged,   // that release was first downloaded with another SHA-256
-	NotAgreed,        // the user has not agreed to download this release yet
+	NotAgreed,        // the user has not said yes to sending NOVA to this console yet
 	NoKeptFile,       // Reconnect: no good file for this console on this PC (any more)
 	LocalFile,        // the picked file could not be read or is not an ELF: not sent
-	LanNotConfirmed,  // the unencrypted-traffic warning was not accepted
-	LanOff,           // Reconnect NOVA: turned off on the console since, and turning it on takes that warning
+	LanOff,           // Reconnect NOVA: turned off on the console since, and turning it on is for Connect NOVA
 	JailbreakInactive,// the console's FTP server does not answer
 	ConfigRefused,    // /data/nova/config.json is not one the app may merge into
 	SettingsDiffer,   // config.json has not the values last saved: nothing changed, the user says which stay
 	SettingsNotKept,  // it was changed, and something else changed it back each time
 	Files,            // FTP read, backup or upload failed
 	PortClosed,       // the ELF loader's port is closed or the console does not answer
-	WrongLoader,      // the loader took the file but NOVA did not start
+	WrongLoader,      // the loader took the file but NOVA did not answer
+	Unclear,          // something on NOVA's port takes the connection and is not a NOVA this app knows: nothing was sent
+	NotRunning,       // only looked for, and none runs
+	AnotherConsole,   // another console answers at that address now (WhoAnswers): nothing was sent
+	AnotherRuns,      // the one sent ended, as another runs there, and that one does not answer this PC
 	StartedElsewhere, // a Bridge answers that this PC is not paired with: nothing was sent
 	StillRunning,     // to pair again, and a Bridge answers: nothing was sent
 	OldElf,           // the Bridge running is older than the release sent
@@ -68,18 +75,11 @@ struct NovaSetupResult
 // That failure, said in the log too.
 NovaSetupResult novaSetupFail(NovaSetupError error, const std::string &detail);
 
-// Its name in the settings' agreements (Settings::payloadFetchAgreed and
-// payloadAutoUpdate); its pins (payloadPins) are per console, under
-// "nova-hen-ps4" and "nova-hen-ps5".
-constexpr const char *kNovaHen = "NOVA-HEN";
-
 struct NovaReleaseDeps
 {
 	// Downloads `url`, at most `maxBytes`; every redirect stays on HTTPS.
 	std::function<HttpResponse(const std::string &url, size_t maxBytes)> download;
-	// What the settings hold (above), and how a release's hash gets there.
-	std::string agreedTag;
-	bool autoUpdate = false;
+	// What the settings hold (Settings::payloadPins, under "nova-hen-ps4" and "nova-hen-ps5"), and how a release's hash gets there.
 	std::map<std::string, std::map<std::string, std::string>> pins;
 	std::function<void(const payloads::CatalogPayload &)> keepPin;
 	std::string keptFolder; // where the last good file of each console type is kept
@@ -91,12 +91,12 @@ std::string defaultNovaKeptFolder();
 
 // `console` is "ps4" or "ps5", the console's own type; anything else is
 // UnknownConsole. The newest release: found, checked against its manifest
-// (nova-hen-manifest.json, schema 1) and GitHub's digest, downloaded once
-// agreed to, checked again, pinned and kept. Blocks: off the GUI thread.
+// (nova-hen-manifest.json, schema 1) and GitHub's digest, downloaded, checked
+// again, pinned and kept. Blocks: off the GUI thread.
 NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps &deps, std::string *elf);
 
 // That release, found and checked the same way, to say which one it is: the
-// ELF is not downloaded, so nothing has to be agreed to and nothing is kept.
+// ELF is not downloaded, and nothing is kept.
 NovaSetupResult newestNovaRelease(const std::string &console, const NovaReleaseDeps &deps);
 
 // The tag of the file this app can use that is kept for that console type,

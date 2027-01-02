@@ -81,15 +81,15 @@ PrepareLine novaLine(const PrepareFacts &facts)
 	if(!facts.chosen)
 		return { id, PrepareState::NotNeeded, "no-console", "" };
 	if(facts.novaState == "on")
-		return { id, PrepareState::Ready, "on", "" };
+		return { id, PrepareState::Ready, facts.novaAction == "update" ? "on-older" : "on", "" };
 	if(facts.novaState == "busy")
 		return { id, PrepareState::Checking, "busy", "" };
-	const bool runs = facts.novaAction == "pair" || facts.novaAction == "check";
+	const bool runs = facts.novaAction != "connect";
 	// Sending it needs the console's files: its settings are changed there first.
 	if(!runs && !facts.ftp)
 		return { id, PrepareState::NotNeeded, "needs-files", "" };
 	if(facts.novaState == "error")
-		return { id, PrepareState::NeedsYou, "error", facts.novaAction };
+		return { id, PrepareState::NeedsYou, "error", runs && facts.novaAction != "pair" ? "check" : facts.novaAction }; // to update one is for its page
 	return { id, PrepareState::NotNeeded, facts.novaAction == "pair" ? "pair" : facts.novaState == "silent" ? "silent" : "off",
 		facts.novaAction };
 }

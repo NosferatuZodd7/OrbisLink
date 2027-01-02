@@ -26,6 +26,7 @@
 #include <thread>
 
 #ifdef ORBISLINK_HAS_NOVA
+#include "orbislink/nova/nova_release.h"
 #include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "nova_github.h"
@@ -77,6 +78,39 @@ void freshStore()
 } // namespace
 
 #ifdef ORBISLINK_HAS_NOVA
+
+namespace {
+
+// Takes every connection and says nothing: on the ELF loader's port a loader that starts nothing, on NOVA's own port
+// something this app cannot tell.
+struct SilentPort
+{
+	socket_t sock;
+	SilentPort(const char *address, uint16_t port)
+	{
+		initSocketsOnce();
+		sock = socket(AF_INET, SOCK_STREAM, 0);
+		int yes = 1;
+		setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&yes), sizeof(yes));
+		struct sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(port);
+		inet_pton(AF_INET, address, &addr.sin_addr);
+		CHECK(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == 0 && ::listen(sock, 64) == 0);
+	}
+	~SilentPort() { closeSocketHandle(sock); }
+	SilentPort(const SilentPort &) = delete;
+};
+
+ConsoleEntry consoleAt(const char *address, const char *type)
+{
+	ConsoleEntry console;
+	console.address = address;
+	console.type = type;
+	return console;
+}
+
+} // namespace
 
 ORBISLINK_TEST(pairs_logs_in_and_forgets)
 {
@@ -275,6 +309,7 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 {
 	freshStore();
 	ConsoleEntry console;
+	settings.checkForUpdates = false; // else it asks GitHub for the newest, to say whether there is one to update to
 	console.address = "127.0.0.2"; // NOVA's own port: test_nova_gui has it on 127.0.0.1
 	console.type = "ps4";
 	settings.consoles = { console };
@@ -313,8 +348,8 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	QObject::connect(&nova, &NovaController::setupEnded, [&](const QString &how, bool error) { ended << (error ? "error: " : "") + how; });
 	connectNova(false);
 	CHECK(ended == QStringList("error: " + nova.message()));
-	CHECK(nova.messageIsError() && nova.message().contains("already running"));
-	CHECK(nova.message().contains("\"Connect NOVA\" again")); // the button there until the next status check
+	CHECK(nova.messageIsError() && nova.message().contains("NOVA 0.1.0-mock is already running"));
+	CHECK(nova.message().contains("\"Send NOVA-HEN\" again")); // the button there until the next status check
 	CHECK(nova.message().contains("\"Pair\"")); // and after it
 	CHECK(!nova.message().contains("console's screen")); // no code was asked for
 	CHECK(nova.panel("", "127.0.0.2", 0, "", "")["action"] == "connect");
@@ -349,7 +384,7 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 }
 
 // The loader hung up before the code: it is on the screen, and one of the buttons named is on the page:
-// "Connect NOVA" until the status check finds the Bridge, "Pair" after it, paired before (for the notices) or not.
+// "Send NOVA-HEN" until the status check finds the Bridge, "Pair" after it, paired before (for the notices) or not.
 ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
 {
 	freshStore();
@@ -362,14 +397,7 @@ ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
 	config.output_closed = true;
 	config.on_screen_code = [](const std::string &, const std::string &, const std::vector<std::string> &) {};
 	nova::mock::MockBridge bridge(config);
-	const socket_t loader = socket(AF_INET, SOCK_STREAM, 0);
-	int yes = 1;
-	setsockopt(loader, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&yes), sizeof(yes));
-	struct sockaddr_in addr {};
-	addr.sin_family = AF_INET;
-	addr.sin_port = htons(9021);
-	inet_pton(AF_INET, "127.0.0.2", &addr.sin_addr);
-	CHECK(bind(loader, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == 0 && ::listen(loader, 4) == 0);
+	const SilentPort loader("127.0.0.2", 9021);
 	QTemporaryDir folder;
 	QFile elf(folder.filePath("nova.elf"));
 	CHECK(elf.open(QIODevice::WriteOnly) && elf.write("\x7f" "ELF") == 4);
@@ -390,26 +418,33 @@ ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
 		}
 		NovaController nova(host());
 		std::thread console([&]() {
-			const socket_t client = accept(loader, nullptr, nullptr);
-			char bytes[16];
-			recv(client, bytes, sizeof(bytes), 0);
-			bridge.listen("127.0.0.2", kNovaBridgePort);
-			closeSocketHandle(client);
+			for(bool sent = false; !sent;) // one that sends nothing only looks whether a loader is there
+			{
+				const socket_t client = accept(loader.sock, nullptr, nullptr);
+				char bytes[16];
+				sent = recv(client, bytes, sizeof(bytes), 0) > 0;
+				if(sent)
+					bridge.listen("127.0.0.2", kNovaBridgePort);
+				closeSocketHandle(client);
+			}
 		});
 		nova.connectNova("", "127.0.0.2", ftp.port(), true, elf.fileName(), true);
 		const bool ended = waitFor([&]() { return !nova.busy(); });
 		const QString said = nova.message();
 		if(!said.contains("pairing code")) // it may have sent nothing: let the thread end
-			closeSocketHandle(connectTcp("127.0.0.2", 9021, 1000));
+		{
+			const socket_t end = connectTcp("127.0.0.2", 9021, 1000);
+			::send(end, "end", 3, 0);
+			closeSocketHandle(end);
+		}
 		console.join();
 		bridge.stop();
 		CHECK(ended && nova.messageIsError() && said.contains("did not hand this app a pairing code"));
-		CHECK(said.contains("\"Connect NOVA\" again") && said.contains("\"Pair\""));
+		CHECK(said.contains("\"Send NOVA-HEN\" again") && said.contains("\"Pair\""));
 		CHECK(!said.contains("console's screen") && !said.contains("lose this window")); // it stays on the page
 		CHECK_EQ(said.contains("current pairing"), again);
 		CHECK(nova.panel("", "127.0.0.2", 0, "", "")["action"] == "connect");
 	}
-	closeSocketHandle(loader);
 	settings.consoles.clear();
 }
 
@@ -477,13 +512,11 @@ ORBISLINK_TEST(no_bridge_is_an_error_not_a_pairing)
 	CHECK(nova.pairedConsoles().isEmpty());
 }
 
-ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
+ORBISLINK_TEST(one_yes_per_console_then_each_press_sends_the_newest)
 {
 	freshStore();
-	ConsoleEntry console;
-	console.address = "127.0.0.1";
-	console.type = "ps4";
-	settings.consoles = { console };
+	settings.consoles = { consoleAt("127.0.0.2", "ps4"), consoleAt("127.0.0.3", "ps5") };
+	const SilentPort loader("127.0.0.2", 9021), another("127.0.0.3", 9021);
 	test::FakeGitHub github;
 	const std::string ps4 = "\x7f" "ELF" "ps4";
 	const std::string tag = github.publish("0.1.0", 1, ps4, "\x7f" "ELF" "ps5");
@@ -492,40 +525,44 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 		return github.answer(url, maxBytes);
 	};
 	NovaController nova(app);
-	QStringList asked;
-	QObject::connect(&nova, &NovaController::releaseAsked,
-		[&asked](const QString &which, const QString &origin, const QString &licence) {
-			asked << which << origin << licence;
-		});
 	const int noFtp = test::closedPort();
-	const auto connect = [&](const QString &file = QString()) {
-		nova.connectNova("", "127.0.0.1", noFtp, true, file);
+	const auto press = [&](const char *address, bool yes, const QString &file = QString()) {
+		nova.connectNova("", address, noFtp, yes, file);
 		CHECK(waitFor([&]() { return !nova.busy(); }));
 		return nova.message();
 	};
+	const auto connect = [&](const QString &file = QString()) { return press("127.0.0.2", false, file); };
 	CHECK(nova.setupAvailable(false));
-	CHECK(!nova.agreed() && !nova.canReconnect("", "127.0.0.1"));
+	// What the one window says.
+	CHECK(nova.origin() == "https://github.com/NosferatuZodd7/NOVA-HEN" && nova.licence() == "GPL-3.0-or-later");
+	CHECK(!nova.sendAgreed("", "127.0.0.2") && !nova.canReconnect("", "127.0.0.2"));
 
-	// Asked first, about the exact release; nothing downloaded yet.
-	CHECK(connect().contains("only once you agree"));
-	CHECK(!nova.messageIsError());
-	CHECK(asked == QStringList({ "v0.1.0-dev.1", "https://github.com/NosferatuZodd7/NOVA-HEN", "GPL-3.0-or-later" }));
-	CHECK_EQ(github.elvesAsked(), 0);
-	// Only that one can be agreed to.
-	nova.agreeToFetch("v0.1.0-dev.2");
-	CHECK(!nova.agreed());
-	nova.agreeToFetch("v0.1.0-dev.1");
-	CHECK(nova.agreed());
-	CHECK_EQ(settings.payloadFetchAgreed["NOVA-HEN"], tag);
+	// Not said yet: nothing is asked of GitHub. A file's window says something else, so its yes is for that file only.
+	CHECK(connect().contains("say yes first"));
+	QTemporaryDir folder;
+	const QString notElf = folder.filePath("nova.elf");
+	QFile file(notElf);
+	CHECK(file.open(QIODevice::WriteOnly));
+	file.write("not an elf at all");
+	file.close();
+	CHECK(press("127.0.0.2", true, QUrl::fromLocalFile(notElf).toString()).contains("not an ELF"));
+	CHECK(!nova.sendAgreed("", "127.0.0.2") && github.asked.empty());
+	// Said in the window, for this console alone, and kept with the settings.
+	press("127.0.0.2", true);
+	CHECK(nova.sendAgreed("", "127.0.0.2") && !nova.sendAgreed("", "127.0.0.3"));
+	CHECK(nova.panel("", "127.0.0.2", 0, "", "")["agreed"].toBool());
+	CHECK(press("127.0.0.3", false).contains("say yes first"));
+	settings = Settings::fromJson(settings.toJson());
+	CHECK(nova.sendAgreed("", "127.0.0.2") && !nova.sendAgreed("", "127.0.0.3"));
 
-	// Then one click: the PS4's file, by the console's own type, its hash
+	const ConsoleEntry console = settings.consoles[0];
+	// From then on a press is the yes: the PS4's file, by the console's own type, its hash
 	// pinned and the file kept; here the made-up console has no FTP server.
 	CHECK(connect().contains("the jailbreak is not active"));
-	CHECK_EQ(asked.size(), qsizetype(3));
-	CHECK_EQ(github.elvesAsked(), 1);
+	CHECK_EQ(github.elvesAsked(), 2); // the yes, and this press
 	CHECK_EQ(settings.payloadPins["nova-hen-ps4"][tag], sha256Hex(ps4));
 	CHECK_EQ(settings.payloadPins.count("nova-hen-ps5"), size_t(0));
-	CHECK(nova.canReconnect("", "127.0.0.1"));
+	CHECK(nova.canReconnect("", "127.0.0.2"));
 	CHECK(!nova.canReconnect("", "192.0.2.10")); // not a console it knows
 	// Two entries at one address (settings edited by hand): the one of that host-id, else the first.
 	ConsoleEntry ps5 = console;
@@ -533,23 +570,17 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 	ps5.hostId = "host-id-5";
 	settings.consoles[0].hostId = "host-id-4";
 	settings.consoles.push_back(ps5);
-	CHECK(nova.canReconnect("host-id-4", "127.0.0.1") && nova.canReconnect("", "127.0.0.1"));
-	CHECK(!nova.canReconnect("host-id-5", "127.0.0.1")); // only the PS4's file is kept
+	CHECK(nova.canReconnect("host-id-4", "127.0.0.2") && nova.canReconnect("", "127.0.0.2"));
+	CHECK(!nova.canReconnect("host-id-5", "127.0.0.2")); // only the PS4's file is kept
 	settings.consoles = { console };
 
-	// A newer one asks again, unless they may come by themselves.
+	// A newer one too.
 	github.publish("0.1.0", 2, ps4 + "2", ps4 + "2");
-	CHECK(connect().contains("v0.1.0-dev.2"));
-	CHECK_EQ(asked.size(), qsizetype(6));
-	nova.setAutoUpdate(true);
-	CHECK(nova.autoUpdate());
 	CHECK(connect().contains("the jailbreak is not active"));
-	CHECK_EQ(github.elvesAsked(), 2);
-	nova.setAutoUpdate(false);
-	CHECK(!nova.autoUpdate() && settings.payloadAutoUpdate.empty());
+	CHECK_EQ(github.elvesAsked(), 3);
+	CHECK_EQ(settings.payloadPins["nova-hen-ps4"].count("v0.1.0-dev.2"), size_t(1));
 
 	// Every way it can stop has its own words.
-	nova.setAutoUpdate(true);
 	github.publish("0.1.0", 3, ps4 + "3", ps4 + "3", "2.0");
 	CHECK(connect().contains("needs a newer OrbisLink"));
 	github.manifests["v0.1.0-dev.3"]["nova_sdk"]["protocol"] = "0.1";
@@ -577,32 +608,129 @@ ORBISLINK_TEST(connect_nova_asks_once_downloads_and_keeps_the_release)
 	CHECK(nova.pairedConsoles().isEmpty());
 
 	// A picked file needs none of that, and is refused when it is not an ELF.
-	QTemporaryDir folder;
-	const QString notElf = folder.filePath("nova.elf");
-	QFile file(notElf);
-	CHECK(file.open(QIODevice::WriteOnly));
-	file.write("not an elf at all");
-	file.close();
 	CHECK(connect(QUrl::fromLocalFile(notElf).toString()).contains("not an ELF"));
 	// Removing needs its confirmation first.
-	nova.removeNova("", "127.0.0.1", noFtp, false);
+	nova.removeNova("", "127.0.0.2", noFtp, false);
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(nova.messageIsError());
 	CHECK(nova.message().contains("First confirm"));
+	CHECK(nova.sendAgreed("", "127.0.0.2"));
+}
+
+// The jailbreak is off: that is said before anything is downloaded, on either console.
+ORBISLINK_TEST(with_the_jailbreak_off_nothing_is_downloaded)
+{
+	freshStore();
+	settings.consoles = { consoleAt("127.0.0.2", "ps4"), consoleAt("127.0.0.3", "ps5") };
+	NovaController::Host app = host();
+	int downloads = 0;
+	app.download = [&downloads](const std::string &, size_t, const std::atomic<bool> *) {
+		++downloads;
+		return HttpResponse();
+	};
+	NovaController nova(app);
+	for(const char *address : { "127.0.0.2", "127.0.0.3" })
+	{
+		nova.connectNova("", address, test::closedPort(), true);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+		CHECK(nova.messageIsError() && nova.message().contains("The jailbreak is off"));
+	}
+	CHECK_EQ(downloads, 0);
+}
+
+// Something answers in NOVA's place: said so, and "Check again" looks, and never sends.
+ORBISLINK_TEST(when_it_cannot_be_told_whether_nova_runs_check_again_looks)
+{
+	freshStore();
+	settings.consoles = { consoleAt("127.0.0.2", "ps5") };
+	const SilentPort loader("127.0.0.2", 9021);
+	NovaController::Host app = host();
+	int downloads = 0;
+	app.download = [&downloads](const std::string &, size_t, const std::atomic<bool> *) {
+		++downloads;
+		return HttpResponse();
+	};
+	NovaController nova(app);
+	const auto action = [&]() { return nova.panel("", "127.0.0.2", 0, "", "")["action"]; };
+	const auto lookAgain = [&]() {
+		nova.refresh("", "127.0.0.2", 0);
+		CHECK(nova.busy());
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+	};
+	{
+		const SilentPort strange("127.0.0.2", kNovaBridgePort);
+		nova.connectNova("", "127.0.0.2", test::closedPort(), true);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+		CHECK(nova.messageIsError() && nova.message().contains("cannot be told") && nova.message().contains("\"Check again\""));
+		CHECK(action() == "check");
+		lookAgain();
+		CHECK(nova.messageIsError() && nova.message().contains("cannot be told") && action() == "check");
+	}
+	lookAgain();
+	CHECK(!nova.messageIsError() && nova.message().contains("No NOVA is running") && action() == "connect");
+	// Only after such a try: with none, looking again at a console with no NOVA stays what it was.
+	nova.refresh("", "127.0.0.2", 0);
+	CHECK(!nova.busy());
+	CHECK_EQ(downloads, 0);
+}
+
+// Sent, and no answer: with the console's system version when it is known, and what to try. (It waits 20 s.)
+ORBISLINK_TEST(sent_and_no_answer_names_the_system_version)
+{
+	freshStore();
+	settings.consoles = { consoleAt("127.0.0.2", "ps4"), consoleAt("127.0.0.3", "ps5") };
+	settings.consoles[1].firmware = 0x1020;
+	test::FakeGitHub github;
+	github.publish("0.1.0", 1, "\x7f" "ELF" "ps4", "\x7f" "ELF" "ps5");
+	NovaController::Host app = host();
+	app.download = [&github](const std::string &url, size_t maxBytes, const std::atomic<bool> *) {
+		return github.answer(url, maxBytes);
+	};
+	const SilentPort first("127.0.0.2", 9021), second("127.0.0.3", 9021);
+	test::FakeFtpServer ftp4, ftp5;
+	CHECK(ftp4.start("127.0.0.2") && ftp5.start("127.0.0.3"));
+	ftp4.makeFolder("/data");
+	ftp5.makeFolder("/data");
+	NovaController ps4(app);
+	ps4.connectNova("", "127.0.0.2", ftp4.port(), true);
+	CHECK(waitFor([&]() { return ps4.message().contains("Keep OrbisLink open"); }));
+	NovaController ps5(app);
+	ps5.connectNova("", "127.0.0.3", ftp5.port(), true);
+	CHECK(waitFor([&]() { return !ps4.busy() && !ps5.busy(); }, 60000));
+	for(const NovaController *nova : { &ps4, &ps5 })
+		CHECK(nova->messageIsError() && nova->message().contains("was sent, but it did not answer") && nova->message().contains("Restart the console"));
+	CHECK(!ps4.message().contains("has system version"));
+	CHECK(ps5.message().contains("has system version 10.20"));
+}
+
+// The address is another console's by now: said so, and nothing is sent.
+ORBISLINK_TEST(another_console_at_the_address_is_sent_nothing)
+{
+	freshStore();
+	settings.consoles = { consoleAt("127.0.0.2", "ps5") };
+	NovaController::Host app = host();
+	app.mayChangeAt = [](const std::string &) {
+		return [](std::string *why) { return why && (*why = "Another console answers at this address now.", false); };
+	};
+	NovaController nova(app);
+	nova.connectNova("", "127.0.0.2", test::closedPort(), true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.messageIsError() && nova.message().contains("Another console answers"));
 }
 
 ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 {
 	freshStore();
 	ConsoleEntry console;
-	console.address = "127.0.0.1";
+	console.address = "127.0.0.2";
 	console.type = "ps4";
 	settings.consoles = { console };
 	test::FakeGitHub github;
 	const std::string elf = "\x7f" "ELF" "ps4";
-	settings.payloadFetchAgreed["NOVA-HEN"] = github.publish("0.1.0", 1, elf, elf);
+	github.publish("0.1.0", 1, elf, elf);
 	test::FakeFtpServer ftp;
-	CHECK(ftp.start());
+	CHECK(ftp.start("127.0.0.2"));
+	const SilentPort loader("127.0.0.2", 9021);
 	std::atomic<bool> downloading { false };
 	NovaController::Host app = host();
 	// The ELF never comes: only stopping the request ends it.
@@ -617,7 +745,7 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 		return reply;
 	};
 	NovaController nova(app);
-	nova.connectNova("", "127.0.0.1", ftp.port(), true);
+	nova.connectNova("", "127.0.0.2", ftp.port(), true);
 	CHECK(waitFor([&]() { return downloading && nova.message().contains("Downloading"); }));
 	CHECK(nova.cancellable());
 	// The other dialog closing is not this one's Cancel.
@@ -634,7 +762,7 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 
 	// Quitting the app is a Cancel too.
 	downloading = false;
-	nova.connectNova("", "127.0.0.1", ftp.port(), true);
+	nova.connectNova("", "127.0.0.2", ftp.port(), true);
 	CHECK(waitFor([&]() { return downloading.load(); }));
 	timer.restart();
 	QTimer::singleShot(0, qApp, &QCoreApplication::quit);
@@ -657,7 +785,7 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 		toldItGoesOn = !nova.cancellable();
 		nova.cancelSetup();
 	});
-	nova.connectNova("", "127.0.0.1", ftp.port(), true, picked.fileName());
+	nova.connectNova("", "127.0.0.2", ftp.port(), true, picked.fileName());
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(toldItGoesOn);
 	CHECK(nova.message().contains("left as it is") && nova.messageIsError());
@@ -1392,8 +1520,8 @@ ORBISLINK_TEST(what_connect_says_to_do_next_outlives_a_login_with_the_old_pairin
 		nova.connectNova(kHostId, kConsole, test::closedPort(), true, "", true);
 		CHECK(waitFor([&]() { return !nova.busy(); }));
 		const QString said = nova.message();
-		CHECK(nova.messageIsError() && said.contains("nothing was sent") && said.contains("current pairing"));
-		CHECK(said.contains("\"Connect NOVA\" again") && panel(nova, 0) == "connect");
+		CHECK(nova.messageIsError() && said.contains("no other was started") && said.contains("current pairing"));
+		CHECK(said.contains("\"Send NOVA-HEN\" again") && panel(nova, 0) == "connect");
 		nova.noticeBridge(kHostId, kConsole, console.port);
 		CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == kConsole; }));
 		// Turned off there: the console has to restart first, and "Pair" is not on the page.
@@ -1525,7 +1653,7 @@ ORBISLINK_TEST(pairing_with_no_port_known_uses_the_sessions_or_says_what_is_miss
 ORBISLINK_TEST(the_panel_says_what_failed_the_newest_release_and_novas_log)
 {
 	PairedConsole console;
-	settings.consoles[0].type = "ps5"; // no file of its own is kept yet
+	settings.consoles[0].type = "ps5";
 	test::FakeGitHub github;
 	const std::string elf = "\x7f" "ELF" "ps5";
 	github.publish("0.1.0", 4, elf, elf);
@@ -1582,16 +1710,20 @@ ORBISLINK_TEST(the_panel_says_what_failed_the_newest_release_and_novas_log)
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	nova.noticeBridge(kHostId, kConsole, 0);
 	CHECK(panel(0, "")["state"] == "silent");
-	// Nothing kept and no FTP: Connect fails, and says so until the next try.
+	// No loader: Connect fails, and says so until the next try.
 	CHECK(panel(0, "")["action"] == "connect");
 	nova.connectNova(kHostId, kConsole, test::closedPort(), true);
 	CHECK(waitFor([&]() { return !nova.busy(); }));
-	CHECK(panel(0, "")["state"] != "error"); // a question: the release to agree to
-	nova.agreeToFetch("v0.1.0-dev.5");
-	nova.connectNova(kHostId, kConsole, test::closedPort(), true);
-	CHECK(waitFor([&]() { return !nova.busy(); }));
 	nova.noticeBridge(kHostId, kConsole, 0);
-	CHECK(panel(0, "")["state"] == "error" && panel(0, "")["action"] == "reconnect");
+	CHECK(panel(0, "")["state"] == "error" && panel(0, "")["action"] == "connect");
+	// The file kept here is the other way.
+	NovaReleaseDeps release;
+	release.download = [&github](const std::string &url, size_t maxBytes) { return github.answer(url, maxBytes); };
+	release.keptFolder = defaultNovaKeptFolder();
+	release.keepPin = [](const payloads::CatalogPayload &payload) { payloads::pinOnFirstUse(&settings.payloadPins, payload); };
+	std::string bytes;
+	CHECK(newestNovaElf("ps5", release, &bytes).ok());
+	CHECK(panel(0, "")["action"] == "connect" && panel(0, "")["orReconnect"].toBool());
 	// Its LAN access was turned off since: nothing is written, not even what was chosen, and the way on is Connect.
 	test::FakeFtpServer ftp;
 	CHECK(ftp.start());
@@ -1602,7 +1734,7 @@ ORBISLINK_TEST(the_panel_says_what_failed_the_newest_release_and_novas_log)
 	CHECK(nova.functionsWait(kHostId, kConsole));
 	nova.reconnectNova(kHostId, kConsole, ftp.port());
 	CHECK(waitFor([&]() { return !nova.busy(); }));
-	CHECK(nova.messageIsError() && nova.message().contains("nothing was sent"));
+	CHECK(nova.messageIsError() && nova.message().contains("turned off on the console, so nothing was sent"));
 	CHECK_EQ(ftp.file("/data/nova/config.json"), off);
 	nova.noticeBridge(kHostId, kConsole, 0);
 	CHECK(panel(0, "")["state"] == "error" && panel(0, "")["action"] == "connect");

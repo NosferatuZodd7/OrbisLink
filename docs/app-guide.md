@@ -417,52 +417,47 @@ the console goes back to a game or the home screen (PS button).
 **NOVA**, in the navigation, is about the console in use. A cable between the
 console and this PC says how things are: whole while NOVA answers, cut when it
 does not, dashes while it was never connected; the words say the same. The page
-has one main button, for what comes next: **Connect NOVA**, **Pair**,
-**Reconnect**, **Update**, **Install** or, small, **Check again**. Settings →
-Consoles has a line with the state and a button that opens the page.
+has one main button, for what comes next: **Send NOVA-HEN**, **Pair** or **Check
+again**. Settings → Consoles has a line with the state and a button that opens
+the page.
 
-**Connect NOVA** puts the NOVA Runtime on a console whose jailbreak is
-running and pairs this PC with it. Like sending a registration to a TV, it is
-only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
+**Send NOVA-HEN**, also in *Prepare the console*, puts the NOVA Runtime on a
+console whose jailbreak is running and pairs this PC with it, with no code to
+type. The first time for each console one window says where NOVA comes from
+(`github.com/NosferatuZodd7/NOVA-HEN`'s releases), its licence, and that its
+traffic is not encrypted, so for the home network only; its **Send** is the yes.
+From then on the button sends at once, newer versions too, and nothing goes
+without a press. The app first looks at the console: with the jailbreak off it
+says so and downloads nothing; with a NOVA already running it sends none, says
+which version that is and goes on to the pairing; and when it cannot tell, it
+says so and the button is **Check again**. Then it downloads the newest test
+version for the console's type (PS4 or PS5, never the other's), sends it only if
+its size and SHA-256 are the ones its release gives, turns on NOVA's LAN access
+over FTP (keeping a backup of its settings) and sends it to the jailbreak's ELF
+loader (port 9021). **Cancel** stops it until something on the console changes.
+If NOVA does not answer after that, the app says so, with the console's system
+version when it knows it, and what to try. Like sending a registration to a TV,
+it is only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
 releases, and its page is marked *Test version*. It has been tried on one PS4;
 not on a PS5.
 
-The app downloads NOVA-HEN's newest test version for the console's type (PS4
-or PS5, never the other's) from `github.com/NosferatuZodd7/NOVA-HEN`'s
-releases. The first time it asks, with the version, origin and licence, and
-downloads nothing until you agree; each newer version asks again unless you
-turn on **Download newer versions without asking again**. The file is sent
-only if it is the one its release describes (size and SHA-256, and GitHub's
-own SHA-256 of it when there is one) and, once downloaded, that version is
-never taken again with another file. When a check fails, or the version needs
-a newer or an older OrbisLink, nothing is sent and the dialog says why.
-
-Tick that you understand NOVA's traffic is not encrypted (home network only),
-then **Connect NOVA**: the app turns on NOVA's LAN access on the console over
-FTP (keeping a backup of its settings), sends NOVA to the jailbreak's ELF
-loader (port 9021) and pairs through that loader's connection, with no code to
-type. **Cancel** stops it while it checks and downloads, before anything on the
-console changes. After that the button is **Close**: closing the window does not
-stop it.
-
 The last checked file for each console type stays on this PC. After the
-console restarts, **Reconnect** checks it again, sends it and logs in
-with the saved pairing, without internet. **Another version…**, beside it, opens
-the dialog of **Connect NOVA**, for the newest version or a file of yours; it uses
-the kept one only when GitHub cannot be reached, and says which version that is.
+console restarts, **Send NOVA-HEN** sends the newest one and logs in with the
+saved pairing; when GitHub cannot be reached it sends the kept one, and says
+which version that is. **Reconnect**, beside it, sends the kept one without
+asking GitHub, and **Another version…** opens the window for a file of yours.
 
 **NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
-again. **Connect NOVA** goes straight to the pairing, as **Pair** does:
+again. **Send NOVA-HEN** goes straight to the pairing, as **Pair** does:
 type the 6-digit code that appears on the console's screen (NOVA v0.1.0-dev.3 or
-newer; with an older one, restart the console and connect NOVA from this app). The apps then use the same NOVA at
+newer; with an older one, restart the console and send NOVA-HEN from this app). The apps then use the same NOVA at
 the same time, and forgetting one leaves the others paired.
 
 **To update NOVA**, restart the console first, run the jailbreak again, then
-press **Update**: the page shows these three steps, and the button is off until
+press **Send NOVA-HEN**: the page shows these three steps, and the button is off until
 NOVA stops answering. Which version is the newest is asked as the page opens, once
 an hour at most; with looking for updates off in Settings, only **Check again** asks. A NOVA
-that does not say exactly which one it is shows as *dev.2 or earlier*, with
-**Install** in place of **Update**.
+that does not say exactly which one it is shows as *dev.2 or earlier*.
 
 **Choose a file from this PC…** sends a NOVA ELF of yours instead (one you
 built or trust: there is no checksum the app knows, so it is sent as it is; a
@@ -498,7 +493,7 @@ The notices need a permission of their own. A PC paired without it pairs again: 
 page's button is then **Pair**, the app explains it before, and the pairing you have
 goes on working if you change your mind. A NOVA that is already running shows the new
 code on the console's screen (NOVA v0.1.0-dev.3 or newer). An older one cannot:
-restart the console, run the jailbreak, then press **Connect NOVA**.
+restart the console, run the jailbreak, then press **Send NOVA-HEN**.
 
 Under them, the page says in plain words what NOVA lets this PC do, with the
 technical names under **Details**; shows NOVA's own log when you open it; and, apart

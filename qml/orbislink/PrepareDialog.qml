@@ -98,10 +98,7 @@ GlassDialog {
             keepKeys(5)
     }
 
-    onClosed: {
-        reconnecting = false
-        firstRunOver()
-    }
+    onClosed: firstRunOver()
 
     function act(line) {
         const id = novaState.consoleId, address = novaState.address
@@ -118,12 +115,7 @@ GlassDialog {
             app.useInstallerPort(prepare.installerPort())
             break
         case "connect":
-        case "update":
-        case "install":
             connectDialog.start("connect", id, address, novaState.type === "ps5", novaState.ftpPort, novaState.type === "ps5")
-            break
-        case "reconnect":
-            reconnect()
             break
         case "pair":
             pairDialog.start(id, address, novaState.port, novaState.noticesOn, novaState.type === "ps5")
@@ -143,8 +135,6 @@ GlassDialog {
     }
 
     // NOVA's settings are not the ones last saved: asked here for what was started here (NovaView.qml asks for its own).
-    property bool reconnecting: false
-    property bool allowing: false
     // Turned on, put to rest or turned off while this is open: the lines follow. Nothing asks once it is closed.
     Timer {
         running: dialog.opened && !dialog.choosing
@@ -164,22 +154,15 @@ GlassDialog {
     onFailureChanged: if (failure.length > 0) body.contentY = 0
     // What takes packages works: what is left is to send one.
     readonly property bool installsNow: lines.length > 3 && lines.slice(0, 4).every((line) => line.state === "ready")
-    function reconnect(settings) {
-        reconnecting = true
-        nova.reconnectNova(novaState.consoleId, novaState.address, novaState.ftpPort, settings || "")
-    }
     function allow(settings) {
-        allowing = true
         pressed = true
         nova.allowRegister(novaState.consoleId, novaState.address, novaState.ftpPort, settings || "")
     }
     Connections {
         target: dialog.hasNova && dialog.opened ? nova : null
         function onSettingsAsked(functions) {
-            if (connectDialog.opened)
-                return
-            dialog.allowing = functions
-            connectDialog.askSettings()
+            if (functions && !connectDialog.opened)
+                connectDialog.askSettings()
         }
     }
 
@@ -441,7 +424,7 @@ GlassDialog {
     }
     NovaConnectDialog {
         id: connectDialog
-        onSettingsChosen: (settings) => dialog.allowing ? dialog.allow(settings) : dialog.reconnect(settings)
+        onSettingsChosen: (settings) => dialog.allow(settings)
         onPairInstead: (port, forNotices) => pairDialog.start(consoleId, address, port, forNotices, novaState.type === "ps5")
     }
     ConfirmDialog {
@@ -464,7 +447,7 @@ GlassDialog {
                    + "(screen_approval) and registering for Remote Play (remote_play). Everything else in that file stays, and "
                    + "a copy of it is kept beside it.")
               + "\n\n" + qsTr("NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak "
-                              + "again and connect NOVA.")
+                              + "again and send NOVA-HEN.")
         confirmText: qsTr("Change the two lines")
         harmless: true
         onConfirmed: dialog.allow()

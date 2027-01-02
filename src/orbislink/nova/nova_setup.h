@@ -19,7 +19,8 @@ namespace orbislink {
 // - L3: the ELF goes to the jailbreak's ELF loader, which hands the payload's
 //   stdout back on the same connection; the pairing code is read there.
 // - One NOVA for every app: a Bridge that already answers is used, never sent
-//   a second one; it is looked for first and again right before sending. This
+//   a second one; it is looked for first and again right before sending, and
+//   when that cannot be told nothing is sent. This
 //   PC, if not paired with it, pairs by the code that NOVA shows on the
 //   console's screen (NovaLink::codeOnScreen()).
 // - The ELF is NOVA-HEN's newest pre-release for that console, found, checked
@@ -27,8 +28,9 @@ namespace orbislink {
 //   must start like an ELF, is sent as it is, and its SHA-256 goes to the log.
 // - LAN access is turned on by merging `bridge.lan_enabled` into the
 //   console's /data/nova/config.json over FTP (backup first, validated before
-//   the upload, never the whole file replaced), and only once the user has
-//   accepted that the traffic is not encrypted (home network only).
+//   the upload, never the whole file replaced).
+// - All of it only once the user said yes, for that console, to where NOVA
+//   comes from, its licence and traffic that is not encrypted.
 // Every call blocks: run it off the GUI thread.
 
 enum class NovaSetupStage { Checking, Downloading, EnablingLan, TurningOn, Confirming, Sending, Starting, Pairing, LoggingIn,
@@ -126,14 +128,19 @@ std::string novaPairingCodeFrom(const std::string &line, const std::string &clie
 int compareNovaVersions(const std::string &a, const std::string &b);
 
 // Connect NOVA: checks, gets the ELF, turns LAN access on, sends the ELF,
-// pairs through the loader's output and saves the pairing. The ELF is
+// pairs through the loader's output and saves the pairing. With no ELF loader
+// answering it stops before the download. `agreed`: the user's yes. The ELF is
 // `pickedFile` (a UTF-8 path on this PC) or, when that is "", the newest
 // release; the one kept on this PC stands in for it only when GitHub cannot
 // be reached (the result says so). Already paired and answering: logs in and
 // stops there (with target.notices: StillRunning, as that pairing is made by
 // the code on the console's screen).
-NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool lanConfirmed,
+NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool agreed,
 	const NovaSetupDeps &deps);
+
+// Only looks: logs in to one that runs and is paired with this PC, and says what
+// else it found; NotRunning when none does. Nothing is sent or written.
+NovaSetupResult lookForNova(const NovaSetupTarget &target, const NovaSetupDeps &deps);
 
 // Reconnect NOVA after the console restarted: sends the last good ELF kept on
 // this PC (when no Bridge answers) and logs in with the saved pairing; no new

@@ -822,6 +822,12 @@ ORBISLINK_TEST(console_list)
 	CHECK(!typed.consoles[0].novaNotices);
 	withType.consoles[0].novaNotices = true;
 	withType.consoles[0].novaNoticesAsked = withType.consoles[0].novaDiskSpaceRuns = true;
+	// The yes to sending NOVA is that console's, and goes with it.
+	withType.consoles[0].novaAgreed = true;
+	CHECK(!typed.consoles[0].novaAgreed && Settings::fromJson(withType.toJson()).consoles[0].novaAgreed);
+	ConsoleEntry another = withType.consoles[0];
+	another.forgetNova();
+	CHECK(!another.novaAgreed);
 	CHECK(!typed.consoles[0].novaNoticesAsked && !typed.consoles[0].novaDiskSpaceRuns && !typed.consoles[0].novaDiskSpace);
 	const Settings kept = Settings::fromJson(withType.toJson());
 	CHECK(kept.consoles[0].novaNotices && kept.consoles[0].novaNoticesAsked && kept.consoles[0].novaDiskSpaceRuns);

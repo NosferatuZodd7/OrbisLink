@@ -4526,7 +4526,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/Main.qml" line="944"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2195"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2192"/>
         <source>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</source>
         <translation>Nothing was sent: drop the files on “Install directly” or “Send over FTP”.</translation>
     </message>
@@ -5680,18 +5680,18 @@
         <translation>Firmware library overrides are not sent by this app.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1995"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2001"/>
         <location filename="../src/orbislink/queue/saved_queues.cpp" line="94"/>
         <source>The console this was for is no longer in the list: nothing was sent to another one</source>
         <translation>The console this was for is no longer in the list: nothing was sent to another one</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5347"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5353"/>
         <source>FTP is not answering</source>
         <translation>FTP is not answering</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5552"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5558"/>
         <location filename="../src/orbislink/update/update_checker.cpp" line="267"/>
         <source>A new version is available</source>
         <translation>A new version is available</translation>
@@ -7257,48 +7257,67 @@
         <translation>Remove NOVA and forget devices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="22"/>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="214"/>
-        <source>Connect NOVA</source>
-        <translation>Connect NOVA</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="96"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="103"/>
         <source>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</source>
         <translation>This deletes the list of paired devices on %1 (this PC, and any phone or TV), turns NOVA&apos;s LAN access off and forgets the pairing here. Every device will have to pair again. Restart the console afterwards.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="271"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="185"/>
+        <source>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</source>
+        <translation>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it. Use it only on your home network.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="145"/>
+        <source>Not part of OrbisLink. Sent only if its SHA-256 is the one its release gives.</source>
+        <translation>Not part of OrbisLink. Sent only if its SHA-256 is the one its release gives.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="189"/>
+        <source>Press Send to agree: asked once per console, newer versions included.</source>
+        <translation>Press Send to agree: asked once per console, newer versions included.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="221"/>
+        <source>Check again</source>
+        <translation>Check again</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="221"/>
+        <source>Send</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="265"/>
         <source>NOVA&apos;s settings changed</source>
         <translation>NOVA&apos;s settings changed</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="272"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="266"/>
         <source>NOVA&apos;s settings are not the ones last saved. Keep the ones there now, or bring the saved ones back?</source>
         <translation>NOVA&apos;s settings are not the ones last saved. Keep the ones there now, or bring the saved ones back?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="273"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="267"/>
         <source>Bring back the saved ones</source>
         <translation>Bring back the saved ones</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="274"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="268"/>
         <source>Keep these</source>
         <translation>Keep these</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="281"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="275"/>
         <source>The NOVA file to send</source>
         <translation>The NOVA file to send</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="283"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="277"/>
         <source>NOVA (*.elf)</source>
         <translation>NOVA (*.elf)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="283"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="277"/>
         <source>All files (*)</source>
         <translation>All files (*)</translation>
     </message>
@@ -7308,285 +7327,236 @@
         <translation>Pair again for the notices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="114"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="109"/>
+        <source>The jailbreak must be running on %1. The app downloads NOVA&apos;s newest version, sends it and pairs this PC.</source>
+        <translation>The jailbreak must be running on %1. The app downloads NOVA&apos;s newest version, sends it and pairs this PC.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="121"/>
         <source>The notices need a permission this PC was paired without (NOTIFY_CONSOLE), so it pairs again. The current pairing stays until the new one is complete.</source>
         <translation>The notices need a permission this PC was paired without (NOTIFY_CONSOLE), so it pairs again. The current pairing stays until the new one is complete.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="125"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="132"/>
         <source>There is no checksum this app knows for a file you choose: it is sent as it is. Use only a NOVA ELF you built or trust.</source>
         <translation>There is no checksum this app knows for a file you choose: it is sent as it is. Use only a NOVA ELF you built or trust.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="100"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="107"/>
         <source>The jailbreak must be running on %1. The app sends the file you choose to its ELF loader (port 9021), and pairs this PC.</source>
         <translation>The jailbreak must be running on %1. The app sends the file you choose to its ELF loader (port 9021), and pairs this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="102"/>
-        <source>The jailbreak must be running on %1. The app downloads NOVA&apos;s newest version, checks it, sends it to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC.</source>
-        <translation>The jailbreak must be running on %1. The app downloads NOVA&apos;s newest version, checks it, sends it to the jailbreak&apos;s ELF loader (port 9021), and pairs this PC.</translation>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="22"/>
+        <source>Send NOVA-HEN</source>
+        <translation>Send NOVA-HEN</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="141"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="160"/>
         <source>NOVA&apos;s newest version</source>
         <translation>NOVA&apos;s newest version</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="144"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="163"/>
         <source>Choose a file from this PC…</source>
         <translation>Choose a file from this PC…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="155"/>
-        <source>Download newer versions without asking again</source>
-        <translation>Download newer versions without asking again</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="173"/>
-        <source>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it.</source>
-        <translation>The app turns on NOVA&apos;s access over the local network. Its traffic is not encrypted: anyone on the same network can watch it.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="175"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="187"/>
         <source>It also turns on two of NOVA&apos;s settings: pairing by a code on the TV, and registering for Remote Play.</source>
         <translation>It also turns on two of NOVA&apos;s settings: pairing by a code on the TV, and registering for Remote Play.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="183"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2217"/>
-        <source>I understand: the traffic is not encrypted, home network only</source>
-        <translation>I understand: the traffic is not encrypted, home network only</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="208"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="214"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="208"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="214"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="222"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="234"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="238"/>
-        <source>Download NOVA %1?</source>
-        <translation>Download NOVA %1?</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="239"/>
-        <source>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</source>
-        <translation>OrbisLink downloads it now from its author&apos;s own release on GitHub and uses it only if its SHA-256 matches the one the release gives. It is not part of OrbisLink.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="241"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="144"/>
         <source>Origin: %1</source>
         <translation>Origin: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="241"/>
+        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="144"/>
         <source>Licence: %1</source>
         <translation>Licence: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="242"/>
-        <source>Click Download to agree. Later versions ask again, unless you turn on &quot;Download newer versions without asking again&quot;.</source>
-        <translation>Click Download to agree. Later versions ask again, unless you turn on &quot;Download newer versions without asking again&quot;.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaConnectDialog.qml" line="260"/>
-        <source>Download</source>
-        <translation>Download</translation>
     </message>
 </context>
 <context>
     <name>NovaLink</name>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="30"/>
-        <source>Update</source>
-        <translation>Update</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="360"/>
-        <source>Connect NOVA</source>
-        <translation>Connect NOVA</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="31"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="32"/>
         <source>Pair</source>
         <translation>Pair</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="32"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="328"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="359"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="71"/>
+        <source>NOVA %2 is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.</source>
+        <translation>NOVA %2 is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="324"/>
         <source>Reconnect</source>
         <translation>Reconnect</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
-        <location filename="../qml/orbislink/NovaLink.qml" line="346"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="32"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="342"/>
         <source>Check again</source>
         <translation>Check again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="33"/>
-        <source>Install</source>
-        <translation>Install</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="40"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="39"/>
         <source>There is a newer version</source>
         <translation>There is a newer version</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="41"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="40"/>
         <source>Connected, one permission is missing</source>
         <translation>Connected, one permission is missing</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="41"/>
         <source>Connected, the console still has to restart</source>
         <translation>Connected, the console still has to restart</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="41"/>
         <source>Connected</source>
         <translation>Connected</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
         <source>Waiting for the console</source>
         <translation>Waiting for the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="42"/>
         <source>No answer</source>
         <translation>No answer</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="44"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="43"/>
         <source>Working…</source>
         <translation>Working…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="45"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="44"/>
         <source>Could not connect</source>
         <translation>Could not connect</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="45"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="44"/>
         <source>Not connected</source>
         <translation>Not connected</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="49"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="48"/>
         <source>Talking to %1.</source>
         <translation>Talking to %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="51"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="50"/>
         <source>The last try with %1 did not work. The reason is below.</source>
         <translation>The last try with %1 did not work. The reason is below.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="52"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="51"/>
         <source>The last try with %1 did not work.</source>
         <translation>The last try with %1 did not work.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="55"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="54"/>
         <source>%1 has NOVA %2. These three steps move it to %3.</source>
         <translation>%1 has NOVA %2. These three steps move it to %3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="57"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="56"/>
         <source>%1 has NOVA %2: it does not say exactly which one. These three steps install the newest, %3.</source>
         <translation>%1 has NOVA %2: it does not say exactly which one. These three steps install the newest, %3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="62"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="61"/>
         <source>What you chose starts to work after these three steps.</source>
         <translation>What you chose starts to work after these three steps.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="60"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="59"/>
         <source>The notices need a permission this PC was paired without. Pair it again to use them.</source>
         <translation>The notices need a permission this PC was paired without. Pair it again to use them.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="63"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="30"/>
+        <source>Send NOVA-HEN</source>
+        <translation>Send NOVA-HEN</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/NovaLink.qml" line="62"/>
         <source>NOVA is running on %1. Version %2.</source>
         <translation>NOVA is running on %1. Version %2.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="64"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="63"/>
         <source>NOVA is running on %1.</source>
         <translation>NOVA is running on %1.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="68"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="67"/>
         <source>Once the jailbreak is running on %1, press “%2”.</source>
         <translation>Once the jailbreak is running on %1, press “%2”.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="70"/>
-        <source>%1 is paired, but NOVA does not answer. With the jailbreak running, “%2” installs %3.</source>
-        <translation>%1 is paired, but NOVA does not answer. With the jailbreak running, “%2” installs %3.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="72"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="68"/>
         <source>%1 is paired, but NOVA does not answer. If you restarted it, run the jailbreak first.</source>
         <translation>%1 is paired, but NOVA does not answer. If you restarted it, run the jailbreak first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="75"/>
-        <source>NOVA is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.</source>
-        <translation>NOVA is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="78"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="74"/>
         <source>NOVA is running on %1, and this PC is not logged in to it.</source>
         <translation>NOVA is running on %1, and this PC is not logged in to it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="79"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="75"/>
         <source>With the jailbreak running on %1, the app sends NOVA and pairs this PC. The first time, it asks you to confirm.</source>
         <translation>With the jailbreak running on %1, the app sends NOVA and pairs this PC. The first time, it asks you to confirm.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="156"/>
         <source>PS4</source>
         <translation>PS4</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="160"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="156"/>
         <source>PS5</source>
         <translation>PS5</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="168"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="164"/>
         <source>This PC</source>
         <translation>This PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="165"/>
         <source>paired</source>
         <translation>paired</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="169"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="165"/>
         <source>not paired</source>
         <translation>not paired</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaLink.qml" line="337"/>
+        <location filename="../qml/orbislink/NovaLink.qml" line="333"/>
         <source>Another version…</source>
         <translation>Another version…</translation>
     </message>
@@ -7892,284 +7862,284 @@
 <context>
     <name>NovaView</name>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="118"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="113"/>
         <source>The state of NOVA and of the console</source>
         <translation>The state of NOVA and of the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="119"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="114"/>
         <source>The free space, and NOVA&apos;s measurements of itself</source>
         <translation>The free space, and NOVA&apos;s measurements of itself</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="120"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="115"/>
         <source>NOVA&apos;s own log</source>
         <translation>NOVA&apos;s own log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="121"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="116"/>
         <source>The notices on the TV</source>
         <translation>The notices on the TV</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="123"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="118"/>
         <source>Nothing on the console uses it today</source>
         <translation>Nothing on the console uses it today</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="134"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="129"/>
         <source>%1 (needs %2)</source>
         <translation>%1 (needs %2)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="136"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="131"/>
         <source>%1 (not available now)</source>
         <translation>%1 (not available now)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="137"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="132"/>
         <source>%1 (not supported)</source>
         <translation>%1 (not supported)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="139"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="134"/>
         <source>Usable: %1</source>
         <translation>Usable: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="140"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="135"/>
         <source>Not granted: %1</source>
         <translation>Not granted: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="141"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="136"/>
         <source>Not usable: %1</source>
         <translation>Not usable: %1</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="212"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="207"/>
         <source>Forget this PC?</source>
         <translation>Forget this PC?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="213"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="208"/>
         <source>This PC can no longer talk to NOVA on %1 until you pair it again. The other devices stay paired, and the console keeps this PC in its list until NOVA is removed from it.</source>
         <translation>This PC can no longer talk to NOVA on %1 until you pair it again. The other devices stay paired, and the console keeps this PC in its list until NOVA is removed from it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="215"/>
-        <location filename="../qml/orbislink/NovaView.qml" line="592"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="210"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="587"/>
         <source>Forget this PC</source>
         <translation>Forget this PC</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="242"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="237"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="244"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="239"/>
         <source>A small program that runs on the console and talks to this PC.</source>
         <translation>A small program that runs on the console and talks to this PC.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="259"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="254"/>
         <source>No console in use</source>
         <translation>No console in use</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="260"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="255"/>
         <source>NOVA runs on a console: add yours first.</source>
         <translation>NOVA runs on a console: add yours first.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="262"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="257"/>
         <source>Show the consoles</source>
         <translation>Show the consoles</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="315"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="310"/>
         <source>The app is still busy with NOVA on %1. The buttons here work again once it ends.</source>
         <translation>The app is still busy with NOVA on %1. The buttons here work again once it ends.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="331"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="326"/>
         <source>Free space</source>
         <translation>Free space</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="337"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="332"/>
         <source>The free space is turned off.</source>
         <translation>The free space is turned off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="338"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="333"/>
         <source>The free space and the notices on the TV are turned off.</source>
         <translation>The free space and the notices on the TV are turned off.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="342"/>
         <source>Turn on the free space</source>
         <translation>Turn on the free space</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="347"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="342"/>
         <source>Turn on free space and notices</source>
         <translation>Turn on free space and notices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="359"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="354"/>
         <source>A USB drive shows here while it is plugged into the console.</source>
         <translation>A USB drive shows here while it is plugged into the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="360"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="355"/>
         <source>The numbers show here while NOVA answers.</source>
         <translation>The numbers show here while NOVA answers.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="361"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="356"/>
         <source>The numbers show here after step 3.</source>
         <translation>The numbers show here after step 3.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="372"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="367"/>
         <source>Choices</source>
         <translation>Choices</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="375"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="370"/>
         <source>Show the free space of the disks</source>
         <translation>Show the free space of the disks</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="387"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="382"/>
         <source>Tell me on the console&apos;s screen when a transfer or an install ends</source>
         <translation>Tell me on the console&apos;s screen when a transfer or an install ends</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="400"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="395"/>
         <source>A short fixed sentence, with no name of a game, a file, an account or a console. Anyone who sees the TV, a recording or a broadcast sees it too.</source>
         <translation>A short fixed sentence, with no name of a game, a file, an account or a console. Anyone who sees the TV, a recording or a broadcast sees it too.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="408"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="403"/>
         <source>Send a test notice</source>
         <translation>Send a test notice</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="422"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="417"/>
         <source>NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.</source>
         <translation>NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="423"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="418"/>
         <source>What you choose goes with NOVA and works right after connecting.</source>
         <translation>What you choose goes with NOVA and works right after connecting.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="432"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="427"/>
         <source>What OrbisLink can do through NOVA</source>
         <translation>What OrbisLink can do through NOVA</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="443"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="438"/>
         <source>See the state of NOVA and of the console, the free space and NOVA&apos;s log.</source>
         <translation>See the state of NOVA and of the console, the free space and NOVA&apos;s log.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="449"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="444"/>
         <source>Show notices on the TV, because you turned them on.</source>
         <translation>Show notices on the TV, because you turned them on.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="450"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="445"/>
         <source>Show notices on the TV, only if you turn them on.</source>
         <translation>Show notices on the TV, only if you turn them on.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="454"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="449"/>
         <source>It cannot see or change the console&apos;s files.</source>
         <translation>It cannot see or change the console&apos;s files.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="459"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="454"/>
         <source>What passes between the two is not encrypted: use it only on your home network.</source>
         <translation>What passes between the two is not encrypted: use it only on your home network.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="464"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="459"/>
         <source>Tried on one PS4. Never on a PS5.</source>
         <translation>Tried on one PS4. Never on a PS5.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="469"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="464"/>
         <source>Details</source>
         <translation>Details</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="475"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="470"/>
         <source>The permissions this PC was given as it was paired:</source>
         <translation>The permissions this PC was given as it was paired:</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="476"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="471"/>
         <source>The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):</source>
         <translation>The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="518"/>
-        <location filename="../qml/orbislink/NovaView.qml" line="552"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="513"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="547"/>
         <source>NOVA&apos;s log</source>
         <translation>NOVA&apos;s log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="521"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="516"/>
         <source>The console does not let this PC read it.</source>
         <translation>The console does not let this PC read it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="522"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="517"/>
         <source>The last lines NOVA wrote, for when something fails. Read as you open it.</source>
         <translation>The last lines NOVA wrote, for when something fails. Read as you open it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="520"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="515"/>
         <source>It can be read while NOVA is connected.</source>
         <translation>It can be read while NOVA is connected.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="246"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="241"/>
         <source>Experimental</source>
         <translation>Experimental</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="522"/>
         <source>Hide the log</source>
         <translation>Hide the log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="527"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="522"/>
         <source>Show the log</source>
         <translation>Show the log</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="537"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="532"/>
         <source>Nothing in it.</source>
         <translation>Nothing in it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="581"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="576"/>
         <source>End the pairing</source>
         <translation>End the pairing</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="583"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="578"/>
         <source>Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV&apos;s too: it goes over FTP, so the console has to be on, and NOVA does not have to answer.</source>
         <translation>Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV&apos;s too: it goes over FTP, so the console has to be on, and NOVA does not have to answer.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/NovaView.qml" line="600"/>
+        <location filename="../qml/orbislink/NovaView.qml" line="595"/>
         <source>Remove NOVA…</source>
         <translation>Remove NOVA…</translation>
     </message>
@@ -9124,132 +9094,132 @@
         <translation>Prepare the console</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="208"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="191"/>
         <source>Turn the console on, on the same network as this PC, and choose it here.</source>
         <translation>Turn the console on, on the same network as this PC, and choose it here.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="209"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="192"/>
         <source>Ready to install. Next: close this and drag .pkg files onto the window.</source>
         <translation>Ready to install. Next: close this and drag .pkg files onto the window.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="210"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="193"/>
         <source>The app looks at the console by itself. Nothing on it changes until you press a button.</source>
         <translation>The app looks at the console by itself. Nothing on it changes until you press a button.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="220"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="203"/>
         <source>On the network</source>
         <translation>On the network</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="228"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="211"/>
         <source>Searching…</source>
         <translation>Searching…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="228"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="211"/>
         <source>Search again</source>
         <translation>Search again</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="262"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="245"/>
         <source>This version cannot search the network: type the console&apos;s address.</source>
         <translation>This version cannot search the network: type the console&apos;s address.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="263"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="246"/>
         <source>No console answered. Check that it is on, not in rest mode, and on the same network. Remote Play has to be on in its settings, or the jailbreak&apos;s FTP running.</source>
         <translation>No console answered. Check that it is on, not in rest mode, and on the same network. Remote Play has to be on in its settings, or the jailbreak&apos;s FTP running.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="272"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="255"/>
         <source>its FTP server answered (Remote Play did not)</source>
         <translation>its FTP server answered (Remote Play did not)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="273"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="256"/>
         <source>in rest mode</source>
         <translation>in rest mode</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="275"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="258"/>
         <source>saved here, no answer now</source>
         <translation>saved here, no answer now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="451"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="434"/>
         <source>%1 answers, but does not say which. Look at the console itself: the app goes by your answer, and you can change it on this screen.</source>
         <translation>%1 answers, but does not say which. Look at the console itself: the app goes by your answer, and you can change it on this screen.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="274"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="449"/>
+        <source>NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak again and send NOVA-HEN.</source>
+        <translation>NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak again and send NOVA-HEN.</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="257"/>
         <source>ready</source>
         <translation>ready</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="275"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="258"/>
         <source>saved here</source>
         <translation>saved here</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="283"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="266"/>
         <source>Use this one</source>
         <translation>Use this one</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="390"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="373"/>
         <source>Type its address…</source>
         <translation>Type its address…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="390"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="373"/>
         <source>Register with a PIN…</source>
         <translation>Register with a PIN…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="398"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="381"/>
         <source>PS4 or PS5…</source>
         <translation>PS4 or PS5…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="404"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="387"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="412"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="395"/>
         <source>Close</source>
         <translation>Close</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="412"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="395"/>
         <source>Not now</source>
         <translation>Not now</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="450"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="433"/>
         <source>Is it a PS4 or a PS5?</source>
         <translation>Is it a PS4 or a PS5?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="462"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="445"/>
         <source>Let NOVA register this PC?</source>
         <translation>Let NOVA register this PC?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="463"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="446"/>
         <source>The app changes two lines of NOVA&apos;s settings on the console: pairing by a code on the TV (screen_approval) and registering for Remote Play (remote_play). Everything else in that file stays, and a copy of it is kept beside it.</source>
         <translation>The app changes two lines of NOVA&apos;s settings on the console: pairing by a code on the TV (screen_approval) and registering for Remote Play (remote_play). Everything else in that file stays, and a copy of it is kept beside it.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="466"/>
-        <source>NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak again and connect NOVA.</source>
-        <translation>NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak again and connect NOVA.</translation>
-    </message>
-    <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="468"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="451"/>
         <source>Change the two lines</source>
         <translation>Change the two lines</translation>
     </message>
@@ -9836,7 +9806,7 @@
     </message>
     <message numerus="yes">
         <location filename="../qml/orbislink/SavesView.qml" line="293"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2194"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2191"/>
         <source>%n of them are older than the copy on the PC and were left out: send the PC&apos;s copy to the console instead.</source>
         <translation>
             <numerusform>%n of them is older than the copy on the PC and was left out: send the PC&apos;s copy to the console instead.</numerusform>
@@ -11822,6 +11792,7 @@
     <message>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="127"/>
         <location filename="../qml/orbislink/ShadowMountView.qml" line="158"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2214"/>
         <source>I have a backup and want the internal drive anyway</source>
         <translation>I have a backup and want the internal drive anyway</translation>
     </message>
@@ -13366,11 +13337,6 @@
         <translation>The console&apos;s FTP is not answering: this page shows only what is on this PC until it does.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/SideNav.qml" line="444"/>
-        <source>Connect NOVA, the free space and the notices on the TV · Experimental</source>
-        <translation>Connect NOVA, the free space and the notices on the TV · Experimental</translation>
-    </message>
-    <message>
         <location filename="../qml/orbislink/SideNav.qml" line="456"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
@@ -13473,6 +13439,11 @@
         <location filename="../qml/orbislink/SideNav.qml" line="443"/>
         <source>NOVA</source>
         <translation>NOVA</translation>
+    </message>
+    <message>
+        <location filename="../qml/orbislink/SideNav.qml" line="444"/>
+        <source>NOVA on the console, the free space and the notices on the TV · Experimental</source>
+        <translation>NOVA on the console, the free space and the notices on the TV · Experimental</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/SideNav.qml" line="474"/>
@@ -14047,7 +14018,7 @@
     </message>
     <message>
         <location filename="../qml/orbislink/StoreView.qml" line="1360"/>
-        <location filename="../src/orbislink/qt/layout_report.cpp" line="2216"/>
+        <location filename="../src/orbislink/qt/layout_report.cpp" line="2213"/>
         <source>Remove %1?</source>
         <translation>Remove %1?</translation>
     </message>
@@ -16218,287 +16189,287 @@ It goes only over your local network, and only after you type the code the TV sh
 <context>
     <name>orbislink::AppController</name>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="839"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="845"/>
         <source>The local HTTP server did not start: %1</source>
         <translation>The local HTTP server did not start: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="901"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="907"/>
         <source>The Account ID is empty or not valid.</source>
         <translation>The Account ID is empty or not valid.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="908"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="914"/>
         <source>The Remote Play PIN is 4 digits (the account&apos;s passcode) or 8 (the pairing PIN the console shows).</source>
         <translation>The Remote Play PIN is 4 digits (the account&apos;s passcode) or 8 (the pairing PIN the console shows).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="919"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="925"/>
         <source>That Account ID is already saved as &quot;%1&quot;.</source>
         <translation>That Account ID is already saved as &quot;%1&quot;.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="925"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="931"/>
         <source>PSN account %1</source>
         <translation>PSN account %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="948"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="954"/>
         <source>Account ID &quot;%1&quot; saved.</source>
         <translation>Account ID &quot;%1&quot; saved.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1009"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1015"/>
         <source>Using %1 (%2).</source>
         <translation>Using %1 (%2).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1111"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1117"/>
         <source>The IP address cannot be empty.</source>
         <translation>The IP address cannot be empty.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1121"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1127"/>
         <source>Another console in the list already uses %1.</source>
         <translation>Another console in the list already uses %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1181"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1187"/>
         <source>Console %1 saved.</source>
         <translation>Console %1 saved.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1321"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1327"/>
         <source>The console&apos;s Remote Play PIN is 8 digits (the one it shows to register this PC) or 4 (the passcode it asks for when connecting).</source>
         <translation>The console&apos;s Remote Play PIN is 8 digits (the one it shows to register this PC) or 4 (the passcode it asks for when connecting).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1374"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1380"/>
         <source>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</source>
         <translation>A jailbreak is active, but it is not known which: GoldHEN, etaHEN, nexHEN and OnionHEN did not answer this PC, and /data could not be read or has none of their folders.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1536"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1542"/>
         <source>This is the only console in the list: add another one before removing it.</source>
         <translation>This is the only console in the list: add another one before removing it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1573"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1579"/>
         <source>I have not asked the console yet. Click its box to search.</source>
         <translation>I have not asked the console yet. Click its box to search.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1865"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1871"/>
         <source>stopped</source>
         <translation>stopped</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2257"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2263"/>
         <source>Look &quot;%1&quot; saved.</source>
         <translation>Look &quot;%1&quot; saved.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2328"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2334"/>
         <source>%1 pinned to the top.</source>
         <translation>%1 pinned to the top.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2343"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2349"/>
         <source>%1 removed from the top.</source>
         <translation>%1 removed from the top.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3470"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3685"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3476"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3691"/>
         <source>Install</source>
         <translation>Install</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3233"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3239"/>
         <location filename="../src/orbislink/qt/games_controller.cpp" line="1280"/>
         <source>None of the dropped files can be used.</source>
         <translation>None of the dropped files can be used.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1041"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1047"/>
         <source>Transfers under way: choose another once they are done.</source>
         <translation>Transfers under way: choose another once they are done.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1742"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1748"/>
         <source>No installer running on the console</source>
         <translation>No installer running on the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1817"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1823"/>
         <source>FTP is not running on the console</source>
         <translation>FTP is not running on the console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1822"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1828"/>
         <source>OrbisLink reaches the console&apos;s files over FTP, and nothing answers. Check this:
 • The jailbreak is loaded: after the console restarts, it has to be run again.</source>
         <translation>OrbisLink reaches the console&apos;s files over FTP, and nothing answers. Check this:
 • The jailbreak is loaded: after the console restarts, it has to be run again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1824"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1830"/>
         <source>OrbisLink finds it by itself on the usual ports (%1).</source>
         <translation>OrbisLink finds it by itself on the usual ports (%1).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2112"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2121"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2118"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2127"/>
         <source>Background</source>
         <translation>Background</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2112"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2118"/>
         <source>That file could not be read as a picture.</source>
         <translation>That file could not be read as a picture.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2121"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2127"/>
         <source>The picture could not be saved in the data folder.</source>
         <translation>The picture could not be saved in the data folder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2766"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2772"/>
         <source>nexHEN did not take the command: %1</source>
         <translation>nexHEN did not take the command: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2862"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2868"/>
         <source>An official store package: it installs only with its licence. A jailbroken console installs fake packages (fpkg).</source>
         <translation>An official store package: it installs only with its licence. A jailbroken console installs fake packages (fpkg).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2867"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2873"/>
         <source>A PS5 package: only a PS5 installs it.</source>
         <translation>A PS5 package: only a PS5 installs it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2870"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2876"/>
         <source>Needs firmware %1, and this PS5 runs %2: it installs, but does not start. Look for a backport of it.</source>
         <translation>Needs firmware %1, and this PS5 runs %2: it installs, but does not start. Look for a backport of it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2879"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2885"/>
         <source>Needs firmware %1, and this PS4 runs %2: it installs, but does not start. Look for a version backported to %2.</source>
         <translation>Needs firmware %1, and this PS4 runs %2: it installs, but does not start. Look for a version backported to %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2938"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2944"/>
         <source>ShadowMountPlus: asking it to look…</source>
         <translation>ShadowMountPlus: asking it to look…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2968"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2974"/>
         <source>ShadowMountPlus: it puts it on the home screen now.</source>
         <translation>ShadowMountPlus: it puts it on the home screen now.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2963"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2969"/>
         <source>ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs (load it in Payloads).</source>
         <translation>ShadowMountPlus did not answer: it puts it on the home screen at its next scan, if it runs (load it in Payloads).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1043"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1049"/>
         <source>A conversion or a download is to be sent here: choose another once it is done.</source>
         <translation>A conversion or a download is to be sent here: choose another once it is done.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1754"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1760"/>
         <source>• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The app learns which once it finds the console on the network, turned on.</source>
         <translation>• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The app learns which once it finds the console on the network, turned on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2949"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2955"/>
         <source>ShadowMountPlus was asked to look: waiting for it to list the image…</source>
         <translation>ShadowMountPlus was asked to look: waiting for it to list the image…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2965"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2971"/>
         <source>ShadowMountPlus lists the image: it puts it on the home screen.</source>
         <translation>ShadowMountPlus lists the image: it puts it on the home screen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2966"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2972"/>
         <source>ShadowMountPlus was asked to look, but does not list the image yet: it may still be checking it. Look at the console&apos;s home screen in a minute.</source>
         <translation>ShadowMountPlus was asked to look, but does not list the image yet: it may still be checking it. Look at the console&apos;s home screen in a minute.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2994"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3000"/>
         <source>Starting ShadowMountPlus again…</source>
         <translation>Starting ShadowMountPlus again…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3008"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3014"/>
         <source>ShadowMountPlus&apos;s file is not on the console: nothing was sent.</source>
         <translation>ShadowMountPlus&apos;s file is not on the console: nothing was sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3010"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3016"/>
         <source>ShadowMountPlus was started again: it scans everything in a few seconds.</source>
         <translation>ShadowMountPlus was started again: it scans everything in a few seconds.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3072"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3078"/>
         <source>Titan Core: looking for it…</source>
         <translation>Titan Core: looking for it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3130"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3136"/>
         <source>Titan Core has not found it yet: once the console finishes installing it, Titan Core prepares it.</source>
         <translation>Titan Core has not found it yet: once the console finishes installing it, Titan Core prepares it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3145"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3151"/>
         <source>Titan Core: ready — it starts from the home screen.</source>
         <translation>Titan Core: ready — it starts from the home screen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3152"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3158"/>
         <source>Titan Core could not prepare it: the game was moved (to the M.2?) after it was prepared. Move it back to the console&apos;s storage.</source>
         <translation>Titan Core could not prepare it: the game was moved (to the M.2?) after it was prepared. Move it back to the console&apos;s storage.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3154"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3160"/>
         <source>Titan Core could not prepare it: %1</source>
         <translation>Titan Core could not prepare it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3159"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3165"/>
         <source>Titan Core: another copy of this game is already there.</source>
         <translation>Titan Core: another copy of this game is already there.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3162"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3168"/>
         <source>Titan Core: preparing it to start (building its cache)…</source>
         <translation>Titan Core: preparing it to start (building its cache)…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3163"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3169"/>
         <source>Titan Core: checking it…</source>
         <translation>Titan Core: checking it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3332"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3338"/>
         <source>%1 was not sent: firmware library overrides are not sent by this app.</source>
         <translation>%1 was not sent: firmware library overrides are not sent by this app.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3334"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3340"/>
         <source>Upload</source>
         <translation>Upload</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3346"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3352"/>
         <source>The dropped folder has no files to send.</source>
         <translation>The dropped folder has no files to send.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3370"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3376"/>
         <source>%n file(s) queued, with their folders, for %1.</source>
         <translation>
             <numerusform>%n file queued, with their folders, for %1.</numerusform>
@@ -16506,12 +16477,12 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3421"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3427"/>
         <source>To copy a file as it is, drop it on Send over FTP.</source>
         <translation>To copy a file as it is, drop it on Send over FTP.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3424"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3430"/>
         <source>%n file(s) queued.</source>
         <translation>
             <numerusform>%n file queued.</numerusform>
@@ -16519,27 +16490,27 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3466"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3472"/>
         <source>%1 was not installed: %2</source>
         <translation>%1 was not installed: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3481"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3487"/>
         <source>%1: queued to install on the console.</source>
         <translation>%1: queued to install on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3537"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3543"/>
         <source>Checking what is already on the console…</source>
         <translation>Checking what is already on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3598"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3604"/>
         <source>queued</source>
         <translation>queued</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3612"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3618"/>
         <source>%n file(s) already on the console.</source>
         <translation>
             <numerusform>%n file already on the console.</numerusform>
@@ -16547,205 +16518,205 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3658"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3664"/>
         <source>Nothing was sent: every file was skipped.</source>
         <translation>Nothing was sent: every file was skipped.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/app_controller.cpp" line="143"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="490"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3927"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3978"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="496"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3933"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3984"/>
         <source>Consoles</source>
         <translation>Consoles</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3928"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3934"/>
         <source>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</source>
         <translation>A saved console now answers at %1, which another saved console also uses. Check the addresses in Settings → Consoles.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3951"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3957"/>
         <source>%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.</source>
         <translation>%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4074"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4080"/>
         <source>Paused by you.</source>
         <translation>Paused by you.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4106"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4112"/>
         <source>FTP is busy with another operation. Wait for it to finish.</source>
         <translation>FTP is busy with another operation. Wait for it to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4209"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4215"/>
         <source>%1 is not on this console: showing %2.</source>
         <translation>%1 is not on this console: showing %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4217"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4223"/>
         <source>%1: %2 entries</source>
         <translation>%1: %2 entries</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4230"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4353"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4384"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4422"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4585"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4643"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4646"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4969"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4236"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4359"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4390"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4428"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4591"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4649"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4652"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4975"/>
         <source>FTP: %1</source>
         <translation>FTP: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4231"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4237"/>
         <source>FTP</source>
         <translation>FTP</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4232"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4238"/>
         <source>I could not list %1: %2</source>
         <translation>I could not list %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4310"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4313"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4355"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4316"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4319"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4361"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4343"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4562"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4634"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4349"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4568"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4640"/>
         <source>%1: %2</source>
         <translation>%1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4353"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4359"/>
         <source>Deleted.</source>
         <translation>Deleted.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4358"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4364"/>
         <source>I could not delete it: %1</source>
         <translation>I could not delete it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4369"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4372"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4385"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4375"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4378"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4391"/>
         <source>Create folder</source>
         <translation>Create folder</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4369"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4375"/>
         <source>Type the folder name first.</source>
         <translation>Type the folder name first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4384"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4386"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4390"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4392"/>
         <source>Folder created.</source>
         <translation>Folder created.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4386"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4392"/>
         <source>I could not create the folder: %1</source>
         <translation>I could not create the folder: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4399"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4407"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4410"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4424"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4405"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4413"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4416"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4430"/>
         <source>Rename</source>
         <translation>Rename</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4399"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4405"/>
         <source>Type the new name.</source>
         <translation>Type the new name.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4406"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4407"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4412"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4413"/>
         <source>The name cannot contain slashes.</source>
         <translation>The name cannot contain slashes.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4422"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4428"/>
         <source>Renamed.</source>
         <translation>Renamed.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4425"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4431"/>
         <source>I could not rename it: %1</source>
         <translation>I could not rename it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4449"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4590"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4455"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4596"/>
         <source>Move</source>
         <translation>Move</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4449"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4587"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4455"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4593"/>
         <source>Copy</source>
         <translation>Copy</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4453"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4459"/>
         <source>Type the folder to move it to.</source>
         <translation>Type the folder to move it to.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4453"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4459"/>
         <source>Type the folder to copy it to.</source>
         <translation>Type the folder to copy it to.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4543"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4549"/>
         <source>Copying %1 through this PC…</source>
         <translation>Copying %1 through this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4544"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4550"/>
         <source>Moving %1 to another disk through this PC…</source>
         <translation>Moving %1 to another disk through this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4581"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4587"/>
         <source>Copy cancelled: the original is where it was.</source>
         <translation>Copy cancelled: the original is where it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4582"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4588"/>
         <source>Move cancelled: the original is where it was.</source>
         <translation>Move cancelled: the original is where it was.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4587"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4593"/>
         <source>%1 of %2 copied. I could not copy %3</source>
         <translation>%1 of %2 copied. I could not copy %3</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4588"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4594"/>
         <source>I could not copy it: %1</source>
         <translation>I could not copy it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4590"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4596"/>
         <source>%1 of %2 moved. I could not move %3</source>
         <translation>%1 of %2 moved. I could not move %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4594"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4600"/>
         <source>%n item(s) copied.</source>
         <translation>
             <numerusform>%n item copied.</numerusform>
@@ -16753,106 +16724,106 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4594"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4600"/>
         <source>Copied to %1</source>
         <translation>Copied to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4596"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4602"/>
         <source>Moved to %1</source>
         <translation>Moved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4591"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4597"/>
         <source>I could not move it: %1</source>
         <translation>I could not move it: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4832"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4854"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4838"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4860"/>
         <source>FTP is not connected.</source>
         <translation>FTP is not connected.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4903"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4909"/>
         <source>A download is already running.</source>
         <translation>A download is already running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4904"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4911"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4910"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4917"/>
         <source>Bring to the PC</source>
         <translation>Bring to the PC</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4502"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4905"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4508"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4911"/>
         <source>A transfer is already running (%1). Wait for it to finish.</source>
         <translation>A transfer is already running (%1). Wait for it to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4922"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5587"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5624"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4928"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5593"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5630"/>
         <source>Downloading %1…</source>
         <translation>Downloading %1…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4963"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4969"/>
         <source>Download cancelled.</source>
         <translation>Download cancelled.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4970"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4971"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4976"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4977"/>
         <source>Download failed</source>
         <translation>Download failed</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4977"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4983"/>
         <source>%1 is ready to drag.</source>
         <translation>%1 is ready to drag.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4982"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4983"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4988"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4989"/>
         <source>%1 saved to %2</source>
         <translation>%1 saved to %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4984"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4985"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4990"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4991"/>
         <source>Download finished</source>
         <translation>Download finished</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5043"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5049"/>
         <source>FTP uploads will now go to %1</source>
         <translation>FTP uploads will now go to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5411"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5417"/>
         <source>Could not write the diagnostics file: %1</source>
         <translation>Could not write the diagnostics file: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5412"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5416"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5418"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5422"/>
         <source>Diagnostics</source>
         <translation>Diagnostics</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5415"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5421"/>
         <source>Diagnostics saved to %1</source>
         <translation>Diagnostics saved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5416"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5422"/>
         <source>Saved to %1</source>
         <translation>Saved to %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1676"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1682"/>
         <source>FTP answered on port %1, not on %2: OrbisLink uses port %1 from now on.</source>
         <translation>FTP answered on port %1, not on %2: OrbisLink uses port %1 from now on.</translation>
     </message>
@@ -16907,249 +16878,249 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="502"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="508"/>
         <source>This was for %1: choose that console first.</source>
         <translation>This was for %1: choose that console first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="506"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="512"/>
         <source>This was for %1, which is no longer in the list.</source>
         <translation>This was for %1, which is no longer in the list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="507"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="513"/>
         <source>another console</source>
         <translation>another console</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1180"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5889"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1186"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5895"/>
         <source>Settings saved. What changed in the connection is used once the install under way ends.</source>
         <translation>Settings saved. What changed in the connection is used once the install under way ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1363"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1369"/>
         <source>The Remote Package Installer answers, and only %1&apos;s folder is in /data: %1 itself did not say its name.</source>
         <translation>The Remote Package Installer answers, and only %1&apos;s folder is in /data: %1 itself did not say its name.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1366"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1372"/>
         <source>Only its folder in /data says so: %1 itself did not answer this PC.</source>
         <translation>Only its folder in /data says so: %1 itself did not answer this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1371"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1377"/>
         <source>A jailbreak is active, but it is not known which: the Remote Package Installer answers, and it runs with GoldHEN and with others, nexHEN too.</source>
         <translation>A jailbreak is active, but it is not known which: the Remote Package Installer answers, and it runs with GoldHEN and with others, nexHEN too.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1381"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1387"/>
         <source>A jailbreak is active, but it is not known which: /data has the folders of %1, and none of them answered this PC.</source>
         <translation>A jailbreak is active, but it is not known which: /data has the folders of %1, and none of them answered this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1385"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1391"/>
         <source>If it is nexHEN, set the installer port to 12800 on a PS4 or 9090 on a PS5.</source>
         <translation>If it is nexHEN, set the installer port to 12800 on a PS4 or 9090 on a PS5.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1511"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1517"/>
         <source>It has jobs in the queue: finish or remove them first.</source>
         <translation>It has jobs in the queue: finish or remove them first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1516"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1522"/>
         <source>%1 stays in the list.</source>
         <translation>%1 stays in the list.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1635"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1641"/>
         <source>nexHEN&apos;s installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.</source>
         <translation>nexHEN&apos;s installer answered on port %1, not on %2: OrbisLink uses port %1 from now on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1731"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1737"/>
         <source>FTP is not running on the console: nothing answered on %1.</source>
         <translation>FTP is not running on the console: nothing answered on %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1757"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1763"/>
         <source>• In Payloads, press Run on Prospero Manager (when it is on the console).</source>
         <translation>• In Payloads, press Run on Prospero Manager (when it is on the console).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1759"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1765"/>
         <source>• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).</source>
         <translation>• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1761"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1767"/>
         <source>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</source>
         <translation>• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it from its Toolbox.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1764"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1770"/>
         <source>• With GoldHEN, open Remote Package Installer on the PS4 and keep it in the foreground: in the background it does not answer.</source>
         <translation>• With GoldHEN, open Remote Package Installer on the PS4 and keep it in the foreground: in the background it does not answer.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1767"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1773"/>
         <source>• With nexHEN, its package server has to be on (it is by default), with the installer port here at %1.</source>
         <translation>• With nexHEN, its package server has to be on (it is by default), with the installer port here at %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1780"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1786"/>
         <source>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</source>
         <translation>• With GoldHEN, its FTP server has to be on (it is by default): in GoldHEN&apos;s settings, the server settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1783"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1789"/>
         <source>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</source>
         <translation>• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1785"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1791"/>
         <source>• In etaHEN, turn on its FTP (FTP=1 in config.ini).</source>
         <translation>• In etaHEN, turn on its FTP (FTP=1 in config.ini).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1787"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1793"/>
         <source>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</source>
         <translation>• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1790"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1796"/>
         <source>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</source>
         <translation>• Load zftpd 1.7.3 or newer (port 2120), or drakmor&apos;s ftpsrv 1.16.1-ng or newer (port 2121), with your payload loader or from this PC in Payloads → Send from this PC…. The official ftpsrv 0.23 stops at firmware 14.23.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1794"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1800"/>
         <source>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</source>
         <translation>• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1802"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1808"/>
         <source>To install packages, the PS4 needs an installer running on it:</source>
         <translation>To install packages, the PS4 needs an installer running on it:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1803"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1809"/>
         <source>The install waits in the queue and starts by itself once it answers.</source>
         <translation>The install waits in the queue and starts by itself once it answers.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1805"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1811"/>
         <source>The install waits in the queue and goes on by itself once one of them answers.</source>
         <translation>The install waits in the queue and goes on by itself once one of them answers.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1807"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1813"/>
         <source>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</source>
         <translation>To have it every time, turn on Prospero Manager&apos;s switch in Payloads: it then starts with each jailbreak. When Payload Manager keeps it, add it to the autoload list on its page instead.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1810"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1816"/>
         <source>nexHEN does not use the switches in Payloads: its own package server starts with it.</source>
         <translation>nexHEN does not use the switches in Payloads: its own package server starts with it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1811"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1817"/>
         <source>To install packages, the PS5 needs an installer running on it. Do one of these:</source>
         <translation>To install packages, the PS5 needs an installer running on it. Do one of these:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="1841"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="1847"/>
         <source>No installer is running on the console:</source>
         <translation>No installer is running on the console:</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2889"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2895"/>
         <source>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</source>
         <translation>After loading kstuff, wait for its message that starts with &quot;FPKG patch installed successfully&quot; before you send anything else or open a game (about 20 seconds on 14.x).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2892"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2898"/>
         <source>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</source>
         <translation>A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng 1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff made for 14.x.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2896"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2902"/>
         <source>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</source>
         <translation>Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your enabler loads).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2899"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2905"/>
         <source>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</source>
         <translation>On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the console: one of them, not both.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2902"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2908"/>
         <source>Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official kstuff-ng stop at 13.60. Load it again after every restart.</source>
         <translation>Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official kstuff-ng stop at 13.60. Load it again after every restart.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2904"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2910"/>
         <source>Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.</source>
         <translation>Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="2905"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="2911"/>
         <source>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</source>
         <translation>On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3011"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3017"/>
         <source>ShadowMountPlus could not be started again: the log says why.</source>
         <translation>ShadowMountPlus could not be started again: the log says why.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3244"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3250"/>
         <source>%1 is neither a .pkg nor a PS1/PS2 disc image — only the FTP zone takes it.</source>
         <translation>%1 is neither a .pkg nor a PS1/PS2 disc image — only the FTP zone takes it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3438"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3444"/>
         <source>Reading %1 on the console…</source>
         <translation>Reading %1 on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3467"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3473"/>
         <source>it is not all there: its copy to the console may have stopped, or still be going on.</source>
         <translation>it is not all there: its copy to the console may have stopped, or still be going on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3685"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3691"/>
         <source>Transfers</source>
         <translation>Transfers</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3685"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3691"/>
         <source>The console&apos;s FTP answers: what was left goes on.</source>
         <translation>The console&apos;s FTP answers: what was left goes on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="3686"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="3692"/>
         <source>The console&apos;s installer answers: the install goes on.</source>
         <translation>The console&apos;s installer answers: the install goes on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4100"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4912"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4106"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4918"/>
         <source>FTP is not connected. Check the console IP and that its FTP server is running.</source>
         <translation>FTP is not connected. Check the console IP and that its FTP server is running.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4150"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4156"/>
         <source>The console&apos;s FTP is not answering: start it on the console and try again.</source>
         <translation>The console&apos;s FTP is not answering: start it on the console and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4310"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4316"/>
         <source>Another console is in use by now, or its address changed: nothing was deleted.</source>
         <translation>Another console is in use by now, or its address changed: nothing was deleted.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4356"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4362"/>
         <source>%n item(s) deleted from the console.</source>
         <translation>
             <numerusform>%n item deleted from the console.</numerusform>
@@ -17157,12 +17128,12 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4357"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4363"/>
         <source>%1 of %2 deleted. I could not delete %3</source>
         <translation>%1 of %2 deleted. I could not delete %3</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4596"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4602"/>
         <source>%n item(s) moved.</source>
         <translation>
             <numerusform>%n item moved.</numerusform>
@@ -17170,24 +17141,24 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4607"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4610"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4644"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4613"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4616"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4650"/>
         <source>Permissions</source>
         <translation>Permissions</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4607"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4613"/>
         <source>The permissions are three digits from 0 to 7, as 755 or 777.</source>
         <translation>The permissions are three digits from 0 to 7, as 755 or 777.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4645"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4651"/>
         <source>The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.</source>
         <translation>The console did not change the permissions: %1. Its FTP server may not have SITE CHMOD.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4650"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4656"/>
         <source>Permissions %1 set on %n item(s).</source>
         <translation>
             <numerusform>Permissions %1 set on %n item.</numerusform>
@@ -17195,220 +17166,220 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4669"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4688"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4675"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4694"/>
         <source>It is too big to edit here (%1; up to 1 MB).</source>
         <translation>It is too big to edit here (%1; up to 1 MB).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4688"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4694"/>
         <source>over 1 MB</source>
         <translation>over 1 MB</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4692"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4698"/>
         <source>It is not a text file.</source>
         <translation>It is not a text file.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4694"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4700"/>
         <source>It is not UTF-8 text: saving it from here could spoil it.</source>
         <translation>It is not UTF-8 text: saving it from here could spoil it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4705"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4730"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4711"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4736"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4715"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4721"/>
         <source>Could not write a temporary file on this PC.</source>
         <translation>Could not write a temporary file on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4728"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4734"/>
         <source>%1 saved on the console.</source>
         <translation>%1 saved on the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4730"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4736"/>
         <source>Could not save %1: %2</source>
         <translation>Could not save %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4743"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4752"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4754"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4749"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4758"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4760"/>
         <source>FTP server</source>
         <translation>FTP server</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4752"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4758"/>
         <source>The console&apos;s FTP server answered %1: %2</source>
         <translation>The console&apos;s FTP server answered %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="4755"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="4761"/>
         <source>The console&apos;s FTP server does not take %1 (%2). Only ftpsrv on a PS5 has it.</source>
         <translation>The console&apos;s FTP server does not take %1 (%2). Only ftpsrv on a PS5 has it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5196"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5202"/>
         <source>Could not write the report: %1</source>
         <translation>Could not write the report: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5199"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5205"/>
         <source>Report to share saved to %1 (addresses, ids and names taken out)</source>
         <translation>Report to share saved to %1 (addresses, ids and names taken out)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5223"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5229"/>
         <source>This app&apos;s firmware table could not be read.</source>
         <translation>This app&apos;s firmware table could not be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5261"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5267"/>
         <source>Its settings put ShadowMountPlus&apos;s API on port %1, which another service on the console uses: this app sends nothing there.</source>
         <translation>Its settings put ShadowMountPlus&apos;s API on port %1, which another service on the console uses: this app sends nothing there.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5264"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5270"/>
         <source>Give its API a free port (port under [api]; 10101 is its default), then start it again.</source>
         <translation>Give its API a free port (port under [api]; 10101 is its default), then start it again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5269"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5275"/>
         <source>ShadowMountPlus is installed, and its settings turn its API off. To let this PC use it, set enabled = on under [api] in /data/shadowmount/config.ini (1.7beta1: api_enabled=1), then start ShadowMountPlus again.</source>
         <translation>ShadowMountPlus is installed, and its settings turn its API off. To let this PC use it, set enabled = on under [api] in /data/shadowmount/config.ini (1.7beta1: api_enabled=1), then start ShadowMountPlus again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5275"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5281"/>
         <source>ShadowMountPlus&apos;s settings let only the console itself use its API (bind address 127.0.0.1), so it does not answer this PC. To let this PC use it, set bind_address = 0.0.0.0 under [api] in /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0), then start ShadowMountPlus again. Any device on your network can then use its API, with no password.</source>
         <translation>ShadowMountPlus&apos;s settings let only the console itself use its API (bind address 127.0.0.1), so it does not answer this PC. To let this PC use it, set bind_address = 0.0.0.0 under [api] in /data/shadowmount/config.ini (1.7beta1: api_bind_address=0.0.0.0), then start ShadowMountPlus again. Any device on your network can then use its API, with no password.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5279"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5285"/>
         <source>ShadowMountPlus is installed, but its API does not answer this PC: it may not be running. If it is not, start it from Payloads.</source>
         <translation>ShadowMountPlus is installed, but its API does not answer this PC: it may not be running. If it is not, start it from Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5285"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5291"/>
         <source>ShadowMountPlus was not found: there is no settings file at /data/shadowmount/config.ini, and its API does not answer this PC. If it is installed, start it from Payloads.</source>
         <translation>ShadowMountPlus was not found: there is no settings file at /data/shadowmount/config.ini, and its API does not answer this PC. If it is installed, start it from Payloads.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5307"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5313"/>
         <source>not known</source>
         <translation>not known</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5324"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5330"/>
         <source>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</source>
         <translation>Settings this app can read: nexHEN&apos;s and etaHEN&apos;s.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5325"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5331"/>
         <source>Settings this app can read: nexHEN&apos;s.</source>
         <translation>Settings this app can read: nexHEN&apos;s.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5331"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5337"/>
         <source>FTP is not answering: its settings cannot be read.</source>
         <translation>FTP is not answering: its settings cannot be read.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5254"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5260"/>
         <source>ShadowMountPlus %1 answers this PC on port %2.</source>
         <translation>ShadowMountPlus %1 answers this PC on port %2.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5257"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5263"/>
         <source>ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.</source>
         <translation>ShadowMountPlus answered with API version %1, which this app does not know: nothing more is sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5267"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5273"/>
         <source>Port %1 answered, but not as ShadowMountPlus&apos;s API: nothing more is sent.</source>
         <translation>Port %1 answered, but not as ShadowMountPlus&apos;s API: nothing more is sent.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5282"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5288"/>
         <source>Can&apos;t tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not answering.</source>
         <translation>Can&apos;t tell whether ShadowMountPlus is installed: its API does not answer this PC, and FTP is not answering.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5290"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5296"/>
         <source>Can&apos;t tell whether ShadowMountPlus is installed: its settings file could not be read, and its API does not answer this PC.</source>
         <translation>Can&apos;t tell whether ShadowMountPlus is installed: its settings file could not be read, and its API does not answer this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5379"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5385"/>
         <source>Its settings file (%1) could not be read: %2. Its defaults are shown.</source>
         <translation>Its settings file (%1) could not be read: %2. Its defaults are shown.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5423"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5429"/>
         <source>Diagnostics copied.</source>
         <translation>Diagnostics copied.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5478"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5484"/>
         <source>Looking for new versions…</source>
         <translation>Looking for new versions…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5494"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5511"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5500"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5517"/>
         <source>Updates</source>
         <translation>Updates</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5591"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5597"/>
         <source>There is a new version: %1.</source>
         <translation>There is a new version: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5599"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5605"/>
         <source>The app closes to be updated, and it is sending or installing now. Update it when that ends.</source>
         <translation>The app closes to be updated, and it is sending or installing now. Update it when that ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5652"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5658"/>
         <source>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</source>
         <translation>The SHA-256 of this version could not be read, so it is not installed. Try again later, or download it from its page.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5679"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5685"/>
         <source>The download failed: %1</source>
         <translation>The download failed: %1</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5589"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5682"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5595"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5688"/>
         <source>The downloaded file does not match the published SHA-256. I will not install it.</source>
         <translation>The downloaded file does not match the published SHA-256. I will not install it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5601"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5655"/>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5693"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5607"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5661"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5699"/>
         <source>Update</source>
         <translation>Update</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5699"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5705"/>
         <source>Downloaded. The installer will open and the app will close.</source>
         <translation>Downloaded. The installer will open and the app will close.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5709"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5715"/>
         <source>I could not open the installer at %1.</source>
         <translation>I could not open the installer at %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/app_controller.cpp" line="5891"/>
+        <location filename="../src/orbislink/qt/app_controller.cpp" line="5897"/>
         <source>Settings saved.</source>
         <translation>Settings saved.</translation>
     </message>
@@ -18348,6 +18319,11 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>The pairing expired on the console. Ask for a new code.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="132"/>
+        <source>Press &quot;Send NOVA-HEN&quot; again, or &quot;Pair&quot; once it is there: this PC then asks for a code and says where to read it.</source>
+        <translation>Press &quot;Send NOVA-HEN&quot; again, or &quot;Pair&quot; once it is there: this PC then asks for a code and says where to read it.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="150"/>
         <source>This app does not know yet whether the console is a PS4 or a PS5, so nothing was sent. Turn the console on, on the same network as this PC, and wait until it shows as on, or choose a file from this PC.</source>
         <translation>This app does not know yet whether the console is a PS4 or a PS5, so nothing was sent. Turn the console on, on the same network as this PC, and wait until it shows as on, or choose a file from this PC.</translation>
@@ -18363,6 +18339,11 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>GitHub asked to wait before the next download (its rate limit). Nothing was sent. Try again later, or choose a file from this PC.</translation>
     </message>
     <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="170"/>
+        <source>NOVA&apos;s newest version needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then send NOVA-HEN again.</source>
+        <translation>NOVA&apos;s newest version needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then send NOVA-HEN again.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="176"/>
         <source>The NOVA file on GitHub is not the one its release describes (its checksum or its size differs), so nothing was sent.</source>
         <translation>The NOVA file on GitHub is not the one its release describes (its checksum or its size differs), so nothing was sent.</translation>
@@ -18373,62 +18354,57 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>The file published for this version of NOVA changed since you first downloaded it, which a release should never do. Nothing was sent. Wait for the next version.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="185"/>
-        <source>This PC keeps no good NOVA file for this console (none yet, or it was damaged), so nothing was sent. Connect NOVA again to download it.</source>
-        <translation>This PC keeps no good NOVA file for this console (none yet, or it was damaged), so nothing was sent. Connect NOVA again to download it.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="191"/>
-        <source>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</source>
-        <translation>First confirm that NOVA&apos;s traffic is not encrypted and that you will use it only on your home network.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="197"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="193"/>
         <source>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</source>
         <translation>The console does not answer over FTP: the jailbreak is not active. Run it on the console (nexHEN, GoldHEN, etaHEN…) and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="210"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="206"/>
         <source>NOVA&apos;s files on the console could not be changed over FTP. Try again.</source>
         <translation>NOVA&apos;s files on the console could not be changed over FTP. Try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="212"/>
-        <source>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</source>
-        <translation>Port %1 is closed or the console is not answering. Check that the jailbreak&apos;s ELF loader is running (nexHEN: port 9021).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="220"/>
-        <source>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</source>
-        <translation>The console took the file but NOVA did not start. What listens on port %1 may not be an ELF loader: use your jailbreak&apos;s ELF loader (nexHEN: port 9021).</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="231"/>
-        <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</source>
-        <translation>The NOVA running on the console is older than this app&apos;s. Restart the console, then connect NOVA again so the app sends the current version.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="237"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="243"/>
         <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA…&quot;, then connect again.</source>
         <translation>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA…&quot;, then connect again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="689"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="673"/>
         <source>Keep OrbisLink open until it ends.</source>
         <translation>Keep OrbisLink open until it ends.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1361"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="700"/>
+        <source>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and send NOVA-HEN.</source>
+        <translation>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and send NOVA-HEN.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="804"/>
+        <source>NOVA is connected. After the console restarts, press &quot;Send NOVA-HEN&quot; again.</source>
+        <translation>NOVA is connected. After the console restarts, press &quot;Send NOVA-HEN&quot; again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="870"/>
+        <source>NOVA is connected.</source>
+        <translation>NOVA is connected.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="893"/>
+        <source>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and send NOVA-HEN.</source>
+        <translation>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and send NOVA-HEN.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1350"/>
         <source>The NOVA on this console does not have this function. It needs a newer NOVA.</source>
         <translation>The NOVA on this console does not have this function. It needs a newer NOVA.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1369"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1358"/>
         <source>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget this PC and pair it again.</source>
         <translation>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget this PC and pair it again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="240"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="246"/>
         <source>First confirm that NOVA&apos;s devices should be removed from the console.</source>
         <translation>First confirm that NOVA&apos;s devices should be removed from the console.</translation>
     </message>
@@ -18441,11 +18417,6 @@ It goes only over your local network, and only after you type the code the TV sh
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="126"/>
         <source>NOVA refused it. What it said is in Log and diagnostics.</source>
         <translation>NOVA refused it. What it said is in Log and diagnostics.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="132"/>
-        <source>Press &quot;Connect NOVA&quot; again, or &quot;Pair&quot; once it is there: this PC then asks for a code and says where to read it.</source>
-        <translation>Press &quot;Connect NOVA&quot; again, or &quot;Pair&quot; once it is there: this PC then asks for a code and says where to read it.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="160"/>
@@ -18463,197 +18434,147 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>NOVA&apos;s newest version is not as it should be (its files and its manifest do not agree), so nothing was sent. Wait for the next one, or choose a file from this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="170"/>
-        <source>NOVA&apos;s newest version needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then connect NOVA again.</source>
-        <translation>NOVA&apos;s newest version needs a newer OrbisLink. Nothing was downloaded or sent: update OrbisLink, then connect NOVA again.</translation>
-    </message>
-    <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="173"/>
         <source>NOVA&apos;s newest version is too old for this OrbisLink. Nothing was downloaded or sent: it is NOVA that has to be updated, so wait for its next version.</source>
         <translation>NOVA&apos;s newest version is too old for this OrbisLink. Nothing was downloaded or sent: it is NOVA that has to be updated, so wait for its next version.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="182"/>
-        <source>NOVA %1 is downloaded only once you agree to it.</source>
-        <translation>NOVA %1 is downloaded only once you agree to it.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="194"/>
-        <source>NOVA&apos;s access from the local network was turned off on the console, so nothing was sent. Use &quot;Connect NOVA…&quot;, which turns it on again.</source>
-        <translation>NOVA&apos;s access from the local network was turned off on the console, so nothing was sent. Use &quot;Connect NOVA…&quot;, which turns it on again.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="204"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="200"/>
         <source>NOVA&apos;s settings on the console are not the ones last saved. Nothing was changed yet: choose which ones stay.</source>
         <translation>NOVA&apos;s settings on the console are not the ones last saved. Nothing was changed yet: choose which ones stay.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="207"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="203"/>
         <source>NOVA&apos;s settings did not stay as they were set: another device, or NOVA itself, changed them each time. Close OrbisLink on the other devices and try again.</source>
         <translation>NOVA&apos;s settings did not stay as they were set: another device, or NOVA itself, changed them each time. Close OrbisLink on the other devices and try again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="216"/>
-        <source>The console took the file but NOVA did not start. This version of NOVA may not know firmware %1: wait for a newer one. Or what listens on port %2 is not an ELF loader: use your jailbreak&apos;s (nexHEN: port 9021).</source>
-        <translation>The console took the file but NOVA did not start. This version of NOVA may not know firmware %1: wait for a newer one. Or what listens on port %2 is not an ELF loader: use your jailbreak&apos;s (nexHEN: port 9021).</translation>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="232"/>
+        <source>NOVA %1 is already running on the console, so no other was started.</source>
+        <translation>NOVA %1 is already running on the console, so no other was started.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="225"/>
-        <source>NOVA is already running on the console, so nothing was sent.</source>
-        <translation>NOVA is already running on the console, so nothing was sent.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="228"/>
-        <source>NOVA is running on the console, so nothing was sent.</source>
-        <translation>NOVA is running on the console, so nothing was sent.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="234"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="240"/>
         <source>NOVA started but did not hand this app a pairing code.</source>
         <translation>NOVA started but did not hand this app a pairing code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="257"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="263"/>
         <source>Checking what runs on the console…</source>
         <translation>Checking what runs on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="258"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="264"/>
         <source>Downloading NOVA and checking it…</source>
         <translation>Downloading NOVA and checking it…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="259"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="265"/>
         <source>Turning on NOVA&apos;s LAN access…</source>
         <translation>Turning on NOVA&apos;s LAN access…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="261"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="267"/>
         <source>Confirming…</source>
         <translation>Confirming…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="262"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="268"/>
         <source>Sending NOVA to the console&apos;s ELF loader…</source>
         <translation>Sending NOVA to the console&apos;s ELF loader…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="263"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="269"/>
         <source>Waiting for NOVA to start…</source>
         <translation>Waiting for NOVA to start…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="264"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="270"/>
         <source>Pairing this PC with NOVA…</source>
         <translation>Pairing this PC with NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="265"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="271"/>
         <source>Logging in to NOVA…</source>
         <translation>Logging in to NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="266"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="272"/>
         <source>Removing NOVA&apos;s devices from the console…</source>
         <translation>Removing NOVA&apos;s devices from the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="386"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="392"/>
         <source>Asking the console for a code…</source>
         <translation>Asking the console for a code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="402"/>
-        <source>The code is in the output of the tool you used to load NOVA. If no code reaches you, close this window and ask once more. If there is still none, restart the console, run the jailbreak again and connect NOVA from this app.</source>
-        <translation>The code is in the output of the tool you used to load NOVA. If no code reaches you, close this window and ask once more. If there is still none, restart the console, run the jailbreak again and connect NOVA from this app.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="409"/>
-        <source>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and connect NOVA from this app.</source>
-        <translation>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and connect NOVA from this app.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="494"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="500"/>
         <source>Paired, but NOVA did not give the permission to register for Remote Play.</source>
         <translation>Paired, but NOVA did not give the permission to register for Remote Play.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="496"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="502"/>
         <source>Paired, but the console did not give the permission for the notices.</source>
         <translation>Paired, but the console did not give the permission for the notices.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="657"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="641"/>
         <source>Another action is still running on the console: try again once it is done.</source>
         <translation>Another action is still running on the console: try again once it is done.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="716"/>
-        <source>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and connect NOVA.</source>
-        <translation>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and connect NOVA.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="761"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="742"/>
         <source>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</source>
         <translation>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="824"/>
-        <source>NOVA is connected. After the console restarts, use &quot;Reconnect&quot;.</source>
-        <translation>NOVA is connected. After the console restarts, use &quot;Reconnect&quot;.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="849"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="829"/>
         <source>NOVA is connected again.</source>
         <translation>NOVA is connected again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="870"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="850"/>
         <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
         <translation>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="907"/>
-        <source>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and connect NOVA.</source>
-        <translation>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and connect NOVA.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="969"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="955"/>
         <source>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</source>
         <translation>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1098"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1086"/>
         <source>%1, dev.2 or earlier</source>
         <translation>%1, dev.2 or earlier</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1150"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1138"/>
         <source>Reading…</source>
         <translation>Reading…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1363"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1352"/>
         <source>This NOVA has the function, but it is turned off on the console. To turn it on, set &quot;%1&quot; to true under &quot;features&quot; in %2, then start NOVA again.</source>
         <translation>This NOVA has the function, but it is turned off on the console. To turn it on, set &quot;%1&quot; to true under &quot;features&quot; in %2, then start NOVA again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1367"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1356"/>
         <source>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). To use it, pair again.</source>
         <translation>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). To use it, pair again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1372"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1361"/>
         <source>This NOVA has the function turned on, but cannot use it right now. Check again later.</source>
         <translation>This NOVA has the function turned on, but cannot use it right now. Check again later.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1596"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1585"/>
         <source>Sent. Look at the TV: NOVA does not say whether it showed.</source>
         <translation>Sent. Look at the TV: NOVA does not say whether it showed.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1598"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1587"/>
         <source>NOVA shows only a few notices a minute, and there were enough of them. Try again in %n second(s).</source>
         <translation>
             <numerusform>NOVA shows only a few notices a minute, and there were enough of them. Try again in %n second.</numerusform>
@@ -18661,15 +18582,15 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1600"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1589"/>
         <source>The notice was not sent. What NOVA said is in Log and diagnostics.</source>
         <translation>The notice was not sent. What NOVA said is in Log and diagnostics.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="433"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="834"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="855"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="878"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="439"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="814"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="835"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="858"/>
         <source>This build of OrbisLink has no NOVA support.</source>
         <translation>This build of OrbisLink has no NOVA support.</translation>
     </message>
@@ -18679,22 +18600,22 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>That is not the right code. Type it again.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="188"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="187"/>
         <source>The chosen file could not be read or is not an ELF, so nothing was sent to the console.</source>
         <translation>The chosen file could not be read or is not an ELF, so nothing was sent to the console.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="200"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="196"/>
         <source>NOVA&apos;s settings file on the console could not be changed safely, so it was left as it is. If NOVA does not start with it, the last good copy this app made, if any, is beside it: %1.</source>
         <translation>NOVA&apos;s settings file on the console could not be changed safely, so it was left as it is. If NOVA does not start with it, the last good copy this app made, if any, is beside it: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="260"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="266"/>
         <source>Changing NOVA&apos;s settings on the console…</source>
         <translation>Changing NOVA&apos;s settings on the console…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="400"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="406"/>
         <source>Type the code that is on the console&apos;s screen.</source>
         <translation>Type the code that is on the console&apos;s screen.</translation>
     </message>
@@ -18703,8 +18624,73 @@ It goes only over your local network, and only after you type the code the TV sh
         <source>Until then the current pairing goes on working.</source>
         <translation>Until then the current pairing goes on working.</translation>
     </message>
-    <message numerus="yes">
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="182"/>
+        <source>Nothing was sent: say yes first, in the window that says where NOVA comes from.</source>
+        <translation>Nothing was sent: say yes first, in the window that says where NOVA comes from.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="184"/>
+        <source>This PC keeps no good NOVA file for this console (none yet, or it was damaged), so nothing was sent. Press &quot;Send NOVA-HEN&quot; to download it.</source>
+        <translation>This PC keeps no good NOVA file for this console (none yet, or it was damaged), so nothing was sent. Press &quot;Send NOVA-HEN&quot; to download it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="190"/>
+        <source>NOVA&apos;s access from the local network was turned off on the console, so nothing was sent. Press &quot;Send NOVA-HEN&quot;, which turns it on again.</source>
+        <translation>NOVA&apos;s access from the local network was turned off on the console, so nothing was sent. Press &quot;Send NOVA-HEN&quot;, which turns it on again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="208"/>
+        <source>The jailbreak is off, or its ELF loader is: nothing answers on port %1, so nothing was sent. Turn the console on, run the jailbreak and try again (nexHEN&apos;s loader is on port 9021).</source>
+        <translation>The jailbreak is off, or its ELF loader is: nothing answers on port %1, so nothing was sent. Turn the console on, run the jailbreak and try again (nexHEN&apos;s loader is on port 9021).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="212"/>
+        <source>NOVA was sent, but it did not answer.</source>
+        <translation>NOVA was sent, but it did not answer.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="213"/>
+        <source>The console has system version %1.</source>
+        <translation>The console has system version %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="216"/>
+        <source>Restart the console, run the jailbreak again and send it once more. If it still does not answer, this NOVA may not know the console&apos;s system version: wait for a newer one. Or what listens on port %1 is not an ELF loader: use your jailbreak&apos;s (nexHEN: port 9021).</source>
+        <translation>Restart the console, run the jailbreak again and send it once more. If it still does not answer, this NOVA may not know the console&apos;s system version: wait for a newer one. Or what listens on port %1 is not an ELF loader: use your jailbreak&apos;s (nexHEN: port 9021).</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="220"/>
+        <source>It cannot be told whether NOVA is running: something answers in its place (port %1), and not as the NOVA this app knows. Nothing was sent. Press &quot;Check again&quot; in a moment; if it stays so, restart the console and run the jailbreak again.</source>
+        <translation>It cannot be told whether NOVA is running: something answers in its place (port %1), and not as the NOVA this app knows. Nothing was sent. Press &quot;Check again&quot; in a moment; if it stays so, restart the console and run the jailbreak again.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="224"/>
+        <source>No NOVA is running on the console now: you can send it.</source>
+        <translation>No NOVA is running on the console now: you can send it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="227"/>
+        <source>The console says that another NOVA is already running, but that one does not answer this PC. Restart the console, run the jailbreak again and press &quot;Send NOVA-HEN&quot;.</source>
+        <translation>The console says that another NOVA is already running, but that one does not answer this PC. Restart the console, run the jailbreak again and press &quot;Send NOVA-HEN&quot;.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="237"/>
+        <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then send NOVA-HEN again: the app sends the current version.</source>
+        <translation>The NOVA running on the console is older than this app&apos;s. Restart the console, then send NOVA-HEN again: the app sends the current version.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="408"/>
+        <source>The code is in the output of the tool you used to load NOVA. If no code reaches you, close this window and ask once more. If there is still none, restart the console, run the jailbreak again and send NOVA-HEN from this app.</source>
+        <translation>The code is in the output of the tool you used to load NOVA. If no code reaches you, close this window and ask once more. If there is still none, restart the console, run the jailbreak again and send NOVA-HEN from this app.</translation>
+    </message>
+    <message>
         <location filename="../src/orbislink/qt/nova_controller.cpp" line="415"/>
+        <source>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and send NOVA-HEN from this app.</source>
+        <translation>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and send NOVA-HEN from this app.</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="421"/>
         <source>The console showed too many codes in the last minute. Wait %n second(s), then ask for a new one.</source>
         <translation>
             <numerusform>The console showed too many codes in the last minute. Wait %n second, then ask for a new one.</numerusform>
@@ -18712,7 +18698,7 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="419"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="425"/>
         <source>Another app is pairing with this console now. Let it finish, or wait %n second(s), then ask for a new code.</source>
         <translation>
             <numerusform>Another app is pairing with this console now. Let it finish, or wait %n second, then ask for a new code.</numerusform>
@@ -18720,32 +18706,32 @@ It goes only over your local network, and only after you type the code the TV sh
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="445"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="451"/>
         <source>The code has 6 digits.</source>
         <translation>The code has 6 digits.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="452"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="458"/>
         <source>Checking the code…</source>
         <translation>Checking the code…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="482"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="488"/>
         <source>Paired, but the pairing could not be stored on this PC.</source>
         <translation>Paired, but the pairing could not be stored on this PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="498"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="504"/>
         <source>Paired.</source>
         <translation>Paired.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="513"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="519"/>
         <source>The console cancelled the pairing after three wrong codes. Ask for a new code.</source>
         <translation>The console cancelled the pairing after three wrong codes. Ask for a new code.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="559"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="565"/>
         <source>This PC no longer uses the pairing with %1. Remove the device on the console too.</source>
         <translation>This PC no longer uses the pairing with %1. Remove the device on the console too.</translation>
     </message>
@@ -19454,167 +19440,167 @@ It goes only over your local network, and only after you type the code the TV sh
         <translation>Connected, version %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="88"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="87"/>
+        <source>Connected, version %1. There is a newer one: NOVA&apos;s page has the steps to update it.</source>
+        <translation>Connected, version %1. There is a newer one: NOVA&apos;s page has the steps to update it.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="89"/>
         <source>It needs the console&apos;s files (FTP) first.</source>
         <translation>It needs the console&apos;s files (FTP) first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="89"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="90"/>
         <source>Connected before, and not running now.</source>
         <translation>Connected before, and not running now.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="90"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="91"/>
         <source>It is running. This PC only has to pair with it.</source>
         <translation>It is running. This PC only has to pair with it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="91"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="92"/>
         <source>The last try did not work.</source>
         <translation>The last try did not work.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="92"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="93"/>
         <source>Working…</source>
         <translation>Working…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="93"/>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="113"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="94"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="114"/>
         <source>This version of OrbisLink was made without it.</source>
         <translation>This version of OrbisLink was made without it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="98"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="99"/>
         <source>Remote Play</source>
         <translation>Remote Play</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="99"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="100"/>
         <source>This PC is registered.</source>
         <translation>This PC is registered.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="100"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="101"/>
         <source>The console shows a PIN in its settings, and you type it here.</source>
         <translation>The console shows a PIN in its settings, and you type it here.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="101"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="102"/>
         <source>The console shows a PIN in its settings, and you type it here. With NOVA connected there is no PIN to type.</source>
         <translation>The console shows a PIN in its settings, and you type it here. With NOVA connected there is no PIN to type.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="103"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="104"/>
         <source>NOVA can register this PC: no PIN to type.</source>
         <translation>NOVA can register this PC: no PIN to type.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="104"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="105"/>
         <source>NOVA can register this PC with no PIN to type, once its settings on the console allow it.</source>
         <translation>NOVA can register this PC with no PIN to type, once its settings on the console allow it.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="105"/>
-        <source>Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. Or use the PIN now.</source>
-        <translation>Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. Or use the PIN now.</translation>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="106"/>
+        <source>Allowed from the next time NOVA starts: restart the console, run the jailbreak again and send NOVA-HEN. Or use the PIN now.</source>
+        <translation>Allowed from the next time NOVA starts: restart the console, run the jailbreak again and send NOVA-HEN. Or use the PIN now.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="107"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="134"/>
+        <source>Send NOVA-HEN</source>
+        <translation>Send NOVA-HEN</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="108"/>
         <source>NOVA can register this PC with no PIN to type. This PC has to pair with it once more first, by a code on the TV.</source>
         <translation>NOVA can register this PC with no PIN to type. This PC has to pair with it once more first, by a code on the TV.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="109"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="110"/>
         <location filename="../src/orbislink/qt/prepare_controller.cpp" line="246"/>
         <source>The NOVA on the console cannot do it: v0.1.0-dev.4 is the first that can, and NOVA&apos;s page installs the newest. Or use the PIN from the console&apos;s settings.</source>
         <translation>The NOVA on the console cannot do it: v0.1.0-dev.4 is the first that can, and NOVA&apos;s page installs the newest. Or use the PIN from the console&apos;s settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="111"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="112"/>
         <source>NOVA cannot do it on this console now. Use the PIN from the console&apos;s settings.</source>
         <translation>NOVA cannot do it on this console now. Use the PIN from the console&apos;s settings.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="112"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="113"/>
         <location filename="../src/orbislink/qt/prepare_controller.cpp" line="380"/>
         <source>Remote Play is on with another console. Close that session first.</source>
         <translation>Remote Play is on with another console. Close that session first.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="117"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="118"/>
         <source>Seen once a console is chosen.</source>
         <translation>Seen once a console is chosen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="119"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="120"/>
         <source>Offered once a console is chosen.</source>
         <translation>Offered once a console is chosen.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="121"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="122"/>
         <source>Seen once the console is on.</source>
         <translation>Seen once the console is on.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="123"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="124"/>
         <source>Looking…</source>
         <translation>Looking…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="125"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="126"/>
         <source>Seen once the jailbreak runs.</source>
         <translation>Seen once the jailbreak runs.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="128"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="129"/>
         <source>Ready</source>
         <translation>Ready</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="128"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="129"/>
         <source>Needs you</source>
         <translation>Needs you</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="128"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="129"/>
         <source>Not needed</source>
         <translation>Not needed</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="128"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="129"/>
         <source>Could not see</source>
         <translation>Could not see</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="128"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="129"/>
         <source>Checking</source>
         <translation>Checking</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="130"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="131"/>
         <source>Change…</source>
         <translation>Change…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="131"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="132"/>
         <source>PS4 or PS5…</source>
         <translation>PS4 or PS5…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="132"/>
+        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="133"/>
         <source>Use port %1</source>
         <translation>Use port %1</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="133"/>
-        <source>Connect NOVA…</source>
-        <translation>Connect NOVA…</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/prepare_controller.cpp" line="134"/>
-        <source>Reconnect NOVA</source>
-        <translation>Reconnect NOVA</translation>
     </message>
     <message>
         <location filename="../src/orbislink/qt/prepare_controller.cpp" line="135"/>

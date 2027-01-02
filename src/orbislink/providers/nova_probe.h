@@ -16,6 +16,7 @@ constexpr const char *kNovaBridgePath = "/nova/v1";
 struct NovaHello
 {
 	bool found = false;
+	bool open = false; // something took the connection: with no hello, what it is cannot be told
 	std::string bridgeVersion; // payload.bridge_version
 	// payload.bridge_release, the build that runs ("0.1.0-dev.3", "0.1.0-local"); "" when it is absent or has another form.
 	std::string bridgeRelease;

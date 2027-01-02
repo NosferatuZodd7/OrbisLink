@@ -6,6 +6,7 @@
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/net/payload_sender.h"
+#include "orbislink/net/socket_compat.h"
 #include "orbislink/nova/nova_link.h"
 #include "orbislink/providers/nova_probe.h"
 #include "orbislink/update/sha256.h"
@@ -260,6 +261,13 @@ NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEn
 	}
 }
 
+// What a second copy prints before it ends: its data folder is in use, or its port (NOVA-HEN before v0.1.0-dev.3).
+bool saysAnotherRuns(const std::string &line)
+{
+	return line.find("NOVA is already running") != std::string::npos
+		|| (line.find("NOVA: bridge failed: cannot listen on") != std::string::npos && line.find("in use") != std::string::npos);
+}
+
 // The ELF on its way, and the loader connection held open while NOVA runs:
 // its output (the payload's stdout) is where the pairing code comes.
 class LoaderSession
@@ -274,6 +282,8 @@ public:
 			options.listenMs = 10 * 60 * 1000; // until close(): the pairing needs the connection
 			options.cancelled = [this]() { return stop_.load(); };
 			options.onLine = [this, client = target.clientName](const std::string &line) {
+				if(saysAnotherRuns(line))
+					anotherRuns_ = true;
 				const std::string code = novaPairingCodeFrom(line, client);
 				if(!code.empty())
 				{
@@ -321,6 +331,9 @@ public:
 		return code;
 	}
 
+	// What was sent ended, as another NOVA runs there.
+	bool anotherRuns() const { return anotherRuns_; }
+
 	void forgetCode()
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
@@ -329,7 +342,7 @@ public:
 
 private:
 	std::thread thread_;
-	std::atomic<bool> stop_ { false };
+	std::atomic<bool> stop_ { false }, anotherRuns_ { false };
 	std::mutex mutex_;
 	std::condition_variable changed_;
 	std::string code_;
@@ -338,9 +351,19 @@ private:
 	std::string error_;
 };
 
-// Waits for the Bridge's hello after the ELF went out.
-NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &version, LoaderSession &loader,
-	const NovaSetupDeps &deps, NovaHello *hello)
+// One runs that this PC did not send: it is used, once paired with by the code on the console's screen.
+NovaSetupResult runsAlready(const NovaHello &hello, bool paired)
+{
+	const std::string version = hello.bridgeRelease.empty() ? hello.bridgeVersion : hello.bridgeRelease;
+	NovaSetupResult result = fail(paired ? NovaSetupError::StillRunning : NovaSetupError::StartedElsewhere,
+		"a NOVA Bridge " + version + " already runs: this PC pairs " + (paired ? "again " : "") + "by the code on the screen");
+	result.bridgeVersion = version;
+	return result;
+}
+
+// Waits for the Bridge's hello after the ELF went out. Another app's is as good when this PC is paired with it.
+NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &version, const NovaDeviceCredential &saved,
+	LoaderSession &loader, const NovaSetupDeps &deps, NovaHello *hello)
 {
 	stage(deps, NovaSetupStage::Starting);
 	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(target.bridgeWaitMs);
@@ -354,6 +377,8 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &
 		if(ended && !sent)
 			return fail(NovaSetupError::PortClosed, "loader port " + std::to_string(target.loaderPort) + ": " + error);
 		*hello = probeNovaBridge(target.host, target.bridgePort, 1500);
+		if(hello->found && loader.anotherRuns())
+			return saved.valid() && !target.notices ? NovaSetupResult() : runsAlready(*hello, saved.valid());
 		if(hello->found)
 		{
 			if(!version.empty() && compareNovaVersions(hello->bridgeVersion, version) < 0)
@@ -362,6 +387,9 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(300));
 	}
+	if(loader.anotherRuns())
+		return fail(NovaSetupError::AnotherRuns, "the console says that another NOVA runs, and none answers on port "
+			+ std::to_string(target.bridgePort));
 	return fail(NovaSetupError::WrongLoader, "the loader took the ELF but no NOVA Bridge answered on port "
 		+ std::to_string(target.bridgePort));
 }
@@ -383,19 +411,34 @@ NovaSetupResult loginWith(const NovaSetupTarget &target, const NovaDeviceCredent
 	return result;
 }
 
+// Whether a loader takes programs there: nothing is sent, and with none nothing is downloaded either.
+bool loaderAnswers(const NovaSetupTarget &target, const NovaSetupDeps &deps)
+{
+	const socket_t sock = connectTcp(target.host, target.loaderPort, target.connectTimeoutMs, deps.cancel);
+	if(sock == ORBISLINK_INVALID_SOCKET)
+		return false;
+	closeSocketHandle(sock);
+	return true;
+}
+
 // What is running there now. Looked at again before anything is sent: another app may have loaded NOVA meanwhile.
+// `answered`: there is nothing to send, and the result says why. A port that takes no connection has no NOVA this PC could use.
 NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCredential &saved,
 	const NovaSetupDeps &deps, bool *answered)
 {
+	if(std::string why; target.mayChange && !target.mayChange(&why))
+	{
+		*answered = true;
+		return fail(NovaSetupError::AnotherConsole, why);
+	}
 	const NovaHello hello = probeNovaBridge(target.host, target.bridgePort, 1500);
-	*answered = hello.found;
-	if(!hello.found)
+	*answered = hello.open;
+	if(!hello.open)
 		return NovaSetupResult();
-	if(!saved.valid())
-		return fail(NovaSetupError::StartedElsewhere, "a NOVA Bridge " + hello.bridgeVersion
-			+ " already runs and this PC is not paired with it");
-	if(target.notices)
-		return fail(NovaSetupError::StillRunning, "a NOVA Bridge already runs: this PC pairs again by the code on the screen");
+	if(!hello.found)
+		return fail(NovaSetupError::Unclear, hello.detail);
+	if(!saved.valid() || target.notices)
+		return runsAlready(hello, saved.valid());
 	return loginWith(target, saved, deps, hello.bridgeVersion);
 }
 
@@ -645,11 +688,11 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort, std::fu
 	return files;
 }
 
-NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool lanConfirmed,
+NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool agreed,
 	const NovaSetupDeps &deps)
 {
-	if(!lanConfirmed)
-		return fail(NovaSetupError::LanNotConfirmed, "the unencrypted-traffic warning was not accepted");
+	if(!agreed)
+		return fail(NovaSetupError::NotAgreed, "the user has not said yes to sending NOVA to this console");
 
 	const NovaCredentialStore store(deps.credentialsPath);
 	const NovaDeviceCredential saved = store.load(target.consoleId, target.host);
@@ -658,6 +701,11 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
 	if(answered)
 		return running;
+	const bool loads = loaderAnswers(target, deps);
+	if(cancelled(deps))
+		return fail(NovaSetupError::Cancelled, "cancelled before anything was downloaded");
+	if(!loads)
+		return fail(NovaSetupError::PortClosed, "no loader answers on port " + std::to_string(target.loaderPort));
 
 	std::vector<uint8_t> elf;
 	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);
@@ -682,7 +730,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::move(elf));
 	NovaHello hello;
-	NovaSetupResult up = waitForBridge(target, fetched.release.version, loader, deps, &hello);
+	NovaSetupResult up = waitForBridge(target, fetched.release.version, saved, loader, deps, &hello);
 	if(!up.ok())
 		return up;
 
@@ -703,10 +751,12 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	loader.forgetCode();
 	const NovaLinkResult begun = link.beginPairing(target.host, target.bridgePort, target.clientName, 5000,
 		target.notices);
-	if(!begun.ok)
+	if(!begun.ok && !loader.anotherRuns())
 		return fail(NovaSetupError::NoCode, "pair.begin: " + begun.code + " " + begun.message);
 	// On the screen: the loader closed the connection it was to be read from, and only a person can read it.
-	const std::string code = link.codeOnScreen() ? std::string() : loader.waitForCode(target.codeWaitMs);
+	const std::string code = !begun.ok || link.codeOnScreen() ? std::string() : loader.waitForCode(target.codeWaitMs);
+	if(code.empty() && loader.anotherRuns()) // said only now: the hello was the other one's
+		return runsAlready(hello, saved.valid());
 	if(code.empty())
 		return fail(NovaSetupError::NoCode, "no pairing code on the loader connection");
 	NovaDeviceCredential credential;
@@ -720,6 +770,15 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	logInfo("Connect NOVA: paired with the NOVA Bridge " + hello.bridgeVersion + " through the loader's output.");
 	fetched.bridgeVersion = hello.bridgeVersion;
 	return fetched;
+}
+
+NovaSetupResult lookForNova(const NovaSetupTarget &target, const NovaSetupDeps &deps)
+{
+	stage(deps, NovaSetupStage::Checking);
+	bool answered = false;
+	const NovaSetupResult running = checkRunning(target,
+		NovaCredentialStore(deps.credentialsPath).load(target.consoleId, target.host), deps, &answered);
+	return answered ? running : fail(NovaSetupError::NotRunning, "no NOVA answers on port " + std::to_string(target.bridgePort));
 }
 
 NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps)
@@ -751,7 +810,7 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::vector<uint8_t>(elf.begin(), elf.end()));
 	NovaHello hello;
-	NovaSetupResult up = waitForBridge(target, fetched.release.version, loader, deps, &hello);
+	NovaSetupResult up = waitForBridge(target, fetched.release.version, saved, loader, deps, &hello);
 	if(!up.ok())
 		return up;
 	NovaSetupResult logged = loginWith(target, saved, deps, hello.bridgeVersion);

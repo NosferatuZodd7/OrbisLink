@@ -40,8 +40,10 @@ QtObject {
 	property bool cancellable: false
 	property string message: ""
 	property bool messageIsError: false
-	property bool agreed: false
-	property bool autoUpdate: false
+	property string origin: "https://github.com/example/nova"
+	property string licence: "GPL-3.0-or-later"
+	property bool agreed: false // the one yes of the console in use
+	function sendAgreed(id, address) { return agreed }
 	property int cancels: 0
 	property var pairedConsoles: ["192.0.2.10"]
 	property string sessionAddress: ""
@@ -49,12 +51,12 @@ QtObject {
 	property var grantedScopes: []
 	property bool waitingForCode: false
 	signal changed()
-	signal releaseAsked(string tag, string origin, string licence)
+	signal setupEnded(string message, bool error)
 	signal runsAlready(int port, bool notices)
 	signal settingsAsked(bool functions)
 	property string sentWith: "none"
 	function setupAvailable(ps5) { return true }
-	function connectNova(id, address, port, lan, file, notices, settings) { ask("connect " + port); busy = true; cancellable = true; loadedForNotices = notices; sentWith = "connect " + settings }
+	function connectNova(id, address, port, yes, file, notices, settings) { ask("connect " + port + (yes ? " yes" : "")); busy = true; cancellable = true; loadedForNotices = notices; sentWith = "connect " + settings }
 	function removeNova(id, address, port, confirmed, settings) { ask("remove " + port + " " + confirmed); busy = true; sentWith = "remove " + settings }
 	function cancelSetup() { ++cancels }
 
@@ -86,7 +88,7 @@ QtObject {
 	property var log: []
 	property string logNote: ""
 	// What NovaPanel decided, and everything that was started.
-	property var word: ({ state: "silent", action: "reconnect" })
+	property var word: ({ state: "silent", action: "connect", orReconnect: true })
 	property var asked: []
 	function ask(what) { asked = asked.concat([what]) }
 	function panel(id, address, port, release, version) { return word }
@@ -431,10 +433,10 @@ ORBISLINK_TEST(the_page_asks_which_settings_stay_for_reconnect_and_for_its_choic
 	nova->setProperty("message", "They differ.");
 	nova->setProperty("messageIsError", true);
 
-	made.says("silent", "reconnect", 0);
+	made.says("silent", "connect", 0, { { "orReconnect", true } });
 	settingsAsked(nova, false); // of a Connect whose window was closed
 	CHECK(!asks());
-	call(named(page, "novaMain").value(0), "clicked");
+	call(named(page, "novaReconnect").value(0), "clicked");
 	settingsAsked(nova, false);
 	CHECK(asks());
 	CHECK_EQ(made.cutText().toStdString(), std::string());
@@ -472,7 +474,7 @@ ORBISLINK_TEST(connect_nova_that_finds_it_running_asks_for_the_code_by_itself)
 	QObject *const connect = made.dialog("NovaConnectDialog"), *const pair = made.dialog("NovaPairDialog");
 	const auto start = [&](const char *mode) {
 		QMetaObject::invokeMethod(connect, "start", Q_ARG(QVariant, mode), Q_ARG(QVariant, ""),
-			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false));
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 		settle();
 		call(connect, "send");
 	};
@@ -616,6 +618,83 @@ ORBISLINK_TEST(the_page_reads_while_seen_and_pairing_again_is_explained_first)
 	CHECK(!pairDialog->findChild<QObject *>(QStringLiteral("novaPairAsk"))->property("visible").toBool()); // the code is typed: nothing more to ask
 }
 
+// Where it comes from, its licence and what the network sees, in one window whose button sends; from then on no question.
+ORBISLINK_TEST(sending_nova_asks_once_in_one_window)
+{
+	Window made;
+	QObject *const nova = made.nova.data(), *const dialog = made.dialog("NovaConnectDialog");
+	const auto asked = [&]() {
+		const QString all = nova->property("asked").toStringList().join(", ");
+		nova->setProperty("asked", QVariantList());
+		return all.toStdString();
+	};
+	const auto start = [&](const char *mode, bool choosing) {
+		nova->setProperty("busy", false);
+		asked();
+		QMetaObject::invokeMethod(dialog, "start", Q_ARG(QVariant, mode), Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
+			Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false), Q_ARG(QVariant, choosing));
+		settle();
+		CHECK(dialog->property("visible").toBool());
+	};
+	const auto words = [&]() {
+		QString all;
+		for(const QQuickItem *text : made.shown("textFormat"))
+			all += text->property("text").toString() + QLatin1Char('\n');
+		return all;
+	};
+	QObject *const send = dialog->findChild<QObject *>(QStringLiteral("novaSend"));
+	CHECK(send);
+	made.says("off", "connect", 0);
+	start("connect", false);
+	CHECK_EQ(asked(), ""); // nothing goes without a press
+	for(const char *said : { "https://github.com/example/nova", "GPL-3.0-or-later", "not encrypted", "asked once per console" })
+		CHECK(words().contains(QLatin1String(said)));
+	CHECK(send->property("enabled").toBool() && send->property("text").toString() == "Send");
+	call(send, "clicked");
+	CHECK_EQ(asked(), "connect 2121 yes");
+
+	// It went wrong: said there. It went well: the window goes by itself.
+	nova->setProperty("busy", false);
+	nova->setProperty("message", "no loader");
+	nova->setProperty("messageIsError", true);
+	QMetaObject::invokeMethod(nova, "setupEnded", Q_ARG(QString, "no loader"), Q_ARG(bool, true));
+	settle();
+	CHECK(dialog->property("visible").toBool() && words().contains("no loader"));
+	call(send, "clicked");
+	CHECK_EQ(asked(), "connect 2121 yes");
+	QMetaObject::invokeMethod(nova, "setupEnded", Q_ARG(QString, "connected"), Q_ARG(bool, false));
+	settle();
+	CHECK(!dialog->property("visible").toBool());
+
+	// Whether one runs could not be told: its button looks again and sends nothing, until there is none.
+	start("connect", false);
+	call(send, "clicked");
+	nova->setProperty("message", "unclear");
+	made.says("error", "check", 0);
+	asked();
+	CHECK_EQ(send->property("text").toString().toStdString(), "Check again");
+	call(send, "clicked");
+	CHECK_EQ(asked(), "refresh 0");
+	made.says("off", "connect", 0);
+	CHECK_EQ(send->property("text").toString().toStdString(), "Send");
+
+	// Said yes to: it opens already sending. Another version or a file waits for its button, and removing asks as ever.
+	nova->setProperty("agreed", true);
+	nova->setProperty("message", "Checking");
+	nova->setProperty("messageIsError", false);
+	for(const char *mode : { "connect", "notices" })
+	{
+		start(mode, false);
+		CHECK_EQ(asked(), "connect 2121");
+		CHECK(words().contains("Checking") && !words().contains("github.com/example"));
+	}
+	start("connect", true);
+	CHECK_EQ(asked(), "");
+	start("remove", false);
+	CHECK_EQ(asked(), "");
+	call(dialog, "close");
+}
+
 // NovaPanel's word for the state (test_nova_setup) and nothing else decides the button.
 ORBISLINK_TEST(the_button_does_what_the_state_asks)
 {
@@ -624,7 +703,8 @@ ORBISLINK_TEST(the_button_does_what_the_state_asks)
 	QQuickItem *page = made.page();
 	QQuickItem *main = named(page, "novaMain").value(0), *last = named(page, "novaLastStep").value(0);
 	QQuickItem *quiet = named(page, "novaReconnect").value(0), *check = named(page, "novaCheck").value(0);
-	CHECK(main && last && quiet && check);
+	QQuickItem *other = named(page, "novaOther").value(0);
+	CHECK(main && last && quiet && other && check);
 	const auto asked = [&]() {
 		const QStringList all = nova->property("asked").toStringList();
 		nova->setProperty("asked", QVariantList());
@@ -643,46 +723,50 @@ ORBISLINK_TEST(the_button_does_what_the_state_asks)
 		return shown;
 	};
 
-	made.says("silent", "reconnect", 0);
-	CHECK_EQ(text(main), "Reconnect");
-	CHECK(press(main) == "reconnect 2121" && !opened());
-	CHECK(!quiet->isVisible() && !check->isVisible());
 	made.says("off", "connect", 0);
-	CHECK_EQ(text(main), "Connect NOVA");
-	CHECK(press(main).isEmpty() && opened());
+	CHECK_EQ(text(main), "Send NOVA-HEN");
+	CHECK(!quiet->isVisible() && !other->isVisible() && !check->isVisible());
+	CHECK(press(main).isEmpty() && opened()); // the first time: one window, and its button sends
 	made.says("on", "check", 7710);
 	CHECK(!main->isVisible() && !last->isVisible());
 	CHECK(press(check) == "refresh 7710, newest now");
+	// It could not be told whether one runs: looked at again, and nothing is sent.
+	made.says("error", "check", 0);
+	CHECK_EQ(text(main), "Check again");
+	CHECK(press(main) == "refresh 0, newest now" && !opened());
 
-	// A newer one, NOVA stopped: with its confirmations, never the file kept here; that one is the quiet choice.
-	made.says("silent", "update", 0, { { "orReconnect", true }, { "newest", "v0.1.0-dev.5" } });
-	CHECK_EQ(text(main), "Update");
-	CHECK(press(main).isEmpty() && opened());
+	// Said yes to: the press is all it takes, the newest too. The file kept here and another one are the quiet choices.
+	nova->setProperty("agreed", true);
+	made.says("silent", "connect", 0, { { "agreed", true }, { "orReconnect", true }, { "newest", "v0.1.0-dev.5" } });
+	CHECK_EQ(text(main), "Send NOVA-HEN");
+	CHECK(press(main) == "connect 2121" && opened());
+	nova->setProperty("busy", false);
 	CHECK(press(quiet) == "reconnect 2121" && !opened());
+	CHECK(press(other).isEmpty() && opened());
 
 	// While it runs, the console restarts first: the last step is off until NOVA stops.
 	for(const char *action : { "update", "install" })
 	{
 		made.says("on", action, 7710, { { "restartFirst", true }, { "version", "0.1.0" }, { "newest", "v0.1.0-dev.5" } });
 		CHECK(!main->isVisible() && last->isVisible() && !last->isEnabled());
-		CHECK_EQ(text(last), action == std::string("update") ? "Update" : "Install");
+		CHECK_EQ(text(last), "Send NOVA-HEN");
 	}
 	// The same for what was chosen here, until NOVA runs with it.
 	nova->setProperty("waits", true);
 	made.says("on", "check", 7710);
 	CHECK(last->isVisible() && !last->isEnabled());
-	CHECK_EQ(text(last), "Reconnect");
-	made.says("silent", "reconnect", 0);
+	CHECK_EQ(text(last), "Send NOVA-HEN");
+	made.says("silent", "connect", 0);
 	CHECK(!main->isVisible());
-	CHECK(press(last) == "reconnect 2121");
+	CHECK(press(last) == "connect 2121" && opened());
 	made.says("busy", "", 0);
 	CHECK(!last->isEnabled());
 
 	// Nothing starts while something is under way.
 	nova->setProperty("waits", false);
-	for(const char *action : { "reconnect", "connect", "pair", "update", "check" })
+	for(const char *action : { "connect", "pair", "update", "check" })
 	{
-		made.says("silent", action, 0, { { "orReconnect", true } });
+		made.says("silent", action, 0, { { "orReconnect", true }, { "agreed", true } });
 		nova->setProperty("busy", true);
 		settle();
 		for(const char *name : { "novaMain", "novaReconnect", "novaOther", "novaCheck", "novaForget", "novaRemove",
@@ -692,7 +776,7 @@ ORBISLINK_TEST(the_button_does_what_the_state_asks)
 	}
 
 	// Ending it: this PC's pairing alone, or NOVA with all of them. Both ask first.
-	made.says("silent", "reconnect", 0);
+	made.says("silent", "connect", 0);
 	CHECK(press(named(page, "novaForget").value(0)).isEmpty());
 	QObject *confirm = page->findChild<QObject *>(QStringLiteral("novaForgetConfirm"));
 	CHECK(confirm && confirm->property("visible").toBool());
@@ -801,7 +885,7 @@ ORBISLINK_TEST(the_keyboard_reaches_all_of_the_page)
 	for(const char *state : { "on", "silent" })
 	{
 		const bool on = state == std::string("on");
-		made.says(state, on ? "check" : "update", on ? 7710 : 0, { { "orReconnect", true } });
+		made.says(state, on ? "check" : "connect", on ? 7710 : 0, { { "orReconnect", true } });
 		QList<QQuickItem *> reached;
 		for(int i = 0; i < 40; ++i)
 		{
@@ -853,7 +937,7 @@ ORBISLINK_TEST(the_page_tells_what_is_this_consoles)
 	const auto shows = [&](const char *name) { return named(made.page(), name).value(0)->isVisible(); };
 	nova->setProperty("message", "It was refused.");
 	nova->setProperty("messageIsError", true);
-	made.says("error", "reconnect", 0);
+	made.says("error", "connect", 0);
 	CHECK(sentence().contains("The reason is below") && shows("novaMessage"));
 	// Given up the pairing: the state stays, its reason does not.
 	nova->setProperty("message", "");
@@ -909,7 +993,7 @@ ORBISLINK_TEST(the_page_keeps_its_lines_whatever_its_width)
 		page->setWidth(width);
 		for(const char *state : { "on", "silent" })
 		{
-			made.says(state, state == std::string("on") ? "check" : "reconnect", state == std::string("on") ? 7710 : 0);
+			made.says(state, state == std::string("on") ? "check" : "connect", state == std::string("on") ? 7710 : 0);
 			QQuickItem *body = named(page, "novaBody").value(0);
 			const auto *bar = QQmlProperty(body, "ScrollBar.vertical", qmlContext(body)).read().value<QQuickItem *>();
 			CHECK(bar && bar->isVisible());
@@ -959,13 +1043,13 @@ ORBISLINK_TEST(nothing_is_cut_in_either_language)
 				CHECK(button->mapToItem(page, QPointF(button->width(), 0)).x() <= page->width());
 		};
 		QObject *dialog = made.dialog("NovaConnectDialog"), *pairDialog = made.dialog("NovaPairDialog");
-		const QVariantMap newer { { "restartFirst", true }, { "orReconnect", true }, { "version", "0.1.0, dev.2 or earlier" },
+		const QVariantMap newer { { "restartFirst", true }, { "orReconnect", true }, { "agreed", true }, { "version", "0.1.0, dev.2 or earlier" },
 			{ "newest", "v0.1.0-dev.5" } };
 		page->setProperty("detailsOpen", true);
 		for(const int width : { 500, 660, 900 })
 		{
 			page->setWidth(width);
-			for(const char *action : { "connect", "pair", "reconnect", "update", "install", "check" })
+			for(const char *action : { "connect", "pair", "update", "install", "check" })
 				for(const char *state : { "off", "silent", "on", "error" })
 				{
 					made.says(state, action, state == std::string("on") ? 7710 : 0, newer);
@@ -1003,7 +1087,7 @@ ORBISLINK_TEST(nothing_is_cut_in_either_language)
 		settle();
 		CHECK(made.cutText().startsWith(QStringLiteral("nova-hen-")));
 		QMetaObject::invokeMethod(dialog, "start", Q_ARG(QVariant, "remove"), Q_ARG(QVariant, ""),
-			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false));
+			Q_ARG(QVariant, "192.0.2.10"), Q_ARG(QVariant, false), Q_ARG(QVariant, 2121), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 		settle();
 		CHECK_EQ(made.cutText().toStdString(), "");
 		call(dialog, "close");
@@ -1022,14 +1106,16 @@ ORBISLINK_TEST(the_messages_name_the_buttons_as_the_page_does)
 	QTranslator translator;
 	CHECK(translator.load(QStringLiteral(NOVA_QML_DIR "/../../translations/orbislink_pt_PT.qm")));
 	const QString said = translator.translate("orbislink::NovaController",
-		"Press \"Connect NOVA\" again, or \"Pair\" once it is there: this PC then asks for a code and says where to read it.");
+		"Press \"Send NOVA-HEN\" again, or \"Pair\" once it is there: this PC then asks for a code and says where to read it.");
 	CHECK(!said.isEmpty());
-	for(const char *button : { "Connect NOVA", "Pair" })
+	for(const char *button : { "Send NOVA-HEN", "Pair" })
 	{
 		CHECK(said.contains(QStringLiteral("«%1»").arg(translator.translate("NovaLink", button))));
 		CHECK(!translator.translate("NovaLink", button).isEmpty());
 	}
-	CHECK(translator.translate("NovaLink", "Connect NOVA") == translator.translate("NovaConnectDialog", "Connect NOVA"));
+	// One name, on NOVA's page and in "Prepare the console".
+	CHECK(translator.translate("NovaLink", "Send NOVA-HEN") == QStringLiteral("Enviar NOVA-HEN"));
+	CHECK(translator.translate("orbislink::PrepareController", "Send NOVA-HEN") == QStringLiteral("Enviar NOVA-HEN"));
 }
 
 ORBISLINK_TEST(the_bridges_words_are_plain_text)

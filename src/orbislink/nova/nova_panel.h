@@ -23,9 +23,8 @@ enum class NovaPanelState
 enum class NovaPanelAction
 {
 	None,          // while it works
-	Connect,       // send the newest NOVA and pair
+	Connect,       // none answers: send the newest NOVA, and pair or log in
 	Pair,          // with the NOVA that runs, by the code on the console's screen
-	Reconnect,     // send the file kept on this PC again
 	Update,        // a newer one is known for certain
 	InstallNewest, // the one that runs does not say its version: no claim that it is older
 	CheckAgain,
@@ -39,9 +38,10 @@ struct NovaPanelFacts
 	bool busy = false;
 	bool failed = false;  // the last connection or login; false again once one works
 	bool refused = false; // and so because the console no longer knows this PC
+	bool unclear = false; // and so because something there is not known to be a NOVA: it is looked at again before anything is sent
 	// The notices were turned on here and the console has them on, or no NOVA
 	// answers, and this PC's pairing lacks their permission: only pairing again
-	// gets it (Connect does so too, Reconnect does not: Pair follows it).
+	// gets it (Connect does so too, the file kept here does not: Pair follows it).
 	bool needsPermission = false;
 	std::string running;    // the hello's bridge_release, "" when it does not say
 	std::string runningBase; // the hello's bridge_version
@@ -53,7 +53,7 @@ struct NovaPanelView
 {
 	NovaPanelState state = NovaPanelState::NotConnected;
 	NovaPanelAction action = NovaPanelAction::Connect;
-	// Beside Update or Connect, with no NOVA running: the file kept here goes on
+	// Beside Connect, with no NOVA running: the file kept here goes on
 	// working, for who does not want the newest one now, or cannot get it.
 	bool orReconnect = false;
 	// A NOVA that runs is never replaced by a second one: the console has to be

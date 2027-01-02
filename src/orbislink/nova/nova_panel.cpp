@@ -49,12 +49,10 @@ NovaPanelView novaPanelView(const NovaPanelFacts &facts)
 	else if(facts.paired)
 	{
 		view.state = NovaPanelState::NoAnswer;
-		// Update is the way of Connect, with the newest file: Reconnect would send the old one again.
-		view.action = facts.kept.empty() || facts.needsPermission ? NovaPanelAction::Connect
-			: older(facts.kept, facts.newest) ? NovaPanelAction::Update
-											  : NovaPanelAction::Reconnect;
-		view.orReconnect = !facts.kept.empty() && view.action != NovaPanelAction::Reconnect;
+		view.orReconnect = !facts.kept.empty();
 	}
+	if(facts.unclear && !facts.answers)
+		view.action = NovaPanelAction::CheckAgain;
 	if(facts.failed && !facts.session)
 		view.state = NovaPanelState::Failed;
 	return view;

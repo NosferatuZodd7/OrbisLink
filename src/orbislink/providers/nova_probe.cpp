@@ -126,6 +126,7 @@ NovaHello probeNovaBridge(const std::string &host, uint16_t port, int timeoutMs)
 		hello.detail = "nothing answers on port " + std::to_string(port);
 		return hello;
 	}
+	hello.open = true;
 
 	unsigned char nonce[16];
 	std::random_device random;

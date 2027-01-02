@@ -27,10 +27,9 @@ Plate {
     // What waits for a restart of the console: a newer NOVA, or what was chosen on this page.
     readonly property bool pending: restartFirst
                                     || (novaState.waits && (state_ === "on" || state_ === "silent" || state_ === "busy"))
-    readonly property string updateText: qsTr("Update")
-    readonly property string mainText: action === "connect" ? qsTr("Connect NOVA") : action === "pair" ? qsTr("Pair")
-        : action === "reconnect" ? qsTr("Reconnect") : action === "update" ? updateText
-        : action === "install" ? qsTr("Install") : action === "check" ? qsTr("Check again") : ""
+    readonly property string sendText: qsTr("Send NOVA-HEN")
+    readonly property string mainText: action === "connect" || action === "update" || action === "install" ? sendText
+        : action === "pair" ? qsTr("Pair") : action === "check" ? qsTr("Check again") : ""
     // While NOVA runs, "Check again" is a small button under the words: nothing is missing.
     readonly property bool inGap: mainText.length > 0 && !pending && !(state_ === "on" && action === "check")
     readonly property string version: novaState.unbroken(novaState.panel.version || "")
@@ -66,14 +65,11 @@ Plate {
         if (state_ === "silent") {
             if (pending)
                 return qsTr("Once the jailbreak is running on %1, press “%2”.").arg(console_).arg(mainText)
-            if (action === "update")
-                return qsTr("%1 is paired, but NOVA does not answer. With the jailbreak running, “%2” installs %3.")
-                       .arg(console_).arg(updateText).arg(newest)
             return qsTr("%1 is paired, but NOVA does not answer. If you restarted it, run the jailbreak first.").arg(console_)
         }
         if (action === "pair")
-            return qsTr("NOVA is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.")
-                   .arg(console_)
+            return qsTr("NOVA %2 is running on %1, and this PC is not paired with it yet. NOVA gives a code, and you type it here.")
+                   .arg(console_).arg(version)
         if (action === "check")
             return qsTr("NOVA is running on %1, and this PC is not logged in to it.").arg(console_)
         return qsTr("With the jailbreak running on %1, the app sends NOVA and pairs this PC. The first time, it asks you to confirm.")
@@ -328,10 +324,10 @@ Plate {
                 text: qsTr("Reconnect")
                 onClicked: root.reconnectClicked()
             }
-            // Reconnect sends the file kept here: the way to the newest one, or to a file from this PC.
+            // The button sends the newest one without asking: the way to a file from this PC.
             StyledButton {
                 objectName: "novaOther"
-                visible: root.action === "reconnect"
+                visible: root.action === "connect" && novaState.panel.agreed === true
                 enabled: root.available && !nova.busy
                 chip: true
                 text: qsTr("Another version…")
@@ -356,8 +352,7 @@ Plate {
         y: root.told + (root.shallow ? Theme.space2 : Theme.space3)
         width: root.width - 2 * root.padding
         // What it will be once the console is back.
-        action: root.state_ !== "on" ? root.mainText : root.action === "check" ? qsTr("Reconnect")
-              : root.action === "pair" ? qsTr("Connect NOVA") : root.mainText
+        action: root.state_ !== "on" ? root.mainText : root.sendText
         available: root.available
         onActionClicked: root.mainClicked()
     }

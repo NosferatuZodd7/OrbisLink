@@ -84,6 +84,7 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 		const QString adds = tr("A small program on the console. It adds the free space of its disks, notices on the TV and, on a "
 								"PS5, registering for Remote Play with no PIN to type.");
 		text = why == "on" ? (console.novaVersion.isEmpty() ? tr("Connected.") : tr("Connected, version %1.").arg(console.novaVersion))
+			: why == "on-older" ? tr("Connected, version %1. There is a newer one: NOVA's page has the steps to update it.").arg(console.novaVersion)
 			: why == "off" ? adds
 			: why == "needs-files" ? adds + QLatin1Char(' ') + tr("It needs the console's files (FTP) first.")
 			: why == "silent" ? tr("Connected before, and not running now.")
@@ -102,7 +103,7 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 									"type.")
 			: why == "register" ? tr("NOVA can register this PC: no PIN to type.")
 			: why == "allow" ? tr("NOVA can register this PC with no PIN to type, once its settings on the console allow it.")
-			: why == "restart" ? tr("Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. "
+			: why == "restart" ? tr("Allowed from the next time NOVA starts: restart the console, run the jailbreak again and send NOVA-HEN. "
 									"Or use the PIN now.")
 			: why == "pair" ? tr("NOVA can register this PC with no PIN to type. This PC has to pair with it once more first, by a code on "
 								 "the TV.")
@@ -130,8 +131,7 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 	const QString actionText = action == "change" ? tr("Change…")
 		: action == "kind" ? tr("PS4 or PS5…")
 		: action == "usual-port" ? tr("Use port %1").arg(installerPort())
-		: action == "connect" || action == "update" || action == "install" ? tr("Connect NOVA…")
-		: action == "reconnect" ? tr("Reconnect NOVA")
+		: action == "connect" ? tr("Send NOVA-HEN")
 		: action == "pair" ? tr("Pair…")
 		: action == "check" ? tr("Check again")
 		: action == "register" ? tr("Register…")

@@ -655,8 +655,8 @@ if(TARGET orbislink-gui)
 		string(APPEND layout_first_pages ",win:nova-page,win:nova-no-console")
 		list(APPEND layout_kinds nova)
 		set(layout_nova nova-off nova-off-end nova-to-pair nova-working nova-first-reading nova-on nova-details nova-end
-			nova-permission nova-restart nova-restarted nova-update nova-install nova-update-silent nova-silent nova-forget
-			nova-remove nova-connect nova-file nova-refused nova-differ nova-ask nova-load-again nova-load-again-switch nova-pair nova-pair-again nova-error
+			nova-permission nova-restart nova-restarted nova-update nova-install nova-unclear nova-silent nova-forget
+			nova-remove nova-connect nova-connect-yes nova-file nova-refused nova-differ nova-load-again nova-load-again-yes nova-pair nova-pair-again nova-error
 			nova-last)
 		list(JOIN layout_nova ",pane:" layout_nova_pane)
 		list(JOIN layout_nova ",win:" layout_nova)

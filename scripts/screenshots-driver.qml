@@ -252,7 +252,7 @@ Item {
         }],
         "nova-connect": [3500, function () {
             if (!novaState.built || novaState.paired)
-                throw new Error("Connect NOVA is not offered")
+                throw new Error("Send NOVA-HEN is not offered")
             first("NovaView").connect()
         }],
         // The shared components, one of each, over the window (ComponentSheet.qml,
