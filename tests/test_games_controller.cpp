@@ -981,6 +981,178 @@ ORBISLINK_TEST(a_package_stays_while_a_card_has_a_use_for_it)
 	}
 }
 
+// Sent from elsewhere in the app as well, and no card says so: the queue does.
+ORBISLINK_TEST(a_package_the_queue_still_sends_is_not_deleted)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	rig.idle();
+	const auto theOther = [&](const char *stage) {
+		rig.app.moved[rig.app.sent.at(0)] = QVariantMap { { "stage", stage }, { "taskId", "x" }, { "send", "x" } };
+		emit rig.app.transfersChanged();
+		QCoreApplication::processEvents();
+	};
+	rig.app.moved["1"] = QVariantMap { { "stage", "installed" }, { "taskId", "1" }, { "send", "1" } };
+	for(const char *stage : { "sending", "installing" })
+	{
+		theOther(stage);
+		CHECK_EQ(rig.output().size(), size_t(1));
+	}
+	theOther("installed");
+	CHECK(rig.output().empty());
+}
+
+// "Convert" alone asks for the package in the folder: no install of the same file deletes it, nor the card's going.
+ORBISLINK_TEST(a_package_asked_for_in_the_folder_stays_there)
+{
+	for(const int first : { 0, 1 }) // the one only made, or the one installed
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		const auto make = [&](bool install, bool reuse) {
+			rig.games->convert({ rig.game("Plain")["path"].toString() }, install, { "Plain" }, reuse);
+			rig.idle();
+		};
+		const auto close = [&](int i) { rig.games->removeConversion(rig.games->conversions().at(i).toMap()["id"].toString()); };
+		make(first == 1, false);
+		make(first == 0, true);
+		if(first == 0)
+			rig.app.says("1", "installed");
+		close(first);
+		rig.app.says("1", "installed");
+		CHECK_EQ(rig.output().size(), size_t(1));
+		// Written over by one with other settings, it is not the installed card's to delete either.
+		rig.choose("Plain", "quality", "sharp");
+		make(false, false);
+		CHECK_EQ(rig.output().size(), size_t(1));
+		close(1);
+		close(0);
+		CHECK(rig.games->conversions().isEmpty());
+		CHECK_EQ(rig.output().size(), size_t(1));
+	}
+	// Nor is another's, once the settings keep no more.
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.open();
+	rig.convert("Plain", false);
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	rig.idle();
+	rig.app.says("1", "installed");
+	rig.choose("Plain", "quality", "sharp");
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, false, { "Plain" }, false);
+	rig.idle();
+	rig.app.saved.keepConvertedPackages = false;
+	emit rig.app.transfersChanged();
+	rig.games->removeConversion(rig.games->conversions().last().toMap()["id"].toString());
+	CHECK_EQ(rig.output().size(), size_t(1));
+	// Made, and refused by the queue: it is still there to be installed.
+	rig.app.refuses = "Not a valid package";
+	rig.games->clearFinishedConversions();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
+	Rig::until([&]() { return !rig.games->conversions().isEmpty()
+		&& !rig.games->conversions().last().toMap()["message"].toString().isEmpty(); });
+	rig.app.refuses.clear();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
+	Rig::until([&]() { return rig.app.sent.size() == 2; });
+	rig.app.says("2", "installed");
+	CHECK_EQ(rig.output().size(), size_t(1));
+}
+
+// One console has it and the send to another failed: whichever card goes last, now or after a restart, it goes with it.
+ORBISLINK_TEST(a_package_one_console_has_goes_with_its_last_card)
+{
+	for(const std::string how : { "cleared", "the installed card first", "opened again", "the queue forgets both" })
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		for(int i = 0; i < 2; ++i)
+		{
+			rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, true);
+			rig.idle();
+		}
+		const auto close = [&](int i) { rig.games->removeConversion(rig.games->conversions().at(i).toMap()["id"].toString()); };
+		const auto forgets = [&](const char *send) {
+			rig.app.moved.remove(send);
+			emit rig.app.transfersChanged();
+			QCoreApplication::processEvents();
+		};
+		rig.app.says("1", "error");
+		rig.app.says("2", "installed");
+		CHECK_EQ(rig.output().size(), size_t(1));
+		if(how == "cleared")
+			rig.games->clearFinishedConversions();
+		else if(how == "the installed card first")
+		{
+			close(1);
+			CHECK_EQ(rig.output().size(), size_t(1));
+			close(0);
+		}
+		else if(how == "opened again")
+		{
+			rig.open();
+			CHECK_EQ(rig.games->conversions().size(), 1);
+			close(0);
+		}
+		else
+		{
+			forgets("2");
+			CHECK_EQ(rig.output().size(), size_t(1));
+			forgets("1"); // nobody can send it again from there
+		}
+		CHECK(rig.output().empty());
+	}
+}
+
+// A PS5's package copied to a PS4, or one a PS5 goes on with by itself: nothing more is heard of it.
+ORBISLINK_TEST(a_card_that_was_only_copied_does_not_come_back)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	rig.idle();
+	rig.app.says("1", "sent");
+	CHECK_EQ(rig.games->conversions().size(), 1);
+	rig.open();
+	CHECK(rig.games->conversions().isEmpty());
+	CHECK_EQ(rig.output().size(), size_t(1)); // not installed: it is not known to be needed no more
+}
+
+// Brought back stopped, with its package made: that file is neither deleted nor written over by another conversion of the game.
+ORBISLINK_TEST(a_package_a_stopped_card_will_send_is_left_to_it)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	const auto make = [&](bool reuse) {
+		rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, reuse);
+		rig.idle();
+	};
+	make(false);
+	rig.games.reset();
+	rig.app.moved.clear(); // in no queue
+	rig.open();
+	CHECK(rig.games->conversions().at(0).toMap()["interrupted"].toBool());
+	make(true);
+	CHECK_EQ(rig.output().size(), size_t(1));
+	rig.app.says("2", "installed");
+	CHECK_EQ(rig.output().size(), size_t(1));
+	rig.choose("Plain", "quality", "sharp");
+	make(false);
+	CHECK(rig.output() == Names({ "Plain_SLUS30002 (2).pkg", "Plain_SLUS30002.pkg" }));
+	rig.games->removeConversion(rig.games->conversions().at(0).toMap()["id"].toString());
+	CHECK(rig.output() == Names({ "Plain_SLUS30002 (2).pkg" }));
+}
+
 // The same game made with other settings before the first is on the console: each one installs what its settings say.
 ORBISLINK_TEST(a_package_on_its_way_is_not_written_over)
 {
@@ -1041,6 +1213,24 @@ ORBISLINK_TEST(each_card_comes_back_with_its_own_send)
 		CHECK_EQ(card["transfer"].toMap()["stage"].toString().toStdString(), std::string("installing"));
 		rig.app.says("1", "installed");
 		CHECK(rig.output().empty());
+		if(!older)
+			continue;
+		// The newest is from before that conversion: its own send was lost, and it is offered again.
+		rig.games->clearFinishedConversions();
+		rig.games->convert({ rig.game("Old")["path"].toString() }, true, { "Old" }, true);
+		rig.idle();
+		rig.games.reset();
+		CHECK(kept.open(QIODevice::ReadOnly));
+		cards = QJsonDocument::fromJson(kept.readAll()).array();
+		kept.close();
+		QJsonObject lost = cards.at(0).toObject();
+		lost.remove("sends");
+		lost["packages"] = QJsonObject { { lost["pkgPath"].toString(), "3" } };
+		CHECK(kept.open(QIODevice::WriteOnly) && kept.write(QJsonDocument(QJsonArray { lost }).toJson()) > 0);
+		kept.close();
+		rig.app.says("3", "installing");
+		rig.open();
+		CHECK(rig.games->conversions().at(0).toMap()["interrupted"].toBool());
 	}
 }
 
@@ -1330,7 +1520,61 @@ ORBISLINK_TEST(an_app_folder_is_packed_as_before)
 	CHECK(rig.holds("Example-App_TEST00001.pkg", "sce_sys/trophy/trophy00.trp"));
 }
 
+// Packed again while the first is being sent: that one keeps its file. One whose send failed is made over its own.
+ORBISLINK_TEST(a_folder_packed_twice_does_not_write_over_what_is_being_sent)
+{
+	Rig rig;
+	rig.write("app/eboot.bin", { 1, 2, 3 });
+	rig.write("app/sce_sys/param.sfo", Rig::sfo("gd"));
+	rig.open();
+	const auto pack = [&]() {
+		rig.games->packFolder(QString::fromStdString((rig.dir / "app").u8string()), true);
+		rig.idle();
+	};
+	pack();
+	rig.app.says("1", "sending");
+	pack();
+	CHECK(rig.output() == Names({ "Example-App_TEST00001 (2).pkg", "Example-App_TEST00001.pkg" }));
+	rig.app.says("1", "error");
+	pack();
+	CHECK_EQ(rig.output().size(), size_t(2));
+	CHECK(rig.app.sent.at(2) == rig.app.sent.at(0));
+}
+
 #ifndef _WIN32
+// An archive's card goes with all its sends; each package goes once its own is on the console.
+ORBISLINK_TEST(an_archives_packages_go_with_its_card)
+{
+	const std::string script = "#!/bin/sh\ncase \"$1\" in\nl) printf 'Path = A.pkg\\nSize = 2\\n\\nPath = B.pkg\\nSize = 2\\n\\n' ;;\n"
+		"x) for a; do case \"$a\" in -o*) out=${a#-o} ;; esac; done\necho xxx > \"$out/A.pkg\"; echo y > \"$out/B.pkg\" ;;\n"
+		"*) echo 7-Zip ;;\nesac\n";
+	for(const bool both : { true, false })
+	{
+		Rig rig;
+		rig.write("7z", { script.begin(), script.end() });
+		fs::permissions(rig.dir / "7z", fs::perms::owner_all);
+		qputenv("ORBISLINK_7ZIP", QByteArray::fromStdString((rig.dir / "7z").u8string()));
+		rig.write("game.zip", { 1 });
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		rig.games->extractArchive(QString::fromStdString((rig.dir / "game.zip").u8string()), "Game", true);
+		rig.idle();
+		CHECK_EQ(rig.app.sent.size(), 2);
+		rig.app.says("1", "installed");
+		CHECK_EQ(rig.output().size(), size_t(1));
+		rig.app.says("2", both ? "installed" : "error");
+		CHECK_EQ(rig.output().size(), size_t(both ? 0 : 1));
+		if(both)
+		{
+			rig.open(); // over: it does not come back
+			CHECK(rig.games->conversions().isEmpty());
+			continue;
+		}
+		rig.games->clearFinishedConversions();
+		CHECK(rig.app.forgotten == QStringList({ "1", "2" }));
+	}
+}
+
 namespace {
 
 // A 7-Zip that goes on by 1% every `pause` seconds, rewriting its line as the

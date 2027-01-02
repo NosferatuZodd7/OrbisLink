@@ -274,6 +274,9 @@ private:
 	void runJob(const std::shared_ptr<Job> &job);
 	// The end of a job: its state, then the package on its way.
 	static bool sourceHere(const Job &job);
+	// That name, or with " (2)" and so on after it: one in the output folder that writes over no other game's package made in this
+	// session, nor over one that is still to be sent (it may have been made with other settings).
+	QString freeName(const std::shared_ptr<Job> &job, const QString &name) const;
 	void finishJob(const std::shared_ptr<Job> &job, bool ok, const std::string &pkgPath, const std::string &error);
 	bool runPack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
@@ -313,7 +316,8 @@ private:
 	// The packages made here that are on the console now (installed, given to
 	// it to install from there, or sent when not installed): deleted from the output folder, unless the
 	// settings keep them or another card still has a use for the file. Whether any was.
-	bool dropDeliveredPackages();
+	// `delivered`: those of cards that have just gone.
+	bool dropDeliveredPackages(QStringList delivered = {});
 	void dropCards(const std::function<bool(const Job &)> &which); // those not waiting nor at work, with their queue tasks
 	void updateProgress();
 	void loadUnfinished();

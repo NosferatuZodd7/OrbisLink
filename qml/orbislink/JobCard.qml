@@ -135,7 +135,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     value: stepBar.step.percent / 100
                     fill: stepBar.step.tone
-                    Accessible.name: stepBar.step.label + " · " + Math.floor(stepBar.step.percent) + "%"
+                    Accessible.name: stepBar.step.label + (stepBar.step.state === "stopped" ? "" : " · " + Math.floor(stepBar.step.percent) + "%")
                 }
                 RowLayout {
                     Layout.fillWidth: true

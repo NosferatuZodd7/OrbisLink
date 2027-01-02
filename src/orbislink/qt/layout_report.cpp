@@ -1907,8 +1907,9 @@ const PaneSurface kPaneSurfaces[] = {
 		"[['converting', ''], ['done', 'sending'], ['done', 'error']].forEach(function (one, at) { var c = { id: at, title: 'Jogo de Exemplo com um nome mesmo muito comprido', "
 		"platform: 'ps2', state: one[0], stage: 'pack', percent: 42, send: true, install: true, transfer: { stage: one[1], mode: 'install', percent: 42, taskId: 'x' + at, "
 		"message: at > 1 ? 'Não há espaço na consola.' : '', console: at > 0 ? 'Quarto PS5' : '' } }; "
-		"shown['x' + at] = { kind: 'conversion', c: c, j: root.journey(c), thumb: {} }; "
-		"cards.append({ key: 'x' + at, kind: 'conversion', section: at < 2 ? 'running' : 'finished', head: at !== 1 }) }); root.cardData = shown",
+		"shown['x' + at] = { kind: 'conversion', c: c, j: root.journey(c), "
+		"thumb: { picture: '', icon: 'disc', stage: one[1] || one[0], percent: 42 } }; "
+		"cards.insert(at, { key: 'x' + at, kind: 'conversion', section: at < 2 ? 'running' : 'finished', head: at !== 1 }) }); root.cardData = shown; list.positionViewAtBeginning()",
 		"root.cardData.x2 !== undefined && (function seen(at) { return at.visible ? (at.text === '42%' ? 1 : 0) + Array.from(at.children).map(seen)"
 		".reduce((a, b) => a + b, 0) : 0 })(column) === 2", "root.rebuild()", false},
 	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
