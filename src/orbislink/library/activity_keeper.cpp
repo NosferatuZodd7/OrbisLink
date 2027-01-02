@@ -318,7 +318,10 @@ bool ActivityKeeper::unsure() const
 std::optional<ActivityJob> ActivityKeeper::installed(const std::string &job, const std::string &titleId, const std::set<std::string> &before) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
-	const auto installs = [](const ActivityJob &one) { return one.op == "install_pkg" || one.op == "install_on_console"; };
+	// The Store's too: it is the one the TV hands to the console.
+	const auto installs = [](const ActivityJob &one) {
+		return one.op == "install_pkg" || one.op == "install_on_console" || one.op == "store_pkg" || one.op == "store_app";
+	};
 	for(const auto &[by, file] : files_)
 	{
 		const std::vector<ActivityJob> &over = file.activity.history, &left = file.activity.jobs;
@@ -337,7 +340,8 @@ std::optional<ActivityJob> ActivityKeeper::installed(const std::string &job, con
 			then != over.end())
 			return *then;
 		const auto then = std::find_if(left.begin(), left.end(), goesOn);
-		return then != left.end() && !news_.silent(by) ? *then : sent; // of one switched off, nobody waits for what it has left
+		// Nobody waits for what one switched off has left, nor for what was handed to the console.
+		return then != left.end() && then->state != "handed" && !news_.silent(by) ? *then : sent;
 	}
 	return std::nullopt;
 }
