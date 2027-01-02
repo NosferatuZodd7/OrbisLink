@@ -20,41 +20,38 @@ ColumnLayout {
 
     signal pairAgain()
 
-    // ── since the page was opened: a reading of each every 5 s, for 6 minutes
-    readonly property int every: 5
+    // ── since the page was opened: each reading, the last 72 (6 minutes, as NovaController asks every 5 s)
     property var cpu: []
     property var soc: []
+    property var times: []
+    readonly property real seconds: times.length > 1 ? (times[times.length - 1] - times[0]) / 1000 : 0
     property bool waited: false
     function reading(name) { const value = novaState.sensors[name]; return value === undefined ? null : value }
     function keep() {
-        if (cpu.length === 0 && Object.keys(novaState.sensors).length === 0)
-            return
+        waited = true
+        times = times.concat([Date.now()]).slice(-72)
         cpu = cpu.concat([reading("cpu.temperature")]).slice(-72)
         soc = soc.concat([reading("soc.temperature")]).slice(-72)
     }
     function begin() {
         cpu = []
         soc = []
+        times = []
         waited = false
-        keep()
+        if (anyReading) // from the last time it was seen, still good
+            keep()
     }
     onFollowsChanged: {
         if (follows)
             begin()
         followInstalls()
     }
-    Timer {
-        interval: root.every * 1000
-        running: root.follows
-        repeat: true
-        onTriggered: {
-            root.keep()
-            root.waited = true
-        }
+    Connections {
+        target: nova
+        function onSensorsRead() { if (root.follows) root.keep() }
     }
     Connections {
         target: novaState
-        function onSensorsChanged() { if (root.follows && root.cpu.length === 0) root.keep() }
         function onConsoleIdChanged() { root.begin(); root.followInstalls() }
         function onPortChanged() { root.followInstalls() }
         function onInstallsStateChanged() { root.followInstalls() }
@@ -115,9 +112,8 @@ ColumnLayout {
         objectName: "novaControlConfirm"
         harmless: true
         heading: qsTr("Let this PC control the console?")
-        body: qsTr("This PC can then turn the console off, restart it, and install what is already on it, also with this PC turned "
-                   + "off. It is saved in NOVA's settings on the console and works once the console was restarted; a code on the "
-                   + "TV then gives it to this PC alone.")
+        body: qsTr("This PC can then turn the console off, restart it, and install what is already on it. It is saved in NOVA's "
+                   + "settings on the console and works once the console was restarted; a code on the TV then gives it to this PC alone.")
         confirmText: qsTr("Allow")
         onConfirmed: nova.allowControl(novaState.consoleId, novaState.address, novaState.ftpPort)
     }
@@ -209,7 +205,7 @@ ColumnLayout {
                     Layout.preferredWidth: 1
                     label: qsTr("Processor")
                     values: root.cpu
-                    every: root.every
+                    seconds: root.seconds
                 }
                 NovaChart {
                     visible: root.hasSoc
@@ -217,7 +213,7 @@ ColumnLayout {
                     Layout.preferredWidth: 1
                     label: qsTr("Chip")
                     values: root.soc
-                    every: root.every
+                    seconds: root.seconds
                 }
             }
             Rectangle {
@@ -431,8 +427,8 @@ ColumnLayout {
             objectName: "novaQueueNote"
             visible: queue.rows.length === 0
             font: Theme.typeBody
-            text: queue.ready ? (novaState.installsKnown ? qsTr("The console's queue is empty. What you install from here goes into it, and "
-                                                                + "goes on with this PC turned off once the files are there.")
+            text: queue.ready ? (novaState.installsKnown ? qsTr("The console's queue is empty. What you install from here goes into it once it "
+                                                                + "is on the console, and then finishes even with this PC turned off.")
                                                          : qsTr("Reading the console's queue…"))
                 : novaState.installsState === "missing" ? qsTr("The NOVA on the console has no queue of installs: a newer one does.")
                 : novaState.installsState === "off" || novaState.installsState === "refused"
@@ -519,6 +515,7 @@ ColumnLayout {
                         danger: true
                         iconName: "close"
                         ToolTip.visible: hovered
+                        ToolTip.delay: Theme.tooltipDelay
                         ToolTip.text: qsTr("Take it off the console's queue")
                         onClicked: novaConsole.queueAction("cancel", entry.row.id)
                     }

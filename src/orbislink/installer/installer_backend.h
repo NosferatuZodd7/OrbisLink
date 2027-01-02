@@ -146,6 +146,8 @@ public:
 	virtual bool installsFromConsole() const { return false; }
 	// Whether that is all it takes: a package of the PC's has to be sent there first. May ask the console who installs there.
 	virtual bool onlyFromConsole() { return false; }
+	// The packages that wait or install in a queue the console keeps itself: nothing may delete them. Asks the console.
+	virtual std::vector<std::string> atWorkOn() { return {}; }
 };
 
 // Takes an installed title off the console so that a new version of its

@@ -54,6 +54,16 @@ public:
 	std::string endpoint() const override { return "ws://" + host_ + ":" + std::to_string(port_); }
 	bool installsFromConsole() const override { return true; }
 	bool onlyFromConsole() override { return true; }
+	std::vector<std::string> atWorkOn() override
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		std::vector<std::string> paths;
+		if(look().ok)
+			for(const NovaInstall &row : queue_.rows)
+				if(!row.over())
+					paths.push_back((row.place == "pkg" ? "/data/pkg/" : "/data/orbislink/staging/") + row.path);
+		return paths;
+	}
 
 	bool probe(std::string *detail) override
 	{

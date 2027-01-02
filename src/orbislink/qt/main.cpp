@@ -9,6 +9,7 @@
 #include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
 #include "orbislink/qt/trophies_controller.h"
+#include "orbislink/net/net_utils.h"
 #include "orbislink/qt/nova_console_controller.h"
 #include "orbislink/qt/nova_controller.h"
 #include "orbislink/qt/web_remote_controller.h"

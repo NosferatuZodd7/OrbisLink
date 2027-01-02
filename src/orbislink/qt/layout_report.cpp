@@ -1312,14 +1312,25 @@ struct PaneSurface
 // The consoles --pages makes up, by their place in the list.
 #define PS5_CONSOLE "app.consoles[1].address"
 #define SILENT_CONSOLE "app.consoles[2].address"
-// NOVA's page, from its top, for a PS4 whose NOVA is so (NovaState.qml).
+// NOVA's page, from its top, at the connection's tab and for a PS4 whose NOVA is so (NovaState.qml).
 #define NOVA_PAGE(panel, port, paired, session, waits, disks) \
-	"window.view = 'nova'; body.contentY = 0; novaState.type = 'ps4'; novaState.port = " port "; novaState.paired = " paired "; " \
+	"window.view = 'nova'; root.chosenTab = 1; body.contentY = 0; novaState.type = 'ps4'; novaState.port = " port "; novaState.paired = " paired "; " \
 	"novaState.spaceOn = " paired "; novaState.noticesOn = " paired "; novaState.session = " session "; novaState.waits = " waits "; " \
 	"novaState.spaceState = novaState.noticeState = " session " ? 'ready' : ''; novaState.readsLog = " session "; novaState.disks = " disks "; novaState.panel = " panel
 #define NOVA_ON "{ state: 'on', action: 'check', version: '0.1.0-dev.5' }"
 #define NOVA_DISKS "[{ disk: 'internal', state: 'space', free: 129277000000, total: 424342000000 }, { disk: 'external', state: 'absent' }, " \
 	"{ disk: 'usb0', state: 'space', free: 2774000000, total: 62921000000 }]"
+// Its other tab, the console's, for a PS5 that lets this PC do so much.
+#define NOVA_CONSOLE(power, installs, sensors) \
+	NOVA_PAGE(NOVA_ON, "7710", "true", "true", "false", NOVA_DISKS) "; root.chosenTab = 0; novaState.type = 'ps5'; " \
+	"novaState.powerState = '" power "'; novaState.installsState = '" installs "'; novaState.sensorsState = 'ready'; " \
+	"novaState.controlWaits = false; novaState.sensors = " sensors "; consoleTab.cpu = []; consoleTab.soc = []"
+#define NOVA_SENSORS "{ 'cpu.temperature': 52, 'soc.temperature': 61, 'cpu.load': 0.41, 'fan.duty': 0.38, 'memory.used': 7200000000, " \
+	"'memory.total': 12500000000, 'system.uptime': 11520 }"
+#define NOVA_QUEUE "[{ id: 'a', title: 'Outro Jogo com um nome que não cabe todo numa linha só', size: 45419000000, state: 'installing', percent: 62, by: 'OrbisLink', why: '' }, " \
+	"{ id: 'b', title: 'Mapa extra', size: 1932735283, state: 'waiting', percent: -1, by: 'OrbisLink TV', why: '' }, " \
+	"{ id: 'c', title: 'example-app.pkg', size: 100663296, state: 'handed', percent: -1, by: 'OrbisLink', why: '' }, " \
+	"{ id: 'd', title: 'Jogo de Exemplo', size: 100663296, state: 'failed', percent: -1, by: '', why: 'A consola não tem espaço para o instalar.' }]"
 #define CONSENT_IN_SIGHT "consent.mapToItem(dialog.contentItem, 0, consent.height).y <= dialog.contentItem.height + Theme.dialogPadding"
 #define NOVA_SHOWN "root.visible && body.contentHeight > 0"
 
@@ -1380,6 +1391,18 @@ const PaneSurface kPaneSurfaces[] = {
 	{"nova-details", "NovaView", "", "root.detailsOpen = true",
 		"scopes.visible && scopes.height > 0 && (body.contentY = scopes.mapToItem(board, 0, 0).y - body.height / 2, true)", "", false},
 	{"nova-end", "NovaView", "", "body.contentY = body.contentHeight - body.height", NOVA_SHOWN, "root.detailsOpen = false; body.contentY = 0", false},
+	{"nova-console", "NovaView", "",
+		NOVA_CONSOLE("ready", "ready", NOVA_SENSORS) "; novaState.installsKnown = true; novaState.installsPaused = false; novaState.installs = " NOVA_QUEUE "; "
+		"for (let i = 0; i < 60; ++i) { consoleTab.cpu.push(50 + Math.round(4 * Math.sin(i / 9))); consoleTab.soc.push(i === 30 ? null : 58 + Math.round(i / 15)) } "
+		"consoleTab.times = [0, 355000]; consoleTab.cpu = consoleTab.cpu.slice(); consoleTab.soc = consoleTab.soc.slice()",
+		NOVA_SHOWN " && consoleTab.visible && consoleTab.hasCpu", "", false},
+	{"nova-console-end", "NovaView", "", "novaState.installsPaused = true; body.contentY = body.contentHeight - body.height", NOVA_SHOWN, "body.contentY = 0", false},
+	{"nova-power", "NovaConsole", "", "root.restart = true; powerConfirm.warning = 'A consola está a instalar «Outro Jogo»: isso parava a meio.'; powerConfirm.open()",
+		"powerConfirm.opened", "powerConfirm.close()", true},
+	{"nova-control", "NovaConsole", "", "controlConfirm.open()", "controlConfirm.opened", "controlConfirm.close()", true},
+	{"nova-toolbox", "NovaConsole", "", "toolboxConfirm.open()", "toolboxConfirm.opened", "toolboxConfirm.close()", true},
+	{"nova-console-allow", "NovaView", "", NOVA_CONSOLE("off", "off", "{}"), NOVA_SHOWN " && consoleTab.visible", "", false},
+	{"nova-console-again", "NovaView", "", NOVA_CONSOLE("refused", "unavailable", "{ 'soc.temperature': 61 }") "; consoleTab.soc = [61]", NOVA_SHOWN " && consoleTab.hasSoc", "", false},
 	{"nova-permission", "NovaView", "", NOVA_PAGE("{ state: 'on', action: 'pair', version: '0.1.0-dev.4' }", "7710", "true", "true", "false", NOVA_DISKS), NOVA_SHOWN, "", false},
 	{"nova-restart", "NovaView", "", NOVA_PAGE(NOVA_ON, "7710", "true", "true", "true", "[]") "; novaState.spaceState = 'off'", NOVA_SHOWN, "", false},
 	{"nova-restarted", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'connect', agreed: true, orReconnect: true }", "0", "true", "false", "true", "[]"), NOVA_SHOWN, "", false},
@@ -1395,7 +1418,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"nova-forget", "NovaView", "", "forgetConfirm.open()", "forgetConfirm.opened", "forgetConfirm.close()", true},
 	{"nova-remove", "NovaView", "", "connectDialog.start('remove', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
 		"connectDialog.opened", "connectDialog.close()", true},
-	{"nova-connect", "NovaView", "", "connectDialog.start('connect', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
+	{"nova-connect", "NovaView", "", "connectDialog.start('connect', novaState.consoleId, novaState.address, true, novaState.ftpPort)",
 		"connectDialog.opened", "", true},
 	// What its button says yes to is in sight, whatever the window.
 	{"nova-connect-yes", "NovaView", "connectDialog.contentItem", "", CONSENT_IN_SIGHT, "", true},

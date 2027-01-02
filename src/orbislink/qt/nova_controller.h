@@ -286,6 +286,7 @@ signals:
 	void changed();
 	void disksChanged();
 	void sensorsChanged();
+	void sensorsRead(); // once for each reading that came, whatever it says
 	void logChanged();
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();

@@ -114,8 +114,7 @@ GlassDialog {
                   : dialog.elfFile.length > 0
                   ? qsTr("The jailbreak must be running on %1. The app sends the file you choose to its ELF loader "
                          + "(port 9021), and pairs this PC.").arg(dialog.address)
-                  : qsTr("The jailbreak must be running on %1. The app downloads NOVA's newest version, sends it "
-                         + "and pairs this PC.").arg(dialog.address)
+                  : qsTr("The jailbreak must be running on %1. This PC is then paired.").arg(dialog.address)
         }
         Text {
             textFormat: Text.PlainText
@@ -179,7 +178,7 @@ GlassDialog {
             objectName: "novaToolbox"
             Layout.fillWidth: true
             visible: !dialog.removing && !dialog.notices && dialog.explains && dialog.ps5
-            text: qsTr("Then send its toolbox too: installs that go on with this PC turned off. Never beside another HEN.")
+            text: qsTr("Send its toolbox too (never beside another HEN)")
             checked: dialog.toolbox
             onToggled: dialog.toolbox = checked
         }
@@ -187,7 +186,7 @@ GlassDialog {
             objectName: "novaControl"
             Layout.fillWidth: true
             visible: !dialog.removing && !dialog.notices && dialog.explains
-            text: qsTr("Let this PC turn the console off, restart it and install on it. A code on the TV confirms it.")
+            text: qsTr("Let this PC turn it off, restart it and install on it (by a code on the TV)")
             checked: dialog.control
             onToggled: dialog.control = checked
         }

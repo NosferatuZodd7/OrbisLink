@@ -44,10 +44,7 @@ Item {
     Component.onCompleted: askNewest()
     Connections {
         target: novaState
-        function onAddressChanged() {
-            root.chosenTab = -1
-            root.askNewest()
-        }
+        function onAddressChanged() { root.askNewest() }
         function onTypeChanged() { root.askNewest() }
         // NOVA's log goes with the login it was read with.
         function onSessionChanged() { root.logOpen = false }

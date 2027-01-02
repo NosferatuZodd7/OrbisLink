@@ -1175,6 +1175,17 @@ ORBISLINK_TEST(the_consoles_temperatures_come_with_the_free_space)
 	CHECK(later(nova, 5000) && nova.sensors().isEmpty() && told == 2);
 	CHECK(disk(nova, "internal") == "space:123456789012");
 	CHECK_EQ(console.logins.load(), 2);
+	// And without the free space they come all the same, each reading told even with the same numbers.
+	PairedConsole other(folder.string());
+	other.turnOff("system.enablers");
+	other.turnOff("storage.space");
+	NovaController alone(host());
+	int read = 0;
+	QObject::connect(&alone, &NovaController::sensorsRead, [&read]() { ++read; });
+	other.login(alone);
+	other.watch(alone);
+	CHECK(alone.sensors() == warm && alone.disks().isEmpty());
+	CHECK(later(alone, 5000) && read == 2);
 }
 
 ORBISLINK_TEST(the_connection_is_closed_with_the_card_and_with_the_session)

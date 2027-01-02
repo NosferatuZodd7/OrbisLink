@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// One temperature of the console on NOVA's page: what it is now, and since the page was opened. In steps, each as wide as
-// the time between two readings: a slope from one to the next would show what nobody measured.
+// One temperature of the console on NOVA's page: what it is now, and since the page was opened. In steps, one for each
+// reading: a slope from one to the next would show what nobody measured.
 import QtQuick
 
 Item {
     id: chart
 
     property string label: ""
-    // The readings, oldest first, `every` seconds apart; null where one did not come.
+    // The readings, oldest first, null where this one was not in it; and how long ago the first was.
     property var values: []
-    property int every: 5
+    property real seconds: 0
     readonly property var now: values.length > 0 ? values[values.length - 1] : null
     readonly property string nowText: now === null ? qsTr("no reading") : qsTr("%1 °C").arg(Math.round(now))
 
@@ -133,8 +133,8 @@ Item {
         height: since.height
         Mark {
             id: since
-            readonly property int seconds: chart.slots * chart.every
-            text: seconds < 120 ? qsTr("1 min ago") : qsTr("%1 min ago").arg(Math.round(seconds / 60))
+            readonly property int minutes: chart.values.length < chart.slots ? 1 : Math.max(1, Math.round(chart.seconds / 60))
+            text: qsTr("%1 min ago").arg(minutes)
         }
         Mark { x: parent.width - width; text: qsTr("now", "the right end of a chart") }
     }

@@ -1464,8 +1464,8 @@ void NovaController::startToolbox(const QString &consoleId, const QString &addre
 			setupCancel_.reset();
 			const QString lead = before.isEmpty() ? QString() : before + QLatin1Char(' ');
 			if(result.ok())
-				say(lead + tr("NOVA's toolbox runs on the console: installs go on there with this PC turned off, and its menu is in the "
-							  "console's Settings."), false);
+				say(lead + tr("NOVA's toolbox runs on the console: an install under way ends even with this PC turned off, and its menu is in "
+							  "the console's Settings."), false);
 			else if(result.error == NovaSetupError::EnablerUnknown && !byItself)
 			{
 				say(explainSetup(result, 0), false);
@@ -1773,9 +1773,9 @@ void NovaController::tickDisks()
 		setSensors({});
 
 	const qint64 now = host_.now();
-	// A clock set back does not hold the next reading.
 	// Either without the other: the free space may be turned off, and a NOVA may have no sensors.
 	const bool withDisks = spaceState() == QLatin1String("ready"), withSensors = sensorsState() == QLatin1String("ready");
+	// A clock set back does not hold the next reading.
 	if(readingDisks_ || (!withDisks && !withSensors) || (now >= disksAskedAt_ && now - disksAskedAt_ < disksPause_))
 		return;
 	readingDisks_ = true;
@@ -1812,6 +1812,7 @@ void NovaController::tickDisks()
 					sensors.insert(QString::fromStdString(name), value);
 				sensorsReadAt_ = now;
 				setSensors(sensors);
+				emit sensorsRead();
 			}
 			readingDisks_ = false;
 			sayDiskFailure(QString(), result.ok ? std::string() : result.code + ": " + result.message);

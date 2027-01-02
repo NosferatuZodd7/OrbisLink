@@ -32,7 +32,7 @@ deliberately not used):
 
 | Provider | install | uninstall | installQueue | status | events | restMode | klog | saves | files | notify |
 |---|---|---|---|---|---|---|---|---|---|---|
-| NOVA | — | — | — | ✓ | ✓ | — | — | — | — | — |
+| NOVA | PS5 with its toolbox: path, one at a time | — | the app's own screen for it | ✓ | ✓ | — | — | — | — | — |
 | nexHEN | ✓ URL or path | — | ✓ progress, pause, resume, cancel, retry, remove, clear | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
 | GoldHEN · Remote Package Installer | ✓ URL | ✓ | ✓ progress, pause, resume, stop | — | — | — | ✓ 3232 | — | ✓ FTP 2121 | — |
 | etaHEN | ✓ URL or path | — | — | — | — | — | ✓ 9081 | — | ✓ FTP 1337 | — |
@@ -226,9 +226,16 @@ pairing.
 
 - Port 7710, WebSocket path `/nova/v1`; a read-only `hello` probe tells it
   apart. Pairing and login only in builds with `ORBISLINK_WITH_NOVA`.
+- **Installs** (draft 1.2, PROTOCOL.md §10.12): on a PS5 where NOVA's toolbox
+  runs and this PC was given `MANAGE_INSTALLS`, the queue NOVA keeps on the
+  console is one of the installers (`nova/nova_installer.*`), for packages that
+  are already on it: `/data/pkg/` or where this app sends them. The package goes
+  over FTP first and then into that queue, one at a time, so that an update never
+  goes ahead of its game; with the app closed the one under way still finishes.
+  Beside another enabler the toolbox does not run, and installs go through that
+  enabler's own. **Not tried on a console yet.**
 - Capabilities in protocol v1: `status` (from `system.status`) and `events`
-  (from `events.*`). Everything else is unsupported: `install`, `uninstall`,
-  `installQueue` (v1 has no package-install method), `restMode`, `klog`
+  (from `events.*`). The rest is unsupported: `uninstall`, `restMode`, `klog`
   (`diagnostics.getLogs` is the Bridge's own redacted log, not the kernel
   log), `saves`, `files` and `notify` (`notifications.*` is the Runtime's own
   inbox, not an on-screen notification). NOVA comes first in the fallback

@@ -262,9 +262,10 @@ already has a jailbreak and pairs this PC with it in one go
   yet**: the builds tried on the PS4 below still wrote `config.json` in place.
 - The backup is one, shared by every app. NOVA writes its defaults over a file
   it cannot read, so before a change the values are compared with it, but for
-  the seven the apps set (`bridge.lan_enabled`, `features.disk_space`,
+  the nine the apps set (`bridge.lan_enabled`, `features.disk_space`,
   `features.notify`, `features.screen_approval`, `features.remote_play`,
-  `features.enablers`, `features.temperatures`): when another one differs or is missing, nothing is
+  `features.enablers`, `features.temperatures`, `features.power`,
+  `features.installs`): when another one differs or is missing, nothing is
   written and the app asks whether to keep the settings there now or bring the
   saved ones back. A missing file is made from the `-old` another run left
   beside it, else from the backup, never from defaults.
@@ -335,6 +336,36 @@ downloaded from GitHub and accepted by this code on a PC
 (`ORBISLINK_LIVE_NOVA=1 test_nova_setup`; a normal run does not go out to the
 internet). On a console it has run on one PS4 only: the two tests below,
 with builds from before `config.json` was replaced whole.
+
+### The console's own screen (NOVA builds)
+
+The page's first tab, *Console* (`NovaConsole.qml`), for a PC that is logged in.
+
+- **Readings**: `NovaController::sensors`, one reading each 5 s while the tab is
+  seen, kept by the page for its chart (72 at most) and gone with it. Only what a
+  sensor gave has a line: `fan.duty` is the power given to the fan, not its speed,
+  and `memory.*` is the running game's. NOVA cannot say which game runs, so the page
+  does not.
+- **Turning off and restarting** (PROTOCOL.md §10.11) and **the console's queue of
+  installs** (§10.12): `NovaConsoleController`. Both are off until asked for
+  (`features.power`, `features.installs`, with `features.screen_approval`), and then
+  given to this PC alone by a code on the console's screen (`MANAGE_POWER`,
+  `MANAGE_INSTALLS`). Each press asks first, with Cancel under the keys. Nothing is
+  asked of NOVA while this app, a phone or a TV is at work on that console; with the
+  console installing by itself the question says so. This app's own Remote Play ends
+  first. *Turned off* is what the network shows: no answer for a while, its rest mode,
+  or NOVA's refusal. An answer of NOVA's that was lost is said to be unknown and is
+  not asked for twice.
+- **NOVA's toolbox** (`sendNovaToolbox()`): after NOVA logs in on a PS5, unless
+  unticked for that console. NOVA is asked which enablers run before the download and
+  again right before it is sent: with nexHEN, etaHEN or OnionHEN there it is not
+  sent, and where NOVA cannot tell, the user is asked. It is checked like NOVA
+  itself (the release's manifest, size and SHA-256), and *started* is what NOVA
+  says of it, not that it was sent.
+
+Checked with NOVA-SDK's mock Bridge only (`tests/test_nova_console.cpp`,
+`tests/test_nova_controller.cpp`, `tests/test_nova_setup.cpp`, `tests/test_nova_link.cpp`).
+**Not tried on a console yet.**
 
 ### Registering for Remote Play with no PIN typed (PS5)
 

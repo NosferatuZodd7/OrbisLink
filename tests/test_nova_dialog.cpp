@@ -112,8 +112,38 @@ QtObject {
 	function saidOf(id, address) { return about === "" || about === address }
 	function pairedWith(id, address) { return pairedConsoles.indexOf(address) >= 0 }
 	function noticeBridge(id, address, port) {}
+	property string sensorsState: ""
+	property var sensors: ({})
+	property string powerState: ""
+	property string installsState: ""
+	signal toolboxAsked()
+	signal sensorsRead()
+	function controlWaits(id, address) { return false }
+	function toolboxWanted(id, address) { return true }
 	function beginPairing(id, address, port, notices) { ++pairings; if (notices) ++pairingsForNotices; waitingForCode = true }
 	function cancelPairing() { ++pairingsCancelled; waitingForCode = false }
+})";
+
+// What it does to the console (NovaConsoleController).
+constexpr const char *kNovaConsole = R"(import QtQml
+QtObject {
+	property var installs: []
+	property bool installsPaused: false
+	property bool installsKnown: false
+	property bool installsBusy: false
+	property string installsNote: ""
+	property string powerAddress: ""
+	property bool powerBusy: false
+	property string powerMessage: ""
+	property bool powerFailed: false
+	property var before: ({ blocked: "", installing: "" })
+	property var asked: []
+	function ask(what) { asked = asked.concat([what]) }
+	function watchInstalls(id, address, port) { ask("watch " + port) }
+	function stopInstalls() { ask("stop") }
+	function queueAction(action, id) { ask(action + (id ? " " + id : "")) }
+	function beforePower(address) { return before }
+	function power(id, address, port, restart) { ask((restart ? "restart " : "off ") + address) }
 })";
 
 // A paired PS4 that does not answer.
@@ -241,7 +271,7 @@ void call(QObject *object, const char *function)
 struct Window
 {
 	QQmlEngine engine;
-	QScopedPointer<QObject> nova, app, window;
+	QScopedPointer<QObject> nova, console, app, window;
 
 	Window()
 	{
@@ -256,12 +286,15 @@ struct Window
 			return made;
 		};
 		nova.reset(make(kNova));
+		console.reset(make(kNovaConsole));
 		app.reset(make(kApp));
 		// As main.cpp: Qt's Shape can crash in the software renderer.
 		engine.rootContext()->setContextProperty(QStringLiteral("softwareRendering"), true);
 		engine.rootContext()->setContextProperty(QStringLiteral("nova"), nova.data());
+		engine.rootContext()->setContextProperty(QStringLiteral("novaConsole"), console.data());
 		engine.rootContext()->setContextProperty(QStringLiteral("app"), app.data());
 		window.reset(make(kWindow));
+		page()->setProperty("chosenTab", 1); // the connection's, which most tests are about
 		settle();
 	}
 	void call(const char *function) { ::call(window.data(), function); }
@@ -1138,7 +1171,7 @@ ORBISLINK_TEST(nothing_is_cut_in_either_language)
 		CHECK_EQ(made.cutText().toStdString(), "");
 		call(dialog, "close");
 		QMetaObject::invokeMethod(pairDialog, "start", Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-			Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
+			Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 		settle();
 		CHECK_EQ(made.cutText().toStdString(), "");
 		made.nova->setProperty("messageIsError", false);
@@ -1188,7 +1221,7 @@ ORBISLINK_TEST(the_bridges_words_are_plain_text)
 	check(2); // the page behind and the dialog
 	call(dialog, "close");
 	QMetaObject::invokeMethod(pairDialog, "start", Q_ARG(QVariant, ""), Q_ARG(QVariant, "192.0.2.10"),
-		Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
+		Q_ARG(QVariant, 7710), Q_ARG(QVariant, false), Q_ARG(QVariant, false), Q_ARG(QVariant, false));
 	settle();
 	check(2);
 }
@@ -1337,6 +1370,98 @@ ORBISLINK_TEST(settings_says_where_the_free_space_is)
 	CHECK(said() == without);
 }
 
+// The console's own tab: shown by itself while NOVA is connected, and nothing is done to the console without a yes.
+ORBISLINK_TEST(the_consoles_tab_shows_what_it_says_and_asks_before_it_does_anything)
+{
+	Window made;
+	QQuickItem *const page = made.page();
+	const auto item = [page](const char *name) {
+		QQuickItem *const found = named(page, name).value(0);
+		CHECK(found);
+		return found;
+	};
+	const auto press = [&](const char *name) {
+		CHECK(item(name)->isVisible() && item(name)->isEnabled());
+		QMetaObject::invokeMethod(item(name), "clicked");
+		settle();
+	};
+	const auto asked = [&]() { return made.console->property("asked").toStringList(); };
+	page->setProperty("chosenTab", -1);
+	settle();
+	CHECK(item("novaLink")->isVisible() && !item("novaConsole")->isVisible());
+
+	made.app->setProperty("consoles", QVariantList { QVariantMap { { "address", "192.0.2.10" }, { "name", "Quarto PS5" }, { "type", "ps5" }, { "hostId", "" } } });
+	made.nova->setProperty("sensorsState", "ready");
+	made.nova->setProperty("powerState", "ready");
+	made.nova->setProperty("installsState", "ready");
+	made.says("on", "check", 7710);
+	made.nova->setProperty("sessionAddress", "192.0.2.10");
+	settle();
+	CHECK(!item("novaLink")->isVisible() && item("novaConsole")->isVisible());
+	CHECK(asked().contains("watch 7710"));
+	CHECK(made.nova->property("watches").toInt() > 0); // the readings, though the free space's card is not seen
+	// Only what it says has a line.
+	CHECK(item("novaNowNote")->isVisible());
+	made.nova->setProperty("sensors", QVariantMap { { "soc.temperature", 61.0 }, { "system.uptime", 11520.0 } });
+	QMetaObject::invokeMethod(made.nova.data(), "sensorsRead");
+	settle();
+	CHECK(!item("novaNowNote")->isVisible());
+	CHECK(!item("novaConsole")->property("hasCpu").toBool() && item("novaConsole")->property("hasSoc").toBool());
+	CHECK_EQ(item("novaConsole")->property("bars").toList().size(), qsizetype(0));
+
+	// Turned off only once said yes to, and not at all while something is being sent there.
+	press("novaTurnOff");
+	QObject *const confirm = page->findChild<QObject *>("novaPowerConfirm");
+	CHECK(confirm && confirm->property("opened").toBool());
+	CHECK(confirm->property("warning").toString().isEmpty() && !asked().contains("off 192.0.2.10"));
+	QMetaObject::invokeMethod(confirm, "close");
+	made.console->setProperty("before", QVariantMap { { "blocked", "" }, { "installing", "Example" } });
+	press("novaRestart");
+	CHECK(confirm->property("warning").toString().contains("Example"));
+	QMetaObject::invokeMethod(confirm, "confirmed", Q_ARG(QVariant, QVariant()));
+	settle();
+	CHECK(asked().contains("restart 192.0.2.10"));
+	QMetaObject::invokeMethod(confirm, "close");
+	settle();
+	made.console->setProperty("before", QVariantMap { { "blocked", "The TV is working on it" }, { "installing", "" } });
+	press("novaTurnOff");
+	CHECK(!confirm->property("opened").toBool());
+	CHECK_EQ(item("novaPowerNote")->property("text").toString().toStdString(), std::string("The TV is working on it"));
+
+	// Its queue.
+	const auto row = [](const char *id, const char *state) {
+		return QVariantMap { { "id", id }, { "title", "Example" }, { "size", 1000 }, { "state", state }, { "percent", -1 }, { "by", "" }, { "why", "" } };
+	};
+	made.console->setProperty("installsKnown", true);
+	CHECK(!item("novaQueuePause")->isVisible() && !item("novaQueueClear")->isVisible());
+	made.console->setProperty("installs", QVariantList { row("a", "waiting") });
+	settle();
+	CHECK(!item("novaQueueClear")->isVisible());
+	press("novaQueueCancel");
+	press("novaQueuePause");
+	made.console->setProperty("installs", QVariantList { row("a", "handed") });
+	settle();
+	CHECK(!item("novaQueueCancel")->isEnabled());
+	press("novaQueueClear");
+	CHECK(asked().endsWith("clear") && asked().contains("cancel a") && asked().contains("pause"));
+
+	// The toolbox that is not there, and the one that cannot be because of another HEN.
+	made.nova->setProperty("installsState", "unavailable");
+	settle();
+	CHECK(asked().last() == "stop" && item("novaSendToolbox")->isVisible());
+	made.app->setProperty("jailbreaks", QVariantMap { { "192.0.2.10", "nexHEN" } });
+	settle();
+	CHECK(!item("novaSendToolbox")->isVisible() && item("novaQueueNote")->property("text").toString().contains("nexHEN"));
+
+	// The connection ends: its own tab, by itself; one that was chosen stays.
+	made.nova->setProperty("sessionAddress", "");
+	settle();
+	CHECK(item("novaLink")->isVisible());
+	page->setProperty("chosenTab", 0);
+	settle();
+	CHECK(!item("novaLink")->isVisible() && item("novaNotThere")->isVisible());
+}
+
 ORBISLINK_TEST(each_answer_is_saved_as_what_it_says_and_only_an_open_screen_follows_the_console)
 {
 	QQmlEngine engine;
@@ -1350,9 +1475,10 @@ ORBISLINK_TEST(each_answer_is_saved_as_what_it_says_and_only_an_open_screen_foll
 		CHECK(made);
 		return made;
 	};
-	const QScopedPointer<QObject> nova(make(kNova)), app(make(kPrepareApp)), prepare(make(kPrepare));
+	const QScopedPointer<QObject> nova(make(kNova)), console(make(kNovaConsole)), app(make(kPrepareApp)), prepare(make(kPrepare));
 	engine.rootContext()->setContextProperty(QStringLiteral("softwareRendering"), true);
 	engine.rootContext()->setContextProperty(QStringLiteral("nova"), nova.data());
+	engine.rootContext()->setContextProperty(QStringLiteral("novaConsole"), console.data());
 	engine.rootContext()->setContextProperty(QStringLiteral("app"), app.data());
 	engine.rootContext()->setContextProperty(QStringLiteral("prepare"), prepare.data());
 	const QScopedPointer<QObject> window(make(kPrepareWindow));

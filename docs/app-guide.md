@@ -454,7 +454,25 @@ the console goes back to a game or the home screen (PS button).
 
 ### Connecting NOVA
 
-**NOVA**, in the navigation, is about the console in use. A cable between the
+**NOVA**, in the navigation, is about the console in use, in two tabs. **Console**
+comes first once NOVA is connected, and **Connection** until then.
+
+**Console** (new, not tried on a console yet) shows how it is now: the temperatures
+since you opened the page, the fan, the processor and the running game's memory, for
+how long it has been on, and its free space. The numbers change every 5 seconds, and
+what the console does not say has no line. **Restart** and **Turn off** ask first and
+say what is lost: what a game has not saved, and the jailbreak and NOVA, to be run
+again. They wait for this app, a phone or a TV that is sending something to that
+console. The first time, **Allow…** writes the permission in NOVA's settings; it works
+after the console restarts, and a code on the TV gives it to this PC alone.
+
+On a PS5, **Installs** is the console's own queue: each package with who asked for it,
+**Pause**, **Go on**, **Clear finished** and the cross that takes one off it. It needs
+**NOVA's toolbox**, which the app sends after NOVA (there is a box for it in the window
+that sends NOVA) and never beside another HEN: with nexHEN, etaHEN or OnionHEN running,
+installs go through that one, as always.
+
+**Connection** has the rest. A cable between the
 console and this PC says how things are: whole while NOVA answers, cut when it
 does not, dashes while it was never connected; the words say the same. The page
 has one main button, for what comes next: **Send NOVA-HEN**, **Pair** or **Check

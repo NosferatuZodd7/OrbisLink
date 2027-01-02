@@ -378,6 +378,7 @@ ORBISLINK_TEST(the_consoles_queue_installs_as_any_other_installer)
 	CHECK(act(NovaQueueAction::List).ok);
 	CHECK_EQ(queue.rows.front().title, std::string("sample-game.pkg")); // no name: its file's
 	CHECK_EQ(queue.rows.front().addedBy, std::string("OrbisLink"));
+	CHECK(installer->atWorkOn() == std::vector<std::string> { "/data/pkg/sample-game.pkg" }); // not those that ended
 	CHECK(installer->stopTask(waits.taskId).ok);
 	progress = TaskProgress();
 	CHECK(installer->taskProgress(waits.taskId, &progress).ok && !progress.errorText.empty());
@@ -387,7 +388,7 @@ ORBISLINK_TEST(the_consoles_queue_installs_as_any_other_installer)
 	// The part that installs is not there: as an installer that does not answer, which the app's queue waits for.
 	mock.turnOff("installs.queue");
 	const auto later = makeNovaInstaller("127.0.0.1", mock.port, [credential] { return credential; }, {});
-	CHECK(!later->probe(&why) && !why.empty());
+	CHECK(!later->probe(&why) && !why.empty() && later->atWorkOn().empty());
 	CHECK(later->installDirect({ "/data/pkg/sample-game.pkg" }, &waits).unavailable());
 }
 

@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/library/shelf.h"
+#include "orbislink/providers/console_provider.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/translate_message.h"
 
@@ -136,10 +137,18 @@ void LeftoversController::run(Job job)
 	for(const QueueTask &task : jobs())
 		if(const size_t slash = task.remotePath.rfind('/'); slash != std::string::npos && slash > 0)
 			besides.push_back(task.remotePath.substr(0, slash));
-	worker_ = std::thread([this, besides, jobs, life = lifeline_, stop = stopping_, job = std::move(job), config = app_->ftpClientConfigFor(address)]() {
+	worker_ = std::thread([this, address, besides, jobs, life = lifeline_, stop = stopping_, job = std::move(job), config = app_->ftpClientConfigFor(address)]() {
 		FtpClient ftp(config);
 		library::LeftoverWork work;
-		work.job = [jobs](const std::string &folder) { return library::leftoverJob(jobs(), folder); };
+		// A job of this app, or one that the console's own queue has (NOVA's), whoever asked for it.
+		const auto installer = provider::novaInstaller(address);
+		const std::vector<std::string> there = installer ? installer->atWorkOn() : std::vector<std::string>();
+		work.job = [jobs, there](const std::string &folder) {
+			for(const std::string &path : there)
+				if(path.find("/" + folder + "/") != std::string::npos)
+					return library::LeftoverWork::Job::Active;
+			return library::leftoverJob(jobs(), folder);
+		};
 		work.store = [this]() { return storeBusy_.load(); };
 		work.besides = besides;
 		work.stopped = [stop]() { return stop->load(); };
