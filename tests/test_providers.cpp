@@ -76,7 +76,11 @@ public:
 	ScriptedInstaller() : InstallOnlyBackend("not offered") {}
 	std::string name() const override { return "scripted"; }
 	std::string endpoint() const override { return std::string(); }
-	bool probe(std::string *) override { return true; }
+	bool probe(std::string *) override
+	{
+		++probes;
+		return true;
+	}
 	InstallerResult installDirect(const std::vector<std::string> &, InstallTaskHandle *) override
 	{
 		++installs;
@@ -90,6 +94,7 @@ public:
 	bool followsTasks() const override { return follows; }
 
 	InstallerResult answer = InstallerResult::success();
+	int probes = 0;
 	int installs = 0;
 	int progress = 0;
 	bool follows = true;
@@ -113,8 +118,10 @@ public:
 	std::string versionsChecked() const override { return "1.0"; }
 	ProviderReport detect(const ProviderFacts &) override { return report; }
 	IInstallerBackend *installer() override { return &scripted; }
+	bool tellsJailbreak() const override { return tells; }
 
 	ProviderReport report;
+	bool tells = false;
 	ScriptedInstaller scripted;
 
 private:
@@ -1416,6 +1423,31 @@ ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
 	const ProviderTarget target = targetAt(9090, true);
 	CHECK(contains(makeNexHenProvider(target)->installer()->endpoint(), ":9090"));
 	CHECK(contains(makeEtaHenProvider(target)->installer()->endpoint(), ":12800")); // DPI v2's, always
+}
+
+// GoldHEN's payload loader and etaHEN's DPI v1, which shows a notification for each connection.
+ORBISLINK_TEST(nexhen_is_not_looked_for_on_the_9090_of_goldhen_or_etahen)
+{
+	const auto asked = [](const std::string &greeting, uint16_t port) {
+		auto nexHen = std::make_unique<ScriptedProvider>("nexhen", Support::Supported);
+		nexHen->tells = true;
+		const ScriptedInstaller &installer = nexHen->scripted;
+		std::vector<std::unique_ptr<ConsoleProvider>> providers;
+		providers.push_back(std::move(nexHen));
+		ProviderFacts facts;
+		facts.ftpOk = true;
+		facts.ftpPort = 2121;
+		facts.ftpGreeting = greeting;
+		findJailbreak(targetAt(port, true), providers, facts);
+		CHECK_EQ(facts.jailbreak.name == "nexHEN", installer.probes == 1);
+		return installer.probes;
+	};
+	for(const char *greeting : { "220 GoldHEN FTP Server v1.3", "220 Welcome to etaHEN 2.5B FTP" })
+	{
+		CHECK_EQ(asked(greeting, 9090), 0);
+		CHECK_EQ(asked(greeting, 12800), 1); // where a PS4's nexHEN answers
+	}
+	CHECK_EQ(asked("220-Welcome to ftpsrv.elf running on pid 77", 9090), 1); // nexHEN's own
 }
 
 // ── the router ───────────────────────────────────────────────────────────

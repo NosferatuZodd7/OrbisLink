@@ -232,6 +232,24 @@ def main() -> int:
                 window.process.kill()
                 window.process.wait()
                 stop("api")
+                # Not in use, and GoldHEN that greets there by now: the port kept is its payload loader.
+                with open(kept, "w", encoding="utf-8") as out:
+                    json.dump(one | {"console_address": ADDRESS}, out)
+                mock("ftp", "--host", OTHER, "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
+                     "--ftp-greeting", GOLDHEN)
+                with socket.create_server((OTHER, 9090)) as loader:
+                    window = Window(arguments.gui, home)
+                    window.wait("the same one, not in use, with GoldHEN's FTP", lambda seen: seen["jailbreaks"].get(OTHER) == "GoldHEN", 40)
+                    loader.settimeout(3)
+                    try:
+                        loader.accept()
+                        raise AssertionError("GoldHEN's payload loader was asked for nexHEN's queue")
+                    except socket.timeout:
+                        print("[ok]   its 9090 is not asked", flush=True)
+                    window.process.kill()
+                    window.process.wait()
+                mock("ftp", "--host", OTHER, "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
+                     "--ftp-greeting", FTPSRV)
                 one["consoles"][0]["host_id"] = "02005E10000A"
                 one["consoles"].append({"id": "00000002", "name": "PS4 Sala", "address": ADDRESS, "type": "ps4",
                                         "host_id": "02005E10000B"})
