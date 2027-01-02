@@ -488,7 +488,8 @@ ORBISLINK_TEST(a_console_nobody_uses_is_not_asked)
 	other.keeper->setReachable(false);
 	std::this_thread::sleep_for(std::chrono::milliseconds(200));
 	pc.keeper->stop();
-	CHECK_EQ(asked() > 0, !other.keeper->others().empty()); // once it knows of somebody there, it goes on looking
+	// Once it knows of somebody there, it goes on looking; the one there may end while it is counted.
+	CHECK(until([&]() { return (asked() > 0) == !other.keeper->others().empty(); }));
 }
 
 // Of what ended before there is no file, unless one is there.
