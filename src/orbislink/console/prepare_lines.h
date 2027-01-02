@@ -29,6 +29,7 @@ struct PrepareFacts
 
 	bool novaBuilt = false;
 	std::string novaState, novaAction; // NovaController::panel()'s
+	bool novaReplaces = false;         // its "update" needs no restart of the console first
 
 	bool streamBuilt = false;
 	bool registered = false;

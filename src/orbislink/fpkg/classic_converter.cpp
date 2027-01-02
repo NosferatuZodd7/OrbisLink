@@ -386,6 +386,13 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 							 : applyPs1Settings(disc, options, &config, &req, error, &res.leftOut);
 	if(!settled)
 		return false;
+	// A folder the package does not have is not named to the emulator: "Rogue v1" ships these lines on.
+	for(const std::string folder : { "patches", "trophy_data", "feature_data" })
+		if(std::none_of(req.files.begin(), req.files.end(),
+			   [&](const PkgSource &s) { return s.targetPath.rfind(folder + "/", 0) == 0; }))
+			for(std::string &line : config)
+				if(line.rfind("--path-", 0) == 0 && line.find("=\"/app0/" + folder + "\"") != std::string::npos)
+					line.insert(0, "#");
 	addMemory(req, configName, joinLines(config));
 
 	ParamSfo sfo;
@@ -511,6 +518,10 @@ bool convertClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		}
 		return false;
 	}
+	if(options.lastFileName)
+		request.lastPath = [&]() {
+			return res.pkgPath = (fs::u8path(options.outputDir) / fs::u8path(options.lastFileName())).u8string();
+		};
 	if(!buildFakePkg(request, res.pkgPath, progress, error))
 		return false;
 	if(result)

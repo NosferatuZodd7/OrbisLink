@@ -31,7 +31,8 @@ QtObject {
     property bool session: built && address.length > 0 && nova.sessionAddress === address
     // The controller's word for all of it, read again at each of its changes.
     property var panel: built ? (nova.busy, app.consoles,
-                                 nova.panel(consoleId, address, port, details.novaRelease || "", details.novaVersion || ""))
+                                 nova.panel(consoleId, address, port, details.novaRelease || "", details.novaVersion || "",
+                                            details.novaReplaceable === true))
                               : ({})
     // What this PC was asked to show and to send, and whether the console's NOVA has yet to start with it.
     property bool spaceOn: built && (nova.busy, nova.functionOn(consoleId, address, false))

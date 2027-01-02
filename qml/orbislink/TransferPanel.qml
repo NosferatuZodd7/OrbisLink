@@ -736,6 +736,7 @@ Item {
                                     meta: (c.platform === "ps2" ? "PS2" : c.platform === "ps1" ? "PS1"
                                           : c.platform === "ps5" ? "PS5" : "PS4") + " · " + (j.text || "")
                                     tone: j.done ? "ok" : j.stage === "error" ? "error" : ""
+                                    facts: (c.transfer || {}).console || "" // only when it is not the one in use
                                     picture: entry.d.thumb ? entry.d.thumb.picture : ""
                                     icon: c.kind === "pack" ? "package" : c.kind === "extract" ? "archive" : "disc"
                                     stage: j.stage || ""
@@ -1088,8 +1089,10 @@ Item {
                     : stage === "converted" || stage === "sending" ? 1
                     : stage === "sent" || stage === "installing" ? 2
                     : stage === "installed" ? 3 : -1
-        var failedAt = c.state === "error" ? 0 : c.state === "cancelled" ? 0
-                     : (t.stage === "error" || t.stage === "cancelled") ? (t.mode === "install" ? 2 : 1) : -1
+        // Where it stopped: that step's bar is whole, in its colour, and the ones before it are done.
+        var stoppedAt = c.state === "error" ? 0 : c.state === "cancelled" ? 0
+                      : (t.stage === "error" || t.stage === "cancelled") ? (t.mode === "install" ? 2 : 1) : -1
+        var stopped = stage === "cancelled" ? "stopped" : "error"
         var labels = [c.image ? qsTr("Image") : c.kind === "pack" ? qsTr("Pack") : c.kind === "join" ? qsTr("Join") : c.kind === "extract" ? qsTr("Extract") : qsTr("Convert"), qsTr("Send"),
                       qsTr("Install")]
         // Over, and well: the package made (and no more asked), on the
@@ -1102,15 +1105,15 @@ Item {
                   : send || stage === "sending" || stage === "sent" ? 2 : 1
         for (var i = 0; i < count; ++i) {
             var p = 0
-            if (i < reached)
+            if (i < reached || i <= stoppedAt)
                 p = 100
             else if (i === reached && i === 0)
                 p = c.percent || 0
             else if (i === reached && stage === order[i])
                 p = t.waiting ? 0 : (t.percent || 0)
             steps.push({ label: labels[i], percent: p,
-                         tone: i === failedAt ? Theme.error : tones[i],
-                         state: i === failedAt ? "error" : p >= 100 || done ? "done"
+                         tone: i !== stoppedAt ? tones[i] : stopped === "error" ? Theme.error : Theme.textTertiary,
+                         state: i === stoppedAt ? stopped : p >= 100 || done ? "done"
                               : i === reached ? "current" : "todo" })
         }
         var finished = done || stage === "error" || stage === "cancelled"

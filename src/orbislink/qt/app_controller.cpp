@@ -1411,6 +1411,11 @@ void AppController::useInstallerPort(int port)
 	checkServices(false);
 }
 
+void AppController::askNovaAgain()
+{
+	console_->askNovaAgain();
+}
+
 void AppController::lookAgain()
 {
 	if(consoleAway() && status_.nova.found)
@@ -2320,7 +2325,8 @@ bool AppController::chooseBackground(const QString &file)
 	const QImage picture = backdrop::load(path);
 	if(picture.isNull())
 	{
-		emit notify(tr("Background"), tr("That file could not be read as a picture."), true);
+		emit notify(tr("Background"), tr("This picture cannot be read: it is damaged, too large or of a kind this version does not read. "
+			"Save it again as PNG or JPEG, or smaller, and choose that one."), true);
 		return false;
 	}
 	// A copy of its own: the original may move or be deleted.
@@ -2687,6 +2693,13 @@ void AppController::refreshQueueModel()
 	// come after it.
 	QVariantMap transfers, ofTasks;
 	const auto sendOf = [](const QueueTask &task) { return QString::fromStdString(task.sentBy.empty() ? task.id : task.sentBy); };
+	const auto tellWhose = [&](QVariantMap &item, const QueueTask &task) {
+		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
+		item[QStringLiteral("send")] = sendOf(task);
+		item[QStringLiteral("mode")] = task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
+		if(const auto its = whose.find(task.id); its != whose.end()) // only when it is not the console in use
+			item[QStringLiteral("console")] = QString::fromStdString(its->second);
+	};
 	for(const QueueTask &task : tasks)
 	{
 		if(task.isTerminal())
@@ -2705,17 +2718,19 @@ void AppController::refreshQueueModel()
 		item[QStringLiteral("etaText")] = moving && task.etaSeconds > 0
 			? QString::fromStdString(humanDuration(task.etaSeconds))
 			: QString();
-		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
-		item[QStringLiteral("mode")] =
-			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
+		tellWhose(item, task);
 		if(installing || !transfers.contains(key))
 			transfers[key] = item;
 		if(installing || !ofTasks.contains(sendOf(task)))
 			ofTasks[sendOf(task)] = item;
 	}
+	QMap<QString, qlonglong> unfinished;
 	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
+		if(task.state != TaskState::Completed)
+			unfinished[key] = unfinished.contains(key) && (unfinished[key] == 0 || task.finishedAtUnix <= 0)
+				? 0 : qMax<qlonglong>(unfinished.value(key), task.finishedAtUnix);
 		QVariantMap item;
 		const bool installing = task.mode != TransferMode::FtpUpload || task.installedFromConsole;
 		item[QStringLiteral("stage")] = task.state == TaskState::Completed
@@ -2723,15 +2738,19 @@ void AppController::refreshQueueModel()
 			: task.state == TaskState::Cancelled ? QStringLiteral("cancelled") : QStringLiteral("error");
 		item[QStringLiteral("percent")] = 100.0;
 		item[QStringLiteral("message")] = translateMessage(task.message);
-		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
-		item[QStringLiteral("mode")] =
-			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
+		tellWhose(item, task);
 		item[QStringLiteral("note")] = queueModel_.note(QString::fromStdString(task.id));
 		item[QStringLiteral("fromConsole")] = task.installedFromConsole;
 		if(!transfers.contains(key))
 			transfers[key] = item;
 		if(!ofTasks.contains(sendOf(task)))
 			ofTasks[sendOf(task)] = item;
+	}
+	for(auto it = unfinished.cbegin(); it != unfinished.cend(); ++it)
+	{
+		QVariantMap item = transfers.value(it.key()).toMap();
+		item[QStringLiteral("unfinished")] = it.value();
+		transfers[it.key()] = item;
 	}
 	if(transfers != transfers_ || ofTasks != ofTasks_)
 	{
@@ -2898,6 +2917,7 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("providerChoice")] = QString::fromStdString(activeProviderChoice(settings_));
 	details[QStringLiteral("novaPort")] = status_.nova.found ? static_cast<int>(status_.nova.port) : 0;
 	details[QStringLiteral("novaRelease")] = QString::fromStdString(status_.nova.bridgeRelease);
+	details[QStringLiteral("novaReplaceable")] = status_.nova.replaceable;
 	details[QStringLiteral("novaVersion")] = QString::fromStdString(status_.nova.bridgeVersion);
 	// Which provider an install goes through now, or why none.
 	std::string why;
@@ -4447,6 +4467,11 @@ void AppController::removeFinishedTasksOf(const QString &localPath)
 		return;
 	const QString key = transferKey(localPath);
 	removeFinished([&key](const QueueTask &task) { return transferKey(QString::fromStdString(task.localPath)) == key; });
+}
+
+void AppController::removeFinishedSend(const QString &send)
+{
+	removeFinished([id = send.toStdString()](const QueueTask &task) { return task.id == id || task.sentBy == id; });
 }
 
 void AppController::goOverOther(const QString &id)

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Connect NOVA (NovaController::connectNova, nova/nova_setup.h), experimental:
+// Send NOVA-HEN (NovaController::connectNova, nova/nova_setup.h), experimental:
 // the app sends NOVA-HEN's newest release for this console, downloaded and
-// checked once the user agrees to it (the question below), or a NOVA ELF the
-// user picks on this PC, to the jailbreak's ELF loader and pairs this PC
-// through that loader's connection. LAN access is turned on in NOVA's settings
-// on the console only once the warning below is accepted. The same dialog asks
-// before "Remove NOVA and forget devices". Only in builds with NOVA
-// (ORBISLINK_WITH_NOVA).
+// checked, or a NOVA ELF the user picks on this PC, to the jailbreak's ELF
+// loader and pairs this PC through that loader's connection. It asks once per
+// console, with where NOVA comes from, its licence and what the network sees;
+// from then on it opens already sending, and closes once NOVA is connected. The
+// same dialog asks before "Remove NOVA and forget devices". Only in builds
+// with NOVA (ORBISLINK_WITH_NOVA).
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -20,7 +20,7 @@ GlassDialog {
     size: "medium"
     eyebrow: qsTr("NOVA") + "  ·  " + qsTr("Experimental")
     title: removing ? qsTr("Remove NOVA and forget devices")
-         : notices ? qsTr("Pair again for the notices") : qsTr("Connect NOVA")
+         : notices ? qsTr("Pair again for the notices") : qsTr("Send NOVA-HEN")
 
     property string consoleId: ""
     property string address: ""
@@ -40,20 +40,29 @@ GlassDialog {
     // Once it runs, how it goes takes the place of the explanations: both do not fit a small window.
     readonly property bool explains: removing || !started || !ready || nova.message.length === 0
     property bool started: false
+    // This window's explanations were read: its button is the yes that is kept.
+    property bool agreed: false
+    // Remote Play is on with that console, and NOVA is to be replaced all the same.
+    property bool whileInUse: false
+    // It could not be told whether a NOVA runs: the next press looks again, and sends nothing.
+    readonly property bool unclear: started && novaState.address === address && !novaState.answers
+                                    && novaState.panel.action === "check"
     // NOVA runs already: this window has closed, and the code on the console's screen pairs this PC.
     signal pairInstead(int port, bool forNotices)
 
-    function start(which, id, consoleAddress, isPs5, port, forRemotePlay) {
+    // `choosing`: another version or a file, so it waits for its button whatever was said yes to before.
+    function start(which, id, consoleAddress, isPs5, port, forRemotePlay, choosing) {
         mode = which
         remotePlay = forRemotePlay === true
         consoleId = id
         address = consoleAddress
         ps5 = isPs5
         ftpPort = port
-        lanBox.checked = false
         elfFile = ""
-        started = false
+        started = agreed = whileInUse = false
         open()
+        if (available && !removing && choosing !== true && nova.sendAgreed(id, address))
+            send()
     }
 
     // The question about NOVA's settings, also for what the page does with this window closed: answered to the page then.
@@ -78,12 +87,13 @@ GlassDialog {
         if (removing)
             nova.removeNova(consoleId, address, ftpPort, true, settings || "")
         else
-            nova.connectNova(consoleId, address, ftpPort, lanBox.checked, elfFile, notices, settings || "", remotePlay)
+            nova.connectNova(consoleId, address, ftpPort, agreed, elfFile, notices, settings || "", remotePlay,
+                             whileInUse)
     }
 
     contentItem: GlassDialog.Body {
-        // Closer with the chosen file's warning: all of it fits the smallest window, in Portuguese too.
-        spacing: dialog.elfFile.length > 0 ? Theme.space2 : Theme.space3
+        // Close together: all of what the button says yes to fits the smallest window, in Portuguese too.
+        spacing: dialog.removing ? Theme.space3 : Theme.space2
         Text {
             textFormat: Text.PlainText
             Layout.fillWidth: true
@@ -100,8 +110,8 @@ GlassDialog {
                   : dialog.elfFile.length > 0
                   ? qsTr("The jailbreak must be running on %1. The app sends the file you choose to its ELF loader "
                          + "(port 9021), and pairs this PC.").arg(dialog.address)
-                  : qsTr("The jailbreak must be running on %1. The app downloads NOVA's newest version, checks it, "
-                         + "sends it to the jailbreak's ELF loader (port 9021), and pairs this PC.").arg(dialog.address)
+                  : qsTr("The jailbreak must be running on %1. The app downloads NOVA's newest version, sends it "
+                         + "and pairs this PC.").arg(dialog.address)
         }
         Text {
             textFormat: Text.PlainText
@@ -126,6 +136,18 @@ GlassDialog {
             text: qsTr("There is no checksum this app knows for a file you choose: it is sent as it is. Use only a "
                        + "NOVA ELF you built or trust.") + (activator.length > 0 ? "\n\n" + activator : "")
         }
+        Text {
+            textFormat: Text.PlainText
+            Layout.fillWidth: true
+            visible: !dialog.removing && dialog.explains && dialog.elfFile.length === 0
+            wrapMode: Text.WordWrap
+            color: Theme.textSecondary
+            font: Theme.typeBody
+            lineHeightMode: Text.FixedHeight
+            lineHeight: Theme.lineBody
+            text: (dialog.ready ? qsTr("Origin: %1").arg(nova.origin) + "  ·  " + qsTr("Licence: %1").arg(nova.licence) + "\n" : "")
+                  + qsTr("Not part of OrbisLink. Sent only if its SHA-256 is the one its release gives.")
+        }
         // What is sent: the release, or the chosen file's name. Only that name is
         // cut (in the middle, whole in a tooltip).
         RowLayout {
@@ -149,20 +171,13 @@ GlassDialog {
                 onClicked: elfDialog.open()
             }
         }
-        // Once a release was agreed to: whether newer ones ask again (the payload library's rule).
-        StyledCheck {
-            Layout.fillWidth: true
-            visible: !dialog.removing && dialog.elfFile.length === 0 && dialog.ready && nova.agreed
-            text: qsTr("Download newer versions without asking again")
-            checked: dialog.ready && nova.autoUpdate
-            onToggled: nova.setAutoUpdate(checked)
-        }
         EngravedRule {
             Layout.fillWidth: true
             visible: !dialog.removing
         }
-        // The consent: what it means, then the switch that gives it.
+        // The consent: what it means, given by the button.
         Text {
+            id: consent
             textFormat: Text.PlainText
             Layout.fillWidth: true
             visible: !dialog.removing && dialog.explains
@@ -172,16 +187,10 @@ GlassDialog {
             lineHeightMode: Text.FixedHeight
             lineHeight: Theme.lineBody
             text: qsTr("The app turns on NOVA's access over the local network. Its traffic is not encrypted: anyone on "
-                       + "the same network can watch it.")
+                       + "the same network can watch it. Use it only on your home network.")
                   + (dialog.remotePlay ? " " + qsTr("It also turns on two of NOVA's settings: pairing by a code on the TV, and "
                                                     + "registering for Remote Play.") : "")
-        }
-        StyledCheck {
-            id: lanBox
-            Layout.fillWidth: true
-            visible: !dialog.removing
-            enabled: dialog.available
-            text: qsTr("I understand: the traffic is not encrypted, home network only")
+                  + (dialog.elfFile.length > 0 ? "" : "\n" + qsTr("Press Send to agree: asked once per console, newer versions included."))
         }
         // How it went: a failure on its tone, progress as a line.
         Banner {
@@ -212,11 +221,17 @@ GlassDialog {
         }
         StyledButton {
             visible: !dialog.removing
-            text: qsTr("Connect NOVA")
-            iconName: "link"
+            objectName: "novaSend"
+            text: dialog.unclear ? qsTr("Check again") : qsTr("Send")
+            iconName: dialog.unclear ? "refresh" : "link"
             primary: true
-            enabled: dialog.available && lanBox.checked && !nova.busy
-            onClicked: dialog.send()
+            enabled: dialog.available && !nova.busy
+            onClicked: {
+                if (dialog.unclear)
+                    return nova.refresh(dialog.consoleId, dialog.address, 0)
+                dialog.agreed = dialog.agreed || dialog.explains
+                dialog.send()
+            }
         }
         StyledButton {
             visible: dialog.removing
@@ -228,26 +243,21 @@ GlassDialog {
         }
     }
 
-    // Before a release is first downloaded, as for the payload library's tools
-    // (PayloadsView.qml). The C++ side downloads none until agreed.
     Connections {
         target: dialog.ready ? nova : null
-        function onReleaseAsked(tag, origin, licence) {
-            if (!dialog.opened)
-                return
-            fetchConsent.payload = tag
-            fetchConsent.heading = qsTr("Download NOVA %1?").arg(novaState.unbroken(tag))
-            fetchConsent.body = qsTr("OrbisLink downloads it now from its author's own release on GitHub and uses it only if "
-                                     + "its SHA-256 matches the one the release gives. It is not part of OrbisLink.")
-                                + "\n\n" + qsTr("Origin: %1").arg(origin) + "\n" + qsTr("Licence: %1").arg(licence)
-                                + "\n\n" + qsTr("Click Download to agree. Later versions ask again, unless you turn on "
-                                                + "\"Download newer versions without asking again\".")
-            fetchConsent.open()
+        // Connected: nothing is left to read or press here (Main.qml says it).
+        function onSetupEnded(message, error) {
+            if (dialog.opened && dialog.started && !dialog.removing && !error)
+                dialog.close()
         }
         // What the page started, and not this window, is the page's to ask about (NovaView.qml).
         function onSettingsAsked(functions) {
             if (dialog.opened && dialog.started && !functions)
                 dialog.askSettings()
+        }
+        function onReplaceAsked() {
+            if (dialog.opened && dialog.started)
+                replaceQuestion.open()
         }
         function onRunsAlready(port, forNotices) {
             if (!dialog.opened)
@@ -256,15 +266,6 @@ GlassDialog {
             dialog.pairInstead(port, forNotices)
         }
     }
-    ConfirmDialog {
-        id: fetchConsent
-        confirmText: qsTr("Download")
-        onConfirmed: (tag) => {
-            nova.agreeToFetch(tag)
-            dialog.send()
-        }
-    }
-
     ConfirmDialog {
         id: settingsQuestion
         objectName: "novaSettingsQuestion"
@@ -275,6 +276,19 @@ GlassDialog {
         confirmText: qsTr("Keep these")
         onConfirmed: dialog.answer("keep")
         onOtherChosen: dialog.answer("saved")
+    }
+
+    ConfirmDialog {
+        id: replaceQuestion
+        objectName: "novaReplaceQuestion"
+        heading: qsTr("Replace NOVA while Remote Play is on?")
+        body: qsTr("The NOVA that runs closes, and the newer one starts in its place a few seconds later. Remote Play does not go "
+                   + "through NOVA, but replacing it during a session has not been tried on a console.")
+        confirmText: qsTr("Replace NOVA")
+        onConfirmed: {
+            dialog.whileInUse = true
+            dialog.send()
+        }
     }
 
     FileDialog {

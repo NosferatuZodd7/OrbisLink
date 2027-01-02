@@ -117,7 +117,8 @@ class AppController : public QObject
 	// Where each local file stands in the queue, by its path (normalised
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
 	// "installed" | "error" | "cancelled", percent, message, and once over
-	// "fromConsole": installed there from its own copy, which stays }.
+	// "fromConsole": installed there from its own copy, which stays; "unfinished": a send of it, maybe an older one, failed or
+	// was cancelled and can be tried again: when the last of those ended (seconds since 1970; 0 when it is not known) }.
 	Q_PROPERTY(QVariantMap transfers READ transfers NOTIFY transfersChanged)
 	Q_PROPERTY(bool downloadActive READ downloadActive NOTIFY downloadChanged)
 	Q_PROPERTY(QString downloadName READ downloadName NOTIFY downloadChanged)
@@ -511,6 +512,8 @@ public:
 	// Drops the finished tasks (sent, installed, failed, cancelled) of one
 	// file: a conversion card that goes away takes its queue tasks along.
 	void removeFinishedTasksOf(const QString &localPath);
+	// The same for one send (sendTo) alone, with the install that came of it.
+	void removeFinishedSend(const QString &send);
 	// A converted game: over FTP into `directory` and, with `install`,
 	// installed once there and the copy on the console deleted after it. To `console` (its identifier), whichever is in
 	// use by now; to the one in use when empty. Its task in the queue (transferOfTask); "" when the queue did not take it, with
@@ -600,7 +603,7 @@ public:
 	// ftpGreeting, ftpServer, ftpServerVersion, installerPort, freeSpace:
 	// [{ disk, bytes }], freeSpaceRefused, titanCore, providers: [{ id, name,
 	// present, version, detectedBy, capabilitiesUnknown, capabilities: [{ id,
-	// support, reach, port, note }] }], novaPort, novaRelease and novaVersion
+	// support, reach, port, note }] }], novaPort, novaRelease, novaReplaceable and novaVersion
 	// (what NOVA says it is), installVia: { id, name, port, why } }. Nothing is asked of the console for it.
 	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
@@ -687,6 +690,8 @@ public:
 	Q_INVOKABLE void useInstallerPort(int port);
 	// "Prepare the console" is open: with the console gone quiet, NOVA is asked again at the next check.
 	Q_INVOKABLE void lookAgain();
+	// Which NOVA runs is asked at the next check, without waiting for its minute: one was just sent.
+	void askNovaAgain();
 	// Every console provider, in the order Automatic tries them: id, name
 	// and the versions checked. Asks the console nothing.
 	Q_INVOKABLE QVariantList consoleProviders() const;

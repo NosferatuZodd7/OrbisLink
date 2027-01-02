@@ -470,7 +470,7 @@ Plate {
                         iconName: "sparkle"
                         page: "nova"
                         text: qsTr("NOVA")
-                        hint: qsTr("Connect NOVA, the free space and the notices on the TV · Experimental")
+                        hint: qsTr("NOVA on the console, the free space and the notices on the TV · Experimental")
                         // With no console there is nothing to be connected to.
                         mark: novaState.address.length > 0 ? novaState.mark : ""
                         markWord: novaState.address.length > 0 ? novaState.shortWord : ""

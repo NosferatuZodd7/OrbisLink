@@ -92,6 +92,11 @@ NovaReleaseCheck checkNovaRelease(const std::string &bridgeRelease, const std::s
 	return check;
 }
 
+std::string novaRunningName(const NovaHello &hello)
+{
+	return hello.bridgeRelease.empty() ? hello.bridgeVersion : hello.bridgeRelease;
+}
+
 bool parseNovaHello(const std::string &json, NovaHello *out)
 {
 	const Json message = Json::parse(json);
@@ -110,6 +115,7 @@ bool parseNovaHello(const std::string &json, NovaHello *out)
 		out->bridgeVersion = payload["bridge_version"].toString();
 		const std::string release = payload["bridge_release"].isString() ? payload["bridge_release"].toString() : std::string();
 		out->bridgeRelease = releaseKind(release) == NovaReleaseKind::Absent ? std::string() : release;
+		out->replaceable = payload["replaceable"].toBool();
 		out->provider = payload["provider"].isString() ? payload["provider"].toString() : std::string();
 	}
 	return true;
@@ -120,12 +126,13 @@ NovaHello probeNovaBridge(const std::string &host, uint16_t port, int timeoutMs)
 	NovaHello hello;
 	hello.port = port;
 	const int64_t deadline = monotonicMillis() + timeoutMs;
-	const socket_t sock = connectTcp(host, port, timeoutMs);
+	const socket_t sock = connectTcp(host, port, timeoutMs, nullptr, &hello.refused);
 	if(sock == ORBISLINK_INVALID_SOCKET)
 	{
 		hello.detail = "nothing answers on port " + std::to_string(port);
 		return hello;
 	}
+	hello.taken = true;
 
 	unsigned char nonce[16];
 	std::random_device random;

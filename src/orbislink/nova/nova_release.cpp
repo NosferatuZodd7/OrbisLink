@@ -18,7 +18,6 @@ namespace orbislink {
 
 namespace {
 
-constexpr const char *kRepository = "https://github.com/NosferatuZodd7/NOVA-HEN";
 constexpr const char *kReleasesApi = "https://api.github.com/repos/NosferatuZodd7/NOVA-HEN/releases?per_page=20";
 constexpr const char *kManifest = "nova-hen-manifest.json";
 constexpr size_t kMaxList = 4u << 20;
@@ -41,7 +40,7 @@ std::string nameFor(const std::string &console)
 // For payload_catalog's checks; `name` must outlive it.
 payloads::OfficialTool toolFor(const std::string &name)
 {
-	return { name.c_str(), kRepository, kReleasesApi, kReleasesApi, "GPL-3.0-or-later", "", "", "" };
+	return { name.c_str(), kNovaOrigin, kReleasesApi, kReleasesApi, kNovaLicence, "", "", "" };
 }
 
 bool isElf(const std::string &bytes)
@@ -163,7 +162,7 @@ bool readRecord(const std::string &console, const std::string &folder, payloads:
 	const Json record = Json::parse(readFile(recordPath(console, folder)));
 	release->name = record["name"].toString();
 	release->filename = nameFor(console) + ".elf";
-	release->origin = kRepository;
+	release->origin = kNovaOrigin;
 	release->tag = record["tag"].toString();
 	release->version = record["version"].toString();
 	release->checksum = record["sha256"].toString();
@@ -225,7 +224,7 @@ NovaSetupResult findNewest(const std::string &console, const NovaReleaseDeps &de
 	*elfUrl = assetOf(*newest, file)["browser_download_url"].toString();
 	if(!payloads::fromItsRepository(tool, tag, kManifest, manifestUrl)
 		|| !payloads::fromItsRepository(tool, tag, file, *elfUrl))
-		return fail(NovaSetupError::BadRelease, tag + "'s files are not at " + kRepository);
+		return fail(NovaSetupError::BadRelease, tag + "'s files are not at " + kNovaOrigin);
 	const HttpResponse manifest = deps.download(manifestUrl, kMaxManifest);
 	if(!manifest.transportOk || manifest.status != 200)
 		return fail(manifest.tooLarge ? NovaSetupError::BadRelease : NovaSetupError::Download,
@@ -295,12 +294,6 @@ NovaSetupResult newestNovaElf(const std::string &console, const NovaReleaseDeps 
 	const payloads::CatalogPayload release = result.release;
 	const std::string &tag = release.tag;
 	const std::string file = nameFor(console) + ".elf";
-	if(!payloads::fetchAgreed(deps.agreedTag, deps.autoUpdate, tag))
-	{
-		result = fail(NovaSetupError::NotAgreed, "the user has not agreed to download " + tag + " yet");
-		result.release = release;
-		return result;
-	}
 
 	const HttpResponse got = deps.download(elfUrl, static_cast<size_t>(expected.size));
 	if(got.tooLarge)

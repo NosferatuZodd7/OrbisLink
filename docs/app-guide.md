@@ -457,53 +457,60 @@ the console goes back to a game or the home screen (PS button).
 **NOVA**, in the navigation, is about the console in use. A cable between the
 console and this PC says how things are: whole while NOVA answers, cut when it
 does not, dashes while it was never connected; the words say the same. The page
-has one main button, for what comes next: **Connect NOVA**, **Pair**,
-**Reconnect**, **Update**, **Install** or, small, **Check again**. Settings →
-Consoles has a line with the state and a button that opens the page.
+has one main button, for what comes next: **Send NOVA-HEN**, **Pair** or **Check
+again**. Settings → Consoles has a line with the state and a button that opens
+the page.
 
-**Connect NOVA** puts the NOVA Runtime on a console whose jailbreak is
-running and pairs this PC with it. Like sending a registration to a TV, it is
+**Send NOVA-HEN**, also in *Prepare the console*, puts the NOVA Runtime on a
+console whose jailbreak is running and pairs this PC with it, with no code to
+type. The first time for each console one window says where NOVA comes from
+(`github.com/NosferatuZodd7/NOVA-HEN`'s releases), its licence, and that its
+traffic is not encrypted, so for the home network only; its **Send** is the yes.
+From then on the button sends at once, newer versions too, and nothing goes
+without a press. The app first looks at the console: with the jailbreak off it
+says so and downloads nothing; with a NOVA already running it sends none, unless
+there is a newer version (*To update NOVA*, below), says which version that is
+and goes on to the pairing; and when it cannot tell, it
+says so and the button is **Check again**. If that goes on, restart the console
+and run the jailbreak. Otherwise it downloads the newest test version for the
+console's type (PS4 or PS5, never the other's), sends it only if its size and
+SHA-256 are the ones its release gives, turns on NOVA's LAN access over FTP
+(keeping a backup of its settings), lets NOVA tell the apps which jailbreak runs, and sends it to the jailbreak's ELF loader
+(port 9021). **Cancel** stops it until something on the console changes. If NOVA
+does not answer after that, the app says so, with the console's system version
+when it knows it, and what to try. Like sending a registration to a TV, it is
 only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
 releases, and its page is marked *Test version*. It has been tried on one PS4;
 not on a PS5.
 
-The app downloads NOVA-HEN's newest test version for the console's type (PS4
-or PS5, never the other's) from `github.com/NosferatuZodd7/NOVA-HEN`'s
-releases. The first time it asks, with the version, origin and licence, and
-downloads nothing until you agree; each newer version asks again unless you
-turn on **Download newer versions without asking again**. The file is sent
-only if it is the one its release describes (size and SHA-256, and GitHub's
-own SHA-256 of it when there is one) and, once downloaded, that version is
-never taken again with another file. When a check fails, or the version needs
-a newer or an older OrbisLink, nothing is sent and the dialog says why.
+The last checked file for each console type stays on this PC. After the console
+restarts, **Send NOVA-HEN** sends the newest one and logs in with the saved
+pairing; when GitHub cannot be reached it sends the kept one, and says which
+version that is. **Reconnect**, beside it once you said yes for that console,
+sends the kept one without asking GitHub, and **Another version…** opens the
+window for a file of yours.
 
-Tick that you understand NOVA's traffic is not encrypted (home network only),
-then **Connect NOVA**: the app turns on NOVA's LAN access on the console over
-FTP (keeping a backup of its settings), lets NOVA tell the apps which jailbreak runs,
-sends NOVA to the jailbreak's ELF
-loader (port 9021) and pairs through that loader's connection, with no code to
-type. **Cancel** stops it while it checks and downloads, before anything on the
-console changes. After that the button is **Close**: closing the window does not
-stop it.
-
-The last checked file for each console type stays on this PC. After the
-console restarts, **Reconnect** checks it again, sends it and logs in
-with the saved pairing, without internet. **Another version…**, beside it, opens
-the dialog of **Connect NOVA**, for the newest version or a file of yours; it uses
-the kept one only when GitHub cannot be reached, and says which version that is.
-
-**NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
-again. **Connect NOVA** goes straight to the pairing, as **Pair** does:
+**NOVA already running**, sent by another PC or by OrbisLink TV: the same version
+is not sent again. **Send NOVA-HEN** goes straight to the pairing, as **Pair** does:
 type the 6-digit code that appears on the console's screen (NOVA v0.1.0-dev.3 or
-newer; with an older one, restart the console and connect NOVA from this app). The apps then use the same NOVA at
+newer; with an older one, restart the console and send NOVA-HEN from this app). The apps then use the same NOVA at
 the same time, and forgetting one leaves the others paired.
 
-**To update NOVA**, restart the console first, run the jailbreak again, then
-press **Update**: the page shows these three steps, and the button is off until
-NOVA stops answering. Which version is the newest is asked as the page opens, once
-an hour at most; with looking for updates off in Settings, only **Check again** asks. A NOVA
-that does not say exactly which one it is shows as *dev.2 or earlier*, with
-**Install** in place of **Update**.
+**To update NOVA**, press **Send NOVA-HEN** when the page says that there is a
+newer version (*Prepare the console* has the same button): the new one takes the
+place of the one that runs, with no restart and no new pairing. That takes a few
+seconds, 30 at most, and the other apps connected to NOVA connect again by
+themselves. With Remote Play on with that console the app asks first. NOVA
+v0.1.0-dev.4 and older cannot make room for a newer one: this once, restart the
+console, run the jailbreak again, then press **Send NOVA-HEN**; the page shows
+these three steps, and the button is off until NOVA stops answering. Nothing is
+replaced without your press. An older version, the same one, a build that is not
+a release and a file of yours never replace the one that runs. When the one that
+runs does not make room, the app says so and goes on using it; when none answers
+afterwards, restart the console. Not tried on a console yet. Which version is
+the newest is asked as the page opens, once an hour at most; with looking for
+updates off in Settings, only **Check again** asks. A NOVA that does not say
+exactly which one it is shows as *dev.2 or earlier*.
 
 **Choose a file from this PC…** sends a NOVA ELF of yours instead (one you
 built or trust: there is no checksum the app knows, so it is sent as it is; a
@@ -539,7 +546,7 @@ The notices need a permission of their own. A PC paired without it pairs again: 
 page's button is then **Pair**, the app explains it before, and the pairing you have
 goes on working if you change your mind. A NOVA that is already running shows the new
 code on the console's screen (NOVA v0.1.0-dev.3 or newer). An older one cannot:
-restart the console, run the jailbreak, then press **Connect NOVA**.
+restart the console, run the jailbreak, then press **Send NOVA-HEN**.
 
 Under them, the page says in plain words what NOVA lets this PC do, with the
 technical names under **Details**; shows NOVA's own log when you open it; and, apart
@@ -753,9 +760,13 @@ once it is done: the package made, sent, or installed; once the console has
 the package (installed, or sent when it was not to be installed) it is
 deleted from the output folder, and the card says so, also when OrbisLink was
 closed half way and opened again — unless Settings →
-Games keeps them (*Keep the packages the converter makes*). Only the
-converter's own packages, in its output folder, are ever deleted;
-closing it takes its finished queue tasks along. A package sent and then
+Games keeps them (*Keep the packages the converter makes*), or another card
+still has a use for the same file (one that failed on another console, say).
+Only the converter's own packages, in its output folder, are ever deleted;
+closing it takes its finished queue tasks along. A game converted again, with
+other settings, before the first package is on the console makes a second one,
+`… (2).pkg`: each card installs its own. One that failed or was cancelled shows
+at which step; one for a console that is not the one in use says which. A package sent and then
 installed is one card too (the install's). The tab's number counts cards.
 
 Installs and removals from the **Homebrew store** have their cards here too:
@@ -1447,14 +1458,14 @@ before keeps what it was made with.
 | **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
 | **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
 | **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when there is one: PCSX2's first, else the emulator files' (about 3,500 discs). | PS2 |
-| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). | PS2 |
+| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). When there is none the app can use that takes off bloom or blur, the window says so: no other setting does it. | PS2 |
 | **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
 | **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
 | **60 Hz for a European game** | About 20% faster, as the American version runs. Right for a game that was only slowed down for Europe; others run too fast, or their films and music drift, and a few slow down. Off by default, shown for European discs. | PS1 |
 | **Skip the PlayStation logos** | The game starts a few seconds sooner. | PS1 |
 | **Lua script for this game** | A script of yours for the PS1 emulator (text, 1 MB at most), put in the package as `scripts/<serial>.lua`. It may be run twice as the game starts, so it must do no harm when repeated. | PS1 |
 | **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
-| **Picture on the console** | An image of yours instead of the cover. | Both |
+| **Picture on the console** | An image of yours instead of the cover: PNG, JPEG, WebP or BMP, turned and made smaller as needed (a very large one, over some 60 million pixels, as JPEG). One the app cannot read is refused as you choose it. If the file is gone or cannot be read when the game is converted, the conversion stops before anything is made or sent, and the card says so: choose another, or go back to the cover, and **Try again**. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
 
 Under **Game settings**, the game's dialog also says when the disc's image is
@@ -1592,7 +1603,9 @@ those its authors marked as not tested (some need the newer emulator, and are
 left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
 Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
 a PS4), and Digimon World 4. A game with none of these gets the emulator's own
-config, unchanged (a PS1 game, its serial). `scripts/make-classic-games.py` writes the table
+config, unchanged (a PS1 game, its serial), but for the folders of patches,
+trophies and features that *Rogue v1* names and the package does not have:
+those lines are turned off. `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 ### The converter for PS5 games
@@ -2130,7 +2143,7 @@ to start afresh delete the `settings.json.copy-…` files as well.
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, files at the same time, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server (with no address chosen it follows this PC's when that changes: another Wi-Fi, a cable; a download from the old address that still works ends first, and one cut by a network that is out for some seconds goes on when it is back; after longer the console may be asked again, and it starts over). While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address, with a QR code that opens it when the phone's camera is pointed at it (both follow this PC when it gets another address, and there is no code while it is on no network), and a pairing code the phone enters once (it is not in the QR code: the browser would keep it in its history), then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. The round sign beside **Sign out** on the page opens **Look**, kept on that phone: Glass (the default), Tactical, Ember or Bloom; the last two draw a scene with letters at the top of the page, which **Show the scene** turns off and which stands still with reduced motion, on a slow phone, under an open sheet and, with no work under way, after four minutes without a touch. A phone on its side has no room for it. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
-| Personalisation | **Theme**: dark, Orbit · Indigo, Orbit · Graphite, glass, light, Tactical, Ember, Bloom or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** has only the light that follows the game. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. **Light that follows the game**: with Remote Play in the window, a light around the panes follows the game's sound, the low notes from one corner and the rest from the other; a loud low note lights both (in Tactical without a picture of one's own, the lines of its field). It is slow — 0.4 s to light up, 1.25 s to go out — so it never flashes; it is off in full screen, with the app muted, with the window in the background, without a graphics card's drawing and unless Motion is Full. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
+| Personalisation | **Theme**: dark, Orbit · Indigo, Orbit · Graphite, glass, light, Tactical, Ember, Bloom or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** has only the light that follows the game. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room); one the app cannot read is refused, with the reason. The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. **Light that follows the game**: with Remote Play in the window, a light around the panes follows the game's sound, the low notes from one corner and the rest from the other; a loud low note lights both (in Tactical without a picture of one's own, the lines of its field). It is slow — 0.4 s to light up, 1.25 s to go out — so it never flashes; it is off in full screen, with the app muted, with the window in the background, without a graphics card's drawing and unless Motion is Full. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |
 | Storage | What OrbisLink left on the drives of the console in use, read over FTP when the section opens: staging folders of transfers that stopped, copies given to an installer that does not say when it is done, and the earlier or removed copies of homebrew apps. Each says whose it is (this PC, another installation, an earlier version), its size and its date, and all of them together. Nothing goes by itself: **Delete…** takes one at a time, after asking, and deletes nothing this PC is at work on nor anything whose size changed since it was listed. Left out: files a stopped save or settings change left beside the original. |
 

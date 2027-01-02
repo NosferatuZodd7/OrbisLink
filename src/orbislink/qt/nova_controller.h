@@ -42,6 +42,9 @@ class NovaController : public QObject
 {
 	Q_OBJECT
 	Q_PROPERTY(bool built READ built CONSTANT)
+	// Where the NOVA it sends comes from, and its licence; empty in a build without NOVA.
+	Q_PROPERTY(QString origin READ origin CONSTANT)
+	Q_PROPERTY(QString licence READ licence CONSTANT)
 	Q_PROPERTY(bool busy READ busy NOTIFY changed)
 	// Connect NOVA runs and has not touched the console yet: cancelSetup() stops it.
 	Q_PROPERTY(bool cancellable READ cancellable NOTIFY changed)
@@ -83,10 +86,6 @@ class NovaController : public QObject
 	Q_PROPERTY(bool sendingNotice READ sendingNotice NOTIFY changed)
 	Q_PROPERTY(QString noticeMessage READ noticeMessage NOTIFY changed)
 	Q_PROPERTY(bool noticeMessageIsError READ noticeMessageIsError NOTIFY changed)
-	// NOVA-HEN's releases: whether the user agreed to download one (each new
-	// one asks again), and whether newer ones may come without asking.
-	Q_PROPERTY(bool agreed READ agreed NOTIFY changed)
-	Q_PROPERTY(bool autoUpdate READ autoUpdate NOTIFY changed)
 	// The last lines of NOVA's own log, oldest first, once readLog() asked:
 	// {time, level, source, message}. `logNote` says why there are none.
 	Q_PROPERTY(QVariantList log READ log NOTIFY logChanged)
@@ -107,11 +106,15 @@ public:
 		// The turn to send something to the console's loader (PayloadsController::hold): false while another is on its way.
 		// Given back with false.
 		std::function<bool(bool take)> loaderTurn = nullptr;
+		// Whether Remote Play is on with that console: then a NOVA that runs there is replaced only after a question.
+		std::function<bool(const QString &address)> inUse = nullptr;
 	};
 	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;
 
 	static bool built();
+	static QString origin();
+	static QString licence();
 	bool busy() const { return busy_; }
 	bool cancellable() const { return cancellable_; }
 	bool waitingForCode() const { return pairLink_ != nullptr && !busy_; }
@@ -135,25 +138,25 @@ public:
 	bool sendingNotice() const { return sendingNotice_; }
 	QString noticeMessage() const { return noticeMessage_; }
 	bool noticeMessageIsError() const { return noticeMessageIsError_; }
-	bool agreed() const;
-	bool autoUpdate() const;
 	QVariantList log() const { return log_; }
 	QString logNote() const { return logNote_; }
 
 	// The NOVA panel (nova/nova_panel.h), again after every changed(). `port`,
-	// `release` and `version` are the status check's (consoleStatusDetails()).
+	// `release`, `version` and `replaceable` are the status check's (consoleStatusDetails()).
 	//   state: "off", "silent" (paired, no answer), "busy", "on", "error"
-	//   action, its one button: "" (none), "connect", "pair" (with the NOVA that
-	//     runs; with the notices' permission when functionOn() says they are on),
-	//     "reconnect", "update", "install" (the newest, not known to be
-	//     newer), "check". "update" and "install" go through connectNova().
-	//   orReconnect: beside "update" or "connect", reconnectNova() works too, with the file kept here
+	//   action, its one button: "" (none), "connect" (none answers: send it),
+	//     "pair" (with the NOVA that runs; with the notices' permission when
+	//     functionOn() says they are on), "update" (send it, as "connect" does), "install"
+	//     (the newest, not known to be newer), "check". After the restart that "install" takes, and "update" with
+	//     restartFirst, it is "connect".
+	//   agreed: sendAgreed(), so "connect" and "update" ask nothing
+	//   orReconnect: beside "connect" and once `agreed`, reconnectNova() works too, with the file kept here
 	//   restartFirst: the console has to restart before that can be done
 	//   version: of the NOVA that runs, in words; newest: the newest release's
 	//     tag, "" while not known
 	//   workingOn: the other console's name, while what runs is about that one
 	Q_INVOKABLE QVariantMap panel(const QString &consoleId, const QString &address, int port, const QString &release,
-		const QString &version) const;
+		const QString &version, bool replaceable = false) const;
 	// Asks GitHub which release is the newest: once an hour, or `now`. Nothing is downloaded and a failure is only in the log.
 	Q_INVOKABLE void checkNewest(const QString &consoleId, const QString &address, bool now = false);
 	Q_INVOKABLE void readLog(const QString &consoleId, const QString &address, int port);
@@ -197,7 +200,8 @@ public:
 	// Drops this PC's pairing with that console (here only: the console
 	// keeps the device until it is removed there).
 	Q_INVOKABLE void forget(const QString &consoleId, const QString &address);
-	// Logs in with the stored pairing and reads the manifest again.
+	// Logs in with the stored pairing and reads the manifest again. `port` 0, after a try that
+	// could not tell whether one runs: looks again, and sends nothing.
 	Q_INVOKABLE void refresh(const QString &consoleId, const QString &address, int port);
 	// What the status check saw (port 0: no Bridge answered). Logs in once
 	// per console and port when it is paired, after what runs now; refresh() asks again.
@@ -230,19 +234,21 @@ public:
 	// the jailbreak's ELF loader and pairs through its output. Available in
 	// NOVA builds; the ELF is NOVA-HEN's newest release for that console's
 	// type (as the console list knows it), or a file the user picks (elfFile:
-	// a path or a file: URL). A release not agreed to yet is asked about
-	// first (releaseAsked), and connectNova called again once it is; so too
-	// when NOVA's settings are not the ones last saved (settingsAsked), with
-	// `settings` "keep" or "saved" then. `remotePlay`: with the two settings
-	// of allowRegister() written beside the LAN access, so they work at once.
+	// a path or a file: URL). `agreed`: the window that says where NOVA comes
+	// from, its licence and what the network sees was just said yes to, which is
+	// kept for that console (sendAgreed(); not with a file, whose window says
+	// another thing); false works only once it is. When NOVA's settings are not
+	// the ones last saved it asks (settingsAsked), and is called again with
+	// `settings` "keep" or "saved". `remotePlay`: with the two settings of
+	// allowRegister() written beside the LAN access, so they work at once.
+	// An older NOVA that runs is replaced, but with Remote Play on it asks (replaceAsked), and is called again with `whileInUse`.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
-	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
-		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString(), bool remotePlay = false);
+	Q_INVOKABLE bool sendAgreed(const QString &consoleId, const QString &address) const;
+	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool agreed,
+		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString(), bool remotePlay = false,
+		bool whileInUse = false);
 	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
 	Q_INVOKABLE void cancelSetup();
-	// The user agrees to the release just asked about (its exact tag).
-	Q_INVOKABLE void agreeToFetch(const QString &tag);
-	Q_INVOKABLE void setAutoUpdate(bool on);
 	// Whether the last good file for that console is on this PC, and, after
 	// the console restarted, that file again and a login with the pairing.
 	Q_INVOKABLE bool canReconnect(const QString &consoleId, const QString &address) const;
@@ -260,9 +266,9 @@ signals:
 	void logChanged();
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();
-	void releaseAsked(const QString &tag, const QString &origin, const QString &licence);
 	// `functions`: what asks is the write of chooseFunctions()'s, which may have waited for a login.
 	void settingsAsked(bool functions);
+	void replaceAsked();
 	// Connect, Reconnect or Remove NOVA ended: how, in words. Not when it was stopped, nor for a question.
 	void setupEnded(const QString &message, bool error);
 	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that
@@ -282,7 +288,6 @@ private:
 	// What the last login says of the two functions, against what was chosen.
 	void settleFunctions(const QString &consoleId, const QString &address);
 	NovaSetupTarget setupTarget(const QString &consoleId, const QString &address) const;
-	QString askedTag_;
 	void sendNotice(const QString &consoleId, const QString &address, int port, NovaNotice notice);
 	// After a pairing that asked for them: on, if the console granted them.
 	void turnNoticesOn(const QString &consoleId, const QString &address);
@@ -356,7 +361,7 @@ private:
 	// Besides being replaced: a login that works, one that sees them run, or no more need to pair again.
 	enum class Until { Replaced, Login, FunctionsRun, NoNewPairing };
 	Until messageUntil_ = Until::Replaced;
-	enum class Failure { Setup, LanOff, Login, Refused };
+	enum class Failure { Setup, LanOff, Login, Refused, Unclear };
 	QString failed_; // the console whose last connection or login failed, and how
 	Failure failure_ = Failure::Setup;
 	QHash<QString, QString> newest_; // by console type

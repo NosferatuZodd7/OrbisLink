@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/providers/console_said.h"
+#include "orbislink/qt/translate_message.h"
 
 #ifdef ORBISLINK_HAS_NOVA
 #include "orbislink/nova/nova_link.h"
@@ -21,6 +22,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <future>
 #include <thread>
 #include <utility>
 
@@ -93,7 +95,6 @@ const char *panelAction(NovaPanelAction action)
 	{
 	case NovaPanelAction::Connect: return "connect";
 	case NovaPanelAction::Pair: return "pair";
-	case NovaPanelAction::Reconnect: return "reconnect";
 	case NovaPanelAction::Update: return "update";
 	case NovaPanelAction::InstallNewest: return "install";
 	case NovaPanelAction::CheckAgain: return "check";
@@ -143,7 +144,7 @@ bool connectionLost(const NovaLinkResult &result)
 // Not where the code will be: only beginPairing()'s answer says that.
 QString askForCode()
 {
-	return NovaController::tr("Press \"Connect NOVA\" again, or \"Pair\" once it is there: this PC then asks for a code "
+	return NovaController::tr("Press \"Send NOVA-HEN\" again, or \"Pair\" once it is there: this PC then asks for a code "
 							  "and says where to read it.");
 }
 
@@ -154,7 +155,7 @@ QString oldPairingStays()
 
 // Connect NOVA's outcomes, in plain words (the detail goes to the log only).
 // `pairedStays`: this PC was pairing again, and what it has still works.
-QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedStays = false, uint16_t ps5Firmware = 0)
+QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedStays = false, int firmware = 0)
 {
 	switch(result.error)
 	{
@@ -182,7 +183,7 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedS
 								  "this PC.");
 	case NovaSetupError::AppTooOld:
 		return NovaController::tr("NOVA's newest version needs a newer OrbisLink. Nothing was downloaded or sent: "
-								  "update OrbisLink, then connect NOVA again.");
+								  "update OrbisLink, then send NOVA-HEN again.");
 	case NovaSetupError::NovaTooOld:
 		return NovaController::tr("NOVA's newest version is too old for this OrbisLink. Nothing was downloaded or "
 								  "sent: it is NOVA that has to be updated, so wait for its next version.");
@@ -193,20 +194,16 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedS
 		return NovaController::tr("The file published for this version of NOVA changed since you first downloaded it, "
 								  "which a release should never do. Nothing was sent. Wait for the next version.");
 	case NovaSetupError::NotAgreed:
-		return NovaController::tr("NOVA %1 is downloaded only once you agree to it.")
-			.arg(QString::fromStdString(result.release.tag));
+		return NovaController::tr("Nothing was sent: say yes first, in the window that says where NOVA comes from.");
 	case NovaSetupError::NoKeptFile:
 		return NovaController::tr("This PC keeps no good NOVA file for this console (none yet, or it was damaged), so "
-								  "nothing was sent. Connect NOVA again to download it.");
+								  "nothing was sent. Press \"Send NOVA-HEN\" to download it.");
 	case NovaSetupError::LocalFile:
 		return NovaController::tr("The chosen file could not be read or is not an ELF, so nothing was sent to the "
 								  "console.");
-	case NovaSetupError::LanNotConfirmed:
-		return NovaController::tr("First confirm that NOVA's traffic is not encrypted and that you will use it only "
-								  "on your home network.");
 	case NovaSetupError::LanOff:
 		return NovaController::tr("NOVA's access from the local network was turned off on the console, so nothing was sent. "
-								  "Use \"Connect NOVA…\", which turns it on again.");
+								  "Press \"Send NOVA-HEN\", which turns it on again.");
 	case NovaSetupError::JailbreakInactive:
 		return NovaController::tr("The console does not answer over FTP: the jailbreak is not active. Run it on the "
 								  "console (nexHEN, GoldHEN, etaHEN…) and try again.");
@@ -223,27 +220,53 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedS
 	case NovaSetupError::Files:
 		return NovaController::tr("NOVA's files on the console could not be changed over FTP. Try again.");
 	case NovaSetupError::PortClosed:
-		return NovaController::tr("Port %1 is closed or the console is not answering. Check that the jailbreak's "
-								  "ELF loader is running (nexHEN: port 9021).").arg(loaderPort);
-	case NovaSetupError::WrongLoader:
-		if(ps5Firmware >= 0x1423)
-			return NovaController::tr("The console took the file but NOVA did not start. This version of NOVA may not "
-									  "know firmware %1: wait for a newer one. Or what listens on port %2 is not an ELF "
-									  "loader: use your jailbreak's (nexHEN: port 9021).")
-				.arg(QString::fromStdString(firmwareText(ps5Firmware))).arg(loaderPort);
-		return NovaController::tr("The console took the file but NOVA did not start. What listens on port %1 may "
-								  "not be an ELF loader: use your jailbreak's ELF loader (nexHEN: port 9021).")
+		return NovaController::tr("The jailbreak is off, or its ELF loader is: nothing answers on port %1, so nothing was sent. "
+								  "Turn the console on, run the jailbreak and try again (nexHEN's loader is on port 9021).")
 			.arg(loaderPort);
-	// The words of the page's one button: "Connect NOVA" until the status check finds the Bridge, "Pair" after it.
+	case NovaSetupError::SendDropped:
+		return NovaController::tr("The connection dropped while NOVA was being sent, so it did not arrive whole. Check that the "
+								  "console is on and the jailbreak is running, then press \"Send NOVA-HEN\" again.");
+	case NovaSetupError::WrongLoader:
+		return NovaController::tr("NOVA was sent, but it did not answer.") + QLatin1Char(' ')
+			+ (firmware > 0 ? NovaController::tr("The console has system version %1.")
+								  .arg(QString::fromStdString(firmwareText(static_cast<uint16_t>(firmware)))) + QLatin1Char(' ')
+							: QString())
+			+ NovaController::tr("Restart the console, run the jailbreak again and send it once more. If it still does not answer, "
+								 "this NOVA may not know the console's system version: wait for a newer one. Or what listens on "
+								 "port %1 is not an ELF loader: use your jailbreak's (nexHEN: port 9021).").arg(loaderPort);
+	case NovaSetupError::Unclear:
+		return NovaController::tr("It cannot be told whether NOVA is running: port %1 of the console gives no clear answer. Nothing "
+								  "was sent. Press \"Check again\" in a moment. If it stays so, restart the console, run the "
+								  "jailbreak and check again.").arg(kNovaBridgePort);
+	case NovaSetupError::NotRunning:
+		return NovaController::tr("No NOVA is running on the console now: you can send it.");
+	case NovaSetupError::AnotherConsole: return translateMessage(result.detail);
+	case NovaSetupError::AnotherRuns:
+		return NovaController::tr("The console says that another NOVA is already running, but that one does not answer this PC. "
+								  "Restart the console, run the jailbreak again and press \"Send NOVA-HEN\". If that does "
+								  "not help, see whether a firewall on this PC or on the network blocks port %1.").arg(kNovaBridgePort);
+	// The words of the page's one button: "Send NOVA-HEN" until the status check finds the Bridge, "Pair" after it.
 	case NovaSetupError::StartedElsewhere:
-		return NovaController::tr("NOVA is already running on the console, so nothing was sent.") + QLatin1Char(' ')
-			+ askForCode();
 	case NovaSetupError::StillRunning:
-		return NovaController::tr("NOVA is running on the console, so nothing was sent.") + QLatin1Char(' ') + askForCode()
-			+ QLatin1Char(' ') + oldPairingStays();
+		return NovaController::tr("NOVA %1 is already running on the console, so no other was started.")
+				   .arg(QString::fromStdString(result.bridgeVersion)).simplified()
+			+ QLatin1Char(' ') + askForCode()
+			+ (result.error == NovaSetupError::StillRunning ? QLatin1Char(' ') + oldPairingStays() : QString());
+	case NovaSetupError::RestartFirst:
+		return NovaController::tr("There is a newer NOVA, but the one that runs on the console cannot make room for it: this once, "
+								  "restart the console, run the jailbreak again and press \"Send NOVA-HEN\". Until then the one "
+								  "that runs goes on working.");
+	case NovaSetupError::FileUnknown:
+		return NovaController::tr("NOVA is running on the console, and a file of yours does not say whether it is a newer version, "
+								  "so it was not sent. To use it, restart the console, run the jailbreak again and send it then.");
+	case NovaSetupError::InUse:
+		return NovaController::tr("Remote Play is on with this console, so the NOVA that runs there was not replaced.");
+	case NovaSetupError::NotReplaced:
+		return NovaController::tr("NOVA was not updated: the one that runs did not make room for the newer one, and goes on working. "
+								  "To update it, restart the console, run the jailbreak again and press \"Send NOVA-HEN\".");
 	case NovaSetupError::OldElf:
 		return NovaController::tr("The NOVA running on the console is older than this app's. Restart the console, "
-								  "then connect NOVA again so the app sends the current version.");
+								  "then send NOVA-HEN again: the app sends the current version.");
 	case NovaSetupError::NoCode:
 		return NovaController::tr("NOVA started but did not hand this app a pairing code.") + QLatin1Char(' ') + askForCode()
 			+ (pairedStays ? QLatin1Char(' ') + oldPairingStays() : QString());
@@ -420,14 +443,14 @@ void NovaController::beginPairing(const QString &consoleId, const QString &addre
 						// Any NOVA can say so once after that tool has gone (§10.7): the next request tells.
 						: tr("The code is in the output of the tool you used to load NOVA. If no code reaches you, close "
 							 "this window and ask once more. If there is still none, restart the console, run the "
-							 "jailbreak again and connect NOVA from this app."),
+							 "jailbreak again and send NOVA-HEN from this app."),
 					false);
 			}
 			// A NOVA before PROTOCOL.md §10.7 gives a code only on the connection that loaded it.
 			else if(result.code == "CAPABILITY_UNAVAILABLE")
 				say(tr("NOVA could not show a code on the console's screen. Ask for a new one. If it never does, that NOVA "
 					   "is an older version, which gives a code only as it is loaded: restart the console, run the "
-					   "jailbreak again and connect NOVA from this app.")
+					   "jailbreak again and send NOVA-HEN from this app.")
 						+ (pairNotices_ && pairedWith(pairConsoleId_, pairAddress_) ? QLatin1Char(' ') + oldPairingStays() : QString()),
 					true);
 			else if(result.code == "RATE_LIMITED")
@@ -584,50 +607,28 @@ bool NovaController::setupAvailable(bool ps5) const
 	return built();
 }
 
-bool NovaController::agreed() const
+QString NovaController::origin()
 {
 #ifdef ORBISLINK_HAS_NOVA
-	return host_.settings().payloadFetchAgreed.count(kNovaHen) > 0;
+	return QLatin1String(kNovaOrigin);
 #else
-	return false;
+	return QString();
 #endif
 }
 
-bool NovaController::autoUpdate() const
+QString NovaController::licence()
 {
 #ifdef ORBISLINK_HAS_NOVA
-	return host_.settings().payloadAutoUpdate.count(kNovaHen) > 0;
+	return QLatin1String(kNovaLicence);
 #else
-	return false;
+	return QString();
 #endif
 }
 
-void NovaController::agreeToFetch(const QString &tag)
+bool NovaController::sendAgreed(const QString &consoleId, const QString &address) const
 {
-#ifdef ORBISLINK_HAS_NOVA
-	if(tag.isEmpty() || tag != askedTag_)
-		return;
-	host_.updateSettings([this](Settings &s) { s.payloadFetchAgreed[kNovaHen] = askedTag_.toStdString(); });
-	logInfo("Connect NOVA: the user agreed to download " + std::string(kNovaHen) + " " + askedTag_.toStdString() + ".");
-	emit changed();
-#else
-	Q_UNUSED(tag)
-#endif
-}
-
-void NovaController::setAutoUpdate(bool on)
-{
-#ifdef ORBISLINK_HAS_NOVA
-	host_.updateSettings([on](Settings &s) {
-		if(on)
-			s.payloadAutoUpdate[kNovaHen] = true;
-		else
-			s.payloadAutoUpdate.erase(kNovaHen);
-	});
-	emit changed();
-#else
-	Q_UNUSED(on)
-#endif
+	const ConsoleEntry *console = consoleEntry(consoleId, address);
+	return console && console->novaAgreed;
 }
 
 bool NovaController::canReconnect(const QString &consoleId, const QString &address) const
@@ -734,7 +735,7 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 						: result.wroteConfig                 ? success
 															 : tr("NOVA's settings on the console had it on already. If it does not "
 																  "work here yet, restart the console, run the jailbreak again and "
-																  "connect NOVA."),
+																  "send NOVA-HEN."),
 					!result.ok());
 				messageUntil_ = Until::FunctionsRun;
 				if(result.error == NovaSetupError::SettingsDiffer)
@@ -742,48 +743,56 @@ void NovaController::runSetup(const QString &consoleId, const QString &address,
 				return;
 			}
 			loadPaired();
-			noticed_.clear();
-			if(sessionAddress_ == address)
-				clearSession();
-			if(result.error == NovaSetupError::NotAgreed)
+			if(!result.stays) // the login there is goes on with it
 			{
-				// Not a failure: a question.
-				askedTag_ = QString::fromStdString(result.release.tag);
-				say(explainSetup(result, 0), false);
-				emit releaseAsked(askedTag_, QString::fromStdString(result.release.origin),
-					QString::fromStdString(result.release.licence));
+				noticed_.clear();
+				if(sessionAddress_ == address)
+					clearSession();
+			}
+			if(result.error == NovaSetupError::InUse)
+			{
+				say(explainSetup(result, 0), true);
+				emit replaceAsked();
 				return;
 			}
 			if(result.error == NovaSetupError::SettingsDiffer)
 			{
 				say(explainSetup(result, 0), true);
-				if(then == Then::LogIn)
+				if(then == Then::LogIn && !result.stays)
 					messageUntil_ = Until::Login;
 				emit settingsAsked(false);
 				return;
 			}
-			if(result.error == NovaSetupError::StartedElsewhere || result.error == NovaSetupError::StillRunning)
+			const bool ranAlready = result.error == NovaSetupError::StartedElsewhere || result.error == NovaSetupError::StillRunning;
+			// With nothing downloaded, whether there is a newer one is not known yet.
+			if((ranAlready || (result.ok() && then == Then::LogIn && result.release.tag.empty())) && host_.settings().checkForUpdates)
+				checkNewest(consoleId, address);
+			if(ranAlready)
 			{
 				emit runsAlready(kNovaBridgePort, notices);
 				if(busy_) // asking for the code
 					return;
 			}
 			const bool again = notices && pairedWith(consoleId, address);
-			const bool failed = !result.ok() && result.error != NovaSetupError::Cancelled;
-			if(failed && then == Then::LogIn) // before its reason is said: the page reads both at once
+			const bool failed = !result.ok() && result.error != NovaSetupError::Cancelled && result.error != NovaSetupError::NotRunning;
+			if(failed && then == Then::LogIn && !result.stays) // before its reason is said: the page reads both at once
 			{
 				failed_ = consoleId + QLatin1Char('|') + address;
-				failure_ = result.error == NovaSetupError::LanOff ? Failure::LanOff : Failure::Setup;
+				failure_ = result.error == NovaSetupError::LanOff ? Failure::LanOff
+					: result.error == NovaSetupError::Unclear     ? Failure::Unclear
+																  : Failure::Setup;
 			}
-			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort, again,
-								 ps5FirmwareOf(host_.settings(), address.toStdString()))
+			const ConsoleEntry *console = consoleEntry(consoleId, address);
+			say(!result.ok() ? explainSetup(result, NovaSetupTarget().loaderPort, again, console ? console->firmware : 0)
 					: result.kept ? tr("GitHub could not be reached, so NOVA was connected with the version kept on this "
 									   "PC: %1.").arg(QString::fromStdString(result.release.tag))
+					: result.replaced ? tr("NOVA was updated to %1. After the console restarts, press \"Send NOVA-HEN\" again.")
+											.arg(QString::fromStdString(result.release.tag))
 								  : success,
 				failed);
-			if(result.error != NovaSetupError::Cancelled)
+			if(result.ok() || failed)
 				emit setupEnded(message_, messageIsError_);
-			if(failed && then == Then::LogIn)
+			if(failed && then == Then::LogIn && !result.stays)
 			{
 				// In these NOVA runs, and what they say to do next holds after a login with the pairing there was.
 				const NovaSetupError what = result.error;
@@ -807,11 +816,7 @@ NovaReleaseDeps NovaController::releaseDeps(const std::shared_ptr<std::atomic<bo
 	NovaReleaseDeps release;
 	release.download = [get = host_.download ? host_.download : novaDownload, cancel](const std::string &url,
 						   size_t maxBytes) { return get(url, maxBytes, cancel.get()); };
-	const Settings &settings = host_.settings();
-	if(const auto tag = settings.payloadFetchAgreed.find(kNovaHen); tag != settings.payloadFetchAgreed.end())
-		release.agreedTag = tag->second;
-	release.autoUpdate = autoUpdate();
-	release.pins = settings.payloadPins;
+	release.pins = host_.settings().payloadPins;
 	release.keptFolder = defaultNovaKeptFolder();
 	release.keepPin = [this, life = lifeline_](const payloads::CatalogPayload &payload) {
 		life->post([this, payload]() {
@@ -822,37 +827,57 @@ NovaReleaseDeps NovaController::releaseDeps(const std::shared_ptr<std::atomic<bo
 }
 #endif
 
-void NovaController::connectNova(const QString &consoleId, const QString &address, int ftpPort, bool lanConfirmed,
-	const QString &elfFile, bool notices, const QString &settings, bool remotePlay)
+void NovaController::connectNova(const QString &consoleId, const QString &address, int ftpPort, bool agreed,
+	const QString &elfFile, bool notices, const QString &settings, bool remotePlay, bool whileInUse)
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(ftpPort <= 0 || ftpPort > 65535)
 		return;
 	const QUrl url(elfFile);
 	const std::string picked = (url.isLocalFile() ? url.toLocalFile() : elfFile).toStdString();
+	if(agreed && picked.empty())
+		updateConsole(consoleId, address, [](ConsoleEntry &console) { console.novaAgreed = true; });
+	const bool said = std::exchange(agreed, agreed || sendAgreed(consoleId, address));
 	NovaSetupTarget target = setupTarget(consoleId, address);
 	if(target.functions.notices && !noticesGranted(consoleId, address))
 		notices = true;
 	target.notices = notices;
-	if(remotePlay)
+	if(host_.inUse && !whileInUse)
+		target.inUse = [this, life = lifeline_, address]() {
+			// Remote Play lives on the GUI thread. With no answer in time, as if it were on.
+			const auto answer = std::make_shared<std::promise<bool>>();
+			std::future<bool> said = answer->get_future();
+			life->post([this, address, answer]() { answer->set_value(host_.inUse(address)); });
+			return said.wait_for(std::chrono::seconds(5)) != std::future_status::ready || said.get();
+		};
+	const bool registers = said && remotePlay; // that window says so too
+	if(registers)
 		target.functions.screenApproval = target.functions.remotePlay = true;
 	target.functions.enablers = true; // read-only, and the app goes by it: with the write of the LAN access, never one of its own
 	if(functionOn(consoleId, address, false)) // the same choice; where the free space was on before these came, they come with this write too
 		target.functions.temperatures = true;
-	runSetup(consoleId, address, [target, picked, ftpPort, lanConfirmed, choice = settingsChoice(settings)](NovaSetupDeps &deps) {
+	runSetup(consoleId, address, [this, life = lifeline_, who = whoIs(consoleId, address), registers, target, picked, ftpPort, agreed,
+									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
+		// Waited for only once it is on the console: a try that ends before leaves nothing to be written later.
+		deps.stage = [this, life, who, registers, next = deps.stage](NovaSetupStage stage) {
+			if(registers && stage == NovaSetupStage::Sending)
+				life->post([this, who]() { registerAsked_.insert(who); });
+			next(stage);
+		};
 		deps.settings = choice;
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
-		return orbislink::connectNova(target, picked, lanConfirmed, deps);
-	}, tr("NOVA is connected. After the console restarts, use \"Reconnect\"."), Then::LogIn, notices);
+		return orbislink::connectNova(target, picked, agreed, deps);
+	}, tr("NOVA is connected. After the console restarts, press \"Send NOVA-HEN\" again."), Then::LogIn, notices);
 #else
 	Q_UNUSED(consoleId)
 	Q_UNUSED(address)
 	Q_UNUSED(ftpPort)
-	Q_UNUSED(lanConfirmed)
+	Q_UNUSED(agreed)
 	Q_UNUSED(elfFile)
 	Q_UNUSED(notices)
 	Q_UNUSED(settings)
 	Q_UNUSED(remotePlay)
+	Q_UNUSED(whileInUse)
 	say(tr("This build of OrbisLink has no NOVA support."), true);
 #endif
 }
@@ -863,8 +888,14 @@ void NovaController::reconnectNova(const QString &consoleId, const QString &addr
 #ifdef ORBISLINK_HAS_NOVA
 	if(ftpPort <= 0 || ftpPort > 65535)
 		return;
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort,
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort, agreed = sendAgreed(consoleId, address),
 									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
+		if(!agreed)
+		{
+			NovaSetupResult refused;
+			refused.error = NovaSetupError::NotAgreed;
+			return refused;
+		}
 		deps.settings = choice;
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 		return orbislink::reconnectNova(target, deps);
@@ -905,6 +936,12 @@ void NovaController::refresh(const QString &consoleId, const QString &address, i
 {
 	if(!busy_ && messageIsError_ && saidOf(consoleId, address))
 		say(QString(), false);
+#ifdef ORBISLINK_HAS_NOVA
+	if(port <= 0 && failure_ == Failure::Unclear && failed_ == whoIs(consoleId, address))
+		return runSetup(consoleId, address, [target = setupTarget(consoleId, address)](NovaSetupDeps &deps) {
+			return lookForNova(target, deps);
+		}, tr("NOVA is connected."), Then::LogIn);
+#endif
 	logIn(consoleId, address, port);
 }
 
@@ -927,7 +964,7 @@ void NovaController::goOn()
 			deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 			return setNovaFunctions(target.functions, deps);
 		}, tr("Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the "
-			  "console, run the jailbreak again and connect NOVA."), saveQuietly_ ? Then::Quietly : Then::Nothing);
+			  "console, run the jailbreak again and send NOVA-HEN."), saveQuietly_ ? Then::Quietly : Then::Nothing);
 	else if(loginDue())
 		logIn(seenId_, seenAddress_, seenPort_);
 #endif
@@ -1079,6 +1116,15 @@ void NovaController::noticeBridge(const QString &consoleId, const QString &addre
 			emit changed();
 		return;
 	}
+	// One was found, so what was said of not knowing whether one runs is over, paired or not.
+	if(!busy_ && failure_ == Failure::Unclear && failed_ == whoIs(consoleId, address))
+	{
+		failed_.clear();
+		if(saidOf(consoleId, address) && messageUntil_ == Until::Login)
+			say(QString(), false);
+		else
+			emit changed();
+	}
 	// It came back, or the page changed: a failure from before says nothing of this one.
 	if((seenId_ != consoleId || seenAddress_ != address || seenPort_ != port) && pairedWith(consoleId, address)
 		&& failed_ == consoleId + QLatin1Char('|') + address)
@@ -1100,7 +1146,7 @@ bool NovaController::needsPermission(const QString &consoleId, const QString &ad
 #endif
 
 QVariantMap NovaController::panel(const QString &consoleId, const QString &address, int port, const QString &release,
-	const QString &version) const
+	const QString &version, bool replaceable) const
 {
 	QVariantMap map;
 #ifdef ORBISLINK_HAS_NOVA
@@ -1113,16 +1159,20 @@ QVariantMap NovaController::panel(const QString &consoleId, const QString &addre
 	facts.busy = busy_ ? !elsewhere : seenId_ == consoleId && seenAddress_ == address && loginDue();
 	facts.failed = failed_ == consoleId + QLatin1Char('|') + address;
 	facts.refused = facts.failed && failure_ == Failure::Refused;
+	facts.unclear = facts.failed && failure_ == Failure::Unclear;
 	facts.needsPermission = needsPermission(consoleId, address);
 	facts.running = release.toStdString();
 	facts.runningBase = version.toStdString();
-	if(!facts.failed || failure_ != Failure::LanOff) // only Connect turns it on again, and asks first
+	facts.replaceable = replaceable;
+	// The file is kept for every console of that type, the yes is of this one. And only Connect turns LAN access on again.
+	if(sendAgreed(consoleId, address) && (!facts.failed || failure_ != Failure::LanOff))
 		facts.kept = keptNovaTag(type, defaultNovaKeptFolder());
 	facts.newest = newest_.value(QString::fromStdString(type)).toStdString();
 	const NovaPanelView view = novaPanelView(facts);
 	map[QStringLiteral("state")] = QLatin1String(panelState(view.state));
 	map[QStringLiteral("action")] = QLatin1String(panelAction(view.action));
 	map[QStringLiteral("orReconnect")] = view.orReconnect;
+	map[QStringLiteral("agreed")] = sendAgreed(consoleId, address);
 	map[QStringLiteral("restartFirst")] = view.restartFirst;
 	map[QStringLiteral("version")] = view.upToDev2 ? tr("%1, dev.2 or earlier").arg(version)
 		: release.isEmpty()                         ? version
@@ -1138,6 +1188,7 @@ QVariantMap NovaController::panel(const QString &consoleId, const QString &addre
 	Q_UNUSED(port)
 	Q_UNUSED(release)
 	Q_UNUSED(version)
+	Q_UNUSED(replaceable)
 #endif
 	return map;
 }
@@ -1215,6 +1266,7 @@ void NovaController::updateConsole(const QString &consoleId, const QString &addr
 
 void NovaController::clearFunctions(const QString &consoleId, const QString &address)
 {
+	registerAsked_.remove(whoIs(consoleId, address));
 	updateConsole(consoleId, address, [](ConsoleEntry &console) { console.forgetNova(); });
 }
 

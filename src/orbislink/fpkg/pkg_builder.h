@@ -61,6 +61,8 @@ struct PkgRequest
 	bool systemFolders = false;
 	// In the name the package has until it is whole: one that another OrbisLink makes in that folder is told apart.
 	std::string maker;
+	// Asked once the package is whole, when its place may have been taken since: where it goes. Without it, outputPath.
+	std::function<std::string()> lastPath;
 	// Must include sce_sys/param.sfo.
 	std::vector<PkgSource> files;
 };

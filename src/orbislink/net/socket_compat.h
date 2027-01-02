@@ -58,8 +58,9 @@ inline int selectFirstArgument(socket_t sock)
 
 // A TCP connection to host:port, given up after `timeoutMs` or as soon as
 // `*cancel` turns true (seen within 100 ms); connected and back in blocking
-// mode, or ORBISLINK_INVALID_SOCKET.
+// mode, or ORBISLINK_INVALID_SOCKET. `*refused`: the other side said that
+// nothing listens there; false when it only never answered.
 socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs,
-	const std::atomic<bool> *cancel = nullptr);
+	const std::atomic<bool> *cancel = nullptr, bool *refused = nullptr);
 
 } // namespace orbislink

@@ -67,6 +67,8 @@ struct ConsoleEntry
 	// The console provider its installs go through: a provider's id
 	// (providers/console_provider.h), or empty for Automatic.
 	std::string provider;
+	// The one yes to sending NOVA to this console: where it comes from, its licence, and traffic that is not encrypted.
+	bool novaAgreed = false;
 	// Whether the ends of this app's transfers and installs are told on the
 	// console's screen through NOVA (NOVA builds only; off until turned on).
 	bool novaNotices = false;
@@ -80,7 +82,7 @@ struct ConsoleEntry
 	// It may be another console, or NOVA was removed from it.
 	void forgetNova()
 	{
-		novaNotices = novaNoticesAsked = novaDiskSpaceRuns = false;
+		novaAgreed = novaNotices = novaNoticesAsked = novaDiskSpaceRuns = false;
 		novaDiskSpace.reset();
 	}
 	// Its own ports; 0: the general ones (Settings).

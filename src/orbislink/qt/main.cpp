@@ -583,10 +583,12 @@ int main(int argc, char **argv)
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
 		nullptr, nullptr, [app = controller.get()](const std::string &address) { return app->mayChangeAt(address); },
-		[payloads = payloads.get()](bool take) { return payloads->hold(take); } });
+		[payloads = payloads.get()](bool take) { return payloads->hold(take); },
+		[app = controller.get()](const QString &address) { return app->streamingAddresses().contains(address); } });
 #ifdef ORBISLINK_HAS_NOVA
 	QObject::connect(controller.get(), &AppController::consoleJobEnded, nova.get(),
 		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
+	QObject::connect(nova.get(), &NovaController::setupEnded, controller.get(), &AppController::askNovaAgain);
 #endif
 #ifdef ORBISLINK_HAS_TRANSFER
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).

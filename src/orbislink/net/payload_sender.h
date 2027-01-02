@@ -36,6 +36,9 @@ public:
 	struct Result
 	{
 		bool sent = false;
+		// With `sent` false: mayChange() said no (why, in `error`), or the connection dropped with some of it on its way.
+		bool refused = false;
+		bool dropped = false;
 		// The console closed the connection (the payload ended) before the
 		// listening time was up.
 		bool closedByConsole = false;

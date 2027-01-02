@@ -81,22 +81,18 @@ Item {
             else
                 pairDialog.start(id, address, novaState.port, novaState.noticesOn)
             break
-        case "reconnect":
-            reconnect()
-            break
         case "check":
             check()
             break
         case "connect":
         case "update":
-        case "install":
-            connect()
+            connect(false)
         }
     }
-    // The newest file, or one from this PC, with its question and its confirmations: never the one kept here.
-    function connect() {
+    // The newest file, or with `choosing` one from this PC too: never the one kept here.
+    function connect(choosing) {
         connectDialog.start(lacksPermission() ? "notices" : "connect", novaState.consoleId, novaState.address,
-                            novaState.type === "ps5", novaState.ftpPort)
+                            novaState.type === "ps5", novaState.ftpPort, false, choosing)
     }
     // `settings`: which of NOVA's settings stay, once asked ("keep", "saved").
     function reconnect(settings) {
@@ -297,7 +293,7 @@ Item {
                     onMainClicked: root.act()
                     onReconnectClicked: root.reconnect()
                     onCheckClicked: root.check()
-                    onConnectClicked: root.connect()
+                    onConnectClicked: root.connect(true)
                 }
 
                 // How the last thing went (while it runs, its words are on the cable's card).

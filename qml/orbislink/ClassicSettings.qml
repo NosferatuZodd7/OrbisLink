@@ -67,6 +67,8 @@ RowLayout {
         for (var k in values)
             next[k] = values[k]
         next[key] = value
+        if (key === "icon") // one picture for both, looked at once
+            next.background = value
         problem = games.setClassicSettings(path, next)
         if (problem.length > 0)
             return false
@@ -234,7 +236,8 @@ RowLayout {
                 options: [["", qsTr("Automatic")],
                           ["sharp", panel.ps2 ? qsTr("Sharp pixels") : qsTr("Highest resolution")],
                           ["original", qsTr("Original resolution")]]
-                note: qsTr("If the picture has lines or broken pieces, try the original resolution.")
+                note: (panel.ps2 && panel.values.known !== true ? qsTr("Automatic is already the best this emulator gives.") + " " : "")
+                      + qsTr("If the picture has lines or broken pieces, try the original resolution.")
             }
             Choice {
                 visible: panel.ps2
@@ -298,7 +301,7 @@ RowLayout {
                     visible: (panel.values.icon || "").length > 0
                     chip: true
                     text: qsTr("Use the cover")
-                    onClicked: { panel.set("icon", ""); panel.set("background", "") }
+                    onClicked: panel.set("icon", "")
                 }
                 StyledButton {
                     chip: true
@@ -404,11 +407,7 @@ RowLayout {
     FileDialog {
         id: pictureDialog
         title: qsTr("Choose a picture…")
-        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.webp *.bmp)")]
-        onAccepted: {
-            var file = games.localPath(selectedFile)
-            if (panel.set("icon", file))
-                panel.set("background", file)
-        }
+        nameFilters: [qsTr("Pictures (%1)").arg(games.pictureTypes)]
+        onAccepted: panel.set("icon", games.localPath(selectedFile))
     }
 }

@@ -1320,7 +1320,7 @@ struct PaneSurface
 #define NOVA_ON "{ state: 'on', action: 'check', version: '0.1.0-dev.5' }"
 #define NOVA_DISKS "[{ disk: 'internal', state: 'space', free: 129277000000, total: 424342000000 }, { disk: 'external', state: 'absent' }, " \
 	"{ disk: 'usb0', state: 'space', free: 2774000000, total: 62921000000 }]"
-#define CONSENT_IN_SIGHT "lanBox.mapToItem(dialog.contentItem, 0, lanBox.height).y <= dialog.contentItem.height + Theme.dialogPadding"
+#define CONSENT_IN_SIGHT "consent.mapToItem(dialog.contentItem, 0, consent.height).y <= dialog.contentItem.height + Theme.dialogPadding"
 #define NOVA_SHOWN "root.visible && body.contentHeight > 0"
 
 const PaneSurface kPaneSurfaces[] = {
@@ -1382,7 +1382,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"nova-end", "NovaView", "", "body.contentY = body.contentHeight - body.height", NOVA_SHOWN, "root.detailsOpen = false; body.contentY = 0", false},
 	{"nova-permission", "NovaView", "", NOVA_PAGE("{ state: 'on', action: 'pair', version: '0.1.0-dev.4' }", "7710", "true", "true", "false", NOVA_DISKS), NOVA_SHOWN, "", false},
 	{"nova-restart", "NovaView", "", NOVA_PAGE(NOVA_ON, "7710", "true", "true", "true", "[]") "; novaState.spaceState = 'off'", NOVA_SHOWN, "", false},
-	{"nova-restarted", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'reconnect' }", "0", "true", "false", "true", "[]"), NOVA_SHOWN, "", false},
+	{"nova-restarted", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'connect', agreed: true, orReconnect: true }", "0", "true", "false", "true", "[]"), NOVA_SHOWN, "", false},
 	{"nova-update", "NovaView", "",
 		NOVA_PAGE("{ state: 'on', action: 'update', restartFirst: true, version: '0.1.0-dev.4', newest: 'v0.1.0-dev.5' }", "7710", "true", "true", "false", NOVA_DISKS),
 		NOVA_SHOWN, "", false},
@@ -1390,32 +1390,29 @@ const PaneSurface kPaneSurfaces[] = {
 		NOVA_PAGE("{ state: 'on', action: 'install', restartFirst: true, version: nova.panel('', '', 7710, '', '0.1.0').version, newest: 'v0.1.0-dev.5' }",
 			"7710", "true", "true", "false", NOVA_DISKS),
 		NOVA_SHOWN, "", false},
-	{"nova-update-silent", "NovaView", "",
-		NOVA_PAGE("{ state: 'silent', action: 'update', orReconnect: true, newest: 'v0.1.0-dev.5' }", "0", "true", "false", "false", "[]"), NOVA_SHOWN, "", false},
-	{"nova-silent", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'reconnect' }", "0", "true", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-unclear", "NovaView", "", NOVA_PAGE("{ state: 'error', action: 'check', agreed: true }", "0", "false", "false", "false", "[]"), NOVA_SHOWN, "", false},
+	{"nova-silent", "NovaView", "", NOVA_PAGE("{ state: 'silent', action: 'connect', agreed: true, orReconnect: true }", "0", "true", "false", "false", "[]"), NOVA_SHOWN, "", false},
 	{"nova-forget", "NovaView", "", "forgetConfirm.open()", "forgetConfirm.opened", "forgetConfirm.close()", true},
 	{"nova-remove", "NovaView", "", "connectDialog.start('remove', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
 		"connectDialog.opened", "connectDialog.close()", true},
 	{"nova-connect", "NovaView", "", "connectDialog.start('connect', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
 		"connectDialog.opened", "", true},
-	// The switch that gives the consent is in sight, whatever the window: the button waits for it.
+	// What its button says yes to is in sight, whatever the window.
+	{"nova-connect-yes", "NovaView", "connectDialog.contentItem", "", CONSENT_IN_SIGHT, "", true},
 	{"nova-file", "NovaView", "connectDialog.contentItem",
 		"dialog.elfFile = 'file:///um-ficheiro-de-exemplo-com-um-nome-mesmo-muito-comprido-para-a-janela-onde-aparece.elf'",
 		"dialog.elfFile.length > 0 && " CONSENT_IN_SIGHT, "dialog.elfFile = ''", true},
 	{"nova-refused", "NovaView", "connectDialog.contentItem", "dialog.send()", "!nova.busy && nova.messageIsError", "", true},
-	{"nova-differ", "NovaView", "connectDialog.contentItem", "dialog.askSettings()", "settingsQuestion.opened", "settingsQuestion.close()", true},
-	{"nova-ask", "NovaView", "connectDialog.contentItem",
-		"nova.releaseAsked('v0.1.0-dev.1', 'https://github.com/NosferatuZodd7/NOVA-HEN', 'GPL-3.0-or-later')",
-		"fetchConsent.opened", "fetchConsent.close(); dialog.close()", true},
+	{"nova-differ", "NovaView", "connectDialog.contentItem", "dialog.askSettings()", "settingsQuestion.opened", "settingsQuestion.close(); dialog.close()", true},
 	{"nova-load-again", "NovaView", "", "connectDialog.start('notices', novaState.consoleId, novaState.address, false, novaState.ftpPort)",
 		"connectDialog.opened", "", true},
-	{"nova-load-again-switch", "NovaView", "connectDialog.contentItem", "", CONSENT_IN_SIGHT, "dialog.close()", true},
+	{"nova-load-again-yes", "NovaView", "connectDialog.contentItem", "", CONSENT_IN_SIGHT, "dialog.close()", true},
 	{"nova-pair", "NovaView", "", "pairDialog.start(novaState.consoleId, novaState.address, 1)",
 		"pairDialog.opened && !nova.busy && nova.messageIsError", "pairDialog.close()", true},
 	{"nova-pair-again", "NovaView", "", "pairDialog.startForNotices(novaState.consoleId, novaState.address, 1)",
 		"pairDialog.opened", "pairDialog.close()", true},
 	// With the reason the last of them left.
-	{"nova-error", "NovaView", "", NOVA_PAGE("{ state: 'error', action: 'reconnect' }", "0", "true", "false", "false", "[]"),
+	{"nova-error", "NovaView", "", NOVA_PAGE("{ state: 'error', action: 'connect', agreed: true, orReconnect: true }", "0", "true", "false", "false", "[]"),
 		NOVA_SHOWN " && nova.messageIsError", "", false},
 	{"nova-last", "NovaView", "", NOVA_PAGE("{ state: 'off', action: 'connect' }", "0", "false", "false", "false", "[]"), NOVA_SHOWN, "window.view = 'home'", false},
 	// ── the console's files
@@ -1596,8 +1593,8 @@ const PaneSurface kPaneSurfaces[] = {
 		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
 		"l('install', t('Installing packages'), 'needs', 'Needs you', app.installerWays, 'usual-port', t('Use port %' + '1').arg(12800)), "
 		"l('files', t('Files (FTP)'), 'unseen', 'Could not see', app.ftpWays, '', ''), "
-		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Connect NOVA…')), "
-		"l('remoteplay', t('Remote Play'), 'optional', 'Not needed', t('Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. Or use the PIN now.'), 'by-hand', t('Use the PIN…'))]",
+		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Send NOVA-HEN')), "
+		"l('remoteplay', t('Remote Play'), 'optional', 'Not needed', t('Allowed from the next time NOVA starts: restart the console, run the jailbreak again and send NOVA-HEN. Or use the PIN now.'), 'by-hand', t('Use the PIN…'))]",
 		"dialog.lines[0].action === 'change'", "dialog.lines = Qt.binding(function () { return prepare.lines })", true},
 	{"prepare-allow", "", "prepareDialog.contentItem", "allowQuestion.open()", "allowQuestion.opened", "allowQuestion.close()", true},
 	{"prepare-connect", "", "prepareDialog.contentItem", "connectDialog.start('connect', '', '192.0.2.24', true, 2121, true)", "connectDialog.opened", "connectDialog.close()", true},
@@ -1902,6 +1899,16 @@ const PaneSurface kPaneSurfaces[] = {
 	{"queue-others-end", "", "transferPanel.children[0]", "window.panelVisible = true; list.contentY = Math.max(0, list.contentHeight - list.height)",
 		"window.panelShown && list.atYEnd", "window.panelVisible = false; " ASK_WEB("/others-none", ""), false},
 	// A PS5 with nexHEN (tests/with-mock-consoles.py): its own queue over the app's.
+	// A converted game's cards, as journey() tells them: being made, on its way to another console, and failed there.
+	{"queue-conversions", "TransferPanel", "", "tabs.currentIndex = 0; window.panelVisible = true; var shown = Object.assign({}, root.cardData); "
+		"[['converting', ''], ['done', 'sending'], ['done', 'error']].forEach(function (one, at) { var c = { id: at, title: 'Jogo de Exemplo com um nome mesmo muito comprido', "
+		"platform: 'ps2', state: one[0], stage: 'pack', percent: 42, send: true, install: true, transfer: { stage: one[1], mode: 'install', percent: 42, taskId: 'x' + at, "
+		"message: at > 1 ? 'Não há espaço na consola.' : '', console: at > 0 ? 'Quarto PS5' : '' } }; "
+		"shown['x' + at] = { kind: 'conversion', c: c, j: root.journey(c), "
+		"thumb: { picture: '', icon: 'disc', stage: one[1] || one[0], percent: 42 } }; "
+		"cards.insert(at, { key: 'x' + at, kind: 'conversion', section: at < 2 ? 'running' : 'finished', head: at !== 1 }) }); root.cardData = shown; list.contentY = 0",
+		"root.cardData.x2 !== undefined && (function seen(at) { return at.visible ? (at.text === '42%' ? 1 : 0) + Array.from(at.children).map(seen)"
+		".reduce((a, b) => a + b, 0) : 0 })(column) > 0", "root.rebuild()", false},
 	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
 		"window.panelVisible = true", "window.panelShown && app.nexHenQueue.length > 5",
 		"window.panelVisible = false; app.selectConsole(" PS5_CONSOLE "); app.removeConsole(" PS5_CONSOLE ".replace(/\\.124$/, '.125'))", false},
@@ -2317,7 +2324,7 @@ int run(QQmlApplicationEngine &engine, const QStringList &pages)
 			}
 			confirm->setProperty("payload", QStringLiteral("PPSA00000"));
 			confirm->setProperty("heading", QCoreApplication::translate("StoreView", "Remove %1?").arg(QStringLiteral("Aplicação de Exemplo com um nome comprido")));
-			confirm->setProperty("checkText", QCoreApplication::translate("NovaConnectDialog", "I understand: the traffic is not encrypted, home network only"));
+			confirm->setProperty("checkText", QCoreApplication::translate("ShadowMountView", "I have a backup and want the internal drive anyway"));
 			QMetaObject::invokeMethod(confirm, "open");
 			dialog = true;
 		}

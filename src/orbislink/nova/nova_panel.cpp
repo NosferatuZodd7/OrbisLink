@@ -44,17 +44,15 @@ NovaPanelView novaPanelView(const NovaPanelFacts &facts)
 		// Every release after dev.2 says which one it is, so with none newer than dev.2 there is nothing else to install.
 		else if(view.version == NovaReleaseKind::Absent && older(view.upToDev2 ? "0.1.0-dev.2" : facts.runningBase, facts.newest))
 			view.action = NovaPanelAction::InstallNewest;
-		view.restartFirst = view.action == NovaPanelAction::Update || view.action == NovaPanelAction::InstallNewest;
+		view.restartFirst = (view.action == NovaPanelAction::Update && !facts.replaceable) || view.action == NovaPanelAction::InstallNewest;
 	}
 	else if(facts.paired)
 	{
 		view.state = NovaPanelState::NoAnswer;
-		// Update is the way of Connect, with the newest file: Reconnect would send the old one again.
-		view.action = facts.kept.empty() || facts.needsPermission ? NovaPanelAction::Connect
-			: older(facts.kept, facts.newest) ? NovaPanelAction::Update
-											  : NovaPanelAction::Reconnect;
-		view.orReconnect = !facts.kept.empty() && view.action != NovaPanelAction::Reconnect;
+		view.orReconnect = !facts.kept.empty();
 	}
+	if(facts.unclear && !facts.answers)
+		view.action = NovaPanelAction::CheckAgain;
 	if(facts.failed && !facts.session)
 		view.state = NovaPanelState::Failed;
 	return view;

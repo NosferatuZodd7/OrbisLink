@@ -187,7 +187,7 @@ jobs:
       matrix:
         part: [1, 2, 3, 4]
     env:
-      NOVA_SDK_REF: d10fa844bcdec7203a4136b77f1195cf7159cc6e
+      NOVA_SDK_REF: 688a9f8b41f35ee479796a2232a152dbd0351ef1
     steps:
       - uses: actions/checkout@v4
         with:
@@ -273,8 +273,9 @@ jobs:
         with:
           version: '6.8.1'
           arch: 'win64_msvc2022_64'
-          # The Remote Play video uses QtMultimedia's VideoOutput.
-          modules: 'qtmultimedia'
+          # The Remote Play video uses QtMultimedia's VideoOutput; qtimageformats reads
+          # WebP, what many pictures from the web are.
+          modules: 'qtmultimedia qtimageformats'
           cache: true
       # Without a cache, building these packages takes over ten minutes on
       # every run. The key includes the list, so changing it is enough for the
@@ -552,6 +553,10 @@ jobs:
           # (SQLite): without the driver that step fails on the user's PC.
           if (-not (Test-Path "dist/gui/sqldrivers/qsqlite.dll")) {
             throw "The sqldrivers/qsqlite.dll plugin is missing"
+          }
+          # Without it a WebP picture chosen for a game or for the background is refused.
+          if (-not (Test-Path "dist/gui/imageformats/qwebp.dll")) {
+            throw "The imageformats/qwebp.dll plugin is missing"
           }
           # Without QtMultimedia's QML module VideoOutput does not exist and the
           # Remote Play window stays black without saying why. Where it

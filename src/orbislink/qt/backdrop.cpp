@@ -77,16 +77,32 @@ QSize longSide(const QSize &size, int longest)
 
 QImage load(const QString &path, int longest)
 {
+	const QImage image = read(path, longest);
+	return image.isNull() ? image : image.convertToFormat(QImage::Format_RGB32);
+}
+
+QImage read(const QString &path, int longest)
+{
 	QImageReader reader(path);
 	// Phone pictures carry their rotation apart from the pixels.
 	reader.setAutoTransform(true);
-	QImage image = reader.read();
-	if(image.isNull())
-		return image;
+	// Qt refuses one that takes more than 256 MB whole. Only a JPEG is made smaller as it is read in every version of Qt.
+	if(const QSize whole = reader.size(); std::max(whole.width(), whole.height()) > longest)
+		reader.setScaledSize(longSide(whole, longest));
+	const QImage image = reader.read();
 	const QSize size = image.size();
-	if(std::max(size.width(), size.height()) > longest)
-		image = image.scaled(longSide(size, longest), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-	return image.convertToFormat(QImage::Format_RGB32);
+	return std::max(size.width(), size.height()) <= longest ? image
+		: image.scaled(longSide(size, longest), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+}
+
+QString fileTypes()
+{
+	const QList<QByteArray> known = QImageReader::supportedImageFormats();
+	QStringList types;
+	for(const char *type : { "png", "jpg", "jpeg", "webp", "bmp" })
+		if(known.contains(QByteArray(type)))
+			types << QStringLiteral("*.") + QLatin1String(type);
+	return types.join(QLatin1Char(' '));
 }
 
 QImage blurred(const QImage &image, int strength)

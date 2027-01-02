@@ -70,8 +70,15 @@ std::string socketErrorString(int error)
 #endif
 }
 
-socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs, const std::atomic<bool> *cancel)
+socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs, const std::atomic<bool> *cancel, bool *refused)
 {
+#ifdef _WIN32
+	const int refusal = WSAECONNREFUSED;
+#else
+	const int refusal = ECONNREFUSED;
+#endif
+	if(refused)
+		*refused = false;
 	initSocketsOnce();
 	if(cancel && cancel->load())
 		return ORBISLINK_INVALID_SOCKET;
@@ -103,13 +110,15 @@ socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs, const
 				if(left <= 0)
 					break;
 				const long slice = static_cast<long>(cancel && left > 100 ? 100 : left);
-				fd_set writeSet;
+				fd_set writeSet, errorSet; // Windows reports a refused connection in the second one only
 				FD_ZERO(&writeSet);
+				FD_ZERO(&errorSet);
 				FD_SET(sock, &writeSet);
+				FD_SET(sock, &errorSet);
 				struct timeval tv {};
 				tv.tv_sec = slice / 1000;
 				tv.tv_usec = (slice % 1000) * 1000;
-				ready = select(selectFirstArgument(sock), nullptr, &writeSet, nullptr, &tv);
+				ready = select(selectFirstArgument(sock), nullptr, &writeSet, &errorSet, &tv);
 			}
 			if(ready > 0)
 			{
@@ -122,6 +131,8 @@ socket_t connectTcp(const std::string &host, uint16_t port, int timeoutMs, const
 				getsockopt(sock, SOL_SOCKET, SO_ERROR, &soError, &len);
 #endif
 				ok = soError == 0;
+				if(refused)
+					*refused = soError == refusal;
 			}
 		}
 		if(ok)

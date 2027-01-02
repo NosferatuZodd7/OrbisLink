@@ -7,6 +7,7 @@
 #include "orbislink/net/socket_compat.h"
 #include "orbislink/providers/console_provider.h"
 #include "orbislink/providers/nova_probe.h"
+#include "fake_http_server.h"
 #include "test_support.h"
 
 #include <string>
@@ -146,10 +147,12 @@ ORBISLINK_TEST(the_release_a_bridge_announces_is_read_only_in_its_form)
 	NovaHello hello;
 	CHECK(parseNovaHello(kHello, &hello));
 	CHECK_EQ(hello.bridgeRelease, std::string());
+	CHECK_EQ(novaRunningName(hello), std::string("0.1.0"));
 	for(const std::string good : { "0.1.0-dev.3", "0.1.0-dev.12", "0.1.0", "10.20.30-dev.999999999", "0.1.0-local" })
 	{
 		CHECK(parseNovaHello(helloWithRelease("\"" + good + "\""), &hello));
 		CHECK_EQ(hello.bridgeRelease, good);
+		CHECK_EQ(novaRunningName(hello), good);
 		// What published apps read stays as it was.
 		CHECK_EQ(hello.bridgeVersion, std::string("0.1.0"));
 		CHECK_EQ(hello.provider, std::string("goldhen"));
@@ -165,6 +168,20 @@ ORBISLINK_TEST(the_release_a_bridge_announces_is_read_only_in_its_form)
 		CHECK(parseNovaHello(helloWithRelease(bad), &hello));
 		CHECK_EQ(hello.bridgeRelease, std::string());
 		CHECK_EQ(hello.bridgeVersion, std::string("0.1.0"));
+	}
+}
+
+// Only `true` itself: with anything else the one that runs is not replaced.
+ORBISLINK_TEST(only_a_true_says_that_a_newer_one_can_take_its_place)
+{
+	NovaHello hello;
+	CHECK(parseNovaHello(kHello, &hello) && !hello.replaceable);
+	for(const char *value : { "true", "false", "\"true\"", "1", "null", "[true]", "{}" })
+	{
+		std::string text = kHello;
+		text.insert(text.find("\"protocol_versions\""), "\"replaceable\":" + std::string(value) + ",");
+		CHECK(parseNovaHello(text, &hello));
+		CHECK_EQ(hello.replaceable, value == std::string("true"));
 	}
 }
 
@@ -213,7 +230,7 @@ ORBISLINK_TEST(probe_refuses_what_is_not_the_bridge)
 	{
 		FakeBridge web("HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n", "");
 		const NovaHello hello = probeNovaBridge("127.0.0.1", web.port(), 1500);
-		CHECK(!hello.found);
+		CHECK(!hello.found && hello.taken);
 		CHECK(hello.detail.find("404") != std::string::npos);
 	}
 	{
@@ -227,6 +244,9 @@ ORBISLINK_TEST(probe_refuses_what_is_not_the_bridge)
 		CHECK(!probeNovaBridge("127.0.0.1", silent.port(), 400).found);
 		CHECK(monotonicMillis() - started < 1500);
 	}
+	// Windows takes 2 s to say that a port refuses.
+	const NovaHello none = probeNovaBridge("127.0.0.1", test::closedPort(), 10000);
+	CHECK(!none.found && !none.taken && none.refused);
 }
 
 TEST_MAIN()

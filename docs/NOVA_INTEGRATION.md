@@ -56,21 +56,20 @@ informs: permissions, compatibility and security never depend on it (`tests/nova
 check after loading still compares `bridge_version` with the manifest's `version`.
 
 `checkNovaRelease(bridgeRelease, tag)` compares it with a release's tag; `newestNovaRelease()` finds that tag, with the
-same checks as Connect NOVA and without downloading the ELF (`NovaController::checkNewest()`, as NOVA's page
+same checks as Send NOVA-HEN and without downloading the ELF (`NovaController::checkNewest()`, as NOVA's page
 opens, once an hour at most; with "check for updates" off in Settings, only on *Check again*). What NOVA's page may say:
 
 | `kind` | `order` | The page |
 |---|---|---|
-| `Release` | `Older` | that release, and that there is an update |
+| `Release` | `Older` | that release, and that there is an update: sent over it when its hello has `replaceable`, else after the console restarts |
 | `Release` | `Same`, `Newer`, `Unknown` | that release; no update |
 | `Local` | `Unknown` | a local build: never out of date, never official |
 | `Absent` | `Unknown` | with `bridge_version` 0.1.0, "dev.2 or earlier" (v0.1.0-dev.1 and dev.2 do not send it), else an unknown release; it offers to install the newest after the console restarts, and does not say that there is an update |
 
 `novaPanelView()` (`src/orbislink/nova/nova_panel.h`) puts that together with what the app already knows (a Bridge
 answers, this PC is paired, it is logged in, something runs, the last try failed, the file kept here) into the panel's
-state (not connected, no answer, working, connected or failed) and its one button. With no NOVA running, the
-file kept here can also be reconnected, whatever the button is. An update never sends a second NOVA: the console is restarted and its jailbreak
-run again first. `NovaController::panel()` gives it to QML, and
+state (not connected, no answer, working, connected or failed) and its one button. With no NOVA running on a
+paired console, the file kept here can also be sent again (*Reconnect*). An update is the same press as sending NOVA, and needs the console's restart only when the one that runs cannot make room. `NovaController::panel()` gives it to QML, and
 `chooseFunctions()` is behind the page's two switches: on, it is written on the console and waits until a login sees
 NOVA running with it (one chosen while none answered is written after that login); off is this PC's own, since the TV app
 may use the same NOVA. Notices that this PC's pairing has no
@@ -82,8 +81,7 @@ permission for wait too, and the button then pairs again with it.
   Settings → Consoles. All four read `NovaState.qml`, which puts together the status check and `NovaController`: nothing
   more is asked of the console for them, and the page has no timer of its own. On the page: the cable and the one button (`NovaLink.qml`),
   the three steps of a restart (`NovaSteps.qml`), the free space (`NovaSpace.qml`), the two switches, the permissions,
-  NOVA's log (`diagnostics.logs`, read as it is opened) and the end of the pairing. *Update* and *Install* open the
-  dialog of Connect NOVA, never Reconnect.
+  NOVA's log (`diagnostics.logs`, read as it is opened) and the end of the pairing.
 - Settings → Consoles → *Status of the console in use*: a **Provider** line
   for each provider found (with its version when it says it, how it was told
   apart, what it offers and on which port, what is not answering and why,
@@ -136,15 +134,21 @@ a Bridge said hello. Never a pairing that did not happen.
   reads the code from standard input; `orbislink-cli nova-status` logs in and
   prints the manifest.
 
-### Connect NOVA (NOVA builds: the testing builds, experimental)
+### Send NOVA-HEN (NOVA builds: the testing builds, experimental)
 
-**Connect NOVA** on NOVA's page puts the NOVA Runtime on a console that
+**Send NOVA-HEN**, on NOVA's page and in **Prepare the console**, puts the NOVA Runtime on a console that
 already has a jailbreak and pairs this PC with it in one go
 (`src/orbislink/nova/nova_setup.*`, `NovaController::connectNova`,
 `NovaConnectDialog.qml`). The maintainer's rules it follows:
 
+- One question per console, in one window (`ConsoleEntry::novaAgreed`,
+  `nova_agreed` in the settings): where NOVA comes from, its licence, and that
+  its traffic is not encrypted (home network only). Its **Send** is the yes. From
+  then on each press of the button is the yes, for newer versions too, and
+  nothing goes without one. It is asked again for another console at that
+  address and after **Remove NOVA…**; a picked file's window does not count.
 - On in the testing builds (beta, `-dev.N`), marked *Experimental* on the
-  button and in the dialog; off by default and in the stable releases
+  page and in the dialog; off by default and in the stable releases
   (`-DORBISLINK_WITH_NOVA`, as the registration transfer).
 - The ELF is NOVA-HEN's newest test version (`src/orbislink/nova/nova_release.*`,
   with the rules and functions of the tools taken from their authors' releases,
@@ -169,18 +173,15 @@ already has a jailbreak and pairs this PC with it in one go
     digest of the file when it gives one, and start with the ELF magic. That
     SHA-256 is kept per console type and tag (`payload_pins`) at the first
     checked download; that tag with another one is refused for good.
-  - Nothing is downloaded before the user agrees to that exact tag
-    (`payload_fetch_agreed_tag`); a newer one asks again unless
-    `payload_auto_update` is on for NOVA-HEN (the switch in the dialog, there
-    once a version was agreed to). An older one than the one agreed to, as when
-    that one was taken down, always asks.
+  - Nothing is downloaded while no ELF loader takes a connection on the console
+    (port 9021): the app says that the jailbreak is off.
   - A failed check sends nothing and no other file in its place.
 - The last checked file of each console type stays in the data folder's `nova/`:
   `nova-hen-<type>-<sha256>.elf`, and `nova-hen-<type>.json` with its tag,
   version, protocol, size and SHA-256. The note is replaced last, in one step,
   so a crash leaves the old file or the new one. Size and hash are checked again
   before each use, and the hash against the one pinned for that tag; one that
-  fails is forgotten. Connect NOVA uses it only when
+  fails is forgotten. Send NOVA-HEN uses it only when
   GitHub cannot be reached at all, and says which version it is.
 - **Choose a file from this PC…** sends a NOVA ELF the user picks instead: it
   must start with the ELF magic (at most 64 MiB), is sent as it is (there is no
@@ -198,31 +199,60 @@ already has a jailbreak and pairs this PC with it in one go
 - One NOVA for every app: the app looks whether a Bridge answers before it
   downloads anything, before it changes `config.json` and again right before it
   sends. One that does is used, whoever loaded it (this PC, another, or
-  OrbisLink TV), and no second one is sent. Two apps that send within the same
-  seconds, before either NOVA answers, are not seen by each other: NOVA-HEN
-  v0.1.0-dev.3 and newer refuse the second copy themselves. A PC that
-  is not paired with the one that runs goes on to **Pair** by itself, and asks
-  once: NOVA shows a 6-digit code on the console's screen, with the
-  app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
-  NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`), or
-  first answers that the code is in the output of the tool that loaded it, when
-  it has not noticed yet that this tool is gone. NOVA v0.1.0-dev.3 can give that
-  second answer once too, so the dialog says to ask once more first, and to
-  restart the console and connect NOVA from the app if no code comes. The console
-  shows at most 3 codes a minute to one address and lets one app pair at a time;
-  the dialog says how long to wait. **Build verified and tested against
-  NOVA-SDK's mock Bridge only**: not tried on a console.
-- A Bridge that already answers and that this PC is paired with is only logged
-  in to, whatever its version: nothing is downloaded or sent, so an older NOVA
-  is not updated. To update it, restart the console, run the jailbreak and
-  connect NOVA again.
+  OrbisLink TV), and no second one is sent; the app says its version. A port
+  that refuses the connection means that none runs. When it takes it and does
+  not answer as NOVA, the app asks once more, and then it cannot be told:
+  nothing is sent, and **Check again** (`lookForNova()`) only looks. When it
+  neither takes nor refuses it, twice, and the loader answers, none runs: that
+  console drops what comes to closed ports, and the system takes the connections
+  of a NOVA that runs even when it is busy. With no loader answering either, the
+  app says that the jailbreak is off. Two
+  apps that send within the same seconds, before either NOVA answers, are not
+  seen by each other: NOVA-HEN v0.1.0-dev.3 and newer refuse the second copy
+  themselves, and an older one finds the port in use. Either says so through the
+  loader, and the app then uses the one that runs, or says that it is there and
+  does not answer. A PC that is not paired with the one that runs goes on to
+  **Pair** by itself, and asks once: NOVA shows a 6-digit code on the console's
+  screen, with the app's name, and it is typed in the dialog (PROTOCOL.md §10.7,
+  from NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot
+  (`CAPABILITY_UNAVAILABLE`), or first answers that the code is in the output of
+  the tool that loaded it, when it has not noticed yet that this tool is gone.
+  NOVA v0.1.0-dev.3 can give that second answer once too, so the dialog says to
+  ask once more first, and to restart the console and send NOVA-HEN from the app
+  if no code comes. The console shows at most 3 codes a minute to one address
+  and lets one app pair at a time; the dialog says how long to wait. **Build
+  verified and tested against NOVA-SDK's mock Bridge only**: not tried on a
+  console.
+- Replacing the one that runs (`connectNova()`; PROTOCOL.md §4.3, NOVA-HEN's
+  ARCHITECTURE.md). Only when the user sends NOVA, its `bridge_release` is older
+  than the release to send (`checkNovaRelease()`) and its hello has `replaceable`
+  as `true`. The release to send is asked for before the download
+  (`newestNovaRelease()`, or the kept file's when GitHub cannot be reached), and
+  only when one that announces a release runs; it is compared again after the
+  download and right before the ELF leaves. NOVA itself decides: the newer copy asks the
+  older one to leave, and refuses to start when it does not.
+  - The same, a newer, a local or an unknown release is used as it is. An older
+    one without `replaceable` (v0.1.0-dev.4 and before): `RestartFirst`, nothing
+    sent. A picked file says no release: `FileUnknown`, nothing sent.
+  - With Remote Play on with that console (`Host::inUse`, looked at each time, the
+    last one right before sending): `InUse`, and the app asks.
+  - The old one still answers for a second or more, so its hello is "not yet";
+    what counts is the release sent, or a newer one. Then the login with the same pairing; a PC
+    that is not paired reads the new one's code from the loader.
+  - It is waited for 30 s, not 20: NOVA-HEN gives up after 17 s at most. Its words
+    "NOVA is already running" with the old one still answering: `NotReplaced`, and
+    the app goes on using it. With nobody answering to the end: `AnotherRuns`, the
+    console has to restart.
+  - What fails before anything took its place (`NovaSetupResult::stays`) leaves
+    the app logged in as it was.
+  **Host tests only**, and once by hand with NOVA-HEN's host program; not tried on
+  a console.
 - LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
   over the jailbreak's FTP server: the old file is copied to
   `config.json.orbislink-backup` first, the merge keeps every other key, the
   result is validated before the upload (it reads back, schema 2, only what
   was asked changed), and a file that is not a schema-2 JSON object is left alone.
-  This happens only after the user accepts that the traffic is not encrypted
-  (home network only).
+  This happens only after the yes above.
 - Nothing takes the place of a file there before it was read back whole: the
   upload goes to `config.json.orbislink-<installation>-new` (8 random characters
   this copy of the app keeps), is downloaded and compared, and
@@ -255,14 +285,14 @@ already has a jailbreak and pairs this PC with it in one go
   are turned on the same way (`setNovaFunctions()`), or in the same write as the
   LAN access when they are chosen before connecting. NOVA reads them only as it
   starts: with one running they work after the console restarts and NOVA is
-  connected again. This app never turns them off there, as another app may use
+  sent again. This app never turns them off there, as another app may use
   them, and never writes `features.files`.
 - `features.screen_approval` and `features.remote_play` are turned on the same way,
   only from **Prepare the console** (`NovaController::allowRegister()` after its
-  question, or in Connect NOVA's own write when it was opened there for a PS5).
+  question, or in Send NOVA-HEN's own write when its window was opened there for a PS5).
 - `features.enablers` (which jailbreak runs, read-only) is turned on by every
-  **Connect NOVA**, in the write of the LAN access, as the app itself goes by it. On
-  a console set up before this, it comes with the next **Connect NOVA**; no other
+  **Send NOVA-HEN**, in the write of the LAN access, as the app itself goes by it. On
+  a console set up before this, it comes with the next **Send NOVA-HEN**; no other
   press writes it, and an older NOVA takes no notice of it.
 - `features.temperatures` (the console's own sensors, read-only) goes with
   `features.disk_space`: written with it, and by **Connect NOVA** where the free
@@ -272,22 +302,23 @@ already has a jailbreak and pairs this PC with it in one go
   has them (PROTOCOL.md §10.10). **Not tried on a console yet.**
 - NOVA's ELF takes the payloads' turn (`PayloadsController::hold()`): none is
   sent while another is on its way.
-- **Reconnect** (paired, no Bridge answering, e.g. after a restart) sends
-  the kept file again and logs in with the saved pairing: no new code, no
-  internet. With no file kept the button is **Connect NOVA**. **Another version…**
-  opens that dialog too, and logs in with the saved pairing likewise. A
-  refusal is shown, never answered with a new pairing by itself (L2).
-  It changes nothing on the console but the functions chosen and still waiting:
-  when its LAN access was turned off meanwhile (*Remove NOVA* on another device
-  does), it writes and sends nothing, and the button is then **Connect NOVA**,
-  which asks about the network first.
+- **Reconnect** (paired, the yes said for that console, no Bridge answering,
+  e.g. after a restart) sends the kept file again and logs in with the saved
+  pairing: no new code, no internet. It is beside the button, which sends the
+  newest one and logs in with the saved pairing likewise. **Another version…**
+  opens the window instead. A refusal is shown, never answered with a new
+  pairing by itself (L2). It changes nothing on the console but the functions
+  chosen and still waiting: when its LAN access was turned off meanwhile
+  (*Remove NOVA* on another device does), it writes and sends nothing, and
+  **Send NOVA-HEN** turns it on again.
 - **Remove NOVA…** asks first, then deletes
   `/data/nova/devices.json`, turns LAN access off (merged, with a backup) and
   forgets the pairing here; the console is restarted afterwards.
-- Errors in plain words: jailbreak not active (no FTP answer), port closed or
-  console not answering (a refused connect and, on Windows, the timeout it
-  turns into after about 2 s, are the same message), wrong loader (the file
-  was taken but no Bridge came up), old ELF (the Bridge is older than the
+- Errors in plain words: jailbreak not active (no FTP answer), no loader
+  answering (a refused connect and, on Windows, the timeout it
+  turns into after about 2 s, are the same message), sent but never answered
+  (with the console's system version when the app knows it), another console at
+  that address by now, old ELF (the Bridge is older than the
   release sent), no pairing code, a picked file that is missing or not an ELF;
   and for the release: console type not known, no internet, GitHub's rate
   limit, none published yet, download failed, release and manifest that do not
@@ -327,19 +358,18 @@ and that NOVA takes the two settings after its restart.
 Have the testing build open, the PS4 on with nexHEN 1.10 running, both on the
 home network. The five minutes count from there.
 
-1. **Connect.** The PS4 in use, page *NOVA*: *Connect NOVA*. It says *NOVA's newest version*. Tick *I
-   understand…*, then *Connect NOVA*, then *Download* on the question that names
-   the version. Expected: the steps go by and end in "NOVA is connected".
+1. **Connect.** The PS4 in use, page *NOVA*: *Send NOVA-HEN*, then *Send* in the window.
+   Expected: the steps go by, the window closes and the app says "NOVA is connected".
 2. **Paired.** No code is typed. The page says *Connected*, with NOVA's version. The code may also show for a moment on the console's
    screen.
 3. **State.** *Details* lists what is granted and usable; `system.status`
    and `system.health` are among the usable ones. *Check again* keeps it there.
 4. **Restart.** Restart the PS4 (not rest mode) and run nexHEN again. The app says
-   *No answer*, and the button is *Reconnect*.
-5. **Reconnect.** *Reconnect*. Expected: "NOVA is connected again", with no
-   new download, no question and no code.
+   *No answer*, and the button is *Send NOVA-HEN*.
+5. **Send it again.** *Send NOVA-HEN*. Expected: "NOVA is connected", with no
+   question and no code.
 6. **Without internet** (optional). Unplug the router's internet, not the network,
-   restart the PS4, run nexHEN, *Reconnect*: the same as 5.
+   restart the PS4, run nexHEN, *Send NOVA-HEN*: the same as 5, with the version kept on this PC.
 
 Passed: 1 to 5 as written, and FTP, installs and Remote Play still work. Write
 down the PS4's firmware, nexHEN's version and build, OrbisLink's version, and
@@ -421,7 +451,7 @@ apart, each with its own sentence and with no request sent:
   working and the switch off.
 - With a NOVA that runs, the new pairing is made by the code on the console's
   screen (NOVA v0.1.0-dev.3 on). An older NOVA prints a code only on the
-  connection that loaded it, which Connect NOVA closes: there, pairing again
+  connection that loaded it, which Send NOVA-HEN closes: there, pairing again
   means restarting the console, running the jailbreak, and connecting NOVA from
   the page, which then loads it
   and pairs with the permission in one go. The old device stays in
@@ -438,9 +468,7 @@ hand.
    others as they are. If there is no such file, make one with just this:
    `{"schema_version": 2, "features": {"disk_space": true, "notify": true}}`.
    Upload it to the same folder, replacing the old one.
-3. Page *NOVA*: *Connect NOVA*. Tick *I understand…*, then
-   *Connect NOVA*, then *Download* on the question that names v0.1.0-dev.2 or
-   newer. Expected: "NOVA is connected", and lines *Internal disk* and *External
+3. Page *NOVA*: *Send NOVA-HEN*, and *Send* if the window asks. Expected: "NOVA is connected", and lines *Internal disk* and *External
    disk* on the page.
 4. Send a large file (some GB) to `/data` in *Files*. Expected: the internal
    disk's number goes down by its size while the page is open (the app counts 1 GB
@@ -497,7 +525,7 @@ logs in and records it anew. A NOVA error code keeps its kind
 |---|---|
 | Unit tests | `tests/test_nova_probe.cpp` (hello parsing, the probe against an in-process fake Bridge, the time box, the NOVA adapter's report), `tests/test_providers.cpp` (every adapter against its payload's recorded interface, the router, and the NOVA rules of PROVIDER.md §6.2, §6.4 and §6.5) |
 | Integration | `tests/integration/run_integration.py` with `tools/mock-console/mock_console.py --nexhen --nova-port 0`: the CLI lists the NOVA Bridge and nexHEN, routes the install to nexHEN's package server, and installs a package end to end through it |
-| Connect NOVA (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, closed port, wrong loader, a Bridge started elsewhere, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, consent, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code, cancelled before the console is touched; `tests/test_nova_controller.cpp`: the question, the agreement, the pin, the words of each outcome, and Cancel; `tests/test_nova_dialog.cpp`: the dialog's button and closing it; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
+| Send NOVA-HEN (NOVA builds) | `tests/test_nova_setup.cpp`: the checked ELF to a fake loader, pairing from the loader's output, LAN merge with backup, no loader (nothing downloaded), sent and never answered, a Bridge started elsewhere, what cannot be told to be NOVA, a second copy that says one runs, another console at the address, old ELF, removal with confirmation, a picked ELF sent without a download, a picked non-ELF never sent; the release: newest chosen, PS4 and PS5 never swapped, size, hash and digest, addresses, HTTPS redirects and limits, a changed release, the yes, manifest and protocol, no internet, the kept file checked again and replaced whole, reconnect offline without a new code, cancelled before the console is touched; `tests/test_nova_controller.cpp`: one yes per console, the pin, the words of each outcome, and Cancel; `tests/test_nova_dialog.cpp`: one window the first time, none after, *Check again*; `gui_connect_nova`: offered exactly in NOVA builds; `gui_connect_nova_compiled_out`: the others hold no address of NOVA-HEN's releases |
 | Pairing (NOVA builds) | `tests/test_nova_credentials.cpp` (per console, host-id before address, 0600 from the start), `tests/test_nova_link.cpp` and `tests/test_nova_controller.cpp` against NOVA-SDK's mock Bridge (pairing, wrong code, three wrong codes, expiry, rate limit, login, address update, forgetting); `tests/integration/run_nova_bridge.py` pairs `orbislink-cli` with NOVA-HEN's `nova-bridge-host` on its simulated platform when `-DORBISLINK_NOVA_BRIDGE_HOST=<binary>` is given |
 | Free space and notices (NOVA builds) | `tests/test_nova_link.cpp`, `tests/test_nova_controller.cpp`, `tests/test_nova_setup.cpp` against NOVA-SDK's mock Bridge (each disk's state, the three cases, nothing sent while off, the fixed sentences, the rate limit, many readings with one login, the connection closed with the page, the growing pause, the 15 s, every way of giving up the new pairing; a console that sends pings without end is one that does not answer, for these, the login and the pairing, and the app closes), `tests/test_nova_dialog.cpp` (the page and its dialogs: the button for each state, nothing asked on a timer, the cable at rest, the same lines from one reading to the next, the blocks of the first one, the PS4's note), `tests/test_nova_gui.cpp` (the whole window: a file sent leaves no name in the notice, the page connected to a mock Bridge), `gui_layout_nova_*` (every state of the page), `gui_nova_page` (no entry, indicator or page without NOVA), `tests/nova_notice_text.cmake`; `gui_connect_nova_compiled_out`: the other builds hold neither function's wire name nor the controller's texts (the QML, inert there, is in every build). Tried on one PS4 (the ten-step test); not on a PS5 |
 | CI | the `linux-nova` job checks out NOVA-SDK beside the repository at the pinned commit (`NOVA_SDK_REF`, checked against `NOVA_SDK_COMMIT`), builds with NOVA on and warnings as errors, and runs every test; the other jobs build without NOVA |

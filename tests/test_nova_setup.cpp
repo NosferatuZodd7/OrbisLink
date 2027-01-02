@@ -35,6 +35,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <utility>
 
@@ -58,9 +59,44 @@ nova::mock::MockBridgeConfig bridgeConfig()
 	return config;
 }
 
+// The ports handed out for a Bridge that starts later: free now, so the system may give one again to what listens next.
+std::set<uint16_t> &promised()
+{
+	static std::set<uint16_t> ports;
+	return ports;
+}
+
 uint16_t freePort()
 {
-	return closedPort();
+	return *promised().insert(closedPort()).first;
+}
+
+// A listener on 127.0.0.1 at `port`, or at one that is nobody's with 0; -1 when it cannot be.
+int listenAt(uint16_t *port, int backlog = 4)
+{
+	const int sock = ::socket(AF_INET, SOCK_STREAM, 0);
+	int yes = 1;
+	::setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+	sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(*port);
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	socklen_t length = sizeof(addr);
+	if(::bind(sock, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, backlog) != 0
+		|| ::getsockname(sock, reinterpret_cast<sockaddr *>(&addr), &length) != 0)
+	{
+		::close(sock);
+		return -1;
+	}
+	int listening = sock;
+	if(*port == 0 && promised().count(ntohs(addr.sin_port)))
+	{
+		listening = listenAt(port, backlog); // with this one still taken
+		::close(sock);
+	}
+	else
+		*port = ntohs(addr.sin_port);
+	return listening;
 }
 
 // The jailbreak's ELF loader: takes the ELF, then (when it "runs" it)
@@ -83,17 +119,7 @@ public:
 				::send(client_, line.data(), line.size(), MSG_NOSIGNAL);
 		};
 		bridge_ = std::make_unique<nova::mock::MockBridge>(config);
-		listener_ = ::socket(AF_INET, SOCK_STREAM, 0);
-		int yes = 1;
-		::setsockopt(listener_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
-		sockaddr_in addr {};
-		addr.sin_family = AF_INET;
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-		::bind(listener_, reinterpret_cast<sockaddr *>(&addr), sizeof(addr));
-		::listen(listener_, 4);
-		socklen_t length = sizeof(addr);
-		::getsockname(listener_, reinterpret_cast<sockaddr *>(&addr), &length);
-		port = ntohs(addr.sin_port);
+		listener_ = listenAt(&port);
 		thread_ = std::thread([this]() { serve(); });
 	}
 
@@ -121,6 +147,10 @@ public:
 	void restart() { bridge_->stop(); }
 
 	uint16_t port = 0;
+	// Set before anything is sent: what the NOVA sent prints as it ends, with no Bridge of its own; and what comes before it does
+	// anything.
+	std::string says;
+	std::function<void()> onLoad;
 
 private:
 	void serve()
@@ -130,25 +160,35 @@ private:
 			const int client = ::accept(listener_, nullptr, nullptr);
 			if(client < 0)
 				return;
-			++connections_;
 			{
 				std::lock_guard<std::mutex> lock(mutex_);
 				client_ = client;
-				received_.clear();
 			}
 			char buffer[256];
-			bool started = false;
+			bool started = false, first = true;
 			for(;;)
 			{
 				const ssize_t n = ::recv(client, buffer, sizeof(buffer), 0);
 				if(n <= 0)
 					break;
 				std::lock_guard<std::mutex> lock(mutex_);
-				received_.insert(received_.end(), buffer, buffer + n);
-				if(!started && received_.size() >= kElf.size() && startsNova_)
+				if(std::exchange(first, false)) // one that only looks whether it is there sends nothing
 				{
-					started = true;
+					++connections_;
+					received_.clear();
+				}
+				received_.insert(received_.end(), buffer, buffer + n);
+				if(started || received_.size() < kElf.size())
+					continue;
+				started = true;
+				if(onLoad)
+					onLoad();
+				if(says.empty() && startsNova_)
 					bridge_->listen("127.0.0.1", bridgePort_);
+				else if(!says.empty())
+				{
+					::send(client, says.data(), says.size(), MSG_NOSIGNAL);
+					break; // it ends at once
 				}
 			}
 			std::lock_guard<std::mutex> lock(mutex_);
@@ -220,8 +260,6 @@ struct Setup
 	std::string credentials;
 	std::string kept; // the folder of the last good files
 	test::FakeGitHub github;
-	std::string agreed; // the tag agreed to
-	bool autoUpdate = false;
 	std::map<std::string, std::map<std::string, std::string>> pins;
 	NovaSetupTarget target;
 
@@ -231,11 +269,12 @@ struct Setup
 			/ ("orbislink-nova-setup-" + std::to_string(::getpid()) + "-" + std::to_string(counter()++) + ".json"))
 			.string();
 		kept = credentials + ".kept";
-		agreed = github.publish("0.1.0", 1, kPs4, kPs5);
+		github.publish("0.1.0", 1, kPs4, kPs5);
 		target.host = "127.0.0.1";
 		target.console = "ps5";
 		target.consoleId = "host-id-for-tests";
 		target.bridgePort = freePort();
+		target.helloWaitMs = 1000;
 		target.bridgeWaitMs = 4000;
 		target.codeWaitMs = 4000;
 	}
@@ -257,8 +296,6 @@ struct Setup
 		deps.files = console.io();
 		deps.settleMs = 10;
 		deps.release.download = [this](const std::string &url, size_t maxBytes) { return github.answer(url, maxBytes); };
-		deps.release.agreedTag = agreed;
-		deps.release.autoUpdate = autoUpdate;
 		deps.release.pins = pins;
 		deps.release.keepPin = [this](const payloads::CatalogPayload &release) {
 			payloads::pinOnFirstUse(&pins, release);
@@ -302,10 +339,9 @@ struct LocalFile
 
 ORBISLINK_TEST(a_nova_elf_picked_on_this_pc_is_sent_and_paired_without_a_download)
 {
-	// The second way, always there: no agreement and no console type needed.
+	// The second way, always there: no console type needed.
 	LocalFile elf(kElf);
 	Setup setup;
-	setup.agreed.clear();
 	setup.target.console.clear();
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
@@ -332,13 +368,13 @@ ORBISLINK_TEST(a_picked_file_that_is_not_an_elf_is_never_sent)
 	CHECK(!setup.paired());
 }
 
-ORBISLINK_TEST(nothing_happens_before_the_lan_warning_is_accepted)
+ORBISLINK_TEST(nothing_happens_before_the_yes)
 {
 	Setup setup;
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
 	const NovaSetupResult result = connectNova(setup.target, "", false, setup.deps());
-	CHECK(result.error == NovaSetupError::LanNotConfirmed);
+	CHECK(result.error == NovaSetupError::NotAgreed);
 	CHECK(setup.github.asked.empty());
 	CHECK_EQ(setup.console.writes, 0);
 	CHECK_EQ(loader.connections(), 0);
@@ -364,6 +400,18 @@ ORBISLINK_TEST(connects_lan_on_sends_the_checked_elf_and_pairs_through_the_loade
 	CHECK(again.ok());
 	CHECK_EQ(loader.connections(), 1);
 	CHECK_EQ(setup.github.elvesAsked(), 1);
+	CHECK(lookForNova(setup.target, setup.deps()).ok());
+
+	// The newest one goes the next time, and a PS4 gets its own file.
+	loader.restart();
+	setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
+	CHECK_EQ(connectNova(setup.target, "", true, setup.deps()).release.tag, std::string("v0.1.0-dev.2"));
+	Setup ps4;
+	ps4.target.console = "ps4";
+	FakeLoader other(ps4.target.bridgePort, true);
+	ps4.target.loaderPort = other.port;
+	CHECK_EQ(connectNova(ps4.target, "", true, ps4.deps()).detail, std::string());
+	CHECK(other.received() == std::vector<uint8_t>(kPs4.begin(), kPs4.end()) && ps4.paired());
 }
 
 ORBISLINK_TEST(an_existing_config_is_backed_up_and_merged_not_replaced)
@@ -406,7 +454,7 @@ ORBISLINK_TEST(a_release_that_fails_a_check_sends_nothing_and_no_other_file)
 		std::string elf;
 		CHECK(setup.newest(&elf) == NovaSetupError::None); // v0.1.0-dev.1: kept
 		CHECK(novaElfKept("ps5", setup.kept));
-		setup.agreed = setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
+		setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
 		one.spoil(setup.github);
 		FakeLoader loader(setup.target.bridgePort, true);
 		setup.target.loaderPort = loader.port;
@@ -422,7 +470,6 @@ ORBISLINK_TEST(the_newest_dev_pre_release_with_this_consoles_file_is_chosen)
 {
 	Setup setup;
 	test::FakeGitHub &github = setup.github;
-	setup.autoUpdate = true;
 	std::string elf;
 	const std::string dev10 = github.publish("0.1.0", 10, kPs4 + "10", kPs5 + "10");
 	github.publish("0.1.0", 9, kPs4 + "9", kPs5 + "9"); // published later, still older
@@ -492,6 +539,8 @@ ORBISLINK_TEST(a_ps4_never_gets_a_ps5_file_nor_the_other_way_round)
 	{
 		Setup unknown;
 		unknown.target.console = type;
+		FakeLoader loader(unknown.target.bridgePort, true);
+		unknown.target.loaderPort = loader.port;
 		CHECK(connectNova(unknown.target, "", true, unknown.deps()).error == NovaSetupError::UnknownConsole);
 		CHECK(unknown.github.asked.empty());
 		CHECK_EQ(unknown.console.writes, 0);
@@ -535,7 +584,7 @@ ORBISLINK_TEST(size_hash_and_githubs_digest_must_all_agree)
 	// It matches, and is not an ELF.
 	CHECK(spoilt([&](Setup &s) {
 		s.github.releases.clear();
-		s.agreed = s.github.publish("0.1.0", 1, "MZ, not an ELF", "MZ, not an ELF");
+		s.github.publish("0.1.0", 1, "MZ, not an ELF", "MZ, not an ELF");
 	}) == NovaSetupError::BadRelease);
 	// GitHub does not have it.
 	CHECK(spoilt([&](Setup &s) { s.github.files.erase(address); }) == NovaSetupError::Download);
@@ -596,7 +645,6 @@ ORBISLINK_TEST(a_release_whose_file_changed_is_refused_for_good)
 	// The same tag, published again with another file, all of it consistent.
 	setup.github.releases.clear();
 	setup.github.publish("0.1.0", 1, kPs4, kPs5 + "changed");
-	setup.autoUpdate = true;
 	CHECK(setup.newest(&elf) == NovaSetupError::ReleaseChanged);
 	CHECK(setup.newest(&elf) == NovaSetupError::ReleaseChanged);
 	CHECK_EQ(setup.github.elvesAsked(), 2);
@@ -605,37 +653,6 @@ ORBISLINK_TEST(a_release_whose_file_changed_is_refused_for_good)
 	setup.target.console = "ps4";
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
 	CHECK_EQ(setup.pins["nova-hen-ps4"]["v0.1.0-dev.1"], sha256Hex(kPs4));
-}
-
-ORBISLINK_TEST(only_the_release_agreed_to_is_downloaded)
-{
-	Setup setup;
-	setup.agreed.clear();
-	NovaSetupResult asked = connectNova(setup.target, "", true, setup.deps());
-	CHECK(asked.error == NovaSetupError::NotAgreed);
-	// What to ask about.
-	CHECK_EQ(asked.release.tag, std::string("v0.1.0-dev.1"));
-	CHECK_EQ(asked.release.origin, std::string("https://github.com/NosferatuZodd7/NOVA-HEN"));
-	CHECK(setup.pins.empty());
-	CHECK_EQ(setup.console.writes, 0);
-	setup.agreed = asked.release.tag;
-	std::string elf;
-	CHECK(setup.newest(&elf) == NovaSetupError::None);
-	const int before = setup.github.elvesAsked();
-	// A newer one asks again, unless newer ones may come by themselves.
-	setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
-	CHECK(setup.newest(&elf) == NovaSetupError::NotAgreed);
-	CHECK_EQ(setup.github.elvesAsked(), before);
-	setup.autoUpdate = true;
-	CHECK(setup.newest(&elf) == NovaSetupError::None);
-	CHECK_EQ(elf, kPs5 + "2");
-	// The one agreed to was taken down: the older one left asks.
-	setup.agreed = "v0.1.0-dev.2";
-	setup.github.releases.erase(0);
-	CHECK(setup.newest(&elf) == NovaSetupError::NotAgreed);
-	// That choice alone, with nothing ever agreed to, is no agreement.
-	setup.agreed.clear();
-	CHECK(setup.newest(&elf) == NovaSetupError::NotAgreed);
 }
 
 ORBISLINK_TEST(a_manifest_this_app_cannot_go_by_stops_before_the_download)
@@ -665,6 +682,7 @@ ORBISLINK_TEST(a_manifest_this_app_cannot_go_by_stops_before_the_download)
 	CHECK(with([](json &m) { m["schema"] = 2; }) == NovaSetupError::AppTooOld);
 	CHECK(with([](json &m) { m["schema"] = "1"; }) == NovaSetupError::BadRelease);
 	CHECK(with([](json &m) { m["later"] = json { { "a", 1 } }; }) == NovaSetupError::None);
+	CHECK(with([](json &m) { m["files"]["toolbox-ps5"] = json { { "name", "toolbox-ps5.elf" }, { "size", 4 } }; }) == NovaSetupError::None);
 	// Not a manifest, or not this release's.
 	CHECK(with([](json &m) { m = json::array(); }) == NovaSetupError::BadRelease);
 	CHECK(with([](json &m) { m["name"] = "nova-sdk"; }) == NovaSetupError::BadRelease);
@@ -690,6 +708,8 @@ ORBISLINK_TEST(no_release_no_internet_and_the_rate_limit_are_told_apart)
 	none.github.releases = "a page";
 	CHECK(none.newest(&elf) == NovaSetupError::Download);
 	none.github.offline = true;
+	FakeLoader loader(none.target.bridgePort, true);
+	none.target.loaderPort = loader.port;
 	CHECK(connectNova(none.target, "", true, none.deps()).error == NovaSetupError::Unreachable);
 }
 
@@ -706,18 +726,16 @@ ORBISLINK_TEST(nova_hens_real_release_passes_the_same_checks)
 		Setup setup;
 		NovaReleaseDeps deps = setup.deps().release;
 		deps.download = [](const std::string &url, size_t most) { return novaDownload(url, most); };
-		deps.agreedTag.clear();
 		std::string elf;
-		const NovaSetupResult asked = newestNovaElf(console, deps, &elf);
-		CHECK(asked.error == NovaSetupError::NotAgreed && elf.empty());
-		deps.agreedTag = asked.release.tag;
-		CHECK_EQ(newestNovaElf(console, deps, &elf).detail, std::string());
-		std::printf("  %s %s: %zu bytes, SHA-256 %s\n", console.c_str(), deps.agreedTag.c_str(), elf.size(), sha256Hex(elf).c_str());
+		const NovaSetupResult newest = newestNovaElf(console, deps, &elf);
+		CHECK_EQ(newest.detail, std::string());
+		const std::string tag = newest.release.tag;
+		std::printf("  %s %s: %zu bytes, SHA-256 %s\n", console.c_str(), tag.c_str(), elf.size(), sha256Hex(elf).c_str());
 		deps.pins = setup.pins;
 		std::string kept;
 		CHECK(keptNovaElf(console, deps, &kept).ok() && kept == elf);
 		// That tag, first seen with another file.
-		deps.pins["nova-hen-" + console][deps.agreedTag] = std::string(64, 'a');
+		deps.pins["nova-hen-" + console][tag] = std::string(64, 'a');
 		elf.clear();
 		CHECK(newestNovaElf(console, deps, &elf).error == NovaSetupError::ReleaseChanged && elf.empty());
 	}
@@ -761,7 +779,7 @@ ORBISLINK_TEST(the_kept_file_is_checked_again_and_replaced_whole)
 	CHECK(keptNovaElf("ps5", setup.deps().release, &elf).ok());
 	CHECK_EQ(elf, kPs5);
 	// The next one, whole: the old one goes.
-	setup.agreed = setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
+	setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
 	CHECK(setup.newest(&elf) == NovaSetupError::None);
 	const NovaSetupResult second = keptNovaElf("ps5", setup.deps().release, &elf);
 	CHECK(second.ok() && second.kept);
@@ -806,9 +824,12 @@ ORBISLINK_TEST(cancelling_stops_it_until_the_console_is_touched)
 	Setup setup;
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
-	std::atomic<bool> cancel { false };
+	std::atomic<bool> cancel { true };
 	NovaSetupDeps deps = setup.deps();
 	deps.cancel = &cancel;
+	CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::Cancelled); // while it looks what runs there
+	CHECK(setup.github.asked.empty());
+	cancel = false;
 	// While the ELF comes, which still arrives whole.
 	deps.release.download = [&](const std::string &url, size_t maxBytes) {
 		cancel = url.compare(url.size() - 4, 4, ".elf") == 0;
@@ -851,17 +872,25 @@ ORBISLINK_TEST(no_ftp_means_the_jailbreak_is_not_active)
 {
 	Setup setup;
 	setup.console.answering = false;
+	FakeLoader loader(setup.target.bridgePort, true);
+	setup.target.loaderPort = loader.port;
 	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
 	CHECK(result.error == NovaSetupError::JailbreakInactive);
 }
 
-ORBISLINK_TEST(a_closed_loader_port_is_reported_as_such)
+ORBISLINK_TEST(with_no_loader_it_stops_before_the_download)
 {
-	Setup setup;
-	setup.target.loaderPort = closedPort();
-	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
-	CHECK(result.error == NovaSetupError::PortClosed);
-	CHECK(!setup.paired());
+	for(const char *type : { "ps4", "ps5" })
+	{
+		Setup setup;
+		setup.target.console = type;
+		setup.target.loaderPort = closedPort();
+		const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+		CHECK(result.error == NovaSetupError::PortClosed);
+		CHECK(setup.github.asked.empty());
+		CHECK_EQ(setup.console.writes, 0);
+		CHECK(!setup.paired());
+	}
 }
 
 ORBISLINK_TEST(a_loader_that_does_not_start_nova_is_the_wrong_loader)
@@ -899,6 +928,7 @@ ORBISLINK_TEST(a_bridge_that_already_runs_is_not_sent_a_second_one)
 	setup.target.loaderPort = loader.port;
 	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
 	CHECK(result.error == NovaSetupError::StartedElsewhere);
+	CHECK_EQ(result.bridgeVersion, std::string("0.1.0-mock")); // to be said
 	CHECK(setup.github.asked.empty());
 	CHECK_EQ(loader.connections(), 0);
 }
@@ -927,6 +957,230 @@ ORBISLINK_TEST(a_nova_another_app_loads_meanwhile_is_not_sent_a_second_one)
 		CHECK_EQ(loader.connections(), 0);
 		if(duringDownload)
 			CHECK_EQ(setup.console.writes, 0);
+	}
+}
+
+// Something on NOVA's port that takes the connection and is no NOVA this app knows: nothing is asked of GitHub nor sent,
+// whenever it comes. Looking again sends nothing either.
+ORBISLINK_TEST(what_cannot_be_told_to_be_nova_stops_it)
+{
+	for(const bool duringDownload : { false, true })
+	{
+		Setup setup;
+		FakeLoader loader(freePort(), true);
+		setup.target.loaderPort = loader.port;
+		CHECK(lookForNova(setup.target, setup.deps()).error == NovaSetupError::NotRunning);
+		int silent = -1; // takes the connection and never says hello
+		const auto come = [&]() {
+			if(silent >= 0)
+				return;
+			silent = listenAt(&setup.target.bridgePort, 16);
+			CHECK(silent >= 0);
+		};
+		NovaSetupDeps deps = setup.deps();
+		if(duringDownload)
+			deps.release.download = [&](const std::string &url, size_t maxBytes) {
+				come();
+				return setup.github.answer(url, maxBytes);
+			};
+		else
+			come();
+		CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::Unclear);
+		CHECK(lookForNova(setup.target, setup.deps()).error == NovaSetupError::Unclear);
+		CHECK_EQ(setup.github.asked.empty(), !duringDownload);
+		CHECK_EQ(setup.console.writes, 0);
+		CHECK_EQ(loader.connections(), 0);
+		::close(silent);
+	}
+}
+
+// A NOVA that runs and takes its time the first time is asked once more.
+ORBISLINK_TEST(a_nova_that_is_slow_once_is_found)
+{
+	Setup setup;
+	FakeLoader loader(freePort(), true);
+	setup.target.loaderPort = loader.port;
+	nova::mock::MockBridge running(bridgeConfig());
+	const int slow = listenAt(&setup.target.bridgePort);
+	int held = -1;
+	std::thread first([&]() {
+		held = ::accept(slow, nullptr, nullptr); // and never says hello
+		::close(slow);
+		CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());
+	});
+	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+	first.join();
+	::close(held);
+	CHECK(result.error == NovaSetupError::StartedElsewhere);
+	CHECK_EQ(loader.connections(), 0);
+}
+
+// Taken once and then dropped: something is there, with its queue full (of the first look, as nobody accepts it).
+ORBISLINK_TEST(a_port_taken_once_is_not_one_that_drops)
+{
+	Setup setup;
+	FakeLoader loader(freePort(), true);
+	setup.target.loaderPort = loader.port;
+	const int full = listenAt(&setup.target.bridgePort, 0);
+	CHECK(lookForNova(setup.target, setup.deps()).error == NovaSetupError::Unclear);
+	CHECK(!probeNovaBridge("127.0.0.1", setup.target.bridgePort, 300).taken);
+	::close(full);
+}
+
+// A console that drops what comes to closed ports: never taken and never refused, and its loader answers, so NOVA is sent.
+// Should one run all the same, the new one says so. With no loader either, it is the console or its jailbreak that is off.
+// A full queue that nobody accepts from drops every connection, and stays full until it is closed.
+ORBISLINK_TEST(a_port_that_drops_is_one_with_no_nova_when_the_loader_answers)
+{
+	const struct
+	{
+		bool loads;
+		const char *says;
+		NovaSetupError look, sent;
+	} cases[] = {
+		{ true, "", NovaSetupError::NotRunning, NovaSetupError::None },
+		{ true, "NOVA: runtime failed: NOVA is already running with this data directory; end it first\n",
+			NovaSetupError::NotRunning, NovaSetupError::AnotherRuns },
+		{ false, "", NovaSetupError::PortClosed, NovaSetupError::PortClosed },
+	};
+	for(const auto &one : cases)
+	{
+		Setup setup;
+		setup.target.bridgeWaitMs = 2000;
+		const int full = listenAt(&setup.target.bridgePort, 0);
+		FakeLoader loader(setup.target.bridgePort, true);
+		loader.says = one.says;
+		setup.target.loaderPort = one.loads ? loader.port : freePort();
+		sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(setup.target.bridgePort);
+		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		int held[3];
+		for(int &client : held)
+		{
+			client = ::socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
+			::connect(client, reinterpret_cast<sockaddr *>(&addr), sizeof(addr));
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		const NovaHello dropped = probeNovaBridge("127.0.0.1", setup.target.bridgePort, 300);
+		CHECK(!dropped.taken && !dropped.refused);
+		CHECK(lookForNova(setup.target, setup.deps()).error == one.look);
+		NovaSetupDeps deps = setup.deps();
+		deps.stage = [&](NovaSetupStage stage) {
+			if(stage != NovaSetupStage::Sending)
+				return;
+			for(const int client : held)
+				::close(client);
+			::close(full); // the new NOVA listens there, if it can
+		};
+		CHECK(connectNova(setup.target, "", true, deps).error == one.sent);
+		CHECK_EQ(loader.connections(), one.loads ? 1 : 0);
+		CHECK_EQ(setup.github.asked.empty(), !one.loads);
+		if(one.loads)
+			continue;
+		for(const int client : held)
+			::close(client);
+		::close(full);
+	}
+}
+
+// Part of it went out: that is not "nothing answers, nothing was sent".
+ORBISLINK_TEST(a_connection_that_drops_while_sending_says_so)
+{
+	Setup setup;
+	const std::string big = kPs5 + std::string(40u << 20, 'x'); // more than the sockets hold by themselves
+	setup.github.publish("0.1.0", 2, big, big);
+	setup.target.loaderPort = 0;
+	const int loader = listenAt(&setup.target.loaderPort);
+	std::atomic<bool> took { false };
+	std::thread console([&]() {
+		for(int i = 0; i < 2; ++i) // the one that only looks, and the one that sends
+		{
+			const int client = ::accept(loader, nullptr, nullptr);
+			char byte;
+			took = ::recv(client, &byte, 1, 0) == 1;
+			::close(client);
+		}
+	});
+	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+	console.join();
+	::close(loader);
+	CHECK(result.error == NovaSetupError::SendDropped);
+	CHECK(took);
+}
+
+// Said only once the pairing began: the Bridge that answered was the other one's, whether it gives a code, which is not for
+// the loader's connection, or refuses.
+ORBISLINK_TEST(a_second_nova_that_says_so_only_at_the_pairing_is_told_apart_too)
+{
+	for(const bool refuses : { false, true })
+	{
+		Setup setup;
+		nova::mock::MockBridge other(bridgeConfig());
+		std::atomic<bool> pairing { false };
+		FakeLoader loader(freePort(), true);
+		loader.says = "NOVA: runtime failed: NOVA is already running with this data directory; end it first\n";
+		loader.onLoad = [&]() {
+			CHECK(other.listen("127.0.0.1", setup.target.bridgePort).ok());
+			for(int i = 0; i < 500 && !pairing; ++i)
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		};
+		setup.target.loaderPort = loader.port;
+		NovaLink tv;
+		NovaSetupDeps deps = setup.deps();
+		deps.stage = [&](NovaSetupStage stage) {
+			if(stage != NovaSetupStage::Pairing)
+				return;
+			if(refuses)
+				CHECK(tv.beginPairing("127.0.0.1", setup.target.bridgePort, "OrbisLink TV").ok);
+			pairing = true;
+			std::this_thread::sleep_for(std::chrono::milliseconds(300)); // for its words to arrive
+		};
+		CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::StartedElsewhere);
+		CHECK(pairing);
+		CHECK_EQ(loader.connections(), 1);
+	}
+}
+
+// Both of NOVA-HEN's own words for it. One that answers is used; one that does not is said to be there, not "did not start".
+ORBISLINK_TEST(a_second_nova_that_says_one_runs_is_not_one_that_did_not_start)
+{
+	for(const char *says : { "NOVA: runtime failed: NOVA is already running with this data directory; end it first\n",
+			"NOVA: bridge failed: cannot listen on 0.0.0.0:7710: Address already in use\n" })
+		for(const bool answers : { true, false })
+		{
+			Setup setup;
+			setup.target.bridgeWaitMs = 1500;
+			nova::mock::MockBridge other(bridgeConfig());
+			FakeLoader loader(freePort(), true);
+			loader.says = says;
+			if(answers)
+				loader.onLoad = [&]() { CHECK(other.listen("127.0.0.1", setup.target.bridgePort).ok()); };
+			setup.target.loaderPort = loader.port;
+			const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+			CHECK(result.error == (answers ? NovaSetupError::StartedElsewhere : NovaSetupError::AnotherRuns));
+			CHECK_EQ(result.bridgeVersion, std::string(answers ? "0.1.0-mock" : ""));
+			CHECK_EQ(loader.connections(), 1);
+			CHECK(!setup.paired());
+		}
+}
+
+// The address went to another console at any moment: nothing of NOVA reaches that one.
+ORBISLINK_TEST(a_console_that_changed_meanwhile_gets_nothing)
+{
+	for(const int looks : { 0, 1, 2, 3 }) // the first time, after the download, after the settings, as it is sent
+	{
+		Setup setup;
+		FakeLoader loader(setup.target.bridgePort, true);
+		setup.target.loaderPort = loader.port;
+		int asked = 0;
+		setup.target.mayChange = [&](std::string *why) { return asked++ < looks || (why && (*why = "another console", false)); };
+		const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+		CHECK(result.error == NovaSetupError::AnotherConsole);
+		CHECK_EQ(result.detail, std::string("another console"));
+		CHECK_EQ(loader.connections(), 0);
+		CHECK_EQ(setup.github.asked.empty(), looks == 0);
+		CHECK_EQ(setup.console.writes, looks >= 2 ? 1 : 0);
 	}
 }
 
@@ -967,17 +1221,255 @@ ORBISLINK_TEST(a_nova_busy_pairing_another_app_gives_no_code_and_has_not_refused
 ORBISLINK_TEST(an_older_bridge_than_the_release_is_an_old_elf)
 {
 	Setup setup;
-	setup.agreed = setup.github.publish("0.2.0", 1, kPs4, kPs5); // the mock says 0.1.0
+	setup.github.publish("0.2.0", 1, kPs4, kPs5); // the mock says 0.1.0
 	FakeLoader loader(setup.target.bridgePort, true);
 	setup.target.loaderPort = loader.port;
 	CHECK(connectNova(setup.target, "", true, setup.deps()).error == NovaSetupError::OldElf);
 	CHECK(!setup.paired());
 }
 
+namespace {
+
+// A NOVA whose hello gives `release`, and `replaceable` when it is not null.
+struct Announcing
+{
+	std::string fixtures;
+	Announcing(const Setup &setup, const std::string &release, const nlohmann::json &replaceable)
+		: fixtures(setup.credentials + "." + std::to_string(Setup::counter()++) + ".fixtures")
+	{
+		std::filesystem::copy(NOVA_SDK_FIXTURES, fixtures);
+		std::ifstream in(fixtures + "/system.json");
+		nlohmann::json system = nlohmann::json::parse(in);
+		system["bridge_version"] = "0.1.0";
+		if(!release.empty())
+			system["bridge_release"] = release;
+		if(!replaceable.is_null())
+			system["replaceable"] = replaceable;
+		std::ofstream(fixtures + "/system.json") << system.dump();
+	}
+	~Announcing() { std::filesystem::remove_all(fixtures); }
+	Announcing(const Announcing &) = delete;
+	nova::mock::MockBridgeConfig config() const
+	{
+		nova::mock::MockBridgeConfig config = bridgeConfig();
+		config.fixtures_dir = fixtures;
+		return config;
+	}
+};
+
+} // namespace
+
+// It answers for a second more, which is not yet the new one; then the new one knows the same devices. A PC that is not paired
+// reads the new one's code.
+ORBISLINK_TEST(a_newer_nova_takes_the_place_of_an_older_one_that_leaves)
+{
+	for(const bool paired : { true, false })
+	{
+		Setup setup;
+		setup.github.publish("0.1.0", 10, kPs4, kPs5);
+		setup.target.bridgeWaitMs = paired ? 500 : 20000; // not the limit that counts here
+		const Announcing before(setup, "0.1.0-dev.9", true), after(setup, "0.1.0-dev.10", true);
+		FakeLoader loader(setup.target.bridgePort, true, after.fixtures);
+		setup.target.loaderPort = loader.port;
+		std::string device;
+		if(paired)
+		{
+			setup.target.bridgeWaitMs = 4000;
+			CHECK_EQ(connectNova(setup.target, "", true, setup.deps()).detail, std::string());
+			setup.target.bridgeWaitMs = 500;
+			device = NovaCredentialStore(setup.credentials).load(setup.target.consoleId, "").deviceId;
+			loader.restart();
+		}
+		nova::mock::MockBridge older(before.config());
+		CHECK(older.listen("127.0.0.1", setup.target.bridgePort).ok());
+		loader.onLoad = [&]() {
+			std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+			older.stop();
+		};
+		const int sent = loader.connections();
+		bool pairs = false;
+		NovaSetupDeps deps = setup.deps();
+		deps.stage = [&pairs](NovaSetupStage stage) { pairs = pairs || stage == NovaSetupStage::Pairing; };
+		const NovaSetupResult result = connectNova(setup.target, "", true, deps);
+		CHECK_EQ(result.detail, std::string());
+		CHECK(result.ok() && result.replaced && !result.stays);
+		CHECK_EQ(result.release.tag, std::string("v0.1.0-dev.10"));
+		CHECK_EQ(loader.connections(), sent + 1);
+		CHECK_EQ(probeNovaBridge("127.0.0.1", setup.target.bridgePort, 1500).bridgeRelease, std::string("0.1.0-dev.10"));
+		CHECK_EQ(pairs, !paired);
+		CHECK(setup.paired());
+		if(paired)
+			CHECK_EQ(NovaCredentialStore(setup.credentials).load(setup.target.consoleId, "").deviceId, device);
+		// Sent again: the same one runs, and is used.
+		const size_t asked = setup.github.asked.size();
+		const int elves = setup.github.elvesAsked();
+		const NovaSetupResult again = connectNova(setup.target, "", true, setup.deps());
+		CHECK(again.ok() && !again.replaced);
+		CHECK(setup.github.asked.size() > asked);
+		CHECK_EQ(setup.github.elvesAsked(), elves);
+		CHECK_EQ(loader.connections(), sent + 1);
+		// With no internet the one kept on this PC takes its place too.
+		loader.restart();
+		CHECK(older.listen("127.0.0.1", setup.target.bridgePort).ok());
+		setup.github.offline = true;
+		const NovaSetupResult kept = connectNova(setup.target, "", true, setup.deps());
+		CHECK(kept.ok() && kept.replaced && kept.kept);
+		CHECK_EQ(loader.connections(), sent + 2);
+	}
+}
+
+ORBISLINK_TEST(a_nova_that_is_not_older_or_cannot_leave_is_never_sent_over)
+{
+	const struct
+	{
+		const char *runs;
+		nlohmann::json replaceable;
+		NovaSetupError error;
+	} cases[] = {
+		{ "0.1.0-dev.10", true, NovaSetupError::StartedElsewhere }, // the same
+		{ "0.1.0-dev.11", true, NovaSetupError::StartedElsewhere }, { "0.1.0", true, NovaSetupError::StartedElsewhere },
+		{ "0.1.0-local", true, NovaSetupError::StartedElsewhere }, { "", true, NovaSetupError::StartedElsewhere },
+		{ "0.1.0-dev.4", nullptr, NovaSetupError::RestartFirst }, { "0.1.0-dev.9", false, NovaSetupError::RestartFirst },
+		{ "0.1.0-dev.9", "true", NovaSetupError::RestartFirst }, { "0.1.0-dev.9", 1, NovaSetupError::RestartFirst },
+	};
+	for(const auto &one : cases)
+	{
+		Setup setup;
+		setup.github.publish("0.1.0", 10, kPs4, kPs5);
+		const Announcing says(setup, one.runs, one.replaceable);
+		nova::mock::MockBridge running(says.config());
+		CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());
+		FakeLoader loader(freePort(), true);
+		setup.target.loaderPort = loader.port;
+		const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+		CHECK(result.error == one.error);
+		CHECK_EQ(result.stays, one.error == NovaSetupError::RestartFirst);
+		CHECK_EQ(setup.github.elvesAsked(), 0);
+		CHECK_EQ(setup.console.writes, 0);
+		CHECK_EQ(loader.connections(), 0);
+	}
+}
+
+// What is not known to be newer, what the app has open there, and every way to stop before it is sent: the older one goes on.
+ORBISLINK_TEST(an_older_nova_stays_when_the_newer_is_not_to_be_sent)
+{
+	enum What { File, InUse, InUseLater, Cancel, Offline, NoSettings, OtherConsole, OtherConsoleLater };
+	for(const What what : { File, InUse, InUseLater, Cancel, Offline, NoSettings, OtherConsole, OtherConsoleLater })
+	{
+		Setup setup;
+		setup.github.publish("0.1.0", 10, kPs4, kPs5);
+		const Announcing says(setup, "0.1.0-dev.9", true);
+		nova::mock::MockBridge running(says.config());
+		CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());
+		FakeLoader loader(freePort(), true);
+		setup.target.loaderPort = loader.port;
+		NovaDeviceCredential saved;
+		saved.consoleId = setup.target.consoleId;
+		saved.address = setup.target.host;
+		saved.deviceId = "device";
+		saved.deviceSecret = std::string(64, 'a');
+		CHECK(NovaCredentialStore(setup.credentials).save(saved));
+		NovaSetupDeps deps = setup.deps();
+		std::atomic<bool> cancel { false };
+		deps.cancel = &cancel;
+		std::string picked;
+		int asked = 0;
+		if(what == File)
+			std::ofstream(picked = setup.credentials + ".elf", std::ios::binary) << kPs5;
+		if(what == InUse || what == InUseLater)
+			setup.target.inUse = [&asked, what]() { return asked++ >= (what == InUse ? 0 : 2); };
+		if(what == Cancel)
+			deps.release.download = [&](const std::string &url, size_t maxBytes) {
+				cancel = true;
+				return setup.github.answer(url, maxBytes);
+			};
+		setup.github.offline = what == Offline;
+		setup.console.answering = what != NoSettings;
+		if(what == OtherConsole || what == OtherConsoleLater)
+			setup.target.mayChange = [&asked, what](std::string *why) {
+				return asked++ < (what == OtherConsole ? 2 : 3) || (why && (*why = "another console", false));
+			};
+		const NovaSetupResult result = connectNova(setup.target, picked, true, deps);
+		CHECK(result.error == (what == File ? NovaSetupError::FileUnknown : what == InUse || what == InUseLater ? NovaSetupError::InUse
+				: what == Cancel ? NovaSetupError::Cancelled : what == Offline ? NovaSetupError::Unreachable
+				: what == NoSettings ? NovaSetupError::JailbreakInactive : NovaSetupError::AnotherConsole));
+		CHECK_EQ(result.stays, what != OtherConsole && what != OtherConsoleLater);
+		CHECK_EQ(loader.connections(), 0);
+		CHECK_EQ(setup.console.writes, what == InUseLater || what == OtherConsole || what == OtherConsoleLater ? 1 : 0);
+		CHECK_EQ(setup.github.asked.empty(), what == File);
+		CHECK_EQ(probeNovaBridge("127.0.0.1", setup.target.bridgePort, 1500).bridgeRelease, std::string("0.1.0-dev.9"));
+		std::remove(picked.c_str());
+	}
+}
+
+// The console says that the older one stays, or the new one ended with no word: the older one is used. With nobody answering, the
+// console has to restart.
+ORBISLINK_TEST(a_newer_nova_that_does_not_take_the_place_says_what_is_left)
+{
+	const std::string runs = "NOVA: runtime failed: NOVA is already running with this data directory; end it first ";
+	const struct
+	{
+		std::string says;
+		bool left;
+		NovaSetupError error;
+	} cases[] = {
+		{ runs + "(it was asked to leave and did not within 5 s)\n", false, NovaSetupError::NotReplaced },
+		{ runs + "(it was asked to leave and did not within 17 s)\n", true, NovaSetupError::AnotherRuns },
+		{ "nothing of it\n", false, NovaSetupError::NotReplaced }, { "nothing of it\n", true, NovaSetupError::WrongLoader },
+	};
+	for(const auto &one : cases)
+	{
+		Setup setup;
+		setup.github.publish("0.1.0", 10, kPs4, kPs5);
+		const bool told = one.says.find("already") != std::string::npos;
+		setup.target.replaceWaitMs = told && !one.left ? 30000 : 2500;
+		const Announcing says(setup, "0.1.0-dev.9", true);
+		nova::mock::MockBridge running(says.config());
+		CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());
+		FakeLoader loader(freePort(), true);
+		loader.says = one.says;
+		if(one.left)
+			loader.onLoad = [&running]() { running.stop(); };
+		setup.target.loaderPort = loader.port;
+		const auto start = std::chrono::steady_clock::now();
+		const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+		CHECK(result.error == one.error);
+		CHECK(std::chrono::steady_clock::now() - start < std::chrono::seconds(20)); // what was said is not waited out
+		CHECK_EQ(result.stays, !one.left);
+		CHECK_EQ(loader.connections(), 1);
+	}
+}
+
+// Another PC's newer one came first: it is the one that is used.
+ORBISLINK_TEST(two_that_replace_the_same_nova_at_once_use_the_one_that_came)
+{
+	Setup setup;
+	setup.github.publish("0.1.0", 10, kPs4, kPs5);
+	const Announcing before(setup, "0.1.0-dev.9", true), after(setup, "0.1.0-dev.10", true);
+	nova::mock::MockBridge older(before.config()), other(after.config());
+	CHECK(older.listen("127.0.0.1", setup.target.bridgePort).ok());
+	FakeLoader loader(freePort(), true);
+	loader.says = "NOVA: runtime failed: NOVA is already running with this data directory; end it first\n";
+	loader.onLoad = [&]() {
+		older.stop();
+		CHECK(other.listen("127.0.0.1", setup.target.bridgePort).ok());
+	};
+	setup.target.loaderPort = loader.port;
+	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+	CHECK(result.error == NovaSetupError::StartedElsewhere && !result.stays);
+	CHECK_EQ(result.bridgeVersion, std::string("0.1.0-dev.10"));
+}
+
+ORBISLINK_TEST(how_long_nova_is_waited_for)
+{
+	CHECK_EQ(NovaSetupTarget().bridgeWaitMs, 20000);
+	CHECK_EQ(NovaSetupTarget().replaceWaitMs, 30000);
+}
+
 ORBISLINK_TEST(a_release_whose_bridge_announces_itself_connects_and_pairs)
 {
 	Setup setup;
-	setup.agreed = setup.github.publish("0.1.0", 3, kPs4, kPs5);
+	setup.github.publish("0.1.0", 3, kPs4, kPs5);
 	// NOVA v0.1.0-dev.3's hello: bridge_version as in dev.1 and dev.2, and bridge_release.
 	const std::string fixtures = setup.credentials + ".fixtures";
 	std::filesystem::copy(NOVA_SDK_FIXTURES, fixtures);
@@ -1762,10 +2254,9 @@ ORBISLINK_TEST(functions_chosen_before_connecting_are_there_when_nova_starts)
 		== nlohmann::json::parse(R"({"schema_version":2,"bridge":{"lan_enabled":true},"features":{"notify":true}})"));
 }
 
-ORBISLINK_TEST(the_newest_release_is_named_without_downloading_or_agreeing)
+ORBISLINK_TEST(the_newest_release_is_named_without_downloading)
 {
 	Setup setup;
-	setup.agreed.clear();
 	setup.github.publish("0.1.0", 2, kPs4 + "2", kPs5 + "2");
 	NovaSetupResult newest = newestNovaRelease("ps5", setup.deps().release);
 	CHECK_EQ(newest.detail, std::string());
@@ -1806,6 +2297,9 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 	CHECK(is(facts, State::NotConnected, Action::CheckAgain)); // and no login on its way: that is `busy`
 	facts.failed = true;
 	CHECK(is(facts, State::Failed, Action::Update, true));
+	facts.replaceable = true;
+	CHECK(is(facts, State::Failed, Action::Update));
+	facts.replaceable = false;
 	facts.refused = true; // the console forgot this PC: a login again changes nothing
 	CHECK(is(facts, State::Failed, Action::Pair));
 	facts.failed = facts.refused = false;
@@ -1814,6 +2308,8 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 	CHECK(is(facts, State::Connected, Action::Pair));
 	facts.needsPermission = false;
 	CHECK(is(facts, State::Connected, Action::Update, true));
+	facts.replaceable = true; // it leaves by itself: no restart
+	CHECK(is(facts, State::Connected, Action::Update));
 	CHECK(novaPanelView(facts).version == NovaReleaseKind::Release && !novaPanelView(facts).upToDev2);
 	// The same, a newer one than the published, a local build, or no answer from GitHub yet: no update.
 	for(const char *running : { "0.1.0-dev.4", "0.1.0-dev.5", "0.1.0", "0.1.0-local" })
@@ -1839,24 +2335,25 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 	facts.newest = "v0.3.0-dev.1";
 	CHECK(is(facts, State::Connected, Action::InstallNewest, true));
 
-	// Paired and silent: the kept file, or the newest one when it is newer or none is kept.
+	// Paired and silent: one button whatever is kept and whichever is the newest; the kept file is the other way.
 	facts = NovaPanelFacts();
 	facts.paired = true;
 	facts.newest = "v0.1.0-dev.4";
 	CHECK(is(facts, State::NoAnswer, Action::Connect) && !novaPanelView(facts).orReconnect);
-	facts.kept = "v0.1.0-dev.4";
-	CHECK(is(facts, State::NoAnswer, Action::Reconnect));
-	CHECK(!novaPanelView(facts).orReconnect);
-	facts.kept = "v0.1.0-dev.3";
-	CHECK(is(facts, State::NoAnswer, Action::Update));
-	CHECK(novaPanelView(facts).orReconnect); // for who says no to the new one, or cannot get it
-	facts.newest.clear();
-	CHECK(is(facts, State::NoAnswer, Action::Reconnect));
-	facts.needsPermission = true;
-	CHECK(is(facts, State::NoAnswer, Action::Connect) && novaPanelView(facts).orReconnect);
-	facts.needsPermission = false;
+	for(const char *kept : { "v0.1.0-dev.4", "v0.1.0-dev.3" })
+	{
+		facts.kept = kept;
+		CHECK(is(facts, State::NoAnswer, Action::Connect) && novaPanelView(facts).orReconnect);
+	}
 	facts.failed = true;
-	CHECK(is(facts, State::Failed, Action::Reconnect));
+	CHECK(is(facts, State::Failed, Action::Connect));
+	// What is there could not be told: looked at again first, paired or not, until NOVA answers.
+	facts.unclear = true;
+	CHECK(is(facts, State::Failed, Action::CheckAgain));
+	facts.paired = false;
+	CHECK(is(facts, State::Failed, Action::CheckAgain));
+	facts.answers = true;
+	CHECK(is(facts, State::Failed, Action::Pair));
 }
 
 // It goes with every Connect, and nobody chose it: where it does not fit it stays out, and refuses nothing.

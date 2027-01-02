@@ -205,10 +205,20 @@ ORBISLINK_TEST(nova_that_failed_says_so_and_offers_its_one_way_on)
 {
 	PrepareFacts facts = console("ps5", "nexHEN");
 	facts.novaState = "silent";
-	facts.novaAction = "reconnect";
-	CHECK_EQ(said(facts, "nova"), std::string("not-needed:silent/reconnect"));
+	facts.novaAction = "connect";
+	CHECK_EQ(said(facts, "nova"), std::string("not-needed:silent/connect"));
 	facts.novaState = "error";
-	CHECK_EQ(said(facts, "nova"), std::string("needs:error/reconnect"));
+	CHECK_EQ(said(facts, "nova"), std::string("needs:error/connect"));
+	facts.novaAction = "check"; // it could not be told whether one runs
+	CHECK_EQ(said(facts, "nova"), std::string("needs:error/check"));
+	// One that runs and has a newer version: said, and the steps are on NOVA's page.
+	facts.novaState = "on";
+	facts.novaAction = "update";
+	CHECK_EQ(said(facts, "nova"), std::string("ready:on-older"));
+	facts.novaReplaces = facts.ftp = true; // unless it makes room by itself: the same button sends it
+	CHECK_EQ(said(facts, "nova"), std::string("ready:newer/connect"));
+	facts.ftp = false; // its settings are changed there first
+	CHECK_EQ(said(facts, "nova"), std::string("ready:on-older"));
 	facts.novaState = "busy";
 	CHECK_EQ(said(facts, "nova"), std::string("checking:busy"));
 }

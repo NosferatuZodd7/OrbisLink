@@ -361,6 +361,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.h
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.cpp
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/archive_tool.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/backdrop.cpp
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/converter_tool.cpp)
 	set_target_properties(test_games_controller PROPERTIES AUTOMOC ON)
 	# ps5upload's converter is one file and no other: the test gives its own.
@@ -727,8 +728,8 @@ if(TARGET orbislink-gui)
 		string(APPEND layout_first_pages ",win:nova-page,win:nova-no-console")
 		list(APPEND layout_kinds nova)
 		set(layout_nova nova-off nova-off-end nova-to-pair nova-working nova-first-reading nova-on nova-details nova-end
-			nova-permission nova-restart nova-restarted nova-update nova-install nova-update-silent nova-silent nova-forget
-			nova-remove nova-connect nova-file nova-refused nova-differ nova-ask nova-load-again nova-load-again-switch nova-pair nova-pair-again nova-error
+			nova-permission nova-restart nova-restarted nova-update nova-install nova-unclear nova-silent nova-forget
+			nova-remove nova-connect nova-connect-yes nova-file nova-refused nova-differ nova-load-again nova-load-again-yes nova-pair nova-pair-again nova-error
 			nova-last)
 		list(JOIN layout_nova ",pane:" layout_nova_pane)
 		list(JOIN layout_nova ",win:" layout_nova)
@@ -810,7 +811,7 @@ if(TARGET orbislink-gui)
 		game-discs game-settings-ps1 game-problem discs-dropped converter-failed store-offline store
 		store-counted store-details store-checked store-row store-target store-replace store-update store-source
 		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
-		queue-others queue-others-end queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
+		queue-others queue-others-end queue-conversions queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
 		payload-add-step payload-pc payload-pc-file payload-firmware payload-autostart payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
