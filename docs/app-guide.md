@@ -1591,7 +1591,9 @@ those its authors marked as not tested (some need the newer emulator, and are
 left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
 Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
 a PS4), and Digimon World 4. A game with none of these gets the emulator's own
-config, unchanged (a PS1 game, its serial). `scripts/make-classic-games.py` writes the table
+config, unchanged (a PS1 game, its serial), but for the folders of patches,
+trophies and features that *Rogue v1* names and the package does not have:
+those lines are turned off. `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
 ### The converter for PS5 games
