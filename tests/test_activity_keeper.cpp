@@ -310,11 +310,18 @@ ORBISLINK_TEST(what_another_device_sent_and_did_not_see_installed_is_asked_about
 	}
 	// Given to the console by the TV, which is not told of its end: the same as one that does not know.
 	game.id = "aaaaaaaaaaaaaaa5";
-	tv.now({ job("0123456789000015", "sending", "CUSA00000") });
-	CHECK(until([&]() { return asks(game).againMs > 0; }));
-	tv.now({ job("0123456789000015", "handed", "CUSA00000") });
-	CHECK(until([&]() { return asks(game).untilSaid; }));
-	tv.now({});
+	for(const bool another : { false, true }) // and with one more of the same game handed over
+	{
+		game.id = another ? "aaaaaaaaaaaaaaa6" : "aaaaaaaaaaaaaaa5";
+		ActivityJob store = job(another ? "0123456789000016" : "0123456789000015", "sending", "CUSA00000"), more = job("0123456789000017", "handed", "CUSA00000");
+		store.op = more.op = "store_pkg"; // as the TV says it
+		tv.now({ store });
+		CHECK(until([&]() { return asks(game).againMs > 0; }));
+		store.state = "handed";
+		tv.now(another ? std::vector { store, more } : std::vector { store });
+		CHECK(until([&]() { return asks(game).untilSaid; }));
+		tv.now({});
+	}
 	// Sent, its install still to go, and then that device is switched off: nobody waits for it for ever.
 	game.id = "aaaaaaaaaaaaaaa4";
 	ActivityJob upload = job("0123456789000014", "sending", "CUSA00000");

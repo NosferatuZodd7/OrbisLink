@@ -227,13 +227,22 @@ std::string activityOf(const std::string &fileName)
 
 namespace {
 
-// An account (16 figures: SAVEDATA/<account>/…) or a user of the console (8: /user/home/<user>/…).
-bool somebody(const std::string &name, const std::string &in)
+// An account (16 figures: SAVEDATA/<account>/…), wherever it is in a name ("0011223344556677_save.zip"), or a user of the
+// console (8: /user/home/<user>/…), which is the whole name ("12345678 (1).zip", not "12345678 Game").
+bool somebody(const std::string &whole, const std::string &in)
 {
-	if((name.size() != 16 && name.size() != 8) || name.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
+	const std::string figures = "0123456789abcdefABCDEF", letters = "ghijklmnopqrstuvwxyzGHIJKLMNOPQRSTUVWXYZ";
+	for(size_t from = whole.find_first_of(figures + letters), to; from != std::string::npos; from = whole.find_first_of(figures + letters, to))
+	{
+		to = std::min(whole.find_first_not_of(figures + letters, from), whole.size());
+		if(to - from == 16 && whole.find_first_not_of(figures, from) >= to)
+			return true;
+	}
+	const std::string name = whole.substr(0, std::min(whole.find('.'), whole.find(" (")));
+	if(name.size() != 8 || name.find_first_not_of(figures) != std::string::npos)
 		return false;
 	// A date, where nobody has a folder of their own.
-	const bool date = name.size() == 8 && name.find_first_not_of("0123456789") == std::string::npos && (startsWith(name, "19") || startsWith(name, "20"))
+	const bool date = name.find_first_not_of("0123456789") == std::string::npos && (startsWith(name, "19") || startsWith(name, "20"))
 		&& name.substr(4, 2) >= "01" && name.substr(4, 2) <= "12" && name.substr(6) >= "01" && name.substr(6) <= "31";
 	return !date || in == "home" || in == "SAVEDATA";
 }
@@ -248,7 +257,7 @@ bool namesSomebody(const std::string &path)
 		const std::string name = path.substr(from, to - from);
 		if(ours > 0)
 			--ours;
-		else if(somebody(name.substr(0, name.find_first_of(". ")), in)) // "0011223344556677 (1).tar.gz"
+		else if(somebody(name, in))
 			return true;
 		else if(in == "orbislink" && name == "staging")
 			ours = 2;
