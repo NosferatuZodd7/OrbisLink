@@ -160,7 +160,9 @@ struct Rig
 			const QVariantList jobs = games->conversions();
 			return !games->converting() && std::none_of(jobs.begin(), jobs.end(), [](const QVariant &job) {
 				const QString state = job.toMap()["state"].toString();
-				return state == "waiting" || state == "converting";
+				// Done a moment before its send is in the queue.
+				return state == "waiting" || state == "converting"
+					|| (state == "done" && job.toMap()["send"].toBool() && job.toMap()["sendTask"].toString().isEmpty());
 			});
 		});
 		for(const QVariant &job : games->conversions())
