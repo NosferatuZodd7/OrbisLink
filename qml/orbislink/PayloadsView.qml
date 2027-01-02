@@ -272,6 +272,7 @@ Item {
                + (path.length > 0 ? Theme.factLabelWidth + Theme.space2 : 0)
                + Theme.space3 + headActions.implicitWidth > width
         Layout.fillWidth: true
+        Layout.minimumWidth: 0 // else a narrow card grows with its title, and never stacks
         columns: stacked ? 1 : 2
         columnSpacing: Theme.space3
         rowSpacing: Theme.space2
