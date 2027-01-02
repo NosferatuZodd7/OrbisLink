@@ -15,6 +15,7 @@ GlassDialog {
     size: "large"
     height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
     eyebrow: dialog.folderName
+    eyebrowAsIs: true
     title: qsTr("Organise packages")
     closePolicy: shelf.organizing ? Popup.NoAutoClose : Popup.CloseOnEscape
 

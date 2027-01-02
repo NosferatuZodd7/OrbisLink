@@ -19,7 +19,7 @@ std::unique_ptr<Scene> makeBloom();
 
 namespace {
 
-constexpr float kCycle = 48;      // seconds from one gathering to the next
+constexpr float kCycle = 48;      // seconds from one gathering to the next, as ascii_scene.cpp says
 constexpr float kFoot = 0.95f;    // where the stem has gone out; heights, from the top
 constexpr float kHeart = 0.385f;  // where the flower's middle is
 constexpr float kSize = 0.315f;   // its reach when open

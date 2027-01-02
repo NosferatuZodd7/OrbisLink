@@ -917,6 +917,7 @@ FocusScope {
     GlassDialog {
         id: bigDialog
         eyebrow: root.game.title || ""
+        eyebrowAsIs: true
         title: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
         contentItem: GlassDialog.Body {
             spacing: 10

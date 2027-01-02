@@ -946,9 +946,12 @@ Item {
                     required property int index
                     readonly property bool header: modelData.header === true
                     width: list.width - root.lane
-                    height: header ? Theme.rowHeight + (index > 0 ? Theme.space4 : 0) : Theme.rowHeightTwoLine
+                    // A save's tag and button take a line of their own where they leave the name no room.
+                    height: header ? Theme.rowHeight + (index > 0 ? Theme.space4 : 0)
+                                   : Math.max(Theme.rowHeightTwoLine, line.implicitHeight)
 
                     Loader {
+                        id: line
                         anchors.fill: parent
                         sourceComponent: entry.header ? gameHeader : saveRow
                     }

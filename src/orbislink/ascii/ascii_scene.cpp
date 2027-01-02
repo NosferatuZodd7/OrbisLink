@@ -2,6 +2,7 @@
 #include "orbislink/ascii/ascii_scene.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace orbislink::ascii {
 
@@ -14,11 +15,12 @@ struct Entry {
 	const char *name;
 	std::unique_ptr<Scene> (*make)();
 	double still;
+	double cycle; // the rose goes, and comes back, this often; 0: always there
 };
 
 const Entry kScenes[] = {
-	{ "bonfire", makeBonfire, 4.0 },
-	{ "bloom", makeBloom, 20.0 },
+	{ "bonfire", makeBonfire, 4.0, 0 },
+	{ "bloom", makeBloom, 20.0, 48 },
 };
 
 const Entry *find(const std::string &name)
@@ -49,6 +51,12 @@ double stillSecond(const std::string &name)
 {
 	const Entry *entry = find(name);
 	return entry ? entry->still : 0;
+}
+
+bool isBare(const std::string &name, double second)
+{
+	const Entry *entry = find(name);
+	return entry && entry->cycle > 0 && std::abs(std::remainder(second, entry->cycle)) < 3;
 }
 
 void paint(const Cell *cells, int columns, int rows, const Atlas &atlas, std::uint32_t *pixels, int stride)
