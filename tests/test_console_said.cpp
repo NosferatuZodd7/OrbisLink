@@ -217,15 +217,19 @@ ORBISLINK_TEST(what_nova_sees_running_names_the_jailbreak_while_its_word_is_fres
 	CHECK_EQ(std::string(look().kind()), std::string("ps5"));
 	consoleRuns(target.host, { "nexHEN" });
 	CHECK_EQ(std::string(look().kind()), std::string()); // it runs on a PS4 too
+	Jailbreak ps4 = look();
+	ps4.installer = "goldhen"; // and this installer on no PS5
+	CHECK_EQ(std::string(ps4.kind()), std::string("ps4"));
+	Jailbreak two = ps4;
+	two.together = { "nexHEN", "etaHEN" };
+	CHECK(two != ps4 && two.seen());
 
-	// Its FTP comes back: the console restarted, and another may run.
-	consoleGreeted(target.host, "220 ready");
-	consoleRuns(target.host, { "nexHEN" });
-	consoleGreeted(target.host, "220 ready");
-	CHECK_EQ(look().name, std::string("nexHEN"));
-	consoleGreeted(target.host, "");
-	consoleGreeted(target.host, "220 ready");
-	CHECK(enablersThatRun(target.host).empty());
+	// A look at its FTP takes no word away, with or without a greeting: NOVA's own silence does.
+	for(const char *greeting : { "220 ready", "", "220 ready" })
+	{
+		consoleGreeted(target.host, greeting);
+		CHECK_EQ(look().name, std::string("nexHEN"));
+	}
 
 	consoleRuns(target.host, { "nexHEN" }, 0);
 	CHECK(look().name.empty());

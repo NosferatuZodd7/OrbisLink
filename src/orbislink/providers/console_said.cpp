@@ -60,10 +60,7 @@ void consoleGreeted(const std::string &host, const std::string &greeting)
 	{
 		its.goldHen = ftpServerFromGreeting(greeting).name == "GoldHEN";
 		if(!its.greeted)
-		{
 			its.askAgainMs = 0; // it came back: another may be there
-			its.runs.clear();
-		}
 	}
 	its.greeted = !greeting.empty();
 }

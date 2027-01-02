@@ -407,7 +407,7 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 {
 	using nlohmann::json;
 	// Every key this app writes there.
-	const struct
+	struct
 	{
 		const char *section, *name;
 		std::optional<bool> value;
@@ -434,9 +434,13 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		// here would be lost in that migration.
 		if(!config.contains("schema_version") || config["schema_version"] != 2)
 			return refuse("config.json on the console is not schema 2; start NOVA once so it updates it");
-		for(const auto &key : keys)
+		for(auto &key : keys)
 			if(key.value && config.contains(key.section) && !config[key.section].is_object())
-				return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
+			{
+				if(key.name != std::string("enablers"))
+					return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
+				key.value.reset(); // it goes with every Connect, and nobody chose it: no reason to refuse one
+			}
 	}
 	json was = config;
 	config["schema_version"] = 2;

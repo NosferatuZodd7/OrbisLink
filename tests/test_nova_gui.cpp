@@ -6,6 +6,7 @@
 #include "test_support.h"
 
 #include "fake_ftp_server.h"
+#include "fake_http_server.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/nova/nova_link.h"
 #include "orbislink/providers/nova_probe.h"
@@ -192,6 +193,26 @@ ORBISLINK_TEST(the_window_names_the_jailbreak_nova_sees_and_warns_of_two)
 	console.bridge->set_enablers({ { "running", { { "nexhen", "yes" }, { "etahen", "yes" } } } });
 	wanted = "[[\"HEN\",\"Running at the same time: etaHEN, nexHEN. They can get in each other's way: restart the console and start only one.\"]]";
 	CHECK_EQ(console.asks(asked, wanted, 60000).toStdString(), wanted.toStdString());
+	// With its FTP off too, where nothing else says it.
+	console.settings.ftpPort = orbislink::test::closedPort();
+	CHECK_EQ(console.asks(asked, wanted, 60000).toStdString(), wanted.toStdString());
+}
+
+// nexHEN over another enabler may lock the console up, and one with its FTP and its installer off answers nowhere.
+ORBISLINK_TEST(nexhen_is_not_sent_over_what_only_nova_sees)
+{
+	Console console;
+	console.settings.consoles.front().type = "ps5";
+	console.settings.ftpPort = orbislink::test::closedPort();
+	console.bridge->set_enablers({ { "running", { { "nexhen", "no" }, { "etahen", "yes" } } } });
+	const QString file = console.home.filePath("nexHEN-PS5_v1.50.elf");
+	QFile payload(file);
+	CHECK(payload.open(QIODevice::WriteOnly) && payload.write("\x7f" "ELF nexHEN") > 0);
+	payload.close();
+	const QByteArray once = "payloads.busy || payloads.output.length > 0 || payloads.sendFromPc('" + file.toUtf8() + "', 1)";
+	const QByteArray asked = "[app.jailbreaks[app.consoleAddress] === 'etaHEN' && ((" + once + "), "
+		"payloads.output.join(' ').indexOf('etaHEN already runs on this console') > 0)]";
+	CHECK_EQ(console.asks(asked, "[[true]]", 60000).toStdString(), std::string("[[true]]"));
 }
 
 // A NOVA this PC is not paired with: "Pair" asks for its code, on the console's screen or in another tool's output.

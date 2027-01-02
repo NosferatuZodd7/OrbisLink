@@ -1357,7 +1357,7 @@ void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &se
 		from = tr("It comes from its author's release on GitHub (%1, licence %2), and is checked before it goes.")
 				   .arg(QString::fromStdString(author->version), QString::fromStdString(author->licence));
 	}
-	// shortcut: an etaHEN with its FTP and its package installer off answers nowhere, so the person is told; ask NOVA when it says what runs
+	// shortcut: an etaHEN with its FTP and its package installer off answers nowhere, and only a NOVA this PC is logged in to sees it: so the person is told
 	QStringList text { tr("nexHEN's package server does not answer there. Once nexHEN runs, packages can be installed there, and "
 						  "those in the queue go on by themselves."),
 		tr("If nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose Not now: nexHEN over it may lock the "

@@ -54,18 +54,21 @@ struct Jailbreak
 	{
 		return by == JailbreakBy::Api || by == JailbreakBy::Greeting || by == JailbreakBy::Port || by == JailbreakBy::Nova;
 	}
+	// The same, or more than one and no name.
+	bool seen() const { return answered() || !together.empty(); }
 
 	// "ps4" or "ps5", for a console whose type is not known; "" for a nexHEN
-	// known only by its folder or by NOVA: it runs on both.
+	// known only by its folder or by NOVA: it runs on both (the Remote Package
+	// Installer, on a PS4 alone).
 	const char *kind() const
 	{
-		const auto seen = [this](const char *hen) {
+		const auto is = [this](const char *hen) {
 			return name == hen || std::find(folders.begin(), folders.end(), hen) != folders.end()
 				|| std::find(together.begin(), together.end(), hen) != together.end();
 		};
-		if(seen("etaHEN") || seen("OnionHEN"))
+		if(is("etaHEN") || is("OnionHEN"))
 			return "ps5";
-		return name == "nexHEN" && (by == JailbreakBy::Folder || by == JailbreakBy::Nova) ? "" : "ps4";
+		return name == "nexHEN" && (by == JailbreakBy::Folder || (by == JailbreakBy::Nova && installer != "goldhen")) ? "" : "ps4";
 	}
 
 	bool operator==(const Jailbreak &other) const

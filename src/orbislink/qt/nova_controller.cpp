@@ -3,6 +3,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
+#include "orbislink/providers/console_said.h"
 
 #ifdef ORBISLINK_HAS_NOVA
 #include "orbislink/nova/nova_link.h"
@@ -10,7 +11,6 @@
 #include "orbislink/nova/nova_release.h"
 #include "orbislink/nova/nova_setup.h"
 #include "orbislink/pkg/pkg_inspector.h"
-#include "orbislink/providers/console_said.h"
 #include "orbislink/providers/nova_probe.h"
 #endif
 
@@ -132,6 +132,12 @@ QString explain(const NovaLinkResult &result, bool pairing)
 	if(result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED")
 		return noAnswer();
 	return NovaController::tr("NOVA refused it. What it said is in Log and diagnostics.");
+}
+
+// No answer, or the session is over: asked again it may go well. Anything else is a refusal.
+bool connectionLost(const NovaLinkResult &result)
+{
+	return result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED" || result.code == "SESSION_EXPIRED";
 }
 
 // Not where the code will be: only beginPairing()'s answer says that.
@@ -1047,6 +1053,7 @@ void NovaController::logIn(const QString &consoleId, const QString &address, int
 
 void NovaController::noticeBridge(const QString &consoleId, const QString &address, int port, int ftpPort)
 {
+	pageAddress_ = address;
 	if(enablersLink_ && address != sessionAddress_) // another console is on the page
 	{
 		stopEnablers();
@@ -1400,7 +1407,10 @@ QString NovaController::functionNote(const QString &state, bool notices) const
 void NovaController::watchEnablers(const QString &consoleId, std::shared_ptr<NovaLink> link)
 {
 #ifdef ORBISLINK_HAS_NOVA
-	if(functionState(Function::Enablers) != QLatin1String("ready"))
+	const bool elsewhere = !pageAddress_.isEmpty() && pageAddress_ != sessionAddress_;
+	if(elsewhere)
+		noticed_.clear(); // back on this one, it logs in again
+	if(elsewhere || functionState(Function::Enablers) != QLatin1String("ready"))
 		return stopEnablers();
 	// What it said before this login stays until it is read again.
 	++enablersGeneration_;
@@ -1408,6 +1418,7 @@ void NovaController::watchEnablers(const QString &consoleId, std::shared_ptr<Nov
 	letGo(enablersLink_);
 	enablersLink_ = std::move(link);
 	enablersId_ = consoleId;
+	enablersFailures_ = 0;
 	enablersTimer_->start(kEnablersEveryMs);
 	tickEnablers();
 #else
@@ -1442,8 +1453,14 @@ void NovaController::tickEnablers()
 				return;
 			readingEnablers_ = false;
 			provider::consoleRuns(host, told.running()); // nobody, when it did not answer
-			if(result.code == "CAPABILITY_UNSUPPORTED" || result.code == "UNAUTHENTICATED")
-				stopEnablers(); // until the next login
+			if(!result.ok && enablersFailures_ == 0)
+				logWarning("NOVA Bridge: which jailbreak runs: " + result.code + ": " + result.message);
+			enablersFailures_ = result.ok ? 0 : enablersFailures_ + 1;
+			// Asked again it logs in first, and each login makes NOVA write to the console's disk.
+			if(result.ok || connectionLost(result))
+				enablersTimer_->start(kEnablersEveryMs << std::clamp(enablersFailures_ - 1, 0, 4));
+			else
+				stopEnablers(); // a refusal: until the next login
 		});
 	}).detach();
 #endif
@@ -1533,7 +1550,7 @@ void NovaController::tickDisks()
 			disksFailures_ = result.ok ? 0 : disksFailures_ + 1;
 			// No answer, or the session over: soon again, then less and less. A refusal is not taken back in seconds.
 			disksPause_ = result.ok ? kDisksEveryMs
-				: result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED" || result.code == "SESSION_EXPIRED"
+				: connectionLost(result)
 				? std::min(kDisksEveryMs << std::min(disksFailures_ - 1, 4), kDisksLongestPauseMs)
 				: kDisksLongestPauseMs;
 			disksPause_ = std::max<qint64>(disksPause_, result.retryAfterMs);

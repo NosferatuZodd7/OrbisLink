@@ -842,6 +842,72 @@ ORBISLINK_TEST(what_runs_is_asked_while_logged_in_to_the_console_on_the_page)
 	CHECK(waitFor([&]() { return console.connections() == 0; }));
 }
 
+// Each login makes NOVA write to the console's disk: with no answer it is asked less and less, and a refusal is not asked again.
+ORBISLINK_TEST(a_nova_that_does_not_say_what_runs_is_left_alone)
+{
+	const auto runs = []() { return provider::enablersThatRun(kConsole); };
+	Logger::instance().setLevel(LogLevel::Info); // off in the tests
+	Logger::instance().setConsoleOutput(false);
+	const char *line = "which jailbreak runs: ";
+	PairedConsole console;
+	NovaController nova(host());
+	const auto asksAgainIn = [&nova]() {
+		for(const QTimer *timer : nova.findChildren<QTimer *>())
+			if(timer->isActive() && timer->interval() >= 30000)
+				return timer->interval() / 1000;
+		return 0;
+	};
+	const auto ask = [&nova]() {
+		nova.tickEnablers();
+		CHECK(waitFor([&]() { return !nova.readingEnablers(); }));
+	};
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && !nova.readingEnablers() && !runs().empty(); }));
+	CHECK_EQ(asksAgainIn(), 30);
+
+	const int before = logged(line);
+	console.bridge->stop();
+	for(const int seconds : { 30, 60, 120, 240, 480, 480 })
+	{
+		ask();
+		CHECK_EQ(asksAgainIn(), seconds);
+		CHECK(runs().empty());
+	}
+	CHECK_EQ(logged(line), before + 1);
+	CHECK(console.bridge->listen(kConsole, static_cast<uint16_t>(console.port)).ok());
+	ask();
+	CHECK(!runs().empty());
+	CHECK_EQ(asksAgainIn(), 30);
+
+	const int logins = console.logins;
+	console.turnOff("system.enablers");
+	ask();
+	CHECK(runs().empty());
+	CHECK_EQ(asksAgainIn(), 0);
+	CHECK_EQ(logged(line), before + 2);
+	ask();
+	CHECK_EQ(console.logins.load(), logins);
+	CHECK(waitFor([&]() { return console.connections() == 0; }));
+	Logger::instance().setLevel(LogLevel::Off); // the tests after this one count lines of their own
+}
+
+// The page went to another console before the login was answered: that one alone is asked, and this one again once it is back.
+ORBISLINK_TEST(a_console_left_while_it_logged_in_is_not_asked_what_runs)
+{
+	const auto runs = []() { return provider::enablersThatRun(kConsole); };
+	PairedConsole console;
+	NovaController nova(host());
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(nova.busy());
+	nova.noticeBridge("test-host-b", "192.0.2.8", 0);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	nova.tickEnablers();
+	CHECK(!nova.readingEnablers() && runs().empty());
+	CHECK(waitFor([&]() { return console.connections() == 0; }));
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && !nova.readingEnablers() && !runs().empty(); }));
+}
+
 ORBISLINK_TEST(the_free_space_is_read_every_5_s_with_one_login)
 {
 	PairedConsole console;

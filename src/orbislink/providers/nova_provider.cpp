@@ -24,7 +24,7 @@ class NovaProvider : public ConsoleProvider
 public:
 	std::string id() const override { return "nova"; }
 	std::string displayName() const override { return "NOVA Bridge"; }
-	std::string versionsChecked() const override { return "protocol 1.x (NOVA-SDK 691d885)"; }
+	std::string versionsChecked() const override { return "protocol 1.x (NOVA-SDK d10fa84)"; }
 
 	ProviderReport detect(const ProviderFacts &facts) override
 	{

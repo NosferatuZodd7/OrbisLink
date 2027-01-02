@@ -8,11 +8,13 @@
 #include "orbislink/net/lan_scan.h"
 #include "orbislink/net/net_utils.h"
 #include "orbislink/net/socket_compat.h"
+#include "orbislink/providers/console_said.h"
 #include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "test_support.h"
 
 #include <atomic>
+#include <map>
 #include <memory>
 #include <string>
 #include <thread>
@@ -582,6 +584,15 @@ ORBISLINK_TEST(nexhen_is_found_on_its_ps5_port_and_no_other_console_is_asked_the
 	FakeService goldHen("220 GoldHEN FTP Server v1.3\r\n");
 	CHECK(goldHen.start());
 	CHECK_EQ(manager("ps5", goldHen.port(), packages.port(), packages.port())->checkNow().jailbreak.name, std::string("GoldHEN"));
+	// What NOVA sees takes the greeting's name away, and not what it says of that port.
+	for(const auto &[ftpPort, runs] : std::map<uint16_t, std::vector<std::string>> {
+			{ etaHen.port(), { "nexHEN" } }, { ftp.port(), { "etaHEN", "OnionHEN" } }, { goldHen.port(), { "nexHEN" } } })
+		for(const uint16_t set : { packages.port(), silent })
+		{
+			provider::consoleRuns("127.0.0.1", runs);
+			CHECK(!manager("ps5", ftpPort, set, packages.port())->checkNow().canInstallDirectly());
+		}
+	provider::consoleRuns("127.0.0.1", {});
 	CHECK_EQ(packages.connections(), before);
 	// Nor where another console has that PS5's address by now.
 	for(const uint16_t set : { silent, packages.port() })

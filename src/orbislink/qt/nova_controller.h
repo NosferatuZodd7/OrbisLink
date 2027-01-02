@@ -340,6 +340,7 @@ private:
 	QSet<QString> registerAsked_, registerRefused_;
 	// The console on the page, while its Bridge answers.
 	QString seenId_, seenAddress_;
+	QString pageAddress_; // the console on the page, with a NOVA or not
 	int seenPort_ = 0, seenFtpPort_ = 0;
 	// Whose switches are to be written, and through which port.
 	QString saveId_, saveAddress_, saveSettings_;
@@ -380,6 +381,7 @@ private:
 	QString enablersId_; // whose: the session's console
 	std::shared_ptr<NovaLink> enablersLink_; // the login's own: each login makes NOVA write to the console's disk
 	bool readingEnablers_ = false;
+	int enablersFailures_ = 0; // one after the other
 	int enablersGeneration_ = 0;
 	bool sendingNotice_ = false;
 	QString noticeMessage_;
