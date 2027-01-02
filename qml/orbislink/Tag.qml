@@ -18,6 +18,8 @@ Rectangle {
     property string text: ""
     property string tone: "neutral"
     property bool mono: false
+    // A name somebody gave is in it: never in a theme's capitals.
+    property bool asIs: false
     property bool solid: false
     property string iconName: ""
     property real maximumWidth: Infinity
@@ -26,13 +28,17 @@ Rectangle {
 
     readonly property bool jailbreak: tone === "brass"
     readonly property bool neutral: tone === "neutral" || jailbreak
-    readonly property color toneColor: tone === "accent" || tone === "info" ? tag.look.info
+    // A count or a version in a theme's accent, where the accent names things; else in the colour of information.
+    readonly property bool accented: tone === "accent" && Theme.accentLabels
+    readonly property color toneColor: accented ? tag.look.accent
+                                     : tone === "accent" || tone === "info" ? tag.look.info
                                      : tone === "ok" ? tag.look.ok
                                      : tone === "warn" ? tag.look.warn
                                      : tone === "error" ? tag.look.error
                                      : tag.look.textSecondary
     readonly property color inkColor: neutral ? tag.look.tagText
                                     : solid ? tag.look.surfaceBase
+                                    : accented ? tag.look.accentText
                                     : tone === "accent" || tone === "info" ? tag.look.infoText
                                     : tone === "ok" ? tag.look.okText
                                     : tone === "warn" ? tag.look.warnText
@@ -42,15 +48,17 @@ Rectangle {
     readonly property real iconPart: shownIcon.length > 0 ? 12 + (text.length > 0 ? Theme.space1 : 0) : 0
     implicitWidth: Math.min(maximumWidth, iconPart + Math.ceil(label.implicitWidth) + 2 * Theme.space2 + 2)
     implicitHeight: Theme.tagHeight
-    radius: height / 2
+    radius: Theme.corner(height)
     color: neutral ? tag.look.tagFill
          : solid ? toneColor
+         : accented ? tag.look.accentSubtle
          : tone === "accent" || tone === "info" ? tag.look.infoFill
          : tone === "ok" ? tag.look.okFill
          : tone === "warn" ? tag.look.warnFill
          : tag.look.errorFill
-    border.width: neutral ? Theme.hairline : 0
-    border.color: tag.look.strokeSubtle
+    // A frame is for what can be pressed: there a fact has none, and in Tactical a state has.
+    border.width: (neutral ? !Theme.accentLabels : Theme.marks && !accented) ? Theme.hairline : 0
+    border.color: neutral ? tag.look.strokeSubtle : toneColor
 
     Accessible.role: Accessible.StaticText
     Accessible.name: text
@@ -83,7 +91,9 @@ Rectangle {
             color: tag.inkColor
             font.family: tag.mono ? Theme.fontMono : Theme.fontSans
             font.pixelSize: Theme.typeCaption.pixelSize
-            font.weight: Font.DemiBold
+            font.weight: Theme.typeChip.weight
+            font.letterSpacing: tag.mono ? 0 : Theme.typeChip.letterSpacing
+            font.capitalization: tag.mono || tag.asIs || tag.jailbreak ? Font.MixedCase : Theme.typeChip.capitalization
             elide: Text.ElideRight
         }
     }

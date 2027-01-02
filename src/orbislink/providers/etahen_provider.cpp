@@ -46,9 +46,11 @@ public:
 	{
 		HttpClient client(target_.probeTimeoutMs);
 		const HttpResponse page = client.get(endpoint() + "/");
-		if(detail)
-			*detail = page.transportOk ? "HTTP " + std::to_string(page.status) : page.error;
 		// OnionHEN's plugin has a page there too, but takes files only, not addresses.
+		const bool onionHen = page.transportOk && page.status == 200
+			&& page.body.find("<title>OnionHEN Package Installer</title>") != std::string::npos;
+		if(detail)
+			*detail = onionHen ? kOnionHenPage : page.transportOk ? "HTTP " + std::to_string(page.status) : page.error;
 		return page.transportOk && page.status == 200 && page.body.find("DPIv2") != std::string::npos
 			&& page.body.find("OnionHEN") == std::string::npos;
 	}
@@ -82,7 +84,7 @@ private:
 		if(!response.transportOk)
 			return InstallerResult::error(ErrorKind::Unreachable,
 				std::string(QT_TRANSLATE_NOOP("Messages",
-					"etaHEN's DPI v2 is not answering: turn it on in etaHEN (DPI_v2=1 in config.ini)."))
+					"etaHEN's DPI v2 is not answering: turn it on in etaHEN's toolbox, under Services."))
 					+ " (" + response.error + ")");
 		InstallerResult result;
 		result.httpStatus = response.status;
@@ -108,7 +110,8 @@ private:
 		}
 		else
 			result.message = QT_TRANSLATE_NOOP("Messages", "The remote installer rejected the request.");
-		logError("Remote installer (DPI v2): " + url + " -> " + response.body.substr(0, 200));
+		logError("Remote installer (DPI v2): " + url + " not accepted (HTTP " + std::to_string(response.status) + "): "
+			+ response.body.substr(0, 200));
 		return result;
 	}
 
@@ -143,9 +146,10 @@ public:
 		install.support = Support::Supported;
 		install.port = installer_.port();
 		install.reach = dpi ? Reach::Answered : Reach::Silent;
-		install.note = dpi ? std::string()
-						   : QT_TRANSLATE_NOOP("Messages", "etaHEN's DPI v2 installer did not answer: turn it on "
-											   "(DPI_v2=1 in config.ini).");
+		install.note = dpi ? std::string() : answeredInstead(facts, id());
+		if(!dpi && install.note.empty())
+			install.note = QT_TRANSLATE_NOOP("Messages", "etaHEN's DPI v2 installer did not answer: turn it on "
+				"in etaHEN's toolbox, under Services.");
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
 		report.capabilities[Capability::InstallQueue].note = kNotOffered;
 		// A folder may be left from before: it does not say what runs now.

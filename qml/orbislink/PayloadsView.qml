@@ -29,6 +29,8 @@ Item {
     // over Remote Play (SectionOverlay) the overlay is the frame and closes it.
     // back() stays for whoever shows it to listen to.
     property bool framed: true
+    // Its question before sending is open: the window's own wait for it.
+    readonly property bool asking: firmwareDialog.visible
 
     readonly property bool online: payloads.online
     readonly property bool ps5: payloads.kind === "ps5"
@@ -209,7 +211,7 @@ Item {
     // Shown from the start (a page opened by --demo-view).
     Component.onCompleted: if (visible) visibleChanged()
     // The list is read the first time the library is opened.
-    onLibraryChanged: if (library && payloads.catalog.length === 0 && !payloads.catalogLoading) payloads.refreshCatalog()
+    onLibraryChanged: if (library) payloads.openCatalog()
     // FTP came back (or went): read again.
     onOnlineChanged: if (visible && online && !payloads.busy) payloads.refresh()
     // Another console, that answers already or was chosen during a job.
@@ -230,6 +232,7 @@ Item {
             firmwareDialog.body = question
             firmwareDialog.open()
         }
+        function onAutoStartAsked(name, path, question) { root.askAutoStart(name, path, question) }
         function onFoldersChanged() { root.readUnread() }
         function onBusyChanged() {
             if (payloads.busy)
@@ -271,6 +274,7 @@ Item {
                + (path.length > 0 ? Theme.factLabelWidth + Theme.space2 : 0)
                + Theme.space3 + headActions.implicitWidth > width
         Layout.fillWidth: true
+        Layout.minimumWidth: 0 // else a narrow card grows with its title, and never stacks
         columns: stacked ? 1 : 2
         columnSpacing: Theme.space3
         rowSpacing: Theme.space2
@@ -326,6 +330,7 @@ Item {
         // actions.
         PageHeader {
             title: root.framed ? qsTr("Payloads") : ""
+            page: "payloads"
             rule: false
             subtitle: payloads.busy && payloads.status.length > 0 ? payloads.status
                     : [root.unknownKind ? payloads.enabler
@@ -345,6 +350,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 iconName: "gamepad"
                 opensMenu: payloads.consoles.length > 1
+                asIs: true
                 text: payloads.targetName
                 maximumWidth: Theme.sideNavWidth
                 enabled: !payloads.busy
@@ -510,7 +516,7 @@ Item {
             contentHeight: sections.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
             GridLayout {
                 id: sections
@@ -643,6 +649,7 @@ Item {
 
                                             EngravedRule {
                                                 visible: fileItem.index > 0
+                                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                                 anchors.left: parent.left
                                                 anchors.right: parent.right
                                                 anchors.leftMargin: Theme.rowPadding
@@ -671,13 +678,15 @@ Item {
                                                 onMenuRequested: (from) => fileMenu.ask(file, from, folderCard.modelData.readOnly)
 
                                                 // Starts by itself, where the folder allows it; the same
-                                                // width either way, so names line up.
-                                                leading: Item {
-                                                    width: fileRow.switchable ? Theme.space12 + Theme.space6 : Theme.iconControl
+                                                // width either way, so names line up. Then, on a PS5, its picture
+                                                // from the library, or a drawn sign.
+                                                leading: Row {
                                                     height: Theme.rowHeight
+                                                    spacing: Theme.space2
                                                     Column {
                                                         visible: fileRow.switchable
-                                                        anchors.centerIn: parent
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: Theme.space12 + Theme.space6
                                                         spacing: 0
                                                         StyledCheck {
                                                             anchors.horizontalCenter: parent.horizontalCenter
@@ -698,7 +707,7 @@ Item {
                                                             onEnabledChanged: if (enabled) checked = Qt.binding(() => fileRow.file.autoStart)
                                                         }
                                                         ElideText {
-                                                            width: Theme.space12 + Theme.space6
+                                                            width: parent.width
                                                             horizontalAlignment: Text.AlignHCenter
                                                             text: fileRow.file.autoStart ? qsTr("Auto", "a payload that starts by itself")
                                                                                          : qsTr("Off", "a payload that does not start by itself")
@@ -706,12 +715,30 @@ Item {
                                                             font: Theme.typeCaption
                                                         }
                                                     }
-                                                    Icon {
-                                                        visible: !fileRow.switchable
-                                                        anchors.centerIn: parent
-                                                        name: fileRow.file.critical ? "unlock" : "file"
-                                                        size: Theme.iconControl
-                                                        color: fileRow.file.critical ? Theme.henIcon : Theme.textSecondary
+                                                    Rectangle {
+                                                        visible: !fileRow.switchable || payloads.kind === "ps5"
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        width: payloads.kind === "ps5" ? Theme.space8 : Theme.iconControl
+                                                        height: width
+                                                        radius: Theme.radiusRow
+                                                        color: payloads.kind === "ps5" ? Theme.surfaceSunken : "transparent"
+                                                        border.width: payloads.kind === "ps5" ? Theme.hairline : 0
+                                                        border.color: Theme.strokeSubtle
+                                                        CoverArt {
+                                                            id: fileArt
+                                                            anchors.fill: parent
+                                                            visible: ready
+                                                            picture: fileRow.file.picture || ""
+                                                            edge: false
+                                                            radius: parent.radius
+                                                        }
+                                                        Icon {
+                                                            visible: !fileArt.ready
+                                                            anchors.centerIn: parent
+                                                            name: fileRow.file.critical ? "unlock" : payloads.kind === "ps5" ? "zap" : "file"
+                                                            size: Theme.iconControl
+                                                            color: fileRow.file.critical ? Theme.henIcon : Theme.textSecondary
+                                                        }
                                                     }
                                                 }
 
@@ -1112,7 +1139,7 @@ Item {
                         clip: true
                         spacing: 0
                         boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                         // Rows only: a list read again changes what they show, and
                         // keeps the place and a menu open on one of them.
                         model: ListModel { id: libraryRows }
@@ -1138,6 +1165,7 @@ Item {
                             height: implicitHeight
                             EngravedRule {
                                 visible: payloadItem.index > 0
+                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: Theme.rowPadding
@@ -1152,18 +1180,44 @@ Item {
                                 anchors.right: parent.right
                                 title: payload.name + (payload.version.length > 0 ? "  " + payload.version : "")
                                 titleMono: true
-                                // A tool from its author's own release: where from and its
-                                // licence; else what it does, its kind and date. First of
-                                // all, that this console's firmware may not take it.
-                                readonly property bool tooOld: (payload.newestFirmware || 0) > 0 && payloads.ps5Firmware > payload.newestFirmware
-                                metaColor: tooOld ? Theme.warnText : Theme.textSecondary
-                                meta: [tooOld ? qsTr("May not work on this console's firmware") : ""]
+                                // Its picture; a drawn sign for one that has none.
+                                leading: Rectangle {
+                                    width: Theme.rowHeightTwoLine - 2 * Theme.space2
+                                    height: width
+                                    radius: Theme.radiusRow
+                                    color: Theme.surfaceSunken
+                                    border.width: Theme.hairline
+                                    border.color: Theme.strokeSubtle
+                                    CoverArt {
+                                        id: payloadArt
+                                        anchors.fill: parent
+                                        visible: ready
+                                        picture: payloadRow.payload.picture || ""
+                                        edge: false
+                                        radius: parent.radius
+                                    }
+                                    Icon {
+                                        visible: !payloadArt.ready
+                                        anchors.centerIn: parent
+                                        name: "zap"
+                                        size: Theme.iconControl
+                                        color: Theme.textSecondary
+                                    }
+                                }
+                                // A tool from its author's own release: where from, its licence
+                                // and what it does; else its kind, its date and what it does.
+                                // First of all, that this console's firmware may not take it.
+                                readonly property bool wrongFirmware: payloads.ps5Firmware > 0
+                                                               && ((payload.newestFirmware || 0) > 0 && payloads.ps5Firmware > payload.newestFirmware
+                                                                   || payloads.ps5Firmware < (payload.oldestFirmware || 0))
+                                metaColor: wrongFirmware ? Theme.warnText : Theme.textSecondary
+                                meta: [wrongFirmware ? qsTr("May not work on this console's firmware") : ""]
                                       .concat((payload.origin || "").length > 0
                                               ? [qsTr("From %1 · licence: %2").arg(payload.origin)
                                                  .arg((payload.licence || "").length > 0 ? payload.licence
-                                                                                         : qsTr("none stated in its repository"))]
-                                              : [payload.newerThanList === true ? qsTr("from its author, newer than the list") : "",
-                                                 payload.category, payload.lastUpdate, payload.description])
+                                                                                         : qsTr("none stated in its repository")),
+                                                 payload.description]
+                                              : [payload.from, payload.category, payload.lastUpdate, payload.description])
                                       .filter(function (t) { return t && t.length > 0 }).join("  ·  ")
 
                                 Tag {
@@ -1406,27 +1460,40 @@ Item {
         onConfirmed: payloads.sendAnyway()
     }
 
-    // Before an account activator starts by itself. path: its switch; "" for a step of the list being put in order.
+    // Before an account activator, or a kstuff for other firmware or beside another one, starts by itself. path: its switch;
+    // "" for a step of the list being put in order; a folder's id to install it there.
     ConfirmDialog {
         id: autoStartDialog
         objectName: "autoStartDialog"
-        confirmText: qsTr("Turn on anyway")
+        confirmText: installs(payload.path) ? qsTr("Install anyway") : qsTr("Turn on anyway")
+        function installs(path) { return path.length > 0 && path[0] !== "/" }
+        payload: ({ name: "", path: "" })
         onConfirmed: (value) => {
-            if (value.path.length > 0)
-                payloads.setAutoStart(value.path, true)
+            if (installs(value.path))
+                payloads.installFromCatalog(value.name, value.path, "", "", true)
+            else if (value.path.length > 0)
+                payloads.setAutoStart(value.path, true, true)
             else
                 orderDialog.addStep(value.name)
         }
     }
     function asksAutoStart(name, path) {
         const note = root.ps5 ? payloads.activatorNote(name) : ""
+        const beside = path.length === 0 ? payloads.kstuffBeside(name, orderDialog.steps().map((step) => step.name)) : ""
+        if (beside.length > 0) {
+            root.askAutoStart(name, path, beside)
+            return true
+        }
         if (note.length === 0)
             return false
-        autoStartDialog.payload = { name: name, path: path }
-        autoStartDialog.heading = qsTr("Start %1 by itself?").arg(name)
-        autoStartDialog.body = note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then.")
-        autoStartDialog.open()
+        root.askAutoStart(name, path, note + "\n\n" + qsTr("Starting by itself, it runs again each time, for whichever user is the current one then."))
         return true
+    }
+    function askAutoStart(name, path, question) {
+        autoStartDialog.payload = { name: name, path: path }
+        autoStartDialog.heading = autoStartDialog.installs(path) ? qsTr("Install %1?").arg(name) : qsTr("Start %1 by itself?").arg(name)
+        autoStartDialog.body = question
+        autoStartDialog.open()
     }
 
     // The steps of the autoload list being put in order.

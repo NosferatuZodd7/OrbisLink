@@ -21,7 +21,7 @@ PLATFORM="${1:-}"
 DEST="${2:-}"
 [ -n "$PLATFORM" ] && [ -n "$DEST" ] || { echo "usage: $0 windows|linux <folder>" >&2; exit 2; }
 
-VERSION=24.09
+VERSION=26.07
 BASE="https://github.com/ip7z/7zip/releases/download/$VERSION"
 CACHE="${ORBISLINK_7ZIP_CACHE:-$REPO/build-7zip}"
 mkdir -p "$CACHE" "$DEST"
@@ -38,7 +38,7 @@ fetch() {
 
 # The Linux build: the program itself on Linux, and what opens the Windows
 # installer (a 7-Zip archive) on the machine that makes the Windows one.
-LINUX_TAR="$(fetch 7z2409-linux-x64.tar.xz 914c7e20ad5ef8e4d3cf08620ff8894b28fe11b7eb99809d6930870fbe48a281)"
+LINUX_TAR="$(fetch 7z2607-linux-x64.tar.xz 727abe35ce156da6eb45c369467e2d10ca22939b647fe5c011745d9556a55615)"
 LINUX="$CACHE/linux"
 rm -rf "$LINUX"
 mkdir -p "$LINUX"
@@ -51,7 +51,7 @@ case "$PLATFORM" in
 		cp "$LINUX/License.txt" "$LINUX/readme.txt" "$DEST/"
 		;;
 	windows)
-		INSTALLER="$(fetch 7z2409-x64.exe bdd1a33de78618d16ee4ce148b849932c05d0015491c34887846d431d29f308e)"
+		INSTALLER="$(fetch 7z2607-x64.exe 8e060d5a418d7f546bfe731676c8eccf7955f529f17b15a33bf4059200c37e49)"
 		WIN="$CACHE/windows"
 		rm -rf "$WIN"
 		mkdir -p "$WIN"

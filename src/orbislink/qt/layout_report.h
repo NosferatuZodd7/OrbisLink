@@ -52,6 +52,8 @@ namespace orbislink::layoutreport {
 //   menu     an open menu within 4 px of the window's edge or over the control
 //            it was opened from, a row's text that does not start where the
 //            others do, or one cut in a menu under its `widthLimit`
+//   code     a QR code (objectName "qrCode") whose modules are not a whole
+//            number of the screen's pixels, with grey in it, or not on white
 //   snap     at scale 1, a control or card not on a whole pixel (blurred edges)
 //   rest     no frame in ten seconds without a list being filled: nothing of
 //            the window was measured

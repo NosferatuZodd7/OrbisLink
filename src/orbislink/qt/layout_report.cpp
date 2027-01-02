@@ -8,6 +8,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFontMetricsF>
+#include <QImage>
 #include <QJSValue>
 #include <QKeyEvent>
 #include <QQmlApplicationEngine>
@@ -24,6 +25,7 @@
 #include <QSet>
 #include <QTextLayout>
 #include <QTimer>
+#include <QtMath>
 #include <algorithm>
 #include <functional>
 #include <cmath>
@@ -341,6 +343,7 @@ struct Walk
 	QList<QQuickItem *> bars;
 	// Every list and page on screen, and the round discs an icon or two letters sit in.
 	QList<QQuickItem *> pages, discs;
+	QList<QPointer<QQuickItem>> codes; // looked at once the frame is over: its picture draws the window again
 
 	void add(const QString &line)
 	{
@@ -422,6 +425,48 @@ struct Walk
 		auto off = [](qreal v) { return std::abs(v - std::round(v)) > 0.01; };
 		if(window->effectiveDevicePixelRatio() == 1 && (off(rect.x()) || off(rect.y())))
 			add(QStringLiteral("snap: %1 at %2 is between pixels").arg(name, rectText(rect)));
+	}
+
+	void qrCodes()
+	{
+		for(const QPointer<QQuickItem> &item : std::as_const(codes))
+			if(item)
+				qrCode(item);
+	}
+
+	// As a phone's camera needs it, on the window's own picture: a whole number of
+	// pixels for each module, nothing between black and white, white around it.
+	void qrCode(const QQuickItem *item)
+	{
+		for(const QQuickItem *at = item; at; at = at->parentItem())
+			if(at->opacity() < 1)
+				return; // its window still fades in: it is seen again as the page is scrolled
+		const qreal scale = window->effectiveDevicePixelRatio(), module = item->width() * scale / real(item, "implicitWidth");
+		if(std::abs(module - std::round(module)) > 0.01)
+			add(QStringLiteral("code: %1 pixels for each module of a QR code").arg(module));
+		const QImage picture = window->grabWindow();
+		const QRectF rect = sceneRect(item), shows = visiblePart(item->parentItem(), QRectF(0, 0, window->width(), window->height()), top);
+		const auto pixels = [&](const QRectF &part) {
+			const QRectF seen = part.intersected(shows);
+			return QRect(QPoint(qCeil(seen.left() * scale), qCeil(seen.top() * scale)),
+				QPoint(qFloor(seen.right() * scale) - 1, qFloor(seen.bottom() * scale) - 1)).intersected(picture.rect());
+		};
+		const QRect code = pixels(rect), beside = pixels(rect.adjusted(-2, 20, 2, -20)); // clear of its tile's round corners
+		const QRect around = code.united(beside);
+		bool grey = false, dark = false;
+		for(int y = around.top(); y <= around.bottom(); ++y)
+			for(int x = around.left(); x <= around.right(); ++x)
+			{
+				const QRgb colour = picture.pixel(x, y) & 0xFFFFFF;
+				if(code.contains(x, y))
+					grey = grey || (colour != 0 && colour != 0xFFFFFF);
+				else if(beside.contains(x, y))
+					dark = dark || colour != 0xFFFFFF;
+			}
+		if(grey)
+			add(QStringLiteral("code: grey in a QR code"));
+		if(dark)
+			add(QStringLiteral("code: a QR code not on white"));
 	}
 
 	void control(QQuickItem *item, const QString &type)
@@ -837,6 +882,8 @@ struct Walk
 					add(QStringLiteral("line: the line at %1 is on the edge of %2 at %3").arg(rectText(line), boxName(box), rectText(card)));
 		if(self && inherits(item, "QQuickRowLayout"))
 			rowPlaces(item);
+		if(self && item->objectName() == QLatin1String("qrCode"))
+			codes << item;
 		if(self && !typeAmong(item, {QStringLiteral("QueueRail")}).isEmpty())
 			jobsCounted(item);
 		// The sidebar as it stands: every item whole, or out of sight.
@@ -1052,6 +1099,7 @@ struct Walk
 		bars.clear();
 		pages.clear();
 		discs.clear();
+		codes.clear();
 		visit(top);
 		covers();
 		textsApart();
@@ -1139,6 +1187,7 @@ QStringList check(QQuickWindow *window, QQuickItem *root, bool withNotice)
 		}
 		else if(!walked) // not drawn at all: nothing changes meanwhile
 			walk.pass();
+		walk.qrCodes();
 	};
 	pass();
 	if(!rests)
@@ -1415,8 +1464,10 @@ const PaneSurface kPaneSurfaces[] = {
 		"if (!root.busy) { app.addPaths(['%1/a-instalar.pkg'], 0); app.addPaths([1, 2, 3, 4, 5, 6].map(n => '%1/a-seguir-' + n + '.pkg'), 0) }",
 		"root.runningCount > 0 && root.waitingCount > 4 && root.finishedCount > 1", "", false},
 	{"queue-paused", "TransferPanel", "", "app.pauseQueue()", "app.queuePaused", "app.resumeQueue()", false},
-	{"console-blocked", "ConsoleSwitch", "", "root.open()", "menu.opened && root.block.length > 0", "menu.close()", true},
 	{"password", "TransferPanel", "", "tabs.currentIndex = 0; archivePassword.ask('Jogo de Exemplo.7z', true, null)", "archivePassword.opened", "archivePassword.close()", true},
+	{"queue-cancel-all", "TransferPanel", "", "cancelDialog.here = 'Uma consola com um nome mesmo muito comprido'; cancelDialog.body = "
+		"'Um jogo de exemplo com um título mesmo muito comprido também vai a caminho de Sala PS4, Quarto PS5.'; cancelDialog.open()",
+		"cancelDialog.opened", "cancelDialog.close()", true},
 	{"conflict", "", "", "app.addPaths(['%1/leia-me.txt', '%1/Jogo-de-Exemplo.pkg'], 1, '/data/pkg/')", "uploadConflictDialog.opened",
 		"uploadConflictDialog.close()", true},
 	// The pane closed: its jobs in a narrow column.
@@ -1429,6 +1480,12 @@ const PaneSurface kPaneSurfaces[] = {
 		// Its help comes up once by itself: put away, the banner under it is what is measured.
 		"app.waitingForInstaller && window.installerHelpSeen && (serviceHelpDialog.close(), !serviceHelpDialog.visible)", "", false},
 	{"installer-help", "", "", "window.showInstallerHelp()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},
+	{"nexhen-ask", "", "", "nexHenDialog.heading = qsTranslate('Main', 'Send nexHEN to %' + '1?').arg('Quarto PS5'); nexHenDialog.body = ["
+		"qsTranslate('orbislink::PayloadsController', 'nexHEN\\'s package server does not answer there. Once nexHEN runs, packages can be installed there, and those in the queue go on by themselves.'), "
+		"qsTranslate('orbislink::PayloadsController', 'If nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose Not now: nexHEN over it may lock the console up.'), "
+		"qsTranslate('orbislink::PayloadsController', 'It is the one on this PC: %' + '1').arg('/home/exemplo/Transferências/jailbreak/nexHEN-PS5_v1.50.elf'), "
+		"qsTranslate('orbislink::PayloadsController', 'On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be loaded too, in Payloads.')"
+		"].join('\\n\\n'); nexHenDialog.open()", "nexHenDialog.opened", "nexHenDialog.close()", true},
 	{"files-waiting", "FtpBrowser", "", "tabs.currentIndex = 1; app.ftpNavigate('/data/pkg/')", "root.visible && files.count > 4", "", false},
 	// ── the FTP gone too: no tabs, the queue alone; then nothing in it, the
 	// installer back (with neither service and no jobs there is no pane)
@@ -1533,7 +1590,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"var t = function (w) { return qsTranslate('orbislink::PrepareController', w) }; "
 		"var l = function (id, title, state, word, text, action, button) { return { id: id, title: title, state: state, stateText: t(word), text: text, action: action, actionText: button } }; "
 		"dialog.lines = [l('console', 'Quarto PS5 com um nome mesmo muito comprido para uma linha só', 'ready', 'Ready', 'PS5  ·  192.0.2.24', 'change', t('Change…')), "
-		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console: this app does not do that. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
+		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
 		"l('install', t('Installing packages'), 'needs', 'Needs you', app.installerWays, 'usual-port', t('Use port %' + '1').arg(12800)), "
 		"l('files', t('Files (FTP)'), 'unseen', 'Could not see', app.ftpWays, '', ''), "
 		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Send NOVA-HEN')), "
@@ -1575,6 +1632,17 @@ const PaneSurface kPaneSurfaces[] = {
 		"webRemote.addSharedFolder('/usr/share'); webRemote.addSharedFolder('/usr/bin'); window.openSettings(0); settingsDialog.section = 2; "
 		"var page = phoneGroup; while (page.contentY === undefined) page = page.parent; page.contentY = page.contentHeight - page.height",
 		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.sharedFolders.length === 2", "", true},
+	// The page turned on: its address with the QR code, and the pairing code.
+	{"settings-phone-on", "", "settingsDialog.contentItem",
+		"webRemote.setEnabled(true); window.openSettings(0); settingsDialog.section = 2",
+		"var page = phoneGroup; while (page.contentY === undefined) page = page.parent; "
+		"page.contentY = Math.min(phoneGroup.mapToItem(page.contentItem, 0, 0).y, page.contentHeight - page.height); "
+		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.running && urlCode.width > 0", "", true},
+	// The same with an address that is this PC's alone, as with no network: no code, and why.
+	{"settings-phone-alone", "", "settingsDialog.contentItem",
+		"window.title = webRemote.url.split(/[/:]+/)[1]; app.applySettings({ httpBindAddress: '127.0.0.1' })",
+		"settingsDialog.opened && settingsDialog.section === 2 && webRemote.running && !urlCode.visible",
+		"app.applySettings({ httpBindAddress: window.title }); window.title = 'OrbisLink'; webRemote.setEnabled(false)", true},
 	{"settings-play", "", "", "window.openSettings(3)", "settingsDialog.opened && settingsDialog.section === 3", "", true},
 	// Chosen once the window is open, as with the mouse: its page is first shown then.
 	{"settings-look", "", "", "window.openSettings(0)", "settingsDialog.opened && (settingsDialog.section = 4) === 4", "", true},
@@ -1625,6 +1693,8 @@ const PaneSurface kPaneSurfaces[] = {
 	{"session-again", "StreamArea", "", "stage1.ctrl = { streaming: false, restarting: true, returning: true, sessionDetail: qsTranslate('orbislink::StreamController', 'Starting again at %' + '1p, %' + '2 fps…').arg(1080).arg(60), "
 		"cantDisplay: false, connectStage: '', address: stream.address }", "stage1.ctrl.restarting", "stage1.ctrl = Qt.binding(function () { return root.built ? stream : null })", false},
 	{"rest-mode", "StreamArea", "", "restDialog.ask(stream)", "restDialog.opened", "restDialog.close()", true},
+	// A PS5's with firmware 14.x: what users report of it too.
+	{"rest-mode-ps5", "StreamArea", "", "restDialog.ask({ consolePs5: true, address: " PS5_CONSOLE " })", "restDialog.opened && restDialog.warning.length > 0", "restDialog.close()", true},
 	{"settings-session", "", "", "window.openSettings(0)", "window.anyStreaming && settingsDialog.opened", "settingsDialog.close()", true},
 	{"over-games", "", "", "window.showSection('games')", "sectionOverlay.visible && window.overSection === 'games' && " AT_TOP, "", false},
 	{"over-store", "", "", "window.showSection('store')", "window.overSection === 'store' && " AT_TOP, "", false},
@@ -1675,7 +1745,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"shelf.query = ''; shelf.onlyGames = false", false},
 	{"library-place", "ShelfView", "", "app.selectConsole(app.consoles[0].address); window.view = 'games'; shelf.onlyGames = false; " OPEN_PLACE("preset-downloads"), "!shelf.loading && shelf.count > 9", "", false},
 	{"library-pick-none", "ShelfView", "", "view.picking = true", "pickBar.visible && pickBar.count === 0 && " NOT_CUT("pickBar", "Shift"), "", false},
-	{"library-picked", "ShelfView", "", "view.pickAll()", "pickBar.count > 5", "view.stopPicking()", false},
+	{"library-picked", "ShelfView", "", "view.pickAll()", "pickBar.count > 2", "view.stopPicking()", false},
 	{"library-filter", "ShelfView", "", "filterButton.clicked()", "filterMenu.opened", "filterMenu.close()", true},
 	{"library-sort", "ShelfView", "", "sortButton.clicked()", "sortMenu.opened", "sortMenu.close()", true},
 	{"library-add", "ShelfView", "", "view.addPlace(addPlaceButton)", "addMenu.opened", "addMenu.close()", true},
@@ -1683,7 +1753,16 @@ const PaneSurface kPaneSurfaces[] = {
 	// wide one: a package, one that cannot be read, a PS5 app folder, a payload.
 	{"details-package", "ShelfView", "", FIND_CARD("shelf.card(i).official === true") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "", false},
-	{"details-more", "ShelfView", "", "moreButton.clicked()", "moreMenu.opened || !moreButton.visible", "moreMenu.close(); detailsDialog.close()", true},
+	{"details-more", "ShelfView", "", "gameMore.clicked()", "moreMenu.opened", "moreMenu.close(); detailsDialog.close()", true},
+	// What the console has may have been read before "full" put it there.
+	{"library-read", "ShelfView", "", "shelf.refresh()",
+		"!shelf.loading && Array.from(Array(shelf.count).keys()).some(function (i) { return shelf.card(i).state === 'complete' })", "", false},
+	// A game with nothing more to send: the other consoles.
+	{"details-whole", "ShelfView", "", FIND_CARD("shelf.card(i).state === 'complete'") "view.activate(card, 0)",
+		"(view.inspecting || detailsDialog.opened) && gameParts.consolesButton.visible", "", false},
+	{"details-consoles", "ShelfView", "", "gameParts.consolesButton.clicked()",
+		"consolesDialog.opened && !consolesDialog.choices.some(function (one) { return one.reading })",
+		"consolesDialog.close(); detailsDialog.close()", true},
 	{"details-ps5", "ShelfView", "", FIND_CARD("shelf.card(i).titleId === 'PPSA00003'") "view.activate(card, 0)",
 		"view.inspecting || detailsDialog.opened", "detailsDialog.close()", false},
 	{"details-payload", "ShelfView", "", FIND_CARD("(shelf.card(i).actions || []).indexOf('runPayload') >= 0") "view.activate(card, 0)",
@@ -1695,7 +1774,11 @@ const PaneSurface kPaneSurfaces[] = {
 	// Read at once from this disk: put back to not read yet, as it opens.
 	{"organise-reading", "ShelfView", "organizeDialog.contentItem", "view.organize()",
 		"dialog.opened && (!dialog.planned || dialog.steps.length > 0) && !shelf.organizing && (dialog.steps = [], dialog.planned = false, true)", "", true},
-	{"organise", "ShelfView", "organizeDialog.contentItem", "dialog.plan()", "dialog.planned && dialog.steps.length > 4", "dialog.close()", true},
+	{"organise", "ShelfView", "organizeDialog.contentItem", "dialog.plan()", "dialog.planned && dialog.steps.length > 4", "", true},
+	// A package in parts that do not join: why it stays.
+	{"organise-parts", "ShelfView", "organizeDialog.contentItem", "dialog.steps = [{ from: 'Jogo-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha_0.pkg  ·  3 partes', to: '', "
+		"duplicate: false, sameAs: '', changes: false, problem: qsTranslate('orbislink::ShelfController', 'Left as it is: %' + '1').arg('Jogo-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha_2.pkg') }]",
+		"dialog.steps.length === 1", "dialog.close()", true},
 	{"archive-password", "ShelfView", "", "archivePassword.ask('Jogo de Exemplo com um nome mesmo muito comprido.7z', false, null)",
 		"archivePassword.opened", "archivePassword.close()", true},
 	// The console's: installed, their removal, a copy that does not fit this PC.
@@ -1742,15 +1825,21 @@ const PaneSurface kPaneSurfaces[] = {
 	{"converter-picked", "GamesView", "", "root.tab = 1; games.games.forEach(g => root.toggle(g.path))", "root.tab === 1 && root.selected.length > 4", "", false},
 	{"game-many", "GamesView", "", "gameDialog.begin(root.selectedGames())", "gameDialog.opened", "gameDialog.close(); root.selected = []", true},
 	{"game", "GamesView", "", FIND_DISC("g.platform === 'ps2' && g.convertible") "gameDialog.begin([disc])", "gameDialog.opened", "", true},
-	// Every row it has: a wider view known, several emulators, a picture, a line it refuses.
+	// Every row it has: a wider view known, patches, one refused, several emulators, a picture, a line it refuses.
 	{"game-settings", "GamesView", "gameDialog.contentItem",
 		"classic.openSettings(); classic.set('icon', '%1/Capa-de-Exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha.png'); "
 		"classic.values = Object.assign({}, classic.values, { known: true, widescreen: true, emulators: ['Exemplo v1', 'Exemplo v2'] }); "
+		"classic.patchRefused = 'Estes dois mudam o mesmo sítio do jogo: escolhe só um deles, e experimenta um de cada vez.'; "
 		"classic.set('lines', 'uma linha que não é uma opção do emulador, e que não acaba logo')",
-		DISC_SETTINGS ".opened && classic.problem.length > 0", DISC_SETTINGS ".close(); dialog.close()", true},
+		// The patches once what is known of the disc has come: it would take their place.
+		DISC_SETTINGS ".opened && classic.problem.length > 0 && classic.patchNote !== qsTranslate('ClassicSettings', 'Looking on GitHub for patches made for this disc, by its serial and checksum…') && "
+		"(classic.patches = [{ name: '60 FPS', about: 'Patch de Exemplo: 60 imagens por segundo, precisa de um processador mais rápido.' }, "
+		"{ name: 'Sem barras pretas, com um nome mesmo muito comprido para a linha', about: 'por alguém' }]).length > 0", DISC_SETTINGS ".close(); dialog.close()", true},
 	{"game-discs", "GamesView", "", FIND_DISC("g.discs > 1") "gameDialog.begin([disc])",
 		"gameDialog.opened && gameDialog.game.discs > 1", "", true},
-	{"game-settings-ps1", "GamesView", "gameDialog.contentItem", "classic.openSettings()",
+	// A European game, with a script of its own.
+	{"game-settings-ps1", "GamesView", "gameDialog.contentItem", "classic.openSettings(); classic.values = Object.assign({}, classic.values, { video: 'PAL', "
+		"script: '/nada/um-script-de-exemplo-com-um-nome-mesmo-muito-comprido-para-a-linha-onde-aparece.lua' })",
 		DISC_SETTINGS ".opened && classic.values.discs > 1", DISC_SETTINGS ".close(); dialog.close()", true},
 	{"game-problem", "GamesView", "", "gameDialog.begin([Object.assign({}, games.games[0], { convertible: false, serial: '', "
 		"problem: qsTranslate('Messages', 'the cue sheet cannot be followed: a track has no start (INDEX 01)') })])",
@@ -1804,6 +1893,11 @@ const PaneSurface kPaneSurfaces[] = {
 		"app.shadowMountSilent && store.working.length === 0 && (root.inspecting || detailsDialog.opened || (detailsDialog.open(), false))",
 		"detailsDialog.close()", false},
 	{"queue-scan-silent", "", "", "window.panelVisible = true", "window.panelShown", "window.panelVisible = false; " ASK_WEB("/job-none", ""), false},
+	// What the TV and another PC say they are doing on the PS5, and a file of a newer app's.
+	{"queue-others", "", "", ASK_WEB("/others", "window.panelVisible = true; app.checkServicesNow()"),
+		"window.panelShown && app.otherDevices.length > 3 && app.otherDevicesUnsure && transferPanel.visible", "", false},
+	{"queue-others-end", "", "transferPanel.children[0]", "window.panelVisible = true; list.contentY = Math.max(0, list.contentHeight - list.height)",
+		"window.panelShown && list.atYEnd", "window.panelVisible = false; " ASK_WEB("/others-none", ""), false},
 	// A PS5 with nexHEN (tests/with-mock-consoles.py): its own queue over the app's.
 	{"queue-nexhen", "", "", "var host = " PS5_CONSOLE ".replace(/\\.124$/, '.125'); app.addConsole('PS5 com nexHEN', host, 'ps5'); app.selectConsole(host); "
 		"window.panelVisible = true", "window.panelShown && app.nexHenQueue.length > 5",
@@ -1842,10 +1936,13 @@ const PaneSurface kPaneSurfaces[] = {
 	{"payload-firmware", "PayloadsView", "", "firmwareDialog.heading = 'Exemplo exemplo-menu-com-um-nome-mesmo-muito-comprido-para-a-linha.elf?'; "
 		"firmwareDialog.body = 'Um texto de exemplo tão comprido como o da pergunta: conhece o firmware até 14.22 e esta consola tem o 14.42.'; firmwareDialog.open()",
 		"firmwareDialog.opened", "firmwareDialog.close()", true},
+	// The longest question: an account activator, set to start by itself.
+	{"payload-autostart", "PayloadsView", "", "payloads.setTarget(" PS5_CONSOLE "); root.asksAutoStart('AIO-Activator.elf', '/data/etaHEN/payloads/AIO-Activator.elf')",
+		"autoStartDialog.opened", "autoStartDialog.close()", true},
 	{"payload-consent", "PayloadsView", "",
 		"fetchConsent.ask({ name: 'kstuff-lite', version: '1.0', tag: 'v1.0', origin: 'github.com/exemplo/kstuff-lite', licence: '' }, '')",
 		"fetchConsent.opened", "fetchConsent.close()", true},
-	{"payload-library-reading", "PayloadsView", "", "window.view = 'payloads'; payloads.setTarget(" PS5_CONSOLE "); root.tab = 1; " HOLD("payloads.refreshCatalog()"), "root.library && payloads.catalogLoading && payloads.catalog.length === 0", RELEASE, false},
+	{"payload-library-reading", "PayloadsView", "", "window.view = 'payloads'; payloads.setTarget(" PS5_CONSOLE "); " HOLD("root.tab = 1; payloads.refreshCatalog()"), "root.library && payloads.catalogLoading && payloads.catalog.length === 0", RELEASE, false},
 	{"payload-library-failed", "PayloadsView", "", "", "root.library && !payloads.catalogLoading && payloads.catalogError.length > 0", "", false},
 	{"payload-library-details", "PayloadsView", "", STATE_DETAILS("root", "true"), "root.library && payloads.catalogError.length > 0",
 		STATE_DETAILS("root", "false") "; root.tab = 0", false},
@@ -1873,6 +1970,12 @@ const PaneSurface kPaneSurfaces[] = {
 		"detailsDialog.opened && detailsDialog.ready && detailsDialog.d.error.length > 0", "detailsDialog.close()", true},
 	{"save-link", "SavesView", "", "linkDialog.ask(saves.users[0])", "linkDialog.opened", "linkDialog.close()", true},
 	{"save-send", "SavesView", "", "confirmSend.ask(root.selectedKeys(), " PS5_CONSOLE ")", "confirmSend.opened && confirmSend.ready", "confirmSend.close()", true},
+	{"save-send-copies", "SavesView", "", "confirmSend.ask([root.shown[0].key], app.consoles[0].address); confirmSend.copies = ["
+		"{ name: '20260101-100000', text: confirmSend.copyText({ date: '01/01/2026 10:00:15', size: '104.9 MB', fromConsole: true }) }, "
+		"{ name: '', text: confirmSend.copyText({ date: '03/10/2026 18:42:26', size: '104.9 MB', latest: true, onConsole: true, fromConsole: true }) }];"
+		" copyBox.currentIndex = 1",
+		// The widest row, whole: what the console has is said last.
+		"confirmSend.opened && copyBox.visible && !copyBox.contentItem.truncated", "confirmSend.close()", true},
 	{"save-send-offline", "SavesView", "", "confirmSend.ask(root.selectedKeys(), " SILENT_CONSOLE ")", "confirmSend.opened && confirmSend.ready && !confirmSend.reachable",
 		"confirmSend.close()", true},
 	{"save-resign", "SavesView", "", "resignDialog.ask(root.selectedKeys(), 2); resignDialog.account = 'typed'", "resignDialog.opened", "resignDialog.close()", true},
@@ -1962,8 +2065,8 @@ const PaneSurface kPaneSurfaces[] = {
 		"root.active && !ftpZone.enabledZone && !installZone.enabledZone && installZone.disabledReason.length > 0 && !/\\n/.test(installZone.disabledReason) "
 		"&& ftpZone.contentTop === installZone.contentTop", "root.hide(); app.selectConsole(" PS5_CONSOLE ")", false},
 	{"drop-off", "DropOverlay", "", "root.show(root.width / 2, root.height / 2); ftpZone.enabledZone = false; "
-		"ftpZone.disabledReason = qsTranslate('orbislink::AppController', 'FTP is not running on the console: load the ftpsrv payload (with your payload loader, or "
-		"Payloads → Send from this PC…), or turn on etaHEN\\'s FTP (FTP=1 in config.ini). Nothing answered on %' + '1.').arg('1337, 2121, 21')",
+		"ftpZone.disabledReason = qsTranslate('orbislink::AppController', 'FTP is not running on the console: nothing answered on %' + '1.').arg('1337, 2121, 21') + ' ' + "
+		"qsTranslate('orbislink::AppController', '• On a PS5, load the ftpsrv payload with your payload loader, or from this PC in Payloads → Send from this PC…')",
 		"root.active && !ftpZone.enabledZone && ftpZone.contentTop === installZone.contentTop",
 		"root.hide(); ftpZone.enabledZone = Qt.binding(function () { return app.canUseFtp }); ftpZone.disabledReason = Qt.binding(function () { return app.ftpHint })", false},
 };
@@ -2294,6 +2397,9 @@ struct RuleCase
 	const char *correct;
 };
 
+// Something like a QR code: 10 modules a side, two of them its light border.
+#define SMALL_CODE "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKAQAAAAClSfIQAAAAFUlEQVR42mP4f4ABiK4eYHiFSoLFAftzELq2Cl8qAAAAAElFTkSuQmCC"
+
 const RuleCase kRuleCases[] = {
 	{"overlap:", 1, "one button over another; what changes once the frame is laid out, before the next is, does not count",
 		R"(StyledButton { x: 20; y: 20; text: "Example" }
@@ -2308,6 +2414,11 @@ const RuleCase kRuleCases[] = {
 		R"(ListView { id: list; x: 20; y: 20; width: 300; height: 200; spacing: 0; cacheBuffer: 300; model: 30
 			delegate: ListRow { width: 290; title: "Example"; StyledButton { chip: true; text: "Example" } }
 			Timer { interval: 200; repeat: true; running: true; onTriggered: list.model = list.model === 30 ? 25 : 30 } })"},
+	{"code:", 3, "a QR code of 3.3 pixels a module, smoothed, on black",
+		R"(Rectangle { x: 20; y: 20; width: 90; height: 90; color: "black"
+			Image { objectName: "qrCode"; anchors.centerIn: parent; width: implicitWidth * 3.3; height: width; source: ")" SMALL_CODE R"(" } })",
+		R"(Rectangle { x: 20; y: 20; width: 90; height: 90; color: "white"
+			Image { objectName: "qrCode"; anchors.centerIn: parent; width: implicitWidth * 3; height: width; smooth: false; source: ")" SMALL_CODE R"(" } })"},
 	{"bar:", 1, "a page's scroll bar put by hand at the window's top, not the list's",
 		R"(Flickable { id: list; x: 20; y: 60; width: 200; height: 100; contentHeight: 300; clip: true
 			ScrollBar.vertical: ScrollBar { parent: list.parent; x: 230; y: 0; height: list.height; policy: ScrollBar.AlwaysOn } })",

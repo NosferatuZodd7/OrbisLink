@@ -45,7 +45,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.round(row.valueX * 0.6)
         height: Theme.space2
-        radius: height / 2
+        radius: Theme.corner(height)
         color: row.block
     }
     Rectangle {
@@ -54,7 +54,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: Math.round((parent.width - x) * 0.4)
         height: Theme.space2
-        radius: height / 2
+        radius: Theme.corner(height)
         color: row.block
     }
     Rectangle {
@@ -63,7 +63,7 @@ Rectangle {
         y: row.compact ? Math.round((row.height - height) / 2) : Theme.space3 + Theme.space1
         width: Math.round(parent.width * (row.compact ? 0.28 + 0.04 * (row.delay % 3) : 0.32))
         height: Theme.space3
-        radius: height / 2
+        radius: Theme.corner(height)
         color: row.block
     }
     Rectangle {
@@ -72,7 +72,7 @@ Rectangle {
         y: Theme.space8
         width: Math.round(parent.width * 0.2)
         height: Theme.space2
-        radius: height / 2
+        radius: Theme.corner(height)
         color: row.block
     }
     Rectangle {
@@ -82,7 +82,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: row.compact ? Theme.space12 + Theme.space1 : Theme.space12 * 2
         height: row.compact ? Theme.space2 : Theme.chipHeight
-        radius: height / 2
+        radius: Theme.corner(height)
         color: row.block
     }
 

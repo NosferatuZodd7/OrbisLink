@@ -50,12 +50,12 @@ option(ORBISLINK_WITH_CONSOLE_ENV "Show the console's environment (activator set
 # tried on a real PS5; the testing builds (release.yml, beta) turn it on,
 # marked experimental.
 option(ORBISLINK_WITH_SHADOWMOUNT "Offer ShadowMountPlus's page (games, moves, uploads)" OFF)
-# Titan Core, kstuff-lite and etaHEN in the payload library: downloaded when used,
+# Titan Core, the kstuffs, etaHEN and nexHEN in the payload library: downloaded when used,
 # only from their authors' own GitHub releases, checked by SHA-256, after the
 # user agrees to each. Off by default and in the stable releases; the testing
 # builds (release.yml, beta) turn it on. The community list never offers them,
 # whatever this says.
-option(ORBISLINK_WITH_PAYLOAD_FETCH "Offer Titan Core, kstuff-lite and etaHEN from their authors' releases" OFF)
+option(ORBISLINK_WITH_PAYLOAD_FETCH "Offer Titan Core, the kstuffs, etaHEN and nexHEN from their authors' releases" OFF)
 
 # The five options above are for testing builds only: a stable release with
 # any of them on is refused here, whatever the workflow or a script asks for.
@@ -106,10 +106,12 @@ endif()
 add_library(orbislink_core STATIC
 	src/orbislink/captures/console_captures.cpp
 	src/orbislink/cheats/cheats.cpp
+	src/orbislink/common/disk.cpp
 	src/orbislink/common/installation.cpp
 	src/orbislink/common/json.cpp
 	src/orbislink/common/log.cpp
 	src/orbislink/common/pcm_convert.cpp
+	src/orbislink/common/qr_code.cpp
 	src/orbislink/common/util.cpp
 	src/orbislink/console/activator_safety.cpp
 	src/orbislink/console/compat_table.cpp
@@ -117,6 +119,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/console/prepare_lines.cpp
 	src/orbislink/ftp/ftp_client.cpp
 	src/orbislink/ftp/ftp_stream.cpp
+	src/orbislink/ftp/at_once.cpp
 	src/orbislink/ftp/remote_move.cpp
 	src/orbislink/http/local_http_server.cpp
 	src/orbislink/http/web_remote_server.cpp
@@ -125,6 +128,12 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/console_leftovers.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
+	src/orbislink/ascii/ascii_scene.cpp
+	src/orbislink/ascii/bloom.cpp
+	src/orbislink/ascii/bonfire.cpp
+	src/orbislink/library/activity.cpp
+	src/orbislink/library/activity_keeper.cpp
+	src/orbislink/library/game_parts.cpp
 	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp
 	src/orbislink/library/phone_library.cpp
@@ -133,6 +142,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/shelf.cpp
 	src/orbislink/library/title_groups.cpp
 	src/orbislink/net/curl_global.cpp
+	src/orbislink/net/send_budget.cpp
 	src/orbislink/net/http_client.cpp
 	src/orbislink/net/klog_client.cpp
 	src/orbislink/net/console_locator.cpp
@@ -148,6 +158,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/net/socket_compat.cpp
 	src/orbislink/pkg/pkg_inspector.cpp
 	src/orbislink/pkg/pkg_parts.cpp
+	src/orbislink/pkg/ps5_converter.cpp
 	src/orbislink/pkg/sfo_parser.cpp
 	src/orbislink/providers/console_provider.cpp
 	src/orbislink/providers/console_said.cpp
@@ -160,6 +171,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/providers/prospero_provider.cpp
 	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/queue/queue_activity.cpp
 	src/orbislink/queue/saved_queues.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp
@@ -259,6 +271,8 @@ if(OpenSSL_FOUND)
 		src/orbislink/fpkg/disc_scanner.cpp
 		src/orbislink/fpkg/fpkg_crypto.cpp
 		src/orbislink/fpkg/fpkg_keys.cpp
+		src/orbislink/fpkg/game_patch.cpp
+		src/orbislink/fpkg/libcrypt.cpp
 		src/orbislink/fpkg/param_sfo.cpp
 		src/orbislink/fpkg/pfs_builder.cpp
 		src/orbislink/fpkg/pkg_builder.cpp
@@ -396,8 +410,10 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/cheats_controller.cpp
 			src/orbislink/qt/cover_provider.cpp
 			src/orbislink/qt/archive_tool.cpp
+			src/orbislink/qt/converter_tool.cpp
 			src/orbislink/qt/games_controller.cpp
 			src/orbislink/qt/saves_controller.cpp
+			src/orbislink/qt/payload_picture.cpp
 			src/orbislink/qt/payloads_controller.cpp
 			src/orbislink/qt/shadowmount_control.cpp
 			src/orbislink/qt/library_controller.cpp
@@ -412,10 +428,12 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/confirm_selftest.cpp
 			src/orbislink/qt/design_selftest.cpp
 			src/orbislink/qt/layout_report.cpp
+			src/orbislink/qt/ascii_item.cpp
 			src/orbislink/qt/consoles_selftest.cpp
 			src/orbislink/qt/one_window.cpp
 			src/orbislink/qt/diagnostics.cpp
 			src/orbislink/qt/notifier.cpp
+			src/orbislink/qt/stay_awake.cpp
 			src/orbislink/qt/window_chrome.cpp
 			src/orbislink/qt/web_remote_controller.cpp
 			src/orbislink/qt/nova_controller.cpp
@@ -434,6 +452,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/icons/icons.qrc
 			third-party/figtree/fonts.qrc
 			third-party/jetbrains-mono/fonts.qrc
+			third-party/theme-fonts/fonts.qrc
 			translations/translations.qrc
 			$<$<BOOL:${WIN32}>:${CMAKE_CURRENT_SOURCE_DIR}/src/icons/orbislink.rc>
 		)
@@ -447,8 +466,8 @@ if(ORBISLINK_BUILD_GUI)
 		if(TARGET orbislink_nova)
 			target_link_libraries(orbislink-gui PRIVATE orbislink_nova)
 		endif()
-		# The desktop's notifications on Linux and the like (org.freedesktop.Notifications).
-		# Optional: without Qt D-Bus the window flashes instead.
+		# The desktop's notifications on Linux and the like (org.freedesktop.Notifications), and its sleep held back.
+		# Optional: without Qt D-Bus the window flashes instead, and the PC sleeps when it is set to.
 		if(UNIX AND NOT APPLE)
 			find_package(Qt6 COMPONENTS DBus QUIET)
 			if(TARGET Qt6::DBus)

@@ -4,6 +4,7 @@
 
 #include "orbislink/library/console_library.h"
 #include "orbislink/payloads/payload_catalog.h"
+#include "orbislink/queue/queue_activity.h"
 #include "orbislink/qt/shadowmount_control.h"
 
 #include "orbislink/qt/backdrop.h"
@@ -66,6 +67,8 @@ extern "C" {
 #include <cmath>
 #include <cctype>
 #include <map>
+#include <mutex>
+#include <numeric>
 #include <set>
 
 namespace orbislink {
@@ -296,6 +299,11 @@ void AppController::endChecks(const std::shared_ptr<ConsoleManager> &console)
 	ending_.push_back(std::async(std::launch::async, [console]() { console->stop(); }));
 }
 
+void AppController::endActivity(const std::shared_ptr<library::ActivityKeeper> &activity)
+{
+	ending_.push_back(std::async(std::launch::async, [activity]() { activity->stop(); }));
+}
+
 std::vector<SavedQueue> AppController::stopPosts()
 {
 	saveForNextTime(); // before anything is waited for
@@ -304,7 +312,10 @@ std::vector<SavedQueue> AppController::stopPosts()
 		for(auto &[id, post] : posts_)
 		{
 			endChecks(post.console);
-			stopping.push_back(std::async(std::launch::async, [queue = post.queue]() { queue->stop(); }));
+			stopping.push_back(std::async(std::launch::async, [queue = post.queue, activity = post.activity]() {
+				activity->stop(); // the queue may be asking it
+				queue->stop();
+			}));
 		}
 	}
 	if(httpServer_)
@@ -356,18 +367,35 @@ bool AppController::asSettings(const ConsolePost &post, const ConsoleEntry &cons
 {
 	const Settings now = settingsFor(settings_, console.address);
 	const FtpClient::Config ftp = post.ftp->config();
-	return ftp.host == console.address && ftp.port == now.ftpPort && ftp.maxConnections == now.ftpMaxConnections
+	return ftp.host == console.address && ftp.port == now.ftpPort
 		&& ftp.advancedMode == now.ftpAdvancedMode && post.installerPort == now.installerPort && post.ps5 == consoleIsPs5(console.address);
+}
+
+ServeMove AppController::fileServerMove() const
+{
+	if(!httpServer_ || (httpServer_->running() && !settings_.httpBindAddress.empty()))
+		return ServeMove::Stay;
+	std::vector<std::string> offeredTo;
+	for(const auto &[id, post] : posts_)
+		for(const QueueTask &task : post.queue->needThisPc())
+			if(!task.httpToken.empty())
+				offeredTo.push_back(post.entry.address);
+	return serveMove(httpServer_->running() ? httpServer_->bindAddress() : std::string(), settings_.consoleAddress, offeredTo,
+		localInterfaces());
 }
 
 bool AppController::settle()
 {
 	bool again = false, waits = false;
 	// One file server for all: another address or port of it waits for the installs of every console.
-	bool serve = httpServer_ && served_ != fileServerOf(settings_), installing = false;
+	const ServeMove moved = fileServerMove();
+	const bool asked = httpServer_ && served_ != fileServerOf(settings_);
+	bool serve = asked || moved != ServeMove::Stay, installing = false;
 	for(auto &[id, post] : posts_)
 		installing = post.queue->holdInstalls(serve) || installing;
-	if(serve && !installing)
+	if(installing && !asked && moved == ServeMove::WhenFree)
+		serve = false; // where it is still works: another time
+	if(serve && (!installing || moved == ServeMove::Now))
 	{
 		httpServer_->stop();
 		serveFiles();
@@ -440,7 +468,8 @@ void AppController::moveOnceStopped(const std::string &console)
 	const auto its = posts_.find(console);
 	if(its == posts_.end() || !moving_.insert(console).second)
 		return;
-	std::thread([this, life = lifeline_, console, queue = its->second.queue]() {
+	std::thread([this, life = lifeline_, console, queue = its->second.queue, activity = its->second.activity]() {
+		activity->stop(); // the queue may be asking it
 		queue->stop();
 		life->post([this, console, queue]() {
 			const auto post = posts_.find(console);
@@ -522,6 +551,7 @@ void AppController::movePost(const ConsoleEntry &console)
 	if(its == posts_.end())
 		return;
 	const bool inUse = its->second.queue == queue_;
+	endActivity(std::exchange(its->second.activity, nullptr)); // its queue may be asking it
 	its->second.queue->stop();
 	const std::string jobs = its->second.queue->toJson(true);
 	makePost({ console, false, jobs });
@@ -533,14 +563,23 @@ void AppController::movePost(const ConsoleEntry &console)
 
 void AppController::makePost(const SavedQueue &saved)
 {
-	moving_.erase(saved.console.id); // the one being stopped is over
+	const bool moving = moving_.erase(saved.console.id) != 0; // the one being stopped is over
+	const Settings its = settingsFor(settings_, saved.console.address);
 	// The one before may still be running, with all its work done: it uses what goes with it.
+	std::shared_ptr<library::ActivityKeeper> activityThere;
+	std::shared_ptr<library::ActivityKeeper::Besides> besides;
 	if(const auto before = posts_.find(saved.console.id); before != posts_.end())
 	{
+		const FtpClient::Config was = before->second.ftp->config();
+		if(before->second.activity && !moving && !before->second.gone && was.host == its.consoleAddress && was.port == its.ftpPort
+			&& was.advancedMode == its.ftpAdvancedMode)
+			activityThere = before->second.activity; // what the Store or the Library does there goes on being said
+		else if(before->second.activity)
+			endActivity(before->second.activity);
+		besides = before->second.besides;
 		before->second.queue->stop();
 		endChecks(before->second.console);
 	}
-	const Settings its = settingsFor(settings_, saved.console.address);
 	knowConsoles(); // before its queue starts
 	ConsolePost post;
 	post.number = ++lastPost_;
@@ -562,7 +601,7 @@ void AppController::makePost(const SavedQueue &saved)
 	FtpClient::Config ftpConfig;
 	ftpConfig.host = its.consoleAddress;
 	ftpConfig.port = its.ftpPort;
-	ftpConfig.maxConnections = its.ftpMaxConnections;
+	askAtOnce(&ftpConfig, its.consoleAddress);
 	ftpConfig.advancedMode = its.ftpAdvancedMode;
 	ftpConfig.mayChange = [who = who_, id = saved.console.id, address = its.consoleAddress](std::string *why) {
 		return who->mayChange(id, address, why);
@@ -579,13 +618,40 @@ void AppController::makePost(const SavedQueue &saved)
 	deps.installer = post.installer.get();
 	deps.ftp = post.ftp.get();
 	deps.mayChange = ftpConfig.mayChange;
+	library::ActivityKeeper::Setup activity;
+	activity.ftp = ftpConfig;
+	activity.me = installationId();
+	activity.draft = joinPath(SettingsStore::defaultDirectory(), "activity-" + sha256Hex(saved.console.id).substr(0, 16) + ".json");
+	const auto itsQueue = std::make_shared<std::weak_ptr<InstallQueue>>();
+	activity.mine = [itsQueue]() {
+		const std::shared_ptr<InstallQueue> queue = itsQueue->lock();
+		return queue ? activityOfQueue(queue->tasks(), queue->history(100), queue->paused(), queue->settings().installAfterUpload)
+					 : library::Activity();
+	};
+	activity.changed = [this, life = lifeline_]() { life->post([this]() { readOthers(); }); };
+	activity.besides = besides;
+	if(!activityThere)
+	{
+		post.activity = std::make_shared<library::ActivityKeeper>(activity);
+		post.activity->watch(false);        // until it is the one in use (useConsole)
+		post.activity->setReachable(false); // until it is checked (takeStatus)
+	}
+	else
+		post.activity = activityThere;
+	post.besides = post.activity->besides();
+	deps.mayBegin = askOthers(post.activity);
+	deps.turns = sendTurns_;
 	post.queue = std::make_shared<InstallQueue>(deps, its);
+	*itsQueue = post.queue;
 	if(!saved.jobs.empty())
 		post.queue->fromJson(saved.jobs);
+	if(activityThere)
+		activityThere->setMine(activity.mine); // with its jobs in it, as it may be asked at once
 	if(pausedByPerson_)
 		pauseByPerson(*post.queue);
 	if(!served_.empty() && served_ != fileServerOf(settings_))
 		post.queue->holdInstalls(true); // as the others: another file server is coming (settle)
+	waitingHelpSaid_.erase(saved.console.id); // another address, say: another wait
 	post.queue->setListener([this, life = lifeline_, id = saved.console.id](const QueueTask &task) {
 		const bool terminal = task.isTerminal();
 		const QString title = QString::fromStdString(task.title);
@@ -637,6 +703,13 @@ void AppController::makePost(const SavedQueue &saved)
 					handImageToShadowMount(taskId, imageLanded, address);
 				}
 				emit queueStateChanged();
+				// Once, as the queue starts waiting, what to do: on a PS4 open
+				// Remote Package Installer; on a PS5 the installer is a payload
+				// or an etaHEN setting.
+				if(!from->waitingForService())
+					waitingHelpSaid_.erase(id);
+				else if(!from->waitingForFtp())
+					sayWaitingHelp(id, *from);
 				if(inUse)
 				{
 					// Waiting for the installer: a fresh look at the console
@@ -644,13 +717,6 @@ void AppController::makePost(const SavedQueue &saved)
 					const bool waiting = from->waitingForService();
 					if(waiting && !installerRecheckPending_)
 						checkServices(false);
-					// Once, as the queue starts waiting, what to do: on a PS4 open
-					// Remote Package Installer; on a PS5 the installer is a payload
-					// or an etaHEN setting.
-					if(!waiting)
-						waitingHelpSaid_ = false;
-					else if(!from->waitingForFtp())
-						sayWaitingHelp();
 				}
 				if(terminal)
 				{
@@ -672,7 +738,53 @@ void AppController::makePost(const SavedQueue &saved)
 					refreshFtpListing(false);
 			});
 	});
+	if(!post.gone && !its.consoleAddress.empty())
+		post.activity->start();
 	posts_[saved.console.id] = std::move(post);
+	readOthers(); // the new one knows nothing yet, and says so only once it has read something
+}
+
+QString AppController::shownName(const ConsolePost &post) const
+{
+	const bool sameName = std::count_if(posts_.begin(), posts_.end(),
+		[name = post.entry.name](const auto &other) { return other.second.entry.name == name; }) > 1;
+	return QString::fromStdString(post.entry.name.empty() ? post.entry.address
+		: sameName ? post.entry.name + " (" + post.entry.address + ")" : post.entry.name);
+}
+
+void AppController::checkServicesNow()
+{
+	for(const auto &[id, post] : posts_)
+		post.activity->lookNow();
+	checkServices(true);
+}
+
+void AppController::readOthers()
+{
+	QVariantList rows;
+	bool unsure = false;
+	for(const auto &[id, post] : posts_)
+	{
+		if(post.gone)
+			continue;
+		unsure = unsure || post.activity->unsure();
+		for(const library::ActivityKeeper::Other &other : post.activity->others())
+			for(const library::ActivityJob &job : other.activity.jobs)
+				rows << QVariantMap {
+					{ QStringLiteral("title"), QString::fromStdString(job.title.empty() ? job.titleId : job.title) },
+					{ QStringLiteral("titleId"), QString::fromStdString(job.titleId) },
+					{ QStringLiteral("who"), startsWith(job.from, "phone") ? QStringLiteral("phone") : QString::fromStdString(job.from) },
+					{ QStringLiteral("state"), QString::fromStdString(job.state) },
+					{ QStringLiteral("percent"), job.percent },
+					{ QStringLiteral("console"), post.queue == queue_ ? QString() : shownName(post) },
+					{ QStringLiteral("silent"), other.silent && job.running() },
+				};
+	}
+	if(rows == otherDevices_ && unsure == otherDevicesUnsure_)
+		return;
+	otherDevices_ = rows;
+	otherDevicesUnsure_ = unsure;
+	emit otherDevicesChanged();
 }
 
 AppController::ConsolePost *AppController::postNumber(uint64_t number)
@@ -700,6 +812,8 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	post->installer->adopt(status.providers);
 	if(status.canUseFtp() && status.ftpPort != 0)
 		adoptFtpPort(*post, status.ftpPort);
+	if(status.ftp.state != ServiceState::Checking)
+		post->activity->setReachable(status.canUseFtp());
 	QMetaObject::invokeMethod(this, [this, number]() { correctConsoleType(number); }, Qt::QueuedConnection);
 	if(status.nexHenPort != 0) // later: it may put another post in this one's place
 		QMetaObject::invokeMethod(this, [this, number, port = status.nexHenPort]() { adoptInstallerPort(number, port); },
@@ -715,7 +829,7 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// The jailbreak goes with each check, and with the console: the
 	// next one may run another.
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	if(status.canUseFtp() || !status.jailbreak.installer.empty())
+	if(status.canUseFtp() || status.jailbreak.answered() || !status.jailbreak.installer.empty())
 		setJailbreak(address, &status.jailbreak);
 	else if(status.ftp.state == ServiceState::Unavailable)
 		setJailbreak(address, nullptr);
@@ -732,6 +846,11 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// the list does not keep showing what is no longer reachable.
 	else if(ftpWas && !status.canUseFtp())
 		refreshFtpListing(false);
+	if(fileServerMove() != ServeMove::Stay) // this PC has another address
+	{
+		settle();
+		emit statusChanged(); // the address shown
+	}
 }
 
 void AppController::useConsole()
@@ -766,6 +885,8 @@ void AppController::useConsole()
 
 	uint64_t number = 0;
 	for(const auto &[id, post] : posts_)
+		post.activity->watch(id == consoleInUse());
+	for(const auto &[id, post] : posts_)
 		if(!post.gone && id == consoleInUse())
 		{
 			number = post.number;
@@ -774,6 +895,7 @@ void AppController::useConsole()
 			ftp_ = post.ftp;
 			queue_ = post.queue;
 		}
+	readOthers(); // whose console each is on is said against this one
 	// The new manager is born knowing nothing about Remote Play; give it
 	// what was already known, otherwise the indicator goes blank mid-session.
 	if(!lastRemotePlayState_.isEmpty())
@@ -1041,15 +1163,6 @@ bool AppController::windowOpen()
 	return false;
 }
 
-QString AppController::consoleSwitchBlock() const
-{
-	if(queueBusy())
-		return tr("Transfers under way: choose another once they are done.");
-	if(sendsPending())
-		return tr("A conversion or a download is to be sent here: choose another once it is done.");
-	return QString();
-}
-
 QString AppController::plainNetworkError(const QString &raw) const
 {
 	return orbislink::plainNetworkError(raw);
@@ -1166,8 +1279,9 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		target->hostId.clear();
 		target->mac.clear();
 		target->forgetNova();
-		provider::forgetConsoleSaid(to);
 	}
+	if(moved || anotherConsole)
+		provider::forgetConsoleSaid(to);
 	const bool active = from == settings_.consoleAddress;
 	if(active)
 	{
@@ -1511,10 +1625,11 @@ void AppController::openFiles()
 QString AppController::staysInList(const QString &address) const
 {
 	const std::string at = address.trimmed().toStdString();
-	QString block = at == settings_.consoleAddress ? consoleSwitchBlock() : QString();
-	const auto post = posts_.find(consoleAt(at));
-	if(block.isEmpty() && post != posts_.end() && !post->second.gone && unfinished(*post->second.queue))
-		block = tr("It has jobs in the queue: finish or remove them first.");
+	const std::string console = consoleAt(at);
+	const auto post = posts_.find(console);
+	const QString block = post != posts_.end() && !post->second.gone && unfinished(*post->second.queue)
+		? tr("It has jobs in the queue: finish or remove them first.")
+		: sendsPending_ && sendsPending_(console) ? tr("A conversion or a download is to be sent there: wait until it is done.") : QString();
 	if(block.isEmpty())
 		return QString();
 	const auto its = std::find_if(settings_.consoles.begin(), settings_.consoles.end(),
@@ -1559,7 +1674,9 @@ void AppController::removeConsole(const QString &address)
 			post.gone = true;
 			for(const QueueTask &task : post.queue->tasks())
 				post.queue->cancel(task.id);
+			endActivity(post.activity);
 		}
+	readOthers();
 	store_.save(settings_);
 	emit settingsChanged();
 }
@@ -1652,10 +1769,12 @@ void AppController::correctConsoleType(uint64_t number)
 		return;
 	const std::string address = post->entry.address;
 	const provider::ConsoleSaid said = provider::consoleSaid(address);
-	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's.
+	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's. One that said who it
+	// is is put right only by itself: what greets there now, or answers with another host-id, may be another console.
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind)
-			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5");
+		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind
+			&& (console.hostId.empty() || normaliseHardwareId(console.hostId) == normaliseHardwareId(said.hostId)))
+			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5", QString::fromStdString(said.hostId));
 }
 
 void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
@@ -1677,6 +1796,7 @@ void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
 	FtpClient::Config config = post.ftp->config();
 	config.port = port;
 	post.ftp->setConfig(config);
+	post.activity->setPort(port);
 	qInfo("FTP: using port %u from now on (it did not answer on %u)", static_cast<unsigned>(port),
 		static_cast<unsigned>(before));
 	setStatusMessage(tr("FTP answered on port %1, not on %2: OrbisLink uses port %1 from now on.")
@@ -1751,7 +1871,8 @@ QString AppController::installerHelpTitle() const
 QString AppController::installerWays() const
 {
 	const bool ps5 = activeTakenForPs5();
-	const std::string name = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).name;
+	const provider::Jailbreak runs = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress));
+	const std::string &name = runs.name;
 	QStringList ways;
 	if(activeInstallerPort() == 9090
 		&& std::any_of(settings_.consoles.begin(), settings_.consoles.end(), [this](const ConsoleEntry &console) {
@@ -1759,10 +1880,17 @@ QString AppController::installerWays() const
 		   }))
 		ways << tr("• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The "
 				   "app learns which once it finds the console on the network, turned on.");
+	if(ps5 && silentLoader_ == settings_.consoleAddress)
+		ways << tr("• nexHEN cannot be sent: the console's ELF loader (port 9021) does not answer. Run the jailbreak again, "
+				   "then press Try now in the queue. If the app does not offer to send nexHEN then, send it in Payloads.");
 	if(ps5)
 		ways << tr("• In Payloads, press Run on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
-		ways << tr("• In etaHEN, turn on DPI v2 (DPI_v2=1 in config.ini).");
+		ways << tr("• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.");
+	if(name == "OnionHEN" && runs.by == provider::JailbreakBy::Api)
+		ways << tr("• OnionHEN's package installer is on, but it takes packages from a browser only: open http://%1:%2 and "
+				   "drop the package there.").arg(QString::fromStdString(settings_.consoleAddress))
+				   .arg(activeInstallerPort() == 9090 ? 12800 : activeInstallerPort());
 	if(name == "OnionHEN" || (name.empty() && ps5))
 		ways << tr("• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it "
 				   "from its Toolbox.");
@@ -1788,7 +1916,7 @@ QString AppController::ftpWays() const
 	if(name.empty() || name == "nexHEN")
 		ways << tr("• With nexHEN, its FTP service (port 2121) is on by default: check it in the toolbox.");
 	if(anyPs5 || name == "etaHEN")
-		ways << tr("• In etaHEN, turn on its FTP (FTP=1 in config.ini).");
+		ways << tr("• In etaHEN, turn on FTP in its toolbox, under Services.");
 	if(anyPs5 || name == "OnionHEN")
 		ways << tr("• With OnionHEN, add its FTP plugin (FTPS00001.elf, port 1337).");
 	// The official ftpsrv does not start there, though it is the one the community list has.
@@ -1839,8 +1967,8 @@ QString AppController::installerState() const
 }
 QString AppController::installerHint() const
 {
-	// A provider that installs was found but cannot now: its own reason.
-	bool told = false;
+	// A provider that installs was found but cannot now, or what answers refuses: its own reason.
+	bool told = startsWith(status_.installer.hint, provider::kNotAccepted);
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
 	if(activeTakenForPs5() && status_.installer.state != ServiceState::Available && !told)
@@ -1851,6 +1979,15 @@ QString AppController::installerHint() const
 }
 bool AppController::canInstallDirectly() const { return status_.canInstallDirectly(); }
 bool AppController::canUseFtp() const { return status_.canUseFtp(); }
+std::string AppController::consoleOf(const QString &taskId) const
+{
+	const InstallQueue *const queue = queueWith(taskId);
+	for(const auto &[id, post] : posts_)
+		if(queue && post.queue.get() == queue)
+			return id;
+	return std::string();
+}
+
 bool AppController::isOfAnotherConsole(const QString &taskId) const
 {
 	const InstallQueue *const queue = queueWith(taskId);
@@ -1966,6 +2103,21 @@ FtpClient::Config AppController::ftpClientConfig() const
 	return config;
 }
 
+std::shared_ptr<library::ActivityKeeper> AppController::activityAt(const std::string &address) const
+{
+	const auto its = std::find_if(posts_.begin(), posts_.end(),
+		[&address](const auto &one) { return !one.second.gone && one.second.entry.address == address; });
+	return its == posts_.end() ? nullptr : its->second.activity;
+}
+
+QString AppController::otherIsAtIt(const library::ActivityJob &whose)
+{
+	const QString title = QString::fromStdString(whose.title.empty() ? whose.titleId : whose.title);
+	return (whose.from == "tv" ? tr("The TV is working on «%1» on this console: try again once it is done.")
+		: whose.from == "pc" ? tr("Another PC is working on «%1» on this console: try again once it is done.")
+		: tr("Somebody is working on «%1» on this console from the phone: try again once that is done.")).arg(title);
+}
+
 FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) const
 {
 	FtpClient::Config config = ftpClientConfig();
@@ -1975,7 +2127,49 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 	config.port = settingsFor(settings_, address).ftpPort;
 	config.mayChange = mayChangeAt(address);
 	config.connectionLost = [who = who_, address]() { who->askAgain(address); };
+	askAtOnce(&config, address);
 	return config;
+}
+
+void AppController::askAtOnce(FtpClient::Config *config, const std::string &address) const
+{
+	const std::string console = consoleAt(address);
+	std::shared_ptr<std::atomic<int>> &files = atOnce_[console];
+	if(!files)
+		files = std::make_shared<std::atomic<int>>(settingsFor(settings_, address).ftpMaxConnections);
+	config->atOnce = files;
+	config->tookFewer = [self = const_cast<AppController *>(this), life = lifeline_, console]() {
+		life->post([self, console]() { self->tookFewer(console); });
+	};
+}
+
+void AppController::tellAtOnce()
+{
+	for(auto &[console, files] : atOnce_)
+		if(const int now = settingsFor(settings_, addressOf(console)).ftpMaxConnections; files->exchange(now) != now)
+			tookTold_.erase(console);
+}
+
+void AppController::setFtpAtOnce(int files)
+{
+	if(files == ftpAtOnce())
+		return;
+	setFtpMaxConnectionsFor(settings_, settings_.consoleAddress, files);
+	store_.save(settings_);
+	tellAtOnce();
+	emit settingsChanged();
+}
+
+void AppController::tookFewer(const std::string &console)
+{
+	// The first is refused before the others are all in: how many it takes is known a moment later.
+	QTimer::singleShot(3000, this, [this, console]() {
+		const FtpClient::Config config = ftpClientConfigFor(addressOf(console));
+		const int most = FtpClient::mostLetIn(config);
+		if(most < 1 || most >= FtpClient::filesAtOnce(config) || !tookTold_.insert(console).second)
+			return;
+		emit notify(tr("FTP"), tr("The console took only %1 at a time. The other files wait for their turn.").arg(most), false);
+	});
 }
 
 FtpClient::Config AppController::ftpCopyConfigFor(const std::string &address) const
@@ -2115,7 +2309,8 @@ bool AppController::chooseBackground(const QString &file)
 	const QImage picture = backdrop::load(path);
 	if(picture.isNull())
 	{
-		emit notify(tr("Background"), tr("That file could not be read as a picture."), true);
+		emit notify(tr("Background"), tr("This picture cannot be read: it is damaged, too large or of a kind this version does not read. "
+			"Save it again as PNG or JPEG, or smaller, and choose that one."), true);
 		return false;
 	}
 	// A copy of its own: the original may move or be deleted.
@@ -2193,6 +2388,15 @@ void AppController::setBackgroundMotion(bool moving)
 	emit backgroundChanged();
 }
 
+void AppController::setSoundLight(bool follows)
+{
+	if(follows == settings_.soundLight)
+		return;
+	settings_.soundLight = follows;
+	store_.save(settings_);
+	emit backgroundChanged();
+}
+
 void AppController::setShowSiblingTip(bool show)
 {
 	if(show == settings_.showSiblingTip)
@@ -2233,6 +2437,35 @@ void AppController::setBackgroundAnimation(const QString &mode)
 	emit backgroundChanged();
 }
 
+QVariantMap AppController::scene() const
+{
+	const Settings::Scene &scene = settings_.scene;
+	return { { QStringLiteral("shown"), scene.shown }, { QStringLiteral("sparks"), scene.sparks },
+		{ QStringLiteral("glow"), scene.glow }, { QStringLiteral("speed"), scene.speed },
+		{ QStringLiteral("light"), scene.light }, { QStringLiteral("theme"), QString::fromStdString(scene.theme) } };
+}
+
+void AppController::setScene(const QString &name, const QVariant &value)
+{
+	const QVariantMap before = scene();
+	Settings::Scene &scene = settings_.scene;
+	const int percent = std::clamp(value.toInt(), 0, 200);
+	if(name == QLatin1String("shown"))
+		scene.shown = value.toBool();
+	else if(name == QLatin1String("light"))
+		scene.light = value.toBool();
+	else if(name == QLatin1String("sparks"))
+		scene.sparks = percent;
+	else if(name == QLatin1String("glow"))
+		scene.glow = percent;
+	else if(name == QLatin1String("speed"))
+		scene.speed = percent;
+	if(this->scene() == before)
+		return;
+	store_.save(settings_);
+	emit backgroundChanged();
+}
+
 void AppController::resetThemeColors()
 {
 	if(settings_.themeColors.empty())
@@ -2269,10 +2502,11 @@ void AppController::applyThemePreset(const QString &name)
 	{
 		if(preset.name != name.toStdString())
 			continue;
-		settings_.theme = knownTheme(preset.theme) ? preset.theme : "dark";
+		useTheme(settings_, knownTheme(preset.theme) ? preset.theme : "dark");
 		settings_.themeColors = preset.colors;
 		settings_.activePreset = preset.name;
 		store_.save(settings_);
+		emit backgroundChanged(); // the scene's last theme
 		emit themeColorsChanged();
 		emit settingsChanged();
 		return;
@@ -2293,8 +2527,9 @@ bool AppController::applyCustomLook()
 		return false;
 	settings_.themeColors = settings_.lastCustomColors;
 	if(!settings_.lastCustomTheme.empty())
-		settings_.theme = settings_.lastCustomTheme;
+		useTheme(settings_, settings_.lastCustomTheme);
 	store_.save(settings_);
+	emit backgroundChanged(); // the scene's last theme
 	emit themeColorsChanged();
 	emit settingsChanged();
 	return true;
@@ -2383,10 +2618,7 @@ void AppController::refreshQueueModel()
 		if(post.queue != queue_)
 		{
 			const std::vector<QueueTask> waiting = post.queue->tasks(), past = post.queue->history(100);
-			const bool sameName = std::count_if(posts_.begin(), posts_.end(),
-				[name = post.entry.name](const auto &other) { return other.second.entry.name == name; }) > 1;
-			const std::string name = post.entry.name.empty() ? post.entry.address
-				: sameName ? post.entry.name + " (" + post.entry.address + ")" : post.entry.name;
+			const std::string name = shownName(post).toStdString();
 			for(const auto *jobs : { &waiting, &past })
 				for(const QueueTask &job : *jobs)
 					whose[job.id] = name;
@@ -2441,16 +2673,16 @@ void AppController::refreshQueueModel()
 	}
 
 	// Each file's latest news: a task under way wins (installing over
-	// sending), otherwise the newest finished one says how it ended.
-	QVariantMap transfers;
+	// sending), otherwise the newest finished one says how it ended. And each send's own, as another of the same file may have
+	// come after it.
+	QVariantMap transfers, ofTasks;
+	const auto sendOf = [](const QueueTask &task) { return QString::fromStdString(task.sentBy.empty() ? task.id : task.sentBy); };
 	for(const QueueTask &task : tasks)
 	{
 		if(task.isTerminal())
 			continue;
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		const bool installing = task.mode != TransferMode::FtpUpload;
-		if(transfers.contains(key) && !installing)
-			continue;
 		QVariantMap item;
 		item[QStringLiteral("stage")] = installing ? QStringLiteral("installing") : QStringLiteral("sending");
 		item[QStringLiteral("percent")] = task.percent();
@@ -2466,13 +2698,14 @@ void AppController::refreshQueueModel()
 		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
 		item[QStringLiteral("mode")] =
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
-		transfers[key] = item;
+		if(installing || !transfers.contains(key))
+			transfers[key] = item;
+		if(installing || !ofTasks.contains(sendOf(task)))
+			ofTasks[sendOf(task)] = item;
 	}
 	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
-		if(transfers.contains(key))
-			continue;
 		QVariantMap item;
 		const bool installing = task.mode != TransferMode::FtpUpload || task.installedFromConsole;
 		item[QStringLiteral("stage")] = task.state == TaskState::Completed
@@ -2485,11 +2718,15 @@ void AppController::refreshQueueModel()
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		item[QStringLiteral("note")] = queueModel_.note(QString::fromStdString(task.id));
 		item[QStringLiteral("fromConsole")] = task.installedFromConsole;
-		transfers[key] = item;
+		if(!transfers.contains(key))
+			transfers[key] = item;
+		if(!ofTasks.contains(sendOf(task)))
+			ofTasks[sendOf(task)] = item;
 	}
-	if(transfers != transfers_)
+	if(transfers != transfers_ || ofTasks != ofTasks_)
 	{
 		transfers_ = transfers;
+		ofTasks_ = ofTasks;
 		emit transfersChanged();
 	}
 }
@@ -2898,21 +3135,55 @@ QString AppController::ps5StartHint(uint16_t version) const
 		return tr("A PS5 fake package starts with kstuff loaded on firmware up to 11.60; on 12.00–13.60, with kstuff-ng "
 			"1.00 or newer or the Titan Core payload, not both; on 14.00–14.42 it is experimental and needs a kstuff "
 			"made for 14.x.");
+	const QString crashes = QLatin1Char(' ') + tr("Some users report that kstuff-ng 1.06 crashes their console on firmware "
+		"13.60 and below, and that 1.05 does not.");
 	if(version <= 0x1160)
 		return tr("Installed: on firmware %1 it starts with kstuff loaded (kstuff-lite, kstuff-ng, or the one your "
-			"enabler loads).").arg(firmware);
+			"enabler loads).").arg(firmware) + crashes;
 	if(version <= 0x1360)
 		return tr("On firmware %1 it starts with kstuff-ng 1.00 or newer, or with the Titan Core payload, loaded on the "
-			"console: one of them, not both.").arg(firmware) + ready;
+			"console: one of them, not both.").arg(firmware) + crashes + ready;
 	if(version <= 0x1442)
-		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. The one inside nexHEN and the official "
-			"kstuff-ng stop at 13.60. Load it again after every restart.").arg(firmware) + ready + QLatin1Char(' ')
-			+ tr("Bought PS5 games may refuse to start (CE-100096-6) while it is loaded: a known fault of kstuff.");
+		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is "
+			"the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every "
+			"restart.").arg(firmware) + ready + QLatin1Char(' ')
+			+ tr("Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.");
 	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")
 		.arg(firmware);
 }
 
+QString AppController::restModeWarning(const QString &address) const
+{
+	return ps5FirmwareOf(settings_, address.toStdString()) < 0x1400 ? QString()
+		: tr("On firmware 14.00 and newer some users report that the PS5 turned itself off in rest mode and then needed a "
+			 "storage repair or a factory reset, which erases everything. Turning it off completely is safer. Keep a backup of your saves.");
+}
+
 bool AppController::queueBusy() const { return queue_ && queue_->working(); }
+
+QStringList AppController::underWay() const
+{
+	QStringList work;
+	for(const auto &[id, post] : posts_)
+		for(const QueueTask &task : post.queue->needThisPc())
+		{
+			const QString name = QString::fromStdString(task.title.empty() ? baseName(task.localPath) : task.title);
+			work << (task.mode == TransferMode::FtpUpload ? tr("Copying %1 to the console").arg(name)
+														  : tr("Installing %1 from this PC").arg(name));
+		}
+	if(downloadActive_)
+		work << (downloadMoving_ ? tr("Moving %1").arg(downloadName_) : tr("Copying %1").arg(downloadName_));
+	return otherWork_ ? work + otherWork_() : work;
+}
+
+QString AppController::closingQuestion() const
+{
+	const QStringList work = sessionEnds_ ? QStringList() : underWay();
+	return work.isEmpty() ? QString()
+		: work.size() == 1 ? tr("%1 is still running. Closing stops it.").arg(work.first())
+						   : tr("These are still running, and closing stops them:") + QLatin1String("\n• ")
+			+ work.join(QLatin1String("\n• "));
+}
 
 bool AppController::workLeft() const
 {
@@ -2925,16 +3196,17 @@ void AppController::setTaskNote(const QString &taskId, const QString &text)
 	queueModel_.setNote(taskId, text);
 	// A package or image made here shows it on its conversion card too.
 	bool changed = false;
-	for(auto it = transfers_.begin(); it != transfers_.end(); ++it)
-	{
-		QVariantMap item = it.value().toMap();
-		if(item.value(QStringLiteral("taskId")).toString() != taskId
-			|| item.value(QStringLiteral("note")).toString() == text)
-			continue;
-		item[QStringLiteral("note")] = text;
-		it.value() = item;
-		changed = true;
-	}
+	for(QVariantMap *const map : { &transfers_, &ofTasks_ })
+		for(auto it = map->begin(); it != map->end(); ++it)
+		{
+			QVariantMap item = it.value().toMap();
+			if(item.value(QStringLiteral("taskId")).toString() != taskId
+				|| item.value(QStringLiteral("note")).toString() == text)
+				continue;
+			item[QStringLiteral("note")] = text;
+			it.value() = item;
+			changed = true;
+		}
 	if(changed)
 		emit transfersChanged();
 }
@@ -3192,7 +3464,8 @@ void AppController::addPaths(const QStringList &paths, int mode, const QString &
 		emit serviceHelp(QStringLiteral("ftp"), ftpHelpTitle(), ftpHelpText());
 		return;
 	}
-	if(mode != 1 && activeIsPs5() && installerDown && ftpDown)
+	// With nexHEN off both are: the install waits while it is asked whether to send it.
+	if(mode != 1 && activeIsPs5() && installerDown && ftpDown && !goesByNexHen(settings_.consoleAddress))
 	{
 		showInstallerHelp();
 		return;
@@ -3490,33 +3763,40 @@ void AppController::installFromConsole(const QString &remotePath)
 	}).detach();
 }
 
-bool AppController::installOn(const std::string &console, const QString &pkg)
+bool AppController::installOn(const std::string &console, const QStringList &packages)
 {
 	if(console.empty() || console == consoleInUse())
-		addPaths({ pkg }, 0);
+		addPaths(packages, 0);
 	else if(!queueFor(console))
 		return false;
 	else
-		enqueueFiles(console, { pkg }, TransferMode::DirectInstall);
+		enqueueFiles(console, packages, TransferMode::DirectInstall);
 	return true;
 }
 
-void AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console)
+QString AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console, QString *why)
 {
 	const std::shared_ptr<InstallQueue> queue = queueFor(console);
 	if(!queue)
-		return;
+	{
+		if(why)
+			*why = translateMessage("The console this was for is no longer in the list: nothing was sent to another one");
+		return {};
+	}
 	std::string error;
 	const std::string id = queue->enqueueUploadTo(pkg.toStdString(), directory.toStdString(), install, &error);
 	if(id.empty())
 	{
 		setStatusMessage(translateMessage(error));
-		return;
+		if(why)
+			*why = translateMessage(error);
+		return {};
 	}
 	workIfAny(console);
 	readPackageFacts(QStringList { pkg }, QStringList { QString::fromStdString(id) });
 	refreshQueueModel();
 	emit showPanel(QStringLiteral("queue"));
+	return QString::fromStdString(id);
 }
 
 namespace {
@@ -3541,12 +3821,14 @@ std::string freeName(const std::string &name, const std::set<std::string> &taken
 void AppController::checkUploadConflicts(const QStringList &files, const QString &into)
 {
 	setStatusMessage(tr("Checking what is already on the console…"));
-	std::thread([this, life = lifeline_, ftp = ftp_, question = UploadQuestion { files, consoleInUse(), into, {}, nowUnixSeconds() }]() mutable {
+	const auto check = uploadChecks_.insert(uploadChecks_.end(), UploadQuestion { files, consoleInUse(), into, {}, nowUnixSeconds() });
+	std::thread([this, life = lifeline_, ftp = ftp_, check, question = *check]() mutable {
 		std::vector<FtpEntry> entries;
 		const bool listed = ftp->list(question.directory.toStdString(), &entries).ok;
 		for(const FtpEntry &entry : entries)
 			question.there[entry.name] = entry.size;
-		life->post([this, question, listed]() {
+		life->post([this, check, question, listed]() {
+			uploadChecks_.erase(check);
 			// Without a listing there is nothing to compare with: the files
 			// go as they always did (the upload itself will report a problem).
 			if(listed)
@@ -3555,6 +3837,18 @@ void AppController::checkUploadConflicts(const QStringList &files, const QString
 				enqueueFiles(question.console, question.files, TransferMode::FtpUpload, {}, question.directory);
 		});
 	}).detach();
+}
+
+QStringList AppController::aboutToUpload() const
+{
+	QStringList files;
+	for(const UploadQuestion &one : uploadChecks_)
+		if(one.console == consoleInUse())
+			files << one.files;
+	for(const UploadQuestion &one : uploadQuestions_)
+		if(one.console == consoleInUse())
+			files << one.files;
+	return files;
 }
 
 void AppController::askNextQuestion()
@@ -3669,12 +3963,66 @@ void AppController::resolveUploadConflicts(const QVariantList &decisions)
 	askNextQuestion();
 }
 
-void AppController::sayWaitingHelp()
+void AppController::sayWaitingHelp(const std::string &console, const InstallQueue &queue)
 {
-	if(waitingHelpSaid_ || canInstallDirectly())
+	const bool inUse = &queue == queue_.get();
+	const std::string address = queue.settings().consoleAddress;
+	if(inUse ? canInstallDirectly() : !goesByNexHen(address))
 		return;
-	waitingHelpSaid_ = true;
-	showInstallerHelp();
+	const auto [said, first] = waitingHelpSaid_.try_emplace(console, true);
+	if(!first && (said->second || !inUse))
+		return;
+	said->second = true;
+	if(inUse)
+		showInstallerHelp();
+	else // of the others only what can be done from here
+		emit nexHenIsOff(QString::fromStdString(address));
+}
+
+void AppController::helpNotSaid(const std::string &address)
+{
+	for(const auto &[id, post] : posts_)
+		if(const auto said = waitingHelpSaid_.find(id); post.entry.address == address && said != waitingHelpSaid_.end())
+			said->second = false;
+}
+
+bool AppController::goesByNexHen(const std::string &address) const
+{
+	const provider::Jailbreak runs = jailbreaks_.value(QString::fromStdString(address));
+	return consoleIsPs5(address) && !runs.answered() && (runs.name.empty() || runs.name == "nexHEN")
+		&& (settingsFor(settings_, address).installerPort == 9090 || runs.name == "nexHEN");
+}
+
+bool AppController::installerSilent(const std::string &address) const
+{
+	if(address == settings_.consoleAddress)
+		return !canInstallDirectly();
+	return std::any_of(posts_.begin(), posts_.end(), [&address](const auto &post) {
+		return !post.second.gone && post.second.entry.address == address && post.second.queue->waitingForService();
+	});
+}
+
+void AppController::showInstallerHelp()
+{
+	if(goesByNexHen(settings_.consoleAddress))
+		emit nexHenIsOff(QString::fromStdString(settings_.consoleAddress));
+	else
+		sayInstallerHelp();
+}
+
+void AppController::loaderAnswers(const std::string &address)
+{
+	if(silentLoader_ != address)
+		return;
+	silentLoader_.clear();
+	emit statusChanged(); // the text follows it
+}
+
+void AppController::sayInstallerHelp(const std::string &silentLoader)
+{
+	silentLoader_ = silentLoader;
+	emit statusChanged(); // the text follows it
+	emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText());
 }
 
 void AppController::resumeWhenInstallerIsBack()
@@ -3694,7 +4042,9 @@ void AppController::resumeWhenInstallerIsBack()
 	}
 	// The installer can go between two checks: the queue waits before they say so.
 	if(!queue_->waitingForFtp())
-		sayWaitingHelp();
+		for(const auto &[id, post] : posts_)
+			if(post.queue == queue_)
+				sayWaitingHelp(id, *queue_);
 	// Until then, ask again every few seconds.
 	if(installerRecheckPending_)
 		return;
@@ -3957,6 +4307,9 @@ void AppController::relocateConsoles(std::map<std::string, std::string> moved)
 		said << tr("%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.")
 					.arg(QString::fromStdString(console.name), oldKey, newKey);
 		console.address = to->second;
+		// What was said at either address was of who was there before.
+		provider::forgetConsoleSaid(to->first);
+		provider::forgetConsoleSaid(to->second);
 		here.push_back(console);
 	}
 	if(here.empty())
@@ -3988,6 +4341,36 @@ void AppController::cancelTask(const QString &id)
 {
 	if(InstallQueue *const queue = queueWith(id); queue && queue->cancel(id.toStdString()))
 		refreshQueueModel();
+}
+
+std::vector<std::pair<const AppController::ConsolePost *, std::string>> AppController::jobsOfItsPackage(const QString &id) const
+{
+	std::vector<std::pair<const ConsolePost *, std::string>> jobs;
+	QueueTask asked;
+	if(const InstallQueue *const queue = queueWith(id); !queue || !queue->task(id.toStdString(), &asked) || asked.localPath.empty())
+		return jobs;
+	for(const auto &[console, post] : posts_)
+		for(const QueueTask &task : post.queue->tasks())
+			if(task.localPath == asked.localPath && task.mode == asked.mode && !task.isTerminal())
+				jobs.emplace_back(&post, task.id);
+	return jobs;
+}
+
+QStringList AppController::alsoGoingTo(const QString &id) const
+{
+	QStringList names;
+	for(const auto &[post, task] : jobsOfItsPackage(id))
+		if(post->queue.get() != queueWith(id))
+			names << shownName(*post);
+	names.removeDuplicates();
+	return names;
+}
+
+void AppController::cancelEverywhere(const QString &id)
+{
+	for(const auto &[post, task] : jobsOfItsPackage(id))
+		post->queue->cancel(task);
+	refreshQueueModel();
 }
 
 InstallQueue *AppController::queueWith(const QString &taskId) const
@@ -4054,6 +4437,12 @@ void AppController::removeFinishedTasksOf(const QString &localPath)
 		return;
 	const QString key = transferKey(localPath);
 	removeFinished([&key](const QueueTask &task) { return transferKey(QString::fromStdString(task.localPath)) == key; });
+}
+
+void AppController::goOverOther(const QString &id)
+{
+	if(InstallQueue *const queue = queueWith(id))
+		queue->goOverOther(id.toStdString());
 }
 
 void AppController::moveTaskUp(const QString &id)
@@ -4501,7 +4890,7 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 	if(moves.empty())
 		return;
 	// Between two disks (and every copy) it goes through this PC, on the
-	// transfer bar: one transfer at a time there.
+	// transfer bar: one transfer at a time there, of as many files as asked.
 	if(downloadActive_)
 	{
 		emit notify(title,
@@ -4517,59 +4906,98 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 	if(const FtpClient::Config config = ftpCopyConfigFor(settings_.consoleAddress); config.asStored)
 		stored = std::make_shared<FtpClient>(config);
 	std::thread([this, life = lifeline_, ftp = ftp_, stored, cancel = downloadCancel_, moves, scratch, copy]() {
+		std::mutex mutex; // of all that follows: several go at the same time
 		bool shown = false;
 		bool cancelled = false;
 		int moved = 0;
 		QString failure;
 		QString lastTarget;
-		for(const auto &[from, to] : moves)
-		{
+		std::vector<double> parts(moves.size(), 0.0); // how far each is
+		std::map<size_t, QString> going;
+		std::map<std::string, double> files;
+		int64_t lastPost = 0;
+		AtOnce atOnce([config = ftp->config()]() { return FtpClient::filesAtOnce(config); });
+		const auto one = [&](size_t index) {
+			const auto &[from, to] = moves[index];
 			const QString shownName = QString::fromStdString(baseName(from));
-			int64_t lastPost = 0;
 			bool announced = false;
 			bool throughPc = false;
 			const FtpProgressCallback progress = [&](int64_t done, int64_t total) {
 				if(cancel->load())
 					return false;
+				std::lock_guard<std::mutex> lock(mutex);
+				parts[index] = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+				going[index] = shownName;
 				const int64_t now = monotonicMillis();
 				if(!announced || now - lastPost >= 200)
 				{
-					const double fraction = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+					const double fraction = std::accumulate(parts.begin(), parts.end(), 0.0) / static_cast<double>(parts.size());
+					const QString name = going.size() == 1 ? shownName : tr("%n item(s)", "", static_cast<int>(going.size()));
+					QVariantList each;
+					for(const auto &[file, part] : files)
+						each << QVariantMap { { QStringLiteral("name"), QString::fromStdString(baseName(file)) },
+							{ QStringLiteral("percent"), 100.0 * part } };
 					const bool first = !announced;
 					announced = true;
 					shown = true;
 					lastPost = now;
-					life->post([this, fraction, first, shownName, copy]() {
+					life->post([this, fraction, first, shownName, name, each, copy]() {
 						if(first)
 						{
 							downloadActive_ = true;
 							downloadMoving_ = !copy;
 							downloadCopying_ = copy;
-							downloadName_ = shownName;
 							setStatusMessage(copy ? tr("Copying %1 through this PC…").arg(shownName)
 												  : tr("Moving %1 to another disk through this PC…").arg(shownName));
 						}
+						downloadName_ = name;
+						downloadFiles_ = each;
 						downloadProgress_ = fraction;
 						emit downloadChanged();
 					});
 				}
 				return true;
 			};
-			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress)
-										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get());
+			ManyFiles many { &atOnce, [&](const std::string &file, int64_t done, int64_t total) {
+				std::lock_guard<std::mutex> lock(mutex);
+				if(done < 0)
+					files.erase(file);
+				else
+					files[file] = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+			} };
+			if(copy && stored && FtpClient::filesAtOnce(ftp->config()) > 1)
+				ftp->dropIdleHandles();
+			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress, many)
+										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get(), many);
+			std::lock_guard<std::mutex> lock(mutex);
+			going.erase(index);
+			parts[index] = 1.0;
 			if(result.cancelled || cancel->load())
-			{
 				cancelled = true;
-				break;
-			}
-			if(!result.ok)
+			else if(!result.ok)
 			{
 				if(failure.isEmpty())
 					failure = tr("%1: %2").arg(shownName, translateMessage(result.message));
-				continue;
 			}
-			++moved;
-			lastTarget = QString::fromStdString(to);
+			else
+			{
+				++moved;
+				lastTarget = QString::fromStdString(to);
+			}
+		};
+		size_t next = 0;
+		atOnce.run([&]() -> AtOnce::Work {
+			std::lock_guard<std::mutex> lock(mutex);
+			if(cancelled || cancel->load() || next >= moves.size())
+				return {};
+			return [&one, index = next++]() { one(index); };
+		});
+		// At one at a time they are kept for what comes next, as ever; as many as files would keep the other pages out.
+		if(FtpClient::filesAtOnce(ftp->config()) > 1)
+		{
+			ftp->dropIdleHandles();
+			if(stored)
+				stored->dropIdleHandles();
 		}
 		const int count = static_cast<int>(moves.size());
 		life->post(
@@ -4581,6 +5009,7 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 					downloadMoving_ = false;
 					downloadCopying_ = false;
 					downloadProgress_ = 0.0;
+					downloadFiles_.clear();
 					emit downloadChanged();
 				}
 				if(cancelled)
@@ -5597,12 +6026,19 @@ void AppController::loadDemoUpdate(const QString &state)
 		setUpdateState(QStringLiteral("available"), tr("There is a new version: %1.").arg(updateVersion_));
 }
 
-// The app closes to be updated: a console that is installing from this PC would begin anew.
+void AppController::endsByItself()
+{
+	sessionEnds_ = true;
+	QTimer::singleShot(60000, this, [this]() { sessionEnds_ = false; }); // another program may have stopped the session's end
+}
+
+// The app closes to be updated: what is under way would stop, and a console that is installing from this PC begin anew.
 bool AppController::updateWaitsForWork()
 {
-	if(std::none_of(posts_.begin(), posts_.end(), [](const auto &post) { return post.second.queue->atWork(); }))
+	if(underWay().isEmpty()
+		&& std::none_of(posts_.begin(), posts_.end(), [](const auto &post) { return post.second.queue->atWork(); }))
 		return false;
-	const QString message = tr("The app closes to be updated, and it is sending or installing now. Update it when that ends.");
+	const QString message = tr("The app closes to be updated, and something is still running. Update it when that ends.");
 	setUpdateState(QStringLiteral("error"), message);
 	emit notify(tr("Update"), message, true);
 	return true;
@@ -5716,6 +6152,7 @@ void AppController::installUpdate()
 					return;
 				}
 				logInfo("Update installer launched; closing the app.");
+				endsByItself();
 				QTimer::singleShot(500, qApp, &QCoreApplication::quit);
 			});
 	}).detach();
@@ -5740,7 +6177,7 @@ QVariantMap AppController::settingsMap() const
 	map[QStringLiteral("deleteFromConsoleAfterInstall")] = settings_.deleteFromConsoleAfterInstall;
 	map[QStringLiteral("keepConvertedPackages")] = settings_.keepConvertedPackages;
 	map[QStringLiteral("autoSaveBackup")] = settings_.autoSaveBackup;
-	map[QStringLiteral("ftpMaxConnections")] = settings_.ftpMaxConnections;
+	map[QStringLiteral("ftpMaxConnections")] = ftpAtOnce();
 	map[QStringLiteral("ftpAdvancedMode")] = settings_.ftpAdvancedMode;
 	map[QStringLiteral("debugLogging")] = settings_.debugLogging;
 	map[QStringLiteral("language")] = QString::fromStdString(settings_.language);
@@ -5794,6 +6231,8 @@ void AppController::applySettings(const QVariantMap &values)
 	const std::string another = address != oldAddress && !consoleAt(address).empty() ? address : std::string();
 	if(another.empty())
 	{
+		if(address != oldAddress)
+			provider::forgetConsoleSaid(address);
 		settings_.consoleAddress = address;
 		settings_.consoleName = stringOr("consoleName", settings_.consoleName);
 		for(ConsoleEntry &console : settings_.consoles)
@@ -5828,7 +6267,8 @@ void AppController::applySettings(const QVariantMap &values)
 		boolOr("deleteFromConsoleAfterInstall", settings_.deleteFromConsoleAfterInstall);
 	settings_.keepConvertedPackages = boolOr("keepConvertedPackages", settings_.keepConvertedPackages);
 	settings_.autoSaveBackup = boolOr("autoSaveBackup", settings_.autoSaveBackup);
-	settings_.ftpMaxConnections = intOr("ftpMaxConnections", settings_.ftpMaxConnections);
+	if(another.empty())
+		setFtpMaxConnectionsFor(settings_, settings_.consoleAddress, intOr("ftpMaxConnections", ftpAtOnce()));
 	settings_.ftpAdvancedMode = boolOr("ftpAdvancedMode", settings_.ftpAdvancedMode);
 	settings_.theme = stringOr("theme", settings_.theme);
 	settings_.streamResolution = intOr("streamResolution", settings_.streamResolution);
@@ -5878,6 +6318,7 @@ void AppController::applySettings(const QVariantMap &values)
 	settings_.updateChannel = stringOr("updateChannel", settings_.updateChannel);
 
 	store_.save(settings_);
+	tellAtOnce();
 	Logger::instance().setLevel(settings_.debugLogging ? LogLevel::Debug : LogLevel::Info);
 	if(posts_.count(std::string()) != 0)
 		rebuildBackends(); // no console yet, or the first one: what was queued before is for it
@@ -5913,8 +6354,9 @@ void AppController::setTheme(const QString &theme)
 	}
 	if(settings_.theme == themeName && !hadCustom)
 		return;
-	settings_.theme = themeName;
+	useTheme(settings_, themeName);
 	store_.save(settings_);
+	emit backgroundChanged(); // the scene's last theme
 	if(hadCustom)
 		emit themeColorsChanged();
 	emit settingsChanged();

@@ -22,6 +22,8 @@ Rectangle {
     property string tip: ""
     property color tone: Theme.onStage
     property bool on: false
+    // A unit is in its words ("720p"): never in a theme's capitals.
+    property bool asIs: false
     property bool danger: false
     property bool lit: false
     property bool dot: false
@@ -50,7 +52,7 @@ Rectangle {
 
     implicitWidth: showsWords ? fullWidth : iconWidth
     implicitHeight: Theme.controlHeight
-    radius: height / 2
+    radius: Theme.corner(height)
     color: lit ? look.buttonDangerSolidFill : on ? look.pressedFill : "transparent"
     border.width: danger && !lit ? Theme.hairline : 0
     border.color: look.buttonDangerEdge
@@ -60,14 +62,14 @@ Rectangle {
 
     TextMetrics {
         id: metrics
-        font: Theme.typeLabel
+        font: button.asIs ? Theme.typeLabelAsIs : Theme.typeLabel
         text: button.text
     }
 
     // Hover and press, over its own fill.
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: area.pressed ? button.look.pressedFill : button.look.hoverFill
         visible: area.containsMouse
     }
@@ -85,7 +87,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.space2
             height: Theme.space2
-            radius: width / 2
+            radius: Theme.corner(width)
             color: button.lit ? button.ink : button.look.error
         }
         Icon {
@@ -104,7 +106,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: button.text
                 color: button.lit || button.danger ? button.ink : Theme.onStage
-                font: Theme.typeLabel
+                font: metrics.font
             }
             Icon {
                 visible: button.trailingIcon.length > 0

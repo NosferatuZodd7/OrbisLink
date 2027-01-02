@@ -10,6 +10,7 @@ counts is what is on the console's disk afterwards, what the pages are given and
 from __future__ import annotations
 
 import argparse
+import base64
 import functools
 import hashlib
 import http.server
@@ -36,6 +37,8 @@ ITEMS = ("(function all(item, found) { found.push(item); for (var i = 0; i < ite
          " all(item.children[i], found); return found })(window.contentItem, [])")
 # The same with what is over the page, the dialogs: from the top, which is further up in Qt 6.10 than in 6.4.
 OVER = ITEMS.replace("window.contentItem", "(function top(item) { return item.parent ? top(item.parent) : item })(window.contentItem)")
+# The one on top: a question's own "Cancel", not a file's under it.
+BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible }).pop()"
 
 
 # The firmwares the ps5-payload-sdk's list had at 7.61 (payloads/payload_firmware.h).
@@ -75,9 +78,10 @@ class Loader:
                     taken += part
             except TimeoutError:
                 pass
-            self.taken.append(taken)
+            if taken:  # else somebody only looked whether it answers
+                self.taken.append(taken)
             client.close()
-            if taken == self.knows:
+            if taken and taken == self.knows:
                 time.sleep(6)
                 self.running = socket.create_server(("127.0.0.1", self.opens))
 
@@ -91,9 +95,10 @@ def loader_at(address: str) -> Loader:
 class Cut:
     """Between the app and the FTP: hangs up on everything for a while, from the first line that has `word` in it."""
 
-    def __init__(self, port: int, behind: int) -> None:
-        self.behind, self.word, self.until = behind, b"", 0.0
-        self.server = socket.create_server(("127.0.0.1", port), backlog=50)
+    def __init__(self, port: int, behind: int, host: str = "127.0.0.1") -> None:
+        self.behind, self.word, self.until, self.lasts = (host, behind), b"", 0.0, 12
+        self.heard = 0  # how often the app said something
+        self.server = socket.create_server((host, port), backlog=50)
         threading.Thread(target=self._serve, daemon=True).start()
 
     def down(self) -> bool:
@@ -105,15 +110,21 @@ class Cut:
             if self.down():
                 client.close()
                 continue
-            console = socket.create_connection(("127.0.0.1", self.behind))
+            self.heard += 1
+            try:
+                console = socket.create_connection(self.behind)
+            except OSError:
+                client.close()
+                continue
             for ends in ((client, console), (console, client)):
                 threading.Thread(target=self._pass, args=ends, daemon=True).start()
 
     def _pass(self, source: socket.socket, target: socket.socket) -> None:
         try:
             while data := source.recv(65536):
+                self.heard += 1
                 if self.word and self.word in data:
-                    self.word, self.until = b"", time.monotonic() + 12
+                    self.word, self.until = b"", time.monotonic() + self.lasts
                 if self.down():
                     break
                 target.sendall(data)
@@ -131,19 +142,20 @@ class Console:
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
                  view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
-                 others: dict[str, str] = {}) -> None:
+                 others: dict[str, str] = {}, beside: "Console | None" = None, api: int = 0, internet: int = 1) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
         os.makedirs(self.data)
         for path, content in files.items():
             self.put(path, content)
-        self.ftp, self.api = free_port(), free_port()
+        # Another computer's app on the console of `beside`: it is that one's disk and that one's to turn off.
+        self.ftp, self.api = (beside.ftp, beside.api) if beside else (free_port(), api or free_port())
         self.cut = None
         if cut:
             outer = free_port()
             self.cut = Cut(outer, self.ftp)
-        if on:
+        if on and not beside:
             self.turn_on(*flags)
         config = os.path.join(home, "config", "orbislink")
         os.makedirs(config)
@@ -169,8 +181,8 @@ class Console:
         environment = {key: value for key, value in child_env().items() if "proxy" not in key.lower()} | {
             "QT_QPA_PLATFORM": "offscreen", "HOME": home, "XDG_CONFIG_HOME": os.path.join(home, "config"),
             "XDG_CACHE_HOME": os.path.join(home, "cache"), "ORBISLINK_CHEATS_URL": arguments.cheats,
-            # Nothing outside this PC is asked: the payload list is the one kept.
-            "https_proxy": "http://127.0.0.1:1", "http_proxy": "http://127.0.0.1:1", "no_proxy": "127.0.0.1"}
+            # Nothing outside this PC is asked: the payload list is the one kept. `internet`: what answers in its place.
+            "https_proxy": f"http://127.0.0.1:{internet}", "http_proxy": f"http://127.0.0.1:{internet}", "no_proxy": "127.0.0.1"}
         self.app = subprocess.Popen([arguments.gui, "--software", "--selftest-ask", "--demo-view", view, *options],
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                     encoding="utf-8", env=environment)
@@ -336,14 +348,84 @@ def cheats_with_the_folders_of_nexhen_and_onionhen(start) -> None:
 
 
 def etahen_cheats_as_before(start) -> None:
-    with start({"etaHEN/": b""}) as console:
+    # 2.5B's settings file, or none.
+    for settings in ({"etaHEN/": b""}, {"etaHEN/config.ini": b"[Settings]\nFTP=1\nDPI_v2=1\n"}):
+        with start(settings) as console:
+            kept = console.files()
+            console.runs("etaHEN")
+            for ways in console.ask("[app.installerWays, app.ftpWays]"):
+                assert "toolbox, under Services" in ways and "config.ini" not in ways, ways
+            console.open_cheats()
+            said = console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+            assert "Reload cheats" in said and not console.ask("cheats.etaHen3"), said
+            assert console.files() - kept == {f"etaHEN/cheats/json/{FIRST}", "etaHEN/cheats/json.txt"}, console.files()
+            assert console.cheats() == {FIRST: True, SECOND: False}
+            console.job(f'cheats.removeCheat("{FIRST}")', "cheats")
+            assert console.files() - kept == {"etaHEN/cheats/json.txt"}, console.files()
+
+
+# etaHEN 3.0 Beta's settings file, the head of it.
+SETTINGS3 = b"# etaHEN configuration\n\n[meta]\nschema_version=1\n\n[ftp]\nautoload=true\nport=2100\n"
+
+
+def etahen_3_cheats_go_to_its_one_folder(start) -> None:
+    old = "etaHEN/cheats/json/"
+    with start({"etaHEN/config.ini": SETTINGS3, old + FIRST: CHEAT, "etaHEN/cheats/json.txt": f"{FIRST}=Game\n".encode()}) as console:
         console.runs("etaHEN")
-        console.open_cheats()
-        console.job(f'cheats.installCheat("{FIRST}")', "cheats")
-        assert console.files() == {f"etaHEN/cheats/json/{FIRST}", "etaHEN/cheats/json.txt"}, console.files()
-        assert console.cheats() == {FIRST: True, SECOND: False}
+        # The copy 2.5B used is not one 3.0 has: it is listed with the others, and this one can be sent.
+        assert console.open_cheats() == {FIRST: False, SECOND: False, f"/data/{old}{FIRST}": True}, console.cheats()
+        assert console.ask("cheats.etaHen3") and console.ask("cheats.enabler") == "etaHEN"
+        said = console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+        assert "when the game's cheats are opened" in said and "Reload" not in said, said
+        said = console.job(f'cheats.installCheat("{SECOND}")', "cheats")
+        assert console.files() == {"etaHEN/config.ini", "etaHEN/cheats/json.txt", old + FIRST, f"etaHEN/cheats/{FIRST}",
+                                   f"etaHEN/cheats/{SECOND}"}, console.files()
+        with open(os.path.join(console.data, "etaHEN/cheats/json.txt"), encoding="utf-8") as listed:
+            assert listed.read() == f"{FIRST}=Game\n"
+        assert console.cheats() == {FIRST: True, SECOND: True}, console.cheats()
+        # Off the console is every copy.
         console.job(f'cheats.removeCheat("{FIRST}")', "cheats")
-        assert console.files() == {"etaHEN/cheats/json.txt"}, console.files()
+        assert console.files() == {"etaHEN/config.ini", "etaHEN/cheats/json.txt", f"etaHEN/cheats/{SECOND}"}, console.files()
+
+
+def etahens_settings_not_read_are_not_taken_for_another_version(start) -> None:
+    kept = {"etaHEN/config.ini": SETTINGS3}
+    for lasts in (2, 5, 8, 12):
+        with start(kept, cut=True) as console:
+            console.runs("etaHEN")
+            console.open_cheats()
+            assert console.ask("cheats.etaHen3")
+            console.cut.word, console.cut.lasts = b"RETR config.ini", lasts
+            said = console.job(f'cheats.installCheat("{FIRST}")', "cheats")
+            new = console.files() - set(kept)
+            if console.said[-1]["error"]:
+                assert "could not be sent" in said and not new, (lasts, said, new)
+            else:  # asked again, and read
+                assert new == {f"etaHEN/cheats/{FIRST}"}, (lasts, said, new)
+            # The list: the same, until it can be read.
+            time.sleep(max(0.0, console.cut.until - time.monotonic()))
+            console.cut.word, console.cut.lasts = b"RETR config.ini", 12
+            console.job("cheats.reload()", "cheats")
+            assert not console.ask("cheats.consoleRead") and console.ask("cheats.etaHen3"), lasts
+            time.sleep(max(0.0, console.cut.until - time.monotonic()))
+            console.job("cheats.reload()", "cheats")
+            assert console.ask("cheats.consoleRead") and console.ask("cheats.etaHen3"), lasts
+
+
+def what_depends_on_the_firmware_is_said_for_it(start) -> None:
+    with start({}, firmware=0x1442) as console:
+        assert "storage repair" in console.ask("app.restModeWarning('127.0.0.1')")
+        assert console.ask("app.restModeWarning('192.0.2.1')") == ""
+        hints = {version: console.ask(f"app.ps5StartHint({version})") for version in (0, 0x1160, 0x1360, 0x1400, 0x1442, 0x1443)}
+        for version in (0x1400, 0x1442):
+            assert "kstuff-14xx.elf" in hints[version] and "FPKG patch installed successfully" in hints[version], hints[version]
+        assert "1.06 crashes" in hints[0x1360] and "14xx" not in hints[0x1360], hints[0x1360]
+        assert "1.06 crashes" in hints[0x1160] and "1.06" not in hints[0] + hints[0x1443], hints
+    with start({}, firmware=0x1500) as console:
+        assert "14.00 and newer" in console.ask("app.restModeWarning('127.0.0.1')")
+    for kind, firmware in (("ps5", 0x1360), ("ps5", 0), ("ps4", 0x1400)):
+        with start({}, kind=kind, firmware=firmware) as console:
+            assert console.ask("app.restModeWarning('127.0.0.1')") == "", (kind, firmware)
 
 
 def a_ps5_known_by_its_enabler_gets_a_ps5s_installer_help(start) -> None:
@@ -578,8 +660,80 @@ def an_answer_is_about_the_payload_it_was_asked_for(start) -> None:
         assert len(loader.taken) == 1
 
 
+def a_kstuff_for_other_firmware_is_asked_about(start) -> None:
+    made14 = ELF + b"kelf_notf\0"
+    for kind, firmware, asks in (("ps5", 0x1442, True), ("ps5", 0x1360, False), ("ps5", 0, False), ("ps4", 0x1442, False)):
+        loader = Loader(8082, b"")
+        with start({}, kind=kind, firmware=firmware) as console:
+            path = os.path.join(console.folder.name, "kstuff-ng_v1.06.elf")
+            for content in (ELF, made14):
+                with open(path, "wb") as out:
+                    out.write(content)
+                console.job(f"payloads.sendFromPc('{path}', {loader.port})", "payloads")
+                if asks and content == ELF:
+                    asked = console.ask("payloads.output").pop()
+                    assert "kstuff-14xx.elf" in asked and "has 14.42" in asked and not loader.taken, (asked, loader.taken)
+                    console.job("payloads.sendAnyway()", "payloads")
+            assert loader.taken == [ELF, made14], (kind, firmware, loader.taken)
+    # Before it starts by itself too, where nobody is there to answer.
+    asked = OVER + ".filter(function(item) { return item.visible && /^By what is in it/.test(item.text || '') }).length"
+    for firmware, content, asks in ((0x1442, ELF, True), (0x1442, made14, False), (0x1360, ELF, False), (0, ELF, False)):
+        files = {"ps5_autoloader/kstuff.elf": content, "ps5_autoloader/autoload.txt": b"a.elf\n"}
+        with start(files, view="payloads", firmware=firmware) as console:
+            console.read_payloads()
+            listed = lambda: open(os.path.join(console.data, "ps5_autoloader/autoload.txt"), "rb").read()
+            console.job("payloads.setAutoStart('/data/ps5_autoloader/kstuff.elf', true)", "payloads")
+            assert console.ask(asked) == (1 if asks else 0), (firmware, asks)
+            if asks:
+                assert listed() == b"a.elf\n", listed()
+                console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
+            assert listed() == b"a.elf\nkstuff.elf\n", (firmware, listed())
+
+
+def one_payload_at_a_time_from_the_list_and_for_another_console_too(start) -> None:
+    global NEW
+    button = OVER + ".filter(function(item) { return item.text === 'Send anyway' && item.clicked })[0]"
+    first, second, kept = payload_up_to(0x1422), payload_up_to(0x1300), NEW
+    here, other = loader_at("127.0.0.1"), loader_at("127.0.0.2")
+    here.taken.clear()
+    other.taken.clear()
+    NEW = first  # what the list's maker serves
+    try:
+        console = start({"OrbisLinkFPKG/second.elf": second}, firmware=0x1442, others={"Other": "127.0.0.2"})
+    finally:
+        NEW = kept
+    with console:
+        folder = os.path.join(console.folder.name, "Payloads")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "mine.elf"), "wb") as out:
+            out.write(ELF)
+        console.until("app.ftpState", lambda state: state == "available")
+        console.ask("(payloads.refreshCatalog(), 0)")
+        console.until("payloads.catalog.length", bool)
+        console.library_opens("console-library")
+        key = json.dumps(console.library_key("second.elf"))
+        # Run in the list, and one of the library before the first is over.
+        console.said.clear()
+        console.ask(f"(payloads.runFromCatalog('app-dumper'), shelf.act({key}, 'run'), 0)")
+        console.until(f"!!({button} && {button}.visible)", bool)
+        assert [entry["error"] for entry in console.said] == [True] and "still running" in console.said[0]["said"], console.said
+        console.ask(f"({button}.clicked(), 0)")
+        console.until("payloads.busy", lambda busy: not busy and len(here.taken) > 0)
+        assert here.taken == [first], [len(one) for one in here.taken]
+        # The same file for the console chosen meanwhile is another send, not the button pressed twice.
+        console.ask(f"(shelf.addFolder({json.dumps('file://' + folder)}), 0)")
+        mine = console.until(f"(shelf.locations.filter(function (one) {{ return one.path === {json.dumps(folder)} }})[0] || {{}}).id || ''", bool)
+        console.library_opens(mine)
+        key = json.dumps(console.library_key("mine.elf"))
+        console.said.clear()
+        console.ask(f"(shelf.act({key}, 'runPayload'), app.selectConsole('127.0.0.2'), shelf.act({key}, 'runPayload'), 0)")
+        console.until("payloads.busy", lambda busy: not busy and len(here.taken) > 1)
+        assert [entry["error"] for entry in console.said][:2] == [False, True] and "still running" in console.said[1]["said"], console.said
+        assert here.taken[1:] == [ELF] and not other.taken, (len(here.taken), len(other.taken))
+
+
 def an_account_activator_is_asked_about(start) -> None:
-    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    button = BUTTON
     said = OVER + ".filter(function(item) { return item.visible && /^By its name/.test(item.text || '') }).map(function(item) { return item.text })"
     for kind in ("ps5", "ps4"):
         loader = Loader(8082, b"")
@@ -616,6 +770,15 @@ def an_account_activator_is_asked_about(start) -> None:
             assert "auth.dat" in console.until(said, bool)[0] and loader.taken == [old]
             console.ask(button % "Cancel" + ".clicked()")
             console.until(said, lambda texts: not texts)
+            # Under the names a copy gets, and as a plugin.
+            for name in ("AIO-Activator.plugin", "AIO-Activator (1)_v0.1.elf", "AIO-Activator - C\u00f3pia.elf"):
+                renamed = os.path.join(console.folder.name, name)
+                with open(renamed, "wb") as out:
+                    out.write(ELF)
+                console.job(f"payloads.sendFromPc('{renamed}', {loader.port})", "payloads")
+                assert "auth.dat" in console.until(said, bool)[0] and loader.taken == [old], name
+                console.ask(button % "Cancel" + ".clicked()")
+                console.until(said, lambda texts: not texts)
             # Its switch: off until the answer.
             row = OVER + ".filter(function(item) { return item.switchable !== undefined && item.file.name === '%s' })[0]"
             switch = ITEMS.replace("window.contentItem", row) + ".filter(function(item) { return item.toggled })[0]"
@@ -640,16 +803,245 @@ def an_account_activator_is_asked_about(start) -> None:
             assert ended[0] == (0 if kind else 1), (kind, ended)
 
 
+def release(repository: str, tag: str, *files: str) -> dict:
+    """What GitHub's API says of a release, as the app keeps it: read at the time it is asked for, and the day before."""
+    return {f"https://api.github.com/repos/{repository}/releases/latest": {"at": int(time.time()) - 86400, "body": json.dumps({
+        "tag_name": tag, "published_at": "2026-12-26T10:00:00Z", "assets": [
+            {"name": file, "digest": "sha256:" + hashlib.sha256(NEW).hexdigest(),
+             "browser_download_url": f"https://github.com/{repository}/releases/download/{tag}/{file}"} for file in files]})}}
+
+
+def what_was_known_shows_at_once_with_the_kstuffs_apart(start) -> None:
+    files = {"ps5_autoloader/kstuff-ng-p2k-1.06.3.elf": ELF, "ps5_autoloader/kstuff.elf": ELF, "ps5_autoloader/ftpsrv_v0.21.elf": ELF,
+             "ps5_autoloader/nexHEN-PS5.elf": ELF, "ps5_autoloader/autoload.txt": b"kstuff-ng-p2k-1.06.3.elf\n"}
+    with start(files, view="payloads", firmware=0x1442) as console:
+        console.read_payloads()
+        kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+        with open(os.path.join(kept, "releases.json"), "w", encoding="utf-8") as out:
+            json.dump(release("EchoStretch/kstuff-ng", "v1.06", "kstuff-14xx.elf", "kstuff.elf")
+                      | release("Pharaoh2k/kstuff-ng-p2k", "v1.06-p2k.4", "kstuff-ng-p2k-1.06.4.elf")
+                      | release("ItsJokerZz/nexHEN", "v1.50", "nexHEN-PS4.elf", "nexHEN-PS5.elf")
+                      | release("someone/ftpsrv", "v0.23", "ftpsrv.elf"), out)
+        # The list's ftpsrv has its author's address and a picture, which this PC has.
+        listed, key = os.path.join(kept, "catalog.json"), "ab" * 32
+        with open(listed, encoding="utf-8") as read:
+            catalog = json.load(read)
+        catalog["payloads"][1] |= {"source_direct": "https://github.com/someone/ftpsrv/releases/download/v0.22/ftpsrv.elf",
+                                   "last_update": "2026-12-01", "icon_key": key}
+        with open(listed, "w", encoding="utf-8") as out:
+            json.dump(catalog, out)
+        os.makedirs(os.path.join(kept, "pictures"))
+        with open(os.path.join(kept, "pictures", key + ".png"), "wb") as out:
+            out.write(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))
+        # The folders have the picture before the library is opened.
+        console.job("payloads.refresh()", "payloads")
+        pictures = {file["name"]: file["picture"] for file in console.folder_card("autoloader")["files"]}
+        assert pictures["ftpsrv_v0.21.elf"].endswith(key + ".png") and not pictures["kstuff.elf"], pictures
+        page = ITEMS + ".filter(function(item) { return item.tab !== undefined && item.unknownKind !== undefined })[0]"
+        console.ask(f"({page}.tab = 1)")
+        rows = console.until("payloads.catalogLoading ? [] : payloads.catalog", bool)
+        by_name = {row["name"]: row for row in rows}
+        assert len(by_name) == len(rows), rows
+        # Nothing answers here: what was known stays, and nobody is said to have been asked.
+        ftpsrv = by_name["ftpsrv"]
+        assert ftpsrv["version"] == "v0.23" and ftpsrv["update"] and ftpsrv["picture"].endswith(key + ".png"), ftpsrv
+        assert ftpsrv["from"] == "from its author, newer than the list", ftpsrv
+        assert by_name["local"]["from"] == "from the list's mirror", by_name["local"]
+        if "kstuff-ng" not in by_name:  # a stable build has none of them
+            assert not any("kstuff" in name or name == "nexHEN" for name in by_name), by_name
+            return
+        p2k = by_name["kstuff-ng-p2k"]
+        assert p2k["update"] and (p2k["installedVersion"], p2k["version"]) == ("1.06.3", "1.06.4"), p2k
+        for name in ("kstuff-ng", "kstuff-14xx"):
+            assert not by_name[name]["installed"] and "Load only one kstuff." in by_name[name]["description"], by_name[name]
+        nexhen = by_name["nexHEN"]
+        assert nexhen["installed"] and not nexhen["update"] and nexhen["copies"][0]["version"] == "", nexhen
+        # Said on the row before anyone presses: of the two files of kstuff-ng, the one for older firmware.
+        warned = OVER + (".filter(function(item) { return item.visible && item.wrongFirmware === true })"
+                         ".map(function(row) { return row.payload.name })")
+        console.ask("(window.height = 1600)")
+        console.until(warned, lambda names: names == ["kstuff-ng"])
+        # Asked first, as ever: nothing is downloaded before.
+        said = console.job("payloads.runFromCatalog('kstuff-ng-p2k')", "payloads")
+        assert "only once you agree" in said, said
+
+
+def another_kstuff_that_starts_by_itself_is_named(start) -> None:
+    said = OVER + ".filter(function(item) { return item.visible && /^Already starting by itself/.test(item.text || '') }).map(function(item) { return item.text })"
+    page = ITEMS + ".filter(function(item) { return item.tab !== undefined && item.unknownKind !== undefined })[0]"
+    here = "ps5_autoloader/"
+    files = {here + "kstuff.elf": ELF, here + "nexHEN-PS5.elf": ELF, here + "ftpsrv.elf": ELF, here + "autoload.txt": b"kstuff.elf\n"}
+    with start(files, view="payloads", firmware=0x1360) as console:
+        listed = lambda: open(os.path.join(console.data, here + "autoload.txt"), "rb").read()
+        console.read_payloads()
+        kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+        with open(os.path.join(kept, "releases.json"), "w", encoding="utf-8") as out:
+            json.dump(release("EchoStretch/kstuff-lite", "v1.11", "kstuff.elf"), out)
+        with open(os.path.join(kept, "files", "kstuff-lite_v1.11.elf"), "wb") as out:
+            out.write(NEW)
+        # Put in the order by hand, where the list is not saved yet.
+        console.job(BUTTON % "Order and waits\u2026" + ".clicked()", "payloads")
+        console.until(f"{page}.asksAutoStart('nexHEN-PS5.elf', '')", bool)
+        assert "kstuff.elf" in console.until(said, bool)[0]
+        console.ask(BUTTON % "Cancel" + ".clicked()")
+        console.until(said, lambda texts: not texts)
+        assert not console.ask(f"{page}.asksAutoStart('ftpsrv.elf', '')")
+        # Installed beside it: asked before anything is downloaded, and it starts no more than before.
+        console.ask("(payloads.refreshCatalog(), 1)")
+        rows = console.until("payloads.catalogLoading ? [] : payloads.catalog", bool)
+        if any(row["name"] == "kstuff-lite" for row in rows):  # not in a stable build
+            console.ask("(payloads.agreeToFetch('kstuff-lite', 'v1.11'), payloads.installFromCatalog('kstuff-lite', 'autoloader'), 1)")
+            asked = console.until(said, bool)[0]
+            assert "kstuff.elf" in asked and "kstuff-lite_v1.11.elf does not start by itself until" in asked, asked
+            assert here + "kstuff-lite_v1.11.elf" not in console.files()
+            console.job(BUTTON % "Install anyway" + ".clicked()", "payloads")
+            assert here + "kstuff-lite_v1.11.elf" in console.files() and listed() == b"kstuff.elf\n", listed()
+            console.until(said, lambda texts: not texts)
+        # Switched on beside it; the other is left as it is.
+        console.job("payloads.setAutoStart('/data/ps5_autoloader/ftpsrv.elf', true)", "payloads")
+        console.job("payloads.setAutoStart('/data/ps5_autoloader/nexHEN-PS5.elf', true)", "payloads")
+        assert "kstuff.elf" in console.until(said, bool)[0] and listed() == b"kstuff.elf\nftpsrv.elf\n", listed()
+        console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
+        assert listed() == b"kstuff.elf\nftpsrv.elf\nnexHEN-PS5.elf\n", listed()
+    # The pair for 14.x: nexHEN 1.50 needs it, and a file that does not say its version is asked about.
+    for nexhen, asks in (("nexHEN_v1.50.elf", False), ("nexHEN-PS5.elf", True)):
+        files = {here + "kstuff-14xx.elf": ELF + b"kelf_notf\0", here + nexhen: ELF, here + "autoload.txt": nexhen.encode() + b"\n"}
+        with start(files, view="payloads", firmware=0x1442) as console:
+            console.read_payloads()
+            console.job("payloads.setAutoStart('/data/ps5_autoloader/kstuff-14xx.elf', true)", "payloads")
+            if asks:
+                asked = console.until(said, bool)[0]
+                assert nexhen in asked and "nexHEN 2.00 and newer have their own" in asked, asked
+                console.job(BUTTON % "Turn on anyway" + ".clicked()", "payloads")
+            with open(os.path.join(console.data, here + "autoload.txt"), "rb") as out:
+                assert out.read() == nexhen.encode() + b"\nkstuff-14xx.elf\n"
+            assert asks or not console.ask(said)
+
+
+def a_payload_kept_here_is_checked_and_its_row_says_who_gave_it(start) -> None:
+    for kind in ("ps5", "ps4"):
+        where = "etaHEN/payloads/" if kind == "ps5" else "payloads/"
+        with start({where + "ftpsrv.elf": ELF}, kind=kind, view="payloads", firmware=0x1360) as console:
+            kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
+            with open(os.path.join(kept, "catalog.json"), encoding="utf-8") as read:
+                catalog = json.load(read)
+            for payload in catalog["payloads"]:
+                payload |= {"description": "The list's words.", "source_direct": "https://192.0.2.1/author.elf"}
+            with open(os.path.join(kept, "catalog.json"), "w", encoding="utf-8") as out:
+                json.dump(catalog, out)
+            with open(os.path.join(kept, "files", "local_v1.0.elf.mirror"), "w", encoding="utf-8") as out:
+                out.write(hashlib.sha256(NEW).hexdigest())
+            with open(os.path.join(kept, "files", "app-dumper_v1.10.elf"), "wb") as out:
+                out.write(NEW + b"another file")
+            console.ask("(payloads.refreshCatalog(), 1)")
+            rows = {row["name"]: row["from"] for row in console.until("payloads.catalogLoading ? [] : payloads.catalog", bool)}
+            assert rows["ftpsrv"] == "from its author" and rows["local"] == "from the list's mirror", rows
+            console.read_payloads()
+            # The list is of PS5 payloads: its words are not for a PS4's file of the same name.
+            words = next(file["description"] for card in console.ask("payloads.folders") for file in card["files"])
+            assert (words == "The list's words.") == (kind == "ps5"), (kind, words)
+            if kind == "ps5":
+                before = console.files()
+                said = console.job("payloads.installFromCatalog('app-dumper', 'etahen-payloads')", "payloads")
+                assert "could not be downloaded" in said and console.files() == before, said
+
+
+def closing_asks_first_only_while_something_runs(start) -> None:
+    asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).map(function(item) { return item.text })"
+    for agrees in (True, False):
+        with start({}, "--no-api", "--ftp-slow", "20") as console:
+            console.until("payloads.online", bool)
+            if agrees:
+                path = os.path.join(console.folder.name, "big.bin")
+                with open(path, "wb") as out:
+                    out.write(bytes(1 << 20))
+                console.ask(f"app.addPaths(['{path}'], 1)")
+                console.until("app.closingQuestion()", bool)
+                console.ask("window.close()")
+                text = console.until(asked, bool)
+                assert "big.bin" in str(text), text
+                console.ask(BUTTON % "Cancel" + ".clicked()")
+                console.until(asked, lambda texts: not texts)
+                assert console.ask("window.visible")
+                console.ask("window.close()")
+                console.until(asked, bool)
+                console.app.stdin.write(BUTTON % "Close" + ".clicked()\n")
+            else:
+                assert console.ask("app.closingQuestion()") == ""
+                console.app.stdin.write("window.close()\n")
+            console.app.stdin.flush()
+            ended = console.app.wait(15)
+            assert ended == 0, f"the app ended with {ended}"
+
+
+def sending(console: Console) -> None:
+    """A file on its way for a good while."""
+    console.until("payloads.online", bool)
+    path = os.path.join(console.folder.name, "big.bin")
+    with open(path, "wb") as out:
+        out.write(bytes(1 << 20))
+    console.ask(f"app.addPaths(['{path}'], 1)")
+    console.until("app.closingQuestion()", bool)
+
+
+def what_ends_the_app_by_itself_is_not_asked_about(start) -> None:
+    with start({}, "--no-api", "--ftp-slow", "20") as console:
+        sending(console)
+        console.app.stdin.write("Qt.quit()\n")
+        console.app.stdin.flush()
+        assert console.app.wait(30) == 0
+
+
+def an_update_waits_for_any_work(start) -> None:
+    with start({"big.bin": bytes(1 << 20)}, "--no-api", "--ftp-slow-download", "20") as console:
+        console.until("payloads.online", bool)
+        console.ask("app.loadDemoUpdate()")
+        console.ask("app.ftpPrepareForDrag('/data/big.bin', 'big.bin', 1048576)")
+        console.until("app.closingQuestion()", bool)
+        console.ask("app.installUpdate()")
+        assert "still running" in console.ask("app.updateMessage"), console.ask("app.updateMessage")
+
+
+def the_question_ends_with_the_work_and_the_window_comes_back_as_it_was(start) -> None:
+    asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).length"
+    with start({}, "--no-api", "--ftp-slow", "20") as console:
+        sending(console)
+        for show, visibility in (("showMaximized", 4), ("showNormal", 2)):
+            console.ask(f"window.{show}()")
+            console.until("window.visibility", lambda seen: seen == visibility)
+            console.ask("window.showMinimized()")
+            console.until("window.visibility", lambda seen: seen == 3)
+            console.ask("window.close()")
+            console.until(asked, bool)
+            assert console.ask("window.visibility") == visibility, (show, console.ask("window.visibility"))
+        console.turn_off()
+        console.until("app.closingQuestion()", lambda text: not text, 60)
+        console.until(asked, lambda count: not count, 5)
+        assert console.ask("window.visible")
+
+
 TESTS = [
+    another_kstuff_that_starts_by_itself_is_named,
+    a_payload_kept_here_is_checked_and_its_row_says_who_gave_it,
+    what_was_known_shows_at_once_with_the_kstuffs_apart,
+    what_ends_the_app_by_itself_is_not_asked_about,
+    an_update_waits_for_any_work,
+    the_question_ends_with_the_work_and_the_window_comes_back_as_it_was,
+    closing_asks_first_only_while_something_runs,
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     run_in_the_library_is_asked_about_and_goes_to_the_console_in_use,
     an_answer_is_about_the_payload_it_was_asked_for,
+    one_payload_at_a_time_from_the_list_and_for_another_console_too,
     an_account_activator_is_asked_about,
     cheats_go_to_the_enabler_found_when_the_type_is_not_known,
     cheats_follow_the_enabler_while_the_dialog_is_open,
     cheats_nexhen_has_elsewhere_are_listed_and_deleted,
     cheats_with_the_folders_of_nexhen_and_onionhen,
     etahen_cheats_as_before,
+    etahen_3_cheats_go_to_its_one_folder,
+    etahens_settings_not_read_are_not_taken_for_another_version,
+    what_depends_on_the_firmware_is_said_for_it,
+    a_kstuff_for_other_firmware_is_asked_about,
     a_ps5_known_by_its_enabler_gets_a_ps5s_installer_help,
     a_folder_left_by_another_enabler_says_so,
     the_drop_window_holds_its_text,

@@ -16,12 +16,13 @@ html body{background:var(--room);color:var(--text);font:inherit}
 #demo form{max-height:calc(100dvh - 24px);overflow:auto}
 #demo .consoles{gap:6px}
 #demo .choice{display:block;width:100%;min-height:46px;padding:10px 16px;border:0;border-radius:18px;color:var(--text);font:500 16px/1.3 var(--type);text-align:left}
-#demo .choice:active{background:#372F66}
+#demo .choice:active{background:var(--press)}
 '''
 bar = '<dialog id="demo" class="ask" aria-labelledby="demo-title"><form method="dialog"><h2 id="demo-title">O que queres ver?</h2><p class="soft">Jogos inventados. Para voltares aqui, toca em Sair.</p><div class="consoles">' + ''.join(f'<button type="button" class="choice" value="{v}">{t}</button>' for v, t in SCENES) + '</div></form></dialog>'
 tab = "if(/^cap/.test(demoSim.scene()))setTimeout(()=>document.getElementById('tab-3').click(),500);"
 scripts = [read(HERE / 'set2/sim.js'), read(HERE / 'set2/covers.js'), read(HERE / 'set2/scenes.js'), read(HERE / 'demo.js'), js, tab]
 out = f'''<title>{sys.argv[2] if len(sys.argv) > 2 else 'Página do telemóvel'}</title>
+<meta name="theme-color" content="#06050D">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="claude:search" content="Working example of the OrbisLink phone page, with made-up games and captures. The viewer browses the library, picks games to install, watches the queue, opens captures and switches between example situations. Dark violet mobile interface, a companion app prototype for a game console.">
 <style>{css}</style>

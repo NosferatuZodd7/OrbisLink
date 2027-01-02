@@ -44,11 +44,12 @@
 				<div id="console-address" class="soft facts"></div>
 			</div>
 			<div class="to">
-				<button id="logout" class="button plain" data-t="signOut"></button>
+				<div class="tools"><button type="button" id="look-open" class="button plain"><svg viewBox="0 0 9 9" aria-hidden="true"><path/></svg></button><button id="logout" class="button plain" data-t="signOut"></button></div>
 				<div id="linked" class="soft linked"></div>
 			</div>
 		</header>
-		<div class="stage" id="app-stage"></div>
+		<!-- The scene of a theme, drawn with letters, has a place of its own beside what the lights tell. -->
+		<div class="stage" id="app-stage"><div id="scene" class="alone" aria-hidden="true" hidden><canvas></canvas></div></div>
 		<ul class="services" id="services" hidden>
 			<li id="svc-remotePlay"><b>Remote Play</b><span></span></li>
 			<li id="svc-ftp"><b>FTP</b><span></span></li>
@@ -202,6 +203,17 @@
 		<h2 id="which-title"></h2>
 		<p id="which-more" class="soft"></p>
 		<div id="which-list" class="consoles"></div>
+		<button type="button" class="button leave" data-t="closeSearch"></button>
+	</form>
+</dialog>
+
+<!-- The look of the page on this phone. -->
+<dialog id="look" class="ask" aria-labelledby="look-title">
+	<form method="dialog">
+		<h2 id="look-title" data-t="look"></h2>
+		<p class="soft" data-t="lookMore"></p>
+		<div id="look-list" class="consoles"></div>
+		<label id="look-scene" class="choice"><span><b class="title" data-t="showScene"></b><small data-t="showSceneMore"></small></span><input type="checkbox" class="tick"></label>
 		<button type="button" class="button leave" data-t="closeSearch"></button>
 	</form>
 </dialog>

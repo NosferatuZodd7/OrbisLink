@@ -49,7 +49,7 @@ Item {
         hoverable: true
         FocusRing {
             visible: card.selected && card.focused
-            radius: parent.radius + gap
+            radius: Theme.around(parent.radius, gap)
         }
     }
 

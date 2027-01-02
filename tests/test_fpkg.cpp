@@ -596,6 +596,31 @@ ORBISLINK_TEST(finds_the_emulators_in_a_bundle)
 	fs::remove_all(dir);
 }
 
+// "Rogue v1" ships its three folders' lines turned on; a package without them does not name them.
+ORBISLINK_TEST(the_emulator_is_told_only_of_the_folders_the_package_has)
+{
+	const fs::path dir = makeEmulatorBundle();
+	const std::string cfg = "--path-vmc=\"/tmp/vmc\"\r\n--path-patches=\"/app0/patches\"\r\n"
+		"--path-trophydata=\"/app0/trophy_data\"\r\n--path-featuredata=\"/app0/feature_data\"\r\n";
+	writeFile(dir / "emus/Rogue v1/config-emu-ps4.txt", Bytes(cfg.begin(), cfg.end()));
+	writeFile(dir / "emus/Rogue v1/trophy_data/one.lua", pattern(10, 3));
+	writeFile(dir / "g.iso", makeDisc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\nVER = 1.00\r\n", false));
+	ClassicOptions options;
+	options.emulator = "Rogue v1";
+	options.outputDir = dir.u8string();
+	PkgRequest request;
+	ClassicResult result;
+	std::string error;
+	CHECK(prepareClassic(inspectDisc((dir / "g.iso").u8string()), findEmulators(dir.u8string()), options, &request, &result, &error));
+	const std::string made = "\n" + text(source(request, "config-emu-ps4.txt"));
+	CHECK(made.find("\n--path-vmc=") != std::string::npos);
+	CHECK(made.find("\n--path-trophydata=") != std::string::npos);
+	CHECK(made.find("\n#--path-featuredata=") != std::string::npos);
+	// On when the game brings a script of its own, off when not.
+	CHECK_EQ(made.find("\n--path-patches=") != std::string::npos, source(request, "patches/SLUS-20946_config.lua") != nullptr);
+	fs::remove_all(dir);
+}
+
 ORBISLINK_TEST(a_ps2_disc_becomes_a_ps2_classic)
 {
 	const fs::path emuDir = makeEmulatorBundle();
@@ -712,7 +737,7 @@ ORBISLINK_TEST(a_ps1_disc_becomes_a_ps1_classic)
 	CHECK_EQ(result.contentId, std::string("UP9000-SCES01420_00-SCES01420PS1FPKG"));
 	CHECK_EQ(result.title, std::string("Old Game From The List"));
 	CHECK_EQ(text(source(request, "config-title.txt")),
-		std::string("--ps4-trophies=0\n--ps5-uds=0\n--trophies=0\n--image=\"data/disc1.bin\"\n"));
+		std::string("--ps4-trophies=0\n--ps5-uds=0\n--trophies=0\n--ps1-title-id=SCES01420\n--image=\"data/disc1.bin\"\n"));
 	CHECK(text(source(request, "data/disc1.cue")).find("FILE \"disc1.bin\" BINARY") != std::string::npos);
 	CHECK(source(request, "data/disc1.bin")->sourcePath.find("Old Game (Europe).bin") != std::string::npos);
 	ParamSfo sfo;

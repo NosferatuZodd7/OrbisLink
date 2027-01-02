@@ -88,6 +88,8 @@ struct ConsoleEntry
 	// Its own ports; 0: the general ones (Settings).
 	uint16_t ftpPort = 0;
 	uint16_t installerPort = 0;
+	// How many files of it are copied at the same time over FTP (1 to 10); 0: the general number.
+	int ftpMaxConnections = 0;
 	// Made by this app, at random, and never changed: what its jobs are kept
 	// under. The only name of the console that may leave this PC.
 	std::string id;
@@ -198,7 +200,7 @@ struct Settings
 	std::vector<std::string> webSharedFolders;
 
 	// FTP
-	int ftpMaxConnections = 1;
+	int ftpMaxConnections = 1; // files at the same time; each console may have its own
 	bool ftpAdvancedMode = false;
 
 	// Remote Play
@@ -238,7 +240,7 @@ struct Settings
 	std::string activeControllerProfile;
 
 	// Application
-	std::string theme = "dark";      // "dark", "glass", "light", "orbit-graphite" or "orbit-indigo"
+	std::string theme = "dark";      // a name knownTheme() takes
 	// Colours changed on top of the theme (accent, hen, ok, warn, error,
 	// background, panel, text → "#RRGGBB"), and the saved looks.
 	std::map<std::string, std::string> themeColors;
@@ -258,9 +260,22 @@ struct Settings
 	std::map<std::string, std::string> backgroundTones;
 	// Light moving slowly over the background, as through water.
 	bool backgroundMotion = true;
+	// With Remote Play, a light in the background that follows the game's sound.
+	bool soundLight = true;
 	// The Orbit theme's animated background: "on" (30 fps), "reduced"
 	// (15 fps) or "off" (one still frame).
 	std::string backgroundAnimation = "on";
+	// The scene drawn with letters of the themes that have one (Ember's
+	// bonfire, Bloom's rose): shown or not, its sparks, glow and speed in percent of its
+	// own (0..200), and drawn with less for a slow computer.
+	struct Scene {
+		bool shown = true;
+		int sparks = 100;
+		int glow = 100;
+		int speed = 100;
+		bool light = false;
+		std::string theme = "ember"; // the last one in use: what the quick switch goes back to
+	} scene;
 	std::string language = "en";    // "en" or "pt_PT"
 	bool debugLogging = false;
 	// "Updates over the internet". On by default: with a public repository
@@ -301,10 +316,12 @@ struct Settings
 	// PS1/PS2 games: where the discs are and where converted packages go.
 	std::string gamesFolder;
 	std::string convertOutputFolder;
-	// Packwright (itsmemac/Packwright, GPL-3.0), which makes PS5 fake
-	// packages from game folders and images: where its program is, when it
-	// is not where its installers put it. Empty: looked for.
+	// The converter that makes PS5 fake packages and images from game folders
+	// and images, as the user chose it: Packwright (itsmemac/Packwright) or
+	// ps5upload's (phantomptr/ps5upload), both GPL-3.0. Empty: looked for.
 	std::string packwrightPath;
+	// ps5upload's own, downloaded here, was asked for after that choice, and is used before it.
+	bool ownConverterFirst = false;
 	// A package the converter made (from a disc, or a folder) stays in the
 	// output folder once it is on the console; off, it is deleted then
 	// (installed, or sent when not installing).
@@ -324,7 +341,7 @@ struct Settings
 	// SHA-256 are checked again before each use.
 	std::string saveHelperFile;
 	// The tools the payload library takes from their authors' own releases
-	// (Titan Core, kstuff-lite, etaHEN; ORBISLINK_WITH_PAYLOAD_FETCH): the release tag
+	// (Titan Core, the kstuffs, etaHEN, nexHEN; ORBISLINK_WITH_PAYLOAD_FETCH): the release tag
 	// the user agreed to download, exactly, by name (none until asked), and whether a newer
 	// one may be downloaded without asking again (off until turned on).
 	std::map<std::string, std::string> payloadFetchAgreed;
@@ -332,6 +349,8 @@ struct Settings
 	// And the SHA-256 first verified for each of their releases, by name and
 	// tag: that release is never taken with another one.
 	std::map<std::string, std::map<std::string, std::string>> payloadPins;
+	// The nexHEN for a PS5 last sent from a file of this PC: where that file is.
+	std::string nexHenFile;
 	// The games page's shelf: the places added to it, and whether the usual
 	// ones (the Desktop, Downloads, Documents, the console's data/pkg) were
 	// put there once — taken off, they stay off.
@@ -375,9 +394,12 @@ struct Settings
 // one from this build applies; if it differs, it was written by hand and
 // stays. Files without storedDefault (nullptr) cannot tell the difference,
 // and this build's value applies.
-// The themes the window knows: "dark", "glass", "light", "orbit-graphite"
-// and "orbit-indigo".
+// The themes the window knows (THEMES of qml/orbislink/Tokens.mjs): "dark",
+// "glass", "light", "orbit-graphite", "orbit-indigo", "tactical", "ember" and
+// "bloom".
 bool knownTheme(const std::string &theme);
+bool sceneTheme(const std::string &theme); // one with a scene drawn with letters
+void useTheme(Settings &settings, const std::string &theme); // the last one with a scene is remembered as it is left
 
 // Makes sure the console in use is in the list (at the front, if it is not)
 // and that the list has no empty or repeated addresses. This is what carries
@@ -385,13 +407,15 @@ bool knownTheme(const std::string &theme);
 // Each gets an identifier here, if it has none of its own.
 void normaliseConsoles(Settings &settings);
 
-// The settings as the console at `address` needs them: its name, and its ports in `ftpPort` and `installerPort`.
+// The settings as the console at `address` needs them: its name, its ports in `ftpPort` and `installerPort`, and its `ftpMaxConnections`.
 Settings settingsFor(Settings settings, const std::string &address);
 // The firmware last reported by the console at `address` (0x1442 is 14.42) when
 // it is known to be a PS5; else 0.
 uint16_t ps5FirmwareOf(const Settings &settings, const std::string &address);
 // Its own ports; one that is the same as the general one follows it.
 void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPort, uint16_t installerPort);
+// How many of its files are copied at the same time, from 1 to FtpClient::kMostAtOnce.
+void setFtpMaxConnectionsFor(Settings &settings, const std::string &address, int most);
 
 // The provider chosen for the console in use: its id, or "auto".
 std::string activeProviderChoice(const Settings &settings);

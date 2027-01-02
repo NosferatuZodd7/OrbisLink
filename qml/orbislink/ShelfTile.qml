@@ -67,14 +67,14 @@ Item {
     // selection fill and edge when picked out.
     Rectangle {
         anchors.fill: parent
-        radius: tile.artRadius + tile.framePadding
+        radius: Theme.around(tile.artRadius, tile.framePadding)
         color: tile.selected ? Theme.selectionFill : tile.hover ? Theme.hoverFill : "transparent"
         border.width: tile.selected ? 2 * Theme.hairline : 0
         border.color: Theme.selectionEdge
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         FocusRing {
             visible: tile.selected && tile.focused
-            radius: parent.radius + gap
+            radius: Theme.around(parent.radius, gap)
         }
     }
 
@@ -188,7 +188,7 @@ Item {
     // The surface of a menu: the overlay level, with its shadow.
     component MenuGlass: Plate {
         level: "overlay"
-        radius: Theme.radiusRow + Theme.space1
+        radius: Theme.around(Theme.radiusRow, Theme.space1)
     }
 
     // Under a row of tabs: the hairline the chosen tab's accent mark sits
@@ -232,7 +232,7 @@ Item {
         level: "overlay"
         // Centred over its parent on whole pixels (an anchor would leave a half).
         x: Math.round(((parent ? parent.width : 0) - width) / 2)
-        radius: stacked ? Theme.radiusCard : height / 2
+        radius: stacked ? Theme.radiusCard : Theme.corner(height)
         // Whole pixels up: rounding down would cut the words' last letter.
         width: Math.min(Math.floor(room), Theme.space4 + textWidth + Theme.space3 + Math.ceil(actionsWidth) + Theme.space2)
         height: stacked ? Theme.space3 + barText.height + Theme.space2 + barActions.height + Theme.space3
@@ -276,7 +276,7 @@ Item {
         property alias maximumWidth: coverTagInner.maximumWidth
         implicitWidth: coverTagInner.implicitWidth
         implicitHeight: coverTagInner.implicitHeight
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.surfaceOverlay
         Tag {
             id: coverTagInner

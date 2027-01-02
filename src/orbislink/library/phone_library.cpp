@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/library/phone_library.h"
 
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 
 #include <algorithm>
@@ -100,12 +101,12 @@ const char *refusalText(Refusal refusal)
 {
 	switch(refusal)
 	{
-		case Refusal::Installed: return "already installed on that console";
-		case Refusal::Queued: return "already in the queue";
-		case Refusal::Older: return "that console has a newer version";
-		case Refusal::OnlyPs5: return "only for PS5";
-		case Refusal::NoGame: return "the game is not on that console";
-		case Refusal::NoRoom: return "Not enough space on the console";
+		case Refusal::Installed: return QT_TRANSLATE_NOOP("Messages", "already installed on that console");
+		case Refusal::Queued: return QT_TRANSLATE_NOOP("Messages", "already in the queue");
+		case Refusal::Older: return QT_TRANSLATE_NOOP("Messages", "that console has a newer version");
+		case Refusal::OnlyPs5: return QT_TRANSLATE_NOOP("Messages", "only for PS5");
+		case Refusal::NoGame: return QT_TRANSLATE_NOOP("Messages", "the game is not on that console");
+		case Refusal::NoRoom: return QT_TRANSLATE_NOOP("Messages", "Not enough space on the console");
 		case Refusal::None: break;
 	}
 	return "";
@@ -176,16 +177,27 @@ void PhoneLibrary::setInstalled(const std::string &console, std::shared_ptr<cons
 void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chrono::steady_clock::time_point now)
 {
 	const std::lock_guard<std::mutex> lock(mutex_);
-	std::vector<InstallPackage> queued;
+	std::vector<InstallPackage> queued, settled;
 	std::set<std::string> open, known;
 	std::map<std::string, std::string> openOrder; // of each title
 	failed_.clear();
 	for(const Job &job : jobs)
 		if(job.state == Job::State::Open && !job.package.titleId.empty() && orders_.count(job.id))
 			openOrder.emplace(toLower(job.package.titleId), orders_[job.id]);
+	const auto promised = [this](const InstallPackage &package) {
+		InstallTarget it;
+		it.queued = { package };
+		return std::any_of(coming_.begin(), coming_.end(), [&it](const Coming &one) {
+			return !one.arrived && refusalOf(one.package, it) == Refusal::Queued;
+		});
+	};
 	for(const Job &job : jobs)
 	{
 		known.insert(job.id);
+		// What was asked for a moment ago, over before it was seen open.
+		const bool quick = !orders_.count(job.id) && job.state != Job::State::Open && promised(job.package);
+		if(quick)
+			settled.push_back(job.package);
 		if(!orders_.count(job.id))
 		{
 			// New: with what is open of its game, or that came at the same time. One
@@ -201,7 +213,7 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chr
 		}
 		else if(job.state == Job::State::Failed)
 			failed_[job.id] = job;
-		else if(open_.count(job.id))
+		else if(quick || open_.count(job.id))
 			coming_.push_back({ job.package, now + kArrives, true });
 	}
 	for(auto it = orders_.begin(); it != orders_.end();)
@@ -213,15 +225,17 @@ void PhoneLibrary::setJobs(const std::vector<Job> &jobs, bool readable, std::chr
 	if(says != queuedSays_)
 		++changes_;
 	queuedSays_ = std::move(says);
-	InstallTarget there;
+	InstallTarget there, over;
 	there.queued = queued_;
+	over.queued = std::move(settled);
 	for(Coming &one : coming_)
 		if(one.arrived && !readable)
 			one.until = now + kArrives;
 	const size_t before = coming_.size();
 	coming_.erase(std::remove_if(coming_.begin(), coming_.end(), [&](const Coming &one) {
 		// A job of the same thing stands for it: what was copied there is then installed.
-		return one.until <= now || refusalOf(one.package, there) == Refusal::Queued;
+		return one.until <= now || refusalOf(one.package, there) == Refusal::Queued
+			|| (!one.arrived && refusalOf(one.package, over) == Refusal::Queued);
 	}), coming_.end());
 	if(coming_.size() != before)
 		++changes_;
@@ -275,6 +289,12 @@ int64_t PhoneLibrary::room() const
 		for(const InstallPackage &one : target().queued)
 			room -= one.size;
 	return freeBytes_ < 0 ? -1 : std::max<int64_t>(0, room);
+}
+
+bool PhoneLibrary::known() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return installed_ != nullptr;
 }
 
 std::string PhoneLibrary::rev(const std::string &folders) const { return folders + "." + std::to_string(changes_); }
@@ -400,7 +420,7 @@ PhoneLibrary::Taken PhoneLibrary::takeLocked(const std::string &console, const s
 	}
 	if(console_.id.empty() || !console_.on)
 	{
-		taken.error = "The console is off or not on the network.";
+		taken.error = QT_TRANSLATE_NOOP("Messages", "The console is off or not on the network.");
 		return taken;
 	}
 	const InstallPlan plan = whatGoes(packages, target());
@@ -489,6 +509,32 @@ std::pair<std::string, std::string> PhoneLibrary::stands(const InstallPackage &p
 	const Refusal refusal = refusalOf(package, now);
 	return { refusal == Refusal::NoGame ? "" : refusalCode(refusal),
 		gameCode(refusal != Refusal::Installed && unsure(package, now.installed) ? GameThere::Unknown : gameThere(package.titleId, now)) };
+}
+
+std::vector<GameParts> PhoneLibrary::games(const std::vector<NamedPackage> &packages) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return gamesOf(packages, target());
+}
+
+std::string PhoneLibrary::refusal(const InstallPackage &package) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return refusalCode(refusalOf(package, target()));
+}
+
+std::string PhoneLibrary::whyNotAgain(const std::string &jobId) const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	const auto job = failed_.find(jobId);
+	const Refusal refusal = job == failed_.end() ? Refusal::None : refusalOf(job->second.package, target());
+	return refusal == Refusal::None ? std::string() : refusalText(refusal);
+}
+
+uint64_t PhoneLibrary::changes() const
+{
+	const std::lock_guard<std::mutex> lock(mutex_);
+	return changes_;
 }
 
 PhoneLibrary::Face PhoneLibrary::face(const std::string &titleId) const

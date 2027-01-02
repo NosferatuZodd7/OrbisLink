@@ -106,7 +106,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 			{ QStringLiteral("installer"), controller.canInstallDirectly() },
 			// A question still closing has not sent its answers yet.
 			{ QStringLiteral("busy"), controller.workLeft() || (question && question->property("visible").toBool()) },
-			{ QStringLiteral("block"), controller.consoleSwitchBlock() }, { QStringLiteral("paused"), controller.queuePaused() },
+			{ QStringLiteral("paused"), controller.queuePaused() },
 			{ QStringLiteral("jobs"), jobs }, { QStringLiteral("files"), files }, { QStringLiteral("nexHen"), nexHen },
 			{ QStringLiteral("store"), offered }, { QStringLiteral("getting"), store.working() }, { QStringLiteral("said"), *said },
 			{ QStringLiteral("asked"), asked },
@@ -145,7 +145,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 						if(console.address == address.toStdString() && command == QLatin1String("send-to"))
 							controller.sendTo(file, controller.ftpPath(), false, console.id);
 						else if(console.address == address.toStdString())
-							controller.installOn(console.id, file);
+							controller.installOn(console.id, { file });
 				}
 				else if(command == QLatin1String("install-there")) // a package of the console's own disk
 					controller.installFromConsole(what);
@@ -202,7 +202,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 				else if(command == QLatin1String("forget"))
 					controller.removeConsole(what);
 				else if(command == QLatin1String("quit"))
-					QCoreApplication::quit();
+					QCoreApplication::exit(0); // as it is: nothing asks about what still runs
 				++*handled;
 			}, Qt::QueuedConnection);
 	}).detach();

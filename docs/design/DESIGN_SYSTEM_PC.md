@@ -526,3 +526,24 @@ against consoles that answer, see [tests/README.md](../../tests/README.md)), `gu
 `gui_theme_cycle_<theme>` (the five themes switched live under Motion Full, Reduced and Off, no QML warning). The
 final capture matrix (five themes in English at 1280x800; Orbit · Indigo and Light in pt-PT; Orbit · Indigo at
 1920x1080 and at 150 %) wrote a layout report beside every picture; see [BEFORE_AFTER.md](BEFORE_AFTER.md).
+
+## 11. Looks of their own: Tactical, Ember and Bloom
+
+Three optional themes ([`THEMES.md`](THEMES.md) has what the apps share of them) change more than colours. They are data too: a set in `TOKENS` and a line in `THEMES`
+(`Tokens.mjs`); no screen asks for one by name.
+
+| Token | What it does | The first five | Tactical | Ember, Bloom |
+|---|---|---|---|---|
+| `cornerShare` | A control's corner as a share of its height: `Theme.corner(height)` | 0.5 (a pill) | 0 (square) | 0.5 |
+| `strokeWidth` | `Theme.hairline`, in px | 1 | 1.5 | 1 |
+| `typeSet` | What a type role changes: weight, size, spacing, capitals | none | condensed capitals | a serif for the large roles |
+| `accentLabels` | The names of groups in the accent | no | yes | yes |
+| `solidChoice` | The chosen segment filled as the primary is | no | yes | no |
+| `marks` | The signs beside the pages' names (`MARKS`, `SignText.qml`) and outlined tags | no | yes | no |
+| `caution` | The caution band over a dialog (`CautionBand.qml`) | none | amber | none |
+| `scene` | The scene drawn with letters (`SceneSlot.qml`, `AsciiScene.qml`) | none | none | `bonfire`, `bloom` |
+| `glowPicture` | The glow under the card in use | the theme's shade's | amber | amber, rose |
+
+Rules for the three: what is round by nature (a dot, a disc, a spinner) stays round; the signs are never the only name; the
+scene has a place of its own, never behind text and never with Remote Play on the stage; nothing flashes. Contrast,
+layout, focus and the live switch are checked for them by the same tests as for the others.

@@ -45,7 +45,7 @@ public:
 	static const library::ArchiveEntry *packageIn(const library::ArchiveListing &listing, int64_t *wholeSize = nullptr);
 
 	// Everything in it, extracted into `folder`. `stop` is asked often
-	// (true: 7-Zip is stopped); `progress` gets 0-100. Returns 7-Zip's exit
+	// (true: 7-Zip is stopped); `progress` gets 0-100, each once. Returns 7-Zip's exit
 	// code, kNotStarted or kStopped; `output` gets what it said.
 	static constexpr int kNotStarted = -1000;
 	static constexpr int kStopped = -1001;

@@ -85,7 +85,7 @@ ColumnLayout {
                 width: Math.ceil(implicitWidth)
                 text: qsTr("Profile")
                 color: Theme.textSecondary
-                font: Theme.typeBody
+                font: Theme.marks ? Theme.typeLabelAsIs : Theme.typeBody
             }
         }
 

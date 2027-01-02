@@ -4,6 +4,7 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/ftp/ftp_client.h"
 
 #include <algorithm>
 #include <cctype>
@@ -138,6 +139,8 @@ std::string Settings::toJson() const
 			input.set("ftp_port", Json::fromInt(console.ftpPort));
 		if(console.installerPort != 0)
 			input.set("installer_port", Json::fromInt(console.installerPort));
+		if(console.ftpMaxConnections != 0)
+			input.set("ftp_max_connections", Json::fromInt(console.ftpMaxConnections));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -259,7 +262,16 @@ std::string Settings::toJson() const
 		tones.set(pair.first, Json::fromString(pair.second));
 	root.set("background_tones", tones);
 	root.set("background_motion", Json::fromBool(backgroundMotion));
+	root.set("sound_light", Json::fromBool(soundLight));
 	root.set("background_animation", Json::fromString(backgroundAnimation));
+	Json drawn = Json::makeObject();
+	drawn.set("shown", Json::fromBool(scene.shown));
+	drawn.set("sparks", Json::fromInt(scene.sparks));
+	drawn.set("glow", Json::fromInt(scene.glow));
+	drawn.set("speed", Json::fromInt(scene.speed));
+	drawn.set("light", Json::fromBool(scene.light));
+	drawn.set("theme", Json::fromString(scene.theme));
+	root.set("theme_scene", drawn);
 	root.set("language", Json::fromString(language));
 	root.set("debug_logging", Json::fromBool(debugLogging));
 	root.set("check_for_updates", Json::fromBool(checkForUpdates));
@@ -282,11 +294,13 @@ std::string Settings::toJson() const
 	root.set("convert_output_folder", Json::fromString(convertOutputFolder));
 	if(!packwrightPath.empty())
 		root.set("packwright_path", Json::fromString(packwrightPath));
+	root.set("own_converter_first", Json::fromBool(ownConverterFirst));
 	root.set("keep_converted_packages", Json::fromBool(keepConvertedPackages));
 	root.set("auto_save_backup", Json::fromBool(autoSaveBackup));
 	root.set("install_storage", Json::fromString(installStorage));
 	root.set("save_vault_folder", Json::fromString(saveVaultFolder));
 	root.set("save_helper_file", Json::fromString(saveHelperFile));
+	root.set("nexhen_file", Json::fromString(nexHenFile));
 	Json agreed = Json::makeObject();
 	for(const auto &pair : payloadFetchAgreed)
 		agreed.set(pair.first, Json::fromString(pair.second));
@@ -400,6 +414,8 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			};
 			entry.ftpPort = port("ftp_port");
 			entry.installerPort = port("installer_port");
+			if(const int64_t most = input["ftp_max_connections"].toInt(0); most > 0)
+				entry.ftpMaxConnections = static_cast<int>(std::min<int64_t>(most, FtpClient::kMostAtOnce));
 			settings.consoles.push_back(entry);
 		}
 	}
@@ -451,7 +467,8 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 				if(value.isString() && !value.toString().empty())
 					(settings.*member).push_back(value.toString());
 		}
-	settings.ftpMaxConnections = static_cast<int>(root["ftp_max_connections"].toInt(settings.ftpMaxConnections));
+	settings.ftpMaxConnections = static_cast<int>(std::clamp<int64_t>(
+		root["ftp_max_connections"].toInt(settings.ftpMaxConnections), 1, FtpClient::kMostAtOnce));
 	settings.ftpAdvancedMode = root["ftp_advanced_mode"].toLooseBool(settings.ftpAdvancedMode);
 	settings.streamResolution =
 		static_cast<int>(root["stream_resolution"].toInt(settings.streamResolution));
@@ -553,7 +570,16 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.backgroundPalette = root["background_palette"].toBool(settings.backgroundPalette);
 	settings.backgroundTones = readColors(root["background_tones"]);
 	settings.backgroundMotion = root["background_motion"].toBool(settings.backgroundMotion);
+	settings.soundLight = root["sound_light"].toBool(settings.soundLight);
 	settings.backgroundAnimation = root["background_animation"].toString(settings.backgroundAnimation);
+	const Json &drawn = root["theme_scene"];
+	settings.scene.shown = drawn["shown"].toBool(settings.scene.shown);
+	settings.scene.light = drawn["light"].toBool(settings.scene.light);
+	if(sceneTheme(drawn["theme"].toString()))
+		settings.scene.theme = drawn["theme"].toString();
+	for(const auto &[name, value] : { std::pair<const char *, int *>{ "sparks", &settings.scene.sparks },
+			{ "glow", &settings.scene.glow }, { "speed", &settings.scene.speed } })
+		*value = std::clamp(static_cast<int>(drawn[name].toInt(*value)), 0, 200);
 	settings.activePreset = root["theme_active_preset"].toString();
 	if(root["theme_presets"].isArray())
 	{
@@ -587,6 +613,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.gamesFolder = root["games_folder"].toString(settings.gamesFolder);
 	settings.convertOutputFolder = root["convert_output_folder"].toString(settings.convertOutputFolder);
 	settings.packwrightPath = root["packwright_path"].toString(settings.packwrightPath);
+	settings.ownConverterFirst = root["own_converter_first"].toLooseBool(settings.ownConverterFirst);
 	settings.keepConvertedPackages = root["keep_converted_packages"].toLooseBool(settings.keepConvertedPackages);
 	settings.autoSaveBackup = root["auto_save_backup"].toLooseBool(settings.autoSaveBackup);
 	settings.installStorage = root["install_storage"].toString(settings.installStorage);
@@ -594,6 +621,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.installStorage = "internal";
 	settings.saveVaultFolder = root["save_vault_folder"].toString(settings.saveVaultFolder);
 	settings.saveHelperFile = root["save_helper_file"].toString(settings.saveHelperFile);
+	settings.nexHenFile = root["nexhen_file"].toString(settings.nexHenFile);
 	// By exact tag. What older builds kept ("payload_fetch_agreed", by
 	// version) is not read: it never counts as agreeing to a tag.
 	for(const auto &pair : root["payload_fetch_agreed_tag"].members())
@@ -685,10 +713,6 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.updateChannel = root["update_channel"].toString(settings.updateChannel);
 	settings.stableUpdateTold = root["stable_update_told"].toString();
 
-	if(settings.ftpMaxConnections < 1)
-		settings.ftpMaxConnections = 1;
-	if(settings.ftpMaxConnections > 2)
-		settings.ftpMaxConnections = 2;
 	// A hand-edited file cannot ask for what the console does not know:
 	// chiaki only accepts these four resolution presets and two frame rates.
 	if(settings.streamResolution != 360 && settings.streamResolution != 540
@@ -732,7 +756,19 @@ std::string activeProviderChoice(const Settings &settings)
 bool knownTheme(const std::string &theme)
 {
 	return theme == "dark" || theme == "glass" || theme == "light" || theme == "orbit-graphite"
-		|| theme == "orbit-indigo";
+		|| theme == "orbit-indigo" || theme == "tactical" || sceneTheme(theme);
+}
+
+bool sceneTheme(const std::string &theme)
+{
+	return theme == "ember" || theme == "bloom";
+}
+
+void useTheme(Settings &settings, const std::string &theme)
+{
+	if(sceneTheme(settings.theme))
+		settings.scene.theme = settings.theme;
+	settings.theme = theme;
 }
 
 void normaliseConsoles(Settings &settings)
@@ -793,6 +829,7 @@ Settings settingsFor(Settings settings, const std::string &address)
 			settings.consoleName = console.name;
 			settings.ftpPort = console.ftpPort != 0 ? console.ftpPort : console.type == "ps5" ? settings.ftpPortPs5 : settings.ftpPort;
 			settings.installerPort = console.installerPort != 0 ? console.installerPort : settings.installerPort;
+			settings.ftpMaxConnections = console.ftpMaxConnections != 0 ? console.ftpMaxConnections : settings.ftpMaxConnections;
 			break;
 		}
 	return settings;
@@ -818,6 +855,18 @@ void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPor
 	// Typed before there is any console.
 	settings.ftpPort = ftpPort;
 	settings.installerPort = installerPort;
+}
+
+void setFtpMaxConnectionsFor(Settings &settings, const std::string &address, int most)
+{
+	most = std::clamp(most, 1, FtpClient::kMostAtOnce);
+	for(ConsoleEntry &console : settings.consoles)
+		if(console.address == address)
+		{
+			console.ftpMaxConnections = most == settings.ftpMaxConnections ? 0 : most;
+			return;
+		}
+	settings.ftpMaxConnections = most; // typed before there is any console
 }
 
 void normaliseAccounts(Settings &settings)

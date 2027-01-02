@@ -37,8 +37,8 @@ CURLcode runCurl(CURL *curl, const std::function<bool()> &over);
 
 // Whatever the calling thread asks over FTP or HTTP ends once `*over`, or `*orOver`, is true: for a worker that shares its
 // clients with others, whose work goes on. An HTTP request made by then has three seconds to be taken, and once taken it is
-// heard to the end: the console may be doing what it was asked.
-void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver = nullptr);
+// heard to the end: the console may be doing what it was asked. With `graceMs`, only that long after it is first seen true.
+void endThisThreadsWorkWhen(const std::atomic<bool> *over, const std::atomic<bool> *orOver = nullptr, int graceMs = 0);
 bool thisThreadsWorkIsOver();
 
 } // namespace orbislink

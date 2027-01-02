@@ -36,7 +36,7 @@ struct PkgInfo
 	std::string appVersion;  // APP_VER
 	std::string version;     // VERSION
 	PkgCategory kind = PkgCategory::Unknown;
-	uint32_t contentType = 0;  // 0x1A GD, 0x1B AC, 0x1C AL, 0x1E DP
+	uint32_t contentType = 0;  // 0x1A GD, 0x1B AC, 0x1C AL, 0x1E DP; on a PS5 0x20, 0x21, 0x26
 	uint32_t contentFlags = 0;
 	uint64_t declaredSize = 0; // the header's package_size (0x430)
 	bool isPatch = false;
@@ -94,6 +94,10 @@ public:
 	static constexpr uint32_t kContentTypeAc = 0x1B;
 	static constexpr uint32_t kContentTypeAl = 0x1C;
 	static constexpr uint32_t kContentTypeDp = 0x1E;
+	// A PS5's (the facts from ps5upload's package reader).
+	static constexpr uint32_t kContentTypePs5Game = 0x20;
+	static constexpr uint32_t kContentTypePs5Extra = 0x21;
+	static constexpr uint32_t kContentTypePs5App = 0x26;
 	static constexpr uint32_t kFlagFirstPatch = 0x00100000;
 	static constexpr uint32_t kFlagSubsequentPatch = 0x40000000;
 	static constexpr int64_t kMinPkgSize = 4096;

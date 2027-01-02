@@ -156,6 +156,7 @@ void VideoBridge::deliver(const QVideoFrame &frame)
 	// Counted here and not on entry: what matters is what reaches the
 	// screen, not what the decoder produced and then got lost on the way.
 	frames_.fetch_add(1, std::memory_order_relaxed);
+	emit delivered();
 	if(!announced_)
 	{
 		announced_ = true;

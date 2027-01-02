@@ -14,6 +14,8 @@
         <file alias="TransferPanel.qml">TransferPanel.qml</file>
         <file alias="QueueRail.qml">QueueRail.qml</file>
         <file alias="JobCard.qml">JobCard.qml</file>
+        <file alias="FileProgressLine.qml">FileProgressLine.qml</file>
+        <file alias="FilesAtOnceCombo.qml">FilesAtOnceCombo.qml</file>
         <file alias="GamesView.qml">GamesView.qml</file>
         <file alias="SavesView.qml">SavesView.qml</file>
         <file alias="SaveDetailsDialog.qml">SaveDetailsDialog.qml</file>
@@ -68,6 +70,7 @@
         <file alias="StyledMenu.qml">StyledMenu.qml</file>
         <file alias="StyledMenuItem.qml">StyledMenuItem.qml</file>
         <file alias="Theme.qml">Theme.qml</file>
+        <file alias="ThemedScrollBar.qml">ThemedScrollBar.qml</file>
         <file alias="Icon.qml">Icon.qml</file>
         <file alias="UploadConflictDialog.qml">UploadConflictDialog.qml</file>
         <file alias="ConfirmDialog.qml">ConfirmDialog.qml</file>
@@ -90,6 +93,9 @@
         <file alias="CheatsDialog.qml">CheatsDialog.qml</file>
         <file alias="SectionOverlay.qml">SectionOverlay.qml</file>
         <file alias="OrganizeDialog.qml">OrganizeDialog.qml</file>
+        <file alias="GameParts.qml">GameParts.qml</file>
+        <file alias="ConsolesDialog.qml">ConsolesDialog.qml</file>
+        <file alias="PickRow.qml">PickRow.qml</file>
         <file alias="SkeletonRow.qml">SkeletonRow.qml</file>
         <file alias="SkeletonTile.qml">SkeletonTile.qml</file>
         <file alias="Spinner.qml">Spinner.qml</file>
@@ -109,6 +115,11 @@
         <file alias="Icons.js">Icons.js</file>
         <file alias="GlassBackground.qml">GlassBackground.qml</file>
         <file alias="OrbitBackground.qml">OrbitBackground.qml</file>
+        <file alias="AsciiScene.qml">AsciiScene.qml</file>
+        <file alias="SceneSlot.qml">SceneSlot.qml</file>
+        <file alias="SoundLight.qml">SoundLight.qml</file>
+        <file alias="SignText.qml">SignText.qml</file>
+        <file alias="CautionBand.qml">CautionBand.qml</file>
         <file alias="OrbitSoft.qml">OrbitSoft.qml</file>
         <file alias="Orbit.mjs">Orbit.mjs</file>
         <file alias="Tokens.mjs">Tokens.mjs</file>

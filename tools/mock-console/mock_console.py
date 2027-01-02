@@ -449,6 +449,8 @@ class FtpSession(threading.Thread):
 
 
 class FtpServer(threading.Thread):
+    most = 0  # connections at the same time, 0: any (--ftp-connections)
+
     def __init__(self, port: int, root: str, host: str = "127.0.0.1") -> None:
         super().__init__(daemon=True)
         self.root = root
@@ -459,6 +461,7 @@ class FtpServer(threading.Thread):
         self.listener.listen(8)
         self.port = self.listener.getsockname()[1]
         self.running = True
+        self.sessions: list[FtpSession] = []
 
     def run(self) -> None:
         while self.running:
@@ -466,7 +469,13 @@ class FtpServer(threading.Thread):
                 conn, _ = self.listener.accept()
             except OSError:
                 break
-            FtpSession(conn, self.root).start()
+            self.sessions = [one for one in self.sessions if one.is_alive()]
+            if 0 < FtpServer.most <= len(self.sessions):
+                conn.sendall(b"421 Too many connections\r\n")
+                conn.close()
+                continue
+            self.sessions.append(FtpSession(conn, self.root))
+            self.sessions[-1].start()
 
     def stop(self) -> None:
         self.running = False
@@ -844,6 +853,8 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # Answers like etaHEN's DPI v2 (PS5) instead of Remote Package Installer.
     dpi_v2 = False
+    # Or has OnionHEN's package installer page there, which takes no address.
+    onionhen = False
     root = ""
     # Paths on the console DPI v2 was asked to install.
     installed_paths: list[str] = []
@@ -876,6 +887,9 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if InstallerApiHandler.dpi_v2:
             self._text("<!DOCTYPE html><html><head><title>etaHEN DPIv2</title></head></html>", "text/html")
+            return
+        if InstallerApiHandler.onionhen:
+            self._text("<!doctype html><html lang=\"en\"><head><title>OnionHEN Package Installer</title></head></html>", "text/html")
             return
         self._reply('{ "status": "success" }')
 
@@ -911,6 +925,10 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         if InstallerApiHandler.dpi_v2:
             self._dpi_v2_post(self.rfile.read(length).decode("utf-8") if length else "")
+            return
+        if InstallerApiHandler.onionhen:
+            self.rfile.read(length)
+            self.send_error(404)
             return
         raw = self.rfile.read(length).decode("utf-8") if length else "{}"
         try:
@@ -1005,6 +1023,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
     refused_gets: list[str] = []
     paths = "install"  # how an install from a path of its own disk goes (_install_path)
     install_seconds = 0.0  # and how long the console takes over it
+    install_hold = ""  # it takes as long as this file is there (--install-hold)
 
     def log_message(self, *args) -> None:
         pass
@@ -1132,7 +1151,8 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
 
         def console() -> None:
             until = time.monotonic() + NexHenHandler.install_seconds
-            while time.monotonic() < until and not cancelled.wait(0.05):
+            hold = NexHenHandler.install_hold
+            while (time.monotonic() < until or (hold and os.path.exists(hold))) and not cancelled.wait(0.05):
                 if not os.path.exists(local):
                     print(f"console: {target} went while it was being installed", flush=True)
                     return
@@ -1156,6 +1176,7 @@ class NexHenHandler(http.server.BaseHTTPRequestHandler):
                     print(f"nexHEN: {target} refused", flush=True)
                     return
                 task["phase"] = "installing"
+            print(f"nexHEN: {target} begun", flush=True)
             threading.Thread(target=console, daemon=True).start()
             for look in range(1, 1000):
                 with state.lock:
@@ -1462,6 +1483,8 @@ def main() -> int:
                         help="an install of the package with this title fails (to watch a failed job)")
     parser.add_argument("--ftp-slow-folder", default="", metavar="NAME",
                         help="takes 3 s to list a folder of this name (to watch one being read)")
+    parser.add_argument("--ftp-connections", type=int, default=0, metavar="N",
+                        help="the FTP server takes this many connections at the same time, and answers 421 to one more")
     parser.add_argument("--ftp-hold", default="", metavar="FILE",
                         help="lists nothing while this file is there, 30 s at most (to watch any list being read)")
     parser.add_argument("--ftp-broken-folder", default="", metavar="NAME",
@@ -1495,12 +1518,16 @@ def main() -> int:
                         help="takes payloads on this port and answers like the PS5's ELF loader")
     parser.add_argument("--dpi-v2", action="store_true",
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
+    parser.add_argument("--onionhen", action="store_true",
+                        help="answer on the API port with the page of OnionHEN's package installer (PS5)")
     parser.add_argument("--nexhen", action="store_true",
                         help="answer on the API port like nexHEN's package server (no Remote Package Installer API)")
     parser.add_argument("--paths", default="install", choices=["install", "fail", "refuse", "refuse-hand-over", "hand-over", "no-progress"],
                         help="with --nexhen: how an install from a path on the console goes; one over HTTP is done")
     parser.add_argument("--install-seconds", type=float, default=0.0, metavar="SECONDS",
                         help="with --nexhen: how long the console takes to install from a path")
+    parser.add_argument("--install-hold", default="", metavar="FILE",
+                        help="with --nexhen: an install from a path does not end while this file is there")
     parser.add_argument("--nova-port", type=int, default=-1, metavar="PORT",
                         help="a NOVA Bridge that answers the WebSocket upgrade and says hello (7710 is the real "
                              "one); 0 picks a free port")
@@ -1543,6 +1570,7 @@ def main() -> int:
         "220 FTP Server (mock-console)" if arguments.dpi_v2 or arguments.discovery_ps5 else FtpSession.greeting)
     FtpSession.slow_folder = arguments.ftp_slow_folder
     FtpSession.hold = arguments.ftp_hold
+    FtpServer.most = arguments.ftp_connections
     FtpSession.broken_folder = arguments.ftp_broken_folder
     ftp = FtpServer(arguments.ftp_port, root, arguments.host)
     ftp.start()
@@ -1568,10 +1596,12 @@ def main() -> int:
 
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow, failing=arguments.fail)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
+    InstallerApiHandler.onionhen = arguments.onionhen
     InstallerApiHandler.root = root
     NexHenHandler.state = InstallerApiHandler.state
     NexHenHandler.paths = arguments.paths
     NexHenHandler.install_seconds = arguments.install_seconds
+    NexHenHandler.install_hold = arguments.install_hold
     api = None
     if not arguments.no_api:
         api = ThreadingHttpServer((arguments.host, arguments.api_port),

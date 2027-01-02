@@ -64,6 +64,8 @@ public:
 		std::vector<std::string> headers;
 		// Set: the request stops ("cancelled") once it turns true.
 		const std::atomic<bool> *cancel = nullptr;
+		// Set: given up after so long connecting or with nothing coming, in place of a limit on the whole.
+		int silenceSeconds = 0;
 	};
 	HttpResponse fetch(const std::string &url, const FetchOptions &options) const;
 
@@ -89,6 +91,9 @@ public:
 		// server that sends it all again gets it written from the start. A
 		// download that breaks keeps what came, for the next try.
 		bool resume = false;
+		// As in FetchOptions.
+		bool httpsRedirectsOnly = false;
+		int silenceSeconds = 60;
 	};
 	// With progress counting what the file already had.
 	DownloadResult download(const std::string &url, const std::string &destinationPath,

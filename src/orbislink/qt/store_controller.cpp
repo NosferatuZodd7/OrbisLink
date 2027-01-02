@@ -105,7 +105,9 @@ std::string installedPackageVersion(FtpClient &ftp, const std::string &scratch, 
 	const std::string local = joinPath(scratch, id + "-param.sfo");
 	std::string version, bytes;
 	Sfo sfo;
-	const FtpResult got = ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local);
+	FtpResult got = ftp.download("/system_data/priv/appmeta/" + id + "/param.sfo", local);
+	if(!got.ok && got.final) // not there: perhaps on an external disk
+		got = ftp.download("/system_data/priv/appmeta/external/" + id + "/param.sfo", local);
 	if(unread)
 		*unread = !got.ok && !got.final;
 	if(got.ok && readWhole(local, &bytes)
@@ -1118,7 +1120,21 @@ void StoreController::startWork(const QString &titleId, const QString &what, con
 
 	if(worker_.joinable())
 		worker_.join();
-	worker_ = std::thread([work]() { work(); });
+	// A package is the queue's once it is here, and that one asks by itself.
+	toldTo_ = kind == QLatin1String("download") ? nullptr : app_->activityAt(target().toStdString());
+	library::ActivityJob mine;
+	mine.id = toldAs_ = randomToken(8);
+	mine.op = kind == QLatin1String("remove") ? "store_app_remove" : "store_app";
+	mine.from = "pc";
+	mine.state = kind == QLatin1String("remove") ? "removing" : "sending";
+	mine.title = job.value(QStringLiteral("name")).toString().toStdString();
+	mine.titleId = titleId.toStdString();
+	worker_ = std::thread([this, work, mine, others = toldTo_]() {
+		library::ActivityJob whose;
+		if(!others || others->begin(mine, &whose))
+			return work();
+		QMetaObject::invokeMethod(this, [this, whose]() { endWork(AppController::otherIsAtIt(whose), true); }, Qt::QueuedConnection);
+	});
 }
 
 void StoreController::cancel() { cancel_ = true; }
@@ -1357,7 +1373,9 @@ void StoreController::finishInstall(const std::string &id, const QString &messag
 
 void StoreController::endWork(const QString &message, bool error)
 {
-	willSend_ = false;
+	willSendTo_.clear();
+	if(toldTo_)
+		toldTo_->end(toldAs_, stopped_ ? "cancelled" : error ? "failed" : "done");
 	working_.clear();
 	stage_.clear();
 	resetProgress();
@@ -1457,7 +1475,8 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 	const auto mayInstall = app_->mayInstallOn(app_->consoleInUse());
 	const std::shared_ptr<provider::ProviderRouter> installer = app_->installerRouter();
 	logInfo("Store: downloading " + app.titleId + " from " + source.url);
-	willSend_ = willSend_ || working_.isEmpty();
+	if(working_.isEmpty())
+		willSendTo_ = app_->consoleInUse();
 	startWork(titleId, tr("Getting %1 from %2…").arg(name, storeName), QStringLiteral("download"),
 		[this, app, name, console, storeName, file, replace, before, address, scratch, mayInstall, installer,
 			ftpConfig = app_->ftpClientConfigFor(address), forConsole = app_->consoleInUse()]() {
@@ -1469,7 +1488,7 @@ void StoreController::installPackage(const QString &titleId, const StoreSource &
 				QMetaObject::invokeMethod(this, [this, message, error, queued, forConsole, notInstalled, onlyHere]() {
 					// The console installs it from the queue, beside the rest: the one it was asked for, whose
 					// older version may be gone already.
-					if(!queued.isEmpty() && !app_->installOn(forConsole, queued))
+					if(!queued.isEmpty() && !app_->installOn(forConsole, { queued }))
 						return endWork(onlyHere.isEmpty() ? notInstalled(tr("it is no longer in the list")) : onlyHere, true);
 					endWork(message, error);
 				}, Qt::QueuedConnection);

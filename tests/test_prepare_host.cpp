@@ -163,6 +163,67 @@ ORBISLINK_TEST(a_ps4_saved_as_a_ps5_is_put_right)
 	CHECK(waitFor([&one]() { return one.type() == "ps4"; }));
 }
 
+// The router gave this one's address to another: it is not taken for it, by whatever it says.
+ORBISLINK_TEST(another_console_at_its_address_changes_nothing_saved)
+{
+	const std::string id = "1122334455BB", other = "AABBCCDDEE01";
+	const auto checkedOnce = [](Started &one) { // a check began and ended after what was said
+		CHECK(one.checked());
+		one.app->checkServicesNow();
+		QElapsedTimer timer;
+		timer.start();
+		waitFor([&]() { return timer.elapsed() > 4000 || one.app->settings().consoles.front().type == "ps4"; });
+	};
+	{
+		Started one("ps5", orbislink::test::closedPort(), orbislink::test::closedPort(), id);
+		provider::consoleAnswered(kHost, false, other);
+		checkedOnce(one);
+		CHECK_EQ(one.type(), std::string("ps5"));
+		CHECK_EQ(one.app->settings().consoles.front().hostId, id);
+	}
+	{
+		Started one("ps5", orbislink::test::closedPort(), orbislink::test::closedPort(), id);
+		provider::consoleGreeted(kHost, "220 GoldHEN FTP"); // and does not say who it is
+		checkedOnce(one);
+		CHECK_EQ(one.type(), std::string("ps5"));
+	}
+	Started one("ps5", orbislink::test::closedPort(), orbislink::test::closedPort(), id);
+	provider::consoleAnswered(kHost, false, "11:22:33:44:55:bb"); // itself
+	checkedOnce(one);
+	CHECK_EQ(one.type(), std::string("ps4"));
+}
+
+// What was said at an address is of the console that was there.
+ORBISLINK_TEST(a_console_that_moves_is_not_taken_for_the_one_that_was_there)
+{
+	const QString at = QString::fromStdString(kHost), to = QStringLiteral("127.0.0.3");
+	const std::string id = "1122334455BB";
+	const auto goldHenAtBoth = [&]() {
+		for(const std::string &address : { kHost, to.toStdString() })
+			provider::consoleGreeted(address, "220 GoldHEN FTP");
+	};
+	{
+		Started one("ps5", orbislink::test::closedPort(), orbislink::test::closedPort(), id);
+		CHECK(one.checked());
+		one.app->setNetworkSearch([&]() { return std::vector<Sighting> { { to.toStdString(), id } }; });
+		goldHenAtBoth();
+		one.app->findMovedConsoles({ at }, true, {});
+		CHECK(waitFor([&]() { return one.app->consoleAddress() == to; }));
+		CHECK(provider::consoleSaid(to.toStdString()).kind.empty());
+		CHECK(provider::consoleSaid(kHost).kind.empty());
+		CHECK(provider::takesPs5Port(to.toStdString()));
+	}
+	{
+		Started one("ps5"); // typed in Settings
+		CHECK(one.checked());
+		goldHenAtBoth();
+		one.app->applySettings({ { QStringLiteral("consoleAddress"), to } });
+		CHECK_EQ(one.app->consoleAddress().toStdString(), to.toStdString());
+		CHECK(provider::consoleSaid(to.toStdString()).kind.empty());
+	}
+	provider::forgetConsoleSaid(to.toStdString());
+}
+
 ORBISLINK_TEST(the_jailbreak_says_the_kind_that_nobody_said)
 {
 	for(const auto &[folder, kind] : { std::pair { "GoldHEN", "ps4" }, { "etaHEN", "ps5" }, { "nexHEN", "" } })

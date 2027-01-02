@@ -22,6 +22,7 @@ from run_integration import child_env, free_port, make_test_pkg
 
 GOES_ON = "The console is installing it: follow it in its notifications."
 OTHER = "/data/not-from-this-app.pkg"
+HELD = -1
 
 
 def main() -> int:
@@ -29,17 +30,17 @@ def main() -> int:
     parser.add_argument("--gui", required=True)
     parser.add_argument("--mock", required=True)
     arguments = parser.parse_args()
-    # The last two: which copies stay, the console's and this PC's.
+    # How long the console takes (HELD: until the test lets it end), and, the last two, which copies stay, its own and this PC's.
     for how, paths, seconds, ends, there, here in (
             ("installed from where it was put", "install", 0, "Installation complete.", False, False),
             ("refused by its path, installed from this PC", "refuse", 0, "Installation complete.", False, False),
             ("refused by its path, handed to the console from this PC", "refuse-hand-over", 0, GOES_ON, False, True),
             ("handed to the console, which goes on", "hand-over", 4, GOES_ON, True, False),
             ("no longer followed by nexHEN, the console goes on", "no-progress", 4, GOES_ON, True, False),
-            ("cancelled", "install", 5, "Cancelled by the user.", True, True),
-            ("cancelled while nexHEN does not answer", "install", 15, "The console stopped answering", True, True),
-            ("the app closed half way", "install", 5, "Installation complete.", False, False),
-            ("failed while the app was closed", "fail", 5, "nexHEN could not install the package: Install failed: not enough space",
+            ("cancelled", "install", HELD, "Cancelled by the user.", True, True),
+            ("cancelled while nexHEN does not answer", "install", HELD, "The console stopped answering", True, True),
+            ("the app closed half way", "install", HELD, "Installation complete.", False, False),
+            ("failed while the app was closed", "fail", HELD, "nexHEN could not install the package: Install failed: not enough space",
              True, True)):
         refused = paths.startswith("refuse")
         with tempfile.TemporaryDirectory() as home:
@@ -50,11 +51,15 @@ def main() -> int:
             package = os.path.join(made, "game.pkg")
             with open(package, "wb") as out:
                 out.write(make_test_pkg.build_pkg("UP0001-SLES00001_00-ORBISLINKTEST001", "A disc", "gd", "01.00", 300000))
+            hold = os.path.join(home, "hold")
+            if seconds == HELD:
+                open(hold, "w", encoding="utf-8").close()
             heard_in = os.path.join(home, "console.out")
             with open(heard_in, "w", encoding="utf-8") as out:
                 mock = subprocess.Popen(
                     [sys.executable, arguments.mock, "--ftp-port", str(free_port()), "--api-port", str(free_port()), "--root", root,
-                     "--ftp-greeting", "220 ready", "--print-ports", "--nexhen", "--paths", paths, "--install-seconds", str(seconds)],
+                     "--ftp-greeting", "220 ready", "--print-ports", "--nexhen", "--paths", paths, "--install-seconds", str(seconds),
+                     "--install-hold", hold],
                     stdout=out, text=True, encoding="utf-8", env=child_env())
 
             def heard(words: str = "", wait: float = 0) -> str:
@@ -105,9 +110,9 @@ def main() -> int:
                                           "title": "A disc", "title_id": "SLES00001", "category": "gd", "install_after": True,
                                           "delete_after_install": True, "total_bytes": os.path.getsize(package)}]}, out)
                 app = App(arguments.gui, home)
-                if seconds >= 5:
+                if seconds == HELD:
                     app.wait("it is being installed", lambda seen: any(job["state"] == "installing" for job in seen["jobs"]))
-                    time.sleep(2.5)  # nexHEN looks at its queue once a second
+                    assert " begun\n" in heard(" begun\n", 20), heard()
                     if how == "cancelled":
                         app.ask("cancel A disc")
                     elif how.startswith("cancelled"):
@@ -119,10 +124,12 @@ def main() -> int:
                         app.ask("check")
                         # The console goes on, and only there can it be stopped.
                         listed("nexHEN's list has it", [given()])
+                        os.remove(hold)
                     else:
                         app.quit()
                         assert os.path.exists(package), "the package went with the app"
-                        assert "cancelled" not in heard(), heard()
+                        assert heard().endswith(" begun\n"), heard()
+                        os.remove(hold)
                         if paths == "fail":
                             assert " failed\n" in heard(" failed\n", 10), heard()
                             time.sleep(1.5)  # nexHEN's next look

@@ -55,9 +55,11 @@ GlassDialog {
 
     // The game it is for, over what this is.
     eyebrow: dialog.game.title || dialog.game.titleId || ""
+    eyebrowAsIs: true
     title: cheats.patchesSupported ? qsTr("Cheats and patches") : qsTr("Cheats")
     header: DialogHeader {
         eyebrow: dialog.eyebrow
+        eyebrowAsIs: dialog.eyebrowAsIs
         title: dialog.title
         dialog: dialog
         backable: dialog.backTo !== null
@@ -209,7 +211,7 @@ GlassDialog {
                 anchors.margins: Theme.space2
                 spacing: Theme.space2
                 model: cheats.cheats
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: ThemedScrollBar {}
                 footer: Column {
                     width: cheatList.width - Theme.space2
                     topPadding: cheats.otherFiles.length > 0 ? Theme.space2 : 0
@@ -219,7 +221,7 @@ GlassDialog {
                         visible: cheats.otherFiles.length > 0
                         leftPadding: Theme.rowPadding
                         text: qsTr("Also on the console for this game")
-                        color: Theme.textSecondary
+                        color: Theme.groupLabelText
                         font: Theme.typeGroupLabel
                     }
                     Repeater {
@@ -372,7 +374,7 @@ GlassDialog {
                 anchors.fill: parent
                 anchors.margins: Theme.space2
                 model: cheats.patches
-                ScrollBar.vertical: ScrollBar {}
+                ScrollBar.vertical: ThemedScrollBar {}
                 delegate: Item {
                     id: patchRow
                     required property var modelData
@@ -471,6 +473,9 @@ GlassDialog {
                            + "the version of the game they say.")
                       + (parseFloat(app.consoleFirmware) >= 14
                          ? " " + qsTr("On this firmware, some PS5 games are reported to refuse cheats.") : "")
+                  : cheats.etaHen3
+                    ? qsTr("etaHEN 3.0 looks for the cheat files when the game's cheats are opened; they only work for "
+                           + "the version of the game they say.")
                   : cheats.ps5
                     ? qsTr("etaHEN reads new cheat files when it starts, or after “Reload cheats” in its toolbox; "
                            + "they only work for the version of the game they say.")

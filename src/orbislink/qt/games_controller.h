@@ -11,6 +11,7 @@
 // them).
 #pragma once
 
+#include "orbislink/qt/converter_tool.h"
 #include "orbislink/qt/lifeline.h"
 
 #include <QElapsedTimer>
@@ -41,6 +42,7 @@ struct PkgPartSet;
 
 namespace fpkg {
 struct ClassicOptions;
+struct GamePatch;
 struct DiscInfo;
 }
 
@@ -50,11 +52,14 @@ class GamesController : public QObject
 {
 	Q_OBJECT
 	Q_PROPERTY(bool available READ available CONSTANT)
+	// The pictures a file dialog offers: "*.png *.jpg".
+	Q_PROPERTY(QString pictureTypes READ pictureTypes CONSTANT)
 	Q_PROPERTY(QString gamesFolder READ gamesFolder NOTIFY foldersChanged)
 	Q_PROPERTY(QString outputFolder READ outputFolder NOTIFY foldersChanged)
-	// Packwright's program, as found (the settings' choice, else where its
-	// installers put it, else on the PATH); "" when it is not there.
-	Q_PROPERTY(QString packwright READ packwright NOTIFY foldersChanged)
+	// What makes PS5 packages and images here, as found by lookForConverter():
+	// { text, offersOwn }: what to know before converting, and whether
+	// ps5upload's can be used instead (useOwnConverter).
+	Q_PROPERTY(QVariantMap converter READ converter NOTIFY converterChanged)
 	// Where on the console a game goes to be installed ("internal", "usb",
 	// "ext"), its folder there, and which drives the console has:
 	// { checked, usb, ext } (checked: false until it was asked).
@@ -90,6 +95,10 @@ public:
 	// And a PS1 game's, from its sister collection.
 	static constexpr char kPs1CoverUrl[] =
 		"https://raw.githubusercontent.com/xlenore/psx-covers/main/covers/default/%1.jpg";
+	// What PCSX2's collection has for one PS2 disc, by its serial and checksum. It has no licence, so it is never part
+	// of the app: asked of GitHub as a PS2 game's settings are opened, or as it is made with a patch, every three days at most.
+	static constexpr char kPs2PatchesUrl[] =
+		"https://raw.githubusercontent.com/PCSX2/pcsx2_patches/main/patches/%1";
 
 	explicit GamesController(AppController *app, QObject *parent = nullptr);
 	~GamesController() override;
@@ -110,21 +119,24 @@ public:
 	QVariantList games() const { return games_; }
 	QVariantList conversions() const { return conversions_; }
 	bool converting() const;
-	// A conversion or packing still to finish whose result goes to the
-	// console in use.
-	bool willSend() const;
+	// A conversion or packing still to finish whose result goes to that
+	// console.
+	bool willSendTo(const std::string &console) const;
 	QVariantMap progress() const { return progress_; }
 
 	// Folders come as paths or file:// URLs (what FolderDialog gives).
 	Q_INVOKABLE void setGamesFolder(const QString &folder);
 	Q_INVOKABLE void setOutputFolder(const QString &folder);
-	// Where Packwright's program is (a path or file:// URL; "" looks for it).
+	// Where the converter is, ps5upload's or Packwright (a path or file:// URL;
+	// "" looks for one).
 	Q_INVOKABLE void setPackwrightPath(const QString &program);
-	QString packwright() const;
-	// The places Packwright is looked for, the setting first.
-	static QString findPackwright(const QString &configured);
+	QVariantMap converter() const;
+	// Which converter there is, in `converter` once found. Programs are asked what they are, once.
+	Q_INVOKABLE void lookForConverter();
+	// ps5upload's converter from now on, downloaded by the next conversion.
+	Q_INVOKABLE void useOwnConverter();
 	// A PS5 game (a dump folder, or an .exfat, .ffpkg, .ffpfs(c) or .zar
-	// image) made into a PS5 fake package by Packwright, in the output
+	// image) made into a PS5 fake package by the converter, in the output
 	// folder; then, with `install`, sent and installed like any package.
 	Q_INVOKABLE void packPs5(const QString &source, bool install);
 	// A package split into parts (<name>_0.pkg, _1.pkg…): checked against its
@@ -141,7 +153,7 @@ public:
 	Q_INVOKABLE void retryWithPassword(const QString &id, const QString &password);
 	// The 7-Zip that comes with OrbisLink (else an installed one); empty: none.
 	QString sevenZip() const;
-	// The same game made by Packwright into an image ShadowMountPlus mounts
+	// The same game made by the converter into an image ShadowMountPlus mounts
 	// (.ffpkg, UFS2, the kind it recommends), in the output folder; then,
 	// with `send`, copied to /data/homebrew on the PS5 (one file, not the
 	// thousands of the folder) and ShadowMountPlus asked to look.
@@ -182,16 +194,18 @@ public:
 	Q_INVOKABLE void findDiscs(const QStringList &paths, bool nothingElse);
 	// What the user chose for a PS1/PS2 game, kept by its serial and used by
 	// every conversion of it from then on: { emulator, displayMode,
-	// widescreen, pad, lines, icon, background }, all empty or false until
-	// something is chosen; with `platform`, `emulators` (the ones there) and
-	// `known` (OrbisLink has settings of its own for this game).
+	// widescreen, patches (a name a line), pad, sixtyHertz, skipLogos, script,
+	// lines, icon, background }, all empty or false until something is chosen;
+	// with `platform`, `video`, `emulators` (the ones there) and `known`
+	// (OrbisLink has settings of its own for this game).
 	Q_INVOKABLE QVariantMap classicSettings(const QString &path) const;
 	// Keeps them. What is wrong with them, or empty.
 	Q_INVOKABLE QString setClassicSettings(const QString &path, const QVariantMap &values);
+	QString pictureTypes() const;
 	// A file:// URL (what FileDialog gives) as a path.
 	Q_INVOKABLE QString localPath(const QUrl &url) const { return url.toLocalFile(); }
-	// Whether the emulator files have a 16:9 patch for this disc: it is read
-	// for it, so widescreenChecked brings the answer.
+	// The patches there are for this disc, in the emulator files and in PCSX2's
+	// collection: widescreenChecked brings the answer.
 	Q_INVOKABLE void checkWidescreen(const QString &path);
 	// A PS4 app or game folder on this PC (what a converter leaves before
 	// packing): made into a package, following its .gp4 when it has one,
@@ -219,11 +233,14 @@ signals:
 	void progressChanged();
 	void assetsChanged();
 	void drivesChanged();
+	void converterChanged();
 	// What findDiscs found, never empty: a disc image dropped as it is (with
 	// `problem` set when it is not a disc this converts), and the discs in a
 	// folder. Each entry: path, fileName, title, titleId, platform, problem.
 	void discsFound(const QVariantList &discs);
-	void widescreenChecked(const QString &path, bool available);
+	// `available`: a 16:9 one; `patches`: the others, each { name, about };
+	// `note`: why there may be more, or empty.
+	void widescreenChecked(const QString &path, bool available, const QVariantList &patches, const QString &note);
 
 private:
 	// The output folder, made in the documents when none was chosen.
@@ -242,8 +259,8 @@ private:
 	// Whether the user wants a package for each disc of this game.
 	bool discsApart(const fpkg::DiscInfo &disc) const;
 #endif
-	// The user's choices for a game put into its conversion.
-	void applyClassicSettings(const Job &job, fpkg::ClassicOptions *options, QString *note) const;
+	// The user's choices for a game put into its conversion; why they cannot be, or empty.
+	std::string applyClassicSettings(const Job &job, fpkg::ClassicOptions *options) const;
 	QString toLocalPath(const QString &folder) const;
 	QString assetsFolder() const;
 	// Downloads and unpacks the emulator files unless they are there; one
@@ -256,28 +273,26 @@ private:
 	void workerLoop();
 	void runJob(const std::shared_ptr<Job> &job);
 	// The end of a job: its state, then the package on its way.
+	static bool sourceHere(const Job &job);
 	void finishJob(const std::shared_ptr<Job> &job, bool ok, const std::string &pkgPath, const std::string &error);
 	bool runPack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
-	// The same for a PS5 game, through Packwright's command line.
 	bool runJoin(const std::shared_ptr<Job> &job, const QString &firstPart, const std::function<void()> &tick,
 		std::string *pkgPath, std::string *error);
 	// An archive extracted (then joined); `extras` gets the other packages
 	// it held, moved beside the first.
 	bool runExtract(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		QStringList *extras, std::string *error);
-	// Runs Packwright with `arguments`, following its "NN%" lines into the
-	// job, and stops it (with whatever it started) on a cancel. Its exit
-	// code, or one of these; `said` gets its last lines, `crashed` whether it
-	// crashed.
 	// A PS5 package's parts joined by Packwright (`packwright merge`), what it
 	// wrote read back.
 	bool runPs5Join(const std::shared_ptr<Job> &job, const PkgPartSet &set, const QString &target,
 		const std::function<void()> &tick, std::string *error);
-	static constexpr int kPackwrightNotStarted = -1000;
-	static constexpr int kPackwrightCancelled = -1001;
-	int runPackwright(const std::shared_ptr<Job> &job, const QString &program, const QStringList &arguments,
-		const std::function<void()> &tick, QStringList *said, bool *crashed, std::string *error);
+	// Runs a converter, following what it says into the job, and stops it on a
+	// cancel; `said` gets its last lines, why it failed the last of them.
+	ConverterTool::End runConverter(const std::shared_ptr<Job> &job, const ConverterTool::Found &converter,
+		const QStringList &arguments, const std::function<void()> &tick, QStringList *said);
+	// The same as runPack for a PS5 game, by the converter there is, downloaded
+	// first when there is none (or a newer one is known).
 	bool runPs5Pack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
 	// On the worker: a job's disc from the console to this PC.
@@ -293,6 +308,8 @@ private:
 	// Where the queue has that file: { stage, percent, message, taskId }, AppController::transfers' but for an install that a PS5
 	// goes on with by itself: "sent", with "goesOn" true, as nobody says when it ends.
 	QVariantMap transferOf(const QString &file) const;
+	static QVariantMap told(QVariantMap transfer); // what the queue has, as transferOf says it
+	bool hasCard(const QString &pkg) const;           // a conversion in the list made that file
 	// The packages made here that are on the console now (installed, given to
 	// it to install from there, or sent when not installed): deleted from the output folder, unless the
 	// settings keep them. Whether any was.
@@ -316,6 +333,8 @@ private:
 	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> discs_;
 	std::map<QString, std::shared_ptr<const fpkg::DiscInfo>> dropped_;
 	QJsonObject classicSettings_;
+	// The patches found for a disc (checkWidescreen), by its path.
+	std::map<QString, std::shared_ptr<const std::vector<fpkg::GamePatch>>> patches_;
 	QByteArray savedUnfinished_;
 	quint64 dropRun_ = 0;
 
@@ -335,6 +354,14 @@ private:
 	// downloadAssets(): joined on the way out, as it works on this object.
 	std::thread assetsThread_;
 	std::atomic<bool> assetsBusy_ { false };
+	ConverterTool::Found converter_;
+	bool converterLooked_ = false;
+	bool converterLooking_ = false;
+	bool converterLookAgain_ = false;
+	std::thread converterLook_;
+	// The last download of the converter, and what it means for who asked before it ended. On the worker.
+	std::chrono::steady_clock::time_point converterFetchedAt_;
+	std::string converterAnswer_;
 	QVariantMap drives_;
 	int nextId_ = 1;
 	bool savedForGood_ = false;

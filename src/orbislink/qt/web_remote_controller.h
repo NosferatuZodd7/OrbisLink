@@ -45,6 +45,11 @@ class WebRemoteController : public QObject
 	Q_PROPERTY(bool enabled READ enabled NOTIFY changed)
 	Q_PROPERTY(bool running READ running NOTIFY changed)
 	Q_PROPERTY(QString url READ url NOTIFY changed)
+	// The address as a QR code: a PNG, one pixel for each module, with its light
+	// border. The pairing code is not in it: a browser keeps the address it opened
+	// in its history even when the page takes the code off. Empty while no phone
+	// can open the address: this PC on no network, or the address its own only.
+	Q_PROPERTY(QString urlCode READ urlCode NOTIFY changed)
 	Q_PROPERTY(QString pairingCode READ pairingCode NOTIFY changed)
 	Q_PROPERTY(int deviceCount READ deviceCount NOTIFY devicesChanged)
 	Q_PROPERTY(QString incomingDirectory READ incomingDirectory NOTIFY changed)
@@ -61,7 +66,10 @@ public:
 
 	bool enabled() const;
 	bool running() const { return server_.running(); }
+	// A phone is sending a file to this PC.
+	bool receiving() const { return server_.reservedUploadBytes() > 0; }
 	QString url() const;
+	QString urlCode() const;
 	QString pairingCode() const;
 	int deviceCount() const { return deviceCount_; }
 	QString incomingDirectory() const;
@@ -88,17 +96,38 @@ public:
 	// Out of the list only: nothing in it is touched.
 	Q_INVOKABLE void removeSharedFolder(const QString &path);
 
+	// The window's library goes by the same record of the console in use as the
+	// phones: what it has, what is on its way there and what may go, so that what
+	// was asked for in one place is not sent again from the other.
+	// While it `looks` the console is read for it too, also with the phone page off.
+	void setWindowLooks(bool looks);
+	// The window reads what is installed for its own list too: whole, or null. Read
+	// here only when that one was not, and after something was installed.
+	void consoleRead(const std::string &address, std::shared_ptr<const std::vector<library::InstalledTitle>> titles,
+		int64_t freeBytes);
+	std::vector<library::GameParts> gamesOf(const std::vector<library::NamedPackage> &packages);
+	std::string refusalOf(const library::InstallPackage &package); // refusalCode(), and "nogame"
+	std::string whyNotAgain(const QString &taskId); // a job of the queue, tried again: "" when it may
+	void readAgain(); // what the console has, as soon as it can be, whoever looks
+	library::PhoneLibrary::Taken take(const std::vector<library::InstallPackage> &packages);
+	int64_t room() const { return shared_->library.room(); }
+	bool knowsConsole(); // what the one in use has was read
+
 signals:
 	void changed();
 	void devicesChanged();
+	void recordChanged(); // what gamesOf(), refusalOf() or room() say
 
 private:
 	void restart();
 	void refreshSnapshot();
+	void turn(); // twice a second while a phone may ask or the window looks
 	void followSettings();
 	std::string consoleId() const; // the one in use, as the phones are told
 	bool stillOn(const std::string &console) const;
-	std::string chooseBindAddress() const;
+	std::string chooseBindAddress() const; // empty with no network
+	void followAddress();
+	std::string addressSettings() const;
 	Json snapshot() const;
 	// What the phones see of the library, told how things are now; then the
 	// disk and the console are read again when something may have changed.
@@ -106,7 +135,6 @@ private:
 	// The jobs as the page shows them: by game, with its name and its picture.
 	void describe(const QVariantMap &row, Json *task) const;
 	void work();
-	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
 	void stopReading(); // the console's FTP is given back at once
 	bool phoneLooks() const; // or did until a moment ago
 	void findCovers(bool online); // of what has none; something else to be read goes first
@@ -143,20 +171,27 @@ private:
 	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
 	// On the interface thread.
 	QElapsedTimer scanAge_, readAge_; // since each was last asked for
+	std::map<QString, library::InstallPackage> asked_; // the files of AppController::aboutToUpload() that install
 	std::vector<std::string> sharedFolders_; // the ones last looked in
 	std::string console_;
 	bool consoleOn_ = false;
-	bool looking_ = false;
+	bool looking_ = false; // a phone
+	bool windowLooks_ = false;
+	std::pair<uint64_t, int64_t> told_ { 0, -1 }; // of the last recordChanged()
 	bool reading_ = false;
 	bool scanSoon_ = false; // the folders are others, or a phone has come back
 	bool readSoon_ = false; // something may have changed on the console
+	bool readNow_ = false;  // asked for: also with nobody looking
 	qint64 readWaitMs_ = 0; // before it is read again for that
 	std::string idSalt_;
 	WebRemoteServer server_;
-	QTimer snapshotTimer_;
+	QTimer snapshotTimer_, addressTimer_;
 	QString error_;
 	int deviceCount_ = 0;
 	std::string boundFor_; // the bind address the server was started on
+	std::string boundBy_; // the settings it was chosen by
+	QElapsedTimer out_; // since its network went, with another adapter left
+	std::string address_; // the one it would be started on now
 
 	mutable std::mutex snapshotMutex_;
 	Json snapshot_;

@@ -5,16 +5,21 @@
 // folder's preview, the cache that keeps what was found, and the dates of
 // the console's FTP listings.
 
+#include "orbislink/common/util.h"
 #include "orbislink/library/folder_package.h"
 #include "orbislink/library/installed_titles.h"
 #include "orbislink/library/shelf.h"
 #include "test_fixtures.h"
 #include "test_support.h"
 
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <future>
 #include <map>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace orbislink;
@@ -465,6 +470,71 @@ ORBISLINK_TEST(keeps_what_was_found_across_runs)
 	CHECK(fs::exists(fs::u8path(kept.pictures[0].pictureFile)));
 }
 
+ORBISLINK_TEST(the_cache_is_used_while_its_index_is_written)
+{
+	TempFolder folder("shelf-cache-busy");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	const std::string index = (folder.path / "cache" / "index.json").u8string();
+	ShelfCache cache(cacheDir);
+	cache.storeLeadsToGames("first", true);
+	cache.save();
+	cache.storeLeadsToGames("second", true);
+	std::future<void> saving, used; // outlive the reading, which a failed check ends
+	// No file of the app is written while one is being read: the save waits there.
+	readKeptFile(index, [&](const std::string &) {
+		saving = std::async(std::launch::async, [&cache]() { cache.save(); });
+		std::this_thread::sleep_for(std::chrono::milliseconds(200));
+		used = std::async(std::launch::async, [&cache]() { cache.storeLeadsToGames("third", true); });
+		const bool free = used.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
+		CHECK(free);
+		return true;
+	});
+	saving.get();
+	cache.save(); // what came during the last one
+	ShelfCache again(cacheDir);
+	bool leads = false;
+	for(const char *key : { "first", "second", "third" })
+		CHECK(again.findLeadsToGames(key, &leads));
+}
+
+ORBISLINK_TEST(two_saves_at_once_lose_nothing)
+{
+	TempFolder folder("shelf-cache-saves");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	ShelfCache cache(cacheDir);
+	std::atomic<int> lost { 0 };
+	std::vector<std::thread> savers;
+	for(int k = 0; k < 8; ++k)
+		savers.emplace_back([&, k] {
+			for(int i = 0; i < 150; ++i)
+			{
+				const std::string key = std::to_string(k) + "-" + std::to_string(i);
+				cache.storeLeadsToGames(key, true);
+				cache.save();
+				bool leads = false; // on the disk once its save is over
+				if(!ShelfCache(cacheDir).findLeadsToGames(key, &leads))
+					++lost;
+			}
+		});
+	for(std::thread &saver : savers)
+		saver.join();
+	CHECK_EQ(lost.load(), 0);
+}
+
+ORBISLINK_TEST(an_index_that_could_not_be_written_is_written_later)
+{
+	TempFolder folder("shelf-cache-failed");
+	const std::string cacheDir = (folder.path / "cache").u8string();
+	ShelfCache cache(cacheDir);
+	cache.storeLeadsToGames("kept", true);
+	fs::create_directories(folder.path / "cache" / "index.json" / "in the way");
+	cache.save();
+	fs::remove_all(folder.path / "cache" / "index.json");
+	cache.save();
+	bool leads = false;
+	CHECK(ShelfCache(cacheDir).findLeadsToGames("kept", &leads));
+}
+
 namespace {
 
 std::vector<uint8_t> appSfo(const std::string &contentId)
@@ -649,6 +719,30 @@ ORBISLINK_TEST(lists_what_the_console_has_installed)
 	// Nothing installed, nothing listed.
 	TempFolder empty("installed-none");
 	CHECK(readInstalled(source, empty.path.u8string()).empty());
+}
+
+// What stayed of a game that is gone is no game, or its update would go without it; one that cannot be read still is.
+ORBISLINK_TEST(an_empty_folder_is_a_game_only_when_the_system_does_not_say)
+{
+	TempFolder folder("installed-bare");
+	const auto make = [&](const std::string &path) { std::filesystem::create_directories(folder.path / path); };
+	for(const char *id : { "CUSA00001", "CUSA00002", "CUSA00003", "CUSA00004", "CUSA00005/sce_sys" })
+		make(std::string("user/app/") + id);
+	folder.file("user/patch/CUSA00002/patch.pkg", std::vector<uint8_t>(100, 2)); // its update stayed too
+	LocalSource source;
+	const auto ids = [&]() {
+		std::string said;
+		for(const InstalledTitle &title : readInstalled(source, folder.path.u8string()))
+			said += title.titleId.back();
+		return said;
+	};
+	const std::string meta = "system_data/priv/appmeta/";
+	CHECK_EQ(ids(), std::string("12345")); // not let be read
+	make(meta);
+	CHECK_EQ(ids(), std::string("12345")); // nor does it say anything
+	make(meta + "CUSA00003");
+	make(meta + "external/CUSA00004");
+	CHECK_EQ(ids(), std::string("345")); // the last one is mounted from elsewhere
 }
 
 ORBISLINK_TEST(finds_the_updates_and_add_ons_this_pc_has_that_the_console_does_not)

@@ -164,6 +164,24 @@ ORBISLINK_TEST(reads_a_ps5_fake_package_and_its_param_json)
 	CHECK(!info.iconPng.empty());
 }
 
+ORBISLINK_TEST(tells_a_ps5_game_from_its_update_and_its_add_on)
+{
+	const struct
+	{
+		uint32_t type, flags;
+		PkgCategory kind;
+	} cases[] = { { 0x20, 0, PkgCategory::Game }, { 0x20, 0x00100000, PkgCategory::Patch }, { 0x20, 0x40000000, PkgCategory::Patch },
+		{ 0x21, 0, PkgCategory::Dlc }, { 0x26, 0, PkgCategory::Game }, { 0x99, 0, PkgCategory::Game } };
+	for(const auto &one : cases)
+	{
+		const std::string path = writeTempFile("ps5-kind.pkg", buildPs5Pkg(one.type, one.flags, "ORBISLINKPS50001", "Kind", "01.000.000"));
+		const PkgInfo info = PkgInspector().inspect(path);
+		removeTempFile(path);
+		CHECK(info.valid && info.ps5);
+		CHECK_EQ(std::string(pkgCategoryCode(info.kind)), std::string(pkgCategoryCode(one.kind)));
+	}
+}
+
 ORBISLINK_TEST(tells_an_official_ps5_package_and_a_backport)
 {
 	PkgOptions options;

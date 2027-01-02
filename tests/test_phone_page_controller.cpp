@@ -5,17 +5,20 @@
 // console it named and with what is allowed, also when that changes meanwhile.
 
 #include "orbislink/common/util.h"
+#include "orbislink/net/net_utils.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/games_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/web_remote_controller.h"
 #include "disc_image.h"
+#include "qr_decode.h"
 #include "raw_http.h"
 #include "test_fixtures.h"
 #include "test_support.h"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QThread>
 #include <QUrl>
 
@@ -168,6 +171,24 @@ ORBISLINK_TEST(what_is_asked_goes_to_the_console_that_was_named)
 	CHECK(rig.app.did == QStringList({ "install game.pkg", "install mine.pkg" }));
 }
 
+// The PC is not to sleep, nor the window to close without a word, in the middle of it.
+ORBISLINK_TEST(a_file_on_its_way_from_a_phone_is_known)
+{
+	Rig rig;
+	CHECK(!rig.page->receiving());
+	const socket_t phone = connectTo(rig.port);
+	sendRaw(phone, "POST /api/upload?path=half.bin HTTP/1.1\r\nHost: 127.0.0.1:" + std::to_string(rig.port)
+			+ "\r\nX-OrbisLink-Request: 1\r\nCookie: " + rig.cookie + "\r\nX-OrbisLink-CSRF: " + rig.csrf
+			+ "\r\nContent-Type: application/octet-stream\r\nContent-Length: 100000\r\n\r\nabc");
+	for(int i = 0; i < 100 && !rig.page->receiving(); ++i)
+		Rig::turn(20);
+	CHECK(rig.page->receiving());
+	closeSocketHandle(phone);
+	for(int i = 0; i < 100 && rig.page->receiving(); ++i)
+		Rig::turn(20);
+	CHECK(!rig.page->receiving());
+}
+
 ORBISLINK_TEST(a_copy_that_the_queue_installs_keeps_the_rules)
 {
 	Rig rig;
@@ -184,6 +205,25 @@ ORBISLINK_TEST(a_copy_that_the_queue_installs_keeps_the_rules)
 	CHECK_EQ(rig.ask("POST", "/api/send", send(console, sent, "ftp")).status, 202);
 	Rig::turn(50);
 	CHECK(rig.app.did == QStringList({ "install game.pkg", "copy note.txt", "copy mine.pkg" }));
+}
+
+// It may wait for an answer about its name for longer than what was asked for is remembered.
+ORBISLINK_TEST(a_copy_that_waits_for_an_answer_is_asked_for_already)
+{
+	Rig rig;
+	const std::string console = rig.console(), game = rig.idOf("game.pkg");
+	rig.app.asksAbout = { QString::fromStdString((rig.dir / "games" / "game.pkg").u8string()), QStringLiteral("gone.pkg") };
+	rig.app.updateSettings([](Settings &settings) { settings.installAfterUpload = true; });
+	Rig::turn(600);
+	const RawResponse again = rig.ask("POST", "/api/library/install", install(console, game));
+	CHECK_EQ(again.status, 409);
+	CHECK_EQ(again.json()["error"].toString(), std::string("already in the queue"));
+	// Left out by the person, or one that installs nothing: it may go.
+	rig.app.updateSettings([](Settings &settings) { settings.installAfterUpload = false; });
+	Rig::turn(600);
+	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, game)).status, 202);
+	Rig::turn(50);
+	CHECK(rig.app.did == QStringList({ "install game.pkg" }));
 }
 
 ORBISLINK_TEST(a_copy_that_installs_goes_as_it_is_or_not_at_all)
@@ -229,6 +269,80 @@ ORBISLINK_TEST(jobs_of_another_console_say_nothing_of_this_one)
 	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, rig.idOf("game.pkg"))).status, 202);
 	Rig::turn(50);
 	CHECK(rig.app.did == QStringList({ "install game.pkg" }));
+}
+
+// The window's library and the phones go by one record: what one asks for, the other does not send again.
+ORBISLINK_TEST(the_window_and_the_phones_share_the_record)
+{
+	Rig rig;
+	const std::string console = rig.console(), game = rig.idOf("game.pkg"), other = rig.idOf("other.pkg");
+	const auto packageOf = [](const char *titleId) {
+		library::InstallPackage one;
+		one.kind = "game";
+		one.titleId = titleId;
+		one.version = "01.00";
+		one.platform = "ps4";
+		return one;
+	};
+	CHECK_EQ(rig.page->refusalOf(packageOf("CUSA00001")), std::string());
+	CHECK_EQ(rig.page->take({ packageOf("CUSA00001") }).goes.size(), size_t(1));
+	const RawResponse again = rig.ask("POST", "/api/library/install", install(console, game));
+	CHECK(again.status == 409 && again.json()["error"].toString() == "already in the queue");
+	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, other)).status, 202);
+	CHECK_EQ(rig.page->refusalOf(packageOf("CUSA00002")), std::string("queued"));
+	CHECK(rig.page->take({ packageOf("CUSA00002") }).goes.empty());
+	// Of the console now in use at once, before anything else has run.
+	rig.connectTo("192.0.2.20");
+	CHECK_EQ(rig.page->refusalOf(packageOf("CUSA00001")), std::string());
+}
+
+ORBISLINK_TEST(the_window_keeps_the_record_with_the_page_off)
+{
+	Rig rig;
+	rig.page->setEnabled(false);
+	CHECK(!rig.page->running());
+	library::InstallPackage game;
+	game.kind = "game";
+	game.titleId = "CUSA00001";
+	int told = 0;
+	QObject::connect(rig.page.get(), &WebRemoteController::recordChanged, [&told]() { ++told; });
+	rig.page->setWindowLooks(true);
+	const auto has = std::make_shared<std::vector<library::InstalledTitle>>(1);
+	has->front().titleId = "CUSA00001";
+	// Read of another console, by now: not of this one.
+	rig.page->consoleRead("192.0.2.20", has, 5000);
+	CHECK_EQ(rig.page->refusalOf(game), std::string());
+	told = 0;
+	rig.page->consoleRead("192.0.2.10", has, 5000);
+	CHECK(told == 1 && rig.page->refusalOf(game) == "installed" && rig.page->room() == 5000);
+	// What the queue has is followed without a phone.
+	rig.app.tasks.list = { QVariantMap { { "taskId", "w1" }, { "state", "pending" }, { "install", true }, { "kind", "game" },
+		{ "titleId", "CUSA00002" }, { "totalBytes", 1000.0 } } };
+	Rig::turn(1200);
+	game.titleId = "CUSA00002";
+	CHECK(told == 2 && rig.page->refusalOf(game) == "queued" && rig.page->room() == 4000);
+	// What failed and is there by now is not tried again.
+	const auto failed = [](const char *id, const char *titleId) {
+		return QVariantMap { { "taskId", id }, { "state", "error" }, { "install", true }, { "kind", "game" }, { "titleId", titleId } };
+	};
+	rig.app.tasks.list = { failed("f1", "CUSA00001"), failed("f3", "CUSA00003") };
+	CHECK_EQ(rig.page->whyNotAgain("f1"), std::string("already installed on that console"));
+	CHECK(rig.page->whyNotAgain("f3").empty() && rig.page->whyNotAgain("unknown").empty());
+	Rig::turn(1200);
+	told = 2;
+	rig.page->setWindowLooks(false);
+	rig.app.tasks.list.clear();
+	Rig::turn(1200);
+	CHECK_EQ(told, 2);
+	// Asked for as the page was left, and over with nobody looking: it is on its way there, not to install again.
+	game.titleId = "CUSA00004";
+	QVariantMap job { { "taskId", "w2" }, { "state", "pending" }, { "install", true }, { "kind", "game" }, { "titleId", "CUSA00004" } };
+	rig.app.tasks.list = { job };
+	emit rig.app.tasks.countChanged();
+	job["state"] = "completed";
+	rig.app.tasks.list = { job };
+	rig.page->setWindowLooks(true);
+	CHECK_EQ(rig.page->refusalOf(game), std::string("queued"));
 }
 
 ORBISLINK_TEST(what_the_settings_take_away_is_gone_at_once)
@@ -305,6 +419,46 @@ ORBISLINK_TEST(a_disc_that_cannot_be_converted_is_not_listed)
 #endif
 
 #ifdef ORBISLINK_HAS_FPKG
+// A sheet that cannot be used, with its files in a folder below: its data track would be a game without its music,
+// so it is not listed, and the sheet is told of, with what is wrong and no path.
+ORBISLINK_TEST(a_sheet_that_cannot_be_used_is_told_of)
+{
+	Rig rig;
+	fs::create_directories(rig.dir / "games/set/tracks");
+	const std::string sheet = "FILE \"tracks/Game 01.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"C:\\Users\\someone\\Game 02.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	rig.write("games/set/tracks/Game 01.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/set/Game.cue", { sheet.begin(), sheet.end() });
+	rig.write("games/Loose.bin", orbislink_test::disc("BOOT2 = cdrom0:\\SLUS_209.46;1\r\n"));
+	// What a sheet names outside its own folder is still listed by itself.
+	const std::string outside = "FILE \"../Alone.bin\" BINARY\n  TRACK 01 MODE2/2352\n    INDEX 01 00:00:00\n"
+		"FILE \"gone.bin\" BINARY\n  TRACK 02 AUDIO\n    INDEX 01 00:00:00\n";
+	rig.write("games/Alone.bin", orbislink_test::disc(orbislink_test::kPs1Cnf));
+	rig.write("games/set/Other.cue", { outside.begin(), outside.end() });
+	// An album is no game, whether its music is there or not.
+	const std::string album = "FILE \"Album.wav\" WAVE\n  TRACK 01 AUDIO\n    INDEX 01 00:00:00\n";
+	fs::create_directories(rig.dir / "games/music");
+	rig.write("games/music/Album.cue", { album.begin(), album.end() });
+	rig.write("games/music/Album.flac", { 'f', 'L', 'a', 'C' });
+	const std::string folder = (rig.dir / "games").generic_u8string(); // read again
+	rig.page->removeSharedFolder(QString::fromStdString(folder));
+	rig.app.updateSettings([&](Settings &settings) { settings.webSharedFolders = { folder }; });
+	QElapsedTimer waited;
+	for(waited.start(); rig.idOf("Loose.bin").empty() && waited.elapsed() < 10000; Rig::turn(50))
+		rig.ask("GET", "/api/state");
+	CHECK(!rig.idOf("Loose.bin").empty());
+	CHECK(rig.idOf("Game 01.bin").empty());
+	CHECK(!rig.idOf("Alone.bin").empty());
+	const Json list = rig.ask("GET", "/api/library").json();
+	CHECK_EQ(list["unusable"].size(), size_t(2));
+	const Json &one = list["unusable"].at(0);
+	CHECK_EQ(one["name"].toString(), std::string("Game.cue"));
+	CHECK_EQ(one["folder"].toString(), std::string("set"));
+	CHECK_EQ(one["why"].toString(), std::string("a file the cue sheet names is not beside it: Game 02.bin"));
+}
+#endif
+
+#ifdef ORBISLINK_HAS_FPKG
 // A disc without a picture gets the one found for it; what has none is asked for by its platform and title ID.
 ORBISLINK_TEST(a_disc_gets_the_cover_found_for_it)
 {
@@ -349,16 +503,18 @@ ORBISLINK_TEST(covers_already_here_need_no_network_and_the_others_wait_for_a_ses
 	Rig rig;
 	rig.write("kept.jpg", { 0xFF, 0xD8, 0xFF, 'c' });
 	std::atomic<int> online { 0 };
-	std::atomic<bool> cut { false };
+	std::atomic<bool> hangs { false };
 	rig.app.playing = true;
 	rig.page->setCoverFinder([&](const std::string &, const std::string &titleId, const std::atomic<bool> *cancel, std::string *file) {
 		if(!cancel && titleId == "SLUS20946")
 			*file = (rig.dir / "kept.jpg").u8string();
-		if(cancel && titleId.compare(0, 4, "CUSA") != 0 && ++online == 1) // the network hangs
+		if(cancel && titleId.compare(0, 4, "CUSA") != 0) // the network hangs
 		{
+			++online;
+			hangs = true;
 			for(int i = 0; i < 2000 && !cancel->load(); ++i)
 				std::this_thread::sleep_for(std::chrono::milliseconds(5));
-			cut = cancel->load();
+			hangs = false;
 		}
 		return !cancel;
 	});
@@ -383,9 +539,9 @@ ORBISLINK_TEST(covers_already_here_need_no_network_and_the_others_wait_for_a_ses
 	CHECK(turnUntil([&]() { return coverOf("B.bin").size() == 16; }, 10000));
 	CHECK(!turnUntil([&]() { return online.load() > 0; }, 1500));
 	rig.app.playing = false;
-	CHECK(turnUntil([&]() { return online.load() == 1; }, 10000));
+	CHECK(turnUntil([&]() { return hangs.load(); }, 10000)); // the first one may be cut by the console's reading, and asked again
 	rig.app.playing = true; // the one under way ends at once
-	CHECK(turnUntil([&]() { return cut.load(); }, 5000));
+	CHECK(turnUntil([&]() { return !hangs.load(); }, 5000));
 	rig.page.reset();
 }
 
@@ -477,6 +633,76 @@ ORBISLINK_TEST(a_session_keeps_no_file_from_the_phone)
 		rig.ask("GET", "/api/state");
 	CHECK(!rig.idOf("first.pkg").empty());
 	CHECK(!rig.ask("GET", "/api/state").json()["library"]["reading"].toBool());
+}
+
+ORBISLINK_TEST(the_qr_code_opens_the_address_shown)
+{
+	Rig rig;
+	const auto read = [&rig]() {
+		const QString prefix = QStringLiteral("data:image/png;base64,"), source = rig.page->urlCode();
+		CHECK(source.startsWith(prefix));
+		const QImage image = QImage::fromData(QByteArray::fromBase64(source.mid(prefix.size()).toLatin1()));
+		const int size = image.width() - 8;
+		CHECK(size > 0 && image.height() == image.width());
+		std::vector<std::vector<bool>> modules(size, std::vector<bool>(size));
+		for(int y = -4; y < size + 4; ++y)
+			for(int x = -4; x < size + 4; ++x)
+			{
+				const int light = image.pixelColor(x + 4, y + 4).lightness();
+				CHECK(light == 0 || light == 255);
+				if(y >= 0 && y < size && x >= 0 && x < size)
+					modules[y][x] = light == 0;
+				else
+					CHECK_EQ(light, 255); // the quiet zone
+			}
+		return QString::fromStdString(orbislink_test::decodeQr(modules));
+	};
+	const auto on = [&rig](const char *address) { return QUrl(rig.page->url()).host() == QLatin1String(address); };
+	// 127.0.0.1 on a phone is the phone itself.
+	CHECK(on("127.0.0.1") && rig.page->urlCode().isEmpty());
+	int told = 0;
+	QObject::connect(rig.page.get(), &WebRemoteController::changed, [&told]() { ++told; });
+	rig.app.updateSettings([](Settings &settings) { settings.httpBindAddress = "127.0.0.2"; });
+	CHECK(told > 0 && on("127.0.0.2"));
+	CHECK(read() == rig.page->url());
+	// Another address of the PC's, which nobody tells the page of.
+	const auto wait = [&told]() {
+		QElapsedTimer waited;
+		for(told = 0, waited.start(); told == 0 && waited.elapsed() < 10000;)
+			Rig::turn(50);
+		CHECK(told > 0);
+	};
+	rig.app.saved.httpBindAddress = "127.0.0.3";
+	wait();
+	CHECK(on("127.0.0.3") && read() == rig.page->url());
+	// Off the network the page stays for the phones that come back, but there is no
+	// code; on a machine with a network it is that address the page goes to.
+	const std::string own = localAddressForConsole(rig.app.saved.consoleAddress);
+	const QString code = rig.page->pairingCode();
+	rig.app.saved.httpBindAddress.clear();
+	wait();
+	if(own.empty())
+	{
+		CHECK(on("127.0.0.3") && rig.page->urlCode().isEmpty());
+		rig.app.saved.httpBindAddress = "127.0.0.3";
+		wait();
+		CHECK(rig.page->pairingCode() == code && read() == rig.page->url());
+	}
+	else if(rig.page->running())
+		CHECK(on(own.c_str()) && read() == rig.page->url());
+	rig.page->setEnabled(false);
+	CHECK(rig.page->urlCode().isEmpty());
+}
+
+ORBISLINK_TEST(the_page_waits_for_the_consoles_network)
+{
+	const LocalInterface loop{ "lo", "127.0.0.1", "255.0.0.0", true }, wifi{ "wifi", "192.0.2.10", "255.255.255.128" },
+		moved{ "wifi", "192.0.2.11", "255.255.255.128" }, vpn{ "vpn", "192.0.2.200", "255.255.255.128" };
+	const std::string console = "192.0.2.50";
+	CHECK_EQ(followedAddress(wifi.address, moved.address, console, { loop, vpn, moved }), moved.address); // a new lease
+	CHECK_EQ(followedAddress(wifi.address, vpn.address, console, { loop, vpn }), std::string()); // a cut, with a VPN on
+	CHECK_EQ(followedAddress(vpn.address, wifi.address, console, { loop, vpn, wifi }), wifi.address); // the console's came later
+	CHECK_EQ(followedAddress(wifi.address, vpn.address, "", { loop, vpn, wifi }), wifi.address); // no console, and the order changed
 }
 
 int main(int argc, char **argv)

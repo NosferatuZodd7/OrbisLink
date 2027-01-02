@@ -24,16 +24,21 @@ QtObject {
 	property string storageFolder: "/data"
 	property string assetsState: "ready"
 	property var drives: ({})
+	property string pictureTypes: "*.png"
 	property var kept: ({ platform: "ps2", emulators: [] })
 	property string madeWith: ""
-	signal widescreenChecked(string path, bool available)
+	signal widescreenChecked(string path, bool available, var patches, string note)
 	function checkDrives() {}
 	function folderFor(id) { return "/data" }
 	function folderUrl(path) { return "file:///" }
-	function checkWidescreen(path) {}
+	function checkWidescreen(path) {
+		widescreenChecked(path, true, [{ name: "60 FPS", about: "faster" }, { name: "480p Mode", about: "sharper" }], "credit")
+	}
 	function classicSettings(path) { return kept }
+	property int saves: 0
 	function setClassicSettings(path, values) {
-		if ((values.lines || "").indexOf("bad") >= 0)
+		++saves
+		if ((values.lines || "").indexOf("bad") >= 0 || (values.patches || "") === "60 FPS\n480p Mode")
 			return "refused"
 		kept = values
 		return ""
@@ -190,6 +195,52 @@ ORBISLINK_TEST(a_package_made_with_other_settings_is_not_sent)
 	// As it was made: it can be sent again.
 	quality("");
 	CHECK(reusing());
+}
+
+// The window stands still while a large picture is looked at: once is enough.
+ORBISLINK_TEST(a_picture_is_kept_for_icon_and_background_in_one_go)
+{
+	Window made;
+	for(const char *picture : { "/own.png", "" })
+	{
+		made.games->setProperty("saves", 0);
+		QMetaObject::invokeMethod(made.settings, "set", Q_ARG(QVariant, "icon"), Q_ARG(QVariant, picture));
+		const QVariantMap kept = made.games->property("kept").toMap();
+		CHECK(kept["icon"].toString() == picture && kept["background"].toString() == picture);
+		CHECK_EQ(made.games->property("saves").toInt(), 1);
+	}
+}
+
+ORBISLINK_TEST(a_patch_refused_goes_back_and_costs_no_line)
+{
+	Window made;
+	made.call(made.settings, "openSettings");
+	const auto patch = [&made](const char *name, bool on) {
+		QVariant done;
+		QMetaObject::invokeMethod(made.settings, "setPatch", Q_RETURN_ARG(QVariant, done), Q_ARG(QVariant, name), Q_ARG(QVariant, on));
+		settle();
+		return done.toBool();
+	};
+	const auto kept = [&made]() { return made.games->property("kept").toMap()["patches"].toString().toStdString(); };
+	const auto said = [&made]() {
+		const QObject *note = made.dialog->findChild<QObject *>(QStringLiteral("classicPatchNote"));
+		return note ? note->property("text").toString().toStdString() : std::string("no note");
+	};
+	CHECK_EQ(made.settings->property("patches").toList().size(), qsizetype(2));
+	CHECK(patch("60 FPS", true));
+	CHECK_EQ(said(), std::string("credit"));
+	CHECK_EQ(made.settings->property("chosen").toInt(), 1);
+	made.type("--one=1");
+	CHECK(!patch("480p Mode", true));
+	CHECK_EQ(kept(), std::string("60 FPS"));
+	CHECK_EQ(said(), std::string("refused"));
+	made.escape();
+	CHECK(!made.open());
+	CHECK_EQ(made.kept(), std::string("--one=1"));
+	CHECK(patch("60 FPS", false));
+	CHECK_EQ(kept(), std::string());
+	CHECK_EQ(said(), std::string("credit")); // back, once nothing is refused
+	CHECK_EQ(made.settings->property("chosen").toInt(), 1); // the line
 }
 
 int main(int argc, char **argv)

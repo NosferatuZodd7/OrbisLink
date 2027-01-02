@@ -310,6 +310,90 @@ std::string joinPath(const std::string &a, const std::string &b)
 	return a + b;
 }
 
+bool decodeUtf8(const std::string &text, std::vector<uint32_t> *out)
+{
+	out->clear();
+	size_t i = 0;
+	while(i < text.size())
+	{
+		const unsigned char lead = static_cast<unsigned char>(text[i]);
+		uint32_t value = 0;
+		size_t extra = 0;
+		uint32_t minimum = 0;
+		if(lead < 0x80)
+		{
+			out->push_back(lead);
+			++i;
+			continue;
+		}
+		else if((lead & 0xE0) == 0xC0)
+		{
+			value = lead & 0x1F;
+			extra = 1;
+			minimum = 0x80;
+		}
+		else if((lead & 0xF0) == 0xE0)
+		{
+			value = lead & 0x0F;
+			extra = 2;
+			minimum = 0x800;
+		}
+		else if((lead & 0xF8) == 0xF0)
+		{
+			value = lead & 0x07;
+			extra = 3;
+			minimum = 0x10000;
+		}
+		else
+			return false;
+		if(i + extra >= text.size())
+			return false;
+		for(size_t k = 1; k <= extra; ++k)
+		{
+			const unsigned char next = static_cast<unsigned char>(text[i + k]);
+			if((next & 0xC0) != 0x80)
+				return false;
+			value = (value << 6) | (next & 0x3F);
+		}
+		if(value < minimum || value > 0x10FFFF || (value >= 0xD800 && value <= 0xDFFF))
+			return false;
+		out->push_back(value);
+		i += extra + 1;
+	}
+	return true;
+}
+
+bool isInvisibleCharacter(uint32_t c)
+{
+	return (c >= 0x80 && c <= 0x9F) || c == 0xAD || (c >= 0x600 && c <= 0x605) || c == 0x61C || c == 0x6DD
+		|| c == 0x70F || c == 0x8E2 || c == 0x180E || (c >= 0x200B && c <= 0x200F) || (c >= 0x2028 && c <= 0x202E)
+		|| (c >= 0x2060 && c <= 0x206F) || c == 0xFEFF || (c >= 0xFFF9 && c <= 0xFFFB) || c == 0x110BD
+		|| c == 0x110CD || (c >= 0x13430 && c <= 0x1343F) || (c >= 0x1BCA0 && c <= 0x1BCA3)
+		|| (c >= 0x1D173 && c <= 0x1D17A) || (c >= 0xE0000 && c <= 0xE007F);
+}
+
+std::string shownText(const std::string &text, size_t maxCharacters)
+{
+	std::vector<uint32_t> characters;
+	std::string shown;
+	if(!decodeUtf8(text, &characters))
+		return shown;
+	size_t at = 0, kept = 0;
+	for(const uint32_t c : characters)
+	{
+		const size_t length = c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+		if(kept == maxCharacters)
+			break;
+		if(c >= 0x20 && c != 0x7F && !isInvisibleCharacter(c))
+		{
+			shown.append(text, at, length);
+			++kept;
+		}
+		at += length;
+	}
+	return shown;
+}
+
 std::string normalizeRemotePath(const std::string &path)
 {
 	std::vector<std::string> stack;
@@ -486,6 +570,12 @@ std::vector<DamagedFile> takeDamagedFiles()
 	const std::lock_guard<std::mutex> lock(keptMutex);
 	return std::exchange(damagedFiles, {});
 }
+
+int64_t (*freeBytesOn)(const std::string &) = [](const std::string &folder) -> int64_t {
+	std::error_code error;
+	const std::filesystem::space_info space = std::filesystem::space(std::filesystem::u8path(folder), error);
+	return error ? -1 : static_cast<int64_t>(space.available);
+};
 
 std::string humanBytes(int64_t bytes)
 {

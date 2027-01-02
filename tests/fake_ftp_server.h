@@ -7,7 +7,7 @@
 // set: a SIZE it does not know (as some console servers answer), a file
 // name it never takes, a drive that fills after so many bytes, a pause per
 // block, a read that fails, a data connection cut every so many bytes
-// with the next SIZE refused.
+// with the next SIZE refused, a limit of connections.
 // Like most servers, RNTO writes over a file already there.
 
 #include "orbislink/net/socket_compat.h"
@@ -38,6 +38,9 @@ constexpr int kFtpSendFlags = 0;
 class FakeFtpServer
 {
 public:
+	std::atomic<int> most { 0 };                   // connections at the same time; 0: any
+	std::string tooMany = "421 Too many connections"; // what one more is told; empty: nothing (set before start)
+
 	struct Faults
 	{
 		bool noSize = false;       // SIZE answered "502 not implemented"
@@ -85,6 +88,14 @@ public:
 		// that over. On and Off: how each connection begins; Whole: one switch for all of them, begun on, which reads ON and
 		// OFF; Stuck: always on. No: it does not know SELF.
 		enum Decrypts { No, On, Off, Whole, Stuck } decrypts = No;
+		int most = 0;              // no more connections than these at a time (0: any number)
+		// How the one too many is sent away: this instead of the greeting or, when it is a 530, of the answer to its
+		// password; "" hangs up without a word.
+		std::string tooMany = "421 too many connections";
+		bool awayInSilence = false; // the one too many is left connected, without a word
+		const std::atomic<bool> *mute = nullptr; // while true, a new connection gets no word
+		int commandDelayMs = 0;    // a pause before each answer, as a console far away
+		int readDelayMs = 0;       // a pause before each 64 KB of a RETR
 		bool disks = false;        // no rename from one top folder, or mounted folder, to another
 	};
 
@@ -213,6 +224,19 @@ public:
 		return static_cast<int>(std::count_if(log_.begin(), log_.end(),
 			[&verb](const std::string &line) { return line.rfind(verb, 0) == 0; }));
 	}
+	// Every command line received, in order; all the connections together.
+	std::vector<std::string> log() const
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		return log_;
+	}
+	// The most files that were on their way at the same time, and the most connections that were let in.
+	int mostFiles() const { return mostFiles_.load(); }
+	int mostIn() const { return mostIn_.load(); }
+	// The connections sent away (Faults::most), and those made in all.
+	int sentAway() const { return sentAway_.load(); }
+	int made() const { return made_.load(); }
+	void forgetMost() { mostFiles_ = 0; }
 	// Each DELE and RMD refused, with what was answered: "RMD /x: 550 ...".
 	std::vector<std::string> refusals() const
 	{
@@ -241,7 +265,7 @@ private:
 		addr.sin_family = AF_INET;
 		addr.sin_port = 0;
 		inet_pton(AF_INET, address_, &addr.sin_addr);
-		if(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, 4) != 0)
+		if(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, 32) != 0)
 		{
 			closeSocketHandle(sock);
 			return ORBISLINK_INVALID_SOCKET;
@@ -383,13 +407,68 @@ private:
 			const int now = 1;
 			setsockopt(client, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&now), sizeof(now));
 			std::lock_guard<std::mutex> lock(mutex_);
+			if(most > 0 && static_cast<int>(clients_.size()) >= most)
+			{
+				if(!tooMany.empty())
+					reply(client, tooMany);
+				::shutdown(client, 1);
+				closeSocketHandle(client);
+				continue;
+			}
 			clients_.insert(client);
 			sessions_.emplace_back(&FakeFtpServer::session, this, client);
 		}
 	}
 
+	// A file on its way, or a connection let in, counted while it lasts.
+	struct Counted
+	{
+		std::atomic<int> &now;
+		Counted(std::atomic<int> &count, std::atomic<int> &most) : now(count)
+		{
+			const int mine = ++now;
+			for(int seen = most.load(); seen < mine && !most.compare_exchange_weak(seen, mine);)
+				;
+		}
+		~Counted() { --now; }
+	};
+
 	void session(socket_t client)
 	{
+		++made_;
+		int most = 0;
+		std::string tooMany;
+		const std::atomic<bool> *mute = nullptr;
+		bool silent = false;
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			mute = faults_.mute;
+			most = faults_.most;
+			tooMany = faults_.tooMany;
+			silent = faults_.awayInSilence;
+		}
+		while(mute && *mute && running_ && !readable(client, 50)) // readable: whoever it is hung up
+			;
+		std::unique_ptr<Counted> in;
+		{
+			std::lock_guard<std::mutex> lock(mutex_); // two that come together do not both take the last place
+			if(most <= 0 || in_.load() < most)
+				in = std::make_unique<Counted>(in_, mostIn_);
+		}
+		const bool away = !in;
+		if(away)
+			++sentAway_;
+		if(away && tooMany.rfind("530", 0) != 0)
+		{
+			while(silent && running_ && !readable(client, 50)) // readable: whoever it is hung up
+				;
+			if(!silent && !tooMany.empty())
+				reply(client, tooMany);
+			std::lock_guard<std::mutex> lock(mutex_);
+			clients_.erase(client);
+			closeSocketHandle(client);
+			return;
+		}
 		std::string cwd = "/";
 		std::string renameFrom;
 		bool turned = false; // SELF, on this connection
@@ -445,6 +524,8 @@ private:
 				std::lock_guard<std::mutex> lock(mutex_);
 				return folder ? folders_.count(where) > 0 : files_.count(where) > 0;
 			};
+			if(faults.commandDelayMs > 0)
+				std::this_thread::sleep_for(std::chrono::milliseconds(faults.commandDelayMs));
 			const std::string instead = faults.instead ? faults.instead(line) : std::string();
 			if(!instead.empty())
 			{
@@ -459,7 +540,10 @@ private:
 			else if(verb == "USER")
 				reply(client, "331 any password");
 			else if(verb == "PASS")
-				reply(client, "230 in");
+			{
+				reply(client, away ? tooMany : "230 in");
+				open = !away;
+			}
 			else if(verb == "SYST")
 				reply(client, "215 UNIX Type: L8");
 			else if(verb == "PWD")
@@ -535,6 +619,7 @@ private:
 					passive = ORBISLINK_INVALID_SOCKET;
 					continue;
 				}
+				const Counted file(filesNow_, mostFiles_);
 				reply(client, "150 send it");
 				socket_t data = acceptData(passive);
 				closeSocketHandle(passive);
@@ -612,6 +697,7 @@ private:
 					passive = ORBISLINK_INVALID_SOCKET;
 					continue;
 				}
+				const Counted file(filesNow_, mostFiles_);
 				reply(client, "150 here it comes");
 				socket_t data = acceptData(passive);
 				closeSocketHandle(passive);
@@ -619,6 +705,8 @@ private:
 				if(faults.emptyReads.empty() || path.substr(path.find_last_of('/') + 1) != faults.emptyReads)
 					for(size_t at = 0; at < bytes.size();)
 					{
+						if(faults.readDelayMs > 0)
+							std::this_thread::sleep_for(std::chrono::milliseconds(faults.readDelayMs));
 						const int sent = static_cast<int>(send(data, bytes.data() + at,
 							static_cast<int>(std::min<size_t>(bytes.size() - at, 64 * 1024)), kFtpSendFlags));
 						if(sent <= 0)
@@ -792,6 +880,7 @@ private:
 	std::atomic<bool> running_ { false };
 	std::atomic<int64_t> received_ { 0 };
 	std::atomic<int64_t> sent_ { 0 };
+	std::atomic<int> filesNow_ { 0 }, mostFiles_ { 0 }, in_ { 0 }, mostIn_ { 0 }, sentAway_ { 0 }, made_ { 0 };
 	std::thread thread_;
 	mutable std::mutex mutex_;
 	std::vector<std::thread> sessions_;

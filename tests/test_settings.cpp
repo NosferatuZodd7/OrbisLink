@@ -423,6 +423,7 @@ ORBISLINK_TEST(settings_round_trip)
 	settings.ftpAdvancedMode = true;
 	settings.language = "en";
 	settings.keepConvertedPackages = true;
+	settings.ownConverterFirst = true;
 	settings.pcName = "Desk PC";
 
 	bool ok = false;
@@ -438,6 +439,7 @@ ORBISLINK_TEST(settings_round_trip)
 	CHECK(restored.ftpAdvancedMode);
 	CHECK_EQ(restored.language, std::string("en"));
 	CHECK(restored.keepConvertedPackages);
+	CHECK(restored.ownConverterFirst);
 	CHECK_EQ(restored.pcName, std::string("Desk PC"));
 }
 
@@ -525,6 +527,43 @@ ORBISLINK_TEST(orbit_theme_and_its_animation_are_kept_and_checked)
 	CHECK(knownTheme("orbit-graphite") && knownTheme("light") && !knownTheme("orbit"));
 }
 
+ORBISLINK_TEST(the_scene_a_theme_draws_is_kept_as_the_person_set_it)
+{
+	Settings settings;
+	CHECK(settings.scene.shown && !settings.scene.light);
+	CHECK_EQ(settings.scene.sparks, 100);
+	settings.theme = "ember";
+	CHECK_EQ(settings.scene.theme, std::string("ember"));
+	settings.scene = { false, 170, 50, 0, true, "bloom" };
+	CHECK(settings.soundLight);
+	settings.soundLight = false;
+	bool ok = false;
+	Settings restored = Settings::fromJson(settings.toJson(), &ok);
+	CHECK(ok);
+	CHECK_EQ(restored.theme, std::string("ember"));
+	CHECK(!restored.scene.shown && restored.scene.light);
+	CHECK(!restored.soundLight);
+	CHECK_EQ(restored.scene.sparks, 170);
+	CHECK_EQ(restored.scene.glow, 50);
+	CHECK_EQ(restored.scene.speed, 0);
+	CHECK_EQ(restored.scene.theme, std::string("bloom"));
+	// Hand-edited values are brought back into reach; a file without them gets the defaults.
+	restored = Settings::fromJson(R"({"theme":"tactical","theme_scene":{"sparks":-4,"glow":9999,"speed":"x","theme":"dark"}})", &ok);
+	CHECK_EQ(restored.theme, std::string("tactical"));
+	CHECK(restored.scene.shown);
+	CHECK_EQ(restored.scene.theme, std::string("ember")); // one with no scene is not taken
+
+	// However it is left: for another theme, or for a saved look over one.
+	useTheme(restored, "bloom");
+	CHECK_EQ(restored.scene.theme, std::string("ember"));
+	useTheme(restored, "glass");
+	useTheme(restored, "dark");
+	CHECK(restored.theme == "dark" && restored.scene.theme == "bloom");
+	CHECK_EQ(restored.scene.sparks, 0);
+	CHECK_EQ(restored.scene.glow, 200);
+	CHECK_EQ(restored.scene.speed, 100);
+}
+
 ORBISLINK_TEST(sibling_tip_is_on_by_default_and_its_dismissal_is_kept)
 {
 	Settings settings;
@@ -605,10 +644,20 @@ ORBISLINK_TEST(invalid_json_does_not_break_the_settings)
 	CHECK_EQ(settings.ftpPort, static_cast<uint16_t>(2121));
 }
 
-ORBISLINK_TEST(limits_ftp_connections_to_two)
+ORBISLINK_TEST(files_at_the_same_time_are_from_one_to_ten_and_of_each_console)
 {
-	const Settings settings = Settings::fromJson(R"({"ftp_max_connections": 9})");
-	CHECK_EQ(settings.ftpMaxConnections, 2);
+	CHECK_EQ(Settings::fromJson(R"({"ftp_max_connections": 99})").ftpMaxConnections, 10);
+	CHECK_EQ(Settings::fromJson(R"({"ftp_max_connections": -1})").ftpMaxConnections, 1);
+	Settings settings = Settings::fromJson(R"({"consoles": [{"address": "192.0.2.10", "ftp_max_connections": 99},
+		{"address": "192.0.2.11"}]})");
+	CHECK_EQ(settingsFor(settings, "192.0.2.10").ftpMaxConnections, 10);
+	CHECK_EQ(settingsFor(settings, "192.0.2.11").ftpMaxConnections, 1);
+	setFtpMaxConnectionsFor(settings, "192.0.2.11", 4);
+	setFtpMaxConnectionsFor(settings, "192.0.2.10", 1);
+	settings = Settings::fromJson(settings.toJson());
+	CHECK_EQ(settingsFor(settings, "192.0.2.11").ftpMaxConnections, 4);
+	CHECK_EQ(settingsFor(settings, "192.0.2.10").ftpMaxConnections, 1);
+	CHECK_EQ(settings.ftpMaxConnections, 1);
 }
 
 ORBISLINK_TEST(save_and_read_from_disk)
@@ -1062,11 +1111,11 @@ ORBISLINK_TEST(theme_colours_presets_and_pad_map_round_trip)
 ORBISLINK_TEST(saved_theme_choices_keep_their_meaning_in_every_theme)
 {
 	// The redesign changes how each theme looks, never what a saved file
-	// says: each of the five names, all eight custom colours, a preset and
+	// says: each of the names, all eight custom colours, a preset and
 	// the motion setting read back as written, and write back the same.
-	const char *themes[] = { "dark", "glass", "light", "orbit-graphite", "orbit-indigo" };
+	const char *themes[] = { "dark", "glass", "light", "orbit-graphite", "orbit-indigo", "tactical", "ember", "bloom" };
 	const char *motions[] = { "on", "reduced", "off" };
-	for(int i = 0; i < 5; ++i)
+	for(int i = 0; i < 8; ++i)
 	{
 		const std::string theme = themes[i];
 		const std::string motion = motions[i % 3];
@@ -1116,6 +1165,8 @@ ORBISLINK_TEST(save_helper_file_round_trip)
 		std::string("/tmp/orbislink-test/garlic-local-worker.elf"));
 	CHECK(ok);
 	CHECK(Settings::fromJson("{}", &ok).saveHelperFile.empty());
+	settings.nexHenFile = "/tmp/orbislink-test/nexHEN-PS5.elf";
+	CHECK_EQ(Settings::fromJson(settings.toJson(), &ok).nexHenFile, settings.nexHenFile);
 }
 
 // The tools from their authors' releases: nothing agreed and no automatic

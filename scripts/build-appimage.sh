@@ -77,6 +77,9 @@ cp "$REPO/LICENSE" "$APPDIR/usr/share/doc/orbislink/"
 cp "$REPO/README.md" "$APPDIR/usr/share/doc/orbislink/"
 cp "$REPO/third-party/figtree/LICENSE.txt" "$APPDIR/usr/share/doc/orbislink/LICENSE-Figtree.txt"
 cp "$REPO/third-party/jetbrains-mono/LICENSE.txt" "$APPDIR/usr/share/doc/orbislink/LICENSE-JetBrainsMono.txt"
+for name in BarlowCondensed EBGaramond ShareTechMono ShipporiMinchoB1; do
+	cp "$REPO/third-party/theme-fonts/OFL-$name.txt" "$APPDIR/usr/share/doc/orbislink/LICENSE-$name.txt"
+done
 cp "$REPO/third-party/lucide/LICENSE" "$APPDIR/usr/share/doc/orbislink/LICENSE-Lucide.txt"
 cp "$REPO/third-party/liborbispkg/LICENSE" "$APPDIR/usr/share/doc/orbislink/LICENSE-LibOrbisPkg.txt"
 
@@ -106,6 +109,10 @@ LINUXDEPLOY="$TOOLS/linuxdeploy-x86_64.AppImage"
 "$LINUXDEPLOY" --appdir "$APPDIR" --plugin qt \
 	--desktop-file "$APPDIR/usr/share/applications/orbislink.desktop" \
 	--icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/orbislink.png"
+
+# Without it a WebP picture chosen for a game or for the background is refused.
+[ -f "$APPDIR/usr/plugins/imageformats/libqwebp.so" ] \
+	|| { echo "No WebP reader in the package: install qt6-image-formats-plugins." >&2; exit 1; }
 
 # The file dialogs' own QML needs Qt.labs.folderlistmodel, which the import
 # scan does not see (it is imported from inside Qt's dialogs): without it

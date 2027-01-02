@@ -4,6 +4,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/net/net_utils.h"
+#include "orbislink/net/send_budget.h"
 
 #ifndef _WIN32
 #	include <poll.h>
@@ -391,6 +392,7 @@ std::string LocalHttpServer::registerFile(const std::string &path, const std::st
 	stats.path = path;
 	stats.size = size;
 	stats.client = client;
+	stats.lastAskedMs = monotonicMillis();
 
 	std::lock_guard<std::mutex> lock(mutex_);
 	files_[stats.token] = stats;
@@ -578,14 +580,16 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 	std::vector<char> buffer(config_.chunkSize);
 	int64_t remaining = contentLength;
 	int64_t sentTotal = 0;
+	sendBudget().began();
 	while(remaining > 0 && !stopping_.load())
 	{
-		const std::streamsize want =
-			static_cast<std::streamsize>(std::min<int64_t>(remaining, static_cast<int64_t>(buffer.size())));
+		const std::streamsize want = static_cast<std::streamsize>(
+			sendBudget().take(static_cast<size_t>(std::min<int64_t>(remaining, static_cast<int64_t>(buffer.size())))));
 		file.read(buffer.data(), want);
 		const std::streamsize got = file.gcount();
 		if(got <= 0)
 			break;
+		sendBudget().sent(static_cast<size_t>(got));
 		if(!sendAll(client, buffer.data(), static_cast<size_t>(got)))
 			break;
 		remaining -= got;
@@ -596,10 +600,12 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 		if(it != files_.end())
 		{
 			it->second.bytesSent += got;
+			it->second.lastAskedMs = monotonicMillis();
 			it->second.bytesCovered = cover(covered_[token], start + sentTotal - got, start + sentTotal);
 		}
 	}
 
+	sendBudget().ended(end == totalSize - 1);
 	logDebug("Served " + humanBytes(sentTotal) + " of " + stats.name + " to " + peerAddress
 		+ (partial ? " (Range " + std::to_string(start) + "-" + std::to_string(end) + ")" : ""));
 }

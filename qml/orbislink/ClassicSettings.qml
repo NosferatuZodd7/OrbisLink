@@ -22,13 +22,18 @@ RowLayout {
     property var values: ({})
     // Whether the emulator files have a 16:9 patch for this disc.
     property bool wide: false
+    // The other patches made for it ([{ name, about }]), and what there is to say of them.
+    property var patches: []
+    property string patchNote: ""
+    property string patchRefused: ""
     property string problem: ""
     readonly property bool editing: settings.visible
     readonly property bool ps2: values.platform === "ps2"
     // How many things differ from Automatic.
     readonly property int chosen: {
         var n = 0
-        var keys = ["emulator", "displayMode", "quality", "widescreen", "plain", "apart", "pad", "lines", "icon"]
+        var keys = ["emulator", "displayMode", "quality", "widescreen", "plain", "apart", "pad", "lines", "icon",
+                    "patches", "sixtyHertz", "skipLogos", "script"]
         for (var i = 0; i < keys.length; ++i)
             if (values[keys[i]])
                 ++n
@@ -46,6 +51,9 @@ RowLayout {
         reload()
         lines.text = values.lines || ""
         wide = false
+        patches = []
+        patchRefused = ""
+        patchNote = ps2 ? qsTr("Looking on GitHub for patches made for this disc, by its serial and checksum…") : ""
         if (ps2)
             games.checkWidescreen(path)
         settings.open()
@@ -59,11 +67,25 @@ RowLayout {
         for (var k in values)
             next[k] = values[k]
         next[key] = value
+        if (key === "icon") // one picture for both, looked at once
+            next.background = value
         problem = games.setClassicSettings(path, next)
         if (problem.length > 0)
             return false
-        values = next
+        values = games.classicSettings(path) // with what there is to say of them
         return true
+    }
+    // Refused, it is said beside the patches: `problem` is for the lines.
+    function tryOut(key, value) {
+        var done = set(key, value)
+        patchRefused = problem
+        problem = ""
+        return done
+    }
+    function hasPatch(name) { return (values.patches || "").split("\n").indexOf(name) >= 0 }
+    function setPatch(name, on) {
+        var names = (values.patches || "").split("\n").filter(function (n) { return n.length > 0 && n !== name })
+        return tryOut("patches", (on ? names.concat([name]) : names).join("\n"))
     }
 
     // A choice, and under it, close, what helps to make it.
@@ -115,9 +137,12 @@ RowLayout {
 
     Connections {
         target: games
-        function onWidescreenChecked(path, available) {
-            if (path === panel.path)
-                panel.wide = available
+        function onWidescreenChecked(path, available, patches, note) {
+            if (path !== panel.path)
+                return
+            panel.wide = available
+            panel.patches = patches
+            panel.patchNote = note
         }
     }
 
@@ -184,13 +209,35 @@ RowLayout {
                 note: qsTr("“Left stick” is for the old games that know only the D-pad. “Always analog” is for games "
                            + "made for the DualShock that do not turn it on by themselves; it can confuse the others.")
             }
+            ColumnLayout {
+                visible: !panel.ps2 && (panel.values.video === "PAL" || panel.values.sixtyHertz === true)
+                Layout.fillWidth: true
+                spacing: Theme.space1
+                StyledCheck {
+                    text: qsTr("60 Hz for a European game")
+                    checked: panel.values.sixtyHertz === true
+                    onToggled: panel.set("sixtyHertz", checked)
+                }
+                Note {
+                    visible: panel.values.video === "PAL"
+                    text: qsTr("About 20% faster, as the American version is: right for a game that was only slowed down for Europe. "
+                               + "Others run too fast, or their films and music drift.")
+                }
+            }
+            StyledCheck {
+                visible: !panel.ps2
+                text: qsTr("Skip the PlayStation logos")
+                checked: panel.values.skipLogos === true
+                onToggled: panel.set("skipLogos", checked)
+            }
             Choice {
                 label: qsTr("Picture quality")
                 key: "quality"
                 options: [["", qsTr("Automatic")],
                           ["sharp", panel.ps2 ? qsTr("Sharp pixels") : qsTr("Highest resolution")],
                           ["original", qsTr("Original resolution")]]
-                note: qsTr("If the picture has lines or broken pieces, try the original resolution.")
+                note: (panel.ps2 && panel.values.known !== true ? qsTr("Automatic is already the best this emulator gives.") + " " : "")
+                      + qsTr("If the picture has lines or broken pieces, try the original resolution.")
             }
             Choice {
                 visible: panel.ps2
@@ -203,7 +250,33 @@ RowLayout {
                 visible: panel.ps2 && (panel.wide || panel.values.widescreen === true)
                 text: qsTr("Wider view (16:9 patch made for this game)")
                 checked: panel.values.widescreen === true
-                onToggled: panel.set("widescreen", checked)
+                onToggled: if (!panel.tryOut("widescreen", checked)) toggle()
+            }
+            Note {
+                visible: panel.ps2 && panel.patches.length > 0
+                text: qsTr("Patches for this disc from PCSX2's collection (github.com/PCSX2/pcsx2_patches), written again "
+                           + "for this emulator. Experimental: try them one at a time.")
+            }
+            Repeater {
+                model: panel.ps2 ? panel.patches : []
+                ColumnLayout {
+                    required property var modelData
+                    objectName: "classicPatch"
+                    Layout.fillWidth: true
+                    spacing: Theme.space1
+                    StyledCheck {
+                        text: modelData.name
+                        checked: panel.hasPatch(modelData.name)
+                        onToggled: if (!panel.setPatch(modelData.name, checked)) toggle()
+                    }
+                    Note { text: modelData.about }
+                }
+            }
+            Note {
+                objectName: "classicPatchNote"
+                visible: text.length > 0
+                color: panel.patchRefused.length > 0 ? Theme.errorText : Theme.textSecondary
+                text: panel.patchRefused || panel.patchNote
             }
             Choice {
                 visible: panel.ps2 && (panel.values.emulators || []).length > 1
@@ -228,12 +301,35 @@ RowLayout {
                     visible: (panel.values.icon || "").length > 0
                     chip: true
                     text: qsTr("Use the cover")
-                    onClicked: { panel.set("icon", ""); panel.set("background", "") }
+                    onClicked: panel.set("icon", "")
                 }
                 StyledButton {
                     chip: true
                     text: qsTr("Choose a picture…")
                     onClicked: pictureDialog.open()
+                }
+            }
+            RowLayout {
+                visible: !panel.ps2
+                Layout.fillWidth: true
+                spacing: Theme.space2
+                ElideText {
+                    Layout.fillWidth: true
+                    text: panel.values.script ? panel.values.script.split(/[\\/]/).pop()
+                                              : qsTr("Lua script for this game: none")
+                    textFormat: Text.PlainText
+                    elide: Text.ElideMiddle
+                }
+                StyledButton {
+                    visible: (panel.values.script || "").length > 0
+                    chip: true
+                    text: qsTr("Use none")
+                    onClicked: panel.set("script", "")
+                }
+                StyledButton {
+                    chip: true
+                    text: qsTr("Choose a script…")
+                    onClicked: scriptDialog.open()
                 }
             }
 
@@ -279,6 +375,11 @@ RowLayout {
             Note {
                 text: qsTr("Used the next time the game is converted.")
             }
+            Note {
+                visible: !panel.ps2
+                text: qsTr("A game that was already started on the console may keep its old settings there until its application "
+                           + "data is deleted. Its saves may go with it: copy them first.")
+            }
         }
 
         footer: GlassDialog.Footer {
@@ -298,13 +399,15 @@ RowLayout {
         }
     }
     FileDialog {
+        id: scriptDialog
+        title: qsTr("Choose a script…")
+        nameFilters: [qsTr("Lua scripts (*.lua)")]
+        onAccepted: panel.tryOut("script", games.localPath(selectedFile))
+    }
+    FileDialog {
         id: pictureDialog
         title: qsTr("Choose a picture…")
-        nameFilters: [qsTr("Pictures (*.png *.jpg *.jpeg *.webp *.bmp)")]
-        onAccepted: {
-            var file = games.localPath(selectedFile)
-            if (panel.set("icon", file))
-                panel.set("background", file)
-        }
+        nameFilters: [qsTr("Pictures (%1)").arg(games.pictureTypes)]
+        onAccepted: panel.set("icon", games.localPath(selectedFile))
     }
 }

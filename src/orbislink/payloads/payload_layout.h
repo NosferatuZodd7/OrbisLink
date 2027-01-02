@@ -103,14 +103,16 @@ uint16_t ownPort(const std::string &fileName);
 
 std::string lowerExtension(const std::string &fileName);
 
-// What a payload or plugin is called whatever its version, type and the number of a copy ("x (2).elf"):
+// What a payload or plugin is called whatever its version, type and the mark of a copy ("x (2).elf", "x - Copy.elf"):
 // "kstuff-lite_v1.10.elf" → "kstuff-lite", "GoldHEN_v2.4b18.bin" →
 // "goldhen", "afr.prx" → "afr". A number that is part of the name stays
-// ("ps4debug", "ps5-app-dumper").
+// ("ps4debug", "ps5-app-dumper"). Never empty for a file that has a name; the
+// cases are in tests/fixtures/payload_names.tsv, shared with the TV app.
 std::string payloadKey(const std::string &fileName);
 
 // What is known of a payload or plugin people keep on a console, found by
-// its name (payloadKey()), so a file with no description of its own still
+// its name (payloadKey(), or the longest known one that stands before a
+// version: "kstuff-ng_v1.06-beta.elf"), so a file with no description of its own still
 // says what it does. The text is English, marked for translation in
 // PayloadsController's context; the source is its authors' own page, kept
 // only where it was checked ("" otherwise). Never a download address.

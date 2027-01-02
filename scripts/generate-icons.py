@@ -124,6 +124,9 @@ ICONS = {
     "chart": "chart-column",
     "screen-share": "screen-share",
     "orbit": "orbit",
+    "flame": "flame",
+    "rose": "rose",
+    "hexagon": "hexagon",
     "more-horizontal": "ellipsis",
     "lock-open": "lock-open",
 }

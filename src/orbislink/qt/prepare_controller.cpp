@@ -54,7 +54,7 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 		text = why == "named" ? tr("%1 is running.").arg((QString::fromStdString(host_.facts().jailbreakName)
 								 + QLatin1Char(' ') + console.jailbreakVersion).trimmed())
 			: why == "unnamed" ? tr("One is running. It did not say which.")
-			: why == "no-jailbreak" ? tr("None answers. Start yours on the console: this app does not do that. This line changes by "
+			: why == "no-jailbreak" ? tr("None answers. Start yours on the console. This line changes by "
 										 "itself once it runs. If it is running already, its FTP may be off.")
 			: QString();
 	}

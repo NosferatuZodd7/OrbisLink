@@ -279,6 +279,8 @@ ORBISLINK_TEST(ftp_port_candidates_start_with_the_set_port)
 	CHECK(knownPortUse(9090, true).find("nexHEN") != std::string::npos);
 	CHECK(knownPortUse(1337, true).find("etaHEN") != std::string::npos);
 	CHECK(knownPortUse(1337, true).find("OnionHEN") != std::string::npos);
+	// 2.5B's toolbox and 3.0's have the same Services; their config.ini do not have the same keys.
+	CHECK(knownPortUse(1337, true).find("under Services") != std::string::npos);
 	CHECK(knownPortUse(2121, true).find("nexHEN") != std::string::npos);
 	CHECK(knownPortUse(12800, true).find("etaHEN") != std::string::npos);
 	CHECK(knownPortUse(2120, true).find("zftpd") != std::string::npos);
@@ -400,6 +402,91 @@ ORBISLINK_TEST(reads_the_counters_of_the_interface_towards_an_address)
 	CHECK(!linkCountersForConsole("203.0.113.7").ok);
 }
 
+// What the ports said while there was no FTP would call closed one that answers now.
+ORBISLINK_TEST(a_search_for_ftp_is_forgotten_once_it_answers)
+{
+	orbislink::test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	Settings settings;
+	settings.consoleAddress = "127.0.0.1";
+	settings.ftpPort = settings.installerPort = orbislink::test::closedPort();
+	ConsoleManager manager(settings);
+	manager.setNovaPort(0);
+	CHECK(!manager.checkNow().ftpSearch.empty());
+	settings.ftpPort = ftp.port();
+	manager.setSettings(settings);
+	const ConsoleStatus status = manager.checkNow();
+	CHECK(status.canUseFtp());
+	CHECK(status.ftpSearch.empty());
+}
+
+// The PC got another address (a new lease, another network): files are served there, but never in the middle of a
+// download that still works.
+ORBISLINK_TEST(files_are_served_where_the_pc_is_now)
+{
+	const auto with = [](const std::vector<std::string> &addresses) {
+		std::vector<LocalInterface> interfaces(1);
+		interfaces[0].address = "127.0.0.1";
+		interfaces[0].netmask = "255.0.0.0";
+		interfaces[0].loopback = true;
+		for(const std::string &address : addresses)
+		{
+			interfaces.emplace_back();
+			interfaces.back().address = address;
+			interfaces.back().netmask = "255.255.255.0";
+		}
+		return interfaces;
+	};
+	const std::string console = "192.0.2.30", old = "192.0.2.10", now = "192.0.2.11", elsewhere = "198.51.100.5", other = "198.51.100.30";
+	using To = std::vector<std::string>;
+	for(const To &offered : { To {}, To { console } })
+	{
+		const bool free = offered.empty();
+		CHECK(serveMove(old, console, offered, with({ old, elsewhere })) == ServeMove::Stay);
+		CHECK(serveMove(old, console, offered, with({ elsewhere, old })) == ServeMove::Stay);
+		CHECK(serveMove(old, console, offered, with({ now })) == ServeMove::Now);
+		CHECK(serveMove("127.0.0.1", console, offered, with({ now })) == ServeMove::Now); // it was opened with no network
+		CHECK(serveMove(old, console, offered, with({})) == ServeMove::Stay);             // nowhere to go yet
+		CHECK(serveMove("", console, offered, with({})) == ServeMove::Now);               // it did not start: tried again
+		CHECK(serveMove("", console, offered, with({ old })) == ServeMove::Now);
+		// On one the console does not reach, it goes back as soon as it can.
+		CHECK(serveMove(elsewhere, console, offered, with({ elsewhere, now })) == (free ? ServeMove::WhenFree : ServeMove::Now));
+	}
+	// Another console's download goes on, whichever is in use; also while its network is out for a moment.
+	CHECK(serveMove(elsewhere, console, { other }, with({ elsewhere, now })) == ServeMove::Stay);
+	CHECK(serveMove(elsewhere, console, { console, other }, with({ elsewhere, now })) == ServeMove::Stay);
+	CHECK(serveMove(elsewhere, console, { other }, with({ now })) == ServeMove::Stay);
+	// The address is gone and only the console not in use is downloading: it goes where that one finds it.
+	CHECK(serveMove(old, console, { "192.0.2.31" }, with({ now })) == ServeMove::Now);
+	// A console behind a router is on no network of this PC: any address left will do.
+	CHECK(serveMove(elsewhere, console, {}, with({ "203.0.113.5" })) == ServeMove::Now);
+}
+
+// The cable is out for some seconds, on a PC with a virtual network that never is: the console asks again at the same
+// address, and finds its package.
+ORBISLINK_TEST(a_download_survives_a_network_that_comes_back)
+{
+	const std::string console = "192.0.2.30", mine = "192.0.2.10", virtualOne = "198.51.100.5";
+	const auto address = [](const std::string &at) {
+		LocalInterface one;
+		one.address = at;
+		one.netmask = "255.255.255.0";
+		return one;
+	};
+	const std::vector<LocalInterface> both { address(mine), address(virtualOne) }, out { address(virtualOne) };
+	for(const bool offered : { true, false })
+	{
+		std::string serving = mine;
+		for(const auto *now : { &both, &out, &out, &both, &both })
+		{
+			const std::vector<std::string> to = offered ? std::vector<std::string> { console } : std::vector<std::string> {};
+			if(serveMove(serving, console, to, *now) != ServeMove::Stay)
+				serving = localAddressForConsole(console, *now);
+			CHECK_EQ(serving, mine); // also with nothing offered: the next install would be given an address the console cannot reach
+		}
+	}
+}
+
 // The setting is one for every console: a PS4's 9090 is a payload loader's, and
 // a console of unknown kind may be a PS4.
 ORBISLINK_TEST(only_a_ps5_is_asked_on_9090)
@@ -491,6 +578,11 @@ ORBISLINK_TEST(nexhen_is_found_on_its_ps5_port_and_no_other_console_is_asked_the
 	const int before = packages.connections();
 	for(const uint16_t ftpPort : { etaHen.port(), etaHenAlone.port() })
 		CHECK_EQ(manager("ps5", ftpPort, packages.port(), packages.port())->checkNow().jailbreak.name, std::string("etaHEN"));
+	// Nor on a PS4 that was saved as a PS5: GoldHEN is its jailbreak, and takes payloads there.
+	FakeService goldHen("220 GoldHEN FTP Server v1.3\r\n");
+	CHECK(goldHen.start());
+	CHECK_EQ(manager("ps5", goldHen.port(), packages.port(), packages.port())->checkNow().jailbreak.name, std::string("GoldHEN"));
+	CHECK_EQ(packages.connections(), before);
 	// Nor where another console has that PS5's address by now.
 	for(const uint16_t set : { silent, packages.port() })
 	{

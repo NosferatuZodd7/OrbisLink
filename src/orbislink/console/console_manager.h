@@ -91,6 +91,7 @@ struct JailbreakSigns
 	std::string greeting;
 	uint16_t ftpPort = 0; // where FTP answers
 	std::vector<std::string> folders; // "GoldHEN", "etaHEN", "nexHEN", "OnionHEN" in /data
+	bool onionHen = false; // its package installer's page, where DPI v2's would be
 };
 
 // Which jailbreak and which installer run: the rule of docs/PROVIDERS.md,

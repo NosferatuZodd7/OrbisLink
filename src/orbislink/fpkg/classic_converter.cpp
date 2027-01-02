@@ -369,6 +369,9 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 	else
 	{
 		config = {"--ps4-trophies=0", "--ps5-uds=0", "--trophies=0"};
+		// The emulator looks for the serial in the disc, and takes a disc that
+		// does not say it for a Japanese one. Nine characters, or it stops.
+		config.push_back("--ps1-title-id=" + disc.titleId);
 		config.push_back("--image=\"data/disc1.bin\"");
 		// The emulator's own list of discs to change to counts from 0.
 		for(size_t i = 0; discs.size() > 1 && i < discs.size(); ++i)
@@ -378,10 +381,18 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 			config.push_back("--imageName" + id + "=\"Disc " + number + "\"");
 		}
 	}
-	const bool settled = ps2 ? applyPs2Settings(disc, emulators, options, &config, &req, error)
-							 : applyPs1Settings(disc, options, &config, error);
+	ClassicResult res;
+	const bool settled = ps2 ? applyPs2Settings(disc, emulators, options, &config, &req, error, &res.leftOut, &res.notes)
+							 : applyPs1Settings(disc, options, &config, &req, error, &res.leftOut);
 	if(!settled)
 		return false;
+	// A folder the package does not have is not named to the emulator: "Rogue v1" ships these lines on.
+	for(const std::string folder : { "patches", "trophy_data", "feature_data" })
+		if(std::none_of(req.files.begin(), req.files.end(),
+			   [&](const PkgSource &s) { return s.targetPath.rfind(folder + "/", 0) == 0; }))
+			for(std::string &line : config)
+				if(line.rfind("--path-", 0) == 0 && line.find("=\"/app0/" + folder + "\"") != std::string::npos)
+					line.insert(0, "#");
 	addMemory(req, configName, joinLines(config));
 
 	ParamSfo sfo;
@@ -436,7 +447,6 @@ bool prepareClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 			addPs1Disc(req, "disc" + number, *discs[i]);
 	}
 
-	ClassicResult res;
 	res.contentId = contentId;
 	res.titleId = disc.titleId;
 	res.title = title;

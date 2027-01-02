@@ -57,9 +57,13 @@ InstallerResult queueIn(const HttpResponse &response, NexHenQueue *queue)
 		return away(response.error);
 	NexHenQueue parsed;
 	if(response.status != 200 || !parseNexHenQueue(response.body, &parsed))
-		return InstallerResult::error(ErrorKind::ProviderChanged,
+	{
+		InstallerResult result = InstallerResult::error(ErrorKind::ProviderChanged,
 			std::string(QT_TRANSLATE_NOOP("Messages", "What answers on the installer port is not nexHEN's package server."))
 				+ " (HTTP " + std::to_string(response.status) + ")");
+		result.httpStatus = response.status;
+		return result;
+	}
 	if(queue)
 		*queue = std::move(parsed);
 	return InstallerResult::success();
@@ -336,7 +340,7 @@ private:
 		if(why.empty())
 			why = "HTTP " + std::to_string(response.status);
 		result.message = std::string(QT_TRANSLATE_NOOP("Messages", "nexHEN refused the install")) + ": " + why;
-		logError("Remote installer (nexHEN): " + target + " -> " + why);
+		logError("Remote installer (nexHEN): " + target + " not accepted (HTTP " + std::to_string(response.status) + "): " + why);
 		return result;
 	}
 
@@ -353,7 +357,7 @@ public:
 
 	std::string id() const override { return "nexhen"; }
 	std::string displayName() const override { return "nexHEN"; }
-	std::string versionsChecked() const override { return "v1.05 (0b15de9), v1.10 (b27d091), v1.50"; }
+	std::string versionsChecked() const override { return "v1.05 (0b15de9), v1.10 (b27d091), v1.50, v2.00 (1c6a374)"; }
 	IInstallerBackend *installer() override { return &installer_; }
 	bool tellsJailbreak() const override { return !target_.host.empty(); }
 
@@ -388,6 +392,8 @@ public:
 			item.port = target_.askedPort();
 			// Its folder is there, its package server not on this port.
 			if(!answered)
+				item.note = answeredInstead(facts, id());
+			if(!answered && item.note.empty())
 				item.note = QT_TRANSLATE_NOOP("Messages", "nexHEN's package server did not answer on the installer "
 					"port: set it to 12800 on a PS4 or 9090 on a PS5.");
 		}

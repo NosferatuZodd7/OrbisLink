@@ -11,6 +11,7 @@ import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
+    warns: true
 
     // "installer" (a PS5's), "rpi" (a PS4's Remote Package Installer) or "ftp".
     property string kind: ""
@@ -40,7 +41,7 @@ GlassDialog {
             Layout.alignment: Qt.AlignTop
             implicitWidth: Theme.space10
             implicitHeight: Theme.space10
-            radius: width / 2
+            radius: Theme.corner(width)
             color: Theme.warnFill
             Icon {
                 anchors.centerIn: parent

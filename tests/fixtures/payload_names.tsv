@@ -1,0 +1,79 @@
+# What a payload is called, whatever its version, its type or the number of a copy. Shared by the PC app and the TV app.
+# file: the file's name
+# key: the name with only A-Z made lower case (an accented letter stays as it is), then, again and again until nothing
+#   more comes off, in any order, one of these at its end, and only while something is left before it:
+#   - a type: .elf .bin .self .prx .sprx .plugin .lua .jar .js .so
+#   - the mark of a copy: "(2)" or "(copy)" with any number of spaces before it, or " - copy"; the word may also be copia
+#     or cópia, its accent in upper case or not, in one character or as a letter with U+0301 after it (macOS)
+#   - a version, after one of - _ . or a space: "v" and digits, or digits with a dot in them, as v2, v1.10, 2.5b, v2.4b18.3;
+#     the longest there is (x-1.0.3 is x, not x-1)
+#   Digits are 0-9 only and a space is the ASCII space (U+0020) only: not what \d and \s match in every language. A
+#   space right before " - copy" or before a version means that it is not one. The key is never empty.
+# activator: yes when it is an account activator by that name, which a PS5 is sent only after a question
+file	key	activator
+AIO-Activator.elf	aio-activator	yes
+AIO-Activator.plugin	aio-activator	yes
+AIO-ACTIVATOR.PLUGIN	aio-activator	yes
+AIO-Activator.plugin.elf	aio-activator	yes
+aio-activator_v1.2.elf	aio-activator	yes
+AIO-Activator (2).elf	aio-activator	yes
+AIO-Activator - Copy.plugin	aio-activator	yes
+ps5-account-activator.elf	ps5-account-activator	yes
+ps5-account-activator-1.0.3.elf	ps5-account-activator	yes
+np-fake-signin.elf	np-fake-signin	yes
+np-fake-signin(1) (2).elf	np-fake-signin	yes
+np-fake-signin_v1.5 - Copia.elf	np-fake-signin	yes
+OffAct.elf	offact	yes
+offact_v0.3.elf	offact	yes
+offact_v0.1 (1).elf	offact	yes
+offact (1)_v0.1.elf	offact	yes
+offact (1)_v0.1 (2).elf	offact	yes
+offact - Copy.elf	offact	yes
+offact - Cópia.elf	offact	yes
+offact - Copia.elf	offact	yes
+offact - COPY.elf	offact	yes
+offact - Copy (2).elf	offact	yes
+offact - Cópia (3).elf	offact	yes
+offact - Copia(4).elf	offact	yes
+offact - Copy - Copy.elf	offact	yes
+offact - Copy (2) - Cópia.elf	offact	yes
+offact_v0.1 - Copy.elf	offact	yes
+offact - Copy_v0.1.elf	offact	yes
+offact (1)_v0.1 - Cópia (2)_v0.2.elf	offact	yes
+offact	offact	yes
+my-activator.elf	my-activator	no
+offact-copy.elf	offact-copy	no
+offact copy.elf	offact copy	no
+offact - Copyright.elf	offact - copyright	no
+kstuff-lite_v1.10.elf	kstuff-lite	no
+kstuff - Copy.elf	kstuff	no
+GoldHEN_v2.4b18.3.bin	goldhen	no
+etaHEN-2.5B.bin	etahen	no
+Fan Threshold 1.0.bin	fan threshold	no
+afr.prx	afr	no
+ftpsrv.self	ftpsrv	no
+force_30_fps.prx	force_30_fps	no
+ps4debug.bin	ps4debug	no
+ps5-app-dumper.elf	ps5-app-dumper	no
+.elf	.elf	no
+.plugin	.plugin	no
+(1).elf	(1)	no
+ (1).elf	 (1)	no
+ - Copy.elf	 - copy	no
+v1.0.elf	v1.0	no
+(1) (2).elf	(1)	no
+offact - CÓPIA.elf	offact	yes
+offact - Cópia.elf	offact	yes
+offact - CÓPIA.ELF	offact	yes
+offact (copy).elf	offact	yes
+offact (Cópia) (2).elf	offact	yes
+offact.elf (1).elf	offact	yes
+offact.elf - Copy.elf	offact	yes
+offact.elf - Copy	offact	yes
+offact_v0.1.elf (1).plugin	offact	yes
+CÓPIA.elf	cÓpia	no
+.elf (1).elf	.elf	no
+(copy).elf	(copy)	no
+offact (1).elf	offact 	no
+offact (١).elf	offact (١)	no
+kstuff-toggle-1.elf	kstuff-toggle-1	no

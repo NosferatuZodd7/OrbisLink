@@ -4,6 +4,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/ascii_item.h"
 #include "orbislink/qt/captures_controller.h"
 #include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
@@ -16,6 +17,7 @@
 #include "orbislink/qt/saves_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/shelf_controller.h"
+#include "orbislink/qt/stay_awake.h"
 #include "orbislink/qt/payloads_controller.h"
 #include "orbislink/qt/prepare_host.h"
 #ifdef ORBISLINK_HAS_STORE
@@ -85,9 +87,25 @@
 
 using namespace orbislink;
 
-#ifndef _WIN32
 namespace {
 
+// Ended by itself (an update, the session's end) the window closes without asking about what still runs: only closing the
+// window asks. On a Mac the same event is also the person's Quit, which does ask.
+struct Application : QGuiApplication
+{
+	using QGuiApplication::QGuiApplication;
+	std::function<void()> ending;
+	bool event(QEvent *event) override
+	{
+#ifndef Q_OS_MACOS
+		if(event->type() == QEvent::Quit && ending)
+			ending();
+#endif
+		return QGuiApplication::event(event);
+	}
+};
+
+#ifndef _WIN32
 // The signal handler only writes a byte here; the application reads it and
 // closes, outside the handler.
 int quitPipe[2] = { -1, -1 };
@@ -98,9 +116,9 @@ void onQuitSignal(int)
 	const ssize_t written = ::write(quitPipe[1], &byte, 1);
 	(void)written;
 }
+#endif
 
 } // namespace
-#endif
 
 // --dump-theme '[{"theme": "light", "custom": {"accent": "#000000"}}, …]':
 // every token of each theme after Theme.apply() (the custom colours of
@@ -193,7 +211,7 @@ int main(int argc, char **argv)
 		qInfo("Rendering mode: software.");
 	}
 
-	QGuiApplication app(argc, argv);
+	Application app(argc, argv);
 #ifndef _WIN32
 	// Logging out or shutting down sends SIGTERM, Ctrl+C in a terminal
 	// SIGINT: the application closes as it does from its window, so the
@@ -206,7 +224,7 @@ int main(int argc, char **argv)
 			char byte = 0;
 			const ssize_t got = ::read(quitPipe[0], &byte, 1);
 			(void)got;
-			QCoreApplication::quit();
+			QCoreApplication::exit(0); // not quit(): the window would ask about what still runs, and nobody may be there
 		});
 		struct sigaction action {};
 		action.sa_handler = onQuitSignal;
@@ -234,6 +252,11 @@ int main(int argc, char **argv)
 	// Technical values (addresses, ports, sizes, paths) use the monospace.
 	for(const char *weight : {"Regular", "Medium"})
 		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/JetBrainsMono-%1.ttf").arg(QLatin1String(weight)));
+	// What the Tactical and Ember themes are set in.
+	for(const char *file : {"BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "BarlowCondensed-Bold",
+			"ShareTechMono-Regular", "EBGaramond-SemiBold", "ShipporiMinchoB1-Marks"})
+		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/%1.ttf").arg(QLatin1String(file)));
+	qmlRegisterType<orbislink::qt::AsciiItem>("OrbisLink", 1, 0, "AsciiItem");
 	{
 		QFont uiFont(QStringLiteral("Figtree"));
 		uiFont.setPixelSize(13);
@@ -443,7 +466,7 @@ int main(int argc, char **argv)
 		return std::string(!info.found ? "" : info.ps5 ? "ps5" : "ps4");
 	});
 #endif
-	if(selfTestConsoles)
+	if(selfTestConsoles || selfTestAsk)
 		AppController::askWho = consolesselftest::whoAnswers;
 	try
 	{
@@ -489,7 +512,7 @@ int main(int argc, char **argv)
 	// PS1/PS2 discs: found, sent or converted. Made before the engine, so it
 	// outlives the interface that reads it when the application closes.
 	auto games = std::make_unique<GamesController>(controller.get());
-	controller->setSendsPending([games = games.get()]() { return games->willSend(); });
+	controller->setSendsPending([games = games.get()](const std::string &console) { return games->willSendTo(console); });
 	// The save vault, the same way.
 	auto saves = std::make_unique<SavesController>(controller.get());
 	// The payloads and plugins of a jailbroken console, the same way.
@@ -513,13 +536,49 @@ int main(int argc, char **argv)
 	auto store = std::make_unique<StoreController>(controller.get());
 	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
-	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
+	controller->setSendsPending([games = games.get(), store = store.get()](const std::string &console) { return games->willSendTo(console) || store->willSendTo(console); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
 	webRemote->setCoverFinder([shelf = shelf.get()](const std::string &platform, const std::string &titleId,
 		const std::atomic<bool> *cancel, std::string *file) { return shelf->coverFile(platform, titleId, cancel, file); });
+	// What the window's close asks about, and the PC does not sleep through.
+	controller->setOtherWork([&]() {
+		QStringList work;
+		if(games->converting())
+			work << AppController::tr("Converting or unpacking a game");
+		for(const QVariant &job : consoleLibrary->jobs())
+			if(job.toMap().value(QStringLiteral("state")).toString() == QLatin1String("working"))
+				work << AppController::tr("Work on %1").arg(job.toMap().value(QStringLiteral("name")).toString());
+		if(saves->working())
+			work << AppController::tr("Work on the saves");
+		if(captures->working())
+			work << AppController::tr("Work on the screenshots and videos");
+#ifdef ORBISLINK_HAS_STORE
+		if(!store->working().isEmpty())
+			work << AppController::tr("Installing an app");
+#endif
+		if(webRemote->receiving())
+			work << AppController::tr("Receiving files from a phone");
+		return work;
+	});
+	StayAwake awake;
+	QTimer awakeCheck;
+	QObject::connect(&awakeCheck, &QTimer::timeout, controller.get(),
+		[&awake, app = controller.get()]() { awake.keep(!app->underWay().isEmpty()); });
+	awakeCheck.start(2000);
+	app.ending = [app = controller.get()]() { app->endsByItself(); };
+#ifndef QT_NO_SESSIONMANAGER
+	// The session ends: nothing is asked, and what is unfinished is saved now, as there may be no time after it.
+	QObject::connect(&app, &QGuiApplication::commitDataRequest, controller.get(), [&](QSessionManager &) {
+		controller->endsByItself();
+		games->saveUnfinished(false);
+		consoleLibrary->saveUnfinishedCopies(false);
+		controller->saveForNextTime();
+	}, Qt::DirectConnection);
+#endif
+	shelf->setRecord(webRemote.get());
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
@@ -898,7 +957,7 @@ int main(int argc, char **argv)
 #else
 			fputs("ShadowMountPlus page: not in this build\n", stdout);
 #endif
-			// Titan Core, kstuff-lite and etaHEN from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
+			// Titan Core, the kstuffs, etaHEN and nexHEN from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH).
 #ifdef ORBISLINK_HAS_PAYLOAD_FETCH
 			QStringList tools;
 			for(const payloads::OfficialTool *tool : payloads::kOfficialTools)
@@ -1005,6 +1064,7 @@ int main(int argc, char **argv)
 		};
 		QObject::connect(payloads.get(), &PayloadsController::finished, &app, said);
 		QObject::connect(cheats.get(), &CheatsController::finished, &app, said);
+		QObject::connect(shelf.get(), &ShelfController::notice, &app, said);
 		std::thread([&engine, &app]() {
 			for(std::string line; std::getline(std::cin, line);)
 				QMetaObject::invokeMethod(&app, [&engine, text = QString::fromStdString(line)]() {
@@ -1014,7 +1074,7 @@ int main(int argc, char **argv)
 					puts(asked.hasError() ? qPrintable(asked.error().toString()) : answer.constData());
 					fflush(stdout);
 				}, Qt::QueuedConnection);
-			QMetaObject::invokeMethod(&app, &QCoreApplication::quit, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(&app, []() { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 		}).detach();
 	}
 	if(selfTestJailbreak)

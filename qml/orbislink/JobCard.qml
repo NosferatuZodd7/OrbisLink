@@ -5,7 +5,8 @@
 // its picture with the step in its corner (StageLoader), the name over one
 // line of state, and its actions (the children: chip buttons) on the right.
 // Under the text column, while it goes: a ProgressTrack (no knob) with the
-// percentage in mono, then the speed in mono and the time left in words;
+// percentage in mono, or one for each step of a conversion, side by side;
+// then the speed in mono and the time left in words;
 // then its facts in mono and its notes (a warning, a note, what came of
 // it), each on a line of its own that wraps inside the row.
 //
@@ -38,8 +39,11 @@ ColumnLayout {
     property color fill: Theme.progressFill
     property string speed: ""
     property string eta: ""
-    // A conversion's steps: [{ label, state: "done", "current", "error" or "todo" }].
+    // A conversion's steps, each with its bar in place of the one track: [{ label, percent, tone, state: "done", "current",
+    // "error" or "todo" }].
     property var steps: []
+    // Several files on their way at the same time: [{ name, percent }].
+    property var files: []
     property string warning: ""
     property string note: ""
     property string message: ""
@@ -85,10 +89,10 @@ ColumnLayout {
             }
             // The step, on a disc of the pane's surface so it reads over any cover.
             Rectangle {
-                visible: card.stage.length > 0
+                visible: card.stage.length > 0 && !badge.needless
                 anchors.fill: badge
                 anchors.margins: -Theme.focusGap
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.surfaceRaised
             }
             StageLoader {
@@ -107,14 +111,53 @@ ColumnLayout {
         }
     }
 
+    // The steps asked for, side by side, each with its bar: the one under way says how far it is. From under the picture on:
+    // beside it, in the narrow pane, a name and its percentage do not fit.
+    RowLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.rowPadding
+        Layout.rightMargin: Theme.rowPadding
+        Layout.topMargin: Theme.space1
+        Layout.bottomMargin: details.visible ? Theme.space2 : Theme.space3
+        visible: card.steps.length > 0
+        spacing: Theme.space2
+        Repeater {
+            model: card.steps.length // not the list: told several times a second, each bar would be made anew
+            ColumnLayout {
+                id: stepBar
+                required property int index
+                readonly property var step: card.steps[index] || ({ label: "", percent: 0, tone: Theme.textSecondary, state: "todo" })
+                readonly property bool current: step.state === "current"
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                spacing: Theme.space1
+                ProgressTrack {
+                    Layout.fillWidth: true
+                    value: stepBar.step.percent / 100
+                    fill: stepBar.step.tone
+                    Accessible.name: name.text
+                }
+                ElideText {
+                    id: name
+                    Layout.fillWidth: true
+                    text: stepBar.current && stepBar.step.percent > 0 && stepBar.step.percent < 100
+                          ? stepBar.step.label + " · " + Math.floor(stepBar.step.percent) + "%" : stepBar.step.label
+                    color: stepBar.step.state === "error" ? Theme.errorText : stepBar.current ? Theme.textPrimary
+                         : stepBar.step.state === "todo" ? Theme.textTertiary : Theme.textSecondary
+                    font: Theme.typeCaption
+                }
+            }
+        }
+    }
+
     ColumnLayout {
         id: details
         Layout.fillWidth: true
-        Layout.leftMargin: card.textColumn
+        Layout.leftMargin: card.steps.length > 0 ? Theme.rowPadding : card.textColumn
         Layout.rightMargin: Theme.rowPadding
         Layout.bottomMargin: Theme.space3
         // From the data, not the children's visibility (hidden with it).
-        visible: card.progress >= 0 || card.steps.length > 0 || card.speed.length > 0 || card.eta.length > 0
+        visible: card.progress >= 0 || card.speed.length > 0 || card.eta.length > 0
                  || card.facts.length > 0 || card.warning.length > 0 || card.note.length > 0
                  || card.message.length > 0
         spacing: Theme.space1
@@ -128,36 +171,10 @@ ColumnLayout {
             fill: card.fill
         }
 
-        // The steps asked for, in order: done ones with a check, the one
-        // under way in the primary text, the rest still to come.
-        Flow {
-            id: stepRow
-            Layout.fillWidth: true
-            visible: card.steps.length > 0
-            spacing: Theme.space3
-            Repeater {
-                model: card.steps
-                delegate: Row {
-                    required property var modelData
-                    spacing: Theme.space1
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: modelData.state === "done" || modelData.state === "error"
-                        name: modelData.state === "error" ? "alert" : "check"
-                        size: Theme.iconInline
-                        color: modelData.state === "error" ? Theme.errorText : Theme.okText
-                    }
-                    Text {
-                        textFormat: Text.PlainText
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.label
-                        color: modelData.state === "current" ? Theme.textPrimary
-                             : modelData.state === "error" ? Theme.errorText
-                             : modelData.state === "todo" ? Theme.textTertiary : Theme.textSecondary
-                        font: modelData.state === "current" ? Theme.typeLabel : Theme.typeCaption
-                    }
-                }
-            }
+        // Several files on their way: how far each is.
+        Repeater {
+            model: card.files.length // not the list: told five times a second, each line would be made anew
+            FileProgressLine { file: card.files[index] || { name: "", percent: 0 } }
         }
 
         // How fast (a live number, in mono) and how long is left (words).

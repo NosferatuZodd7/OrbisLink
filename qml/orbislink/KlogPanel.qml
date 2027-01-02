@@ -82,7 +82,7 @@ ColumnLayout {
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: Theme.space2
                         implicitHeight: Theme.space2
-                        radius: width / 2
+                        radius: Theme.corner(width)
                         color: panel.stateColor
                         SequentialAnimation on opacity {
                             running: klog.state === "connecting" && Theme.loops
@@ -225,7 +225,7 @@ ColumnLayout {
                 ToolTip.visible: panel.low && hovered
                 ToolTip.delay: Theme.tooltipDelay
                 ToolTip.text: qsTr("Only matching lines")
-                primary: klog.filterOnly
+                chosen: klog.filterOnly
                 enabled: klog.search.length > 0 || klog.filterOnly
                 Accessible.checkable: true
                 Accessible.checked: klog.filterOnly
@@ -241,7 +241,7 @@ ColumnLayout {
             spacing: Theme.space2
             StyledButton {
                 iconName: klog.paused ? "play" : "pause"
-                primary: klog.paused
+                chosen: klog.paused
                 readonly property string label: klog.paused
                       ? (klog.waitingLines > 0 ? qsTr("Resume (%1 waiting)").arg(klog.waitingLines) : qsTr("Resume"))
                       : qsTr("Pause")
@@ -304,7 +304,7 @@ ColumnLayout {
             model: klog.lines
             boundsBehavior: Flickable.StopAtBounds
             reuseItems: true
-            ScrollBar.vertical: ScrollBar { }
+            ScrollBar.vertical: ThemedScrollBar { }
 
             // Scrolling up by hand stops following the tail; back at the
             // bottom, it follows again.

@@ -59,7 +59,7 @@ Column {
     // The first reading: a block where a text will be.
     component Block: Rectangle {
         height: Theme.space2
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.trackFill
     }
 
@@ -188,7 +188,7 @@ Column {
                             y: Math.round((parent.height - height) / 2)
                             width: Theme.space2
                             height: 2
-                            radius: height / 2
+                            radius: Theme.corner(height)
                             color: Theme.strokeControl
                         }
                     }

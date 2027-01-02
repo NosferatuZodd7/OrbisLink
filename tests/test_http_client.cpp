@@ -141,6 +141,48 @@ ORBISLINK_TEST(a_refused_download_leaves_nothing_in_a_folder_with_accents)
 	std::filesystem::remove_all(dir);
 }
 
+ORBISLINK_TEST(a_silent_server_is_given_up_and_a_slow_one_is_not)
+{
+	const socket_t server = ::socket(AF_INET, SOCK_STREAM, 0);
+	struct sockaddr_in at {};
+	at.sin_family = AF_INET;
+	at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+	socklen_t length = sizeof(at);
+	CHECK(::bind(server, reinterpret_cast<struct sockaddr *>(&at), length) == 0 && ::listen(server, 2) == 0);
+	CHECK(::getsockname(server, reinterpret_cast<struct sockaddr *>(&at), &length) == 0);
+	const std::string url = "http://127.0.0.1:" + std::to_string(ntohs(at.sin_port)) + "/";
+	std::thread serving([server] {
+		const socket_t slow = ::accept(server, nullptr, nullptr);
+		// Closed with the request unread, Windows resets the connection and the last of the answer is lost.
+		char asked[4096];
+		::recv(slow, asked, sizeof(asked), 0);
+		const std::string head = "HTTP/1.1 200 OK\r\nContent-Length: 8\r\nConnection: close\r\n\r\n";
+		::send(slow, head.data(), static_cast<int>(head.size()), 0);
+		for(int i = 0; i < 8; ++i)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(300));
+			::send(slow, "x", 1, 0);
+		}
+		closeSocketHandle(slow);
+		const socket_t silent = ::accept(server, nullptr, nullptr);
+		char byte;
+		while(::recv(silent, &byte, 1, 0) > 0)
+			;
+		closeSocketHandle(silent);
+	});
+	HttpClient::FetchOptions options;
+	options.silenceSeconds = 2;
+	const HttpResponse slow = HttpClient(1000).fetch(url, options); // past the time of a whole request
+	const auto start = std::chrono::steady_clock::now();
+	const HttpResponse silent = HttpClient(60000).fetch(url, options);
+	const auto took = std::chrono::steady_clock::now() - start;
+	serving.join(); // before any check: one that fails would leave the thread running, and end the program
+	closeSocketHandle(server);
+	CHECK_EQ(slow.error, std::string());
+	CHECK_EQ(slow.body, std::string("xxxxxxxx"));
+	CHECK(!silent.transportOk && took < std::chrono::seconds(10));
+}
+
 ORBISLINK_TEST(cancel_stops_a_slow_reply)
 {
 	FakeHttpServer server;

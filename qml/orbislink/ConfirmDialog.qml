@@ -14,6 +14,7 @@ import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
+    warns: true
     size: "small"
     closePolicy: Popup.CloseOnEscape
 

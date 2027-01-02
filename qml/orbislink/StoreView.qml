@@ -235,11 +235,11 @@ Item {
     }
 
     // The console an app is for, as a tag: the PS4 in the accent, the PS5
-    // in the ink.
+    // in the ink (both in the ink where the accent names things).
     component PlatformTag: Tag {
         required property string platform
         text: platform === "ps4" ? "PS4" : "PS5"
-        tone: platform === "ps4" ? "accent" : "neutral"
+        tone: platform === "ps4" && !Theme.accentLabels ? "accent" : "neutral"
     }
 
     onVisibleChanged: if (visible && (store.apps.length === 0 || store.consoleUnread) && !store.loading) store.refresh()
@@ -285,6 +285,7 @@ Item {
         // summary and the actions.
         PageHeader {
             title: root.framed ? qsTr("Homebrew store") : ""
+            page: "store"
             rule: false
             subtitle: root.filter === "local" ? qsTr("App archives in a folder on this PC")
                     : store.loading && store.apps.length === 0 ? qsTr("Reading the stores…")
@@ -300,12 +301,12 @@ Item {
                 visible: store.consoles.length > 0
                 iconName: "gamepad"
                 opensMenu: store.consoles.length > 1
+                asIs: true
                 text: store.targetName
                 maximumWidth: Theme.sideNavWidth
                 enabled: store.working.length === 0
                 ToolTip.visible: hovered
-                ToolTip.text: !enabled && hovered && app.consoleSwitchBlock().length > 0 ? app.consoleSwitchBlock()
-                              : enabled && store.consoles.length > 1
+                ToolTip.text: enabled && store.consoles.length > 1
                               ? qsTr("Apps are installed on this console, the one in use. Click for another (it becomes the one in use).")
                               : qsTr("Apps are installed on this console")
                 ToolTip.delay: Theme.tooltipDelay
@@ -357,6 +358,7 @@ Item {
                         required property var modelData
                         visible: modelData.enabled
                         maximumWidth: Theme.listRowWidth
+                        asIs: true
                         text: modelData.name + (modelData.count > 0 ? "  " + modelData.count : "")
                         tone: modelData.error.length > 0 ? "warn" : "ok"
                         iconName: modelData.error.length > 0 ? "warning"
@@ -396,8 +398,8 @@ Item {
             readonly property bool needInstaller: store.target === app.consoleAddress
                      && (app.installerState === "unavailable" || app.installerState === "not-applicable")
             // In a short window how to turn one on is behind a button: the
-            // lines would leave no room for the apps.
-            readonly property bool brief: root.height < 520
+            // lines would leave no room for the apps (the FTP has no such button).
+            readonly property bool brief: root.height < (Theme.accentLabels && !needFtp ? 600 : 520)
             // It has a jailbreak, but one that runs on both.
             readonly property bool needType: store.targetType === "" && app.jailbreaks[store.target] !== undefined
             visible: store.consoles.length === 0 || needFtp || needType || needInstaller
@@ -564,7 +566,7 @@ Item {
                     spacing: 0
                     model: root.shown
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
                     delegate: ListRow {
                         id: appRow
@@ -649,7 +651,7 @@ Item {
                         boundsBehavior: Flickable.StopAtBounds
                         // In the card's padding, and always in sight when there
                         // is more than shows.
-                        ScrollBar.vertical: ScrollBar {
+                        ScrollBar.vertical: ThemedScrollBar {
                             parent: inspector
                             x: inspector.width - width - Theme.space1
                             y: Theme.cardPadding
@@ -707,7 +709,7 @@ Item {
                     spacing: 0
                     model: store.localApps
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     delegate: ListRow {
                         id: localRow
                         required property var modelData
@@ -743,6 +745,7 @@ Item {
                             maximumWidth: Theme.placeCard
                             tone: localRow.modelData.update ? "accent" : "ok"
                             iconName: localRow.modelData.update ? "arrow-up" : "check-circle"
+                            asIs: localRow.modelData.update === true
                             text: localRow.modelData.update
                                   ? qsTr("Newer than on the PS5 (%1)").arg(localRow.modelData.installedVersion)
                                   : qsTr("On the PS5")
@@ -1066,6 +1069,7 @@ Item {
             primary: true
             maximumWidth: detailsBody.width
             iconName: appInfo.listed.update ? "arrow-up" : "download"
+            asIs: true
             text: (appInfo.listed.update ? qsTr("Update on %1").arg(store.targetName)
                 : appInfo.listed.installed ? qsTr("Install again")
                 : store.targetName.length > 0 ? qsTr("Install on %1").arg(store.targetName) : qsTr("Install"))
@@ -1228,6 +1232,7 @@ Item {
                     Tag {
                         Layout.alignment: Qt.AlignTop
                         maximumWidth: Theme.factLabelWidth
+                        asIs: true
                         text: parent.modelData.storeName
                     }
                     Text {
@@ -1396,13 +1401,7 @@ Item {
                 text: modelData.name + (modelData.type.length > 0 ? "  ·  " + modelData.type.toUpperCase() : "")
                       + (modelData.ftp ? "" : "  ·  " + qsTr("no FTP"))
                 iconName: modelData.target ? "check" : "gamepad"
-                onTriggered: {
-                    var block = modelData.target ? "" : app.consoleSwitchBlock()
-                    if (block.length > 0)
-                        toast.show(block, true)
-                    else
-                        store.setTarget(modelData.address)
-                }
+                onTriggered: store.setTarget(modelData.address)
             }
             onObjectAdded: (index, object) => targetMenu.insertItem(index, object)
             onObjectRemoved: (index, object) => targetMenu.removeItem(object)
@@ -1414,6 +1413,7 @@ Item {
     // Or an app over a folder that may be another app's, with the same ID.
     GlassDialog {
         id: replaceDialog
+        warns: true
         property var app: ({})
         function ask(app) {
             replaceDialog.app = app
@@ -1576,6 +1576,7 @@ Item {
                             implicitHeight: Math.max(Theme.rowHeightTwoLine, storeRowLayout.implicitHeight + 2 * Theme.space2)
                             EngravedRule {
                                 visible: storeRow.index > 0
+                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: Theme.rowPadding

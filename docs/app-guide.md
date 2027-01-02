@@ -27,7 +27,7 @@ Its jobs, around one PlayStation at a time — the **console in use**:
 |---|---|
 | Console in use | The one console every action goes to. Changing it is done from the toolbar's console selector, its card on the consoles page or Settings → Console in use. |
 | Saved consoles | Every console added; one of them is in use. |
-| Jailbreak | GoldHEN, etaHEN, nexHEN or OnionHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's or etaHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). On a PS5 with firmware 14.00–14.42 the jailbreaks are public but experimental; run it again after every restart. |
+| Jailbreak | GoldHEN, etaHEN, nexHEN or OnionHEN running on the console, or **HEN** when it is not known which. Looked for when its FTP server answers; shown in **gold**. What answers now decides (nexHEN's, etaHEN's or OnionHEN's installer, the name in the FTP greeting); a folder in `/data` counts only when none of them answers and it is the only one. The Remote Package Installer alone does not say which: other jailbreaks run it too ([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)). On a PS5 with firmware 14.00–14.42 the jailbreaks are public but experimental; run it again after every restart. |
 | FTP | The console's FTP server (jailbreak only). Needed to send files, browse, and to send converted games. |
 | Installer | What installs packages on the console: Remote Package Installer (RPI) open on a PS4, nexHEN's package server, or on a PS5 etaHEN's DPI v2 or Prospero Manager. Needed to install. |
 | Queue | Everything being sent or installed, one at a time, in order. |
@@ -93,6 +93,47 @@ with the same seeded random numbers).
   `glow`, `crystal`, `star`, `wire`).
 - Nothing in it comes from a console maker: its geometry, motion, timing and
   colours are the app's own. The code is AGPL-3.0-or-later like the rest.
+
+### Tactical
+
+**Tactical** is a control room on black: amber lines and square corners, names
+in condensed capitals, a caution band over a dialog that warns, a field of hexagons
+behind the panes, and beside each page's name what it is in Japanese (a
+drawing: the page keeps its name, and a screen reader hears only that).
+Its starting point is the instrument-panel look of old science-fiction
+animation; the drawing, the code and the pictures are the app's own
+(`scripts/make-room.py`), and it holds no names, logos or emblems of anyone.
+
+### Ember
+
+**Ember** is warm charcoal by a bonfire: a sword standing in the embers, with
+flames that climb it and sparks that rise and go out, all drawn with letters.
+The bonfire burns on the consoles page, in a column of its own beside the
+cards, and on empty pages; a small window leaves the cards the whole page.
+
+- **Drawn by code, letter by letter** (`src/orbislink/ascii`): plain C++ that
+  fills a grid of letters with their colour and their light for a given
+  second. The same second always gives the same picture. `AsciiItem`
+  (`src/orbislink/qt/ascii_item.h`) turns it into a picture on a thread of its
+  own, so a slow computer gets fewer frames and never a slow window: 60 a
+  second, then 30, 20, and then larger letters, by itself.
+- **When it rests**: during Remote Play, with the window hidden, minimised or
+  behind another, on any page that does not show it, and under Motion Reduced
+  or Off, where the picture stays still.
+- **Settings → Appearance → Scene**: shown or not, sparks, glow, speed, and
+  a lighter drawing for a slow computer.
+- **Another scene** is one class with two functions and one line in the table
+  of `ascii_scene.cpp`; the tests run over every scene in that table.
+
+### Bloom
+
+**Bloom** is Ember's shapes and type in rose, by a flower: loose letters fly
+in and gather into a bud on its stem, the bud opens, the rose turns slowly,
+and its letters drift away again. It rests, and is set,
+as the bonfire is.
+
+What the three share with the TV app is in
+[`design/THEMES.md`](design/THEMES.md).
 
 ## The window
 
@@ -290,7 +331,7 @@ needed*, *Could not see*) and at most one button:
 | Line | Says | Button |
 |---|---|---|
 | The console | PS4 or PS5, its firmware and address; resting or not answering | **Change…** |
-| Jailbreak | Which one answers. None: it is started on the console, not by this app, and the line changes by itself once it runs | — |
+| Jailbreak | Which one answers. None: it is started on the console, and the line changes by itself once it runs | — |
 | Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, or that may be running it; 12800 otherwise). **PS4 or PS5…**, for a console that did not say which (found by its FTP only): port 9090 is only ever asked on a PS5. The answer can be changed at the foot of the screen; what the console itself says wins over it |
 | Files (FTP) | The port; or where that jailbreak turns FTP on | — |
 | NOVA (builds with NOVA) | What it adds; never needed | What NOVA's page offers next |
@@ -331,7 +372,7 @@ The picture fills the stage. Moving the mouse shows the toolbar:
 | 📷 | A screenshot of the picture (F12): a PNG at the stream's full size, in the captures folder (Settings → Remote Play; *Pictures/OrbisLink* when empty). Right-click opens the folder. |
 | ● Record | Records the stream (F10) into an MKV file in the same folder, exactly as it arrives (H.264 picture and Opus sound, nothing re-encoded): its quality is the resolution and bitrate asked for. Red with the time while recording; the dot blinks while it waits for the console's next full picture to start the file. Stops by itself when the session ends, when less than 1 GB is left on the disk or when the file cannot be written, the file finished either way. With two sessions, F10 and F12 act on the picture played. |
 | Full screen | Full screen on / off (F11; Esc leaves the session). |
-| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. |
+| ☾ | Puts the console in rest mode, after a confirmation: the session ends and the console enters rest mode, as from its own power menu. Wake it again from its card. On a PS5 the question also says to close the game first: with a game from a fake package open or suspended, the console may crash when it wakes and lose the jailbreak. On a PS5 known to have firmware 14.00 or newer it says too that some users report a PS5 that turned itself off in rest mode and then needed a storage repair or a factory reset, which erases everything: turning it off completely is safer. |
 | **End the session** | Disconnects. |
 
 **When the connection is lost.** After 8 seconds with neither picture nor
@@ -403,9 +444,8 @@ that console; the picture stays where it is, and the stream bar then names the
 console it comes from. So one console can stream (a PS5, say) while files go to
 another (a PS4). The session's console cannot be edited, forgotten or removed
 until the session ends; once it ends, Remote Play follows the console in use
-again. A switch waits while transfers to the console in use are under way, a
-paused queue still holds jobs, or a conversion is sending there — the menu says
-which.
+again. Nothing has to end first: each transfer, conversion or download goes on
+with the console it was asked for, and its card names that console.
 
 Video apps (YouTube, Netflix…) and other protected screens are not sent over
 Remote Play. While the console shows one, the picture stays dark with a
@@ -581,11 +621,55 @@ speed and time left. A package's card also says the firmware it needs
 Each warning also shows as a notice when the package is queued, or as soon
 as the console's firmware is known.
 
+**On other devices.** With more than one app on the same console (OrbisLink TV,
+another PC), each keeps what it is doing there in a small file of its own on the
+console, `/data/orbislink/activity/<installation>.json`, made with its first job
+there. The console in use, and any with work of this app's, is looked at over
+FTP every 30 seconds, every 5 once somebody else has such a file there; any
+other, only before something begins on it. So:
+
+- the others' jobs show below this app's, only to be seen: each is stopped where
+  it was begun. One with no news for a while says so, and then holds nobody;
+- a game that another device is sending, installing or taking off **waits**, and
+  its card says who is at it; the rest of the queue goes on. **Install anyway**
+  sends it all the same. One that the other device installed meanwhile is not
+  sent again by itself, and its update and DLC go on; when what was installed
+  has another size, or that device sent it and could not see whether it was
+  installed, the card says to install anyway if the game is not there.
+  What was held so stays held after the app is closed and opened again. A plain
+  copy to the console's disk is not held by an install;
+- the Store, an uninstall or a deletion asked for meanwhile is refused, with who
+  is at it;
+- nothing is held when the console's FTP does not answer, nor because of an app
+  that does not keep such a file (an older version). A file that cannot be read,
+  or of a later version, is said as "not all is known".
+
+The file has titles, title IDs, sizes, progress and where a game goes on the
+console: never the name or address of a device, nor an account. Of a file that
+belongs to no game it says only its name; a name or a path with an account's
+number in it, such as the saves' folders, is left out. It is read and written
+over a connection that is closed right after: some FTP servers take only one at
+a time, and the files come first.
+
+**On several consoles.** A game's details have **Install on several consoles**
+(**Install on another console** once all of it is on the one in use). It lists
+every console of the list: what each would get (only what it lacks), its free
+space when it says so, and, apart, those that cannot take it now, with why. None
+comes ticked, and the console in use stays the same. What each has is read again
+before anything goes to it, and each is a job of its own: one that fails, or is
+cancelled, leaves the others alone. Two consoles are sent to at a time; a third
+waits its turn, and its card says so.
+
+While a Remote Play session is open here, everything that is sent to consoles
+together (uploads, and packages served to an installer) goes at half of the best
+speed seen since the app opened, or 5 MB/s until one is known: the picture keeps
+the other half of the network. It ends with the session.
+
 | On a card | Does |
 |---|---|
 | ↑ ↓ | Moves a waiting task up or down; greyed out when it cannot go that way (never past the task under way), hidden when it cannot move at all. |
 | ⟲ | Tries a failed or cancelled task again. |
-| ✕ | Cancels a running task; removes a finished one. |
+| ✕ | Cancels a running task; removes a finished one. While the same package is on its way to other consoles too, it asks: only on this one, or on all of them. |
 
 Footer: how far the jobs of this round have got (a percentage of all of them,
 done ones too, so it never goes back when one more is added), *n jobs to go*,
@@ -609,9 +693,23 @@ that failed or was cancelled, a copy to this PC — and the same ✕.
 Closing the app keeps what was not finished: the queue, and the conversions
 and copies to this PC under way or waiting. They come back the next time as
 cards *Stopped when the app closed*, with ⟲ to go on — a copy from where it
-was (what was copied is kept), a conversion from the start. They do not start
+was (what was copied is kept), a conversion from the start. One whose package
+was already made goes on with that package, also when its disc or archive is
+not there any more. They do not start
 on their own: the console may be off. Logging out or shutting down the
-computer (SIGTERM on Linux and macOS) closes the app the same way.
+computer (SIGTERM on Linux and macOS) closes the app the same way, and asks
+nothing.
+
+While something runs that stops without this PC — a copy, a conversion, an
+archive being unpacked, a package the console is downloading from here, a file a
+phone is sending — closing the window asks first, and says what it is; the
+question goes away when the work ends. A package the console has left alone for
+half an hour (paused there, say) does not count any more. With nothing like that running it
+closes at once; an install the console does from its own disk goes on without
+OrbisLink, so it is not asked about. An update of OrbisLink waits for the same
+work. For as long as it runs, the PC does not go
+to sleep by itself either (on Windows, and on Linux desktops that take the
+request; the screen may turn off).
 
 When a long job comes to its end — an install or upload, a conversion, a copy
 to this PC, a store install, a download — with the window in the background,
@@ -677,7 +775,26 @@ there too: its icon, the step (*Copying the game (1 of 3)*, the update, an
 add-on), the bar, the percentage, the speed, how much of how much and the time
 left; ✕ stops it (what was copied is kept, and copying it again goes on from
 there). Done, it says *On this PC* in green, with 📂 to open its folder.
-Copies go one game at a time, each at the full speed of the network.
+Copies go one file at a time until **Files at the same time** (at the foot of
+this tab unless the window is low, and always in **Settings → Console in use**)
+says more, from 1 to 10. The
+number is of the console in use and works at once: when it goes up more files
+start; when it goes down the ones under way end and no other starts. The files
+of a folder, several files picked together and several games of one console all
+count, and so do the copies between two disks of the console; copies from two
+consoles go side by side, each with its own number. With more than one on its
+way, the card says how far each is, and a file that fails is said, with the
+reason, while the others go on; one at a time, the first that fails ends the
+copy, as always. Either way ⟲ copies only what is missing. What this PC
+**sends** to the console still goes one at a time, and so do installs. Many
+small files gain the most; one big file gets no faster, and some consoles' FTP
+servers fail with many. When a console refuses one more, the app goes on with as
+many as it took and says so once (*The console took only 3 at a time*); a page
+that finds all its places taken by the copies says that fewer files leave room.
+Checked against test servers only: not tried on a real console.
+
+On Windows and macOS, where names that differ only in case are one file, the
+second of two such files of a folder is copied as *name (2)*.
 
 On a PS5 whose installer is etaHEN's **DPI v2** (it only starts installs and
 reports nothing back), a direct install is followed by what the PC has served:
@@ -702,13 +819,15 @@ home screen*, or why it could not (another copy already there; moved to the
 M.2 after it was prepared). With no Titan Core answering, the card says what
 starts a PS5 fake package on that firmware: up to 11.60, kstuff (kstuff-lite,
 kstuff-ng, or the one the jailbreak loads); from 12.00 to 13.60, kstuff-ng 1.00
-or newer, or Titan Core, not both; from 14.00 to 14.42 it is experimental and
-needs a kstuff made for 14.x, loaded again after every restart (the one inside
-nexHEN and the official kstuff-ng stop at 13.60), and bought PS5 games may
-refuse to start (CE-100096-6) while it is loaded. From 12.00 on, the card also
+or newer, or Titan Core, not both (on 13.60 and below it also says that some users
+report that kstuff-ng 1.06 crashes their console, and that 1.05 does not); from 14.00 to 14.42 it
+is experimental and needs a kstuff made for 14.x, loaded again after every
+restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
+`kstuff.elf`; nexHEN 2.00 and newer load the right one, the one inside 1.50 stops at 13.60), and bought PS5 games may
+still refuse to start (CE-100096-6) with some versions of it. From 12.00 on, the card also
 says to wait for kstuff's *FPKG patch installed successfully* before anything
 else. Above 14.42 the app knows of no method (checked December 2026).
-A package made here by Packwright (below) shows the same on its conversion
+A package made here from a game folder (below) shows the same on its conversion
 card.
 
 On a PS5 with no installer on port 12800 the app looks for the **Prospero
@@ -721,7 +840,9 @@ refusal comes back with the console's code.
 
 When the console's installer does not answer, an install is not lost: it
 waits in the queue — the bar at the top says what to do — and
-goes on by itself once the installer answers. As the queue starts waiting, a
+goes on by itself once the installer answers. When something answers on its port
+and refuses, the app, its log and the diagnostics say *not accepted*, with the
+code (*HTTP 403*), and not that nothing answers. As the queue starts waiting, a
 window says it in steps, for the console in use and the jailbreak it runs
 (each one's way when it is not known which):
 
@@ -736,11 +857,31 @@ window says it in steps, for the console in use and the jailbreak it runs
   time: Prospero Manager's switch in Payloads (its page's autoload list, when
   Payload Manager keeps it), which nexHEN does not use (its own package server
   starts with it).
+- **PS5 that installs through nexHEN, with nexHEN off**: instead of that window,
+  **the app asks whether to send nexHEN now**. With *Send nexHEN* it goes to the
+  console's ELF loader (port 9021) and the install goes on by itself once it
+  answers; with *Not now* the install stays in the queue, and its *Try now* asks
+  again. Nothing is ever sent without that answer, which is for that one time. It
+  sends the copy on the console when its FTP answers (in the payload folders), else
+  the one last sent from this PC, else, in test builds, the one of its author's
+  release, whose version and licence the question says. The console is looked at
+  first: with no ELF loader the window above says so (run the jailbreak again), and
+  with anything answering that may be another enabler's (its FTP, its package installer, an FTP port that is open and does
+  not greet) nothing is offered, nor in the half minute after an enabler was sent. One that
+  answers nowhere, or nexHEN with only its package server off, cannot be told, and
+  the question says so: if nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose
+  *Not now*. Asked about a console
+  at a time, with its name; never on a PS4. On 14.00–14.42 the question says that
+  nexHEN 1.50 and older need `kstuff-14xx.elf` too (2.00 has its own): the app does not
+  send it by itself.
+  Right before it goes the console is asked once more: with an enabler running by then,
+  the app says which one instead of sending nexHEN. Where another console answers at that
+  address by then, none of its ports is asked, and the app says that.
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. The jailbreak has to be loaded again after
 the console restarts, with its FTP server on: GoldHEN's and nexHEN's are by
-default; etaHEN's is turned on with `FTP=1` in its `config.ini`; OnionHEN's is a
+default; etaHEN's is turned on in its toolbox, under *Services*; OnionHEN's is a
 plugin, `FTPS00001.elf` (port 1337). On a PS5 the ftpsrv payload works too (with
 the payload loader, or **Send from this PC…** in Payloads); on one known to have
 firmware 14.40 or newer, zftpd (1.7.3 or newer, port 2120) or drakmor's ftpsrv
@@ -790,8 +931,9 @@ then **Move here**) · **Copy to…** (the same tree, then **Copy here**) ·
 console. A move is a rename on the
 console; between two disks (`/data` and a USB drive, say) the console cannot
 rename, so it is copied through this PC — each file brought here, sent to its
-new place and its size checked, with the bar and **Cancel** at the foot of the
-tab — and only then is the original deleted. Nothing is overwritten: a name
+new place and its size checked (as many at the same time as **Files at the same
+time** says, see the Queue tab), with the bar and **Cancel** at the foot of the
+tab — and only once all of it is there is the original deleted. Nothing is overwritten: a name
 already taken there is said so.
 
 **On a PS5**, going from one drive to another (`/data` or `/user`, each
@@ -814,7 +956,8 @@ tried on a real console.
 command), with the same bar, **Cancel** and size check, and never deletes the
 original; a folder is copied with everything inside it, but never into
 itself. A copy into the folder it is already in is named *name copy.ext*
-(*name copy 2.ext*, …). The PC needs room for the largest file being copied.
+(*name copy 2.ext*, …). The PC needs room for the largest file being copied; with several at the same
+time, another starts only when there is room for it too.
 
 **Edit as text…** opens `.txt`, `.ini`, `.cfg`, `.conf`, `.json`, `.xml`,
 `.yml`, `.toml`, `.log`, `.lua`, `.js`, `.md`, `.sh`, `.csv` and the like
@@ -859,7 +1002,8 @@ console — nothing is sent twice. nexHEN's queue is followed to the end, and th
 card says *Installed* once the console does. If the console's installer
 does not take a path, or refuses it before it begins, the package is installed
 from this PC instead (a PS5 that refuses a path of its own disk is not asked for
-another until the app restarts); one that began and then failed is not begun again.
+another until the app restarts, and a package only there to be installed and then
+deleted is not copied to it first); one that began and then failed is not begun again.
 Before that the app looks at the size of the copy on the console: when it is
 not the package's, or cannot be read, that copy is not installed either, but the
 package from this PC. If this PC no longer has it, the install fails and says so:
@@ -985,12 +1129,9 @@ here.
 **Copy to <console>** (under **…**, one entry for each other console in the
 list: a PS4 game to any console, as a PS5 runs PS4 games; a PS5 game to
 another PS5) copies the game, its update and its add-ons to this PC as above,
-then makes that console the one in use and queues them there: game first,
-then update, then add-ons — once nothing runs on the console in use (its
-install queue, a conversion or packing that sends there, a Remote Play
-session), so nothing under way is cut or sent to the wrong console; the copy's
-card says what it waits for. If that console is no longer in the list, its
-queue is paused with jobs in it, or OrbisLink is closed before then, nothing
+then queues them on that console: game first, then update, then add-ons. The
+console in use stays the one it was, and what runs there goes on. If that
+console is no longer in the list, or OrbisLink is closed before then, nothing
 is installed and the copy stays on this PC (the notice says where). A copy
 cut short and carried on later, or tried again, still reads the console it
 started from and still goes on to the other one. The same licence rule
@@ -1024,8 +1165,8 @@ download often ends with a `<name>_sc.pkg` part, its metadata container,
 joined last) is found the same way, its details read across the parts, and
 checked here that no part is missing and that the numbered parts end where
 its header says the container starts. It is joined by Packwright
-(`packwright merge`, when it is installed: the same one that makes PS5
-packages), which also checks the container's and the image's digests; what
+(`packwright merge`, when it is installed; ps5upload's converter does not
+join parts), which also checks the container's and the image's digests; what
 it wrote is read back here (its size and content ID). Without Packwright the
 card says where to get it. A `_sc` part beside a PS4 package is not guessed
 at: the card says so.
@@ -1069,6 +1210,13 @@ never another archiver.
   stops 7-Zip and removes what it had written. The archive itself stays as
   it is. An archive with no package in it is extracted into a folder named
   after it in the output folder, and the card says where.
+  The speed and the time left are worked out each time 7-Zip says one more
+  percent, so for a very large archive they can stay the same for half a
+  minute. When an archive of 10 GB or more and the output folder are on the same
+  hard disk, the card says that choosing another disk is faster (a hard disk
+  reads or writes, not both at once); a disk that does not say what it is
+  shows nothing. At the end, or when you stop it, the log says the size,
+  the seconds, the average speed, and whether both were on one disk and of which kind.
 - **A password.** It is asked for in OrbisLink's own dialog — before
   extracting, for an archive known to need one, or from the Transfers card
   (the lock button) when 7-Zip says the password is missing or wrong. It is
@@ -1122,7 +1270,14 @@ on a PS4; on a PS5 the folder of the jailbreak found — `/data/nexHEN/cheats/`,
 only OnionHEN's folder is there, and not etaHEN's),
 `/data/etaHEN/cheats/<format>/`, where the file is also added to etaHEN's list
 (`/data/etaHEN/cheats/<format>.txt`) — etaHEN reads it when it starts, or after
-**Reload cheats** in its toolbox. nexHEN reads etaHEN's folders and the ones
+**Reload cheats** in its toolbox. etaHEN 3.0, told by its settings file
+(`/data/etaHEN/config.ini`), has one folder, `/data/etaHEN/cheats/`, and no list:
+it looks for the file when the game's cheats are opened. A copy left in 2.5B's
+folders shows under *Also on the console for this game*, since 3.0 does not see
+it. When that settings file is there and cannot be read, nothing is sent. Going
+back from 3.0 to 2.5B leaves 3.0's file in place, and the app goes on taking it
+for 3.0: open etaHEN's toolbox and change any setting, which writes 2.5B's own, or
+delete `config.ini`. nexHEN reads etaHEN's folders and the ones
 inside its own too: what is there is listed, and **Delete** takes every copy off.
 The dialog says whose folder it is and how to
 open the cheats there; with nexHEN on firmware 14.00 or newer, also that some
@@ -1158,6 +1313,9 @@ A card's picture, the first found of:
 
 The phone page shows the same pictures: the PC looks for them, a moment after
 the shared folders were read, and the phone asks only the PC.
+A disc whose cue sheet cannot be used is not offered there, nor its data track by
+itself, in the sheet's folder or in one below it; the page names the sheet, the
+folder it is in and what is wrong.
 
 Pictures and what each file is are kept (in the app's cache folder, by the
 file's path, size and date), so a folder opened again shows at once and only
@@ -1177,7 +1335,7 @@ fills in as each thing is read; nothing is read whole.
 | Filter | All (the chip says *Filter*), Games found, PKG files, Folders, Other supported files. |
 | Sort | By type (in sections), by name, newest first. |
 | ⟳ | Reads the folder again (at home: every place). |
-| ☰ (a folder of this PC) | **Organise packages**: every `.pkg` in the folder and its folders (four levels down), renamed from what each says about itself. A name preset — *{TITLE} [{TITLE_ID}] [{CATEGORY}] [v{VERSION}]*, *{TITLE_ID} - {TITLE} ({CATEGORY} {VERSION})*, *{TITLE} ({REGION}) v{VERSION}*, *{CONTENT_ID}* — or one's own with the placeholders {TITLE} {TITLE_ID} {VERSION} {CATEGORY} {REGION} {CONTENT_ID} {FIRMWARE} {TYPE}; **Number them in install order** (00 the game, 01 its update, 02 its add-ons); **A folder per game** (*Title (TITLE ID)*: an update and the add-ons go in their game's). The list shows each file and the name it would get, before anything changes; a second copy of the same package (content ID, kind, version) is marked and left as it is, and a name already taken gets *(2)*. **Organise** renames them; folders left empty are removed (never the folder organised). Names are made safe on every system (no `: * ? " < > |`, at most 200 bytes). |
+| ☰ (a folder of this PC) | **Organise packages**: every `.pkg` in the folder and its folders (four levels down; not the recycle bin), renamed from what each says about itself. A name preset — *{TITLE} [{TITLE_ID}] [{CATEGORY}] [v{VERSION}]*, *{TITLE_ID} - {TITLE} ({CATEGORY} {VERSION})*, *{TITLE} ({REGION}) v{VERSION}*, *{CONTENT_ID}* — or one's own with the placeholders {TITLE} {TITLE_ID} {VERSION} {CATEGORY} {REGION} {CONTENT_ID} {FIRMWARE} {TYPE}; **Number them in install order** (00 the game, 01 its update, 02 its add-ons); **A folder per game** (*Title (TITLE ID)*: an update and the add-ons go in their game's). The list shows each file and the name it would get, before anything changes; a second copy of the same package (content ID, kind, version) is marked and left as it is, and a name already taken gets *(2)*. No file is ever renamed over another. A package in parts (*name_0.pkg*, *name_1.pkg*…, and a PS5's *name_sc.pkg*) is one entry: its parts get the new name with the same endings, so they can still be joined, and move all or none; parts that do not join (one is missing), or that changed since the list was made, stay as they are, and the list says why. **Organise** renames them; folders left empty are removed (never the folder organised). Names are made safe on every system (no `: * ? " < > |`, at most 200 bytes). |
 | Folder + | Adds a place: a folder of this PC (the system's folder picker), a folder of the console (its path), Desktop, Downloads, Documents, the console's data/pkg, or a whole drive of this PC. |
 | Sliders | **Places in the library**: one list, every row the same height and columns — the place (its name, renamed where it is, empty for its folder's; its path under it, which a console place's can be changed in place), **Favourite** ★, **Search** (whether the search looks in it), and 🗑 to take it off — the folder itself is never touched. |
 
@@ -1188,7 +1346,7 @@ A game's buttons:
 | `.pkg` (PS4 or PS5; its details say which) | **Install on the console** (it downloads it from this PC), **Send to the console** (FTP, to the upload folder), **Show in its folder**. A PS5 package with a PS4 in use: only **Send to the console**, and its details say only a PS5 installs it. | **Install** (PS5: from where it is, followed in the Queue tab; a PS4 installs from Debug Settings → Package Installer, which the details say), **Delete from the console…**. |
 | PS1/PS2 disc | **Convert and install**, **Only convert** (the package goes to the output folder), **Send the disc file**, **Show in its folder**. | **Convert and install**, **Only convert** (the package goes back beside the disc), **Delete…**. |
 | PS4 app or game folder (`sce_sys/param.sfo`; what a converter leaves before packing, often with a `.gp4`) | **Pack and install**: made into a `.pkg` in the output folder, then sent and installed like a converted game (its card in the Queue tab: Pack, Send, Install); **Only pack**: the package stays in the output folder; **Show in its folder**. The `.gp4` in the folder (or beside it, named after it) is followed when there is one: its files, where each goes in the package, its content ID; paths of the PC it was made on are found again in the folder by their place in the package, and what it leaves out (the converter's notes) stays out. Without one, the whole folder goes in but for the tools' leftovers (`.gp4`, `.complete`, `desktop.ini`…), under the content ID of its `param.sfo`. | — (on the console, a PS4 folder is not packed: copy it to this PC first). |
-| PS5 image or app folder | A **folder**: **Make an image and mount it**: made by Packwright into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by Packwright, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). Packwright is not part of OrbisLink: it is found where its installer puts it (or on the PATH), or chosen in the details (**Choose…**); the details say whether it was found and where it comes from. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
+| PS5 image or app folder | A **folder**: **Make an image and mount it**: made by the converter into one `.ffpkg` image (UFS2, the kind ShadowMountPlus recommends) in the output folder, copied to `/data/homebrew` on the PS5 — one file instead of the folder's thousands, much faster over FTP — and ShadowMountPlus asked to look; nothing is installed. **Only make the image** keeps it in the output folder. An **image** (`.ffpkg`, `.exfat`, `.ffpfs`, `.ffpfsc`): **Send for ShadowMountPlus** copies it to `/data/homebrew` the same way. Either way the card says what ShadowMountPlus did (put it on the home screen now, or did not answer: then **Start ShadowMountPlus again** is offered, never done on its own). And for both: **Make a PS5 package and install**: made into a PS5 fake package (`.pkg`) in the output folder by the converter, then sent and installed on the PS5 like a converted game (its card in the Queue tab: Pack, Send, Install, then what Titan Core does with it); **Only make the PS5 package**; **Show in its folder** (as it is, it is copied to `/data/homebrew` on the PS5, where ShadowMountPlus finds it). The converter is not part of OrbisLink: the first conversion downloads it, or you choose one in the ⋮ menu (see *The converter for PS5 games* below). The game must be decrypted already. | **Put on the home screen** (PS5): moved into the folder ShadowMountPlus mounts from on the same drive, then ShadowMountPlus is asked to scan (when it does not answer, **Start ShadowMountPlus again** is offered). |
 | Payload | **Run on the console** (sent from this PC to its loader, once you agree: it runs code on the console, at your own risk). | **Run**, **Delete…**. An [account activator](#sending-a-payload-to-a-ps5) asks first on a PS5. |
 
 Nothing is installed, sent or run by itself: only these buttons do. Every
@@ -1284,17 +1442,88 @@ before keeps what it was made with.
 | **Settings known to help this game** | On for the games the app has settings for (below). Turn it off when a game behaves worse with them. | PS2 |
 | **Picture quality** | *Automatic*: PS2 games at twice their resolution, edges smoothed, the most the emulator does. *Sharp pixels*: the same without smoothing. *Highest resolution* (PS1): six times the original. *Original resolution*: for games whose picture shows lines or broken pieces otherwise. | Both |
 | **Picture shape** | *Whole screen* (stretched, what *Automatic* does), *4:3* or *16:9*. | PS2 |
-| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when the emulator files have one (about 3,700 discs). | PS2 |
+| **Wider view** | A 16:9 patch made for this very disc: more of the scene instead of a stretched one. Shown only when there is one: PCSX2's first, else the emulator files' (about 3,500 discs). | PS2 |
+| **Patches made for this disc** | Those PCSX2's collection has for it, each under its own name: *50 FPS* or *60 FPS*, *NTSC Mode* (a European game at 60 Hz), 480p, without blur, without black bars. All off, and experimental (below). When there is none the app can use that takes off bloom or blur, the window says so: no other setting does it. | PS2 |
 | **Emulator** | *Jak v2* (*Automatic*) or *Rogue v1*, older: a few games run only on that one. | PS2 |
 | **Controller** | *Left stick works as the D-pad*, for games older than the DualShock; *Always analog*, for those made for it that do not turn it on by themselves (*Automatic* lets the game choose). | PS1 |
+| **60 Hz for a European game** | About 20% faster, as the American version runs. Right for a game that was only slowed down for Europe; others run too fast, or their films and music drift, and a few slow down. Off by default, shown for European discs. | PS1 |
+| **Skip the PlayStation logos** | The game starts a few seconds sooner. | PS1 |
+| **Lua script for this game** | A script of yours for the PS1 emulator (text, 1 MB at most), put in the package as `scripts/<serial>.lua`. It may be run twice as the game starts, so it must do no harm when repeated. | PS1 |
 | **All the discs in one package** | Turned off, each disc of a game on several becomes a package of its own. | Both |
-| **Picture on the console** | An image of yours instead of the cover. | Both |
+| **Picture on the console** | An image of yours instead of the cover: PNG, JPEG, WebP or BMP, turned and made smaller as needed (a very large one, over some 60 million pixels, as JPEG). One the app cannot read is refused as you choose it. If the file is gone or cannot be read when the game is converted, the conversion stops before anything is made or sent, and the card says so: choose another, or go back to the cover, and **Try again**. | Both |
 | **Lines for the emulator's config** | One option each, over everything else. Those the package depends on (the disc, the serial, the folders) are refused. | Both |
 
 Under **Game settings**, the game's dialog also says when the disc's image is
 smaller than the disc says it is (it may be cut short), when its cue sheet has
 a fault, and when a `.sbi` or `.sub` file beside it holds copy protection data
-that a package cannot carry. The game is converted all the same.
+that a package cannot carry, or cannot be read (the conversion's card says it
+too). The game is converted all the same. Most of those files hold the key of LibCrypt, the protection of many European PS1 games: the
+app reads it from the `.sbi`, the `.sub` or an image with its subchannel (2448
+bytes a sector) and gives it to the emulator, with nothing to choose. A file put
+beside the disc later counts from then on. A PS1 disc converted from the console
+brings the `.sbi` and the `.sub` there are beside it there, named like its cue
+sheet or its image; the card says when one of them could not be brought.
+
+Some games have a different key on each disc. They are still one package, so the
+save goes from disc to disc: a small script in it gives the emulator the key of
+the disc that is in. Changing the disc from the emulator's menu starts it again
+with the other disc, so save on the memory card first. Do not load a saved state
+of another disc: the old key may stay. This is not tried on a console yet. When one disc of a game has a key and another has
+none, the app says which disc it found no `.sbi` for: the game may stop there.
+A `--libcrypt` line of yours takes the place of all the keys found, and is then
+used for every disc; one that is not a key (a hexadecimal number with eight bits
+set) is refused.
+
+A PS1 game that was already started on the console may keep its old settings
+there, so that a new package seems to change nothing, until its application data
+is deleted on the console. Its saves may go with it: copy them first. The app
+deletes nothing there.
+
+**Patches of a PS2 game.** When you open a PS2 game's settings, or convert one
+with such a patch, the app asks GitHub for the one small file that
+[PCSX2's collection](https://github.com/PCSX2/pcsx2_patches) has for that very
+disc, by its serial and the checksum of its program, and keeps it for three
+days ("there is none" too). An answer that is not such a file, as the page of a
+network that asks for a login, is not used or kept. PCSX2 only collects the
+patches: beside each one is its author, when the file names one, and what the
+file says of it, where others have their credit. The collection has no licence,
+so OrbisLink carries none of them. They are translated here for the PS2 emulator, and one with anything in it that
+cannot be translated exactly is not offered; neither are those against
+interlacing, nor a frame rate that is not set in every frame.
+
+- They were made for PCSX2 on a PC. A higher frame rate asks more of the
+  console, and many say they need a faster PS2 processor: the game may slow down
+  or run too fast. Try one patch at a time.
+- Two patches that change the same place in the game are not used together: the
+  app says so as you choose the second.
+- A patch writes to the same places for as long as the game runs. Some games
+  load another program as they go (a menu, a film player, a second game on the
+  disc): the patch then writes over that one, which may stop or misbehave. Turn
+  the patch off when that happens.
+- What was chosen and could not be used (a patch that is gone, or the collection
+  could not be read just then) is said on the conversion's card, and that package
+  is not offered again as made. Nor is one made with the 16:9 patch of the
+  emulator files because the collection could not be read. A script known to help
+  the game that the emulator chosen cannot run is said too, and the package is
+  offered: you did not choose that script.
+- In a package with several discs, the patches are those of the first one.
+  Convert the discs apart when they are for a disc that is another program.
+
+**Lines worth knowing**, for the emulator's config. All of them are for trying,
+one at a time: none was tried by us.
+
+| Line | For |
+|---|---|
+| `--ee-cycle-scalar=1.3` | PS2: the emulated processor does less (up to 5.0), for a game that is slow everywhere. Below 1 (`0.77` is about 130%, `0.56` about 180%) it does more, which a frame rate patch may ask for and the console may not manage. |
+| `--gs-kernel-cl-up="up2x2skipinterp"` or `"up2x2simple"` | PS2: lines or seams in the picture, without going back to the original resolution. Not for a game whose known settings already use this option. |
+| `--gs-optimize-30fps=1` | PS2: a game heavy on graphics that runs at 30 frames a second. |
+| `--force-frame-blend=1` | PS2, *Jak v2* only: a picture that shakes. |
+| `--guncon` | PS1: a game for the light gun. |
+| `--brightness`, `--contrast`, `--gamma`, `--saturation` | PS1: the colours. |
+| `--pace-gpu-dma=true` | PS1: faults in the picture. |
+
+Many PS1 options found on the web are for newer versions of the emulator: the
+game's dialog says when the one being packed does not know a line.
 
 ### What the console takes, and from where
 
@@ -1303,16 +1532,19 @@ that a package cannot carry. The game is converted all the same.
 | A PS4 package (`.pkg`, fake-signed) | Installed by the installer: Remote Package Installer on a PS4, nexHEN's package server, etaHEN's DPI v2 or Prospero Manager on a PS5 (PS4 packages on a PS5 need kstuff loaded; on 14.x some PS4 games start and others do not). | This PC (*Install directly*), or a copy on the console: its memory, a USB drive, the extended storage (PS5: **Install on the console** in the Files tab, or *Send and install*). |
 | A PS1/PS2 disc (`.iso`, `.bin/.cue`, `.img`) | Converted here into a PS4 package, then as above. The image itself is not installable; *Send disc file* only copies it. | Same. |
 | A PS5 fake package (`.pkg`, `PPSA…`) | Installed by the PS5's installer (nexHEN's package server, 9090, etaHEN's DPI v2, or Prospero Manager), like a PS4 one. It starts with kstuff (up to 11.60), kstuff-ng 1.00 or newer or Titan Core (12.00–13.60), or, experimental, a kstuff made for 14.x (14.00–14.42). | This PC, or a copy on the console, as above. |
-| A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by Packwright (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
+| A PS5 game as a folder, or as an image (`.ffpkg`, `.exfat`, `.ffpfs`) | Made into a PS5 fake package here by the converter (Games page), then as above; or not installed: ShadowMountPlus mounts it and puts it on the home screen. Copy it over FTP into a folder it looks in. | `/data/homebrew`, `/mnt/usb0`–`/mnt/usb7` and their `homebrew` folders, `/mnt/ext0`, `/mnt/ext1` and theirs (ShadowMountPlus's own list, first level of sub-folders). |
 | A homebrew app from the store | Its folder goes to `/data/homebrew`; ShadowMountPlus registers it. | The Homebrew store page. |
 
 ### Conversion card (Queue tab)
 
 Stages: waiting → (emulator files the first time) → cover → converting →
 signing → sending → installing → installed. Each step asked for has its own
-bar — Convert alone for *Convert only*; Convert and Send for a disc of the
-console put back without installing; Convert, Send and Install otherwise —
-and under them, while one moves bytes, its speed and the time left. Done
+bar, side by side — Convert and Send for a disc of the console put back
+without installing; Convert, Send and Install otherwise; *Convert only* has
+one — with its name under it and, in the one under way, how far it is; and
+below, while one moves bytes, its speed and the time left. The same game
+converted again is a card of its own, with its own send: the earlier one
+keeps how it ended. A package the queue does not take says why on its card. Done
 (package ready, on the console, installed), the card is green. ✕ cancels
 while it runs and removes the card when it is over; ⟲ retries a failed send
 or install; 📂 opens the output folder.
@@ -1342,6 +1574,12 @@ when turned off. The package of one disc says which in its file name
 A PS1 disc that does not say its serial (some of the first ones) takes it from
 its file's name, `SLUS-12345 Name.bin`.
 
+The emulator reads one script a game: the 16:9 patch, the others chosen and the
+game's own are written into it together, and only change the game's memory where
+it is different. The 16:9 scripts of the emulator files are never used as they
+are: some do not load, and others write over the wrong places; those are left
+out.
+
 Some PS2 games need more than that. The app carries the settings known for
 about 180 serials and small scripts for 41 — flickering or wrong textures,
 missing characters, black screens, slowness — from
@@ -1350,15 +1588,69 @@ those its authors marked as not tested (some need the newer emulator, and are
 left out when *Rogue v1* is chosen), and two of its own: Digimon Rumble
 Arena 2, whose menus turn by themselves without `--fpu-no-clamping=1` (tried on
 a PS4), and Digimon World 4. A game with none of these gets the emulator's own
-config, unchanged. `scripts/make-classic-games.py` writes the table
+config, unchanged (a PS1 game, its serial), but for the folders of patches,
+trophies and features that *Rogue v1* names and the package does not have:
+those lines are turned off. `scripts/make-classic-games.py` writes the table
 (`src/orbislink/fpkg/classic_known_games.h`) from a copy of PS2-Configs.
 
-A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into
-a PS5 fake package by [Packwright](https://github.com/itsmemac/Packwright)
-(GPL-3.0, its own program, installed separately): `packwright convert <it>
---to pkg -o <output folder>/<name>.pkg`. Its progress shows on the card;
-cancelling stops it and deletes the half-made package. The package is read
-back to name the card from its `param.json`.
+### The converter for PS5 games
+
+A PS5 game folder (`sce_sys/param.json`, `eboot.bin`) or image is made into a
+PS5 fake package or a `.ffpkg` image by a converter, a program of its own that
+is not part of OrbisLink. **The game must be decrypted already: neither
+OrbisLink nor the converter does that.** The converter used is the first of
+these there is:
+
+1. the one you showed with **Use another converter…**, in the ⋮ menu of the game's
+   details (ps5upload's or Packwright: each is asked what it is, whatever its name).
+   When it is not there any more (moved, or its drive is not connected), a Packwright
+   that is installed is used; without one, nothing is converted or downloaded until
+   you choose again;
+2. [ps5upload](https://github.com/phantomptr/ps5upload)'s (GPL-3.0), downloaded by
+   OrbisLink;
+3. [Packwright](https://github.com/itsmemac/Packwright) (GPL-3.0), where its
+   installer puts it or on the PATH;
+4. ps5upload's from its own app, when that has run on this PC (its portable
+   version too: it keeps its converter in the same folder of the user).
+
+**When there is none, the first conversion downloads ps5upload's** and then
+converts, in one go: the game's details say so before, and the card shows
+*Downloading the converter…* first. Several conversions share the one download,
+and nothing is downloaded for a folder that is not a PS5 game. With Packwright in
+use, **Use ps5upload's converter** in the same menu makes the next conversion
+download that one instead. On a system ps5upload makes no converter for, choose one.
+
+It is one version, the one tried with this version of OrbisLink, from its author's
+GitHub: 130 to 170 MB, kept with OrbisLink's local data and not in the games
+folder. Its SHA-256 is written in OrbisLink, checked when it comes and again before
+each conversion: another file is deleted, not run, and the right one downloaded
+again. A download cut short, by the app closing too, goes on from there the next
+time; a cancelled one goes, unless another conversion waits for it. An antivirus
+that holds the file or takes it away is said so on the card. A download that failed
+is the answer for every conversion asked for before it ended; **Retry** downloads
+again. When a new version of
+OrbisLink knows a newer converter, the next conversion downloads it; if it cannot,
+it goes on with the one there.
+
+The progress shows on the card; cancelling stops the converter and deletes what
+was half made. ps5upload's works in a folder of its own inside the output folder
+(`.orbislink-converter-…`, deleted at the end), so nothing else there is touched,
+and a package already there under the same name is replaced only once the new one
+is complete. With ps5upload's the title ID from the game's `param.json` is added to the
+file's name when the folder's name has none (`app0 [PPSA01234].pkg`).
+
+**A file already there is replaced only when it is known to be the same game's**: a card
+in the list made it from the same folder or image, or it is a fake package with the same
+title ID and version as the game's `param.json`. Anything else stays, and the new one gets
+" (2)" in its name, which the card says; so it does when the old one cannot be replaced.
+An image does not say what it is, so one made again after OrbisLink was closed, or after
+**Clear finished**, is a second file: delete the old one yourself.
+
+The game's folder is only read. The package is read back to name the
+card from its `param.json`, and an image must start with the file system its name
+says. When the converter refuses a game, the card shows its reason, in English. An
+image's name has at most 63 bytes, the longest ShadowMountPlus mounts: a longer one
+is cut and ends in a short code and its title ID, so that two of them stay apart.
 
 ## Trophy vault
 
@@ -1428,9 +1720,9 @@ console lets that be read, its size and where it stands:
 
 | Badge | Means |
 |---|---|
-| ✓ On the PC | The console's save is the one backed up (or the copy sent there). |
+| ✓ On the PC | The console's save is the one backed up (or the copy sent there), or its own newer one that was kept when another was sent. |
 | ↺ Changed since the backup | The console's save is not the PC's: the game wrote to it after the last backup, or it is that console's own save of that name. |
-| ↓ The PC has a newer one | The console has the copy of an earlier backup; a newer one came from another console. **Back up** leaves it out (it would put the earlier save over the newer one): send the PC's copy instead. |
+| ↓ The PC has a newer one | The console has the copy of an earlier backup: a newer one came from another console, or an earlier one was chosen to go back. **Back up** leaves it out (it would put the earlier save over the newer one): send the PC's copy instead. |
 | ⇧ Not backed up | Only on the console. |
 | USB On a USB drive · On the console's USB drive | Only on a USB drive the PS4 copied it to (below): not on the console, not backed up. |
 | 🗄 Only on the PC | Not on this console: it lost it, or it was never there (another console's). |
@@ -1443,7 +1735,7 @@ console lets that be read, its size and where it stands:
 | Owners | One chip per owner — the PSN account (PSID) — named after the Account ID kept in the app, else the console's name for its user (`username.dat`), else the PSID; or one per console user whose PSID is not known yet. **Link…** says which of the Account IDs kept in the app (Settings → Account IDs) a console user is. Most of the time it is not needed: a console user's PSID is read from the console's own list of saves, and from the saves themselves where the console lets them be read. A save whose PSID is still not known asks for the link when it is backed up, then goes. With one owner chosen, everything on the page is that owner's. |
 | Filters | All · Not backed up (on the console, or only on a USB drive) · Changed (and older) · Only on the PC. |
 | Click on a save · **Select all** · **Select <n>** (each game) | Selects; the top strip then offers **Back up to PC**, **Send to <console>** and **Delete…** for the selection. **Select all** selects every save shown, whatever was selected before; once they all are, it is **Select none** and clears the selection. **Select <n>** beside a game's name does the same for that game's saves (**Unselect <n>** once they all are), keeping the rest of the selection. |
-| **Send to <console>** | Named after the console it sends to: the one shown, or another picked with the arrow next to it (only consoles whose FTP answers). Always asks first, naming the console and its type: the game has to be closed. For each owner, it shows who gets the saves there: the user of that console with the same PSID. When none is known, it lists that console's users whose PSID is not known, to say which one it is (kept from then on). Each save replaces that user's copy with the latest backup and is checked to have arrived whole (an error otherwise); when the PC does not have the copy that is there, it is kept in the vault first, among the earlier backups; one the console does not list is also added to its list of saves (below). On a PS5, a PS4 game's saves are those of its PS4 version (CUSA); its PS5 version keeps saves of its own. |
+| **Send to <console>** | Named after the console it sends to: the one shown, or another picked with the arrow next to it (only consoles whose FTP answers). Always asks first, naming the console and its type: the game has to be closed. For each owner, it shows who gets the saves there: the user of that console with the same PSID. When none is known, it lists that console's users whose PSID is not known, to say which one it is (kept from then on). Each save replaces that user's copy with the latest backup and is checked to have arrived whole (an error otherwise); when the PC does not have the copy that is there, it is kept in the vault first, among the earlier backups. With **one save selected that has more than one backup**, *Which copy* lists them, the latest first and picked: each with its date and time, its size, whether it was made on this PC or kept from the console when another was sent, and, for the console shown, which one it has now when that is known. Another one picked goes in its place; every backup stays, also the ones over the usual number until the next backup or sending of the latest. One the console does not list is also added to its list of saves (below). On a PS5, a PS4 game's saves are those of its PS4 version (CUSA); its PS5 version keeps saves of its own. |
 | **Delete…** | From the PC only (it warns when a save is not on the console, as the PC's may be its only copy). |
 | Folder chip · ⚙ | Opens the folder on the PC · changes it. |
 | ⟳ | Reads the console again. |
@@ -1542,7 +1834,7 @@ on a decrypted save has that PS5 encrypt a copy re-signed for an account,
 keeps the result in the vault ("Encrypted by" names the PS5) and can send it
 to a console afterwards. The helper knows firmware up to 14.22 (read from its
 file): on a PS5 known to have a newer one it is not sent, and the message says
-so and names garlic-savemgr v2.0.8-sdk-src, used on the console (port 8082).
+so and names garlic-savemgr v2.0.20 or newer, used on the console (port 8082).
 
 ## Homebrew store
 
@@ -1605,7 +1897,7 @@ beside it in the archive is not installed — as ProsperoStore does.
 No package is built for prosperostore.net's apps: on the PS5 the app folder is the
 install, which is why apps the catalog offers only as disc images are listed
 but not installed. (A PS5 game folder or image of this PC is made into a
-PS5 fake package on the Games page, with Packwright.)
+PS5 fake package on the Games page, by the converter.)
 
 ## Payloads
 
@@ -1657,22 +1949,39 @@ Without FTP the page says so; payloads from this PC can still be sent.
 
 The community's PS5 payloads: the list PLK's Payload Manager reads
 (itsPLK/ps5-payloads-mirror), each payload's latest release mirrored, with
-its SHA-256 and where it comes from. The list is read when the tab first
-opens (⟳ reads it again) and kept: when the site does not answer, the last
-one is shown and said so. It is made once a day, and the page says when: each
-payload's author (GitHub) is then asked for their latest release, for about
-half a minute at most, and one that is newer is offered in place of the
-list's, from the author, marked so. Its file must be the same one (its name
+its SHA-256 and where it comes from. What this PC knew last, pictures
+included, shows as soon as the tab opens; the list is then read again if it
+was last read more than an hour before (⟳ reads it at any time). When the
+site does not answer, the last one stays and the page says so. The list is
+made once a day, and the page says when: each payload's author (GitHub) is
+then asked for their latest release, for about half a minute at most, and one
+that is newer is offered in place of the list's, from the author, marked so.
+GitHub answers 60 such questions an hour for one address: an answer less than
+an hour old is not asked for again. Its file must be the same one (its name
 but for the version, in the same repository) and come with GitHub's SHA-256,
 and its version must be a later one beyond doubt; else the page names both
 versions and the list's stays. When GitHub does not answer or refuses, the
 page says so, and what an author gave before stays (refreshed again, it begins
 with those left out); a release its author has taken down since gives way to
-the list's. A payload is downloaded once to this PC and used only if its
-SHA-256 matches. The list is never used for kstuff (in any form), Titan Core,
-etaHEN, firmware-library loaders, jailbreaks (the hypervisor's too), or the
-Linux and Windows loaders: entries with those names are dropped when it is
-read.
+the list's.
+
+A payload is downloaded once to this PC and used only if its SHA-256 matches.
+It comes from its author's own release; the list's mirror is used when the
+author's does not answer or is not the file the list names, and for what the
+mirror took out of an archive. Nobody is waited for more than 20 seconds
+without an answer. The row says which of the two it is to come from, or came
+from when the mirror had to give it; the log says it too.
+
+Each payload has the picture the list gives it, in its row and beside its
+file on the console; the tools of the testing builds have the one in their
+author's repository, and what has none a drawn sign. Pictures are only ever
+PNG, JPEG or plain SVG drawings, checked and made small before they are kept
+on this PC; none comes with OrbisLink. A console's folders have them once the
+library was opened on this PC.
+
+The list is never used for kstuff (in any form), Titan Core, etaHEN,
+firmware-library loaders, jailbreaks (the hypervisor's too), or the Linux and
+Windows loaders: entries with those names are dropped when it is read.
 
 | Item | Does |
 |---|---|
@@ -1696,9 +2005,30 @@ but for an account activator (below).
   no such list (a payload without the kit, a packed one, or one whose check was
   changed by hand) or does not know the firmware. The firmware is the one the
   PS5 last gave to the network search while it was the console in use.
+- **Before the wrong kstuff.** A file whose name starts with `kstuff` is looked
+  into when the PS5's firmware is known. On 14.00 or newer, one without the part
+  that the kstuffs made for 14.x have is asked about: *By what is in it, this
+  kstuff is for firmware 13.60 and below…* On an older firmware only
+  `kstuff-14xx.elf` of kstuff-ng 1.06 is, by its SHA-256. The firmware list above
+  does not tell them apart. The same is asked before such a file is switched on
+  to start by itself, which reads it from the console first; not when it is put in
+  the autoload list with **Add a file from the folder**, or when a newer version
+  takes the place of one that starts by itself. `kstuff-toggle` is a switch for
+  kstuff, not one: nothing is asked.
+- **Two kstuffs.** Only one is to be loaded; nexHEN and Titan Core load the
+  one they have inside. Before one of these is switched on to start by itself,
+  put in the autoload list with **Add a file from the folder**, or installed
+  from the library, in a folder where another already starts by itself, the
+  app names that other file and asks. Nothing is deleted or switched off for
+  you: turn off the one you do not want. nexHEN up to 1.50 with `kstuff-14xx`
+  or kstuff-ng-p2k on 14.00 or newer is not asked about; `nexHEN-PS5.elf`, with no
+  version in its name, is, and the question says which version needs it. They are told by
+  their names, one folder at a time; files copied with **Add…** are asked
+  about when they are switched on, and a list edited as text is not looked at.
 - **Before an account activator.** A file named as one of the three the app
   knows (`AIO-Activator.elf`, `np-fake-signin.elf`, `offact.elf`, whatever the
-  version in the name or the number of a copy: `AIO-Activator (2).elf`) is asked about each time, in the same question as the
+  version in the name, the mark of a copy or the type: `AIO-Activator (2).elf`,
+  `offact - Copy.elf`, `AIO-Activator.plugin`) is asked about each time, in the same question as the
   firmware: what it changes, that it cannot be undone from the app, and that it
   is not needed when the account is already activated. The same is asked when it
   is run from the Library page, before it is switched on to start by itself or
@@ -1715,10 +2045,10 @@ but for an account activator (below).
   for ten seconds and says whether the payload started, or that it seems not to
   have. For the others it says that it cannot see it.
 
-#### Titan Core, kstuff-lite and etaHEN (testing builds)
+#### Tools from their authors (testing builds)
 
 Built with `ORBISLINK_WITH_PAYLOAD_FETCH` (the testing builds turn it on; the
-stable ones do not have it). Three tools are added to the library from their
+stable ones do not have it). Seven tools are added to the library from their
 authors' own latest GitHub release, never from the list above and never
 shipped with OrbisLink (not in the repository, its releases or the
 installer):
@@ -1727,11 +2057,24 @@ installer):
 |---|---|
 | **Titan Core**: starts installed PS5 fake packages on firmware 12.00–13.60 | `github.com/devchmod/TITAN-CORE`, its latest release's `.elf` (GPL-3.0) |
 | **kstuff-lite**: kernel patches that let PS5 fake packages run | `github.com/EchoStretch/kstuff-lite`, its latest release's `.elf` (its repository states no licence) |
+| **kstuff-ng**: the same, in version 1.06 for firmware 13.60 and older | `github.com/EchoStretch/kstuff-ng`, `kstuff.elf` (GPL-3.0) |
+| **kstuff-14xx**: kstuff-ng for firmware 14.00–14.42 | the same release, `kstuff-14xx.elf`, for as long as it has one |
+| **kstuff-ng-p2k**: another author's build of kstuff-ng, one file for firmware 1.00–14.42 | `github.com/Pharaoh2k/kstuff-ng-p2k`, its latest release's `.elf` (GPL-3.0) |
+| **nexHEN**: a homebrew enabler, with kstuff-ng inside (2.00 has the one for 14.00–14.42 too; the one in 1.50 stops at 13.60, so there it needs kstuff-14xx) | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
 | **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
-Each has a newest firmware (Titan Core 13.60, kstuff-lite 14.00, checked at
-v1.11): on a PS5 known to have a newer one, its row says that it may not work
-there. kstuff-lite is not to be loaded together with another kstuff.
+Each but etaHEN says which firmware it is for (Titan Core up to 13.60;
+kstuff-lite up to 14.00, checked at v1.11; the two files of kstuff-ng as above;
+kstuff-ng-p2k and nexHEN up to 14.42): on a PS5 known to have another, its row
+says that it may not work there. kstuff-ng's row also says that some users
+report that 1.06 crashes their console on 13.60 and below, and that 1.05 does
+not. Only one kstuff is to be loaded (see [Two
+kstuffs](#sending-a-payload-to-a-ps5)), and none is an update of another: a
+console with kstuff-ng-p2k is told of a newer kstuff-ng-p2k only. kstuff-ng's
+and nexHEN's files have no version in their names, so they are saved with it
+(`kstuff-ng_v1.06.elf`); a file called just `kstuff.elf` on the console could
+be anyone's, and no row counts it as its own. When GitHub does not answer, what
+it said last stays; one of them that fails does not hide the others.
 
 All are checked the same way. The SHA-256 the file must have comes from, in
 this order: a checksums file (`SHA256SUMS`) in the same release; else the
@@ -1760,7 +2103,7 @@ with no checksums file). There
 is no way to accept it from the app. A new release is a new version: it is
 asked about as below, checked, and its own SHA-256 kept.
 
-The first time each is used, a question shows where it comes from (the
+The first time one of them is used, a question shows where it comes from (the
 repository), which version (the release tag) and its licence; nothing is
 downloaded until **Download** is chosen. The answer is kept for that tool and
 that exact release tag. Any other tag asks again (even one that reads as the
@@ -1783,9 +2126,9 @@ to start afresh delete the `settings.json.copy-…` files as well.
 |---|---|
 | Consoles | Saved consoles: name, IP, type; add / remove; **Use** makes one the console in use — also during a Remote Play session, which stays on its own console (that one is locked until the session ends). **Edit → Provider**: which console provider installs go through — **Automatic** (the default: the first one on the console that offers it, then the next, then FTP and installing by hand) or one only (NOVA Bridge, GoldHEN · Remote Package Installer, nexHEN, etaHEN, Prospero Manager, or FTP and install by hand), with the versions it was checked at. Kept per console and used at once, without restarting; an install under way keeps its provider. Under them, **Status of the console in use**: what its services already said (the providers found, what each offers and the versions checked, Remote Play, firmware, running title, FTP server, jailbreak from what answers or, failing that, its folder in `/data`, free space where the server gives it, the installer and the provider installs go through, Titan Core), each unknown one with its reason. Read-only. **Health and safety** below it: *Check its settings* reads nexHEN's config.ini over FTP (never changing it) and lists the services it leaves open on the network, warning when the web, shell, debug or Discord RPC server is on; *Save a report to share* writes the diagnostics with addresses, MAC addresses, ids and names taken out. |
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
-| Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
+| Console in use | Which console; FTP port, user, upload folder, files at the same time, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server (with no address chosen it follows this PC's when that changes: another Wi-Fi, a cable; a download from the old address that still works ends first, and one cut by a network that is out for some seconds goes on when it is back; after longer the console may be asked again, and it starts over). While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address, with a QR code that opens it when the phone's camera is pointed at it (both follow this PC when it gets another address, and there is no code while it is on no network), and a pairing code the phone enters once (it is not in the QR code: the browser would keep it in its history), then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. The round sign beside **Sign out** on the page opens **Look**, kept on that phone: Glass (the default), Tactical, Ember or Bloom; the last two draw a scene with letters at the top of the page, which **Show the scene** turns off and which stands still with reduced motion, on a slow phone, under an open sheet and, with no work under way, after four minutes without a touch. A phone on its side has no room for it. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
-| Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** is not shown. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
+| Personalisation | **Theme**: dark, Orbit · Indigo, Orbit · Graphite, glass, light, Tactical, Ember, Bloom or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** has only the light that follows the game. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room); one the app cannot read is refused, with the reason. The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. **Light that follows the game**: with Remote Play in the window, a light around the panes follows the game's sound, the low notes from one corner and the rest from the other; a loud low note lights both (in Tactical without a picture of one's own, the lines of its field). It is slow — 0.4 s to light up, 1.25 s to go out — so it never flashes; it is off in full screen, with the app muted, with the window in the background, without a graphics card's drawing and unless Motion is Full. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |
 | Storage | What OrbisLink left on the drives of the console in use, read over FTP when the section opens: staging folders of transfers that stopped, copies given to an installer that does not say when it is done, and the earlier or removed copies of homebrew apps. Each says whose it is (this PC, another installation, an earlier version), its size and its date, and all of them together. Nothing goes by itself: **Delete…** takes one at a time, after asking, and deletes nothing this PC is at work on nor anything whose size changed since it was listed. Left out: files a stopped save or settings change left beside the original. |
 
@@ -1811,7 +2154,12 @@ safety** also reads:
   size first: some console FTP servers do not know `SIZE`. It lists FTP (1337), Klog
   (9081), DPI (9090), DPI v2 (12800) and Discord RPC (8000) as the file
   sets them. The ELF loader (9021, amber) and the command IPC (9028, red)
-  are always on.
+  are always on. With etaHEN 3.0's file (the one with sections) FTP is off
+  unless the file turns it on, on the port it gives; there is no Discord RPC;
+  DPI v2, when on, also lets anyone on the network read the console's files (its
+  README says so); the command IPC is a setting, off by default, that answers the console only
+  (amber when on); and what is always on is the ELF loader and port 9048
+  (amber), where anyone on the network can shut etaHEN down.
 - **ShadowMountPlus** on a PS5: the API values of its `config.ini`, read
   into memory, and one `/api/v1/version` request on its port. It says
   whether its API answers this PC, and warns in red when it does, because
@@ -1827,7 +2175,7 @@ safety** also reads:
   table's date shows, and it is called old after 180 days.
 
 Colours: amber for the usual services (FTP, the loader), red only for a
-shell, a debugger, the command IPC on 9028 (etaHEN's, and nexHEN's daemon,
+shell, a debugger, the command IPC on 9028 (etaHEN 2.5B's, and nexHEN's daemon,
 which launches payloads, installs packages and changes its settings for
 anyone on the network, with no password) or ShadowMountPlus answering the
 network. No port is probed for this: what is known comes from the status

@@ -104,7 +104,7 @@ Plate {
             anchors.horizontalCenter: parent.horizontalCenter
             width: root.seal
             height: root.seal
-            radius: width / 2
+            radius: Theme.corner(width)
             color: end.lit ? Theme.withAlpha(root.tone, 0.16) : Theme.tagFill
             border.width: 2 * Theme.hairline
             border.color: end.lit ? root.tone : Theme.strokeControl

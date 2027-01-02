@@ -16,7 +16,10 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <map>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <thread>
 #include <tuple>
@@ -728,6 +731,413 @@ ORBISLINK_TEST(a_folder_moved_to_another_disk_leaves_what_its_links_lead_to)
 
 // A list on the console is read, changed and written back: written from a read
 // that failed, it would keep the new line and lose all the others.
+ORBISLINK_TEST(one_at_a_time_a_copy_and_a_move_ask_what_they_always_asked)
+{
+	Rig rig(true);
+	rig.server.makeFolder("/usb/void");
+	CHECK(copyOnConsole(*rig.ftp, "/data/app", "/usb/copy", kScratch).ok);
+	CHECK(moveOnConsole(*rig.ftp, "/data/app", "/usb/moved", kScratch).ok);
+	std::string asked;
+	for(const std::string &line : rig.server.log())
+		asked += line + "|";
+	CHECK_EQ(asked, std::string(
+		"USER anonymous|PASS anonymous@orbislink|PWD|FEAT|CWD /|CWD usb|EPSV|TYPE A|MLSD|CWD /|CWD data|EPSV|"
+		"MLSD|CWD /|CWD data|CWD app|EPSV|MLSD|CWD /|CWD data|CWD app|CWD empty|EPSV|MLSD|CWD /|CWD data|CWD app|"
+		"CWD sub|EPSV|MLSD|CWD /|CWD data|CWD app|CWD sub|CWD deep|EPSV|MLSD|CWD /|CWD data|CWD app|CWD sub|"
+		"CWD roms|EPSV|MLSD|CWD /|CWD data|CWD app|CWD sub|CWD roms|CWD sub|EPSV|MLSD|CWD /|MKD /usb/copy|"
+		"MKD /usb/copy/empty|MKD /usb/copy/sub|MKD /usb/copy/sub/deep|CWD /|CWD data|CWD app|CWD sub|CWD deep|"
+		"EPSV|TYPE I|SIZE two.bin|RETR two.bin|CWD /|CWD usb|CWD copy|CWD sub|CWD deep|EPSV|STOR two.bin|"
+		"SIZE two.bin|REST 0|SIZE two.bin|REST 0|CWD /|MKD /usb/copy/sub/roms|MKD /usb/copy/sub/roms/sub|CWD /|"
+		"CWD data|CWD app|CWD sub|CWD roms|CWD sub|EPSV|SIZE other.bin|RETR other.bin|CWD /|CWD usb|CWD copy|"
+		"CWD sub|CWD roms|CWD sub|EPSV|STOR other.bin|SIZE other.bin|REST 0|SIZE other.bin|REST 0|CWD /|CWD data|"
+		"CWD app|CWD sub|CWD roms|EPSV|SIZE game.bin|RETR game.bin|CWD /|CWD usb|CWD copy|CWD sub|CWD roms|EPSV|"
+		"STOR game.bin|SIZE game.bin|REST 0|SIZE game.bin|REST 0|CWD /|CWD data|CWD app|EPSV|SIZE one.bin|"
+		"RETR one.bin|CWD /|CWD usb|CWD copy|EPSV|STOR one.bin|SIZE one.bin|REST 0|SIZE one.bin|REST 0|CWD /|"
+		"CWD usb|EPSV|TYPE A|MLSD|CWD /|RNFR /data/app|RNTO /usb/moved|USER anonymous|PASS anonymous@orbislink|"
+		"PWD|CWD data|EPSV|TYPE A|MLSD|EPSV|MLSD|CWD /|CWD data|CWD app|EPSV|MLSD|CWD /|RMD /data/app|CWD /|"
+		"CWD data|CWD app|CWD empty|EPSV|MLSD|CWD /|CWD data|CWD app|CWD sub|EPSV|MLSD|CWD /|RMD /data/app/sub|"
+		"CWD /|CWD data|CWD app|CWD sub|CWD deep|EPSV|MLSD|CWD /|RMD /data/app/sub/deep|CWD /|CWD data|CWD app|"
+		"CWD sub|CWD roms|EPSV|MLSD|CWD /|RMD /data/app/sub/roms|CWD /|CWD data|CWD app|CWD sub|CWD roms|CWD sub|"
+		"EPSV|MLSD|CWD /|RMD /data/app/sub/roms/sub|MKD /usb/moved|MKD /usb/moved/empty|MKD /usb/moved/sub|"
+		"MKD /usb/moved/sub/deep|CWD /|CWD data|CWD app|CWD sub|CWD deep|EPSV|TYPE I|SIZE two.bin|RETR two.bin|"
+		"CWD /|CWD usb|CWD moved|CWD sub|CWD deep|EPSV|STOR two.bin|SIZE two.bin|REST 0|SIZE two.bin|REST 0|"
+		"CWD /|MKD /usb/moved/sub/roms|MKD /usb/moved/sub/roms/sub|CWD /|CWD data|CWD app|CWD sub|CWD roms|"
+		"CWD sub|EPSV|SIZE other.bin|RETR other.bin|CWD /|CWD usb|CWD moved|CWD sub|CWD roms|CWD sub|EPSV|"
+		"STOR other.bin|SIZE other.bin|REST 0|SIZE other.bin|REST 0|CWD /|CWD data|CWD app|CWD sub|CWD roms|EPSV|"
+		"SIZE game.bin|RETR game.bin|CWD /|CWD usb|CWD moved|CWD sub|CWD roms|EPSV|STOR game.bin|SIZE game.bin|"
+		"REST 0|SIZE game.bin|REST 0|CWD /|CWD data|CWD app|EPSV|SIZE one.bin|RETR one.bin|CWD /|CWD usb|"
+		"CWD moved|EPSV|STOR one.bin|SIZE one.bin|REST 0|SIZE one.bin|REST 0|CWD /|DELE /data/app|RMD /data/app|"
+		"DELE /data/app/empty|DELE /data/app/sub|RMD /data/app/sub|DELE /data/app/sub/deep|"
+		"RMD /data/app/sub/deep|DELE /data/app/sub/roms|DELE /data/app/one.bin|DELE /data/app/sub/deep/two.bin|"
+		"RMD /data/app/sub/deep|RMD /data/app/sub|RMD /data/app|"));
+}
+
+namespace {
+
+struct Several
+{
+	std::atomic<int> most { 4 };
+	AtOnce atOnce { [this]() { return most.load(); } };
+	std::mutex mutex;
+	std::map<std::string, int64_t> files;
+	ManyFiles many { &atOnce, [this](const std::string &file, int64_t done, int64_t) {
+		std::lock_guard<std::mutex> lock(mutex);
+		files[file] = done;
+	} };
+	FtpResult result;
+
+	void run(const std::function<FtpResult(const ManyFiles &)> &job)
+	{
+		bool begun = false;
+		atOnce.run([&]() -> AtOnce::Work {
+			if(begun)
+				return {};
+			begun = true;
+			return [&]() { result = job(many); };
+		});
+	}
+};
+
+void manyIn(Rig &rig, int files)
+{
+	rig.server.makeFolder("/data/big/sub/deep");
+	for(int i = 0; i < files; ++i)
+		rig.server.putFile(std::string("/data/big/") + (i % 2 ? "sub/deep/" : "") + std::to_string(i), std::string(3000, 'a') + std::to_string(i));
+	FtpClient::Config config = rig.ftp->config();
+	config.atOnce = std::make_shared<std::atomic<int>>(4);
+	rig.ftp->setConfig(config);
+}
+
+int wholeIn(const Rig &rig, const std::string &folder, int files)
+{
+	int out = 0;
+	for(int i = 0; i < files; ++i)
+		out += rig.server.file(folder + (i % 2 ? "/sub/deep/" : "/") + std::to_string(i)) == std::string(3000, 'a') + std::to_string(i);
+	return out;
+}
+
+bool leftInScratch()
+{
+	std::error_code ec;
+	return std::filesystem::directory_iterator(std::filesystem::u8path(kScratch), ec) != std::filesystem::directory_iterator();
+}
+
+} // namespace
+
+ORBISLINK_TEST(a_folder_is_moved_several_files_at_a_time_and_goes_once_all_are_there)
+{
+	Rig rig(true);
+	rig.faults.readDelayMs = 20;
+	rig.server.setFaults(rig.faults);
+	manyIn(rig, 20);
+	Several several;
+	int64_t last = 0, told = 0;
+	several.run([&](const ManyFiles &many) {
+		return moveOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, [&](int64_t done, int64_t total) {
+			last = done;
+			told = total;
+			return true;
+		}, nullptr, nullptr, many);
+	});
+	CHECK(several.result.ok);
+	CHECK_EQ(rig.server.mostFiles(), 4);
+	CHECK_EQ(wholeIn(rig, "/usb/big", 20), 20);
+	CHECK(!rig.server.hasFolder("/data/big"));
+	CHECK_EQ(last, told);
+	CHECK_EQ(several.files.size(), static_cast<size_t>(20));
+	for(const auto &[file, done] : several.files)
+		CHECK_EQ(done, static_cast<int64_t>(-1));
+	CHECK(!leftInScratch());
+}
+
+ORBISLINK_TEST(a_move_of_several_that_fails_or_is_cancelled_keeps_the_original)
+{
+	for(const bool cancel : { false, true })
+	{
+		Rig rig(true);
+		rig.faults.readDelayMs = 10;
+		if(!cancel)
+			rig.faults.refusedName = "7";
+		rig.server.setFaults(rig.faults);
+		manyIn(rig, 20);
+		Several several;
+		std::atomic<int> asked { 0 };
+		several.run([&](const ManyFiles &many) {
+			return moveOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch,
+				[&](int64_t, int64_t) { return !cancel || ++asked < 20; }, nullptr, nullptr, many);
+		});
+		CHECK(!several.result.ok);
+		CHECK_EQ(several.result.cancelled, cancel);
+		CHECK_EQ(wholeIn(rig, "/data/big", 20), 20);
+		// What is there is whole: the half-sent ones were taken off.
+		for(const std::string &path : rig.server.under("/usb/big"))
+			if(path.back() != '/')
+				CHECK_EQ(rig.server.file(path), rig.server.file("/data" + path.substr(4)));
+		CHECK(!leftInScratch());
+	}
+}
+
+ORBISLINK_TEST(a_console_that_takes_fewer_is_moved_as_many_as_it_takes)
+{
+	for(const char *word : { "421 too many connections", "530 too many users", "" })
+	{
+		Rig rig(true);
+		rig.faults.most = 2;
+		rig.faults.tooMany = word;
+		rig.faults.readDelayMs = rig.faults.blockDelayMs = 5;
+		rig.server.setFaults(rig.faults);
+		manyIn(rig, 20);
+		std::atomic<int> refused { 0 };
+		FtpClient::Config config = rig.ftp->config();
+		config.maxRetries = 4;
+		config.tookFewer = [&]() { ++refused; };
+		rig.ftp->setConfig(config);
+		Several several;
+		several.run([&](const ManyFiles &many) {
+			return moveOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, nullptr, nullptr, many);
+		});
+		CHECK_EQ(several.result.message, std::string());
+		CHECK_EQ(wholeIn(rig, "/usb/big", 20), 20);
+		CHECK(!rig.server.hasFolder("/data/big"));
+		CHECK(refused > 0);
+		// The server frees a place a moment before this side sees that file end: one more than it takes may be counted.
+		const int most = FtpClient::mostLetIn(config);
+		CHECK(most == 2 || most == 3);
+		CHECK(rig.server.sentAway() <= 30);
+	}
+}
+
+// The files it took end long before the others stop waiting for a word, or for their size.
+ORBISLINK_TEST(small_files_all_arrive_however_few_the_console_takes)
+{
+	struct Case
+	{
+		int takes, most;
+		bool silent;
+	};
+	for(const Case &one : { Case { 1, 4, true }, Case { 3, 10, true }, Case { 1, 10, false } })
+	{
+		Rig rig(true);
+		rig.faults.most = one.takes;
+		rig.faults.awayInSilence = one.silent;
+		rig.server.setFaults(rig.faults);
+		manyIn(rig, 12);
+		FtpClient::Config config = rig.ftp->config();
+		config.atOnce = std::make_shared<std::atomic<int>>(one.most);
+		config.connectTimeoutSeconds = 1;
+		config.maxRetries = 3;
+		rig.ftp->setConfig(config);
+		Several several;
+		several.most = one.most;
+		several.run([&](const ManyFiles &many) {
+			return moveOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, nullptr, nullptr, many);
+		});
+		CHECK_EQ(several.result.message, std::string());
+		CHECK_EQ(wholeIn(rig, "/usb/big", 12), 12);
+		CHECK(!rig.server.hasFolder("/data/big"));
+	}
+}
+
+// A PS5's: one client renames and looks, another copies.
+ORBISLINK_TEST(the_client_that_copies_finds_the_places_of_the_other_free)
+{
+	Rig rig(true);
+	rig.faults.most = 4;
+	rig.faults.readDelayMs = 20;
+	rig.server.setFaults(rig.faults);
+	manyIn(rig, 20);
+	rig.server.makeFolder("/mnt/usb0");
+	FtpClient stored(rig.ftp->config());
+	Several several;
+	several.run([&](const ManyFiles &many) {
+		return moveOnConsole(*rig.ftp, "/data/big", "/mnt/usb0/big", kScratch, nullptr, nullptr, &stored, many);
+	});
+	CHECK_EQ(several.result.message, std::string());
+	CHECK_EQ(rig.server.mostFiles(), 4);
+	CHECK_EQ(rig.server.sentAway(), 0);
+}
+
+ORBISLINK_TEST(after_several_no_connection_is_left_in_the_way_of_another)
+{
+	Rig rig(true);
+	rig.faults.most = 4;
+	rig.faults.readDelayMs = 20;
+	rig.server.setFaults(rig.faults);
+	manyIn(rig, 12);
+	FtpClient::Config config = rig.ftp->config();
+	config.maxRetries = 3;
+	rig.ftp->setConfig(config);
+	Several several;
+	several.run([&](const ManyFiles &many) { return copyOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, many); });
+	CHECK_EQ(several.result.message, std::string());
+	std::this_thread::sleep_for(std::chrono::milliseconds(200)); // the server sees them go
+	const int before = rig.server.sentAway();
+	FtpClient another(rig.ftp->config());
+	std::vector<FtpEntry> entries;
+	CHECK(another.list("/data", &entries).ok);
+	CHECK_EQ(rig.server.sentAway(), before);
+}
+
+// Connected, and not a word: a console asleep, or whose server has no thread left for one more.
+ORBISLINK_TEST(a_console_asleep_is_noticed_as_soon_with_ten_as_with_one)
+{
+	double took[2] = { 0, 0 };
+	for(const int most : { 1, 10 })
+	{
+		Rig rig(true);
+		manyIn(rig, 20);
+		FtpClient::Config config = rig.ftp->config();
+		config.maxRetries = 2;
+		config.connectTimeoutSeconds = 1;
+		config.atOnce = std::make_shared<std::atomic<int>>(most);
+		rig.ftp->setConfig(config);
+		std::atomic<bool> asleep { false };
+		rig.faults.readDelayMs = 100;
+		rig.faults.mute = &asleep;
+		rig.server.setFaults(rig.faults);
+		Several several;
+		several.most = most;
+		std::chrono::steady_clock::time_point at;
+		std::thread sleeps([&]() {
+			while(rig.server.count("RETR") < 2)
+				std::this_thread::sleep_for(std::chrono::milliseconds(2));
+			at = std::chrono::steady_clock::now();
+			asleep = true;
+			rig.server.hangUp();
+		});
+		several.run([&](const ManyFiles &many) { return copyOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, many); });
+		took[most > 1] = std::chrono::duration<double>(std::chrono::steady_clock::now() - at).count();
+		sleeps.join();
+		CHECK(!several.result.ok);
+	}
+	std::cout << "a console asleep: said after " << took[0] << " s with one, " << took[1] << " s with ten\n";
+	// With ten there are two more rounds of a second, asking for fewer connections, and a second for who still deletes:
+	// what this keeps out is ten waits one after the other.
+	CHECK(took[1] < took[0] * 1.5 + 5);
+}
+
+ORBISLINK_TEST(another_file_begins_only_with_room_here_for_all_of_them)
+{
+	static int64_t free = 0;
+	// A disk that fills as it is written: what is there counts whole, as some of it may still be on its way to the disk.
+	const orbislink_test::Instead instead(freeBytesOn, [](const std::string &folder) {
+		int64_t room = free;
+		std::error_code ec;
+		for(const auto &entry : std::filesystem::directory_iterator(std::filesystem::u8path(folder), ec))
+			if(entry.path().filename().u8string().rfind("moving", 0) == 0)
+				room -= 3001;
+		return room;
+	});
+	for(const int files : { 1, 2 })
+	{
+		free = 64 * 1024 * 1024 + (files == 1 ? 3100 : 3 * 3100); // beside one under way, counted twice at most: none, or one
+		Rig rig(true);
+		rig.faults.readDelayMs = 20;
+		rig.server.setFaults(rig.faults);
+		manyIn(rig, 12);
+		Several several;
+		several.run([&](const ManyFiles &many) { return copyOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, many); });
+		CHECK_EQ(several.result.message, std::string());
+		CHECK_EQ(wholeIn(rig, "/usb/big", 12), 12);
+		CHECK(rig.server.mostFiles() >= files && rig.server.mostFiles() < 4);
+		if(files == 1)
+			CHECK_EQ(rig.server.mostFiles(), 1);
+	}
+}
+
+ORBISLINK_TEST(a_listing_kept_out_by_the_copies_says_so)
+{
+	// Sent away, or left connected without a word.
+	for(const bool silent : { false, true })
+	{
+		Rig rig(true);
+		std::atomic<bool> mute { false };
+		rig.faults.readDelayMs = 200;
+		rig.faults.most = 4;
+		rig.faults.mute = &mute;
+		rig.server.setFaults(rig.faults);
+		manyIn(rig, 4);
+		for(int i = 0; i < 4; ++i)
+			rig.server.putFile(std::string("/data/big/") + (i % 2 ? "sub/deep/" : "") + std::to_string(i), std::string(1 << 20, 'z'));
+		Several several;
+		std::thread copy([&]() {
+			several.run([&](const ManyFiles &many) { return copyOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, many); });
+		});
+		while(rig.server.count("RETR") < 4 || rig.server.sent() < 8 * 64 * 1024)
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		mute = silent;
+		FtpClient::Config config = rig.ftp->config();
+		config.connectTimeoutSeconds = 1;
+		FtpClient other(config);
+		std::vector<FtpEntry> entries;
+		const FtpResult listed = other.list("/data", &entries);
+		mute = false;
+		copy.join();
+		CHECK(!listed.ok);
+		CHECK(listed.message.find("The copies under way") == 0);
+		std::cout << "kept out: " << listed.message << "\n";
+		CHECK_EQ(several.result.message, std::string());
+	}
+}
+
+ORBISLINK_TEST(what_is_left_in_part_on_a_console_gone_is_said)
+{
+	Rig rig(true);
+	manyIn(rig, 8);
+	rig.faults.blockDelayMs = 50;
+	rig.server.setFaults(rig.faults);
+	rig.server.putFile("/data/big/0", std::string(4000000, 'z'));
+	Several several;
+	std::thread gone([&]() {
+		while(rig.server.count("STOR 0") < 1 || rig.server.received() < 200000)
+			std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		rig.server.stop();
+	});
+	several.run([&](const ManyFiles &many) { return copyOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, many); });
+	gone.join();
+	CHECK(!several.result.ok);
+	CHECK(rig.server.hasFile("/usb/big/0"));
+	CHECK(several.result.message.find("/usb/big/0") != std::string::npos);
+	CHECK(several.result.message.find("only in part") != std::string::npos);
+}
+
+ORBISLINK_TEST(a_listing_does_not_wait_for_the_files_under_way)
+{
+	Rig rig(true);
+	rig.faults.readDelayMs = 400;
+	rig.server.setFaults(rig.faults);
+	manyIn(rig, 8);
+	Several several;
+	std::thread copy([&]() {
+		several.run([&](const ManyFiles &many) { return copyOnConsole(*rig.ftp, "/data/big", "/usb/big", kScratch, nullptr, many); });
+	});
+	while(rig.server.count("RETR") < 4)
+		std::this_thread::sleep_for(std::chrono::milliseconds(5));
+	const auto start = std::chrono::steady_clock::now();
+	std::vector<FtpEntry> entries;
+	const bool listed = rig.ftp->list("/data", &entries).ok;
+	const auto took = std::chrono::steady_clock::now() - start;
+	copy.join();
+	CHECK(listed);
+	CHECK(took < std::chrono::milliseconds(300));
+	CHECK_EQ(wholeIn(rig, "/usb/big", 8), 8);
+}
+
+ORBISLINK_TEST(copies_run_beside_each_other_do_not_share_a_file_here)
+{
+	Rig rig(true);
+	rig.faults.readDelayMs = 10;
+	rig.server.setFaults(rig.faults);
+	manyIn(rig, 10);
+	FtpResult one, two;
+	std::thread other([&]() { one = copyOnConsole(*rig.ftp, "/data/big", "/usb/one", kScratch); });
+	two = copyOnConsole(*rig.ftp, "/data/big", "/usb/two", kScratch);
+	other.join();
+	CHECK(one.ok && two.ok);
+	CHECK_EQ(wholeIn(rig, "/usb/one", 10), 10);
+	CHECK_EQ(wholeIn(rig, "/usb/two", 10), 10);
+}
+
 ORBISLINK_TEST(a_list_that_could_not_be_read_is_not_written)
 {
 	Rig rig(false);

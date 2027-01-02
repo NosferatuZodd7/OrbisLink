@@ -30,3 +30,10 @@ for name, (blur, radius) in LEVELS.items():
         image = Image.new("RGBA", (size, size), colours[name] + (0,))
         image.putalpha(mask)
         image.save(f"{out}/{name}-{light}.png", optimize=True)
+
+# The glows of the themes lit in another colour (glowPicture in Tokens.mjs).
+glow = Image.open(f"{out}/glow-dark.png")
+for name, colour in {"amber": (240, 140, 44), "rose": (240, 110, 154)}.items():
+    lit = Image.new("RGBA", glow.size, colour + (0,))
+    lit.putalpha(glow.getchannel("A"))
+    lit.save(f"{out}/glow-{name}.png", optimize=True)

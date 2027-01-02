@@ -7,9 +7,12 @@
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_options.h"
 #include "orbislink/net/curl_global.h"
+#include "orbislink/net/send_budget.h"
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
+#include <condition_variable>
 #include <cstdlib>
 #include <chrono>
 #include <cstdio>
@@ -17,6 +20,8 @@
 #include <curl/curl.h>
 #include <filesystem>
 #include <fstream>
+#include <list>
+#include <map>
 #include <regex>
 #include <sstream>
 #include <thread>
@@ -130,7 +135,9 @@ size_t writeToStream(char *data, size_t size, size_t count, void *userdata)
 size_t readFromStream(char *buffer, size_t size, size_t count, void *userdata)
 {
 	auto *stream = static_cast<std::ifstream *>(userdata);
-	stream->read(buffer, static_cast<std::streamsize>(size * count));
+	const size_t goes = sendBudget().take(size * count);
+	stream->read(buffer, static_cast<std::streamsize>(goes));
+	sendBudget().sent(static_cast<size_t>(stream->gcount()));
 	return static_cast<size_t>(stream->gcount());
 }
 
@@ -245,6 +252,13 @@ std::string curlMessage(CURLcode code, const char *errorBuffer)
 	return detail;
 }
 
+FtpResult cancelledResult()
+{
+	FtpResult result = FtpResult::failure(QT_TRANSLATE_NOOP("Messages", "Operation cancelled."));
+	result.cancelled = true;
+	return result;
+}
+
 // The server's last reply; asked before giveBack(), which ends the handle.
 long lastReply(CURL *curl)
 {
@@ -265,36 +279,225 @@ FtpResult readFailure(CURLcode code, const char *errorBuffer, long reply = 0)
 
 } // namespace
 
+namespace {
+
+// A connection just made that the server closed, or refused, before letting it in: one too many, when others are in.
+bool notLetIn(CURL *curl, CURLcode code)
+{
+	if(code == CURLE_OK || code == CURLE_ABORTED_BY_CALLBACK)
+		return false;
+	long made = 0;
+	curl_easy_getinfo(curl, CURLINFO_NUM_CONNECTS, &made);
+	const long reply = lastReply(curl);
+	return (code == CURLE_COULDNT_CONNECT && reply == 0) || code == CURLE_LOGIN_DENIED
+		|| (made > 0 && (reply == 0 || reply == 220 || reply == 331 || reply == 332 || reply == 421));
+}
+
+// The server took the password, and answered something after it: this connection is in.
+bool isLetIn(CURL *curl)
+{
+	const long reply = lastReply(curl);
+	return reply >= 125 && reply < 400 && reply != 220 && reply != 331 && reply != 332;
+}
+
+// How often whoever waits for its turn looks whether the number changed, or it was cancelled.
+constexpr std::chrono::milliseconds kTurnLook(200);
+// How long a server that refused a connection is not asked for more than it took.
+constexpr int64_t kFewerMs = 10 * 60 * 1000;
+
+// The files under way with each server ("host:port"), whoever's they are, and how many it takes.
+struct ServerUse
+{
+	int files = 0;
+	int in = 0; // of those, the ones the server let in
+	int mostIn = 0; // the most at the same time
+	uint64_t entries = 0; // how often one was let in
+	int most = INT_MAX; // what it took when it refused one more, `asked` being the number then
+	int asked = 0;
+	int64_t until = 0;
+};
+struct Slots
+{
+	struct Waiting
+	{
+		const void *client;
+		const std::string *server;
+	};
+	std::mutex mutex;
+	std::condition_variable available;
+	std::map<std::string, ServerUse> servers;
+	std::list<Waiting> waiting; // the first to come goes first
+};
+// Never destroyed: a copy may still be ending on its thread as the program closes.
+Slots &slots()
+{
+	static Slots *const all = new Slots;
+	return *all;
+}
+
+std::string serverOf(const FtpClient::Config &cfg) { return cfg.host + ":" + std::to_string(cfg.port); }
+
+// With the slots' mutex held. At one file at a time no server is asked for fewer.
+int mostOf(ServerUse &use, int asked)
+{
+	if(asked < 2)
+		return INT_MAX;
+	if(use.asked != asked || monotonicMillis() > use.until)
+		use.most = INT_MAX;
+	return use.most;
+}
+
+} // namespace
+
+int FtpClient::filesAtOnce(const Config &config)
+{
+	return config.atOnce ? std::clamp(config.atOnce->load(), 1, kMostAtOnce) : 1;
+}
+
+int FtpClient::mostLetIn(const Config &config)
+{
+	std::lock_guard<std::mutex> lock(slots().mutex);
+	return slots().servers[serverOf(config)].mostIn;
+}
+
 // Room for one more transfer (upload or download). Listing, renaming and
 // the other short commands do not wait for it: with one connection allowed,
 // browsing would otherwise freeze for as long as an upload lasts.
 struct FtpClient::Slot
 {
 	FtpClient *owner;
-	explicit Slot(FtpClient *client) : owner(client)
+	std::string server;
+	bool held = false; // false: `stop` said so first
+	bool in = false;
+
+	Slot(FtpClient *client, const std::function<bool()> &stop) : owner(client)
 	{
-		std::unique_lock<std::mutex> lock(owner->slotMutex_);
-		const int limit = std::max(1, std::min(2, owner->config_.maxConnections));
-		owner->slotAvailable_.wait(lock, [&]() { return owner->slotsInUse_ < limit; });
-		++owner->slotsInUse_;
+		std::unique_lock<std::mutex> lock(slots().mutex);
+		server = serverOf(owner->config());
+		const auto me = slots().waiting.insert(slots().waiting.end(), { owner, &server });
+		const auto myTurn = [&]() {
+			const int asked = filesAtOnce(owner->config());
+			ServerUse &use = slots().servers[server];
+			const int most = mostOf(use, asked);
+			if(owner->slotsInUse_ >= asked || use.files >= most)
+				return false;
+			return std::none_of(slots().waiting.begin(), me, [&](const Slots::Waiting &other) {
+				return other.client == owner || (most != INT_MAX && *other.server == server);
+			});
+		};
+		while(!(held = myTurn()))
+		{
+			slots().available.wait_for(lock, kTurnLook);
+			if(stop)
+			{
+				lock.unlock(); // it may ask anything
+				const bool over = stop();
+				lock.lock();
+				if(over)
+					break;
+			}
+		}
+		slots().waiting.erase(me);
+		if(held)
+		{
+			++owner->slotsInUse_;
+			++slots().servers[server].files;
+		}
+		slots().available.notify_all(); // whoever came after may be next
 	}
 	~Slot()
 	{
-		std::lock_guard<std::mutex> lock(owner->slotMutex_);
+		if(!held)
+			return;
+		std::lock_guard<std::mutex> lock(slots().mutex);
 		--owner->slotsInUse_;
-		owner->slotAvailable_.notify_one();
+		ServerUse &use = slots().servers[server];
+		--use.files;
+		use.in -= in ? 1 : 0;
+		slots().available.notify_all();
 	}
+	void look(CURL *curl)
+	{
+		if(in || !isLetIn(curl))
+			return;
+		in = true;
+		std::lock_guard<std::mutex> lock(slots().mutex);
+		ServerUse &use = slots().servers[server];
+		use.mostIn = std::max(use.mostIn, ++use.in);
+		++use.entries;
+		slots().available.notify_all(); // see askForFewer
+	}
+	Slot(const Slot &) = delete;
+	Slot &operator=(const Slot &) = delete;
 };
+
+int64_t FtpClient::lastAnsweredMs() const
+{
+	const Config cfg = config();
+	if(filesAtOnce(cfg) > 1)
+	{
+		// Files under way fill the server, whichever client's they are: it may let nobody else in.
+		std::lock_guard<std::mutex> lock(slots().mutex);
+		if(slots().servers[serverOf(cfg)].files > 0)
+			return monotonicMillis();
+	}
+	return lastAnsweredMs_.load();
+}
+
+uint64_t FtpClient::timesLetIn() const
+{
+	const std::string server = serverOf(config());
+	std::lock_guard<std::mutex> lock(slots().mutex);
+	return slots().servers[server].entries;
+}
+
+bool FtpClient::askForFewer(int refusals, uint64_t since)
+{
+	const Config cfg = config();
+	const int asked = filesAtOnce(cfg);
+	int most = 0;
+	{
+		std::unique_lock<std::mutex> lock(slots().mutex);
+		ServerUse &use = slots().servers[serverOf(cfg)];
+		if(asked < 2)
+			return false;
+		// The others may be only arriving, between two files, or done while this one waited for an answer.
+		const auto oneIn = [&] { return use.in > 0 || use.entries != since; };
+		if(use.files == 0 && !oneIn())
+			return false;
+		slots().available.wait_for(lock, std::chrono::seconds(1), [&] { return oneIn() || use.files == 0; });
+		if(!oneIn())
+		{
+			use.most = INT_MAX;
+			return false;
+		}
+		const int now = std::min(mostOf(use, asked), asked);
+		// One less for each refusal, and no fewer than it took a moment ago: a place it did not free yet, or another's short
+		// command in it, is no reason to stay at fewer. Refused again and again, it is.
+		const int fits = refusals == 0 ? std::max(1, use.files - 1)
+			: refusals > 3 ? std::max(1, use.files) : std::max({ use.files, std::min(use.mostIn, now), now - 1 });
+		if(fits < now)
+		{
+			most = use.most = fits;
+			use.asked = asked;
+			use.until = monotonicMillis() + kFewerMs;
+		}
+	}
+	if(refusals > 1)
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+	if(most == 0)
+		return true;
+	logInfo("FTP: the server refused one more connection: " + std::to_string(most) + " file(s) at a time.");
+	if(refusals > 0 && cfg.tookFewer) // room made for a short command is not a file refused
+		cfg.tookFewer();
+	return true;
+}
 
 FtpClient::FtpClient(Config config) : config_(std::move(config))
 {
 	ensureCurlGlobal();
 	if(config_.port == 0)
 		config_.port = 2121;
-	if(config_.maxConnections < 1)
-		config_.maxConnections = 1;
-	if(config_.maxConnections > 2)
-		config_.maxConnections = 2;
 }
 
 FtpClient::~FtpClient() { dropIdleHandles(); }
@@ -308,7 +511,6 @@ void FtpClient::setConfig(const Config &config)
 		config_ = config;
 		if(config_.port == 0)
 			config_.port = 2121;
-		config_.maxConnections = std::max(1, std::min(2, config_.maxConnections));
 	}
 	// Another console (or port): what was kept open, and what was learned,
 	// belonged to the one before.
@@ -330,6 +532,8 @@ namespace {
 // keep sessions other programs (FileZilla) may need.
 constexpr int64_t kIdleKeepMs = 20000;
 constexpr size_t kIdleHandles = 2;
+// Why takeHandle() last gave this thread none (asStored).
+thread_local FtpResult notReady;
 
 // What the server answered to the last command of `replies`: the code, then
 // the words of every line of the answer.
@@ -398,6 +602,7 @@ FtpResult FtpClient::turnDecryptionOff(void *handle, const std::function<bool()>
 		bool stopped = false;
 		const CURLcode code = runCurl(curl, [&] { return stopped = over() || (stop && stop()); });
 		const long reply = lastReply(curl);
+		const bool turnedAway = notLetIn(curl, code);
 		resetCurl(curl);
 		curl_slist_free_all(commands);
 		if(stopped)
@@ -407,7 +612,11 @@ FtpResult FtpClient::turnDecryptionOff(void *handle, const std::function<bool()>
 			return result;
 		}
 		if(code != CURLE_OK)
-			return readFailure(code, errorBuffer, reply);
+		{
+			FtpResult result = readFailure(code, errorBuffer, reply);
+			result.turnedAway = turnedAway;
+			return result;
+		}
 		said = lastAnswer(replies);
 		if(told == 0 && (startsWith(said, "5") || startsWith(said, "202")))
 		{
@@ -443,6 +652,7 @@ FtpResult FtpClient::ready(const FtpProgressCallback &progress)
 
 void *FtpClient::takeHandle(const std::function<bool()> &stop)
 {
+	notReady = FtpResult();
 	if(over())
 		return nullptr; // a connection for each question left would take its time, and be of no use
 	CURL *handle = nullptr;
@@ -478,8 +688,7 @@ void *FtpClient::takeHandle(const std::function<bool()> &stop)
 		if(!off.ok)
 		{
 			endCurl(handle);
-			std::lock_guard<std::mutex> lock(poolMutex_);
-			notReady_ = off;
+			notReady = off;
 			return nullptr;
 		}
 	}
@@ -491,15 +700,25 @@ void *FtpClient::takeHandle(const std::function<bool()> &stop)
 	return handle;
 }
 
-void FtpClient::giveBack(void *handle, bool reusable)
+void FtpClient::giveBack(void *handle, bool reusable, bool slot)
 {
 	if(!handle)
 		return;
 	if(reusable)
 	{
 		lastAnsweredMs_.store(monotonicMillis());
+		const Config cfg = config();
+		const int asked = filesAtOnce(cfg);
+		size_t keep = std::max<size_t>(kIdleHandles, static_cast<size_t>(asked));
+		{
+			// A server that takes no more than so many: one at rest would keep another out.
+			std::lock_guard<std::mutex> lock(slots().mutex);
+			ServerUse &use = slots().servers[serverOf(cfg)];
+			if(const int most = mostOf(use, asked); most != INT_MAX)
+				keep = static_cast<size_t>(std::max(0, most - use.files + (slot ? 1 : 0)));
+		}
 		std::lock_guard<std::mutex> lock(poolMutex_);
-		if(idle_.size() < kIdleHandles)
+		if(idle_.size() < keep)
 		{
 			idle_.emplace_back(handle, monotonicMillis());
 			return;
@@ -509,12 +728,15 @@ void FtpClient::giveBack(void *handle, bool reusable)
 	endCurl(static_cast<CURL *>(handle));
 }
 
-void FtpClient::dropIdleHandles()
+void FtpClient::dropIdleHandles(int64_t restedMs)
 {
 	std::vector<std::pair<void *, int64_t>> idle;
 	{
 		std::lock_guard<std::mutex> lock(poolMutex_);
-		idle.swap(idle_);
+		const auto rested = std::stable_partition(idle_.begin(), idle_.end(),
+			[before = monotonicMillis() - restedMs](const auto &entry) { return entry.second > before; });
+		idle.assign(rested, idle_.end());
+		idle_.erase(rested, idle_.end());
 	}
 	for(const auto &entry : idle)
 		endCurl(static_cast<CURL *>(entry.first));
@@ -538,12 +760,8 @@ bool FtpClient::over() const { return stopped_.load() || thisThreadsWorkIsOver()
 
 FtpResult FtpClient::notStarted()
 {
-	if(!over())
-	{
-		std::lock_guard<std::mutex> lock(poolMutex_);
-		if(!notReady_.message.empty())
-			return notReady_;
-	}
+	if(!over() && !notReady.message.empty())
+		return notReady;
 	FtpResult result = FtpResult::failure(over() ? QT_TRANSLATE_NOOP("Messages", "Operation cancelled.")
 												 : "could not initialise libcurl");
 	result.cancelled = over();
@@ -696,10 +914,13 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 {
 	const Config cfg = config();
 	FtpResult result;
+	uint64_t since = 0;
 	for(int attempt = 0; attempt < std::max(1, cfg.maxRetries); ++attempt)
 	{
 		if(attempt > 0)
 		{
+			if(result.turnedAway)
+				askForFewer(0, since);
 			const int delayMs = 500 * (1 << (attempt - 1));
 			logWarning("FTP: " + what + " failed (" + result.message + "); retrying in "
 				+ std::to_string(delayMs) + " ms.");
@@ -707,10 +928,18 @@ FtpResult FtpClient::withRetries(const std::string &what, const std::function<Ft
 			if(const Config now = config(); now.connectionLost)
 				now.connectionLost();
 		}
+		since = timesLetIn();
 		result = operation();
 		result.cancelled = result.cancelled || (!result.ok && over());
 		if(result.ok || result.cancelled || result.final)
 			break;
+	}
+	if(result.turnedAway && filesAtOnce(cfg) > 1)
+	{
+		std::lock_guard<std::mutex> lock(slots().mutex);
+		if(slots().servers[serverOf(cfg)].in > 0)
+			result.message = std::string(QT_TRANSLATE_NOOP("Messages", "The copies under way are using all the places the "
+				"console has. Fewer files at the same time leave room for the rest")) + " (" + result.message + ")";
 	}
 	// The server saying the file or folder is not there is its answer, often
 	// an expected one (a game without metadata, a folder another console
@@ -804,7 +1033,14 @@ FtpResult FtpClient::list(const std::string &remoteDir, std::vector<FtpEntry> *e
 
 		const CURLcode code = runCurl(curl, [this] { return over(); });
 		const long reply = lastReply(curl);
+		const bool turnedAway = notLetIn(curl, code);
 		giveBack(curl, code == CURLE_OK);
+		if(turnedAway)
+		{
+			FtpResult result = readFailure(code, errorBuffer, reply);
+			result.turnedAway = true;
+			return result;
+		}
 		if(code != CURLE_OK)
 		{
 			// MLSD refused outright: LIST next time, and now.
@@ -854,10 +1090,16 @@ bool FtpClient::isDirectory(const std::string &remotePath)
 	return code == CURLE_OK;
 }
 
-FtpResult FtpClient::remoteSize(const std::string &remotePath, int64_t *size)
+FtpResult FtpClient::remoteSize(const std::string &remotePath, int64_t *size, bool waitForRoom)
 {
 	const std::string path = normalizeRemotePath(remotePath);
-	return withRetries("get size of " + path, [&]() -> FtpResult { return querySize(path, size); });
+	for(;;)
+	{
+		const uint64_t since = timesLetIn();
+		const FtpResult result = withRetries("get size of " + path, [&]() -> FtpResult { return querySize(path, size); });
+		if(!waitForRoom || !result.turnedAway || result.cancelled || !askForFewer(0, since))
+			return result;
+	}
 }
 
 FtpResult FtpClient::upload(const std::string &localPath, const std::string &remotePath,
@@ -934,7 +1176,13 @@ FtpResult FtpClient::upload(const std::string &localPath, const std::string &rem
 		}
 
 		int64_t reached = alreadyThere;
-		result = uploadOnce(localPath, path, progress, localSize, alreadyThere, &reached, generation);
+		int refusals = 0;
+		uint64_t since = 0;
+		do
+		{
+			since = timesLetIn();
+			result = uploadOnce(localPath, path, progress, localSize, alreadyThere, &reached, generation);
+		} while(result.turnedAway && askForFewer(++refusals, since)); // not a try: it waits for one of the others to end
 		if(result.ok)
 		{
 			// The console's own count of what it got: a data connection that
@@ -1013,9 +1261,14 @@ FtpResult FtpClient::querySize(const std::string &path, int64_t *size)
 	curl_off_t remote = -1;
 	if(code == CURLE_OK)
 		curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &remote);
+	const bool turnedAway = notLetIn(curl, code);
 	giveBack(curl, code == CURLE_OK);
 	if(code != CURLE_OK)
-		return readFailure(code, errorBuffer);
+	{
+		FtpResult result = readFailure(code, errorBuffer);
+		result.turnedAway = turnedAway;
+		return result;
+	}
 	if(size)
 		*size = static_cast<int64_t>(remote);
 	return FtpResult::success();
@@ -1024,7 +1277,11 @@ FtpResult FtpClient::querySize(const std::string &path, int64_t *size)
 FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string &path,
 	const FtpProgressCallback &progress, int64_t localSize, int64_t from, int64_t *reached, uint64_t generation)
 {
-	Slot slot(this);
+	Slot slot(this, [&]() {
+		return over() || cancelledSince(generation) || (progress && !progress(from, localSize));
+	});
+	if(!slot.held)
+		return cancelledResult();
 	const Config cfg = config();
 	if(std::string why; cfg.mayChange && !cfg.mayChange(&why))
 		return FtpResult::failure(why);
@@ -1073,20 +1330,19 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 	if(from > 0)
 		curl_easy_setopt(curl, CURLOPT_APPEND, 1L);
 
+	sendBudget().began();
 	const CURLcode code = runCurl(curl, [&] {
+		slot.look(curl);
 		state.cancelled = state.cancelled || cancelGeneration_.load() != generation;
 		return state.cancelled || over();
 	});
+	sendBudget().ended();
 	long response = 0;
 	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
-	giveBack(curl, code == CURLE_OK);
+	const bool turnedAway = notLetIn(curl, code);
+	giveBack(curl, code == CURLE_OK, true);
 	if(state.cancelled)
-	{
-		FtpResult result;
-		result.cancelled = true;
-		result.message = QT_TRANSLATE_NOOP("Messages", "Operation cancelled.");
-		return result;
-	}
+		return cancelledResult();
 	if(code != CURLE_OK)
 	{
 		// 452/552: the console's disk is full; asking again will not change that.
@@ -1097,7 +1353,9 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 			full.final = true;
 			return full;
 		}
-		return FtpResult::failure(curlMessage(code, errorBuffer));
+		FtpResult result = FtpResult::failure(curlMessage(code, errorBuffer));
+		result.turnedAway = turnedAway;
+		return result;
 	}
 	return FtpResult::success();
 }
@@ -1188,7 +1446,13 @@ FtpResult FtpClient::download(const std::string &remotePath, const std::string &
 		}
 		int64_t reached = from;
 		bool restRefused = false;
-		result = downloadOnce(path, localPath, progress, from, from - initial, &reached, &restRefused, generation);
+		int refusals = 0;
+		uint64_t since = 0;
+		do
+		{
+			since = timesLetIn();
+			result = downloadOnce(path, localPath, progress, from, from - initial, &reached, &restRefused, generation);
+		} while(result.turnedAway && askForFewer(++refusals, since)); // not a try: it waits for one of the others to end
 		if(result.ok || result.cancelled || result.final)
 			break;
 		if(restRefused)
@@ -1214,7 +1478,12 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 	const FtpProgressCallback &progress, int64_t from, int64_t carried, int64_t *reached, bool *restRefused,
 	uint64_t generation)
 {
-	Slot slot(this);
+	const auto stop = [&]() {
+		return over() || cancelledSince(generation) || (progress && !progress(std::max<int64_t>(0, carried), 0));
+	};
+	Slot slot(this, stop);
+	if(!slot.held)
+		return cancelledResult();
 	const Config cfg = config();
 	// Big writes to the disk too, set before the file is opened.
 	std::vector<char> diskBuffer(1024 * 1024);
@@ -1224,9 +1493,7 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 	if(!output)
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Could not write to the file")) + ": " + localPath);
 
-	CURL *curl = static_cast<CURL *>(takeHandle([&] {
-		return cancelGeneration_.load() != generation || (progress && !progress(std::max<int64_t>(0, carried), 0));
-	}));
+	CURL *curl = static_cast<CURL *>(takeHandle(stop));
 	if(!curl)
 		return notStarted();
 
@@ -1254,22 +1521,23 @@ FtpResult FtpClient::downloadOnce(const std::string &path, const std::string &lo
 		curl_easy_setopt(curl, CURLOPT_RESUME_FROM_LARGE, static_cast<curl_off_t>(from));
 
 	const CURLcode code = runCurl(curl, [&] {
+		slot.look(curl);
 		state.cancelled = state.cancelled || cancelGeneration_.load() != generation;
 		return state.cancelled || over();
 	});
-	giveBack(curl, code == CURLE_OK);
+	const bool turnedAway = notLetIn(curl, code);
+	giveBack(curl, code == CURLE_OK, true);
 	output.close();
 	if(state.cancelled)
-	{
-		FtpResult result;
-		result.cancelled = true;
-		result.message = QT_TRANSLATE_NOOP("Messages", "Operation cancelled.");
-		return result;
-	}
+		return cancelledResult();
 	if(code == CURLE_FTP_COULDNT_USE_REST)
 		*restRefused = true;
 	if(code != CURLE_OK)
-		return readFailure(code, errorBuffer);
+	{
+		FtpResult result = readFailure(code, errorBuffer);
+		result.turnedAway = turnedAway;
+		return result;
+	}
 	if(!output) // the last bytes wait in the buffer until close(): this disk had no room for them
 		return FtpResult::failure(std::string(QT_TRANSLATE_NOOP("Messages", "Could not write to the file")) + ": " + localPath);
 	return FtpResult::success();
@@ -1353,7 +1621,9 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 	if(length == 0)
 		return FtpResult::success();
 	return withRetries("read " + baseName(path), [&]() -> FtpResult {
-		Slot slot(this);
+		const Slot slot(this, [this]() { return over(); });
+		if(!slot.held)
+			return cancelledResult();
 		const Config cfg = config();
 		bytes->clear();
 		CURL *curl = static_cast<CURL *>(takeHandle());
@@ -1373,11 +1643,14 @@ FtpResult FtpClient::read(const std::string &remotePath, int64_t offset, size_t 
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, &state);
 		const CURLcode code = runCurl(curl, [this] { return over(); });
 		const long reply = lastReply(curl);
-		giveBack(curl, code == CURLE_OK);
+		const bool turnedAway = notLetIn(curl, code);
+		giveBack(curl, code == CURLE_OK, true);
 		// Stopped on purpose once it had everything.
 		if(bytes->size() >= length || code == CURLE_OK)
 			return FtpResult::success();
-		return readFailure(code, errorBuffer, reply);
+		FtpResult result = readFailure(code, errorBuffer, reply);
+		result.turnedAway = turnedAway;
+		return result;
 	});
 }
 
@@ -1512,6 +1785,7 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 
 	const CURLcode code = runCurl(curl, [this] { return over(); });
 	curl_slist_free_all(list);
+	const bool turnedAway = notLetIn(curl, code);
 	giveBack(curl, code == CURLE_OK);
 	if(replies)
 		*replies = answers;
@@ -1522,6 +1796,7 @@ FtpResult FtpClient::runCommands(const std::vector<std::string> &commands, std::
 		// not empty, a rename across disks): asking again changes nothing.
 		result.final = code == CURLE_QUOTE_ERROR;
 		result.refused = result.final || code == CURLE_LOGIN_DENIED;
+		result.turnedAway = turnedAway;
 		return result;
 	}
 	return FtpResult::success();

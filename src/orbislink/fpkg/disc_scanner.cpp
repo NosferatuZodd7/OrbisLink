@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/fpkg/disc_scanner.h"
 
+#include "orbislink/common/system_folder.h"
 #include "orbislink/common/tr.h"
 #include "orbislink/fpkg/cue_sheet.h"
+#include "orbislink/fpkg/libcrypt.h"
 
 #include <algorithm>
 #include <cctype>
@@ -11,6 +13,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <set>
 
 namespace orbislink::fpkg {
 
@@ -346,6 +349,79 @@ bool hasOtherTracksBeside(const std::string &image)
 	return false;
 }
 
+// What is beside a disc under one of keyFileNames(), in any case.
+std::vector<fs::path> keyFiles(const DiscInfo &disc)
+{
+	const std::vector<std::string> names = keyFileNames(disc);
+	std::set<fs::path> folders, files;
+	for(const std::string &path : {disc.listedPath, disc.path})
+		folders.insert(fs::u8path(path).parent_path());
+	for(const fs::path &folder : folders)
+	{
+		std::error_code ec;
+		for(fs::directory_iterator it(folder.empty() ? fs::path(".") : folder, ec), end; !ec && it != end; it.increment(ec))
+		{
+			try
+			{
+				std::error_code none;
+				const std::string name = it->path().filename().u8string();
+				const std::string ext = extensionOf(name);
+				if((ext == ".sbi" || ext == ".sub") && std::find(names.begin(), names.end(), lower(name)) != names.end()
+					&& it->is_regular_file(none))
+					files.insert(folder / it->path().filename());
+			}
+			catch(const std::exception &)
+			{
+				// Windows: a name with no UTF-8 form.
+			}
+		}
+	}
+	return std::vector<fs::path>(files.begin(), files.end());
+}
+
+// A PS1 disc's LibCrypt key, from a file beside the image or from the
+// subchannel in the image itself.
+void readProtection(DiscInfo &info)
+{
+	const auto read = [](const fs::path &path, uint32_t sectorSize, uint32_t at, uint16_t *key) {
+		std::ifstream in(path, std::ios::binary);
+		return libcryptOfSubchannel(
+			[&](uint32_t sector, uint8_t *out) {
+				in.clear();
+				in.seekg(static_cast<std::streamoff>(uint64_t(sector) * sectorSize + at));
+				in.read(reinterpret_cast<char *>(out), 96);
+				return static_cast<bool>(in);
+			},
+			key);
+	};
+	const bool ps1 = info.platform == "ps1";
+	// A clean one in the image may only have been made again: a file beside it
+	// says more.
+	if(ps1 && info.sectorSize == kRawSubSector)
+		read(fs::u8path(info.path), kRawSubSector, kRawSector, &info.libcrypt);
+	// Nor does a clean file hide another with the key, or one that is not whole.
+	for(const fs::path &file : info.libcrypt != 0 ? std::vector<fs::path>() : keyFiles(info))
+	{
+		bool whole = false;
+		if(ps1 && extensionOf(file.filename().u8string()) == ".sbi")
+		{
+			std::ifstream in(file, std::ios::binary);
+			std::string sbi(64u << 10, '\0');
+			in.read(&sbi[0], static_cast<std::streamsize>(sbi.size()));
+			sbi.resize(static_cast<size_t>(in.gcount()));
+			info.libcrypt = libcryptOfSbi(sbi);
+		}
+		else
+			whole = ps1 && read(file, 96, 0, &info.libcrypt);
+		if(info.libcrypt != 0)
+		{
+			info.subchannelFile = false;
+			return;
+		}
+		info.subchannelFile = info.subchannelFile || !whole;
+	}
+}
+
 DiscInfo inspectImage(const std::string &image, const std::string &listed)
 {
 	std::error_code ec;
@@ -366,11 +442,30 @@ DiscInfo inspectImage(const std::string &image, const std::string &listed)
 	// The name shown is the one found in the folder (the .cue's).
 	info.fileName = fs::u8path(listed).filename().u8string();
 	info.title = titleFromFileName(info.fileName, &info.discNumber);
-	for(const std::string &name : {listed, image})
-		for(const char *ext : {".sbi", ".sub", ".SBI", ".SUB"})
-			info.subchannelFile = info.subchannelFile || fs::exists(fs::u8path(name).replace_extension(ext), ec);
 	return info;
 }
+
+} // namespace
+
+std::vector<std::string> keyFileNames(const DiscInfo &disc)
+{
+	std::vector<std::string> names;
+	for(const std::string &path : {disc.listedPath, disc.path})
+		for(const char *ext : {".sbi", ".sub"})
+			names.push_back(lower(stemOf(fs::u8path(path).filename().u8string()) + ext));
+	return names;
+}
+
+void readKeys(DiscInfo *disc)
+{
+	disc->libcrypt = 0;
+	disc->subchannelFile = false;
+	readProtection(*disc);
+	for(DiscInfo &other : disc->moreDiscs)
+		readKeys(&other);
+}
+
+namespace {
 
 // Said, not refused: copies that only miss the end of what the disc counts are good ones, and the last two seconds (150 sectors)
 // are left out of many. shortcut: a data track cut short is not seen when the disc's other tracks are longer than what it lacks.
@@ -709,7 +804,9 @@ size_t maxDiscs(const std::string &platform)
 	return platform == "ps2" ? 5 : 4;
 }
 
-DiscInfo inspectDisc(const std::string &path)
+namespace {
+
+DiscInfo inspectFile(const std::string &path)
 {
 	const std::string ext = extensionOf(fs::u8path(path).filename().u8string());
 	if(ext == ".cue")
@@ -721,6 +818,15 @@ DiscInfo inspectDisc(const std::string &path)
 			return inspectCue(cue, nullptr);
 	}
 	return inspectAlone(path);
+}
+
+} // namespace
+
+DiscInfo inspectDisc(const std::string &path)
+{
+	DiscInfo info = inspectFile(path);
+	readKeys(&info);
+	return info;
 }
 
 DiscInfo inspectDisc(const std::string &fileName, uint64_t size, const ByteReader &read)
@@ -821,7 +927,7 @@ std::vector<DiscInfo> scanFolder(const std::string &folder,
 		fs::directory_options::skip_permission_denied, ec);
 	for(; !ec && it != fs::recursive_directory_iterator(); it.increment(ec))
 	{
-		if(it.depth() > 3)
+		if(it.depth() > 3 || (it->is_directory(ec) && isSystemFolder(it->path())))
 		{
 			it.disable_recursion_pending();
 			continue;

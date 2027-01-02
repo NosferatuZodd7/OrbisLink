@@ -359,6 +359,31 @@ ORBISLINK_TEST(a_lost_frame_is_over_at_the_next_keyframe)
 	CHECK_EQ(player.recording->lost, 1);
 }
 
+// Whole frames that never came, many in a row: chiaki tells of none of them, or of fewer than none where the index starts over.
+ORBISLINK_TEST(frames_lost_whole_are_counted_past_the_end_of_their_index)
+{
+	const Stream stream = encode(CHIAKI_CODEC_H264, 640, 360, 4, { 0, 1, 2, 3 });
+	Player player;
+	static ChiakiVideoReceiver receiver; // made up: only what says which frames came
+	receiver.frame_index_prev = receiver.profile_cur = -1;
+	console->stream_connection.video_receiver = &receiver;
+	deliver(stream.header);
+	deliver(stream.frames[0]);
+	CHECK_EQ(player.recording->lost, 0);
+	receiver.profile_cur = 0;
+	const auto came = [&](ChiakiSeqNum16 before, int32_t now, size_t frame, int32_t told) {
+		receiver.frame_index_prev = receiver.frame_index_prev_complete = before;
+		receiver.frame_index_cur = now;
+		player.recording->lost = 0;
+		deliver(stream.frames[frame], told);
+		return player.recording->lost;
+	};
+	CHECK_EQ(came(100, 101, 1, 0), 0);
+	CHECK_EQ(came(100, 118, 2, 0), 17);
+	CHECK_EQ(came(65530, 12, 3, 12 - 65531 + 1), 17);
+	console->stream_connection.video_receiver = nullptr;
+}
+
 ORBISLINK_TEST(broken_samples_are_refused_and_over_at_the_next_keyframe)
 {
 	const Stream stream = encode(CHIAKI_CODEC_H264, 640, 360, 30, { 0, 20 });

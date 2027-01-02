@@ -250,6 +250,12 @@ def main():
                     f"{file.relative_to(ROOT)}:{line} (Text) does not say textFormat: Text.PlainText — "
                     f"without it a name from outside is drawn as HTML, and may load a picture from the network"
                 )
+        # A theme may have a typeface of its own: a text that sets only its size is left in the style's.
+        for match in re.finditer(r"(?<![\w.])Text(?:Edit|Input|Area|Field)?\s*\{", code):
+            own = own_text(code, pairs, match.end())
+            if re.search(r"(?<![\w.])font\.pixelSize\s*:", own) and not re.search(r"(?<![\w.])font(?:\.family)?\s*:", own):
+                line = code.count("\n", 0, match.start()) + 1
+                problems.append(f"{file.relative_to(ROOT)}:{line} sets font.pixelSize and no font or font.family")
         # Merging two branches that added the same line leaves it twice, and the file no longer loads.
         for start, end in pairs:
             own = own_text(code, pairs, start + 1)[1:-1]

@@ -5,7 +5,7 @@
 #include "orbislink/net/net_utils.h"
 #include "orbislink/qt/app_controller.h"
 #include "orbislink/qt/archive_tool.h"
-#include "orbislink/qt/games_controller.h"
+#include "orbislink/qt/converter_tool.h"
 #include "orbislink/qt/window_chrome.h"
 #include "orbislink/settings/settings_store.h"
 
@@ -147,13 +147,10 @@ QString Diagnostics::report(AppController *app)
 			<< (app->titanCoreReport().isEmpty() ? QStringLiteral("not asked (it is, after a PS5 package installs)")
 												 : app->titanCoreReport())
 			<< "\n";
-		const QString chosen = QString::fromStdString(app->settings().packwrightPath);
-		const QString packwright = GamesController::findPackwright(chosen);
-		out << "Packwright       "
-			<< (!packwright.isEmpty() ? packwright
-				: QStringLiteral("not found") + (chosen.isEmpty() ? QString() : QStringLiteral(" (chosen: ") + chosen
-					+ QStringLiteral(", not a program)")))
-			<< "\n";
+		const auto orNone = [](const QString &path) { return path.isEmpty() ? QStringLiteral("none") : path; };
+		const QString own = QDir(ConverterTool::ownFolder()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).join(QStringLiteral(", "));
+		out << "PS5 converter    chosen: " << orNone(QString::fromStdString(app->settings().packwrightPath)) << "; ps5upload's downloaded: "
+			<< orNone(own) << "; Packwright: " << orNone(ConverterTool::findPackwright({})) << "\n";
 		const QString sevenZip = ArchiveTool::find();
 		out << "7-Zip            " << (!sevenZip.isEmpty() ? sevenZip : QStringLiteral("not found")) << "\n";
 

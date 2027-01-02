@@ -9,6 +9,7 @@
 #include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "orbislink/common/json.h"
+#include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/installer/error_codes.h"
@@ -76,7 +77,11 @@ public:
 	ScriptedInstaller() : InstallOnlyBackend("not offered") {}
 	std::string name() const override { return "scripted"; }
 	std::string endpoint() const override { return std::string(); }
-	bool probe(std::string *) override { return true; }
+	bool probe(std::string *) override
+	{
+		++probes;
+		return true;
+	}
 	InstallerResult installDirect(const std::vector<std::string> &, InstallTaskHandle *) override
 	{
 		++installs;
@@ -90,6 +95,7 @@ public:
 	bool followsTasks() const override { return follows; }
 
 	InstallerResult answer = InstallerResult::success();
+	int probes = 0;
 	int installs = 0;
 	int progress = 0;
 	bool follows = true;
@@ -113,8 +119,10 @@ public:
 	std::string versionsChecked() const override { return "1.0"; }
 	ProviderReport detect(const ProviderFacts &) override { return report; }
 	IInstallerBackend *installer() override { return &scripted; }
+	bool tellsJailbreak() const override { return tells; }
 
 	ProviderReport report;
+	bool tells = false;
 	ScriptedInstaller scripted;
 
 private:
@@ -247,6 +255,22 @@ ORBISLINK_TEST(rpi_is_not_asked_again_by_work_that_is_over)
 	endThisThreadsWorkWhen(nullptr);
 	CHECK(result.kind == ErrorKind::Unreachable);
 	CHECK(took < 3000); // on Windows, a closed port takes two to say so
+}
+
+// Nor with an address that is not this PC's any more: the queue asks with the new one. The first time it goes as it was given.
+ORBISLINK_TEST(rpi_is_not_asked_again_for_a_package_that_moved)
+{
+	ProviderTarget target = targetAt(closedPort());
+	target.maxAttempts = 3;
+	target.backoffBaseMs = 1;
+	for(const bool moved : { true, false })
+	{
+		int looked = 0;
+		InstallTaskHandle handle;
+		handle.moved = [&]() { ++looked; return moved; };
+		CHECK(makeGoldHenRpiProvider(target)->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).kind == ErrorKind::Unreachable);
+		CHECK_EQ(looked, moved ? 1 : 2);
+	}
 }
 
 ORBISLINK_TEST(rpi_console_errors_are_described)
@@ -462,7 +486,7 @@ ORBISLINK_TEST(goldhen_is_detected_by_its_api_or_by_what_ftp_says)
 	CHECK(nexHen.serveFixture(fixture("nexhen.json")));
 	CHECK(nexHen.start());
 	report = look(makeGoldHenRpiProvider, targetAt(nexHen.port()), facts);
-	CHECK(contains(report.info(Capability::Install).note, "Another installer answers"));
+	CHECK(contains(report.info(Capability::Install).note, "not accepted (HTTP 404)"));
 
 	// Its folder in /data says it when the greeting does not.
 	facts.ftpGreeting = "220 FTP ready";
@@ -1017,7 +1041,7 @@ ORBISLINK_TEST(etahen_is_not_asked_on_a_ps4)
 	const ProviderReport report = look(makeEtaHenProvider, targetAt(closedPort(), true), facts);
 	CHECK(report.present);
 	CHECK(report.info(Capability::Install).reach == Reach::Silent);
-	CHECK(contains(report.info(Capability::Install).note, "DPI_v2=1"));
+	CHECK(contains(report.info(Capability::Install).note, "toolbox, under Services"));
 }
 
 // ── Prospero Manager (prospero.json) ─────────────────────────────────────
@@ -1185,6 +1209,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		signs.ps5 = cell[1] == "ps5";
 		signs.nexHen = cell[2] == "yes";
 		signs.etaHen = cell[3] == "yes";
+		signs.onionHen = cell[3] == "onion";
 		signs.rpi = cell[4] == "yes";
 		signs.greeting = cell[5] == "ftpsrv" ? "220-Welcome to ftpsrv.elf running on pid 77" : "220 " + cell[5] + " v2.4b18 FTP";
 		signs.ftpPort = static_cast<uint16_t>(std::stoi(cell[6]));
@@ -1229,7 +1254,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		CHECK(generic.offers(Capability::Files));
 		CHECK(generic.offers(Capability::Klog));
 	}
-	CHECK_EQ(cases, 36);
+	CHECK_EQ(cases, 41);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
@@ -1379,8 +1404,35 @@ ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 	CHECK_EQ(installer(dpi, true), std::string("etahen"));
 	CHECK_EQ(installer(dpi, false), std::string());
 	CHECK_EQ(installer(dpi, true, 404), std::string());
-	CHECK_EQ(installer("<html><head><title>OnionHEN Package Installer</title></head><body>DPIv2</body></html>", true), std::string());
+	CHECK_EQ(installer("<html><head><title>OnionHEN</title></head><body>DPIv2</body></html>", true), std::string());
 	CHECK_EQ(installer("<html></html>", true), std::string());
+}
+
+// The title is the plugin's own (OnionBuddies/onionHEN-dpiv2-plugin, webui/dist/index.html).
+ORBISLINK_TEST(onionhens_installer_names_it_and_installs_nothing)
+{
+	std::atomic<int> status { 200 };
+	FakeHttpServer server;
+	server.setHandler([&](const std::string &, const std::string &, const std::string &) {
+		return FakeHttpServer::Answer { status, "<!doctype html><html lang=\"en\"><head><title>OnionHEN Package Installer</title></head></html>" };
+	});
+	CHECK(server.start());
+	const auto found = [&](bool ps5) {
+		ProviderTarget target = targetAt(server.port(), ps5);
+		ProviderFacts facts;
+		facts.ftpOk = true; // etaHEN's port, and no folder to go by
+		facts.ftpPort = 1337;
+		facts.ftpGreeting = "220 Service is ready";
+		findJailbreak(target, makeConsoleProviders(target), facts);
+		return facts.jailbreak;
+	};
+	const Jailbreak runs = found(true);
+	CHECK_EQ(runs.name, std::string("OnionHEN"));
+	CHECK(runs.answered());
+	CHECK_EQ(runs.installer, std::string());
+	CHECK(found(false).name != "OnionHEN"); // a PS4 runs none
+	status = 404;
+	CHECK(found(true).name != "OnionHEN");
 }
 
 ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
@@ -1389,6 +1441,29 @@ ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
 	consoleGreeted(target.host, "");
 	CHECK(contains(makeNexHenProvider(target)->installer()->endpoint(), ":9090"));
 	CHECK(contains(makeEtaHenProvider(target)->installer()->endpoint(), ":12800")); // DPI v2's, always
+}
+
+// GoldHEN's payload loader and etaHEN's DPI v1, which shows a notification for each connection.
+// GoldHEN's is never asked either, by anybody (test_console_said).
+ORBISLINK_TEST(nexhen_is_not_looked_for_on_the_9090_of_etahen)
+{
+	const auto asked = [](const std::string &greeting, uint16_t port) {
+		auto nexHen = std::make_unique<ScriptedProvider>("nexhen", Support::Supported);
+		nexHen->tells = true;
+		const ScriptedInstaller &installer = nexHen->scripted;
+		std::vector<std::unique_ptr<ConsoleProvider>> providers;
+		providers.push_back(std::move(nexHen));
+		ProviderFacts facts;
+		facts.ftpOk = true;
+		facts.ftpPort = 2121;
+		facts.ftpGreeting = greeting;
+		findJailbreak(targetAt(port, true), providers, facts);
+		CHECK_EQ(facts.jailbreak.name == "nexHEN", installer.probes == 1);
+		return installer.probes;
+	};
+	CHECK_EQ(asked("220 Welcome to etaHEN 2.5B FTP", 9090), 0);
+	CHECK_EQ(asked("220 Welcome to etaHEN 2.5B FTP", 12800), 1); // where a PS4's nexHEN answers
+	CHECK_EQ(asked("220-Welcome to ftpsrv.elf running on pid 77", 9090), 1); // nexHEN's own
 }
 
 // ── the router ───────────────────────────────────────────────────────────
@@ -1486,6 +1561,55 @@ ORBISLINK_TEST(router_says_why_nothing_can)
 		CHECK(router.uninstallGame("CUSA00001").kind == ErrorKind::NotSupported);
 		CHECK(!router.probe(nullptr));
 	}
+}
+
+// What answers and refuses is not what does not answer: said, with its code, by every installer and in the log.
+ORBISLINK_TEST(an_installer_that_refuses_is_not_one_that_is_away)
+{
+	FakeHttpServer server;
+	std::atomic<bool> refuses { true };
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		if(refuses || path == "/api/install")
+			return FakeHttpServer::Answer { 403, "Forbidden", "text/plain", false };
+		return FakeHttpServer::Answer { 200, R"({"status":"success","exists":"false"})", "application/json", false };
+	});
+	CHECK(server.start());
+	for(const bool ps5 : { false, true })
+		for(const char *choice : { "auto", "goldhen" })
+		{
+			if(ps5 && std::string(choice) != "auto")
+				continue; // the Remote Package Installer is a PS4's
+			ProviderRouter router(targetAt(server.port(), ps5), choice);
+			std::string detail;
+			CHECK(!router.probe(&detail));
+			CHECK(contains(detail, "not accepted (HTTP 403)"));
+			CHECK(!contains(detail, "answer:") && !contains(detail, "No installer"));
+			InstallTaskHandle handle;
+			CHECK(router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).unavailable()); // the queue waits
+		}
+	ProviderFacts folder;
+	for(const bool ps5 : { false, true })
+	{
+		const char *name = ps5 ? "etaHEN" : "nexHEN";
+		auto provider = (ps5 ? makeEtaHenProvider : makeNexHenProvider)(targetAt(server.port(), ps5));
+		folder.installers.clear();
+		folder.jailbreak.name = name;
+		InstallerAnswer &said = folder.installers[provider->id()];
+		said.ok = provider->installer()->probe(&said.detail);
+		CHECK(contains(provider->detect(folder).info(Capability::Install).note, "not accepted (HTTP 403)"));
+	}
+
+	refuses = false;
+	Logger::instance().setLevel(LogLevel::Info);
+	Logger::instance().setConsoleOutput(false);
+	ProviderRouter router(targetAt(server.port()));
+	InstallTaskHandle handle;
+	CHECK(!router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
+	std::string log;
+	for(const std::string &line : Logger::instance().recent())
+		log += line + "\n";
+	Logger::instance().setLevel(LogLevel::Off);
+	CHECK(contains(log, "Remote Package Installer answered, not accepted (HTTP 403)"));
 }
 
 ORBISLINK_TEST(router_on_a_nexhen_console_explains_what_it_lacks)

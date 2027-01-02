@@ -16,6 +16,7 @@ import QtQuick.Dialogs
 
 GlassDialog {
     id: dialog
+    warns: removing
     size: "medium"
     eyebrow: qsTr("NOVA") + "  ·  " + qsTr("Experimental")
     title: removing ? qsTr("Remove NOVA and forget devices")

@@ -50,14 +50,32 @@ ColumnLayout {
     }
     onLoadingChanged: shown = false
 
-    // The mark of the app, for the empty state (the rendered logo, never redrawn).
-    Image {
+    // The mark of the app, for the empty state (the rendered logo, never
+    // redrawn). In a theme with a scene the scene stands here instead, in the
+    // free room above the view; with too little of it the mark stays.
+    Item {
+        id: emblem
+        readonly property real room: Math.min(320, height + view.y - Theme.space4)
         Layout.alignment: Qt.AlignHCenter
         visible: view.kind === "empty" && view.iconName.length === 0 && !view.brief
-        source: "qrc:/icons/app/128.png"
-        sourceSize.width: Theme.space12 + Theme.space4
-        sourceSize.height: Theme.space12 + Theme.space4
-        fillMode: Image.PreserveAspectFit
+        implicitWidth: Theme.space12 + Theme.space4
+        implicitHeight: implicitWidth
+        Image {
+            anchors.fill: parent
+            visible: scene.status !== Loader.Ready
+            source: "qrc:/icons/app/128.png"
+            sourceSize.width: parent.width
+            sourceSize.height: parent.height
+            fillMode: Image.PreserveAspectFit
+        }
+        SceneSlot {
+            id: scene
+            wanted: emblem.room >= 200
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.round(height * 1.25)
+            height: emblem.room
+        }
     }
     // The kind's icon on a disc of its tone.
     Rectangle {
@@ -65,7 +83,7 @@ ColumnLayout {
         visible: !view.brief && (view.toned || (view.kind === "empty" && view.iconName.length > 0))
         implicitWidth: Theme.space12 + Theme.space2
         implicitHeight: implicitWidth
-        radius: width / 2
+        radius: Theme.corner(width)
         color: view.toned ? view.toneFill : Theme.tagFill
         Icon {
             anchors.centerIn: parent
@@ -91,7 +109,7 @@ ColumnLayout {
         textFormat: Text.PlainText
         text: view.title
         color: view.loading ? Theme.textSecondary : Theme.textPrimary
-        font: view.loading ? Theme.typeBody : Theme.typeHeading
+        font: view.loading ? Theme.typeBody : Theme.typeDialogTitle
         Accessible.role: view.loading ? Accessible.StaticText : Accessible.Heading
         Accessible.name: text
     }

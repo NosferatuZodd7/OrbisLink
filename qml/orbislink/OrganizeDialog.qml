@@ -15,6 +15,7 @@ GlassDialog {
     size: "large"
     height: Math.min(Theme.dialogMaxHeight, parent ? parent.height - 2 * Theme.space6 : Theme.dialogMaxHeight)
     eyebrow: dialog.folderName
+    eyebrowAsIs: true
     title: qsTr("Organise packages")
     closePolicy: shelf.organizing ? Popup.NoAutoClose : Popup.CloseOnEscape
 
@@ -176,7 +177,7 @@ GlassDialog {
                 model: dialog.steps
                 spacing: 0
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: Item {
                     id: stepRow
                     required property var modelData
@@ -211,7 +212,7 @@ GlassDialog {
                             text: stepRow.modelData.duplicate
                                   ? qsTr("The same package as %1 — left as it is").arg(stepRow.modelData.sameAs)
                                   : stepRow.modelData.changes ? "→ " + stepRow.modelData.to
-                                  : qsTr("Already named this way")
+                                  : stepRow.modelData.problem || qsTr("Already named this way")
                             color: stepRow.modelData.duplicate ? Theme.warnText
                                    : stepRow.modelData.changes ? Theme.textPrimary : Theme.textSecondary
                             font: renamed ? Theme.typeMono : Theme.typeCaption

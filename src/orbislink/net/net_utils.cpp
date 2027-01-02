@@ -9,6 +9,7 @@
 #	include <net/if_dl.h>
 #endif
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -72,6 +73,9 @@ std::vector<LocalInterface> localInterfaces()
 		for(auto *unicast = adapter->FirstUnicastAddress; unicast; unicast = unicast->Next)
 		{
 			if(!unicast->Address.lpSockaddr || unicast->Address.lpSockaddr->sa_family != AF_INET)
+				continue;
+			// Still being checked against the network: nothing can listen on it yet.
+			if(unicast->DadState == IpDadStateTentative)
 				continue;
 			auto *sin = reinterpret_cast<sockaddr_in *>(unicast->Address.lpSockaddr);
 			LocalInterface iface;
@@ -198,9 +202,43 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 	return (ia & im) == (ib & im);
 }
 
-std::string localAddressForConsole(const std::string &consoleIp)
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, const std::vector<std::string> &offeredTo,
+	const std::vector<LocalInterface> &interfaces)
 {
-	const auto interfaces = localInterfaces();
+	if(serving.empty())
+		return ServeMove::Now;
+	const std::string best = localAddressForConsole(consoleIp, interfaces);
+	if(best.empty() || best == serving) // with no network at all it waits for one
+		return ServeMove::Stay;
+	bool there = false, reached = false;
+	for(const LocalInterface &iface : interfaces)
+	{
+		if(iface.loopback)
+			continue;
+		const auto reaches = [&](const std::string &console) { return sameSubnet(best, console, iface.netmask); };
+		reached = reached || (iface.address == best
+			&& (offeredTo.empty() ? reaches(consoleIp) : std::any_of(offeredTo.begin(), offeredTo.end(), reaches)));
+		if(iface.address != serving)
+			continue;
+		there = true;
+		for(const std::string &console : offeredTo)
+			if(sameSubnet(serving, console, iface.netmask))
+				return ServeMove::Stay;
+	}
+	if(offeredTo.empty())
+	{
+		if(there)
+			return ServeMove::WhenFree;
+		// On the console's own network until a moment ago: a virtual one that is always there would be given to the next
+		// install, and the console cannot reach it. Waited for, as it comes back.
+		// shortcut: the mask of a network that is gone is not known; /24 is what homes have.
+		return reached || !sameSubnet(serving, consoleIp, "255.255.255.0") ? ServeMove::Now : ServeMove::Stay;
+	}
+	return reached ? ServeMove::Now : ServeMove::Stay;
+}
+
+std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces)
+{
 	for(const auto &iface : interfaces)
 	{
 		if(iface.loopback)
@@ -214,6 +252,21 @@ std::string localAddressForConsole(const std::string &consoleIp)
 			return iface.address;
 	}
 	return std::string();
+}
+
+std::string followedAddress(const std::string &serving, const std::string &best, const std::string &consoleIp,
+	const std::vector<LocalInterface> &interfaces)
+{
+	bool there = false;
+	for(const LocalInterface &iface : interfaces)
+	{
+		if(iface.loopback)
+			continue;
+		if(iface.address == best && sameSubnet(best, consoleIp, iface.netmask))
+			return best;
+		there = there || iface.address == serving;
+	}
+	return there ? serving : std::string();
 }
 
 bool tcpProbe(const std::string &host, uint16_t port, int timeoutMs, std::string *banner)

@@ -326,6 +326,7 @@ Column {
         topPadding: Theme.space6
         bottomPadding: Theme.space2
         text: qsTr("%1 now").arg(panel.consoleName)
+        asIs: true
     }
 
     Plate {
@@ -378,7 +379,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         text: qsTr("Technical details: providers, ports and versions checked")
                         color: technicalMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
-                        font: Theme.typeChip
+                        font: Theme.typeChipAsIs
                     }
                 }
                 MouseArea {

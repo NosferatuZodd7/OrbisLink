@@ -68,6 +68,7 @@ bool ProviderRouter::ensureDetected()
 	const std::vector<ProviderReport> found = detectAll(target_, providers_, facts);
 	std::lock_guard<std::mutex> lock(mutex_);
 	facts_.jailbreak = facts.jailbreak;
+	facts_.installers = std::move(facts.installers);
 	reports_ = found;
 	stale_ = false;
 	return true;
@@ -132,6 +133,11 @@ InstallerResult ProviderRouter::none(Capability capability) const
 			return InstallerResult::error(ErrorKind::VersionUntested,
 				report.name + (report.version.empty() ? "" : " " + report.version) + ": " + item.note);
 	}
+	// Something took the connection and refused: not "no installer answers".
+	const std::string instead = answeredInstead(facts_, choice_ == "auto" ? std::string() : choice_);
+	const bool refused = capability == Capability::Install && startsWith(instead, kNotAccepted);
+	if(choice_ != "auto" && refused)
+		return InstallerResult::error(ErrorKind::Unreachable, instead);
 	if(choice_ != "auto")
 		for(size_t i : indices)
 		{
@@ -149,6 +155,8 @@ InstallerResult ProviderRouter::none(Capability capability) const
 		if(report.present && report.id != "generic" && !report.info(capability).note.empty())
 			return InstallerResult::error(ErrorKind::NotSupported, report.name + ": " + report.info(capability).note);
 	}
+	if(refused)
+		return InstallerResult::error(ErrorKind::Unreachable, instead);
 	if(capability == Capability::Install)
 		return InstallerResult::error(ErrorKind::Unreachable, QT_TRANSLATE_NOOP("Messages",
 			"No installer answers on the console: send the package over FTP and install it on the console, or "
@@ -219,7 +227,9 @@ InstallerResult ProviderRouter::route(Capability capability, const Action &actio
 			std::lock_guard<std::mutex> lock(mutex_);
 			stale_ = true;
 		}
-		logWarning("Installer: " + providers_[i]->displayName() + " could not (" + toString(result.kind)
+		logWarning("Installer: " + providers_[i]->displayName()
+			+ (result.httpStatus > 0 ? " answered, not accepted (HTTP " + std::to_string(result.httpStatus)
+									 : std::string(" could not (") + toString(result.kind))
 			+ "), trying the next provider.");
 		last = result;
 	}

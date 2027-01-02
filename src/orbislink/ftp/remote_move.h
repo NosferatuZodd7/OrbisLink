@@ -1,12 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/ftp/at_once.h"
 #include "orbislink/ftp/ftp_client.h"
 
 #include <functional>
 #include <string>
 
 namespace orbislink {
+
+// For a copy through this PC of several files at the same time; without it they go one after another.
+struct ManyFiles
+{
+	// Called from a work of a run of it, whose place is gone on with.
+	AtOnce *atOnce = nullptr;
+	// How far each file is, by its path on the console; `done` of -1 once it is over. Called by one thread at a time.
+	std::function<void(const std::string &file, int64_t done, int64_t total)> eachFile;
+};
 
 // Moves a file or folder on the console to `to` (its full new path).
 //
@@ -19,8 +29,9 @@ namespace orbislink {
 // stays. A mounted folder with something in it is refused before anything is
 // copied; an empty one only stops the delete of the original. Nothing is
 // overwritten: when `to` is taken, the move is refused. `progress` counts
-// each byte twice (down, then up); returning false cancels, and the original
-// stays as it was. `throughPc` says which way it went.
+// each byte twice (down, then up), and is called by one thread at a time;
+// returning false cancels, and the original stays as it was. `throughPc` says
+// which way it went.
 //
 // `stored`: a client of its own for the copy, with Config::asStored, given for
 // a console known to be a PS5 and for no other. Its server may send programs
@@ -29,14 +40,14 @@ namespace orbislink {
 // rename between two may crash the console.
 FtpResult moveOnConsole(FtpClient &ftp, const std::string &from, const std::string &to,
 	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr, bool *throughPc = nullptr,
-	FtpClient *stored = nullptr);
+	FtpClient *stored = nullptr, const ManyFiles &many = {});
 
 // Copies a file or folder of the console to `to` (its full new path),
 // through this PC as a move between disks is (the consoles' servers have no
 // copy command). The original is not touched; nothing is overwritten. Of a
 // PS5, `ftp` is one with Config::asStored.
 FtpResult copyOnConsole(FtpClient &ftp, const std::string &from, const std::string &to,
-	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr);
+	const std::string &scratchDir, const FtpProgressCallback &progress = nullptr, const ManyFiles &many = {});
 
 // SITE CHMOD `mode` ("755", "777") on a file or folder — and, when asked,
 // on everything inside a folder, but for links and what they lead to; at a

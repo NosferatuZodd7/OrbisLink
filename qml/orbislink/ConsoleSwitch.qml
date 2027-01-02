@@ -18,7 +18,6 @@ Item {
     property bool heading: false
     // Why another console cannot be chosen now ("" when it can), asked as
     // the menu opens.
-    property string block: ""
 
     readonly property bool several: app.consoles.length > 1
 
@@ -37,7 +36,6 @@ Item {
     function open() {
         if (!several)
             return
-        block = app.consoleSwitchBlock()
         // Who answers now: the menu fills in as the answers come.
         var all = []
         for (var i = 0; i < app.consoles.length; ++i)
@@ -56,6 +54,7 @@ Item {
         visible: !root.heading
         iconName: "gamepad"
         opensMenu: root.several
+        asIs: true
         text: app.consoleName
         maximumWidth: Theme.sideNavWidth
         width: implicitWidth
@@ -114,7 +113,6 @@ Item {
                       + (ftp === true ? "  ·  FTP" : ftp === false ? "  ·  " + qsTr("no FTP") : "")
                       + (window.inSession(modelData.address) ? "  ·  " + qsTr("Remote Play") : "")
                 iconName: modelData.active ? "check" : modelData.type === "ps5" ? "monitor" : "gamepad"
-                enabled: modelData.active || root.block.length === 0
                 // Closed first: choosing rebuilds this list under the menu.
                 onTriggered: {
                     menu.close()
@@ -124,30 +122,6 @@ Item {
             }
             onObjectAdded: (index, object) => menu.insertItem(index, object)
             onObjectRemoved: (index, object) => menu.removeItem(object)
-        }
-        MenuSeparator {
-            visible: root.block.length > 0
-            height: visible ? implicitHeight : 0
-            contentItem: Rectangle { implicitHeight: Theme.hairline; color: Theme.divider }
-        }
-        // Why the others are greyed out: whole, on as many lines as it takes.
-        MenuItem {
-            visible: root.block.length > 0
-            height: visible ? implicitHeight : 0
-            enabled: false
-            padding: Theme.space2
-            // On the rows' texts: a row's icon column, and the style's own 6 px.
-            leftPadding: 6 + Theme.space4 + Theme.iconControl + Theme.space3
-            rightPadding: Theme.space4
-            text: root.block
-            background: null
-            contentItem: Text {
-                textFormat: Text.PlainText
-                text: root.block
-                color: Theme.textSecondary
-                font: Theme.typeCaption
-                wrapMode: Text.WordWrap
-            }
         }
     }
 }

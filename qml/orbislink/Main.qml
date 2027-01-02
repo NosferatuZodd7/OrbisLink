@@ -58,6 +58,7 @@ ApplicationWindow {
                                                  || app.installerState === "checking"
                                                  || app.installerState === "unknown")
     readonly property bool panelAllowed: ftpConfirmed || installerConfirmed || app.queue.count > 0
+                                         || games.conversions.length > 0
     // Whether the transfers' spine is on screen.
     readonly property bool panelShown: panelVisible && panelAllowed && !streamFullscreen
     // The transfers are a pane beside the page at every width, never over it:
@@ -411,7 +412,16 @@ ApplicationWindow {
     // ("on" is Full), for the whole interface; the pixel ratio; the renderer.
     Binding { target: Theme; property: "motion"; value: ["reduced", "off"].indexOf(app.backgroundAnimation) >= 0 ? app.backgroundAnimation : "full" }
     Binding { target: Theme; property: "dpr"; value: Screen.devicePixelRatio }
+    Binding { target: Theme; property: "lowWindow"; value: window.height < 600 }
     Binding { target: Theme; property: "software"; value: typeof softwareRendering !== "undefined" && softwareRendering === true }
+    // Nobody sees what moves behind the panes: a picture on the stage, or a
+    // window hidden, folded or behind another.
+    readonly property bool away: window.visibility === Window.Minimized
+                                 || !window.visible || window.visibility === Window.Hidden
+                                 || Qt.application.state === Qt.ApplicationInactive
+                                 || Qt.application.state === Qt.ApplicationHidden
+                                 || Qt.application.state === Qt.ApplicationSuspended
+    readonly property bool resting: away || window.anyStreaming
     Component {
         id: glassRoom
         GlassBackground {}
@@ -421,12 +431,17 @@ ApplicationWindow {
         OrbitBackground {
             scenePalette: Theme.orbitPalette
             fps: Orbit.frameRate(Theme.software && Theme.motion === "full" ? "reduced" : app.backgroundAnimation, window.anyStreaming,
-                                 window.visibility === Window.Minimized,
-                                 !window.visible || window.visibility === Window.Hidden
-                                 || Qt.application.state === Qt.ApplicationInactive
-                                 || Qt.application.state === Qt.ApplicationHidden
-                                 || Qt.application.state === Qt.ApplicationSuspended)
+                                 window.visibility === Window.Minimized, window.away)
         }
+    }
+
+    // Over the background at rest, a light that follows the game's sound.
+    Loader {
+        objectName: "soundLight"
+        anchors.fill: parent
+        active: app.soundLight && window.anyStreaming && !window.streamFullscreen && !window.away
+                && Theme.motion === "full" && !Theme.software && GraphicsInfo.api !== GraphicsInfo.Software
+        sourceComponent: SoundLight { sessions: [stream, stream2].filter(one => one) }
     }
 
     // The panes, straight on the backdrop with Theme.paneGap around and
@@ -499,7 +514,8 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     // In full screen the picture has the whole window.
-                    color: window.streamFullscreen ? "transparent" : fill
+                    // Solid with a picture in it: the sheet's colour at the picture's corners is, and the light behind shows through no other.
+                    color: window.streamFullscreen ? "transparent" : window.anyStreaming ? Theme.over(fill, Theme.backdropBase) : fill
                     border.width: window.streamFullscreen ? 0 : Theme.hairline
                     radius: window.streamFullscreen ? 0 : Theme.radiusPane
 
@@ -871,6 +887,8 @@ ApplicationWindow {
         onBack: window.closeSection()
     }
     PayloadsView {
+        id: payloadsView
+        onAskingChanged: if (!asking) nexHenDialog.ask()
         parent: window.overSection === "payloads" ? sectionOverlay.slot : payloadsSlot.contentItem
         anchors.fill: parent
         visible: window.view === "payloads" || window.overSection === "payloads"
@@ -973,6 +991,7 @@ ApplicationWindow {
     ServiceHelpDialog {
         id: serviceHelpDialog
         onOpenPayloads: window.showSection("payloads")
+        onClosed: nexHenDialog.ask()
     }
     PrepareDialog {
         id: prepareDialog
@@ -980,6 +999,34 @@ ApplicationWindow {
     }
     UpdateDialog { id: updateDialog }
     DiscDropDialog { id: discDropDialog }
+    // An install waits for nexHEN, and that console can take it now.
+    ConfirmDialog {
+        id: nexHenDialog
+        objectName: "nexHenDialog"
+        readonly property var asked: payloads.nexHenQuestion
+        otherText: qsTr("Not now")
+        confirmText: qsTr("Send nexHEN")
+        confirmIcon: "zap"
+        // One window at a time: each waits for the other to close.
+        property var heldHelp: null
+        function ask() {
+            if (!asked.address || serviceHelpDialog.visible || payloadsView.asking)
+                return
+            payload = asked.address
+            heading = qsTr("Send nexHEN to %1?").arg(asked.name)
+            body = asked.text
+            open()
+        }
+        onAskedChanged: asked.address ? ask() : close()
+        onConfirmed: (address) => payloads.answerNexHen(address, true)
+        onClosed: {
+            // The button closes it before it confirms: by then that answer was taken, and this one is of nothing.
+            Qt.callLater(function(address) { payloads.answerNexHen(address, false) }, payload)
+            if (heldHelp && !(heldHelp[0] === "ftp" ? app.canUseFtp : app.canInstallDirectly)) // else it came meanwhile
+                app.serviceHelp(heldHelp[0], heldHelp[1], heldHelp[2])
+            heldHelp = null
+        }
+    }
     ConfirmDialog {
         id: foreignTaskConfirm
         objectName: "foreignTaskConfirm"
@@ -989,6 +1036,34 @@ ApplicationWindow {
         onConfirmed: (id) => app.retryTask(id, true)
     }
 
+    // Before closing stops what still runs: asked once, and not at all when nothing does.
+    property bool closeAgreed: false
+    property int shownAs: Window.Windowed
+    onVisibilityChanged: if (visibility !== Window.Minimized && visibility !== Window.Hidden) shownAs = visibility
+    onClosing: (close) => {
+        const question = closeAgreed ? "" : app.closingQuestion()
+        if (question.length === 0)
+            return
+        close.accepted = false
+        if (visibility === Window.Minimized)
+            visibility = shownAs
+        closeConfirm.body = question
+        closeConfirm.open()
+    }
+    ConfirmDialog {
+        id: closeConfirm
+        objectName: "closeConfirm"
+        heading: qsTr("Close OrbisLink?")
+        confirmText: qsTr("Close")
+        onConfirmed: { window.closeAgreed = true; window.close() }
+    }
+    Timer { // what it asks about may end meanwhile
+        interval: 1000
+        repeat: true
+        running: closeConfirm.opened
+        onTriggered: if (app.closingQuestion().length === 0) closeConfirm.close()
+    }
+
     Connections {
         target: app
         function onUpdateAvailable(version) { updateDialog.open() }
@@ -996,6 +1071,10 @@ ApplicationWindow {
         // The installer's help as the queue starts waiting for it comes up
         // once: after that the queue's banner has it.
         function onServiceHelp(kind, title, text) {
+            if (nexHenDialog.visible) {
+                nexHenDialog.heldHelp = [kind, title, text]
+                return
+            }
             var queueWaits = kind !== "ftp" && app.waitingForInstaller
             if (queueWaits && window.installerHelpSeen)
                 return

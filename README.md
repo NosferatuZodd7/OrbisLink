@@ -109,7 +109,7 @@ In the testing builds (`v1.4.5-dev.N`, from the `beta` branch), not yet in a sta
 | ShadowMountPlus is never started on its own: **Start ShadowMountPlus again** is a button, and a download for it says where from first and needs a pinned SHA-256; all builds | — | 🧪 |
 | Text from the console (FTP greeting, game names, drives, notifications) is always shown as plain text; replies from the console's services are capped in size; all builds | 🧪 | 🧪 |
 | Removing an app from the store, uninstalling or moving a game ask first, with Cancel as the default | 🧪 | 🧪 |
-| Payload library: Titan Core, kstuff-lite and etaHEN downloaded when used, only from their authors' own GitHub releases and only if the SHA-256 matches the one the release gives (its checksums file, else GitHub's SHA-256 of the file); each release's SHA-256 kept at its first download, and the same release with another file refused; origin, version and licence shown and agreed to first; **Update automatically** per tool, off by default; testing builds only ([details](docs/app-guide.md#titan-core-kstuff-lite-and-etahen-testing-builds)) | — | 🧪 |
+| Payload library: Titan Core, kstuff-lite, kstuff-ng, kstuff-ng-p2k, nexHEN and etaHEN downloaded when used, only from their authors' own GitHub releases and only if the SHA-256 matches the one the release gives (its checksums file, else GitHub's SHA-256 of the file); each release's SHA-256 kept at its first download, and the same release with another file refused; origin, version and licence shown and agreed to first; **Update automatically** per tool, off by default; testing builds only ([details](docs/app-guide.md#tools-from-their-authors-testing-builds)) | — | 🧪 |
 | The community payload list is never used for kstuff, Titan Core, etaHEN, firmware-library loaders, jailbreaks or the Linux and Windows loaders; all builds | — | 🧪 |
 
 ### In development
@@ -188,11 +188,11 @@ place, change permissions, delete on the console.*
 | PS5 — nexHEN FTP server | 2121 | comes with nexHEN, on by default |
 | PS5 — nexHEN package server | 9090 | comes with nexHEN; found by itself on a PS5 when the set port is silent |
 | PS5 — OnionHEN's FTP plugin | 1337 | put its plugin `FTPS00001.elf` in `/data/OnionHEN/plugins`; packages go through Prospero Manager |
-| PS5 — etaHEN FTP server | 1337 | `FTP=1` in etaHEN's `config.ini` |
+| PS5 — etaHEN FTP server | 1337 | on in etaHEN's toolbox, under Services (3.0 Beta has it off by default) |
 | PS5 — ftpsrv payload FTP server | 2121 | load the payload (the app finds the port by itself); the official 0.23 stops at firmware 14.23 |
 | PS5 — zftpd payload FTP server | 2120 | load the payload, 1.7.3 or newer on firmware 14.40 or newer (the app finds the port by itself) |
 | PS5 — Titan Core (optional: starts PS5 fake packages on 12.00–13.60) | 8097 | load the Titan Core payload on the console (Payloads → Library offers it in the testing builds) |
-| PS5 — etaHEN DPI v2 installer | 12800 | `DPI_v2=1` in etaHEN's `config.ini` |
+| PS5 — etaHEN DPI v2 installer | 12800 | on in etaHEN's toolbox, under Services |
 | PS5 — Prospero Manager (when there is no nexHEN or DPI v2) | 7070 | load the Prospero Manager payload |
 
 The PS5 FTP port has its own setting, because it differs from the PS4's:
@@ -203,8 +203,10 @@ still has to be confirmed on a real PS5.
 
 PS5 fake packages (`PPSA…`) install on a PS5 like PS4 ones, and the app
 follows Titan Core preparing them when it runs. A PS5 game folder or image
-on the PC is made into one with [Packwright](https://github.com/itsmemac/Packwright),
-installed separately (it is not part of OrbisLink).
+on the PC, already decrypted, is made into one by the converter of
+[ps5upload](https://github.com/phantomptr/ps5upload), which the first conversion
+downloads from its author's GitHub, or by [Packwright](https://github.com/itsmemac/Packwright),
+installed separately (neither is part of OrbisLink).
 
 A game downloaded as an archive (`.zip`, `.7z`, `.rar`, or its volumes such
 as `.part1.rar` and `.7z.001`) shows in the Games section as one game, read
@@ -342,7 +344,9 @@ release) and keeps them; the package gets the "Jak v2" emulator, its config
 with the game's serial, its param.sfo with the game's IDs and name (from the
 emulator's title list), the settings known for that game, and its official
 cover when there is one. Each game's dialog can change them: the picture's
-quality and shape, a real 16:9 view, the emulator, the controller. PS1
+quality and shape, a real 16:9 view, the patches PCSX2's collection has for
+that disc (50 or 60 frames a second, 480p, no blur; experimental), the emulator,
+the controller. PS1
 discs use the PS1 emulator from the same download, as PS Classics fPKG
 Builder does, with their music: a game with one file per track is joined as it
 is packed. The discs of one game go into one package.
@@ -466,6 +470,10 @@ hundred euros a year, which is not justified for a project that is not sold.
 - [x] PS2 disc converted, sent and installed on a PS4 (Remote Package Installer)
 - [x] PS2 game with settings of its own: the menus of Digimon Rumble Arena 2 on a PS4
 - [ ] PS2 game with a script or a 16:9 patch, and one on the "Rogue v1" emulator
+- [ ] PS2 game with a 60 FPS patch on each emulator, and a patched game that loads several programs
+- [ ] Any PS1 game converted now: each has `--ps1-title-id` in its config
+- [ ] PS1 game with a LibCrypt key, one at 60 Hz, and one with a Lua script
+- [ ] PS1 game on several discs with a different LibCrypt key on each: past the protection on disc 2, with disc 1's save
 - [ ] PS1 game with CD music, and one whose controller setting was changed
 - [ ] PS1 or PS2 game on several discs: changing the disc
 - [x] FTP on a jailbroken PS5: browse, upload, move folders
@@ -575,7 +583,9 @@ The interface is set in [Figtree](https://github.com/erikdkennedy/figtree), by E
 Kennedy, and its technical values in
 [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL
 Open Font License 1.1 (see [`third-party/figtree`](third-party/figtree) and
-[`third-party/jetbrains-mono`](third-party/jetbrains-mono)), and
+[`third-party/jetbrains-mono`](third-party/jetbrains-mono)). The Tactical, Ember and Bloom themes
+also use Barlow Condensed, Share Tech Mono, Shippori Mincho B1 and EB Garamond, under the
+same licence ([`third-party/theme-fonts`](third-party/theme-fonts)), and
 its icons come from [Lucide](https://lucide.dev/), under the ISC licence (see
 [`third-party/lucide`](third-party/lucide); `scripts/generate-icons.py` turns them into
 `qml/orbislink/Icons.js`).

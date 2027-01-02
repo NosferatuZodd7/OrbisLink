@@ -7,6 +7,7 @@
 // the list says is there is what is refused.
 
 #include "orbislink/common/json.h"
+#include "orbislink/library/game_parts.h"
 #include "orbislink/library/install_rules.h"
 #include "orbislink/library/shared_folders.h"
 
@@ -104,6 +105,15 @@ public:
 	std::pair<std::string, std::string> stands(const InstallPackage &package) const;
 	// What is left of the free space once all that is queued is there; -1 when not known.
 	int64_t room() const;
+	bool known() const; // what the console has was read
+	// Packages that are not of the list (the window's library), by game, as each stands on the console.
+	std::vector<GameParts> games(const std::vector<NamedPackage> &packages) const;
+	// Why a thing that is not of the list does not go by itself: refusalCode(); empty when it may.
+	std::string refusal(const InstallPackage &package) const;
+	// Why a job that ended without going in may not go again as it is now ("" when it may): refusalText().
+	std::string whyNotAgain(const std::string &jobId) const;
+	// Another number whenever what the console has, or will have, is seen to change.
+	uint64_t changes() const;
 	// How a game is shown, wherever a job of it is: its name, and the thing of the list whose picture is its own.
 	struct Face
 	{

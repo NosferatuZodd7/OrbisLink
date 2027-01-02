@@ -4,7 +4,9 @@
 #include "orbislink/console/console_manager.h"
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/http/local_http_server.h"
+#include "orbislink/library/activity_keeper.h"
 #include "orbislink/net/console_locator.h"
+#include "orbislink/net/send_budget.h"
 #include "orbislink/net/who_answers.h"
 #include "orbislink/providers/nexhen_queue.h"
 #include "orbislink/providers/provider_router.h"
@@ -29,10 +31,13 @@
 #include <deque>
 #include <functional>
 #include <future>
+#include <list>
 #include <set>
 #include <memory>
 
 namespace orbislink {
+
+enum class ServeMove;
 
 // Bridge between the core (its own threads) and QML (the UI thread).
 // The core does not know Qt: this is where listeners are forwarded to
@@ -121,6 +126,11 @@ class AppController : public QObject
 	Q_PROPERTY(bool downloadMoving READ downloadMoving NOTIFY downloadChanged)
 	// The transfer under way is a copy on the console (not a move).
 	Q_PROPERTY(bool downloadCopying READ downloadCopying NOTIFY downloadChanged)
+	// The files of it on their way: [{ name, percent }].
+	Q_PROPERTY(QVariantList downloadFiles READ downloadFiles NOTIFY downloadChanged)
+	// How many files of the console in use are copied at the same time, 1 to ftpMostAtOnce; used at once.
+	Q_PROPERTY(int ftpAtOnce READ ftpAtOnce WRITE setFtpAtOnce NOTIFY settingsChanged)
+	Q_PROPERTY(int ftpMostAtOnce READ ftpMostAtOnce CONSTANT)
 	// Settings → Advanced mode for FTP (protected areas, server commands).
 	Q_PROPERTY(bool ftpAdvancedMode READ ftpAdvancedMode NOTIFY settingsChanged)
 	Q_PROPERTY(QStringList ftpShortcuts READ ftpShortcuts NOTIFY ftpShortcutsChanged)
@@ -148,12 +158,21 @@ class AppController : public QObject
 	Q_PROPERTY(bool backgroundPalette READ backgroundPalette NOTIFY backgroundChanged)
 	Q_PROPERTY(QVariantMap backgroundTones READ backgroundTones NOTIFY backgroundChanged)
 	Q_PROPERTY(bool backgroundMotion READ backgroundMotion NOTIFY backgroundChanged)
+	Q_PROPERTY(bool soundLight READ soundLight NOTIFY backgroundChanged)
 	// The card about OrbisLink TV under the consoles (Settings › General).
 	Q_PROPERTY(bool showSiblingTip READ showSiblingTip WRITE setShowSiblingTip NOTIFY showSiblingTipChanged)
 	Q_PROPERTY(bool showTechnicalDetails READ showTechnicalDetails WRITE setShowTechnicalDetails NOTIFY showTechnicalDetailsChanged)
 	// The Orbit theme's animation: "on", "reduced" or "off".
 	Q_PROPERTY(QString backgroundAnimation READ backgroundAnimation NOTIFY backgroundChanged)
+	// The scene of the themes that have one (Ember, Bloom):
+	// { shown, sparks, glow, speed, light }, as Settings::Scene.
+	Q_PROPERTY(QVariantMap scene READ scene NOTIFY backgroundChanged)
 	Q_PROPERTY(orbislink::QueueModel *queue READ queue CONSTANT)
+	// What other devices have on their way or waiting on these consoles, as they say: title, who ("tv", "pc", "phone"), state,
+	// percent (-1: not known), console (empty: the one in use), silent (no news of it).
+	Q_PROPERTY(QVariantList otherDevices READ otherDevices NOTIFY otherDevicesChanged)
+	// Something they left there cannot be read.
+	Q_PROPERTY(bool otherDevicesUnsure READ otherDevicesUnsure NOTIFY otherDevicesChanged)
 	Q_PROPERTY(orbislink::FtpModel *files READ files CONSTANT)
 	Q_PROPERTY(QString version READ version CONSTANT)
 	// True when the application was built with Remote Play.
@@ -275,12 +294,18 @@ public:
 	// All that is known of it; with no name when none was found.
 	provider::Jailbreak jailbreakAt(const QString &address) const { return jailbreaks_.value(address); }
 	QVariantMap transfers() const { return transfers_; }
+	// The same news of one send (sendTo's id): its upload, then the install made of it. Told with transfersChanged.
+	QVariantMap transferOfTask(const QString &id) const { return ofTasks_.value(id).toMap(); }
 	static QString transferKey(const QString &localPath);
 	bool downloadActive() const { return downloadActive_; }
 	QString downloadName() const { return downloadName_; }
 	double downloadProgress() const { return downloadProgress_; }
 	bool downloadMoving() const { return downloadMoving_; }
 	bool downloadCopying() const { return downloadCopying_; }
+	QVariantList downloadFiles() const { return downloadFiles_; }
+	int ftpAtOnce() const { return settingsFor(settings_, settings_.consoleAddress).ftpMaxConnections; }
+	void setFtpAtOnce(int files);
+	static int ftpMostAtOnce() { return FtpClient::kMostAtOnce; }
 	QStringList ftpShortcuts() const;
 	QString streamAspect() const { return QString::fromStdString(settings_.streamAspect); }
 	QString streamLayout() const { return QString::fromStdString(settings_.streamLayout); }
@@ -306,7 +331,9 @@ public:
 	bool backgroundPalette() const { return settings_.backgroundPalette; }
 	QVariantMap backgroundTones() const;
 	bool backgroundMotion() const { return settings_.backgroundMotion; }
+	bool soundLight() const { return settings_.soundLight; }
 	QString backgroundAnimation() const { return QString::fromStdString(settings_.backgroundAnimation); }
+	QVariantMap scene() const;
 	// The picture chosen (a file URL or path) goes behind the glass. False,
 	// with a notice, when it cannot be read.
 	Q_INVOKABLE bool chooseBackground(const QString &file);
@@ -315,16 +342,21 @@ public:
 	Q_INVOKABLE void setBackgroundBlur(int strength);
 	Q_INVOKABLE void setBackgroundPalette(bool fromPicture);
 	Q_INVOKABLE void setBackgroundMotion(bool moving);
+	Q_INVOKABLE void setSoundLight(bool follows);
 	bool showSiblingTip() const { return settings_.showSiblingTip; }
 	Q_INVOKABLE void setShowSiblingTip(bool show);
 	bool showTechnicalDetails() const { return settings_.showTechnicalDetails; }
 	Q_INVOKABLE void setShowTechnicalDetails(bool show);
 	Q_INVOKABLE void setBackgroundAnimation(const QString &mode);
+	// One of the scene's values by its name.
+	Q_INVOKABLE void setScene(const QString &name, const QVariant &value);
 	QString activePreset() const { return QString::fromStdString(settings_.activePreset); }
 	// The "custom" button: the chosen saved look, or the colours set aside.
 	// False when there is none yet (the Personalisation page should open).
 	Q_INVOKABLE bool applyCustomLook();
 	QueueModel *queue() { return &queueModel_; }
+	QVariantList otherDevices() const { return otherDevices_; }
+	bool otherDevicesUnsure() const { return otherDevicesUnsure_; }
 	FtpModel *files() { return &ftpModel_; }
 	QString version() const;
 	// The settings in effect, for whoever needs all of them (the
@@ -339,6 +371,10 @@ public:
 	// The same for any saved console (its address): the one in use as
 	// above, another on its own address and its kind's FTP port.
 	FtpClient::Config ftpClientConfigFor(const std::string &address) const;
+	// What is told and heard of the other devices on the console at that address; null for one not in the list.
+	std::shared_ptr<library::ActivityKeeper> activityAt(const std::string &address) const;
+	// Why something asked for now is not done: another device is at it. From any thread.
+	static QString otherIsAtIt(const library::ActivityJob &whose);
 	// The same to copy files out of it: a PS5's as they are on its disk (Config::asStored).
 	FtpClient::Config ftpCopyConfigFor(const std::string &address) const;
 	// Whether that console's FTP answers: the services say for the one in
@@ -367,7 +403,7 @@ public:
 	// was already on the console; action is "overwrite", "rename" (to name)
 	// or "skip". The other files of the drop go as they were.
 	Q_INVOKABLE void resolveUploadConflicts(const QVariantList &decisions);
-	Q_INVOKABLE void checkServicesNow() { checkServices(true); }
+	Q_INVOKABLE void checkServicesNow();
 	// The services checked now; `search` also looks for the console at once
 	// when it is not where it was saved (a check asked for by hand), else the
 	// search keeps its own pace (a queue waiting for the installer asks every
@@ -391,8 +427,12 @@ public:
 		bool ps5Package = false) const;
 	// What starts a PS5 fake package on a console of that firmware (0: not known):
 	// kstuff up to 11.60, kstuff-ng or the Titan Core payload on 12.00–13.60,
-	// a kstuff made for 14.x on 14.00–14.42.
-	QString ps5StartHint(uint16_t version) const;
+	// a kstuff made for 14.x on 14.00–14.42 (kstuff-ng 1.06 has a file of its
+	// own for it, and nexHEN 2.00 has both). To be read again with kstuff-ng 1.07.
+	Q_INVOKABLE QString ps5StartHint(uint16_t version) const;
+	// What else to say before that console is put in rest mode: on a PS5 known
+	// to have firmware 14.00 or newer, what users report. Else empty.
+	Q_INVOKABLE QString restModeWarning(const QString &address) const;
 	// The last time Titan Core was asked about an install: whether it
 	// answered, its version and what it said (for the diagnostics).
 	QString titanCoreReport() const { return titanCoreReport_; }
@@ -400,7 +440,11 @@ public:
 	// would load the console's network (an automatic save backup, a console
 	// switch) waits for it to end.
 	bool streaming() const { return streaming_; }
-	void setStreaming(bool on) { streaming_ = on; }
+	void setStreaming(bool on)
+	{
+		streaming_ = on;
+		sendBudget().setPlaying(on);
+	}
 	// The consoles Remote Play sessions are on (none, one or two): they can
 	// be others than the one in use. Their networks are the busy ones.
 	QStringList streamingAddresses() const { return streamingAddresses_; }
@@ -414,10 +458,17 @@ public:
 	bool queueBusy() const;
 	// Any console of the list still has something to do.
 	bool workLeft() const;
-	// Work elsewhere (a conversion or a packing) whose result is sent to the
-	// console in use once it is made: a console switch waits for it too.
-	void setSendsPending(std::function<bool()> check) { sendsPending_ = std::move(check); }
-	bool sendsPending() const { return sendsPending_ && sendsPending_(); }
+	// Work elsewhere (a conversion, a download) whose result is sent to that
+	// console once it is made: the console stays in the list until then.
+	void setSendsPending(std::function<bool(const std::string &console)> check) { sendsPending_ = std::move(check); }
+	// What runs now and stops without this PC, each in a few words: the PC is kept awake for it, and closing asks first.
+	QStringList underWay() const;
+	// What runs in the other controllers, for underWay().
+	void setOtherWork(std::function<QStringList()> check) { otherWork_ = std::move(check); }
+	// What to ask before the window closes; "" when nothing stops with it, or nobody is there to answer.
+	Q_INVOKABLE QString closingQuestion() const;
+	// The app is being ended, and not by its window: by itself (an update), or with the session.
+	void endsByItself();
 	// A dialog or a menu is open (a tooltip does not count): the app does not
 	// change the console in use by itself under a question about it.
 	Q_INVOKABLE static bool windowOpen();
@@ -436,6 +487,9 @@ public:
 	void setVideoProbe(std::function<QString()> probe);
 	QString videoProbe() const;
 	Q_INVOKABLE void cancelTask(const QString &id);
+	// The other consoles this app is still to send that same package to, by name; and given up on all of them.
+	Q_INVOKABLE QStringList alsoGoingTo(const QString &id) const;
+	Q_INVOKABLE void cancelEverywhere(const QString &id);
 	// One the console refused for a task this app did not start asks first
 	// (foreignTaskAsked), and goes on only with `clearForeignTask`.
 	Q_INVOKABLE void retryTask(const QString &id, bool clearForeignTask = false);
@@ -459,11 +513,13 @@ public:
 	void removeFinishedTasksOf(const QString &localPath);
 	// A converted game: over FTP into `directory` and, with `install`,
 	// installed once there and the copy on the console deleted after it. To `console` (its identifier), whichever is in
-	// use by now; to the one in use when empty.
-	void sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string());
+	// use by now; to the one in use when empty. Its task in the queue (transferOfTask); "" when the queue did not take it, with
+	// why in the app's language.
+	QString sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console = std::string(),
+		QString *why = nullptr);
 	// What was got ready for `console`, put in its queue to install, whichever is in use by now.
 	// False: it is no longer in the list, and it was said.
-	bool installOn(const std::string &console, const QString &pkg);
+	bool installOn(const std::string &console, const QStringList &packages);
 	// The identifier of the console in use; empty before there is any.
 	std::string consoleInUse() const { return consoleAt(settings_.consoleAddress); }
 	// The identifier of the console of the list at `address`, and where one of the list is now; empty for none.
@@ -471,8 +527,13 @@ public:
 	std::string addressOf(const std::string &console) const;
 	// A job of the queue shown that is of a console other than the one in use.
 	bool isOfAnotherConsole(const QString &taskId) const;
+	// Files to copy to the console in use that are not in the queue yet: there may be one of that name there.
+	QStringList aboutToUpload() const;
+	std::string consoleOf(const QString &taskId) const; // its identifier; empty when no queue has the job
 	// Whether `what`, stopped half way, may go on: only with its own console in use (or none of its own). Says why not.
 	bool mayGoOnHere(const std::string &console, const QString &what);
+	// One that waits for another device goes all the same.
+	Q_INVOKABLE void goOverOther(const QString &id);
 	Q_INVOKABLE void moveTaskUp(const QString &id);
 	Q_INVOKABLE void moveTaskDown(const QString &id);
 	// Of every console: there is one button for all.
@@ -498,7 +559,7 @@ public:
 	Q_INVOKABLE void startFtpDrag(const QString &remotePath, const QString &localUrl);
 	// Moves a file or folder to another folder of the console.
 	Q_INVOKABLE void ftpMove(const QString &path, const QString &destinationDir);
-	// Several, one after the other.
+	// Several, as many at the same time as ftpAtOnce says.
 	Q_INVOKABLE void ftpMoveMany(const QStringList &paths, const QString &destinationDir);
 	// The same, copied: the original stays. Through this PC (the consoles'
 	// servers have no copy command); into the same folder it gets a new
@@ -602,13 +663,9 @@ public:
 
 	Q_INVOKABLE QVariantMap settingsMap() const;
 	Q_INVOKABLE void applySettings(const QVariantMap &values);
-	// Switches to the console with this address (it must be in the list).
+	// Switches to the console with this address (it must be in the list), at any time: what is under way goes on, each
+	// job on its own console, and so does a Remote Play session.
 	Q_INVOKABLE void selectConsole(const QString &address);
-	// What stops another console being made the one in use now ("" when
-	// nothing): transfers or a conversion under way would be cut, or what
-	// they make sent to the other one. A Remote Play session is not a
-	// reason: it keeps its own console.
-	Q_INVOKABLE QString consoleSwitchBlock() const;
 	// A network error as it came, in plain words (translate_message.h).
 	Q_INVOKABLE QString plainNetworkError(const QString &raw) const;
 	// Adds a console to the list and, with `select`, switches to it. If the
@@ -645,7 +702,16 @@ public:
 	// PS5), in the background; the answers land in ftpReachable.
 	Q_INVOKABLE void probeFtp(const QStringList &addresses);
 	// The dialog with how to turn an installer on (serviceHelp).
-	Q_INVOKABLE void showInstallerHelp() { emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText()); }
+	Q_INVOKABLE void showInstallerHelp();
+	// The same with nothing offered. `silentLoader`: a console whose ELF loader did not answer either, which it then says.
+	void sayInstallerHelp(const std::string &silentLoader = std::string());
+	// Installs on that PS5 go through nexHEN as far as this PC knows, and nothing says that it runs, or another.
+	bool goesByNexHen(const std::string &address) const;
+	// The installer that console's installs wait for has not answered yet.
+	bool installerSilent(const std::string &address) const;
+	void loaderAnswers(const std::string &address);
+	// nexHenIsOff came to nothing, and that console was not the one in use: said once it is.
+	void helpNotSaid(const std::string &address);
 	// Remembers the type of a console that answered, to show it even when
 	// it is off. Only saves if it changed.
 	Q_INVOKABLE void rememberConsoleType(const QString &address, bool ps5,
@@ -738,6 +804,7 @@ signals:
 	void shadowMountChanged();
 	void consoleFirmwareChanged();
 	void queueStateChanged();
+	void otherDevicesChanged();
 	void statusMessageChanged();
 	void ftpPathChanged();
 	void ftpFoldersListed(const QString &path, const QStringList &folders, const QString &error);
@@ -770,6 +837,8 @@ signals:
 	// A feature needs the installer ("installer" on a PS5, "rpi" on a PS4)
 	// or FTP ("ftp") and it is not running: what to do, for a window to show.
 	void serviceHelp(const QString &kind, const QString &title, const QString &text);
+	// An install on that console needs its installer, and nexHEN, which is that, does not run.
+	void nexHenIsOff(const QString &address);
 	// Disc images, or folders that may hold some, dropped to install: the
 	// window looks for PS1/PS2 discs in them (games.findDiscs) and asks.
 	// `nothingElse`: no package came with them.
@@ -800,7 +869,7 @@ private:
 	// Returns false when the operation cannot go ahead.
 	bool ftpReady(const QString &operation);
 	void resumeWhenInstallerIsBack();
-	void sayWaitingHelp();
+	void sayWaitingHelp(const std::string &console, const InstallQueue &queue);
 	void refreshQueueModel();
 	// Whether one of `jobs` follows that item of the PS5 in use, or ended as it did.
 	bool toldByItsCard(const provider::NexHenItem &item, const std::vector<QueueTask> &jobs);
@@ -852,6 +921,8 @@ private:
 		std::shared_ptr<ConsoleManager> console;
 		std::shared_ptr<provider::ProviderRouter> installer;
 		std::shared_ptr<FtpClient> ftp;
+		std::shared_ptr<library::ActivityKeeper> activity; // what this app says there of its queue, and what the other devices say
+		std::shared_ptr<library::ActivityKeeper::Besides> besides; // what the Store or the Library does there, also once that one ended
 		std::shared_ptr<InstallQueue> queue; // last: it uses the others
 		uint16_t installerPort = 0; // what the installer was made with
 		bool ps5 = false;
@@ -873,9 +944,16 @@ private:
 	// A check under way ends once the console answers, or is given up on some seconds later: the window waits for neither.
 	void endChecks(const std::shared_ptr<ConsoleManager> &console);
 	std::vector<std::future<void>> ending_;
+	void endActivity(const std::shared_ptr<library::ActivityKeeper> &activity);
+	void readOthers();
+	QString shownName(const ConsolePost &post) const; // with its address, when another has the same
+	QVariantList otherDevices_;
+	bool otherDevicesUnsure_ = false;
 	const std::shared_ptr<WhoAnswers> who_ = std::make_shared<WhoAnswers>(askWho);
 	void knowConsoles(); // who_, as the settings have them now
 	uint64_t lastPost_ = 0;
+	// A third console at once makes each one later and none sooner where the network is the limit.
+	const std::shared_ptr<SendTurns> sendTurns_ = std::make_shared<SendTurns>(2);
 	ConsolePost *postNumber(uint64_t number);
 	bool pausedByPerson_ = false;
 	void pauseByPerson(InstallQueue &queue);
@@ -890,6 +968,8 @@ private:
 	void movePost(const ConsoleEntry &console);
 	void useConsole();
 	void serveFiles();
+	// Whether this PC's address changed under the file server.
+	ServeMove fileServerMove() const;
 	void takeStatus(uint64_t number, const ConsoleStatus &status);
 	// Its FTP answered on another port than the one saved: that one is kept
 	// in the settings and used from now on.
@@ -903,6 +983,8 @@ private:
 	static bool unfinished(const InstallQueue &queue);
 	static bool takingOff(const InstallQueue &queue);
 	InstallQueue *queueWith(const QString &taskId) const;
+	// Each unfinished job with the package of that one, that one too.
+	std::vector<std::pair<const ConsolePost *, std::string>> jobsOfItsPackage(const QString &id) const;
 	// That console's queue, to put a job in; nullptr, and a notice, when it
 	// is no longer in the list. workIfAny() after, for the job to go.
 	std::shared_ptr<InstallQueue> queueFor(const std::string &console);
@@ -959,7 +1041,7 @@ private:
 	bool shadowMountStarting_ = false;
 	QString shadowMountDownloadFrom_;
 	std::atomic<bool> nexHenAsking_ { false };
-	QVariantMap transfers_;
+	QVariantMap transfers_, ofTasks_;
 	// The console whose files the list shows: when the console in use
 	// changes, the previous one's listing must not stay on screen.
 	std::string listedConsole_;
@@ -985,9 +1067,11 @@ private:
 	// The FTP drops waiting for an answer about the names already taken: the first is asked now, and the others are
 	// looked at again when their turn comes, since what goes before them takes names too.
 	std::deque<UploadQuestion> uploadQuestions_;
+	std::list<UploadQuestion> uploadChecks_; // the console is being looked at for their names
 
 	// What to do about the wait for the installer was said: once per wait.
-	bool waitingHelpSaid_ = false;
+	std::map<std::string, bool> waitingHelpSaid_; // by the id of each console whose queue waits; false: nothing was said after all
+	std::string silentLoader_; // sayInstallerHelp
 	// Only the most recent check matters: earlier ones are discarded when
 	// they arrive, so the result never contradicts what is on screen.
 	std::atomic<uint64_t> probeGeneration_ { 0 };
@@ -1025,7 +1109,9 @@ private:
 	QSet<QString> ps5Followed_;
 	QString titanCoreReport_;
 	bool streaming_ = false;
-	std::function<bool()> sendsPending_;
+	std::function<bool(const std::string &console)> sendsPending_;
+	std::function<QStringList()> otherWork_;
+	bool sessionEnds_ = false;
 	QHash<QString, PackageFacts> packageFacts_;
 	void refreshPackageWarnings();
 	QString lastRemotePlayDetail_;
@@ -1042,6 +1128,15 @@ private:
 	double downloadProgress_ = 0.0;
 	bool downloadMoving_ = false;
 	bool downloadCopying_ = false;
+	QVariantList downloadFiles_;
+	// How many files at the same time each console is copied, by its identifier: shared with its FTP clients, which look
+	// at it before each file.
+	mutable std::map<std::string, std::shared_ptr<std::atomic<int>>> atOnce_;
+	void askAtOnce(FtpClient::Config *config, const std::string &address) const; // gives it to `config`
+	void tellAtOnce(); // as the settings have them now
+	// Its server took no more than `most`: said once for each number asked for, when it is the last word.
+	void tookFewer(const std::string &console);
+	std::set<std::string> tookTold_;
 	// Move or copy on the console (ftpMoveMany / ftpCopyMany).
 	void transferOnConsole(const QStringList &paths, const QString &destinationDir, bool copy);
 	// Each download's own flag, shared with its thread.

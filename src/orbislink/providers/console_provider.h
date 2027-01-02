@@ -74,6 +74,10 @@ struct Jailbreak
 	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
 };
 
+// What is said of the answer on DPI v2's port when it is OnionHEN's package
+// installer plugin: it names who runs, and takes no addresses to install.
+constexpr const char *kOnionHenPage = "OnionHEN's package installer";
+
 // What an installer said when it was asked.
 struct InstallerAnswer
 {
@@ -95,6 +99,11 @@ struct ProviderFacts
 	std::string choice = "auto";   // the provider set for this console
 	uint16_t klogPort = 3232;      // the Logs page's port
 };
+
+// What is said of an installer port that answers and refuses; the code follows, " (HTTP 403)".
+extern const char *const kNotAccepted;
+// What answered on the port where `id`'s installer was asked ("": any's), without being it or refusing. Empty: nothing did.
+std::string answeredInstead(const ProviderFacts &facts, const std::string &id);
 
 // Whether what stands behind a capability answered when it was detected.
 enum class Reach : uint8_t { Answered, Silent, NotChecked };

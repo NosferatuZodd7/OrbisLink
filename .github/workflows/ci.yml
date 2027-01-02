@@ -70,6 +70,8 @@ jobs:
           python3 tools/phone-drawing/demo.py "$RUNNER_TEMP/page.html"
           node tools/phone-drawing/queue.mjs "$RUNNER_TEMP/page.html"
           node tools/phone-drawing/coherent.mjs "$RUNNER_TEMP/page.html"
+          node tools/phone-drawing/themes.mjs "$RUNNER_TEMP/page.html"
+          for theme in tactical ember bloom; do THEME=$theme node tools/phone-drawing/queue.mjs "$RUNNER_TEMP/page.html"; done
       - name: Confirm that Remote Play was really built
         run: |
           # ChiakiLib.cmake turns itself off if something is missing; here
@@ -82,7 +84,7 @@ jobs:
   # Two threads using the same thing at once: ThreadSanitizer ends the test
   # with an error on any warning, even when every check passes.
   linux-threads:
-    name: Linux — HTTP servers with ThreadSanitizer
+    name: Linux — HTTP servers and FTP copies with ThreadSanitizer
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -98,9 +100,9 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-fsanitize=thread \
             -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_ENABLE_STREAM=OFF
       - name: Build
-        run: cmake --build build --target test_local_http_server test_web_remote_server
+        run: cmake --build build --target test_local_http_server test_web_remote_server test_remote_move
       - name: Test
-        run: ctest --test-dir build -R '^test_(local_http|web_remote)_server$' --no-tests=error --output-on-failure --timeout 300
+        run: ctest --test-dir build -R '^test_(local_http_server|web_remote_server|remote_move)$' --no-tests=error --output-on-failure --timeout 300
 
   linux-gui:
     name: Linux — graphical interface (Qt 6)
@@ -124,14 +126,14 @@ jobs:
             qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-window qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-dialogs \
-            qml6-module-qtquick-shapes libqt6sql6-sqlite
+            qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6svg6
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
           cmake --build build
       # Built as the stables are (ORBISLINK_WITH_PAYLOAD_FETCH off): the app
-      # says so and holds no address of Titan Core's, kstuff-lite's or etaHEN's
-      # releases; nor, without ORBISLINK_WITH_NOVA, of NOVA-HEN's.
+      # says so and holds no address of Titan Core's, a kstuff's, etaHEN's or
+      # nexHEN's releases; nor, without ORBISLINK_WITH_NOVA, of NOVA-HEN's.
       # The four tests must run and pass: none found, or one missing, fails.
       - name: A stable build has no download of the bypass tools
         run: |
@@ -152,6 +154,7 @@ jobs:
       # fault (a control covered, cut or past its card, cut text...:
       # check-layout-reports.py).
       - name: Open the window and take screenshots (smoke test against the fake console)
+        timeout-minutes: 20
         env:
           ORBISLINK_SHOTS_LAYOUT: "1"
         run: ./scripts/screenshots.sh "$PWD/screenshots"
@@ -167,16 +170,22 @@ jobs:
   # Pairing with a NOVA Bridge and Connect NOVA (ORBISLINK_WITH_NOVA), and
   # sending a registration to a TV (ORBISLINK_WITH_TRANSFER), the console's
   # environment (ORBISLINK_WITH_CONSOLE_ENV), ShadowMountPlus's page
-  # (ORBISLINK_WITH_SHADOWMOUNT) and Titan Core, kstuff-lite and etaHEN from
-  # their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH): off in the other jobs
+  # (ORBISLINK_WITH_SHADOWMOUNT) and Titan Core, the kstuffs, etaHEN and nexHEN
+  # from their authors' releases (ORBISLINK_WITH_PAYLOAD_FETCH): off in the other jobs
   # (but the last three in windows-gui, so they build on Windows too) and
   # the stables, on in the testing builds, so their interface still builds.
   # NOVA-SDK is checked out beside this repository, at the commit
   # NOVA_SDK_COMMIT names in CMakeLists.txt; the pairing tests run against its
   # mock Bridge.
   linux-nova:
-    name: Linux — NOVA pairing (NOVA-SDK)
+    name: Linux — NOVA pairing (NOVA-SDK) ${{ matrix.part }}/4
     runs-on: ubuntu-latest
+    # The window's pages in every theme and language are hours of work: each part runs every fourth test.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     env:
       NOVA_SDK_REF: 09879c210de0dece4909f3be103b4858c108193d
     steps:
@@ -206,7 +215,7 @@ jobs:
             qml6-module-qtquick-controls qml6-module-qtquick-layouts \
             qml6-module-qtquick-window qml6-module-qtquick-templates \
             qml6-module-qtqml-workerscript qml6-module-qtquick-dialogs \
-            qml6-module-qtquick-shapes libqt6sql6-sqlite
+            qml6-module-qtquick-shapes libqt6sql6-sqlite libqt6svg6
       # The layout tests (gui_layout_*, tests/CMakeLists.txt): the full
       # matrix (five themes at 900x480, 1280x800, 1440x900 and 1920x1080, and
       # 1280x800 at 150 %, both languages, with silent and with answering
@@ -233,7 +242,7 @@ jobs:
             || { echo "NOVA pairing or its tests were not built in this job." >&2; exit 1; }
       - name: Test
         # Four at a time: the window's self-tests run once per theme, each in its own home.
-        run: ctest --test-dir build --output-on-failure --parallel 4
+        run: ctest --test-dir build --output-on-failure --parallel 4 -I ${{ matrix.part }},,4
 
   windows-gui:
     name: Windows x64 — graphical interface (Qt 6 + MSVC)
@@ -264,8 +273,9 @@ jobs:
         with:
           version: '6.8.1'
           arch: 'win64_msvc2022_64'
-          # The Remote Play video uses QtMultimedia's VideoOutput.
-          modules: 'qtmultimedia'
+          # The Remote Play video uses QtMultimedia's VideoOutput; qtimageformats reads
+          # WebP, what many pictures from the web are.
+          modules: 'qtmultimedia qtimageformats'
           cache: true
       # Without a cache, building these packages takes over ten minutes on
       # every run. The key includes the list, so changing it is enough for the
@@ -543,6 +553,10 @@ jobs:
           # (SQLite): without the driver that step fails on the user's PC.
           if (-not (Test-Path "dist/gui/sqldrivers/qsqlite.dll")) {
             throw "The sqldrivers/qsqlite.dll plugin is missing"
+          }
+          # Without it a WebP picture chosen for a game or for the background is refused.
+          if (-not (Test-Path "dist/gui/imageformats/qwebp.dll")) {
+            throw "The imageformats/qwebp.dll plugin is missing"
           }
           # Without QtMultimedia's QML module VideoOutput does not exist and the
           # Remote Play window stays black without saying why. Where it

@@ -40,7 +40,7 @@ TextField {
         Behavior on color { ColorAnimation { duration: Theme.fast } }
 
         FocusRing {
-            radius: Theme.radiusRow + gap
+            radius: Theme.around(Theme.radiusRow, gap)
             visible: field.keyboardFocus
         }
     }

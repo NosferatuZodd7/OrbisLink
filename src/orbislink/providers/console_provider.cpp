@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/providers/console_provider.h"
 
+#include "orbislink/common/tr.h"
 #include "orbislink/common/util.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/ftp/ftp_client.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <mutex>
 #include <thread>
 
@@ -16,7 +18,8 @@ constexpr int64_t kFoldersReadEveryMs = 60000;
 
 // GoldHEN keeps /data/GoldHEN, and etaHEN, nexHEN and OnionHEN theirs.
 // Read at most once a minute per console, and again when its FTP comes back
-// (`port` 0: it does not answer).
+// (`port` 0: it does not answer). What was read is told to consoleHasFolders;
+// a listing that failed says nothing of what is there.
 std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port)
 {
 	static std::mutex mutex;
@@ -25,6 +28,7 @@ std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port
 		int64_t at;
 		uint16_t port;
 		std::vector<std::string> folders;
+		bool listed;
 	};
 	static std::map<std::string, Read> known; // by host
 	const int64_t now = monotonicMillis();
@@ -41,7 +45,11 @@ std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port
 		{
 			folders = found->second.folders;
 			if(now - found->second.at < kFoldersReadEveryMs)
+			{
+				if(found->second.listed)
+					consoleHasFolders(host, folders);
 				return folders;
+			}
 		}
 	}
 	FtpClient::Config config;
@@ -52,7 +60,8 @@ std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port
 	config.maxRetries = 0;
 	FtpClient ftp(config);
 	std::vector<FtpEntry> entries;
-	if(ftp.list("/data/", &entries).ok)
+	const bool listed = ftp.list("/data/", &entries).ok;
+	if(listed)
 	{
 		folders.clear();
 		for(const char *hen : { "GoldHEN", "etaHEN", "nexHEN", "OnionHEN" })
@@ -61,9 +70,10 @@ std::vector<std::string> jailbreakFolders(const std::string &host, uint16_t port
 					   return (entry.isDirectory || entry.isSymlink) && toLower(entry.name) == toLower(hen);
 				   }))
 				folders.push_back(hen);
+		consoleHasFolders(host, folders);
 	}
 	std::lock_guard<std::mutex> lock(mutex);
-	known[host] = { now, port, folders };
+	known[host] = { now, port, folders, listed };
 	return folders;
 }
 
@@ -182,6 +192,23 @@ std::vector<ProviderListing> listConsoleProviders()
 	return listing;
 }
 
+const char *const kNotAccepted = QT_TRANSLATE_NOOP("Messages",
+	"Something answers on the installer port, but the request was not accepted");
+
+std::string answeredInstead(const ProviderFacts &facts, const std::string &id)
+{
+	for(const auto &[asked, answer] : facts.installers)
+	{
+		const size_t code = answer.detail.find("HTTP ");
+		if((!id.empty() && asked != id) || answer.ok || code == std::string::npos)
+			continue;
+		const int status = std::atoi(answer.detail.c_str() + code + 5);
+		return status == 200 ? std::string(QT_TRANSLATE_NOOP("Messages", "Another installer answers on its port."))
+							 : std::string(kNotAccepted) + " (HTTP " + std::to_string(status) + ")";
+	}
+	return std::string();
+}
+
 void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_ptr<ConsoleProvider>> &providers,
 	ProviderFacts &facts)
 {
@@ -191,10 +218,12 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 		consoleGreeted(target.host, facts.ftpGreeting);
 	// GoldHEN's folder is looked for before 9090 is asked, not after.
 	if(target.ps5 && target.installerPort == 9090 && facts.ftpOk && facts.ftpPort != 0 && consoleSaid(target.host).kind.empty())
-		consoleHasFolders(target.host, jailbreakFolders(target.host, facts.ftpPort));
+		jailbreakFolders(target.host, facts.ftpPort);
+	// etaHEN's DPI v1 is on 9090: where it greets, nexHEN's is not looked for there.
+	const bool others = target.installerPort == 9090 && ftpServerFromGreeting(facts.ftpGreeting).name == "etaHEN";
 	std::vector<std::thread> threads;
 	for(const auto &provider : providers)
-		if(provider->tellsJailbreak())
+		if(provider->tellsJailbreak() && !(others && provider->id() == "nexhen"))
 			threads.emplace_back([installer = provider->installer(), &answer = facts.installers[provider->id()]]() {
 				answer.ok = installer->probe(&answer.detail);
 			});
@@ -204,6 +233,7 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	signs.ps5 = target.ps5;
 	signs.nexHen = facts.installers["nexhen"].ok;
 	signs.etaHen = facts.installers["etahen"].ok;
+	signs.onionHen = facts.installers["etahen"].detail == kOnionHenPage;
 	signs.rpi = facts.installers["goldhen"].ok;
 	signs.greeting = facts.ftpGreeting;
 	signs.ftpPort = facts.ftpOk ? facts.ftpPort : 0;
@@ -212,8 +242,6 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	if(signs.ftpPort == 0 || !facts.jailbreak.answered() || facts.jailbreak.by == JailbreakBy::Port)
 	{
 		signs.folders = jailbreakFolders(target.host, signs.ftpPort);
-		if(signs.ftpPort != 0)
-			consoleHasFolders(target.host, signs.folders);
 		facts.jailbreak = tellJailbreak(signs);
 	}
 }

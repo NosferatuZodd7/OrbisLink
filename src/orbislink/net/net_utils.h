@@ -30,7 +30,20 @@ bool sameSubnet(const std::string &a, const std::string &b, const std::string &n
 // Picks the local IP whose subnet contains `consoleIp` (§5.3). If no
 // interface matches it returns the first non-loopback one; an empty string if
 // there is none.
-std::string localAddressForConsole(const std::string &consoleIp);
+std::string localAddressForConsole(const std::string &consoleIp, const std::vector<LocalInterface> &interfaces = localInterfaces());
+
+// Whether the files served at `serving` ("": nowhere, it did not start) are to be served where localAddressForConsole() says:
+// this PC's address changed (a new lease, another network). `offeredTo`: the consoles that may still ask for a file. While
+// there are any it stays where one of them reaches it, and leaves only for an address in the subnet of one of them; with none,
+// for one in that of the console in use, `consoleIp`: a cable or a Wi-Fi that is out for a moment comes back.
+enum class ServeMove { Stay, WhenFree, Now };
+ServeMove serveMove(const std::string &serving, const std::string &consoleIp, const std::vector<std::string> &offeredTo,
+	const std::vector<LocalInterface> &interfaces);
+
+// Where what is served at `serving` is to be, when localAddressForConsole() says `best`: there, only if that is in the console's
+// subnet; the same while this PC has it; "" when its network is out and only another adapter (a VPN, a virtual machine's) is left.
+std::string followedAddress(const std::string &serving, const std::string &best, const std::string &consoleIp,
+	const std::vector<LocalInterface> &interfaces);
 
 // The bytes this PC's network interface has received and sent so far, for
 // the interface that reaches `consoleIp` (the one in its subnet): the whole

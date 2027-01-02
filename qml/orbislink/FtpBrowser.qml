@@ -250,7 +250,7 @@ Item {
             Layout.fillWidth: true
             // A 36 px pill with 28 px chips inside it, 4 px from its edge.
             implicitHeight: Theme.controlHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             color: Theme.surfaceSunken
             border.width: Theme.hairline
             border.color: pathField.activeFocus ? Theme.accent : Theme.strokeControl
@@ -357,7 +357,7 @@ Item {
                                                  + Math.ceil(tagName.implicitWidth) + Theme.space1 + Theme.space5 + Theme.space1
                     width: Math.min(need, pins.width)
                     height: Theme.chipHeight
-                    radius: height / 2
+                    radius: Theme.corner(height)
                     color: here ? Theme.selectionFill : tagHover.hovered ? Theme.hoverFill : Theme.buttonSecondaryFill
                     border.width: Theme.hairline
                     border.color: here ? Theme.selectionEdge : Theme.strokeSubtle
@@ -404,7 +404,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Theme.space5
                         height: Theme.space5
-                        radius: width / 2
+                        radius: Theme.corner(width)
                         color: unpinHover.hovered ? Theme.errorFill : "transparent"
                         opacity: tagHover.hovered || tag.activeFocus ? 1.0 : 0.6
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
@@ -486,7 +486,7 @@ Item {
                 anchors.margins: Theme.space1
                 clip: true
                 model: app.files
-                ScrollBar.vertical: ScrollBar { }
+                ScrollBar.vertical: ThemedScrollBar { }
                 // Reached by Tab or a click, not held from the start: the
                 // pane may be hidden, and a dialog closing must not hand it the keys.
                 activeFocusOnTab: true
@@ -536,7 +536,7 @@ Item {
                             y: Theme.space2
                             width: Theme.markWidth
                             height: parent.height - 2 * Theme.space2
-                            radius: width / 2
+                            radius: Theme.corner(width)
                             color: Theme.selectionEdge
                         }
                         Rectangle {
@@ -554,7 +554,7 @@ Item {
                             anchors.leftMargin: Theme.space2
                             anchors.bottomMargin: Theme.hairline
                             height: 2
-                            radius: height / 2
+                            radius: Theme.corner(height)
                             width: Math.round((parent.width - 2 * Theme.space2)
                                               * Math.max(0, Math.min(1, (row.upload ? row.upload.percent : 0) / 100)))
                             color: Theme.progressFill
@@ -625,7 +625,7 @@ Item {
                                         anchors.centerIn: parent
                                         width: Theme.space5
                                         height: Theme.space5
-                                        radius: width / 2
+                                        radius: Theme.corner(width)
                                         opacity: kindTile.marking ? 1 : 0
                                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                                         color: row.picked ? Theme.accent : "transparent"
@@ -649,7 +649,7 @@ Item {
                                         ElideText {
                                             Layout.fillWidth: true
                                             text: model.name
-                                            font: model.isDirectory ? Theme.typeBodyStrong : Theme.typeBody
+                                            font: Theme.marks ? Theme.typeMono : model.isDirectory ? Theme.typeBodyStrong : Theme.typeBody
                                             elide: Text.ElideMiddle
                                         }
                                         // A symbolic link: where it leads is elsewhere.
@@ -897,33 +897,63 @@ Item {
         // A move between two disks of the console (through this PC), or a
         // file brought here to be dragged out: one at a time, here.
         // Downloads go to the queue.
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: Theme.space2
+            Layout.maximumHeight: implicitHeight
+            spacing: Theme.space1
             visible: app.downloadActive
 
-            ElideText {
-                Layout.maximumWidth: Theme.inspectorWidth / 3
-                text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
-                    : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
-                    : qsTr("Downloading %1").arg(app.downloadName)
-                color: Theme.textSecondary
-                font: Theme.typeCaption
-                elide: Text.ElideMiddle
-            }
-            ProgressTrack {
+            RowLayout {
                 Layout.fillWidth: true
-                value: app.downloadProgress
-                valueText: qsTr("%1%").arg(Math.round(app.downloadProgress * 100))
+                spacing: Theme.space2
+
+                ElideText {
+                    Layout.maximumWidth: Theme.inspectorWidth / 3
+                    text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
+                        : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
+                        : qsTr("Downloading %1").arg(app.downloadName)
+                    color: Theme.textSecondary
+                    font: Theme.typeCaption
+                    elide: Text.ElideMiddle
+                }
+                ProgressTrack {
+                    Layout.fillWidth: true
+                    value: app.downloadProgress
+                    valueText: qsTr("%1%").arg(Math.round(app.downloadProgress * 100))
+                }
+                StyledToolButton {
+                    iconName: "close"
+                    chip: true
+                    Accessible.name: qsTr("Cancel")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Theme.tooltipDelay
+                    ToolTip.text: qsTr("Cancel")
+                    onClicked: app.cancelDownload()
+                }
             }
-            StyledToolButton {
-                iconName: "close"
-                chip: true
-                Accessible.name: qsTr("Cancel")
-                ToolTip.visible: hovered
-                ToolTip.delay: Theme.tooltipDelay
-                ToolTip.text: qsTr("Cancel")
-                onClicked: app.cancelDownload()
+            // Several files on their way: how far each is. Four are seen, or as many as a low window leaves room for.
+            Flickable {
+                id: eachFile
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                Layout.preferredHeight: Math.min(contentHeight, 68)
+                Layout.maximumHeight: Layout.preferredHeight
+                visible: app.downloadFiles.length > 1
+                contentHeight: lines.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ColumnLayout {
+                    id: lines
+                    width: eachFile.width - 10
+                    spacing: Theme.space1
+                    Repeater {
+                        // Their number, not the list: told five times a second, that would scroll back each time.
+                        model: app.downloadFiles.length
+                        FileProgressLine { file: app.downloadFiles[index] || { name: "", percent: 0 } }
+                    }
+                }
             }
         }
 
@@ -935,7 +965,7 @@ Item {
             visible: root.picking
             level: "overlay"
             implicitHeight: Theme.controlHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             Accessible.role: Accessible.ToolBar
             Accessible.name: qsTr("%n selected", "", root.pickedCount)
 
@@ -1334,6 +1364,7 @@ Item {
     // Deleting on the console always asks first.
     GlassDialog {
         id: confirmDelete
+        warns: true
         // [{ path, name, isDirectory }], and the console they are on
         property var targets: []
         property string address: ""
@@ -1366,7 +1397,7 @@ Item {
                 Layout.alignment: Qt.AlignTop
                 implicitWidth: Theme.space10
                 implicitHeight: Theme.space10
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.errorFill
                 Icon {
                     anchors.centerIn: parent
@@ -1387,7 +1418,7 @@ Item {
                     visible: confirmDelete.single
                     text: confirmDelete.single ? confirmDelete.targets[0].name : ""
                     color: Theme.textPrimary
-                    font: Theme.typeBodyStrong
+                    font: Theme.marks ? Theme.typeMono : Theme.typeBodyStrong
                     wrapMode: Text.WrapAnywhere
                 }
                 Repeater {
@@ -1396,7 +1427,7 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         text: modelData.name
-                        font: Theme.typeBodyStrong
+                        font: Theme.marks ? Theme.typeMono : Theme.typeBodyStrong
                         elide: Text.ElideMiddle
                     }
                 }
@@ -1557,6 +1588,7 @@ Item {
     // A server command always asks first: both act on the console itself.
     GlassDialog {
         id: serverConfirm
+        warns: true
         property string command: ""
         function ask(name) {
             command = name
@@ -1667,7 +1699,7 @@ Item {
                         required property var modelData
                         chip: true
                         text: modelData.mode
-                        primary: modeField.text.trim() === modelData.mode
+                        chosen: modeField.text.trim() === modelData.mode
                         ToolTip.visible: hovered
                         ToolTip.delay: Theme.tooltipDelay
                         ToolTip.text: modelData.hint

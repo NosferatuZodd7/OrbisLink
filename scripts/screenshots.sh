@@ -11,7 +11,7 @@
 # Left unset, the options below change nothing: the README's pictures come out
 # as always. A design review sets them to see the rest:
 #   ORBISLINK_SHOTS_OUT    the output folder, when it is not the first argument
-#   ORBISLINK_SHOTS_THEME  dark, glass, light, orbit-graphite or orbit-indigo
+#   ORBISLINK_SHOTS_THEME  a name of THEMES in qml/orbislink/Tokens.mjs
 #   ORBISLINK_SHOTS_LANG   en or pt_PT
 #   ORBISLINK_SHOTS_SIZE   the window, as 1920x1080 (1280x800 without it)
 #   ORBISLINK_SHOTS_SCALE  QT_SCALE_FACTOR: at 1.5 a 1280x800 window makes a
@@ -236,7 +236,7 @@ mkdir -p "$DEMO_HOME/.cache/OrbisLink/OrbisLink/payloads"
 python3 - "$DEMO_HOME/.cache/OrbisLink/OrbisLink/payloads/catalog.json" <<'PY'
 import json, sys
 def item(name, version, category, description, date):
-    return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name,
+    return {"name": name, "filename": name, "url": "https://example.com/payloads/" + name, "checksum": "0" * 64,
             "source": "https://example.com/" + name.split(".")[0], "description": description,
             "last_update": date, "version": version, "category": category}
 json.dump({"payloads": [

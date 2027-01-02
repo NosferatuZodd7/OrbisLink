@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "orbislink/payloads/payload_firmware.h"
 
+#include "orbislink/common/util.h"
+#include "orbislink/payloads/payload_catalog.h"
+#include "orbislink/payloads/payload_layout.h"
+#include "orbislink/update/sha256.h"
+
 #include <algorithm>
 #include <iterator>
 
@@ -198,6 +203,74 @@ uint16_t newestFirmware(const std::vector<uint8_t> &file)
 			return 0;
 	}
 	return newest;
+}
+
+bool isKstuff(const std::string &fileName)
+{
+	const std::string key = payloadKey(fileName);
+	return key.rfind("kstuff", 0) == 0 && key.rfind("kstuff-toggle", 0) != 0 && key.rfind("kstuff_toggle", 0) != 0;
+}
+
+// "nexHEN_PS5.elf", "titan core.elf".
+static std::string keyOf(const std::string &name)
+{
+	std::string key = payloadKey(name);
+	std::replace_if(key.begin(), key.end(), [](char c) { return c == '_' || c == ' '; }, '-');
+	return key;
+}
+
+bool isNexHen(const std::string &fileName) { return keyOf(fileName) == "nexhen" || keyOf(fileName) == "nexhen-ps5"; }
+
+bool isPs5Enabler(const std::string &fileName)
+{
+	const std::string key = keyOf(fileName);
+	return isNexHen(fileName) || key == "etahen" || key == "onionhen" || key == "hyperhen";
+}
+
+bool nexHenNeedsKstuff14(const std::string &version) { return versionOrder(version, "1.50").value_or(0) <= 0; }
+
+bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware)
+{
+	if(firmware == 0 || !isKstuff(fileName))
+		return false;
+	if(firmware < 0x1400)
+		return sha256Hex(std::string(file.begin(), file.end()))
+			== "4774ca67f714d2ea2e26b7cd24f59ea949ecf51ecd3545908e84b903046df002";
+	static const std::string made14 = "kelf_notf";
+	return std::search(file.begin(), file.end(), made14.begin(), made14.end()) == file.end();
+}
+
+// nexHEN and a kstuff made for 14.x, on that firmware.
+static bool nexHenWith14(const std::string &nexHen, const std::string &kstuff, uint16_t firmware)
+{
+	return isNexHen(nexHen)
+		&& ((keyOf(kstuff) == "kstuff-14xx" && (firmware == 0 || firmware >= 0x1400))
+			|| (keyOf(kstuff) == "kstuff-ng-p2k" && firmware >= 0x1400));
+}
+
+bool nexHenMayNeed(const std::string &one, const std::string &other, uint16_t firmware)
+{
+	return (nexHenWith14(one, other, firmware) && versionInName("nexHEN", one).empty())
+		|| (nexHenWith14(other, one, firmware) && versionInName("nexHEN", other).empty());
+}
+
+std::vector<std::string> otherKstuffs(const std::string &fileName, const std::vector<std::string> &starting, uint16_t firmware)
+{
+	const auto loadsOne = [](const std::string &name) { return isKstuff(name) || isNexHen(name) || keyOf(name) == "titan-core"; };
+	const auto goTogether = [firmware](const std::string &nexHen, const std::string &kstuff) {
+		const std::string version = versionInName("nexHEN", nexHen);
+		return nexHenWith14(nexHen, kstuff, firmware) && !version.empty() && nexHenNeedsKstuff14(version);
+	};
+	std::vector<std::string> others;
+	if(!loadsOne(fileName))
+		return others;
+	for(const std::string &entry : starting)
+	{
+		const std::string name = entry.substr(entry.rfind('/') + 1);
+		if(loadsOne(name) && toLower(name) != toLower(fileName) && !goTogether(name, fileName) && !goTogether(fileName, name))
+			others.push_back(name);
+	}
+	return others;
 }
 
 } // namespace payloads

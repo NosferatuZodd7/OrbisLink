@@ -3,6 +3,7 @@
 
 #include "orbislink/common/json.h"
 #include "orbislink/common/util.h"
+#include "orbislink/ftp/ftp_client.h"
 #include "orbislink/library/text.h"
 #include "orbislink/pkg/sfo_parser.h"
 
@@ -59,8 +60,9 @@ std::string cleanName(const std::string &text)
 	return clean;
 }
 
-// The packages directly in a folder; `whole` is made false when it did not list.
-std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, bool *whole)
+// The packages directly in a folder; `whole` is made false when it did not list,
+// and `bare` says whether it listed with nothing at all in it.
+std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, bool *whole, bool *bare = nullptr)
 {
 	std::vector<ShelfEntry> entries;
 	std::vector<ShelfEntry> found;
@@ -69,6 +71,8 @@ std::vector<ShelfEntry> packagesIn(FileSource &source, const std::string &dir, b
 		*whole = false;
 		return found;
 	}
+	if(bare)
+		*bare = entries.empty();
 	for(const ShelfEntry &entry : entries)
 		if(!entry.directory && toLower(fileExtensionLower(entry.name)) == ".pkg")
 			found.push_back(entry);
@@ -183,8 +187,11 @@ std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string 
 	// "external/" for the extended storage; /user/appmeta has the pictures.
 	const std::string systemMeta = at("system_data/priv/appmeta");
 	const std::string externalMeta = source.join(systemMeta, "external");
-	const std::set<std::string> inSystem = foldersIn(source, systemMeta);
-	const std::set<std::string> inExternal = foldersIn(source, externalMeta);
+	bool knows = true, knowsExternal = true;
+	const std::set<std::string> inSystem = foldersIn(source, systemMeta, &knows);
+	const std::set<std::string> inExternal = foldersIn(source, externalMeta, &knowsExternal);
+	// Whether what is in neither is known not to be installed: an empty list may be one that is not let be read.
+	knows = knows && !inSystem.empty() && (knowsExternal || !inSystem.count("external"));
 
 	for(const std::string &id : apps)
 	{
@@ -211,9 +218,12 @@ std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string 
 		if(title.platform.empty())
 			title.platform = "ps4";
 
-		bool app = true, patch = true, addon = true;
-		for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/app"), id), &app))
+		bool app = true, patch = true, addon = true, bare = false;
+		for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/app"), id), &app, &bare))
 			title.parts.push_back({ "app", entry.path, entry.name, std::string(), entry.size });
+		// The folder alone stayed of a game that is gone. One mounted from elsewhere has no package, but is not bare.
+		if(bare && knows && !inSystem.count(id) && !inExternal.count(id))
+			continue;
 		if(patched.count(id))
 			for(const ShelfEntry &entry : packagesIn(source, source.join(at("user/patch"), id), &patch))
 				title.parts.push_back({ "patch", entry.path, entry.name, std::string(), entry.size });
@@ -334,6 +344,49 @@ std::string copyFileName(const InstalledTitle &title, const InstalledPart &part)
 	if(part.kind == "addon")
 		return base + "_" + (part.label.empty() ? cleanName(part.name) : cleanName(part.label)) + ".pkg";
 	return base + ".pkg";
+}
+
+namespace {
+
+// The console's folders, remembering which could not be listed; nothing more is
+// asked of one that stopped answering.
+class WatchedSource : public FtpSource
+{
+public:
+	using FtpSource::FtpSource;
+	bool list(const std::string &dir, std::vector<ShelfEntry> *entries, std::string *error) override
+	{
+		const bool done = !lost() && FtpSource::list(dir, entries, error);
+		if(!done)
+			failed.insert(dir);
+		return done;
+	}
+	bool read(const std::string &path, int64_t offset, size_t length, std::vector<uint8_t> *bytes) override
+	{
+		return !lost() && FtpSource::read(path, offset, length, bytes);
+	}
+	std::set<std::string> failed;
+};
+
+} // namespace
+
+std::shared_ptr<const std::vector<InstalledTitle>> readWholeConsole(FtpClient &ftp, const std::atomic<bool> *cancel,
+	int64_t *freeBytes, const std::function<void(const InstalledTitle &)> &found)
+{
+	WatchedSource source(ftp);
+	std::vector<InstalledTitle> titles = readInstalled(source, std::string(), cancel, found);
+	if(source.lost() || cancel->load())
+		return nullptr;
+	// One of its folders did not list: right only where the console has no such folder.
+	std::vector<FtpEntry> user;
+	for(const char *name : { "app", "patch", "addcont" })
+		if(source.failed.count("/user/" + std::string(name))
+			&& ((user.empty() && !ftp.list("/user", &user).ok)
+				|| std::any_of(user.begin(), user.end(), [name](const FtpEntry &entry) { return entry.name == name; })))
+			return nullptr;
+	if(!ftp.freeSpace("/user/app", freeBytes))
+		*freeBytes = -1;
+	return std::make_shared<const std::vector<InstalledTitle>>(std::move(titles));
 }
 
 } // namespace library

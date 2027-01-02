@@ -47,6 +47,17 @@ of these. 62 px, the small one 34 px in a 44 px place, the one of the head 52 px
 `PLAY` and `OVER` in `field`: a wave that fills while sending, two reels while installing, a press while converting, snow and a cross when the
 console is gone, the galaxy when all is ready, gold and two bars when paused. The number is always the largest thing.
 
+## The themes of the phone page
+
+Glass is the default; Tactical, Ember and Bloom are chosen on the page (`THEMES` in `app.js`). A theme is one block of CSS variables under
+`[data-theme=…]` in `app.css`, and the canvases read their colours from the same variables: a new colour goes there, never in the code.
+
+- No font is sent: the page's Content-Security-Policy has no `font-src`, and the phone's own condensed, serif and fixed types are used.
+- Tactical: nothing is round, capitals are drawn by CSS, and a name a person gave (`.own`) never is in capitals. Its signs are CSS `content` with
+  an empty name for a screen reader.
+- Ember and Bloom: the scene (`scene` in `app.js`) is the PC's, letter for letter but for a thicker sword, in at most 48 x 40 letters.
+- `themes.mjs` reads every text in every theme (WCAG AA); `THEME=ember node queue.mjs page.html` runs another check in a theme.
+
 ## In the other apps
 
 - **TV (Compose):** one small bitmap, a pixel for each dot; draw it enlarged without smoothing under a mask of round holes, then once more

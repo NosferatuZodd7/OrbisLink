@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -51,10 +52,16 @@ struct InstalledTitle
 // Reads /user/app, /user/appmeta, /user/patch and /user/addcont of `source`
 // (the console over FTP, or a copy of its folders in the tests). `root`
 // prefixes those paths ("" on the console). `found`, when given, hears of
-// each title as soon as it is read.
+// each title as soon as it is read. A title's empty folder is left out when the
+// system says that it has no such title; when it does not say, it stays.
 std::vector<InstalledTitle> readInstalled(FileSource &source, const std::string &root = std::string(),
 	const std::atomic<bool> *cancel = nullptr,
 	const std::function<void(const InstalledTitle &)> &found = nullptr);
+
+// What the console behind `ftp` has, whole or not at all (null): a list cut short would pass
+// for a console without what is missing from it. `freeBytes`: -1 when it does not say.
+std::shared_ptr<const std::vector<InstalledTitle>> readWholeConsole(FtpClient &ftp, const std::atomic<bool> *cancel,
+	int64_t *freeBytes, const std::function<void(const InstalledTitle &)> &found = nullptr);
 
 // A package of this PC, as its header says.
 struct PcPackage

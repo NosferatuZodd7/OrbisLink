@@ -14,7 +14,7 @@ Rectangle {
 
     implicitWidth: Theme.space2
     implicitHeight: Theme.space2
-    radius: width / 2
+    radius: Theme.corner(width)
     color: tone
 
     SequentialAnimation {

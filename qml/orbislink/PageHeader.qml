@@ -20,6 +20,8 @@ Item {
 
     property string title: ""
     property string subtitle: ""
+    // The page's name in Theme.markOf(), for the theme with signs.
+    property string page: ""
     // The divider under it; off where the page draws its own (tabs).
     property bool rule: true
     default property alias actions: actionRow.data
@@ -56,8 +58,17 @@ Item {
                                : actionRow.naturalWidth + Theme.space4)
         text: header.title
         textFormat: Text.PlainText
+        color: Theme.titleText
         font: Theme.typeTitle
         Accessible.role: Accessible.Heading
+    }
+    SignText {
+        page: header.page
+        x: Math.ceil(titleMetrics.advanceWidth) + Theme.space3
+        anchors.baseline: titleText.baseline
+        visible: text.length > 0 && titleText.visible && x + span <= titleText.width
+        color: Theme.textSecondary
+        font.pixelSize: Math.round(Theme.typeTitle.pixelSize * 0.78)
     }
     Text {
         id: summary

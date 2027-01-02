@@ -3,8 +3,7 @@
 """Two consoles, and one of them in use: nothing meant for one ever goes to the other.
 
 Uploads and installs are asked for one console, and the other one is chosen at every moment of each: before it starts, while it
-goes, as it ends. Then the two swap addresses with work under way, as a router may do. The window does not let a person do that yet (AppController::consoleSwitchBlock); the code underneath has to
-hold by itself. Then the app is closed half way, a job fails and is tried again, a console is taken off the list, and jobs saved by the version before
+goes, as it ends. Then the two swap addresses with work under way, as a router may do. Then the app is closed half way, a job fails and is tried again, a console is taken off the list, and jobs saved by the version before
 this one are taken over. What counts is what each console has on its disk and what its installer was asked for
 (orbislink-gui --selftest-consoles).
 """
@@ -303,14 +302,14 @@ def main() -> int:
             app.ask("pause")
             for letter in ("A", "B"):
                 app.use(letter)
-                app.wait("it answers, paused too", lambda seen: ready(seen) and seen["paused"] and seen["block"] == "")
+                app.wait("it answers, paused too", lambda seen: ready(seen) and seen["paused"])
                 app.ask(f"send {package(letter, 'paused')}")
             app.ask(f"send-to {CONSOLES['A']} {package('A', 'paused2')}")
             time.sleep(1.5)
             app.wait("nothing went", lambda seen: {states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")}
-                     == {"pending"} and seen["block"] == "")
+                     == {"pending"})
             # Nor do the settings, saved meanwhile, take it back; and the list says which console each is for.
-            app.ask("set ftpMaxConnections 2")
+            app.ask("set ftpAdvancedMode true")
             time.sleep(1.5)
             app.wait("still paused", lambda seen: ready(seen) and seen["paused"] and set(
                 states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")) == {"pending"})
@@ -322,6 +321,41 @@ def main() -> int:
                 states(seen).get(name) == "completed" for name in ("A-paused", "A-paused2", "B-paused")))
             nothing_strayed("paused")
             print("[ok]   one pause for every console, and what waits does not keep another from being chosen", flush=True)
+
+            # How many files of a console are copied at the same time is its own number, and is used while they are copied.
+            app.use("A")
+            app.wait("it answers", ready)
+            here = os.path.join(home, "here")
+            os.makedirs(here)
+            many = {f"A-many{number}.bin": bytes([number]) * 6000000 for number in range(12)}
+            for name, content in many.items():
+                with open(os.path.join(home, "A", "data", "pkg", name), "wb") as out:
+                    out.write(content)
+
+            def on_their_way() -> int:
+                return sum(name.endswith(".part") for name in os.listdir(here))
+
+            for name in many:
+                app.ask(f"download 6000000 {here} /data/pkg/{name}")
+            most = 0
+            app.wait("the first goes", lambda seen: on_their_way() == 1)
+            app.ask("set ftpMaxConnections 4")
+
+            def copied(seen: dict) -> bool:
+                nonlocal most
+                most = max(most, on_their_way())
+                return seen["copies"].count("done") == len(many)
+
+            app.wait("all are here", copied)
+            assert most == 4, f"{most} at the same time, and not 4"
+            for name, content in many.items():
+                with open(os.path.join(here, name), "rb") as got:
+                    assert got.read() == content, name
+            with open(os.path.join(config, "settings.json"), encoding="utf-8") as saved:
+                numbers = {console["address"]: console.get("ftp_max_connections") for console in json.load(saved)["consoles"]}
+            assert numbers[CONSOLES["A"]] == 4 and numbers[CONSOLES["B"]] is None, numbers
+            app.ask("set ftpMaxConnections 1")
+            print("[ok]   several files of a console at the same time, from the moment it is asked for", flush=True)
 
             # Pressed while each sends: the one under way ends, and the next of neither starts. What the windows alone look at,
             # saved in the settings, starts nothing over.
@@ -463,13 +497,13 @@ def main() -> int:
             print("[ok]   an address typed for a console that is there already is used at once", flush=True)
 
             # An upload cancelled, and the connection's settings saved at once: what it left on the console is taken off all the same.
-            for number, most in enumerate((3, 2)):
+            for number, advanced in enumerate(("false", "true")):
                 app.ask(f"send {package('A', f'half{number}', 25)}")
                 app.wait("it is there in part", lambda seen: any(f"A-half{number}" in one for one in on_disk("A")))
                 mocks["A"].send_signal(signal.SIGSTOP)
                 app.ask(f"cancel A-half{number}")
                 app.wait("cancelled", lambda seen: states(seen).get(f"A-half{number}") == "cancelled")
-                app.ask(f"set ftpMaxConnections {most}")
+                app.ask(f"set ftpAdvancedMode {advanced}")
                 time.sleep(1)
                 mocks["A"].send_signal(signal.SIGCONT)
                 app.wait("it answers", lambda seen: ready(seen) and not seen["busy"])
@@ -880,7 +914,7 @@ def main() -> int:
             app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it) + 1} /data/games/copied.pkg {here}")
             app.wait("it is taken as it is there now", lambda seen: os.path.exists(os.path.join(here, "copied.pkg")))
             with open(os.path.join(here, "copied.pkg"), "rb") as copied:
-                assert copied.read() == bytes(len(bytes_of_it)), "not what is there"  # in the console in use, the other one
+                assert copied.read() == bytes_of_it, "not what is there"  # in the first one, still the console in use
             os.remove(os.path.join(here, "copied.pkg"))
             app.quit()
             os.remove(os.path.join(config, "queues.json"))
@@ -903,7 +937,7 @@ def main() -> int:
                 seen["saved"][NAMES[letter]] == address for letter, address in CONSOLES.items()), 90)
             app.ask("go-on copied")
             app.wait("it goes on from the first, and installs on the second",
-                     lambda seen: seen["inUse"] == CONSOLES["B"] and states(seen).get("B-copied") == "completed", 60)
+                     lambda seen: seen["inUse"] == CONSOLES["A"] and states(seen).get("B-copied") == "completed", 60)
             with open(os.path.join(here, "copied.pkg"), "rb") as copied:
                 assert copied.read() == bytes_of_it, "part of it is of the other console"
             app.quit()
@@ -1012,10 +1046,11 @@ def main() -> int:
             with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
                 json.dump(kept, out)
 
-            def on_console(version: str) -> None:
+            def on_console(version: str, disk: str = "") -> None:
+                shutil.rmtree(os.path.join(home, "A", "system_data/priv/appmeta"), ignore_errors=True)
                 for folder, name, content in (
                         (f"user/app/{title}", "app.pkg", b"what was there"),
-                        (f"system_data/priv/appmeta/{title}", "param.sfo",
+                        (f"system_data/priv/appmeta/{disk}{title}", "param.sfo",
                          make_test_pkg.build_sfo({"APP_VER": version, "CATEGORY": "gd", "TITLE": "A-stored", "TITLE_ID": title,
                                                   "VERSION": "01.00"}))):
                     os.makedirs(os.path.join(home, "A", folder), exist_ok=True)
@@ -1037,16 +1072,16 @@ def main() -> int:
             app.wait("it answers", ready)
             app.ask("install " + older)
             app.wait("the older one is there", lambda seen: states(seen).get("A-older") == "completed")
-            for version, meanwhile, said in (("01.00", lambda: on_console("01.05"), "01.05"),
-                                             ("01.01", forget, "list"),
-                                             ("01.01", lambda: None, "")):
+            for version, disk, meanwhile, said in (("01.00", "", lambda: on_console("01.05"), "01.05"),
+                                                   ("01.01", "", forget, "list"),
+                                                   ("01.01", "external/", lambda: None, "")):
                 if CONSOLES["A"] not in app.seen["saved"].values():
                     app.quit()
                     with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
                         json.dump(kept, out)
                     app = App(arguments.gui, home)
                     app.wait("it answers", ready)
-                on_console(version)
+                on_console(version, disk)
                 app.ask("store")
                 app.wait("the store and what is installed are read", lambda seen: seen["store"].get(title) == version)
                 asked_for.clear()

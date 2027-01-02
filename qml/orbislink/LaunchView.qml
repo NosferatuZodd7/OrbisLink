@@ -90,7 +90,7 @@ FocusScope {
         contentHeight: stage.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
         Item {
             id: stage
@@ -226,7 +226,7 @@ FocusScope {
                         width: Math.ceil(implicitWidth)
                         text: qsTr("Plays as")
                         color: Theme.onStageMuted
-                        font: Theme.typeBody
+                        font: Theme.marks ? Theme.typeLabelAsIs : Theme.typeBody
                     }
                     StyledButton {
                         id: accountChip
@@ -234,6 +234,7 @@ FocusScope {
                         chip: true
                         opensMenu: true
                         iconName: "user"
+                        asIs: true
                         text: view.card ? view.card.accountLabel : ""
                         maximumWidth: content.width / 2
                         ToolTip.visible: hovered
@@ -255,10 +256,11 @@ FocusScope {
                         textFormat: Text.PlainText
                         text: qsTr("Resolution")
                         color: Theme.onStageMuted
-                        font: Theme.typeLabel
+                        font: Theme.typeLabelAsIs
                     }
                     SegmentedControl {
                         id: resolutionChoice
+                        asIs: true
                         look: view.look
                         enabled: !view.busy
                         Accessible.name: qsTr("Resolution")
@@ -274,7 +276,7 @@ FocusScope {
                         textFormat: Text.PlainText
                         text: qsTr("Frames")
                         color: Theme.onStageMuted
-                        font: Theme.typeLabel
+                        font: Theme.typeLabelAsIs
                     }
                     Row {
                         spacing: Theme.space3

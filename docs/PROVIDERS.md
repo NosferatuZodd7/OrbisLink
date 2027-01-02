@@ -111,7 +111,7 @@ byte for byte). In order:
 | # | What is asked | What it proves |
 |---|---|---|
 | 1 | `GET /state` on the installer port (PS4 12800, PS5 9090; here the port is the user's setting), answered with nexHEN's queue | nexHEN runs; its package server is the installer |
-| 2 | PS5 only: etaHEN's DPI v2 page on 12800 | etaHEN runs; DPI v2 is the installer |
+| 2 | PS5 only: the page on 12800. etaHEN's DPI v2, or the one titled "OnionHEN Package Installer" (the plugin [onionHEN-dpiv2-plugin](https://github.com/OnionBuddies/onionHEN-dpiv2-plugin)) | etaHEN runs, and DPI v2 is the installer; or OnionHEN runs, and no installer answers: its plugin takes files sent in pieces, not addresses |
 | 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
 | 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337, unless `/data` has OnionHEN's folder | the jailbreak's name (1337: etaHEN); no installer answers |
 | 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
@@ -121,7 +121,8 @@ byte for byte). In order:
 - An answer in another form, cut, too big or too late counts as no answer. The
   probes only read, with short timeouts, off the interface's thread.
 - OnionHEN's FTP plugin (`FTPS00001.elf`) listens on 1337, as etaHEN's FTP does,
-  and its greeting names nobody. So for a PS5 on 1337 `/data` is listed too:
+  and its greeting names nobody. So, when its package installer's page does not
+  answer, a PS5 on 1337 has its `/data` listed too:
   OnionHEN's folder alone gives **OnionHEN**, by its folder; with another
   jailbreak's folder beside it, it is not known which; without it, or with
   `/data` not listed, it stays etaHEN. On a PS4 its
@@ -129,7 +130,9 @@ byte for byte). In order:
 - While it is not known whether a console is a PS4 or a PS5, its jailbreak says
   it: etaHEN and OnionHEN run on a PS5, GoldHEN on a PS4. A nexHEN known only by
   its folder does not: it runs on both.
-- A PS4 is never asked on 9090, where a payload loader may listen: with the
+- A PS4 is never asked on 9090, where a payload loader may listen, nor is any
+  console whose FTP greets as GoldHEN or etaHEN, whatever it was saved as, by any
+  of the app's questions: with the
   setting at 9090 (a nexHEN on a PS5) it is asked on 12800, and so is etaHEN's
   DPI v2, which is never on 9090. Nor is one saved as a PS5 that is a PS4: where
   GoldHEN's FTP greets, where Remote Play answers as a PS4 (waited for, two
@@ -158,6 +161,27 @@ and the old name is dropped 90 s after the last answer.
 `/data` is listed at most once a minute, and only when nothing names the
 jailbreak, or only port 1337 does.
 
+What follows the jailbreak, in every page. There is nothing to set, but for nexHEN on
+a PS5 with another jailbreak's folder in `/data`: the console panel then says which port:
+
+| | GoldHEN | nexHEN | etaHEN | OnionHEN | Not known which |
+|---|---|---|---|---|---|
+| Installs | the Remote Package Installer, 12800 | its package server, 12800 on a PS4 and 9090 on a PS5 | DPI v2, 12800 | its plugin takes packages from a browser only, and the app says where | whichever installer answers |
+| Cheats go to | `/data/GoldHEN/cheats/<format>` | PS5 `/data/nexHEN/cheats`, PS4 GoldHEN's | `/data/etaHEN/cheats/<format>` and its list; 3.0's `/data/etaHEN/cheats` | `/data/OnionHEN/cheats` | GoldHEN's on a PS4; on a PS5 etaHEN's, or OnionHEN's when its folder is there and etaHEN's is not |
+| Its settings, read for the safety notes | no | `/data/nexHEN/config.ini` | `/data/etaHEN/config.ini` and `config-multifw-experimental.ini`, in the testing builds | no | no |
+| How to turn on an installer or FTP | its way | its way | its way | its way | every way the kind of console has |
+
+On any PS5 whose own installer does not answer, Prospero Manager installs when it runs.
+The payload folders go by the name too: the running one's first, another's only when it
+has files, marked as left over. The FTP port does not: the app asks each port FTP
+servers use and takes the one that greets.
+
+With OnionHEN's page on 12800, nexHEN's server on 9090 is asked only when that is the
+set port: OnionHEN's plugin has its own API there.
+
+From the network alone it cannot be proved that no jailbreak runs, nor whether
+kstuff is loaded: then nothing is said of either.
+
 Tested with fixtures and the fake console (`tests/test_providers.cpp`,
 `tests/integration/run_jailbreak.py`), not on a real console.
 
@@ -179,9 +203,9 @@ it. The way on is a payload at a checked version, another provider (Settings
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
 | NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `09879c2` | the Bridge's `hello` event (`bridge` and `protocol`) |
-| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50 | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
+| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50; v2.00, commit `1c6a374` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
-| etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
+| etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b`; 3.0 Beta, commit `eed3b244` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
 | Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"`; the install relies on the shape of `/api/pkg/status`. Asked only where no other installer answers, or when chosen |
 | Generic | any FTP server, and the console's own installer by hand | — | — |
 
@@ -208,7 +232,7 @@ pairing.
 
 ## nexHEN (PS4 and PS5)
 
-Source: `github.com/ItsJokerZz/nexHEN`, commits `0b15de9` (v1.05) and `b27d091` (v1.10), and v1.50, GPL-3.0, read as a
+Source: `github.com/ItsJokerZz/nexHEN`, commits `0b15de9` (v1.05) and `b27d091` (v1.10), v1.50, and `1c6a374` (v2.00), GPL-3.0, read as a
 reference for its protocol only (no code taken).
 Files: `source/daemon/source/pkg_server.cpp`, `source/common/headers/ipc.h`,
 `source/daemon/source/ipc_server.cpp`, `source/common/headers/globals.h`,
@@ -315,6 +339,21 @@ Source: `github.com/etaHEN/etaHEN`, commit `dafa13b` (etaHEN 2.5B).
 Files: `Source Code/util/source/DirectPKGInstaller.cpp`, `klog.c`,
 `ftp.c`, `shellui/include/defs.h`, `README.md`. Only the installer, kernel log
 and loader parts were read.
+
+Read again at commit `eed3b244` (3.0 Beta, 1 January 2027; not tried on a
+console): what the table below says is the same. What changed:
+
+- `config.ini` has sections, and `[meta]` `schema_version` tells it from 2.5B's.
+  FTP is `[ftp]` `autoload` and `port` (1337); the kernel log, DPI v1 and DPI v2
+  are `klog_autoload`, `package_installer_autoload` and
+  `package_installer_v2_autoload` in `[services]`. All are off by default. In the
+  toolbox they are under *Services*, as in 2.5B.
+- Cheats are files right in `/data/etaHEN/cheats/`, with no list
+  (`cheat_repository.cpp`). 2.5B reads `json/`, `shn/` and `mc4/` there, and the
+  lists beside them.
+- The command IPC (9028) answers only the console itself, and only with
+  `legacy_cmd_server=true` in `[app_jailbreak]`. 9048 always listens, on the whole
+  network: one fixed message shuts etaHEN down (`daemon/source/msg.cpp`).
 
 Used:
 

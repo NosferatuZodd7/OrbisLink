@@ -156,7 +156,7 @@ ShelfTile {
         anchors.margins: Theme.space2
         width: Theme.tagHeight
         height: Theme.tagHeight
-        radius: height / 2
+        radius: Theme.corner(height)
         visible: card.checked || card.hover
         color: card.checked ? Theme.buttonPrimaryFill : card.overBox ? Theme.over(Theme.hoverFill, Theme.surfaceOverlay)
                                                                   : Theme.surfaceOverlay

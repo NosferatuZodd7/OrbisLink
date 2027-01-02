@@ -63,8 +63,11 @@ struct DiscInfo
 	// A PS1 disc's tracks, places counted in the whole image; empty without a
 	// cue sheet (one data track then).
 	std::vector<DiscTrack> tracks;
-	// A .sbi or .sub beside the image: data of the original a package cannot carry.
+	// A .sbi or .sub beside the image that does not give its key: data of the
+	// original a package cannot carry.
 	bool subchannelFile = false;
+	// The LibCrypt key a PS1 disc's subchannel gives, or 0: all a package needs of it.
+	uint16_t libcrypt = 0;
 	// Not a problem, but to be said: something of the disc is left out.
 	std::string notice;
 	// The other discs of the game, disc 2 first; empty for a game on one disc.
@@ -76,7 +79,14 @@ struct DiscInfo
 // even when a `problem` keeps the disc from being converted.
 DiscInfo inspectDisc(const std::string &path);
 
-// The same, from any source of bytes (a file on the console, read in
+// The names, in lower case, of the files beside a disc that may have its key.
+std::vector<std::string> keyFileNames(const DiscInfo &disc);
+
+// `libcrypt` and `subchannelFile` of its discs, read again: a file may have
+// been put beside one since. scanFolder() leaves them out: each disc reads its folder.
+void readKeys(DiscInfo *disc);
+
+// The same as inspectDisc, from any source of bytes (a file on the console, read in
 // pieces): `read` fills `out` with `size` bytes from `offset`.
 using ByteReader = std::function<bool(uint64_t offset, uint8_t *out, size_t size)>;
 DiscInfo inspectDisc(const std::string &fileName, uint64_t size, const ByteReader &read);

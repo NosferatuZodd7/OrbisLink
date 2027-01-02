@@ -146,6 +146,24 @@ ORBISLINK_TEST(the_list_says_how_each_thing_stands_there)
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
 }
 
+ORBISLINK_TEST(a_ps5s_updates_and_add_ons_keep_the_rules_too)
+{
+	Fixture f("ps5");
+	f.write("five-c.pkg", buildPs5Pkg(0x20, 0, "GAME000000000005", "Five", "01.000.000"));
+	f.write("five-b.pkg", buildPs5Pkg(0x20, 0x40000000, "GAME000000000005", "Five", "01.002.000"));
+	f.write("five-a.pkg", buildPs5Pkg(0x21, 0, "EXTRAPACK0000005", "Five Extra", "01.000.000"));
+	f.folders.scan();
+	f.library.setConsole({ kConsole, "ps5", true });
+	InstalledTitle there = title("01.002.000", { { "app", "" }, { "patch", "" } });
+	there.titleId = "PPSA01234";
+	f.installed({ there });
+	CHECK_EQ(f.stands("five-c.pkg"), std::string("installed/installed"));
+	CHECK_EQ(f.stands("five-b.pkg"), std::string("installed/installed"));
+	CHECK_EQ(f.stands("five-a.pkg"), std::string("/installed"));
+	f.installed({});
+	CHECK_EQ(f.order({ "five-a.pkg", "five-b.pkg", "five-c.pkg" }), std::string("five-c.pkg five-b.pkg five-a.pkg"));
+}
+
 ORBISLINK_TEST(the_revision_changes_with_what_the_list_says_and_only_then)
 {
 	Fixture fixture("rev");
@@ -349,6 +367,24 @@ ORBISLINK_TEST(a_job_that_had_ended_may_be_of_another_console)
 	fixture.library.setConsole({ "11111111", "ps4", true });
 	fixture.library.setJobs({ fixture.job("t2", "game.pkg", State::Done) });
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
+}
+
+ORBISLINK_TEST(what_was_over_before_it_was_seen_open_is_no_longer_promised)
+{
+	using State = Fixture::State;
+	Fixture fixture("quick");
+	fixture.connect();
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("t0", "game.pkg", State::Failed) }); // from another day
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
+	fixture.library.setJobs({ fixture.job("t0", "game.pkg", State::Failed) });
+	CHECK_EQ(fixture.library.whyNotAgain("t0"), std::string("already in the queue"));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Failed), fixture.job("t0", "game.pkg", State::Failed) });
+	CHECK_EQ(fixture.library.whyNotAgain("t1"), std::string());
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
+	fixture.library.setJobs({ fixture.job("t2", "game.pkg", State::Done), fixture.job("t1", "game.pkg", State::Failed) });
+	CHECK(fixture.library.arrivals());
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
 }
 
 ORBISLINK_TEST(tried_again_with_what_failed_with_it)
