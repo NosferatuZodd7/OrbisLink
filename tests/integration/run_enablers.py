@@ -141,7 +141,7 @@ class Console:
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
                  view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
-                 others: dict[str, str] = {}, beside: "Console | None" = None, api: int = 0) -> None:
+                 others: dict[str, str] = {}, beside: "Console | None" = None, api: int = 0, internet: int = 1) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
@@ -180,8 +180,8 @@ class Console:
         environment = {key: value for key, value in child_env().items() if "proxy" not in key.lower()} | {
             "QT_QPA_PLATFORM": "offscreen", "HOME": home, "XDG_CONFIG_HOME": os.path.join(home, "config"),
             "XDG_CACHE_HOME": os.path.join(home, "cache"), "ORBISLINK_CHEATS_URL": arguments.cheats,
-            # Nothing outside this PC is asked: the payload list is the one kept.
-            "https_proxy": "http://127.0.0.1:1", "http_proxy": "http://127.0.0.1:1", "no_proxy": "127.0.0.1"}
+            # Nothing outside this PC is asked: the payload list is the one kept. `internet`: what answers in its place.
+            "https_proxy": f"http://127.0.0.1:{internet}", "http_proxy": f"http://127.0.0.1:{internet}", "no_proxy": "127.0.0.1"}
         self.app = subprocess.Popen([arguments.gui, "--software", "--selftest-ask", "--demo-view", view, *options],
                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
                                     encoding="utf-8", env=environment)

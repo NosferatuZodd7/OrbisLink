@@ -20,7 +20,7 @@ import threading
 import time
 import traceback
 
-from run_enablers import ELF, NEW, OVER, Console, loader_at, payload_up_to, release
+from run_enablers import ELF, NEW, OVER, Console, free_port, loader_at, payload_up_to, release
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "mock-console"))
 from make_test_pkg import build_pkg  # noqa: E402
@@ -372,8 +372,9 @@ def from_an_author_that_is_slow_or_has_a_newer_one(start) -> None:
         # It did not: asked by itself, half a minute after it went.
         console.until(ASKED, bool)
     # Nothing anywhere, and an internet that takes connections and says nothing.
-    Mute("127.0.0.1", 1)
-    with start({}, on=False, api=9090, firmware=0x1442) as console:
+    silent = free_port()
+    Mute("127.0.0.1", silent)
+    with start({}, on=False, api=9090, firmware=0x1442, internet=silent) as console:
         install(console, package(console))
         console.until(CLOSE, bool, 20)
         assert console.ask(ASKED) == ""
