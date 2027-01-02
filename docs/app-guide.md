@@ -743,7 +743,8 @@ add-on), the bar, the percentage, the speed, how much of how much and the time
 left; ✕ stops it (what was copied is kept, and copying it again goes on from
 there). Done, it says *On this PC* in green, with 📂 to open its folder.
 Copies go one file at a time until **Files at the same time** (at the foot of
-this tab, and in **Settings → Console in use**) says more, from 1 to 10. The
+this tab unless the window is low, and always in **Settings → Console in use**)
+says more, from 1 to 10. The
 number is of the console in use and works at once: when it goes up more files
 start; when it goes down the ones under way end and no other starts. The files
 of a folder, several files picked together and several games of one console all

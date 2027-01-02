@@ -1023,6 +1023,7 @@ Item {
                 }
 
                 RowLayout {
+                    visible: root.height >= 480 // in a low window the cards need the place; the Settings have it too
                     Layout.fillWidth: true
                     spacing: Theme.space2
                     ElideText {

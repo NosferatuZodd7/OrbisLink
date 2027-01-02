@@ -1044,6 +1044,8 @@ foreach(test_name ${ORBISLINK_TESTS})
 endforeach()
 # It lets consoles go silent, and waits: 84 s on the Windows runners.
 set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
+# Many small files, one after the other: 83 s there on a good day.
+set_tests_properties(test_save_vault PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_payload PRIVATE NAME_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
