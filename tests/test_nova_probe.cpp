@@ -244,7 +244,8 @@ ORBISLINK_TEST(probe_refuses_what_is_not_the_bridge)
 		CHECK(!probeNovaBridge("127.0.0.1", silent.port(), 400).found);
 		CHECK(monotonicMillis() - started < 1500);
 	}
-	const NovaHello none = probeNovaBridge("127.0.0.1", test::closedPort(), 1500);
+	// Windows takes 2 s to say that a port refuses.
+	const NovaHello none = probeNovaBridge("127.0.0.1", test::closedPort(), 10000);
 	CHECK(!none.found && !none.taken && none.refused);
 }
 
