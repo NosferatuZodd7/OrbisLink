@@ -2306,7 +2306,8 @@ bool AppController::chooseBackground(const QString &file)
 	const QImage picture = backdrop::load(path);
 	if(picture.isNull())
 	{
-		emit notify(tr("Background"), tr("That file could not be read as a picture."), true);
+		emit notify(tr("Background"), tr("This picture cannot be read: it is damaged, too large or of a kind this version does not read. "
+			"Save it again as PNG or JPEG, or smaller, and choose that one."), true);
 		return false;
 	}
 	// A copy of its own: the original may move or be deleted.

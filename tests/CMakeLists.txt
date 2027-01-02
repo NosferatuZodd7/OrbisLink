@@ -361,6 +361,7 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.h
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/games_controller.cpp
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/archive_tool.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/backdrop.cpp
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/converter_tool.cpp)
 	set_target_properties(test_games_controller PROPERTIES AUTOMOC ON)
 	# ps5upload's converter is one file and no other: the test gives its own.

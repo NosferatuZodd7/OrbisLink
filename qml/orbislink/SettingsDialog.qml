@@ -1753,7 +1753,7 @@ GlassDialog {
                         id: backgroundDialog
                         title: qsTr("Picture for the background")
                         fileMode: FileDialog.OpenFile
-                        nameFilters: [qsTr("Pictures (*.jpg *.jpeg *.png *.webp *.bmp)"), qsTr("All files (*)")]
+                        nameFilters: [qsTr("Pictures (%1)").arg(games.pictureTypes), qsTr("All files (*)")]
                         onAccepted: app.chooseBackground(selectedFile.toString())
                     }
 
