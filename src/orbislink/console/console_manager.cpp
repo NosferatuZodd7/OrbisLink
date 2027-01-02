@@ -184,6 +184,8 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 		return named("nexHEN", JailbreakBy::Api);
 	if(etaHen)
 		return named("etaHEN", JailbreakBy::Api);
+	if(signs.onionHen)
+		return named("OnionHEN", JailbreakBy::Api);
 	if(!server.name.empty() && server.name != "ftpsrv") // several jailbreaks run ftpsrv
 		return named(server.name, JailbreakBy::Greeting);
 	// In rest mode the port may stay open with nothing behind it. OnionHEN's
@@ -497,7 +499,8 @@ ConsoleStatus ConsoleManager::checkNow()
 		detectProviders(probe, cfg.consoleAddress, isSet && !goesOn ? Settings().installerPort : cfg.installerPort, 2000, ps5,
 			known, activeProviderChoice(cfg));
 		const provider::Jailbreak &runs = probe.jailbreak;
-		const bool mayBeThere = isSet ? runs.name != "etaHEN" || runs.by == provider::JailbreakBy::Port // others' FTP is on 1337 too
+		// GoldHEN runs only on a PS4, whatever the console was saved as: that port is its payload loader.
+		const bool mayBeThere = isSet ? runs.name != "GoldHEN" && (runs.name != "etaHEN" || runs.by == provider::JailbreakBy::Port) // others' FTP is on 1337 too
 									  : probe.ftpOk && runs.name == "nexHEN";
 		result.nexHenPort = 0;
 		if(ps5 && !goesOn && mayBeThere && runs.installer.empty() && now >= againMs && (!mayAsk || mayAsk())

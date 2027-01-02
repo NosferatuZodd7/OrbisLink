@@ -72,6 +72,10 @@ struct Jailbreak
 	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
 };
 
+// What is said of the answer on DPI v2's port when it is OnionHEN's package
+// installer plugin: it names who runs, and takes no addresses to install.
+constexpr const char *kOnionHenPage = "OnionHEN's package installer";
+
 // What an installer said when it was asked.
 struct InstallerAnswer
 {
