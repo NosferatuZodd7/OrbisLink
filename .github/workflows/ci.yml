@@ -152,6 +152,7 @@ jobs:
       # fault (a control covered, cut or past its card, cut text...:
       # check-layout-reports.py).
       - name: Open the window and take screenshots (smoke test against the fake console)
+        timeout-minutes: 20
         env:
           ORBISLINK_SHOTS_LAYOUT: "1"
         run: ./scripts/screenshots.sh "$PWD/screenshots"
@@ -175,8 +176,14 @@ jobs:
   # NOVA_SDK_COMMIT names in CMakeLists.txt; the pairing tests run against its
   # mock Bridge.
   linux-nova:
-    name: Linux — NOVA pairing (NOVA-SDK)
+    name: Linux — NOVA pairing (NOVA-SDK) ${{ matrix.part }}/4
     runs-on: ubuntu-latest
+    # The window's pages in every theme and language are hours of work: each part runs every fourth test.
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     env:
       NOVA_SDK_REF: 0872317adf4ac27ee790d313583b0f3186b55207
     steps:
@@ -233,7 +240,7 @@ jobs:
             || { echo "NOVA pairing or its tests were not built in this job." >&2; exit 1; }
       - name: Test
         # Four at a time: the window's self-tests run once per theme, each in its own home.
-        run: ctest --test-dir build --output-on-failure --parallel 4
+        run: ctest --test-dir build --output-on-failure --parallel 4 -I ${{ matrix.part }},,4
 
   windows-gui:
     name: Windows x64 — graphical interface (Qt 6 + MSVC)
