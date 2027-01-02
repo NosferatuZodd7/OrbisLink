@@ -410,8 +410,8 @@ def one_question_for_each_console(start) -> None:
 
 def never_over_another_enabler(start) -> None:
     """What only enablers leave answering is enough: no question, and sent by hand it is said first."""
-    loader, silent = loader_at("127.0.0.1"), {address: loader_at(address) for address in ("127.0.0.7", "127.0.0.8")}
-    Mute("127.0.0.7", 1337)  # its FTP, busy with somebody else
+    loader, silent = loader_at("127.0.0.1"), {address: loader_at(address) for address in ("127.0.0.6", "127.0.0.8")}
+    Mute("127.0.0.6", 1337)  # its FTP, busy with somebody else
     Mute("127.0.0.8", 9090)  # as etaHEN's DPI v1, which waits for its JSON
     # By a greeting on a port that is not the set one; by OnionHEN's port, with two folders in /data; by a port alone.
     for greeting in ("220 Welcome to etaHEN 2.5B FTP", "220 Service is ready", *silent):
