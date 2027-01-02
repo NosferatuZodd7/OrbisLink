@@ -5532,29 +5532,29 @@
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="579"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1457"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1459"/>
         <source>This file is not a valid PS4 pkg.</source>
         <translation>Este ficheiro não é um pkg PS4 válido.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/queue/install_queue.cpp" line="591"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1464"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1466"/>
         <source>A PS5 package: only a PS5 installs it, and the console in use is a PS4.</source>
         <translation>Um pacote PS5: só uma PS5 o instala, e a consola em uso é uma PS4.</translation>
     </message>
     <message>
         <location filename="../src/orbislink/ftp/remote_move.cpp" line="78"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="718"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1499"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1589"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1924"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2038"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="720"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1501"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1591"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1926"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2040"/>
         <source>Cancelled by the user.</source>
         <translation>Cancelado pelo utilizador.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1446"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1813"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1448"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1815"/>
         <source>Direct install unavailable (HTTP server or installer missing).</source>
         <translation>Instalação direta indisponível (servidor HTTP ou instalador em falta).</translation>
     </message>
@@ -5564,24 +5564,24 @@
         <translation>Já existe na consola — saltado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1510"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1512"/>
         <source>Could not expose the file to the local HTTP server.</source>
         <translation>Não foi possível expor o ficheiro ao servidor HTTP local.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1630"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1721"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2002"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1632"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1723"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2004"/>
         <source>Installation complete.</source>
         <translation>Instalação concluída.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1710"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1712"/>
         <source>The console could not download from the PC. Check the Windows firewall and that both are on the same network.</source>
         <translation>A consola não conseguiu descarregar do PC. Verifica a firewall do Windows e se estão na mesma rede.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1773"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1775"/>
         <source>The console already has a task for this that this app did not start, so nothing was changed. Try again to choose whether to remove it.</source>
         <translation>A consola já tem uma tarefa para isto, e não foi esta app que a começou, por isso nada foi mudado. Tenta de novo para escolheres se a retiras.</translation>
     </message>
@@ -5596,8 +5596,8 @@
         <translation>A consola está a instalá-lo: acompanha nas notificações dela.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1631"/>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2057"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1633"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2059"/>
         <source>Sent: the console finishes installing it (see its notifications).</source>
         <translation>Enviado: a consola acaba de o instalar (vê as notificações dela).</translation>
     </message>
@@ -5607,12 +5607,12 @@
         <translation>Espera por uma instalação em curso: as definições mudaram, e só se usam quando ela acabar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="716"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="718"/>
         <source>Cancelled by the user. An earlier try was cut as it replaced the file on the console: if that one is not in its place, it is beside it, with a name that ends in -old.</source>
         <translation>Cancelado pelo utilizador. Uma tentativa anterior foi cortada enquanto substituía o ficheiro da consola: se ele não estiver no lugar, está ao lado, com um nome que acaba em -old.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="746"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="748"/>
         <source>It was already being put in its place when it was cancelled: it ends once the console answers.</source>
         <translation>Já estava a ser posto no lugar quando foi cancelado: acaba quando a consola responder.</translation>
     </message>
@@ -5622,57 +5622,57 @@
         <translation>A consola deixou de responder enquanto instalava isto. Vê nela se a instalação acabou.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2071"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2073"/>
         <source>The console&apos;s installer took the package but has not asked this PC for it yet: it may be busy with another. Keep the app open and see the console. If it never starts, check the Windows firewall.</source>
         <translation>O instalador da consola aceitou o pacote, mas ainda não o pediu a este PC: pode estar ocupado com outro. Mantém a app aberta e vê a consola. Se nunca começar, verifica a firewall do Windows.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2096"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2098"/>
         <source>FTP client unavailable.</source>
         <translation>Cliente FTP indisponível.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2132"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2134"/>
         <source>Could not see what is in that folder of the console, so nothing was put there. Try again.</source>
         <translation>Não foi possível ver o que há nessa pasta da consola, por isso nada foi lá posto. Tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2258"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2260"/>
         <source>A file of that name is already there: nothing was overwritten. Delete or rename the one on the console first.</source>
         <translation>Já existe aí um ficheiro com esse nome: nada foi substituído. Apaga ou muda o nome ao que está na consola primeiro.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2278"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2280"/>
         <source>Not sent: another file of its folder did not arrive, so the folder is not put in place. Try again sends what is missing; what arrived is in</source>
         <translation>Não enviado: outro ficheiro da mesma pasta não chegou, por isso a pasta não é posta no sítio. Tentar de novo envia o que falta; o que chegou está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2407"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2409"/>
         <source>The folder was not put in place: what is on the console does not add up to what was sent. Try again sends what is missing; what arrived is in</source>
         <translation>A pasta não foi posta no sítio: o que está na consola não corresponde ao que foi enviado. Tentar de novo envia o que falta; o que chegou está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2442"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2444"/>
         <source>Sent to the console. An older file of that name, set aside as one took its place, is still beside it; delete it when you no longer want it. It is in</source>
         <translation>Enviado para a consola. Um ficheiro mais antigo com esse nome, posto de lado quando outro ficou no lugar dele, ainda está ao lado; apaga-o quando já não o quiseres. Está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2451"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2453"/>
         <source>Sent, and its folder put in place. The size of each file was checked; their contents were not read back</source>
         <translation>Enviado, e a pasta dele foi posta no sítio. O tamanho de cada ficheiro foi verificado; o conteúdo não foi lido de volta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2454"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2456"/>
         <source>Sent. It waits outside where ShadowMountPlus looks until its folder is whole</source>
         <translation>Enviado. Fica fora dos sítios onde o ShadowMountPlus procura até a pasta dele estar completa</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2457"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2459"/>
         <source>Sent. Its size was checked; its contents were not read back</source>
         <translation>Enviado. O tamanho foi verificado; o conteúdo não foi lido de volta</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2238"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2240"/>
         <source>The name is too long for the console&apos;s drive.</source>
         <translation>O nome é demasiado longo para a unidade da consola.</translation>
     </message>
@@ -5697,52 +5697,52 @@
         <translation>Espera a vez: já há envios para outras duas consolas.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1063"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1065"/>
         <source>Not sent: its game did not install.</source>
         <translation>Não foi enviado: o jogo dele não se instalou.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1110"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1112"/>
         <source>Waiting for an installer on the console. The install goes on by itself once one answers.</source>
         <translation>À espera de um instalador na consola. A instalação continua sozinha assim que um responder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="1868"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="1870"/>
         <source>The copy on the console is not all there, or its size could not be read, so it was not installed. Send it again.</source>
         <translation>A cópia na consola não está completa, ou não se conseguiu ler o tamanho dela, por isso não foi instalada. Envia-a outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2175"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2177"/>
         <source>The console&apos;s FTP does not answer. What is left goes on by itself once it does.</source>
         <translation>O FTP da consola não responde. O que falta continua sozinho assim que responder.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2285"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2287"/>
         <source>A folder of that name is already there: nothing was sent over it. Delete or rename the one on the console first</source>
         <translation>Já existe uma pasta com esse nome: nada foi enviado por cima dela. Primeiro apaga ou muda o nome da que está na consola</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2361"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2363"/>
         <source>A file of that name appeared there meanwhile: nothing was overwritten.</source>
         <translation>Entretanto apareceu aí um ficheiro com esse nome: nada foi substituído.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2411"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2413"/>
         <source>A folder of that name appeared there meanwhile: nothing was written over. What was sent is in</source>
         <translation>Entretanto apareceu lá uma pasta com esse nome: nada foi escrito por cima. O que foi enviado está em</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2445"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2447"/>
         <source>Copied to the console (not a PS4 package, so not installed)</source>
         <translation>Copiado para a consola (não é um pacote de PS4, por isso não foi instalado)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2448"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2450"/>
         <source>Copied to the console (a PS5 package: a PS4 does not install it)</source>
         <translation>Copiado para a consola (um pacote PS5: uma PS4 não o instala)</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/queue/install_queue.cpp" line="2459"/>
+        <location filename="../src/orbislink/queue/install_queue.cpp" line="2461"/>
         <source>Sent to the console</source>
         <translation>Enviado para a consola</translation>
     </message>

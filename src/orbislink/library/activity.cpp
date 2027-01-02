@@ -238,18 +238,20 @@ bool somebody(const std::string &name, const std::string &in)
 	return !date || in == "home" || in == "SAVEDATA";
 }
 
-bool namesSomebody(const std::string &whole)
+bool namesSomebody(const std::string &path)
 {
-	// Ours, for what is on its way, has the names of this installation and of the job.
-	const std::string path = whole.substr(0, whole.find("/orbislink/staging/"));
 	std::string in;
+	int ours = 0; // in our folder for what is on its way: the names of this installation and of the job
 	for(size_t from = 0; from <= path.size();)
 	{
 		const size_t to = std::min(path.find('/', from), path.size());
 		const std::string name = path.substr(from, to - from);
-		const size_t dot = name.rfind('.');
-		if(somebody(name, in) || (dot != std::string::npos && somebody(name.substr(0, dot), in)))
+		if(ours > 0)
+			--ours;
+		else if(somebody(name.substr(0, name.find_first_of(". ")), in)) // "0011223344556677 (1).tar.gz"
 			return true;
+		else if(in == "orbislink" && name == "staging")
+			ours = 2;
 		in = name;
 		from = to + 1;
 	}

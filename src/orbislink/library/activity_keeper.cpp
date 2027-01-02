@@ -127,7 +127,10 @@ void ActivityKeeper::loop()
 			const int64_t now = monotonicMillis();
 			const Activity mine = this->mine();
 			// Until the last thing was said there, too: else the others go on waiting for a job that is over.
-			const bool looks = watched_ || !mine.jobs.empty() || (mineThere_ && gist(mine) != said_);
+			const bool gone = quietSinceMs_ != 0 && now - quietSinceMs_ >= setup_.giveUpMs;
+			const bool looks = watched_ || !mine.jobs.empty() || (mineThere_ && !gone && gist(mine) != said_);
+			if(looks && !watched_ && mine.jobs.empty())
+				reachable_ = true; // its checks ended with its last job, whatever the last one said: this finds out by itself
 			const bool forget = forget_.exchange(false) && mine.jobs.empty();
 			bool somebody;
 			{
@@ -216,6 +219,7 @@ void ActivityKeeper::read(bool all)
 	const FtpResult listed = ftp_.list(kActivityFolder, &entries);
 	looked_ = true;
 	answers_ = listed.ok || listed.refused;
+	quietSinceMs_ = answers_ ? 0 : quietSinceMs_ != 0 ? quietSinceMs_ : readMs_;
 	if(!listed.ok)
 	{
 		// One that is there and takes no more connections may be busy with that very device: this says nothing of it.
@@ -318,17 +322,22 @@ std::optional<ActivityJob> ActivityKeeper::installed(const std::string &job, con
 	for(const auto &[by, file] : files_)
 	{
 		const std::vector<ActivityJob> &over = file.activity.history, &left = file.activity.jobs;
-		const auto its = std::find_if(over.begin(), over.end(), [&](const ActivityJob &one) { return one.id == job && installs(one); });
-		if(its == over.end())
+		auto its = std::find_if(over.begin(), over.end(), [&](const ActivityJob &one) { return one.id == job && installs(one); });
+		const bool given = its == over.end();
+		if(given)
+			its = std::find_if(left.begin(), left.end(), [&](const ActivityJob &one) { return one.id == job && installs(one) && one.state == "handed"; });
+		if(its == (given ? left.end() : over.end()))
 			continue;
-		if(its->state != "unconfirmed")
+		if(!given && its->state != "unconfirmed")
 			return its->state == "done" ? std::make_optional(*its) : std::nullopt;
-		const auto goesOn = [&](const ActivityJob &one) { return installs(one) && one.titleId == titleId; };
+		ActivityJob sent = *its;
+		sent.state = "unconfirmed";
+		const auto goesOn = [&](const ActivityJob &one) { return installs(one) && one.titleId == titleId && one.id != job; };
 		if(const auto then = std::find_if(over.begin(), over.end(), [&](const ActivityJob &one) { return goesOn(one) && one.state == "done" && !before.count(one.id); });
 			then != over.end())
 			return *then;
 		const auto then = std::find_if(left.begin(), left.end(), goesOn);
-		return then != left.end() && !news_.silent(by) ? *then : *its; // of one switched off, nobody waits for what it has left
+		return then != left.end() && !news_.silent(by) ? *then : sent; // of one switched off, nobody waits for what it has left
 	}
 	return std::nullopt;
 }

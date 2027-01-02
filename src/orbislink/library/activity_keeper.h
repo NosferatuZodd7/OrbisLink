@@ -45,6 +45,7 @@ public:
 		int readOthersMs = 5 * 1000;   // and once somebody has
 		int beginMs = 5 * 1000;        // for a job told it may begin to say so itself
 		int silentMs = 40 * 1000;      // without news of a device at work there: it is gone
+		int giveUpMs = 30 * 60 * 1000; // telling a console that nobody uses here, and does not answer, how the last job ended
 	};
 	explicit ActivityKeeper(Setup setup);
 	~ActivityKeeper();
@@ -69,7 +70,8 @@ public:
 	std::vector<Other> others() const;
 	// Something there cannot be read: what the others do is not all known.
 	bool unsure() const;
-	// What became of that job of another device, if it was to install `titleId` and is over: it, "done" or "unconfirmed"; or the one
+	// What became of that job of another device, if it was to install `titleId` and is over (or the console was given it, and
+	// nobody is told of its end): it, "done" or "unconfirmed"; or the one
 	// that goes on with it (a package sent is installed by a job of its own), over or not. `before`: those ended() said then.
 	std::optional<ActivityJob> installed(const std::string &job, const std::string &titleId, const std::set<std::string> &before) const;
 	std::set<std::string> ended() const; // the jobs that are over, of all the others
@@ -130,6 +132,7 @@ private:
 	int64_t wroteMs_ = INT64_MIN / 2, readMs_ = 0;
 	bool failed_ = false;  // the last time it was written
 	bool answers_ = false; // its FTP did, at the last reading
+	int64_t quietSinceMs_ = 0; // since when it did not; 0: it does
 	uint64_t turn_ = 0;
 	std::string beginning_; // the job that mayBegin() was asked about last: said to be under way until then
 	int64_t beginningUntilMs_ = 0;

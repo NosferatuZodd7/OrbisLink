@@ -64,6 +64,7 @@ struct App
 		setup.readMs = setup.readOthersMs = 100;
 		setup.beginMs = 300;
 		setup.silentMs = 2000;
+		setup.giveUpMs = 1500;
 		keeper = std::make_unique<ActivityKeeper>(setup);
 		keeper->start();
 	}
@@ -307,6 +308,13 @@ ORBISLINK_TEST(what_another_device_sent_and_did_not_see_installed_is_asked_about
 		CHECK_EQ(since.putThere, then != "none");
 		CHECK_EQ(since.why.find("does not know whether") != std::string::npos, then == "none");
 	}
+	// Given to the console by the TV, which is not told of its end: the same as one that does not know.
+	game.id = "aaaaaaaaaaaaaaa5";
+	tv.now({ job("0123456789000015", "sending", "CUSA00000") });
+	CHECK(until([&]() { return asks(game).againMs > 0; }));
+	tv.now({ job("0123456789000015", "handed", "CUSA00000") });
+	CHECK(until([&]() { return asks(game).untilSaid; }));
+	tv.now({});
 	// Sent, its install still to go, and then that device is switched off: nobody waits for it for ever.
 	game.id = "aaaaaaaaaaaaaaa4";
 	ActivityJob upload = job("0123456789000014", "sending", "CUSA00000");
@@ -336,6 +344,8 @@ ORBISLINK_TEST(the_end_of_a_job_is_always_said)
 		busy.instead = [](const std::string &line) { return line.rfind("USER", 0) == 0 ? std::string() : std::string("close"); };
 		console.setFaults(busy);
 		std::this_thread::sleep_for(std::chrono::milliseconds(400));
+		if(!watched)
+			pc.keeper->setReachable(false); // the last check found it busy, and there is no other after the last job
 		pc.now({});
 		std::this_thread::sleep_for(std::chrono::milliseconds(300));
 		console.setFaults({});
@@ -405,6 +415,8 @@ ORBISLINK_TEST(a_server_that_takes_one_connection_is_shared)
 				queue->resume(true); // as the app does once it answers
 			return queue->tasks().empty();
 		}, 40));
+		if(refusal.empty())
+			queue->stop(); // as the app does with a console that is not in use: its connection does not stay there
 		for(const QueueTask &task : queue->history())
 			CHECK_EQ(task.message + taskStateLabel(task.state), "Sent to the console: " + task.remotePath + taskStateLabel(TaskState::Completed));
 		Activity said;
@@ -446,6 +458,24 @@ ORBISLINK_TEST(a_console_nobody_uses_is_not_asked)
 	CHECK_EQ(asked(), 0);
 	pc.keeper->watch(true);
 	CHECK(until([&]() { return pc.keeper->others().size() == 1; }));
+
+	// Switched off before it was told how the last job ended: it is tried again for a while, and not for ever.
+	pc.now({ job("fedcba9876543211", "sending", "CUSA00001") });
+	CHECK(until([&]() { return console.file(pc.path()).find("fedcba9876543211") != std::string::npos; }));
+	pc.keeper->watch(false);
+	std::atomic<int> knocks { 0 };
+	test::FakeFtpServer::Faults gone;
+	gone.instead = [&knocks](const std::string &) { ++knocks; return std::string("close"); };
+	console.setFaults(gone);
+	pc.now({});
+	std::this_thread::sleep_for(std::chrono::milliseconds(2500)); // giveUpMs, and more
+	const int tried = knocks;
+	CHECK(tried > 3);
+	std::this_thread::sleep_for(std::chrono::milliseconds(600));
+	CHECK_EQ(knocks.load(), tried);
+	console.setFaults({});
+	pc.keeper->watch(true); // chosen again: told then
+	CHECK(until([&]() { return console.file(pc.path()).find("fedcba9876543211") == std::string::npos; }));
 
 	App other("33333333", console.port());
 	other.keeper->setReachable(false);
