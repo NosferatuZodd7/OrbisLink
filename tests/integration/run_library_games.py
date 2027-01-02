@@ -143,6 +143,12 @@ class Library:
                         f"({PANEL})")
 
 
+@functools.cache
+def relay_at(port: int) -> Cut:
+    """The other console's FTP, on its port until the end of the run."""
+    return Cut(port, 0, "127.0.0.2")
+
+
 @contextlib.contextmanager
 def second(arguments: argparse.Namespace, console: Console, game: bytes, *flags: str):
     """Another console, with one game, that takes a while to say so."""
@@ -157,7 +163,9 @@ def second(arguments: argparse.Namespace, console: Console, game: bytes, *flags:
                             stderr=subprocess.DEVNULL, text=True, env=child_env())
     try:
         mock.stdout.readline()
-        yield Cut(console.ftp, behind, "127.0.0.2")
+        relay = relay_at(console.ftp)
+        relay.behind = ("127.0.0.2", behind)
+        yield relay
     finally:
         mock.kill()
         mock.wait()
