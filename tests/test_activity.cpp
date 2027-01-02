@@ -266,12 +266,15 @@ ORBISLINK_TEST(nobody_is_named)
 		return std::string(one.title.empty() ? "" : "title ") + (one.paths.size() == 2 ? "path" : "");
 	};
 	for(const char *path : { "/data/SAVEDATA/0123456789abcdef/CUSA00000", "/data/SAVEDATA/0123456789abcdef", "/user/home/1000ab0c/game.pkg",
-			"/user/home/20240101/game.pkg", "/mnt/usb0/PS4/SAVEDATA/0011223344556677.zip" })
+			"/user/home/20240101/game.pkg", "/mnt/usb0/PS4/SAVEDATA/0011223344556677.zip",
+			"/data/orbislink/staging/3f9a1c07/0123456789abcdef/8899aabbccddeeff", "/data/orbislink/staging/3f9a1c07/0123456789abcdef/a/1000ab0c" })
 		CHECK_EQ(kept("Jogo de Exemplo", path), std::string("title "));
-	for(const char *title : { "1000ab0c", "0011223344556677", "0011223344556677.zip", "1000ab0c.pkg" })
+	for(const char *title : { "1000ab0c", "0011223344556677", "0011223344556677.zip", "1000ab0c.pkg", "0011223344556677.tar.gz",
+			"0011223344556677 (1).zip" })
 		CHECK_EQ(kept(title, "/data/pkg/a.pkg"), std::string("path"));
 	// A date is nobody, nor is where this app puts what is on its way.
-	for(const char *path : { "/mnt/usb0/20240101/Jogo de Exemplo", "/data/orbislink/staging/3f9a1c07/0123456789abcdef/PPSA00000-app" })
+	for(const char *path : { "/mnt/usb0/20240101/Jogo de Exemplo", "/data/orbislink/staging/3f9a1c07/0123456789abcdef/PPSA00000-app",
+			"/data/orbislink/staging/3f9a1c07/0123456789abcdef" })
 		CHECK_EQ(kept("Jogo de Exemplo", path), std::string("title path"));
 	CHECK_EQ(kept("20240101", "/data/pkg/a.pkg"), std::string("title path"));
 }

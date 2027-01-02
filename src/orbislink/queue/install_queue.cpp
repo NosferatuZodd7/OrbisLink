@@ -679,6 +679,8 @@ void InstallQueue::stop()
 		worker_.join();
 	if(deps_.turns)
 		deps_.turns->leave(this); // it may have asked once more
+	if(deps_.ftp)
+		deps_.ftp->dropIdleHandles(); // a console that takes one connection would say no to everybody else
 }
 
 void InstallQueue::pause(const std::string &reason)
