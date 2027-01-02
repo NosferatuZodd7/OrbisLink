@@ -4,6 +4,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/qt/app_controller.h"
+#include "orbislink/qt/ascii_item.h"
 #include "orbislink/qt/captures_controller.h"
 #include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
@@ -250,6 +251,11 @@ int main(int argc, char **argv)
 	// Technical values (addresses, ports, sizes, paths) use the monospace.
 	for(const char *weight : {"Regular", "Medium"})
 		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/JetBrainsMono-%1.ttf").arg(QLatin1String(weight)));
+	// What the Tactical and Ember themes are set in.
+	for(const char *file : {"BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "BarlowCondensed-Bold",
+			"ShareTechMono-Regular", "EBGaramond-SemiBold", "ShipporiMinchoB1-Marks"})
+		QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/%1.ttf").arg(QLatin1String(file)));
+	qmlRegisterType<orbislink::qt::AsciiItem>("OrbisLink", 1, 0, "AsciiItem");
 	{
 		QFont uiFont(QStringLiteral("Figtree"));
 		uiFont.setPixelSize(13);
@@ -501,7 +507,7 @@ int main(int argc, char **argv)
 	// PS1/PS2 discs: found, sent or converted. Made before the engine, so it
 	// outlives the interface that reads it when the application closes.
 	auto games = std::make_unique<GamesController>(controller.get());
-	controller->setSendsPending([games = games.get()]() { return games->willSend(); });
+	controller->setSendsPending([games = games.get()](const std::string &console) { return games->willSendTo(console); });
 	// The save vault, the same way.
 	auto saves = std::make_unique<SavesController>(controller.get());
 	// The payloads and plugins of a jailbroken console, the same way.
@@ -525,7 +531,7 @@ int main(int argc, char **argv)
 	auto store = std::make_unique<StoreController>(controller.get());
 	QObject::connect(store.get(), &StoreController::stateChanged, leftovers.get(),
 		[from = store.get(), to = leftovers.get()]() { to->setStoreBusy(!from->working().isEmpty()); });
-	controller->setSendsPending([games = games.get(), store = store.get()]() { return games->willSend() || store->willSend(); });
+	controller->setSendsPending([games = games.get(), store = store.get()](const std::string &console) { return games->willSendTo(console) || store->willSendTo(console); });
 #endif
 	// The phone page (off until turned on in Settings): the queue from a
 	// phone on the same network.
@@ -567,6 +573,7 @@ int main(int argc, char **argv)
 		controller->saveForNextTime();
 	}, Qt::DirectConnection);
 #endif
+	shelf->setRecord(webRemote.get());
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
@@ -1040,6 +1047,7 @@ int main(int argc, char **argv)
 		};
 		QObject::connect(payloads.get(), &PayloadsController::finished, &app, said);
 		QObject::connect(cheats.get(), &CheatsController::finished, &app, said);
+		QObject::connect(shelf.get(), &ShelfController::notice, &app, said);
 		std::thread([&engine, &app]() {
 			for(std::string line; std::getline(std::cin, line);)
 				QMetaObject::invokeMethod(&app, [&engine, text = QString::fromStdString(line)]() {

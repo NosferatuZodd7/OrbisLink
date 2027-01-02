@@ -195,6 +195,7 @@ Item {
         // Over Remote Play the overlay names the page: only the summary and the actions.
         PageHeader {
             title: root.framed ? qsTr("ShadowMountPlus") : ""
+            page: "shadowmount"
             rule: false
             // "Experimental" leads the summary.
             subtitle: qsTr("Experimental") + " · "
@@ -423,7 +424,7 @@ Item {
                         clip: true
                         boundsBehavior: Flickable.StopAtBounds
                         model: shadowMount.games
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                         delegate: Item {
                             id: game
                             required property var modelData
@@ -450,6 +451,7 @@ Item {
 
                             EngravedRule {
                                 visible: game.index > 0
+                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                 x: Theme.rowPadding
                                 width: parent.width - Theme.rowPadding - Theme.space2
                             }
@@ -576,7 +578,7 @@ Item {
                 contentHeight: uploadColumn.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 ColumnLayout {
                     id: uploadColumn
                     width: parent.width
@@ -717,7 +719,7 @@ Item {
                 contentHeight: settingsColumn.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 ColumnLayout {
                     id: settingsColumn
                     width: parent.width
@@ -753,14 +755,15 @@ Item {
                                 id: facts
                                 model: !shadowMount.settings.read ? [] : [
                                     [qsTr("API"), shadowMount.settings.apiEnabled ? qsTr("on") : qsTr("off")],
-                                    [qsTr("Port"), String(shadowMount.port)],
+                                    [qsTr("Port"), String(shadowMount.port), true],
                                     [qsTr("LAN access"), shadowMount.settings.lanAccess ? qsTr("on") : qsTr("off")],
                                     [qsTr("Remove missing games"), !shadowMount.settings.autoRemove ? qsTr("off")
                                         : shadowMount.settings.autoRemoveDelay >= 60 && shadowMount.settings.autoRemoveDelay % 60 === 0
                                         ? qsTr("on, after %n minute(s)", "", shadowMount.settings.autoRemoveDelay / 60)
                                         : qsTr("on, after %n second(s)", "", shadowMount.settings.autoRemoveDelay)],
                                     [qsTr("Where it looks"), shadowMount.settings.scanPaths.length > 0
-                                        ? shadowMount.settings.scanPaths.join("\n") : qsTr("its built-in folders")]
+                                        ? shadowMount.settings.scanPaths.join("\n") : qsTr("its built-in folders"),
+                                        shadowMount.settings.scanPaths.length > 0]
                                 ]
                                 delegate: Item {
                                     id: fact
@@ -790,13 +793,15 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: fact.modelData[1]
                                         color: Theme.textPrimary
-                                        font: Theme.typeBody
+                                        // The third part says it is a number or a path.
+                                        font: Theme.marks && fact.modelData[2] === true ? Theme.typeMono : Theme.typeBody
                                         lineHeightMode: Text.FixedHeight
                                         lineHeight: Theme.lineBody
                                     }
                                     EngravedRule {
                                         visible: fact.index < facts.count - 1
                                         anchors.bottom: parent.bottom
+                                        anchors.bottomMargin: Theme.accentLabels ? -Math.round(height / 2) : 0
                                         width: parent.width
                                     }
                                 }

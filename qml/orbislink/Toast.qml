@@ -42,7 +42,7 @@ Plate {
     }
 
     level: "overlay"
-    radius: message.lineCount > 1 ? Theme.radiusCard : height / 2
+    radius: message.lineCount > 1 ? Theme.radiusCard : Theme.corner(height)
     implicitHeight: Math.max(Theme.chipHeight, message.implicitHeight) + 2 * Theme.space2
     implicitWidth: row.implicitWidth + Theme.space4 + Theme.space2
     width: Math.min(implicitWidth, parent ? parent.width - 2 * Theme.space6 : implicitWidth)

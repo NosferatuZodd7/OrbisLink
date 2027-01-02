@@ -3,8 +3,7 @@
 """Two consoles, and one of them in use: nothing meant for one ever goes to the other.
 
 Uploads and installs are asked for one console, and the other one is chosen at every moment of each: before it starts, while it
-goes, as it ends. Then the two swap addresses with work under way, as a router may do. The window does not let a person do that yet (AppController::consoleSwitchBlock); the code underneath has to
-hold by itself. Then the app is closed half way, a job fails and is tried again, a console is taken off the list, and jobs saved by the version before
+goes, as it ends. Then the two swap addresses with work under way, as a router may do. Then the app is closed half way, a job fails and is tried again, a console is taken off the list, and jobs saved by the version before
 this one are taken over. What counts is what each console has on its disk and what its installer was asked for
 (orbislink-gui --selftest-consoles).
 """
@@ -302,12 +301,12 @@ def main() -> int:
             app.ask("pause")
             for letter in ("A", "B"):
                 app.use(letter)
-                app.wait("it answers, paused too", lambda seen: ready(seen) and seen["paused"] and seen["block"] == "")
+                app.wait("it answers, paused too", lambda seen: ready(seen) and seen["paused"])
                 app.ask(f"send {package(letter, 'paused')}")
             app.ask(f"send-to {CONSOLES['A']} {package('A', 'paused2')}")
             time.sleep(1.5)
             app.wait("nothing went", lambda seen: {states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")}
-                     == {"pending"} and seen["block"] == "")
+                     == {"pending"})
             # Nor do the settings, saved meanwhile, take it back; and the list says which console each is for.
             app.ask("set ftpMaxConnections 2")
             time.sleep(1.5)
@@ -879,7 +878,7 @@ def main() -> int:
             app.ask(f"copy {CONSOLES['B']} {len(bytes_of_it) + 1} /data/games/copied.pkg {here}")
             app.wait("it is taken as it is there now", lambda seen: os.path.exists(os.path.join(here, "copied.pkg")))
             with open(os.path.join(here, "copied.pkg"), "rb") as copied:
-                assert copied.read() == bytes(len(bytes_of_it)), "not what is there"  # in the console in use, the other one
+                assert copied.read() == bytes_of_it, "not what is there"  # in the first one, still the console in use
             os.remove(os.path.join(here, "copied.pkg"))
             app.quit()
             os.remove(os.path.join(config, "queues.json"))
@@ -902,7 +901,7 @@ def main() -> int:
                 seen["saved"][NAMES[letter]] == address for letter, address in CONSOLES.items()), 90)
             app.ask("go-on copied")
             app.wait("it goes on from the first, and installs on the second",
-                     lambda seen: seen["inUse"] == CONSOLES["B"] and states(seen).get("B-copied") == "completed", 60)
+                     lambda seen: seen["inUse"] == CONSOLES["A"] and states(seen).get("B-copied") == "completed", 60)
             with open(os.path.join(here, "copied.pkg"), "rb") as copied:
                 assert copied.read() == bytes_of_it, "part of it is of the other console"
             app.quit()
@@ -1011,10 +1010,11 @@ def main() -> int:
             with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
                 json.dump(kept, out)
 
-            def on_console(version: str) -> None:
+            def on_console(version: str, disk: str = "") -> None:
+                shutil.rmtree(os.path.join(home, "A", "system_data/priv/appmeta"), ignore_errors=True)
                 for folder, name, content in (
                         (f"user/app/{title}", "app.pkg", b"what was there"),
-                        (f"system_data/priv/appmeta/{title}", "param.sfo",
+                        (f"system_data/priv/appmeta/{disk}{title}", "param.sfo",
                          make_test_pkg.build_sfo({"APP_VER": version, "CATEGORY": "gd", "TITLE": "A-stored", "TITLE_ID": title,
                                                   "VERSION": "01.00"}))):
                     os.makedirs(os.path.join(home, "A", folder), exist_ok=True)
@@ -1036,16 +1036,16 @@ def main() -> int:
             app.wait("it answers", ready)
             app.ask("install " + older)
             app.wait("the older one is there", lambda seen: states(seen).get("A-older") == "completed")
-            for version, meanwhile, said in (("01.00", lambda: on_console("01.05"), "01.05"),
-                                             ("01.01", forget, "list"),
-                                             ("01.01", lambda: None, "")):
+            for version, disk, meanwhile, said in (("01.00", "", lambda: on_console("01.05"), "01.05"),
+                                                   ("01.01", "", forget, "list"),
+                                                   ("01.01", "external/", lambda: None, "")):
                 if CONSOLES["A"] not in app.seen["saved"].values():
                     app.quit()
                     with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as out:
                         json.dump(kept, out)
                     app = App(arguments.gui, home)
                     app.wait("it answers", ready)
-                on_console(version)
+                on_console(version, disk)
                 app.ask("store")
                 app.wait("the store and what is installed are read", lambda seen: seen["store"].get(title) == version)
                 asked_for.clear()

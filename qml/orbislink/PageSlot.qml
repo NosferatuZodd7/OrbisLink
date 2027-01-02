@@ -17,5 +17,5 @@ Flickable {
     interactive: contentHeight > height
     boundsBehavior: Flickable.StopAtBounds
     clip: interactive
-    ScrollBar.vertical: ScrollBar { }
+    ScrollBar.vertical: ThemedScrollBar { }
 }

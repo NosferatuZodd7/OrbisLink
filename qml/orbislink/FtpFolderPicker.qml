@@ -218,12 +218,12 @@ GlassDialog {
                                 y: Theme.space2
                                 width: Theme.markWidth
                                 height: parent.height - 2 * Theme.space2
-                                radius: width / 2
+                                radius: Theme.corner(width)
                                 color: Theme.selectionEdge
                             }
                             FocusRing {
                                 visible: shortcut.visualFocus
-                                radius: Theme.radiusRow + gap
+                                radius: Theme.around(Theme.radiusRow, gap)
                             }
                         }
                         contentItem: RowLayout {
@@ -262,7 +262,7 @@ GlassDialog {
                     anchors.margins: Theme.space2
                     model: rows
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { }
+                    ScrollBar.vertical: ThemedScrollBar { }
 
                     delegate: ItemDelegate {
                         id: node
@@ -290,12 +290,12 @@ GlassDialog {
                                 y: Theme.space2
                                 width: Theme.markWidth
                                 height: parent.height - 2 * Theme.space2
-                                radius: width / 2
+                                radius: Theme.corner(width)
                                 color: Theme.selectionEdge
                             }
                             FocusRing {
                                 visible: node.visualFocus
-                                radius: Theme.radiusRow + gap
+                                radius: Theme.around(Theme.radiusRow, gap)
                             }
                         }
                         contentItem: RowLayout {

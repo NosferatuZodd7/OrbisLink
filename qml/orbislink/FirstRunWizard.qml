@@ -164,11 +164,14 @@ GlassDialog {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 0
-                    Eyebrow { text: qsTr("First run") }
+                    Eyebrow {
+                        text: qsTr("First run")
+                        color: Theme.textSecondary // as over any dialog's title
+                    }
                     ElideText {
                         Layout.fillWidth: true
                         text: qsTr("Welcome to OrbisLink")
-                        font: Theme.typeHeading
+                        font: Theme.typeDialogTitle
                     }
                 }
             }
@@ -192,7 +195,7 @@ GlassDialog {
                         Rectangle {
                             implicitWidth: Theme.chipHeight
                             implicitHeight: Theme.chipHeight
-                            radius: width / 2
+                            radius: Theme.corner(width)
                             color: stepMark.current ? Theme.selectionFill
                                  : stepMark.done ? Theme.tagFill
                                  : "transparent"
@@ -275,7 +278,7 @@ GlassDialog {
             Layout.fillWidth: true
             text: stepHead.title
             color: Theme.textPrimary
-            font: Theme.typeHeading
+            font: Theme.typeDialogTitle
             wrapMode: Text.WordWrap
         }
     }
@@ -284,7 +287,7 @@ GlassDialog {
     component FormLabel: Text {
         textFormat: Text.PlainText
         color: Theme.textPrimary
-        font: Theme.typeLabel
+        font: Theme.typeLabelAsIs
         Layout.preferredWidth: 130
     }
 
@@ -378,7 +381,7 @@ GlassDialog {
                                 Layout.alignment: Qt.AlignVCenter
                                 implicitWidth: Theme.space2
                                 implicitHeight: Theme.space2
-                                radius: width / 2
+                                radius: Theme.corner(width)
                                 color: wizard.probeColor
                                 SequentialAnimation on opacity {
                                     running: wizard.probeState === "checking" && Theme.loops

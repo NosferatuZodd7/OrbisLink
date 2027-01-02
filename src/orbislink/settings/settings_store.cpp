@@ -258,6 +258,14 @@ std::string Settings::toJson() const
 	root.set("background_tones", tones);
 	root.set("background_motion", Json::fromBool(backgroundMotion));
 	root.set("background_animation", Json::fromString(backgroundAnimation));
+	Json drawn = Json::makeObject();
+	drawn.set("shown", Json::fromBool(scene.shown));
+	drawn.set("sparks", Json::fromInt(scene.sparks));
+	drawn.set("glow", Json::fromInt(scene.glow));
+	drawn.set("speed", Json::fromInt(scene.speed));
+	drawn.set("light", Json::fromBool(scene.light));
+	drawn.set("theme", Json::fromString(scene.theme));
+	root.set("theme_scene", drawn);
 	root.set("language", Json::fromString(language));
 	root.set("debug_logging", Json::fromBool(debugLogging));
 	root.set("check_for_updates", Json::fromBool(checkForUpdates));
@@ -551,6 +559,14 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.backgroundTones = readColors(root["background_tones"]);
 	settings.backgroundMotion = root["background_motion"].toBool(settings.backgroundMotion);
 	settings.backgroundAnimation = root["background_animation"].toString(settings.backgroundAnimation);
+	const Json &drawn = root["theme_scene"];
+	settings.scene.shown = drawn["shown"].toBool(settings.scene.shown);
+	settings.scene.light = drawn["light"].toBool(settings.scene.light);
+	if(sceneTheme(drawn["theme"].toString()))
+		settings.scene.theme = drawn["theme"].toString();
+	for(const auto &[name, value] : { std::pair<const char *, int *>{ "sparks", &settings.scene.sparks },
+			{ "glow", &settings.scene.glow }, { "speed", &settings.scene.speed } })
+		*value = std::clamp(static_cast<int>(drawn[name].toInt(*value)), 0, 200);
 	settings.activePreset = root["theme_active_preset"].toString();
 	if(root["theme_presets"].isArray())
 	{
@@ -729,7 +745,19 @@ std::string activeProviderChoice(const Settings &settings)
 bool knownTheme(const std::string &theme)
 {
 	return theme == "dark" || theme == "glass" || theme == "light" || theme == "orbit-graphite"
-		|| theme == "orbit-indigo";
+		|| theme == "orbit-indigo" || theme == "tactical" || sceneTheme(theme);
+}
+
+bool sceneTheme(const std::string &theme)
+{
+	return theme == "ember" || theme == "bloom";
+}
+
+void useTheme(Settings &settings, const std::string &theme)
+{
+	if(sceneTheme(settings.theme))
+		settings.scene.theme = settings.theme;
+	settings.theme = theme;
 }
 
 void normaliseConsoles(Settings &settings)

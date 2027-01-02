@@ -46,7 +46,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.hoverFill
         visible: hoverHandler.hovered
     }

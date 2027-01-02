@@ -337,6 +337,7 @@ FocusScope {
     }
     function kindText(card) {
         if (card.app) return card.platform === "ps4" ? qsTr("PS4 app or game folder") : qsTr("PS5 app or game folder")
+        if (card.kind === "game" || (card.pieces || []).length > 0) return card.platform === "ps5" ? qsTr("PS5 game") : qsTr("PS4 game")
         if (card.kind === "installed") return card.platform === "ps5" ? qsTr("Installed PS5 game or app")
                                                                      : qsTr("Installed PS4 game or app")
         switch (card.kind) {
@@ -354,6 +355,17 @@ FocusScope {
         case "folder": return qsTr("Folder")
         }
         return qsTr("File")
+    }
+    // Why what stands by itself does not go to the console (a game's own packages say it in its panel).
+    function whyText(why) {
+        switch (why) {
+        case "installed": return qsTr("Installed")
+        case "queued": return qsTr("In the queue")
+        case "old": return qsTr("The console has a newer one")
+        case "nogame": return qsTr("Needs the game")
+        case "type": return qsTr("Only for PS5")
+        }
+        return ""
     }
 
     function select(index) {
@@ -444,9 +456,9 @@ FocusScope {
     function focusList() { list.forceActiveFocus() }
     // The first action the inspector offers (Esc comes back to the grid).
     function focusInspector() {
-        var targets = [mainAction, secondChip, dangerChip, moreButton]
+        var targets = [gameParts.button, mainAction, secondChip, dangerChip, gameMore, moreButton]
         for (var i = 0; i < targets.length; ++i)
-            if (targets[i].visible) {
+            if (targets[i].visible && targets[i].enabled) {
                 targets[i].forceActiveFocus(Qt.TabFocusReason)
                 return
             }
@@ -521,6 +533,7 @@ FocusScope {
                             chip: true
                             leftPadding: Theme.space2
                             rightPadding: Theme.space2
+                            asIs: true
                             text: crumbRow.modelData.title
                             maximumWidth: Theme.footerStatusMin
                             onClicked: {
@@ -642,7 +655,7 @@ FocusScope {
                     focus: true
                     model: shelf.rows
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     activeFocusOnTab: true
                     Accessible.role: Accessible.List
                     Accessible.name: shelf.title
@@ -725,7 +738,7 @@ FocusScope {
                             Text {
                                 textFormat: Text.PlainText
                                 text: view.sectionLabel(row.header)
-                                color: Theme.textPrimary
+                                color: Theme.accentLabels ? Theme.groupLabelText : Theme.textPrimary
                                 font: Theme.typeGroupLabel
                                 Accessible.role: Accessible.Heading
                             }
@@ -794,6 +807,7 @@ FocusScope {
                                     TitleCard {
                                         visible: cell.modelData.card === "title"
                                         info: visible ? cell.modelData : ({})
+                                        whyText: view.whyText(info.why || "")
                                         selected: cell.picked
                                         focused: list.activeFocus
                                         picking: view.picking && view.pickable(cell.modelData)
@@ -979,7 +993,7 @@ FocusScope {
                     boundsBehavior: Flickable.StopAtBounds
                     // In the card's padding, and always in sight when there
                     // is more than shows.
-                    ScrollBar.vertical: ScrollBar {
+                    ScrollBar.vertical: ThemedScrollBar {
                         parent: inspector
                         x: inspector.width - width - Theme.space1
                         y: Theme.cardPadding
@@ -1011,6 +1025,8 @@ FocusScope {
         property bool noteOpen: false
         onCardChanged: noteOpen = false
         readonly property bool isTitle: card.card === "title"
+        // A game with its packages listed one by one: they say what is there and what goes.
+        readonly property bool isGame: (card.pieces || []).length > 0
         // What can be done now: what needs the console waits for it.
         readonly property var usable: (card.actions || []).filter(function (a) {
             return !view.needsConsole(a, card) || app.canUseFtp
@@ -1018,6 +1034,8 @@ FocusScope {
         })
         readonly property var secondary: ["reveal", "sendFile", "delete", "uninstall", "uninstallUpdate"]
         readonly property var mainActions: {
+            if (isGame)
+                return []
             var main = usable.filter(function (a) { return secondary.indexOf(a) < 0 }).slice(0, 2)
             if (main.length === 0) {
                 var shown = usable.filter(function (a) { return a !== "delete" && a !== "uninstall" })
@@ -1027,10 +1045,11 @@ FocusScope {
             return main
         }
         // The destructive one, in sight: uninstall, or else delete.
-        readonly property string dangerAction: usable.indexOf("uninstall") >= 0 ? "uninstall"
+        readonly property string dangerAction: isGame ? "" : usable.indexOf("uninstall") >= 0 ? "uninstall"
                                              : usable.indexOf("delete") >= 0 ? "delete" : ""
         readonly property var moreActions: usable.filter(function (a) {
             return mainActions.indexOf(a) < 0 && a !== dangerAction
+                   && !(isGame && (a === "install" || a === "installPending"))
         })
         readonly property bool isPackage: (card.ext || "") === ".pkg" && card.readable !== false
         // An official package, or a firmware above the PS4's: before it goes.
@@ -1038,7 +1057,7 @@ FocusScope {
             ? app.packageWarning(card.official === true, card.firmwareValue || 0, card.category || "",
                                  card.platform === "ps5")
             : ""
-        readonly property var facts: [
+        readonly property var facts: isGame ? [] : [
             [qsTr("Title ID"), card.titleId || "", true],
             [qsTr("Serial"), card.serial || "", true],
             [qsTr("Version"), card.version || "", true],
@@ -1088,7 +1107,7 @@ FocusScope {
         // What it is: the picture, the kind over the name, its state (in
         // the dialog its header says the kind and the name).
         RowLayout {
-            visible: view.inspecting || details.card.installed === true || details.isPackage
+            visible: view.inspecting || details.card.installed === true || details.isPackage || details.isGame
             Layout.fillWidth: true
             spacing: Theme.space3
             CoverArt {
@@ -1107,7 +1126,7 @@ FocusScope {
                 spacing: Theme.space1
                 // In the dialog its header says these.
                 ElideText {
-                    visible: view.inspecting
+                    visible: view.inspecting && !details.isGame
                     Layout.fillWidth: true
                     text: details.card.card === "folder" ? qsTr("Folder") : view.kindText(details.card)
                     color: Theme.textSecondary
@@ -1121,12 +1140,33 @@ FocusScope {
                     font: Theme.typeCardTitle
                     Accessible.role: Accessible.Heading
                 }
-                // Its state, as tags: installed, and for a package whether
-                // it is from the store or a fake one.
+                ElideText {
+                    visible: details.isGame
+                    Layout.fillWidth: true
+                    text: view.kindText(details.card) + " · " + (details.card.titleId || "")
+                    color: Theme.textSecondary
+                    font: Theme.typeCaption
+                }
+                Tag {
+                    visible: details.isGame
+                    text: gameParts.stateTag.text
+                    tone: gameParts.stateTag.tone
+                    iconName: gameParts.stateTag.icon
+                    maximumWidth: parent.width
+                }
+                // Its state, as tags: installed, or why it does not go, and for
+                // a package whether it is from the store or a fake one.
                 Flow {
                     Layout.fillWidth: true
-                    visible: details.card.installed === true || details.isPackage
+                    visible: !details.isGame && (details.card.installed === true || details.isPackage || (details.card.why || "").length > 0)
                     spacing: Theme.space1
+                    Tag {
+                        visible: text.length > 0 && details.card.installed !== true
+                        text: view.whyText(details.card.why || "")
+                        tone: details.card.why === "installed" ? "ok" : details.card.why === "queued" ? "info" : "warn"
+                        iconName: details.card.why === "installed" ? "check" : details.card.why === "queued" ? "arrow-up-down" : "warning"
+                        maximumWidth: parent.width
+                    }
                     Tag {
                         visible: details.card.installed === true
                         text: qsTr("Installed")
@@ -1140,6 +1180,30 @@ FocusScope {
                     }
                 }
             }
+            StyledToolButton {
+                id: gameMore
+                Layout.alignment: Qt.AlignTop
+                visible: details.isGame && details.moreActions.length > 0
+                chip: true
+                iconName: "more"
+                Accessible.name: ToolTip.text
+                ToolTip.visible: hovered
+                ToolTip.text: details.moreActions.map(function (a) { return view.actionLabel(a, details.card) }).join(", ")
+                ToolTip.delay: Theme.tooltipDelay
+                onClicked: moreMenu.openFrom(gameMore)
+            }
+        }
+
+        GameParts {
+            id: gameParts
+            visible: details.isGame
+            Layout.fillWidth: true
+            card: details.isGame ? details.card : ({})
+            onInstall: (paths) => {
+                shelf.installPieces(details.card.key, paths)
+                details.close()
+            }
+            onConsoles: consolesDialog.ask(details.card)
         }
 
         // What it is, as a ledger: the names in one column, the values in
@@ -1161,7 +1225,7 @@ FocusScope {
 
         // Where it is, whole in its tooltip.
         Rectangle {
-            visible: (details.card.path || "").length > 0
+            visible: !details.isGame && (details.card.path || "").length > 0
             Layout.fillWidth: true
             implicitHeight: Theme.controlHeight
             radius: Theme.radiusRow
@@ -1280,7 +1344,7 @@ FocusScope {
         Item {
             id: chipRow
             Layout.fillWidth: true
-            visible: details.mainActions.length > 1 || details.dangerAction.length > 0 || details.moreActions.length > 0
+            visible: !details.isGame && (details.mainActions.length > 1 || details.dangerAction.length > 0 || details.moreActions.length > 0)
             implicitHeight: split ? secondChip.height + Theme.space2 + Theme.chipHeight : Theme.chipHeight
             readonly property real tailWidth: (dangerChip.visible ? dangerChip.naturalWidth + Theme.space2 : 0)
                                               + (moreButton.visible ? moreButton.implicitWidth + Theme.space2 : 0)
@@ -1328,7 +1392,7 @@ FocusScope {
             }
         }
         RowLayout {
-            visible: details.usable.length < (details.card.actions || []).length
+            visible: !details.isGame && details.usable.length < (details.card.actions || []).length
             Layout.fillWidth: true
             spacing: Theme.space2
             Icon {
@@ -1558,6 +1622,11 @@ FocusScope {
             shelf.act(removal.card.key, "delete", removal.address)
             details.close()
         }
+    }
+
+    ConsolesDialog {
+        id: consolesDialog
+        objectName: "consolesDialog"
     }
 
     // ── a payload of this PC, run on the console: any file, after the warning
@@ -1885,7 +1954,7 @@ FocusScope {
                     clip: true
                     model: shelf.locations
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     delegate: Item {
                         id: placeRow
                         required property var modelData
@@ -1904,7 +1973,9 @@ FocusScope {
                                 Layout.preferredHeight: Theme.space8
                                 Layout.rightMargin: Theme.space2
                                 radius: Theme.radiusRow
-                                color: placeRow.onConsole ? Theme.accentSubtle : Theme.surfaceRaised
+                                color: Theme.accentLabels ? Theme.surfaceSunken : placeRow.onConsole ? Theme.accentSubtle : Theme.surfaceRaised
+                                border.width: Theme.accentLabels ? Theme.hairline : 0
+                                border.color: Theme.strokeSubtle
                                 Icon {
                                     anchors.centerIn: parent
                                     name: placeRow.onConsole ? "gamepad"
@@ -1912,7 +1983,7 @@ FocusScope {
                                         : placeRow.modelData.kind === "usb" ? "usb"
                                         : placeRow.modelData.kind === "pc" ? "laptop" : "folder"
                                     size: Theme.iconControl
-                                    color: placeRow.onConsole ? Theme.accentText : Theme.textPrimary
+                                    color: Theme.accentLabels ? Theme.textSecondary : placeRow.onConsole ? Theme.accentText : Theme.textPrimary
                                 }
                             }
                             // Its name (renamed in place) and where it is.
@@ -1924,6 +1995,7 @@ FocusScope {
                                     text: placeRow.modelData.name || ""
                                     // The style draws it, as markup when it looks like some: a word joiner keeps a folder's "<b>" or "&lt;" as it is.
                                     placeholderText: placeRow.modelData.shownName.replace(/[<&]/g, "$&\u2060")
+                                    placeholderTextColor: Theme.accentLabels ? Theme.textPrimary : Theme.textTertiary
                                     font: Theme.typeBodyStrong
                                     Accessible.name: qsTr("Name of %1").arg(placeRow.modelData.shownName)
                                     onEditingFinished: if (text !== (placeRow.modelData.name || ""))

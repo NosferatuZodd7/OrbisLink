@@ -126,6 +126,12 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/console_leftovers.cpp
 	src/orbislink/library/console_library.cpp
 	src/orbislink/library/folder_package.cpp
+	src/orbislink/ascii/ascii_scene.cpp
+	src/orbislink/ascii/bloom.cpp
+	src/orbislink/ascii/bonfire.cpp
+	src/orbislink/library/activity.cpp
+	src/orbislink/library/activity_keeper.cpp
+	src/orbislink/library/game_parts.cpp
 	src/orbislink/library/install_rules.cpp
 	src/orbislink/library/installed_titles.cpp
 	src/orbislink/library/phone_library.cpp
@@ -134,6 +140,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/library/shelf.cpp
 	src/orbislink/library/title_groups.cpp
 	src/orbislink/net/curl_global.cpp
+	src/orbislink/net/send_budget.cpp
 	src/orbislink/net/http_client.cpp
 	src/orbislink/net/klog_client.cpp
 	src/orbislink/net/console_locator.cpp
@@ -160,6 +167,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/providers/prospero_provider.cpp
 	src/orbislink/providers/provider_router.cpp
 	src/orbislink/queue/install_queue.cpp
+	src/orbislink/queue/queue_activity.cpp
 	src/orbislink/queue/saved_queues.cpp
 	src/orbislink/saves/garlic_helper.cpp
 	src/orbislink/saves/save_decrypted.cpp
@@ -415,6 +423,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/confirm_selftest.cpp
 			src/orbislink/qt/design_selftest.cpp
 			src/orbislink/qt/layout_report.cpp
+			src/orbislink/qt/ascii_item.cpp
 			src/orbislink/qt/consoles_selftest.cpp
 			src/orbislink/qt/one_window.cpp
 			src/orbislink/qt/diagnostics.cpp
@@ -436,6 +445,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/icons/icons.qrc
 			third-party/figtree/fonts.qrc
 			third-party/jetbrains-mono/fonts.qrc
+			third-party/theme-fonts/fonts.qrc
 			translations/translations.qrc
 			$<$<BOOL:${WIN32}>:${CMAKE_CURRENT_SOURCE_DIR}/src/icons/orbislink.rc>
 		)

@@ -86,7 +86,7 @@ FocusScope {
                 anchors.fill: parent
                 anchors.margins: holder.ringRoom
             }
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: ThemedScrollBar {
                 // In the panel's margin, clear of the page.
                 parent: panel
                 x: panel.width - width
@@ -110,7 +110,7 @@ FocusScope {
         anchors.horizontalCenter: panel.horizontalCenter
         width: panel.width
         height: Theme.toolbarHeight
-        radius: height / 2
+        radius: Theme.corner(height)
         opacity: overlay.barOpacity
 
         MouseArea {
@@ -128,7 +128,7 @@ FocusScope {
                 visible: overlay.iconName.length > 0
                 implicitWidth: Theme.toolbarGroupHeight
                 implicitHeight: Theme.toolbarGroupHeight
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.buttonSecondaryFill
                 border.width: Theme.hairline
                 border.color: Theme.buttonSecondaryEdge
@@ -185,12 +185,12 @@ FocusScope {
                     y: opacitySlider.topPadding + opacitySlider.availableHeight / 2 - height / 2
                     width: opacitySlider.availableWidth
                     height: Theme.space1
-                    radius: height / 2
+                    radius: Theme.corner(height)
                     color: Theme.trackFill
                     Rectangle {
                         width: opacitySlider.visualPosition * parent.width
                         height: parent.height
-                        radius: height / 2
+                        radius: Theme.corner(height)
                         color: Theme.progressFill
                     }
                 }
@@ -199,7 +199,7 @@ FocusScope {
                     y: opacitySlider.topPadding + opacitySlider.availableHeight / 2 - height / 2
                     width: Theme.space5
                     height: width
-                    radius: width / 2
+                    radius: Theme.corner(width)
                     // The knob in the primary's colours, as the switches' knobs are.
                     color: Theme.buttonPrimaryText
                     border.width: 2 * Theme.hairline

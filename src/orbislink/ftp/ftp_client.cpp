@@ -7,6 +7,7 @@
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/ftp_options.h"
 #include "orbislink/net/curl_global.h"
+#include "orbislink/net/send_budget.h"
 
 #include <algorithm>
 #include <cctype>
@@ -130,7 +131,9 @@ size_t writeToStream(char *data, size_t size, size_t count, void *userdata)
 size_t readFromStream(char *buffer, size_t size, size_t count, void *userdata)
 {
 	auto *stream = static_cast<std::ifstream *>(userdata);
-	stream->read(buffer, static_cast<std::streamsize>(size * count));
+	const size_t goes = sendBudget().take(size * count);
+	stream->read(buffer, static_cast<std::streamsize>(goes));
+	sendBudget().sent(static_cast<size_t>(stream->gcount()));
 	return static_cast<size_t>(stream->gcount());
 }
 
@@ -509,12 +512,15 @@ void FtpClient::giveBack(void *handle, bool reusable)
 	endCurl(static_cast<CURL *>(handle));
 }
 
-void FtpClient::dropIdleHandles()
+void FtpClient::dropIdleHandles(int64_t restedMs)
 {
 	std::vector<std::pair<void *, int64_t>> idle;
 	{
 		std::lock_guard<std::mutex> lock(poolMutex_);
-		idle.swap(idle_);
+		const auto rested = std::stable_partition(idle_.begin(), idle_.end(),
+			[before = monotonicMillis() - restedMs](const auto &entry) { return entry.second > before; });
+		idle.assign(rested, idle_.end());
+		idle_.erase(rested, idle_.end());
 	}
 	for(const auto &entry : idle)
 		endCurl(static_cast<CURL *>(entry.first));
@@ -1073,10 +1079,12 @@ FtpResult FtpClient::uploadOnce(const std::string &localPath, const std::string 
 	if(from > 0)
 		curl_easy_setopt(curl, CURLOPT_APPEND, 1L);
 
+	sendBudget().began();
 	const CURLcode code = runCurl(curl, [&] {
 		state.cancelled = state.cancelled || cancelGeneration_.load() != generation;
 		return state.cancelled || over();
 	});
+	sendBudget().ended();
 	long response = 0;
 	curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &response);
 	giveBack(curl, code == CURLE_OK);

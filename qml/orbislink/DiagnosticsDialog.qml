@@ -303,7 +303,7 @@ GlassDialog {
                         clip: true
                         model: shown
                         boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar { }
+                        ScrollBar.vertical: ThemedScrollBar { }
 
                         delegate: Text {
                             textFormat: Text.PlainText

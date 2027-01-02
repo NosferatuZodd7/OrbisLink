@@ -69,7 +69,8 @@ ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
             text: "OrbisLink"
             color: Theme.textPrimary
-            font: Theme.typeTitle
+            // A name, not a place.
+            font: Theme.marks ? Theme.typeConsoleKind : Theme.typeTitle
             Accessible.role: Accessible.Heading
             Accessible.name: text
         }
@@ -156,7 +157,7 @@ ColumnLayout {
     Plate {
         Layout.fillWidth: true
         Layout.topMargin: Theme.space6
-        selected: true
+        selected: !Theme.accentLabels
         implicitHeight: makersColumn.implicitHeight + 56
         color: Theme.surfaceRaised
 
@@ -311,6 +312,8 @@ ColumnLayout {
                       url: "https://prosperostore.net/" },
                     { name: "Figtree · JetBrains Mono", what: qsTr("Typefaces · SIL OFL 1.1"), version: "",
                       url: "https://github.com/erikdkennedy/figtree" },
+                    { name: "Barlow Condensed · Share Tech Mono · Shippori Mincho B1 · EB Garamond",
+                      what: qsTr("Typefaces · SIL OFL 1.1"), version: "", url: "https://fonts.google.com/" },
                     { name: "Lucide", what: qsTr("Icons · ISC"), version: "", url: "https://lucide.dev/" },
                     { name: "FFmpeg · SDL2 · libcurl · OpenSSL", what: qsTr("Video, controllers and the network"),
                       version: app.ffmpegVersion, url: "https://ffmpeg.org/" }

@@ -37,10 +37,16 @@ Item {
     readonly property color tone: stage === "error" ? Theme.error
                                 : stage === "done" ? Theme.ok
                                 : standing ? Theme.textSecondary
+                                // Green is only "done" and yellow only a warning where the accent says "at work".
+                                : Theme.accentLabels && active ? Theme.accent
                                 : converting ? Theme.warn
                                 : sending || receiving ? Theme.accent
                                 : installing ? Theme.ok
                                 : Theme.textSecondary
+
+    // There a job that waits has its picture and its place in the list, and no ring.
+    readonly property bool needless: Theme.accentLabels && standing
+    opacity: needless ? 0 : 1
 
     implicitWidth: Theme.iconHero
     implicitHeight: Theme.iconHero

@@ -721,6 +721,30 @@ ORBISLINK_TEST(lists_what_the_console_has_installed)
 	CHECK(readInstalled(source, empty.path.u8string()).empty());
 }
 
+// What stayed of a game that is gone is no game, or its update would go without it; one that cannot be read still is.
+ORBISLINK_TEST(an_empty_folder_is_a_game_only_when_the_system_does_not_say)
+{
+	TempFolder folder("installed-bare");
+	const auto make = [&](const std::string &path) { std::filesystem::create_directories(folder.path / path); };
+	for(const char *id : { "CUSA00001", "CUSA00002", "CUSA00003", "CUSA00004", "CUSA00005/sce_sys" })
+		make(std::string("user/app/") + id);
+	folder.file("user/patch/CUSA00002/patch.pkg", std::vector<uint8_t>(100, 2)); // its update stayed too
+	LocalSource source;
+	const auto ids = [&]() {
+		std::string said;
+		for(const InstalledTitle &title : readInstalled(source, folder.path.u8string()))
+			said += title.titleId.back();
+		return said;
+	};
+	const std::string meta = "system_data/priv/appmeta/";
+	CHECK_EQ(ids(), std::string("12345")); // not let be read
+	make(meta);
+	CHECK_EQ(ids(), std::string("12345")); // nor does it say anything
+	make(meta + "CUSA00003");
+	make(meta + "external/CUSA00004");
+	CHECK_EQ(ids(), std::string("345")); // the last one is mounted from elsewhere
+}
+
 ORBISLINK_TEST(finds_the_updates_and_add_ons_this_pc_has_that_the_console_does_not)
 {
 	CHECK(compareVersions("01.05", "01.10") < 0);

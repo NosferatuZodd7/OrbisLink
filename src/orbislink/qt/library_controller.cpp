@@ -514,12 +514,30 @@ void LibraryController::runAction(const QString &what, std::function<QString(Ftp
 	}
 
 	const FtpClient::Config config = app_->ftpClientConfigFor(app_->settings().consoleAddress);
-	worker_ = std::thread([this, config, job, rescan, jobId]() {
+	// What another device of the person's may be at, too; it is told.
+	library::ActivityJob mine;
+	mine.id = randomToken(8);
+	mine.op = kind == QLatin1String("uninstall") ? "uninstall" : kind == QLatin1String("mount") ? "copy_to"
+		: kind.isEmpty() && !item.isEmpty() ? "delete_pkg" : "";
+	mine.from = "pc";
+	mine.state = kind == QLatin1String("mount") ? "sending" : "removing";
+	mine.title = item.value(QStringLiteral("title")).toString().toStdString();
+	mine.titleId = item.value(QStringLiteral("titleId")).toString().toStdString();
+	for(const QString &path : item.contains(QStringLiteral("paths")) ? item.value(QStringLiteral("paths")).toStringList()
+			 : QStringList { item.value(QStringLiteral("path")).toString() })
+		if(!path.isEmpty())
+			mine.paths.push_back(path.toStdString());
+	const std::shared_ptr<library::ActivityKeeper> others = mine.op.empty() ? nullptr : app_->activityAt(app_->settings().consoleAddress);
+	worker_ = std::thread([this, config, job, rescan, jobId, mine, others]() {
 		FtpClient ftp(config);
 		// Not all of these jobs go by FTP, which asks by itself.
 		std::string another;
-		bool error = config.mayChange && !config.mayChange(&another);
-		const QString message = error ? translateMessage(another) : job(ftp, &error);
+		library::ActivityJob whose;
+		const bool taken = others && !others->begin(mine, &whose);
+		bool error = taken || (config.mayChange && !config.mayChange(&another));
+		const QString message = taken ? AppController::otherIsAtIt(whose) : error ? translateMessage(another) : job(ftp, &error);
+		if(others)
+			others->end(mine.id, error ? "failed" : "done");
 		if(cancel_)
 			return;
 		QMetaObject::invokeMethod(this, [this, message, error, rescan, jobId]() {
@@ -611,7 +629,7 @@ void LibraryController::perform(const QVariantMap &item, const QString &action)
 				return tr("%1 deleted from the console.").arg(name);
 			*error = true;
 			return tr("Could not delete %1: %2").arg(name, translateMessage(removed.message));
-		}, true);
+		}, true, item);
 		return;
 	}
 	if(action == QLatin1String("mount"))
@@ -732,7 +750,7 @@ void LibraryController::removeMany(const QStringList &paths)
 			return tr("%n file(s) deleted from the console.", "", deleted);
 		*error = true;
 		return tr("%1 of %2 deleted. Not deleted: %3").arg(deleted).arg(paths.size()).arg(failed);
-	}, true);
+	}, true, { { QStringLiteral("title"), QFileInfo(paths.first()).fileName() }, { QStringLiteral("paths"), paths } });
 }
 
 // ── copies to this PC ───────────────────────────────────────────────────
@@ -761,7 +779,7 @@ QVariantMap LibraryController::copyCard(const CopyJob &job, const QString &itemK
 }
 
 void LibraryController::goOnTo(const QString &id, const QString &title, const QString &asked, const std::string &console,
-	const QStringList &paths, int waited)
+	const QStringList &paths)
 {
 	const QString target = console.empty() ? asked : QString::fromStdString(app_->addressOf(console));
 	QString name;
@@ -785,44 +803,12 @@ void LibraryController::goOnTo(const QString &id, const QString &title, const QS
 				.arg(title, folder, name), true);
 		return;
 	}
-	// Not in the middle of transfers or a conversion that sends here:
-	// switching the console would cut them, or send what they make to the
-	// other one. It goes on once they are over. A Remote Play session is no
-	// reason to wait: it keeps its console while another is in use.
-	// Nor under an open window: what it asks is about the console in use.
-	const bool transfers = app_->queueBusy() || app_->sendsPending();
-	if(transfers || AppController::windowOpen())
-	{
-		if(waited == 0)
-		{
-			const QString what = transfers ? tr("the transfers here are over") : tr("the open window is closed");
-			logInfo("Library: \"" + title.toStdString() + "\" waits for the transfers here to end, or for the open window "
-				"to be closed, before it goes on to " + name.toStdString() + ".");
-			updateJob(id, { { QStringLiteral("message"), tr("Goes on to %1 once %2").arg(name, what) } });
-			emit app_->notify(tr("Copy to another console"),
-				tr("%1 is on this PC; it goes on to %2 once %3 (closing OrbisLink before then leaves it in %4, "
-				   "to install from there).").arg(title, name, what, folder), false);
-		}
-		QTimer::singleShot(transfers ? 15000 : 1000, this, [this, id, title, asked, console, paths, waited]() {
-			goOnTo(id, title, asked, console, paths, waited + 1);
-		});
-		return;
-	}
-	app_->selectConsole(target);
-	if(app_->settings().consoleAddress != target.toStdString())
-	{
-		updateJob(id, { { QStringLiteral("message"), tr("Not installed: %1 could not be chosen").arg(name) } });
-		emit app_->jobFinished(tr("Copy to another console"),
-			tr("%1 is on this PC, in %2, but %3 could not be made the console in use: choose it and install the "
-			   "copy from there.").arg(title, folder, name), true);
-		return;
-	}
-	logInfo("Library: \"" + title.toStdString() + "\" goes on to " + name.toStdString() + " (" + target.toStdString()
-		+ "): it is the console in use now, and " + std::to_string(paths.size()) + " package(s) are queued there.");
-	app_->addPaths(paths, 0);
+	logInfo("Library: \"" + title.toStdString() + "\" goes on to " + name.toStdString() + " (" + target.toStdString() + "): "
+		+ std::to_string(paths.size()) + " package(s) are queued there.");
+	app_->installOn(app_->consoleAt(target.toStdString()), paths);
 	updateJob(id, { { QStringLiteral("message"), tr("Queued on %1").arg(name) } });
 	emit app_->jobFinished(tr("Copy to another console"),
-		tr("%1 is on this PC; it installs on %2 now, the console in use from here on.").arg(title, name), false);
+		tr("%1 is on this PC; it installs on %2 now.").arg(title, name), false);
 }
 
 void LibraryController::copyToPc(const QString &title, const QString &icon, const QString &folder,
@@ -1392,14 +1378,13 @@ void LibraryController::runCopy(const CopyJob &recipe)
 		{ QStringLiteral("bytesPerSecond"), 0.0 } });
 	if(!job.thenInstallOn.isEmpty())
 	{
-		// On to the other console: it becomes the one in use, and the copy
-		// goes to its queue (the game first, then its update and add-ons).
+		// On to the other console's queue (the game first, then its update and add-ons).
 		QStringList paths;
 		for(const CopyItem &file : job.files)
 			paths << file.local;
 		QMetaObject::invokeMethod(this, [this, id = job.id, title = job.title, asked = job.thenInstallOn,
 											console = job.thenConsole, paths]() {
-			goOnTo(id, title, asked, console, paths, 0);
+			goOnTo(id, title, asked, console, paths);
 		}, Qt::QueuedConnection);
 		return;
 	}

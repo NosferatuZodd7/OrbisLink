@@ -2,7 +2,7 @@
 //
 // The top of every dialog (GlassDialog's header): an optional group label
 // over the title (what kind of dialog this is, or whose: a game's name), the
-// title in the heading type (two lines at most, whole in
+// title in its own type (two lines at most, whole in
 // a tooltip), an optional ‹ back before it
 // and the close button in the top right corner; both buttons are centred on
 // the title's first line. The dialog padding (24) on the left, a fixed gap
@@ -18,6 +18,7 @@ Item {
     // A group label over the title ("Console files", a game's name...);
     // without it the title stands alone.
     property string eyebrow: ""
+    property bool eyebrowAsIs: false
     // The dialog the close button closes; without one there is no button.
     property var dialog: null
     property bool closable: dialog !== null
@@ -33,7 +34,7 @@ Item {
         id: backButton
         visible: header.backable
         x: Theme.space4
-        y: titleColumn.y + titleText.y + Math.round((Theme.lineHeading - height) / 2)
+        y: titleColumn.y + titleText.y + Math.round((Theme.lineDialogTitle - height) / 2)
         iconName: "chevron-left"
         Accessible.name: header.backText
         ToolTip.visible: hovered
@@ -54,6 +55,8 @@ Item {
             width: parent.width
             visible: header.eyebrow.length > 0
             text: header.eyebrow
+            asIs: header.eyebrowAsIs
+            color: Theme.textSecondary
             elide: Text.ElideRight
         }
         Text {
@@ -63,9 +66,9 @@ Item {
             // Titles can carry a game's or a console's own name.
             textFormat: Text.PlainText
             color: Theme.textPrimary
-            font: Theme.typeHeading
+            font: Theme.typeDialogTitle
             lineHeightMode: Text.FixedHeight
-            lineHeight: Theme.lineHeading
+            lineHeight: Theme.lineDialogTitle
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
@@ -84,7 +87,7 @@ Item {
         visible: header.closable
         x: parent.width - width - Theme.space4
         // centred on the title's first line, as the back button, group label or not
-        y: titleColumn.y + titleText.y + Math.round((Theme.lineHeading - height) / 2)
+        y: titleColumn.y + titleText.y + Math.round((Theme.lineDialogTitle - height) / 2)
         iconName: "close"
         Accessible.name: qsTr("Close")
         ToolTip.visible: hovered

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""WCAG 2.2 AA for the design tokens of the five themes (ctest design_contrast).
+"""WCAG 2.2 AA for the design tokens of every theme (ctest design_contrast).
 
-Reads qml/orbislink/Tokens.mjs (the TOKENS literal is strict JSON), resolves
-the five saved theme names the way resolve() does, and checks every pair a
-screen draws: text on each surface (4.5), state colours, strokes and the
+Reads qml/orbislink/Tokens.mjs (the TOKENS and THEMES literals are strict
+JSON), resolves every saved theme name the way resolve() does, and checks
+every pair a screen draws: text on each surface (4.5), state colours, strokes and the
 focus ring on cards and panes (3), the progress fill on its tracks (3), the labels of every button on its fill,
 tags, the state texts on their tints and on every surface, the selected
 row's text, field borders and the focus ring on wells, menus, dialogs and the
@@ -17,8 +17,8 @@ must clear both ends (and not fall between them). That covers the Orbit
 scene, the room, the paper and a picture of one's own alike.
 
 With --gui <orbislink-gui> it also runs Theme.apply() itself (the app's
---dump-theme) with hostile custom colours (Settings → Appearance) in all
-five themes: the nudged tokens must pass the same pairs, and one's own
+--dump-theme) with hostile custom colours (Settings → Appearance) in every
+theme: the nudged tokens must pass the same pairs, and one's own
 accent stays the primary button's colour.
 
 Prints one line per failing pair (theme, pair, ratio, minimum); exit 1.
@@ -30,10 +30,6 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-THEMES = ["dark", "glass", "light", "orbit-indigo", "orbit-graphite"]
-BACKDROPS = {"dark": "graphite-still", "glass": "room", "light": "paper",
-             "orbit-indigo": "orbit-indigo", "orbit-graphite": "orbit-graphite"}
-
 # Custom colours a person could pick: each must come out readable.
 PRESETS = {
     "white text on a white panel": {"text": "#FFFFFF", "panel": "#FFFFFF"},
@@ -45,21 +41,20 @@ PRESETS = {
 }
 
 
-def tokens_mjs():
+def literal(name):
+    """One of the strict JSON literals of Tokens.mjs."""
     text = (ROOT / "qml/orbislink/Tokens.mjs").read_text(encoding="utf-8")
-    literal = re.search(r"export const TOKENS = (\{.*?\n\});", text, re.S).group(1)
-    return json.loads(literal)
+    return json.loads(re.search(rf"export const {name} = (\{{.*?\n\}});", text, re.S).group(1))
+
+
+THEMES = literal("THEMES")
 
 
 def resolve(tokens, name):
     """Tokens.mjs resolve(), in Python."""
-    which = name if name in BACKDROPS else "dark"
     t = dict(tokens["shared"])
-    t.update(tokens["light"] if which == "light" else tokens["dark"])
-    if which in ("dark", "orbit-graphite"):
-        t.update(tokens["graphite"])
-    if which == "glass":
-        t.update(tokens["glass"])
+    for which in THEMES[name]["sets"]:
+        t.update(tokens[which])
     return t
 
 
@@ -160,7 +155,7 @@ def check(label, t):
 
 def main():
     args = sys.argv[1:]
-    tokens = tokens_mjs()
+    tokens = literal("TOKENS")
     failures, checked = [], 0
     for name in THEMES:
         failures += check(name, resolve(tokens, name))

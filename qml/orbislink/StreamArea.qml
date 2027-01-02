@@ -52,18 +52,13 @@ Item {
     readonly property var consoleInUse: app.consoles.find(one => one.active)
     readonly property string addressInUse: consoleInUse ? consoleInUse.address : ""
     readonly property string idInUse: consoleInUse ? consoleInUse.id : ""
-    // What makes a card's console the one in use, unless something under way would be cut (the console chip says the same).
+    // What makes a card's console the one in use. What is under way goes on, on its own console.
     // Not the second half of a double click: the cards have changed places, and it finds another one under the mouse.
     function useConsole(address) {
         if (address === root.addressInUse)
             return true
         if (justUsed.running)
             return false
-        var block = app.consoleSwitchBlock()
-        if (block.length > 0) {
-            toast.show(block, "warn")
-            return false
-        }
         justUsed.start()
         app.selectConsole(address)
         return true
@@ -445,7 +440,7 @@ Item {
             anchors.margins: Theme.space3
             width: Math.ceil(nameTag.implicitWidth) + 2 * Theme.space3
             height: Theme.tagHeight
-            radius: height / 2
+            radius: Theme.corner(height)
             color: Theme.hudFill
             border.width: Theme.hairline
             border.color: stage.picked ? Theme.stageLook.focusRing : Theme.hudEdge
@@ -673,6 +668,23 @@ Item {
         return ""
     }
 
+    // The theme's scene (a fire, a flower), with a column of its own at the
+    // right of the cards when the page is wide and tall enough for both; else
+    // the cards have it all. It stands on the page's foot and reaches the
+    // pane's edge; what it throws to the left passes behind the cards.
+    readonly property real sceneColumn: Theme.scene.length > 0 && app.scene.shown && app.consoles.length > 0
+                                        && videoStage.width >= 800 && videoStage.height >= 460
+                                        ? Math.round(videoStage.width * 0.36) : 0
+    SceneSlot {
+        // At rest while another page is over this one.
+        visible: cardScroll.visible && root.sceneColumn > 0 && window.overSection.length === 0
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: Theme.hairline
+        width: root.sceneColumn + Theme.space6
+        height: Math.round(videoStage.height - overview.height + Theme.space3)
+    }
+
     Flickable {
         id: cardScroll
         anchors.fill: videoStage
@@ -686,7 +698,7 @@ Item {
         contentWidth: width
         contentHeight: homeColumn.height + Theme.space3
         boundsBehavior: Flickable.StopAtBounds
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
         Column {
             id: homeColumn
@@ -714,6 +726,7 @@ Item {
                 }
 
                 title: qsTr("Your consoles")
+                page: "consoles"
                 subtitle: facts.join("  ·  ")
 
                 // What the queue is doing, when it has something: the jobs
@@ -728,6 +741,8 @@ Item {
                         id: queueTag
                         anchors.verticalCenter: parent.verticalCenter
                         tone: "accent"
+                        // A speed is in it: "KB/s" stays as it is written.
+                        asIs: true
                         iconName: "package"
                         text: qsTr("%n in the queue", "", parent.active)
                               + (app.queue.totalSpeedText.length > 0 ? "  ·  " + app.queue.totalSpeedText : "")
@@ -790,7 +805,7 @@ Item {
                     }
                     return tallest
                 }
-                width: parent.width
+                width: parent.width - (root.sceneColumn > 0 ? root.sceneColumn + Theme.space6 : 0)
                 spacing: Theme.cardGap
 
                 Repeater {
@@ -1039,7 +1054,7 @@ Item {
         opacity: shown ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         color: Theme.hudFill
-        radius: height / 2
+        radius: Theme.corner(height)
         border.width: Theme.hairline
         border.color: Theme.hudEdge
 
@@ -1080,6 +1095,7 @@ Item {
             HudButton {
                 id: qualityButton
                 on: true
+                asIs: true
                 text: root.built ? qsTr("%1p · %2").arg(root.cur.requestedResolution).arg(root.cur.requestedFps) : ""
                 trailingIcon: "chevron-down"
                 tip: (streamToolbar.elsewhere.length > 0 ? streamToolbar.elsewhere + "\n" : "")
@@ -1462,7 +1478,7 @@ Item {
             // Told outright, so the end is always in reach (see SettingsPage).
             contentHeight: keysColumn.implicitHeight
             // In the dialog's padding, as GlassDialog.Body's.
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: ThemedScrollBar {
                 parent: keysScroll.parent
                 x: keysScroll.x + keysScroll.width + Math.round((Theme.dialogPadding - width) / 2)
                 y: keysScroll.y

@@ -283,7 +283,7 @@ Item {
             y: modelData[3] * keyMap.unit
             width: modelData[4] * keyMap.unit - keyMap.slack
             height: keyMap.unit - keyMap.slack
-            radius: Math.round(keyMap.unit * 0.2)
+            radius: Theme.cornerShare > 0 ? Math.round(keyMap.unit * 0.2) : 0
 
             // The useful keys are small tiles of glass with a lit edge, so
             // they stand out from the dimmed ones in both appearances.
@@ -317,6 +317,7 @@ Item {
                 y: 3
                 text: keyCap.keyLabel
                 color: keyCap.useful ? Theme.textPrimary : Theme.textDisabled
+                font.family: Theme.fontSans
                 font.pixelSize: Math.max(8, Math.round(keyMap.unit * (keyCap.keyLabel.length > 1 ? 0.24 : 0.3)))
                 font.bold: keyCap.useful
             }
@@ -331,7 +332,7 @@ Item {
                 readonly property string kind: keyCap.useful ? keyCap.binding.kind : ""
                 width: Math.max(height, sign.implicitWidth + 6)
                 height: Math.round(keyMap.unit * 0.42)
-                radius: height / 2
+                radius: Theme.corner(height)
                 color: kind === "ps" ? Theme.accent
                      : kind === "notice" ? Theme.warnFill
                      : kind === "symbol" ? "transparent"

@@ -327,6 +327,7 @@ Item {
         // actions.
         PageHeader {
             title: root.framed ? qsTr("Payloads") : ""
+            page: "payloads"
             rule: false
             subtitle: payloads.busy && payloads.status.length > 0 ? payloads.status
                     : [root.unknownKind ? payloads.enabler
@@ -346,6 +347,7 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 iconName: "gamepad"
                 opensMenu: payloads.consoles.length > 1
+                asIs: true
                 text: payloads.targetName
                 maximumWidth: Theme.sideNavWidth
                 enabled: !payloads.busy
@@ -511,7 +513,7 @@ Item {
             contentHeight: sections.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
             GridLayout {
                 id: sections
@@ -644,6 +646,7 @@ Item {
 
                                             EngravedRule {
                                                 visible: fileItem.index > 0
+                                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                                 anchors.left: parent.left
                                                 anchors.right: parent.right
                                                 anchors.leftMargin: Theme.rowPadding
@@ -1133,7 +1136,7 @@ Item {
                         clip: true
                         spacing: 0
                         boundsBehavior: Flickable.StopAtBounds
-                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                        ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                         // Rows only: a list read again changes what they show, and
                         // keeps the place and a menu open on one of them.
                         model: ListModel { id: libraryRows }
@@ -1159,6 +1162,7 @@ Item {
                             height: implicitHeight
                             EngravedRule {
                                 visible: payloadItem.index > 0
+                                y: Theme.accentLabels ? -Math.round(height / 2) : 0
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.leftMargin: Theme.rowPadding

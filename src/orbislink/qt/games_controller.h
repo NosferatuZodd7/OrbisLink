@@ -115,9 +115,9 @@ public:
 	QVariantList games() const { return games_; }
 	QVariantList conversions() const { return conversions_; }
 	bool converting() const;
-	// A conversion or packing still to finish whose result goes to the
-	// console in use.
-	bool willSend() const;
+	// A conversion or packing still to finish whose result goes to that
+	// console.
+	bool willSendTo(const std::string &console) const;
 	QVariantMap progress() const { return progress_; }
 
 	// Folders come as paths or file:// URLs (what FolderDialog gives).

@@ -17,7 +17,7 @@ ComboBox {
     }
 
     background: Rectangle {
-        radius: height / 2
+        radius: Theme.corner(height)
         color: control.hovered && control.enabled ? Theme.hoverFill : "transparent"
         border.width: control.popup.visible ? 2 * Theme.hairline : Theme.hairline
         border.color: !control.enabled ? Theme.strokeSubtle
@@ -71,7 +71,7 @@ ComboBox {
         padding: Theme.space1
         background: Plate {
             level: "overlay"
-            radius: Theme.radiusRow + Theme.space1
+            radius: Theme.around(Theme.radiusRow, Theme.space1)
         }
         contentItem: ListView {
             clip: true

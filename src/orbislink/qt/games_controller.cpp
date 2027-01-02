@@ -708,11 +708,11 @@ bool GamesController::converting() const
 	return false;
 }
 
-bool GamesController::willSend() const
+bool GamesController::willSendTo(const std::string &console) const
 {
 	std::lock_guard<std::mutex> lock(mutex_);
 	for(const auto &job : jobs_)
-		if((job->install || job->sendBack)
+		if((job->install || job->sendBack) && job->console == console
 			&& (job->state == QLatin1String("waiting") || job->state == QLatin1String("converting")))
 			return true;
 	return false;

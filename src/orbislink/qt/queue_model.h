@@ -122,6 +122,7 @@ private:
 		qint64 totalBytes = 0;
 		QString localKey;
 		bool superseded = false;
+		bool heldByOther = false;
 		bool canMoveUp = false;
 		bool canMoveDown = false;
 		bool operator==(const Row &o) const
@@ -133,7 +134,7 @@ private:
 				&& message == o.message && mode == o.mode && active == o.active && install == o.install && after == o.after
 				&& bytesPerSecond == o.bytesPerSecond && remainingBytes == o.remainingBytes
 				&& totalBytes == o.totalBytes
-				&& localKey == o.localKey && superseded == o.superseded
+				&& localKey == o.localKey && superseded == o.superseded && heldByOther == o.heldByOther
 				&& canMoveUp == o.canMoveUp && canMoveDown == o.canMoveDown;
 		}
 	};

@@ -26,13 +26,13 @@ RowLayout {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignVCenter
         implicitHeight: progress.thickness
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.trackFill
         Rectangle {
             height: parent.height
             width: Math.round(Math.max(0, Math.min(1, progress.value)) * parent.width)
             visible: width > 0
-            radius: height / 2
+            radius: Theme.corner(height)
             color: progress.fill
             Behavior on width {
                 NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease }

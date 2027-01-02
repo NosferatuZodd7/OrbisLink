@@ -125,7 +125,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -Theme.space1
-                    radius: Theme.radiusRow + Theme.space1
+                    radius: Theme.around(Theme.radiusRow, Theme.space1)
                     visible: slot.lit
                     color: Theme.selectionFill
                     border.width: Theme.hairline
@@ -156,9 +156,10 @@ Item {
                     }
                 }
                 Rectangle {
+                    visible: !badge.needless
                     anchors.fill: badge
                     anchors.margins: -Theme.focusGap
-                    radius: width / 2
+                    radius: Theme.corner(width)
                     color: Theme.surfaceRaised
                 }
                 StageLoader {

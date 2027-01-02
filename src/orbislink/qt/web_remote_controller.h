@@ -96,13 +96,32 @@ public:
 	// Out of the list only: nothing in it is touched.
 	Q_INVOKABLE void removeSharedFolder(const QString &path);
 
+	// The window's library goes by the same record of the console in use as the
+	// phones: what it has, what is on its way there and what may go, so that what
+	// was asked for in one place is not sent again from the other.
+	// While it `looks` the console is read for it too, also with the phone page off.
+	void setWindowLooks(bool looks);
+	// The window reads what is installed for its own list too: whole, or null. Read
+	// here only when that one was not, and after something was installed.
+	void consoleRead(const std::string &address, std::shared_ptr<const std::vector<library::InstalledTitle>> titles,
+		int64_t freeBytes);
+	std::vector<library::GameParts> gamesOf(const std::vector<library::NamedPackage> &packages);
+	std::string refusalOf(const library::InstallPackage &package); // refusalCode(), and "nogame"
+	std::string whyNotAgain(const QString &taskId); // a job of the queue, tried again: "" when it may
+	void readAgain(); // what the console has, as soon as it can be, whoever looks
+	library::PhoneLibrary::Taken take(const std::vector<library::InstallPackage> &packages);
+	int64_t room() const { return shared_->library.room(); }
+	bool knowsConsole(); // what the one in use has was read
+
 signals:
 	void changed();
 	void devicesChanged();
+	void recordChanged(); // what gamesOf(), refusalOf() or room() say
 
 private:
 	void restart();
 	void refreshSnapshot();
+	void turn(); // twice a second while a phone may ask or the window looks
 	void followSettings();
 	std::string consoleId() const; // the one in use, as the phones are told
 	bool stillOn(const std::string &console) const;
@@ -116,7 +135,6 @@ private:
 	// The jobs as the page shows them: by game, with its name and its picture.
 	void describe(const QVariantMap &row, Json *task) const;
 	void work();
-	std::shared_ptr<const std::vector<library::InstalledTitle>> readConsole(FtpClient &ftp, int64_t *freeBytes);
 	void stopReading(); // the console's FTP is given back at once
 	bool phoneLooks() const; // or did until a moment ago
 	void findCovers(bool online); // of what has none; something else to be read goes first
@@ -153,13 +171,17 @@ private:
 	std::atomic<int64_t> askedAtMs_ { 0 }; // when a phone last asked for the state
 	// On the interface thread.
 	QElapsedTimer scanAge_, readAge_; // since each was last asked for
+	std::map<QString, library::InstallPackage> asked_; // the files of AppController::aboutToUpload() that install
 	std::vector<std::string> sharedFolders_; // the ones last looked in
 	std::string console_;
 	bool consoleOn_ = false;
-	bool looking_ = false;
+	bool looking_ = false; // a phone
+	bool windowLooks_ = false;
+	std::pair<uint64_t, int64_t> told_ { 0, -1 }; // of the last recordChanged()
 	bool reading_ = false;
 	bool scanSoon_ = false; // the folders are others, or a phone has come back
 	bool readSoon_ = false; // something may have changed on the console
+	bool readNow_ = false;  // asked for: also with nobody looking
 	qint64 readWaitMs_ = 0; // before it is read again for that
 	std::string idSalt_;
 	WebRemoteServer server_;

@@ -184,11 +184,11 @@ Item {
         "installed-details": [4000, function () { openPlace("console-installed") },
                               3000, function () { library().activate(0, 0) }],
         "cheats": [4000, function () { openPlace("console-installed") },
-                   3000, function () { library().run("cheats", 0) }],
+                   3000, function () { library().run("cheats", shelf.card(0)) }],
         "archive-password": [4000, function () { openPlace("preset-downloads") }, 3000, function () {
             for (var i = 0; i < shelf.count; ++i)
                 if (shelf.card(i).archiveLocked)
-                    return library().run("extractOnly", i)
+                    return library().run("extractOnly", shelf.card(i))
             throw new Error("no archive with a password in Downloads")
         }],
         "organise": [4000, function () { openPlace("preset-downloads") }, 3000, function () {

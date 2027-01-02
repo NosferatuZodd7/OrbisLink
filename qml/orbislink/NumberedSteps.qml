@@ -26,7 +26,7 @@ Column {
                 id: disc
                 width: Theme.tagHeight
                 height: width
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.tagFill
                 border.width: Theme.hairline
                 border.color: Theme.strokeSubtle

@@ -513,6 +513,7 @@ Item {
         // Over Remote Play the overlay names the page: only the actions.
         PageHeader {
             title: root.framed ? qsTr("Save vault") : ""
+            page: "saves"
             rule: false
 
             // Whose saves these are: the console read. Another one with FTP
@@ -523,6 +524,7 @@ Item {
                 visible: root.area === "vault"
                 iconName: "gamepad"
                 opensMenu: saves.consoles.length > 1
+                asIs: true
                 text: saves.sourceName
                 maximumWidth: Theme.sideNavWidth
                 enabled: !saves.busy
@@ -667,14 +669,16 @@ Item {
                 maximumWidth: Math.min(Theme.listRowWidth, parent.width)
                 tone: "warn"
                 iconName: "warning"
+                asIs: true
                 text: qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
             }
             Tag {
                 visible: !parent.busy && root.area === "vault" && root.openGame.length > 0
                          && saves.source === root.streamAddress
-                maximumWidth: Math.min(Theme.listRowWidth, parent.width)
+                maximumWidth: parent.width
                 tone: "warn"
                 iconName: "gamepad"
+                asIs: true
                 text: qsTr("%1 is open: its saves wait until it closes.")
                       .arg(root.openGameName.length > 0 ? root.openGameName : root.openGame)
             }
@@ -823,9 +827,10 @@ Item {
                     objectName: "ownerTabs"
                     visible: root.groups.length > 1 && implicitWidth <= filterBar.width
                     slim: true
+                    asIs: true
                     Accessible.name: qsTr("Accounts")
                     model: [{ text: qsTr("Everyone") + "  " + root.groups.reduce(function (n, e) { return n + e.count }, 0),
-                              icon: "users", tip: qsTr("Accounts") }]
+                              icon: "users", tip: qsTr("Accounts"), asIs: false }]
                            .concat(root.groups.map(function (e) {
                                return { text: root.groupLabel(e) + "  " + e.count, icon: "user", tip: root.groupTip(e) }
                            }))
@@ -933,7 +938,7 @@ Item {
                 spacing: 0
                 model: root.rows
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
                 delegate: Item {
                     id: entry
@@ -941,9 +946,12 @@ Item {
                     required property int index
                     readonly property bool header: modelData.header === true
                     width: list.width - root.lane
-                    height: header ? Theme.rowHeight + (index > 0 ? Theme.space4 : 0) : Theme.rowHeightTwoLine
+                    // A save's tag and button take a line of their own where they leave the name no room.
+                    height: header ? Theme.rowHeight + (index > 0 ? Theme.space4 : 0)
+                                   : Math.max(Theme.rowHeightTwoLine, line.implicitHeight)
 
                     Loader {
+                        id: line
                         anchors.fill: parent
                         sourceComponent: entry.header ? gameHeader : saveRow
                     }
@@ -1015,7 +1023,7 @@ Item {
                                             id: platformTag
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: entry.modelData.platform === "ps5" ? "PS5" : "PS4"
-                                            tone: entry.modelData.platform === "ps5" ? "accent" : "neutral"
+                                            tone: entry.modelData.platform === "ps5" && !Theme.accentLabels ? "accent" : "neutral"
                                             Accessible.name: entry.modelData.platform === "ps5" ? qsTr("PS5 game")
                                                                                                : qsTr("PS4 game")
                                         }
@@ -1137,16 +1145,21 @@ Item {
                                 }
                             }
                             // Where it stands.
-                            Tag {
+                            Item {
                                 Layout.preferredWidth: tagSizer.implicitWidth
-                                tone: root.syncTone(row.save)
-                                iconName: root.syncIcon(row.save)
-                                text: root.syncText(row.save)
-                                ToolTip.visible: badgeHover.hovered && row.save.backedUpAt.length > 0
-                                ToolTip.text: qsTr("Last backup: %1 (%n kept)", "", row.save.versions)
-                                              .arg(row.save.backedUpAt)
-                                ToolTip.delay: Theme.tooltipDelay
-                                HoverHandler { id: badgeHover }
+                                implicitHeight: Theme.tagHeight
+                                Tag {
+                                    anchors.right: parent.right
+                                    width: Theme.accentLabels ? implicitWidth : parent.width
+                                    tone: root.syncTone(row.save)
+                                    iconName: root.syncIcon(row.save)
+                                    text: root.syncText(row.save)
+                                    ToolTip.visible: badgeHover.hovered && row.save.backedUpAt.length > 0
+                                    ToolTip.text: qsTr("Last backup: %1 (%n kept)", "", row.save.versions)
+                                                  .arg(row.save.backedUpAt)
+                                    ToolTip.delay: Theme.tooltipDelay
+                                    HoverHandler { id: badgeHover }
+                                }
                             }
                             // What its files say about it, read only.
                             StyledToolButton {
@@ -1186,7 +1199,8 @@ Item {
                 anchors.fill: parent
                 anchors.rightMargin: root.lane
                 visible: root.shown.length === 0 && !saves.busy && parent.height > Theme.space10 * 2
-                kind: "empty"
+                // What could not be read is no empty vault: no scene over it.
+                kind: Theme.accentLabels && !root.narrowed && root.online && saves.unread > 0 ? "offline" : "empty"
                 title: root.narrowed ? qsTr("Nothing here")
                      : root.online && saves.unread > 0
                        ? qsTr("%n folder(s) of saves on the console could not be read.", "", saves.unread)
@@ -1238,6 +1252,7 @@ Item {
                     chip: true
                     primary: true
                     iconName: "upload"
+                    asIs: true
                     text: root.sendConsole !== null ? qsTr("Send to %1").arg(root.sendConsole.name)
                                                    : qsTr("Send to a console")
                     enabled: root.sendConsole !== null && root.countWhere(function (s) { return s.inVault || s.onUsb }) > 0
@@ -1510,6 +1525,7 @@ Item {
     // taking the files away over FTP would leave it with a broken entry.
     GlassDialog {
         id: confirmDelete
+        warns: true
         size: "small"
         readonly property int inVault: root.countWhere(function (s) { return s.inVault })
         // Saves the vault is the only copy of.
@@ -1579,6 +1595,7 @@ Item {
     // Sending asks first: to which console, to whom there, and what it needs.
     GlassDialog {
         id: confirmSend
+        warns: true
         property var keys: []
         property string address: ""
         // Of one save alone: its backups to choose from ([{ name, text }]),
@@ -1761,6 +1778,7 @@ Item {
                                 required property var modelData
                                 chip: true
                                 iconName: "user"
+                                asIs: true
                                 text: confirmSend.userName(modelData)
                                 onClicked: saves.linkPsid(modelData.user, ownerLine.modelData.psidFolder)
                             }
@@ -1839,6 +1857,7 @@ Item {
                 onClicked: confirmSend.close()
             }
             StyledButton {
+                asIs: true
                 text: qsTr("The game is closed — send to %1").arg(confirmSend.name)
                 iconName: "upload"
                 primary: true

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // A filter of a list as a pill (the store's and the payloads' filters): its
-// name, an optional icon and count, lit when chosen (the selection fill and
-// edge); a tooltip with `tip`. 28 px, the size of a segment.
+// name, an optional icon and count, lit when chosen (as a chosen segment); a tooltip with `tip`. 28 px, the size of a segment.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic
@@ -18,9 +17,10 @@ Rectangle {
 
     implicitWidth: Math.ceil(pillRow.implicitWidth) + 2 * Theme.space3
     implicitHeight: Theme.chipHeight
-    radius: height / 2
-    color: chosen ? Theme.selectionFill : "transparent"
-    border.width: chosen ? 2 * Theme.hairline : Theme.hairline
+    radius: Theme.corner(height)
+    readonly property bool solid: chosen && Theme.solidChoice
+    color: solid ? Theme.accent : chosen ? Theme.selectionFill : "transparent"
+    border.width: solid ? 0 : chosen ? 2 * Theme.hairline : Theme.hairline
     border.color: chosen ? Theme.selectionEdge : Theme.strokeSubtle
     Behavior on color { ColorAnimation { duration: Theme.fast } }
 
@@ -39,7 +39,7 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
+        radius: Theme.corner(height)
         color: Theme.hoverFill
         visible: pillHover.hovered && !pill.chosen
     }
@@ -57,13 +57,13 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             name: pill.iconName
             size: Theme.iconInline
-            color: pill.chosen ? Theme.textPrimary : Theme.textSecondary
+            color: pill.solid ? Theme.onAccent : pill.chosen ? Theme.textPrimary : Theme.textSecondary
         }
         Text {
             textFormat: Text.PlainText
             anchors.verticalCenter: parent.verticalCenter
             text: pill.text
-            color: pill.chosen ? Theme.selectionText : Theme.textPrimary
+            color: pill.solid ? Theme.onAccent : pill.chosen ? Theme.selectionText : Theme.textPrimary
             font: Theme.typeChip
         }
         Text {
@@ -71,7 +71,7 @@ Rectangle {
             visible: pill.count.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: pill.count
-            color: Theme.textSecondary
+            color: pill.solid ? Theme.onAccent : Theme.textSecondary
             font: Theme.typeMonoSmall
         }
     }

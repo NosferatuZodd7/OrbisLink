@@ -369,6 +369,24 @@ ORBISLINK_TEST(a_job_that_had_ended_may_be_of_another_console)
 	CHECK_EQ(fixture.stands("game.pkg"), std::string("/unknown"));
 }
 
+ORBISLINK_TEST(what_was_over_before_it_was_seen_open_is_no_longer_promised)
+{
+	using State = Fixture::State;
+	Fixture fixture("quick");
+	fixture.connect();
+	fixture.installed({});
+	fixture.library.setJobs({ fixture.job("t0", "game.pkg", State::Failed) }); // from another day
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
+	fixture.library.setJobs({ fixture.job("t0", "game.pkg", State::Failed) });
+	CHECK_EQ(fixture.library.whyNotAgain("t0"), std::string("already in the queue"));
+	fixture.library.setJobs({ fixture.job("t1", "game.pkg", State::Failed), fixture.job("t0", "game.pkg", State::Failed) });
+	CHECK_EQ(fixture.library.whyNotAgain("t1"), std::string());
+	CHECK_EQ(fixture.order({ "game.pkg" }), std::string("game.pkg"));
+	fixture.library.setJobs({ fixture.job("t2", "game.pkg", State::Done), fixture.job("t1", "game.pkg", State::Failed) });
+	CHECK(fixture.library.arrivals());
+	CHECK_EQ(fixture.stands("game.pkg"), std::string("arriving/queued"));
+}
+
 ORBISLINK_TEST(tried_again_with_what_failed_with_it)
 {
 	using State = Fixture::State;

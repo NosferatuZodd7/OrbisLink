@@ -153,6 +153,7 @@ def main():
                 "/captures-refused": lambda: shutil.rmtree(captures, ignore_errors=True),
                 "/captures-empty": lambda: captures.mkdir(parents=True, exist_ok=True),
                 "/scan-refused": lambda: answers.write_text(json.dumps({"/api/v1/scan": {"status": 1}})),
+                "/others": lambda: pages_data.others(root5), "/others-none": lambda: shutil.rmtree(root5 / "data/orbislink/activity"),
                 "/job-none": job(), "/job-elsewhere": job(job_id=6), "/job-ours": job(job_id=7),
                 "/job-failed": job(job_id=7, state="failed", active=False, result_error_reason="no_space")}, hold)
             environment = {

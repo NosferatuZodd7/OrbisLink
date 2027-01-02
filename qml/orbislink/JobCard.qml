@@ -85,10 +85,10 @@ ColumnLayout {
             }
             // The step, on a disc of the pane's surface so it reads over any cover.
             Rectangle {
-                visible: card.stage.length > 0
+                visible: card.stage.length > 0 && !badge.needless
                 anchors.fill: badge
                 anchors.margins: -Theme.focusGap
-                radius: width / 2
+                radius: Theme.corner(width)
                 color: Theme.surfaceRaised
             }
             StageLoader {

@@ -78,6 +78,7 @@ Item {
         // keeps only its row of actions there.
         PageHeader {
             title: root.framed ? qsTr("Games") : ""
+            page: "games"
             rule: false
             // The counts first, then what the part shown is for.
             subtitle: !root.framed ? "" : root.tab === 0
@@ -388,7 +389,7 @@ Item {
                 contentHeight: gamesFlow.height
                 bottomMargin: Theme.space4
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
 
                 // The same tiles as the library's, in the same grid.
                 Grid {

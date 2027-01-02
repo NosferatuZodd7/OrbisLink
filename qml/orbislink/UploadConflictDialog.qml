@@ -11,6 +11,7 @@ import QtQuick.Layouts
 
 GlassDialog {
     id: dialog
+    warns: true
 
     // What came from app.uploadConflicts, and the answers so far.
     property var conflicts: []
@@ -97,7 +98,7 @@ GlassDialog {
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: Theme.space10
                         implicitHeight: Theme.space10
-                        radius: width / 2
+                        radius: Theme.corner(width)
                         color: Theme.warnFill
                         Icon {
                             anchors.centerIn: parent

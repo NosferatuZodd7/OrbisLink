@@ -180,7 +180,7 @@ Item {
                 cellWidth: Theme.gameTile + 2 * Theme.space2 + Theme.gameTileGap
                 cellHeight: Math.round(Theme.gameTile * 9 / 16) + 3 * Theme.space2 + Theme.gameTileNames + Theme.gameTileGap
                 model: captures.captures
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 boundsBehavior: Flickable.StopAtBounds
 
                 delegate: Item {
@@ -249,7 +249,7 @@ Item {
                             anchors.margins: Theme.space2
                             width: Theme.tagHeight
                             height: Theme.tagHeight
-                            radius: height / 2
+                            radius: Theme.corner(height)
                             visible: tile.isPicked || tile.hover || root.pickedPaths.length > 0
                             readonly property bool over: tile.hover && tile.onMark(tile.pointer)
                             color: tile.isPicked ? Theme.buttonPrimaryFill
@@ -329,6 +329,7 @@ Item {
         focus: true
         onClosed: { full = ""; index = -1 }
         eyebrow: viewer.capture.game || qsTr("Capture")
+        eyebrowAsIs: !!viewer.capture.game
         title: [viewer.capture.name || "", viewer.capture.dateText || ""].filter(function (p) {
             return p.length > 0 }).join(" · ")
         contentItem: Item {
@@ -381,6 +382,7 @@ Item {
                     visible: viewer.capture.kind === "video" || viewer.failed
                     tone: viewer.failed ? "warn" : "neutral"
                     maximumWidth: parent.width - 2 * Theme.space3
+                    asIs: true
                     text: viewer.failed ? qsTr("The whole picture could not be fetched now: this is its small one.")
                                         : qsTr("A clip: copy it to this PC to play it.")
                 }
@@ -389,7 +391,7 @@ Item {
                     Rectangle {
                         z: -2
                         anchors.fill: parent
-                        radius: height / 2
+                        radius: Theme.corner(height)
                         color: Theme.surfaceOverlay
                         border.width: Theme.hairline
                         border.color: Theme.strokeControl

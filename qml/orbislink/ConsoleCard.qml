@@ -234,7 +234,7 @@ Item {
     FocusRing {
         id: spotlightRing
         anchors.fill: plate
-        radius: plate.radius + gap
+        radius: Theme.around(plate.radius, gap)
         border.color: Theme.selectionEdge
         opacity: card.spotlight && !Theme.loops ? 1 : 0
         SequentialAnimation {
@@ -318,7 +318,7 @@ Item {
     }
     FocusRing {
         anchors.fill: plate
-        radius: plate.radius + gap
+        radius: Theme.around(plate.radius, gap)
         visible: card.activeFocus
     }
 
@@ -418,7 +418,8 @@ Item {
                 // The person icon when the name has its room (measured apart:
                 // the button's width depends on its icon).
                 iconName: card.accountNatural <= maximumWidth ? "user" : ""
-                TextMetrics { id: accountMetrics; font: Theme.typeChip; text: card.accountLabel }
+                TextMetrics { id: accountMetrics; font: Theme.typeChipAsIs; text: card.accountLabel }
+                asIs: true
                 text: card.accountLabel
                 maximumWidth: Math.max(Theme.chipHeight, card.actionsRoom - moreButton.width - actions.spacing
                                        - (registerAgain.visible ? registerAgain.width + actions.spacing : 0))

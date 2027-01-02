@@ -77,6 +77,9 @@ cp "$REPO/LICENSE" "$APPDIR/usr/share/doc/orbislink/"
 cp "$REPO/README.md" "$APPDIR/usr/share/doc/orbislink/"
 cp "$REPO/third-party/figtree/LICENSE.txt" "$APPDIR/usr/share/doc/orbislink/LICENSE-Figtree.txt"
 cp "$REPO/third-party/jetbrains-mono/LICENSE.txt" "$APPDIR/usr/share/doc/orbislink/LICENSE-JetBrainsMono.txt"
+for name in BarlowCondensed EBGaramond ShareTechMono ShipporiMinchoB1; do
+	cp "$REPO/third-party/theme-fonts/OFL-$name.txt" "$APPDIR/usr/share/doc/orbislink/LICENSE-$name.txt"
+done
 cp "$REPO/third-party/lucide/LICENSE" "$APPDIR/usr/share/doc/orbislink/LICENSE-Lucide.txt"
 cp "$REPO/third-party/liborbispkg/LICENSE" "$APPDIR/usr/share/doc/orbislink/LICENSE-LibOrbisPkg.txt"
 

@@ -108,6 +108,9 @@ sed 's/$/\r/' "$REPO/LICENSE" > "$STAGE/LICENSE.txt"
 # The fonts and the icons built into the interface carry their own licences.
 sed 's/$/\r/' "$REPO/third-party/figtree/LICENSE.txt" > "$STAGE/LICENSE-Figtree.txt"
 sed 's/$/\r/' "$REPO/third-party/jetbrains-mono/LICENSE.txt" > "$STAGE/LICENSE-JetBrainsMono.txt"
+for name in BarlowCondensed EBGaramond ShareTechMono ShipporiMinchoB1; do
+	sed 's/$/\r/' "$REPO/third-party/theme-fonts/OFL-$name.txt" > "$STAGE/LICENSE-$name.txt"
+done
 sed 's/$/\r/' "$REPO/third-party/lucide/LICENSE" > "$STAGE/LICENSE-Lucide.txt"
 sed 's/$/\r/' "$REPO/third-party/liborbispkg/LICENSE" > "$STAGE/LICENSE-LibOrbisPkg.txt"
 # The project address comes from outside (ORBISLINK_REPO_URL); in CI it is the

@@ -411,7 +411,16 @@ ApplicationWindow {
     // ("on" is Full), for the whole interface; the pixel ratio; the renderer.
     Binding { target: Theme; property: "motion"; value: ["reduced", "off"].indexOf(app.backgroundAnimation) >= 0 ? app.backgroundAnimation : "full" }
     Binding { target: Theme; property: "dpr"; value: Screen.devicePixelRatio }
+    Binding { target: Theme; property: "lowWindow"; value: window.height < 600 }
     Binding { target: Theme; property: "software"; value: typeof softwareRendering !== "undefined" && softwareRendering === true }
+    // Nobody sees what moves behind the panes: a picture on the stage, or a
+    // window hidden, folded or behind another.
+    readonly property bool away: window.visibility === Window.Minimized
+                                 || !window.visible || window.visibility === Window.Hidden
+                                 || Qt.application.state === Qt.ApplicationInactive
+                                 || Qt.application.state === Qt.ApplicationHidden
+                                 || Qt.application.state === Qt.ApplicationSuspended
+    readonly property bool resting: away || window.anyStreaming
     Component {
         id: glassRoom
         GlassBackground {}
@@ -421,11 +430,7 @@ ApplicationWindow {
         OrbitBackground {
             scenePalette: Theme.orbitPalette
             fps: Orbit.frameRate(Theme.software && Theme.motion === "full" ? "reduced" : app.backgroundAnimation, window.anyStreaming,
-                                 window.visibility === Window.Minimized,
-                                 !window.visible || window.visibility === Window.Hidden
-                                 || Qt.application.state === Qt.ApplicationInactive
-                                 || Qt.application.state === Qt.ApplicationHidden
-                                 || Qt.application.state === Qt.ApplicationSuspended)
+                                 window.visibility === Window.Minimized, window.away)
         }
     }
 

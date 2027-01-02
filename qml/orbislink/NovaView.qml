@@ -240,6 +240,7 @@ Item {
         PageHeader {
             id: header
             title: root.framed ? qsTr("NOVA") : ""
+            page: "nova"
             rule: false
             subtitle: root.shallow ? "" : qsTr("A small program that runs on the console and talks to this PC.")
             Tag {
@@ -273,7 +274,7 @@ Item {
             contentHeight: board.implicitHeight + Theme.space4
             clip: true
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
+            ScrollBar.vertical: ThemedScrollBar {
                 // In the margin beside the list, clear of the cards.
                 parent: root
                 x: root.width - width - (root.framed ? Theme.space1 : 0)
@@ -551,7 +552,7 @@ Item {
                             Accessible.role: Accessible.List
                             Accessible.name: qsTr("NOVA's log")
                             boundsBehavior: Flickable.StopAtBounds
-                            ScrollBar.vertical: ScrollBar { }
+                            ScrollBar.vertical: ThemedScrollBar { }
                             model: nova.log
                             // The newest line is the last one.
                             onCountChanged: Qt.callLater(positionViewAtEnd)

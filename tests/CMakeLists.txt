@@ -17,6 +17,11 @@ set(ORBISLINK_TESTS
 	test_remote_move
 	test_console_leftovers
 	test_title_groups
+	test_activity
+	test_activity_keeper
+	test_send_budget
+	test_game_parts
+	test_ascii_scene
 	test_install_rules
 	test_phone_library
 	test_console_reading
@@ -286,6 +291,16 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	target_include_directories(test_orbit PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_definitions(test_orbit PRIVATE ORBIT_QML_DIR="${CMAKE_SOURCE_DIR}/qml/orbislink")
 	add_test(NAME test_orbit COMMAND test_orbit)
+	# The scene drawn with letters, on screen.
+	add_executable(test_ascii_item test_ascii_item.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/ascii_item.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/ascii_item.h)
+	set_target_properties(test_ascii_item PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_ascii_item PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
+	target_include_directories(test_ascii_item PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	target_compile_definitions(test_ascii_item PRIVATE
+		ASCII_FONT="${CMAKE_SOURCE_DIR}/third-party/jetbrains-mono/JetBrainsMono-Regular.ttf")
+	add_test(NAME test_ascii_item COMMAND test_ascii_item)
 	add_executable(test_folder_picker test_folder_picker.cpp)
 	target_link_libraries(test_folder_picker PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_folder_picker PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -415,7 +430,7 @@ if(TARGET orbislink-gui)
 	set(gui_home "${CMAKE_CURRENT_BINARY_DIR}/gui_send_to_tv")
 	# The tests that draw something run once per theme (the saved "theme"),
 	# and fail on a QML warning in any of them.
-	set(gui_themes dark glass light orbit-graphite orbit-indigo)
+	set(gui_themes dark glass light orbit-graphite orbit-indigo tactical ember bloom)
 	set(qml_warnings "TypeError|ReferenceError|Cannot assign|Unable to assign|is not a function|Binding loop|QML [A-Za-z]+: ")
 	add_test(NAME gui_send_to_tv COMMAND orbislink-gui --software --print-diagnostics)
 	set_tests_properties(gui_send_to_tv PROPERTIES
@@ -623,6 +638,8 @@ if(TARGET orbislink-gui)
 		set(layout_sizes "size=1280x800" "size=900x480")
 	else()
 		set(layout_themes ${gui_themes})
+		# Ember with other colours: the same measures, letter by letter.
+		list(REMOVE_ITEM layout_themes bloom)
 		set(layout_sizes "size=900x480" "size=1280x800" "size=1440x900" "size=1920x1080")
 	endif()
 	set(layout_fail "fault\\(s\\)|missing|no window|${qml_warnings}")
@@ -660,7 +677,7 @@ if(TARGET orbislink-gui)
 		row-menu folder-menu rename permissions editor delete delete-many server-stop server-writable move-to
 		move-new-folder console-menu files-empty files-loading files-error files-error-details)
 	set(layout_pane_done queue-done)
-	set(layout_pane_queue queue queue-paused console-blocked files-tabs password conflict rail)
+	set(layout_pane_queue queue queue-paused queue-cancel-all files-tabs password conflict rail)
 	set(layout_pane_waiting queue-waiting installer-help files-waiting)
 	set(layout_pane_gone ftp-gone ftp-help)
 	set(layout_pane_empty queue-empty)
@@ -715,14 +732,14 @@ if(TARGET orbislink-gui)
 		trophies-offline trophies-none)
 	set(layout_full_pages
 		library-place library-pick-none library-picked library-filter library-sort library-add
-		details-package details-more details-ps5 details-payload run-payload console-folder places
+		details-package details-more library-read details-whole details-consoles details-ps5 details-payload run-payload console-folder places
 		organise-reading organise organise-parts archive-password installed details-installed installed-picked uninstall
 		uninstall-update copy copy-many copy-full cheats cheats-patches cheats-reading cheats-none
 		library-pkg remove-file remove-many converter-discs converter-picked game-many game game-settings
 		game-discs game-settings-ps1 game-problem discs-dropped converter-failed store-offline store
 		store-counted store-details store-checked store-row store-target store-replace store-update store-source
 		store-stores store-catalog store-nothing store-local store-scan-silent queue-scan-silent
-		queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
+		queue-others queue-others-end queue-nexhen store-local-empty store-error store-error-details store-all-off payloads-offline payloads payloads-ps5
 		payload-file payload-consoles payload-rename payload-delete payload-editor payload-order
 		payload-add-step payload-pc payload-pc-file payload-firmware payload-autostart payload-consent saves-offline saves-reading saves
 		saves-picked save-target save-source save-accounts save-platform save-sort save-pick save-details
@@ -750,6 +767,8 @@ if(TARGET orbislink-gui)
 		string(APPEND layout_run "${layout_size},${layout_pages},")
 		string(APPEND layout_live_run "${layout_size},${layout_live_pages},")
 	endforeach()
+	# Where the sidebar's nine items fit, and the rule between them does not.
+	string(APPEND layout_run "size=900x840,home")
 	# The built-in stores off (Settings puts back one that is missing), so
 	# nothing leaves this machine and the Store is always in the same state.
 	set(layout_stores "\"stores\": [{\"name\": \"prosperostore.net\", \"url\": \"https://prosperostore.net/api/v1/\", \"kind\": \"catalog\", \"enabled\": false}, {\"name\": \"PKG-Zone\", \"url\": \"https://api.pkg-zone.com\", \"kind\": \"hb-store\", \"enabled\": false}]")
@@ -875,14 +894,14 @@ if(TARGET orbislink-gui)
 			FAIL_REGULAR_EXPRESSION "fault\\(s\\)|missing|no window|${qml_warnings}"
 			TIMEOUT 120)
 	endforeach()
-	# Started in this theme, the five switched live under each Motion
+	# Started in this theme, all of them switched live under each Motion
 	# setting, with Settings, a dialog and a menu opened in each.
 	set(cycle_home "${gui_home}-themes-${theme}")
 	file(WRITE "${cycle_home}/config/orbislink/settings.json" "{\"check_for_updates\": false, \"theme\": \"${theme}\", ${layout_console}}\n")
 	add_test(NAME gui_theme_cycle_${theme} COMMAND orbislink-gui --software --selftest-themes)
 	set_tests_properties(gui_theme_cycle_${theme} PROPERTIES
 		ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${cycle_home};XDG_CONFIG_HOME=${cycle_home}/config"
-		PASS_REGULAR_EXPRESSION "Themes: 15 switched, the Orbit scene still under Motion Off in 2\n"
+		PASS_REGULAR_EXPRESSION "Themes: 24 switched, the Orbit scene still under Motion Off in 2\n"
 		FAIL_REGULAR_EXPRESSION "missing|not taken|drew|no Orbit|${qml_warnings}"
 		TIMEOUT 180)
 	endforeach()
@@ -996,7 +1015,9 @@ set_tests_properties(test_install_queue PROPERTIES TIMEOUT 300)
 # Each payload's recorded interface (anonymized).
 target_compile_definitions(test_title_groups PRIVATE GROUP_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 target_compile_definitions(test_payload PRIVATE NAME_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
-target_compile_definitions(test_install_rules PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+foreach(test_name test_install_rules test_activity)
+	target_compile_definitions(${test_name} PRIVATE RULES_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
+endforeach()
 target_compile_definitions(test_providers PRIVATE PROVIDER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/providers")
 # The firmware table as shipped.
 target_compile_definitions(test_compat_table PRIVATE COMPAT_DIR="${CMAKE_SOURCE_DIR}/compat")
@@ -1091,6 +1112,17 @@ if(Python3_Interpreter_FOUND AND TARGET orbislink-gui)
 			--gui $<TARGET_FILE:orbislink-gui>
 			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
 	set_tests_properties(integration_library PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
+	add_test(NAME integration_library_games
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_library_games.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_library_games PROPERTIES TIMEOUT 300 RESOURCE_LOCK mock_consoles)
+	# Two computers on one console.
+	add_test(NAME integration_two_apps
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_two_apps.py
+			--gui $<TARGET_FILE:orbislink-gui>
+			--mock ${CMAKE_SOURCE_DIR}/tools/mock-console/mock_console.py)
+	set_tests_properties(integration_two_apps PROPERTIES TIMEOUT 400 RESOURCE_LOCK mock_consoles)
 	add_test(NAME integration_ps5_programs
 		COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/integration/run_ps5_programs.py
 			--gui $<TARGET_FILE:orbislink-gui>

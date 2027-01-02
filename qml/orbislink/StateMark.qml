@@ -12,7 +12,7 @@ Rectangle {
 
     implicitWidth: Theme.iconControl
     implicitHeight: implicitWidth
-    radius: width / 2
+    radius: Theme.corner(width)
     color: state_ === "available" ? Theme.okFill
          : state_ === "checking" || state_ === "silent" ? Theme.warnFill
          : state_ === "unavailable" ? Theme.errorFill
@@ -33,7 +33,7 @@ Rectangle {
             y: mark.height / 2 - 1
             width: 2
             height: 2
-            radius: width / 2
+            radius: Theme.corner(width)
             color: Theme.stateColor(mark.state_)
         }
     }
@@ -45,7 +45,7 @@ Rectangle {
             y: mark.height / 2 + (index === 0 ? -4 : 2)
             width: 2
             height: index === 0 ? 5 : 2
-            radius: index * width / 2
+            radius: index * Theme.corner(width)
             color: Theme.stateColor(mark.state_)
         }
     }

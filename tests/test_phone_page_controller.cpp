@@ -207,6 +207,25 @@ ORBISLINK_TEST(a_copy_that_the_queue_installs_keeps_the_rules)
 	CHECK(rig.app.did == QStringList({ "install game.pkg", "copy note.txt", "copy mine.pkg" }));
 }
 
+// It may wait for an answer about its name for longer than what was asked for is remembered.
+ORBISLINK_TEST(a_copy_that_waits_for_an_answer_is_asked_for_already)
+{
+	Rig rig;
+	const std::string console = rig.console(), game = rig.idOf("game.pkg");
+	rig.app.asksAbout = { QString::fromStdString((rig.dir / "games" / "game.pkg").u8string()), QStringLiteral("gone.pkg") };
+	rig.app.updateSettings([](Settings &settings) { settings.installAfterUpload = true; });
+	Rig::turn(600);
+	const RawResponse again = rig.ask("POST", "/api/library/install", install(console, game));
+	CHECK_EQ(again.status, 409);
+	CHECK_EQ(again.json()["error"].toString(), std::string("already in the queue"));
+	// Left out by the person, or one that installs nothing: it may go.
+	rig.app.updateSettings([](Settings &settings) { settings.installAfterUpload = false; });
+	Rig::turn(600);
+	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, game)).status, 202);
+	Rig::turn(50);
+	CHECK(rig.app.did == QStringList({ "install game.pkg" }));
+}
+
 ORBISLINK_TEST(a_copy_that_installs_goes_as_it_is_or_not_at_all)
 {
 	Rig rig;
@@ -250,6 +269,80 @@ ORBISLINK_TEST(jobs_of_another_console_say_nothing_of_this_one)
 	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, rig.idOf("game.pkg"))).status, 202);
 	Rig::turn(50);
 	CHECK(rig.app.did == QStringList({ "install game.pkg" }));
+}
+
+// The window's library and the phones go by one record: what one asks for, the other does not send again.
+ORBISLINK_TEST(the_window_and_the_phones_share_the_record)
+{
+	Rig rig;
+	const std::string console = rig.console(), game = rig.idOf("game.pkg"), other = rig.idOf("other.pkg");
+	const auto packageOf = [](const char *titleId) {
+		library::InstallPackage one;
+		one.kind = "game";
+		one.titleId = titleId;
+		one.version = "01.00";
+		one.platform = "ps4";
+		return one;
+	};
+	CHECK_EQ(rig.page->refusalOf(packageOf("CUSA00001")), std::string());
+	CHECK_EQ(rig.page->take({ packageOf("CUSA00001") }).goes.size(), size_t(1));
+	const RawResponse again = rig.ask("POST", "/api/library/install", install(console, game));
+	CHECK(again.status == 409 && again.json()["error"].toString() == "already in the queue");
+	CHECK_EQ(rig.ask("POST", "/api/library/install", install(console, other)).status, 202);
+	CHECK_EQ(rig.page->refusalOf(packageOf("CUSA00002")), std::string("queued"));
+	CHECK(rig.page->take({ packageOf("CUSA00002") }).goes.empty());
+	// Of the console now in use at once, before anything else has run.
+	rig.connectTo("192.0.2.20");
+	CHECK_EQ(rig.page->refusalOf(packageOf("CUSA00001")), std::string());
+}
+
+ORBISLINK_TEST(the_window_keeps_the_record_with_the_page_off)
+{
+	Rig rig;
+	rig.page->setEnabled(false);
+	CHECK(!rig.page->running());
+	library::InstallPackage game;
+	game.kind = "game";
+	game.titleId = "CUSA00001";
+	int told = 0;
+	QObject::connect(rig.page.get(), &WebRemoteController::recordChanged, [&told]() { ++told; });
+	rig.page->setWindowLooks(true);
+	const auto has = std::make_shared<std::vector<library::InstalledTitle>>(1);
+	has->front().titleId = "CUSA00001";
+	// Read of another console, by now: not of this one.
+	rig.page->consoleRead("192.0.2.20", has, 5000);
+	CHECK_EQ(rig.page->refusalOf(game), std::string());
+	told = 0;
+	rig.page->consoleRead("192.0.2.10", has, 5000);
+	CHECK(told == 1 && rig.page->refusalOf(game) == "installed" && rig.page->room() == 5000);
+	// What the queue has is followed without a phone.
+	rig.app.tasks.list = { QVariantMap { { "taskId", "w1" }, { "state", "pending" }, { "install", true }, { "kind", "game" },
+		{ "titleId", "CUSA00002" }, { "totalBytes", 1000.0 } } };
+	Rig::turn(1200);
+	game.titleId = "CUSA00002";
+	CHECK(told == 2 && rig.page->refusalOf(game) == "queued" && rig.page->room() == 4000);
+	// What failed and is there by now is not tried again.
+	const auto failed = [](const char *id, const char *titleId) {
+		return QVariantMap { { "taskId", id }, { "state", "error" }, { "install", true }, { "kind", "game" }, { "titleId", titleId } };
+	};
+	rig.app.tasks.list = { failed("f1", "CUSA00001"), failed("f3", "CUSA00003") };
+	CHECK_EQ(rig.page->whyNotAgain("f1"), std::string("already installed on that console"));
+	CHECK(rig.page->whyNotAgain("f3").empty() && rig.page->whyNotAgain("unknown").empty());
+	Rig::turn(1200);
+	told = 2;
+	rig.page->setWindowLooks(false);
+	rig.app.tasks.list.clear();
+	Rig::turn(1200);
+	CHECK_EQ(told, 2);
+	// Asked for as the page was left, and over with nobody looking: it is on its way there, not to install again.
+	game.titleId = "CUSA00004";
+	QVariantMap job { { "taskId", "w2" }, { "state", "pending" }, { "install", true }, { "kind", "game" }, { "titleId", "CUSA00004" } };
+	rig.app.tasks.list = { job };
+	emit rig.app.tasks.countChanged();
+	job["state"] = "completed";
+	rig.app.tasks.list = { job };
+	rig.page->setWindowLooks(true);
+	CHECK_EQ(rig.page->refusalOf(game), std::string("queued"));
 }
 
 ORBISLINK_TEST(what_the_settings_take_away_is_gone_at_once)

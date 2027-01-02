@@ -2,9 +2,11 @@
 #include "orbislink/common/json.h"
 
 #include <cctype>
+#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <sstream>
 
 namespace orbislink {
@@ -234,7 +236,7 @@ namespace {
 class Parser
 {
 public:
-	Parser(const std::string &text) : text_(text) {}
+	explicit Parser(const std::string &text, bool strict = false) : text_(text), strict_(strict) {}
 
 	bool parseValue(Json &out)
 	{
@@ -292,7 +294,7 @@ public:
 
 	void skipWhitespace()
 	{
-		while(pos_ < text_.size() && std::isspace(static_cast<unsigned char>(text_[pos_])))
+		while(pos_ < text_.size() && isSpace(text_[pos_]))
 			++pos_;
 	}
 
@@ -301,7 +303,7 @@ public:
 	bool atEndIgnoringWhitespace()
 	{
 		while(pos_ < text_.size()
-			&& (text_[pos_] == '\0' || std::isspace(static_cast<unsigned char>(text_[pos_]))))
+			&& ((text_[pos_] == '\0' && !strict_) || isSpace(text_[pos_])))
 			++pos_;
 		return pos_ >= text_.size();
 	}
@@ -320,6 +322,11 @@ public:
 	std::string error() const { return error_; }
 
 private:
+	bool isSpace(char c) const
+	{
+		return strict_ ? c == ' ' || c == '\t' || c == '\n' || c == '\r' : std::isspace(static_cast<unsigned char>(c)) != 0;
+	}
+
 	bool fail(const std::string &msg)
 	{
 		if(error_.empty())
@@ -412,6 +419,8 @@ private:
 			char c = text_[pos_++];
 			if(c == '"')
 				return true;
+			if(strict_ && static_cast<unsigned char>(c) < 0x20)
+				return fail("control character in a text");
 			if(c != '\\')
 			{
 				out.push_back(c);
@@ -449,10 +458,10 @@ private:
 							pos_ += 6;
 							code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00);
 						}
-						else
+						else if(!strict_)
 							code = 0xFFFD;
 					}
-					else if(code >= 0xDC00 && code <= 0xDFFF)
+					else if(code >= 0xDC00 && code <= 0xDFFF && !strict_)
 						code = 0xFFFD;
 					appendUtf8(out, code);
 					break;
@@ -503,8 +512,51 @@ private:
 		}
 	}
 
+	// -?(0|[1-9][0-9]*)(.[0-9]+)?([eE][+-]?[0-9]+)?
+	bool parseStrictNumber(Json &out)
+	{
+		const size_t start = pos_;
+		const auto digits = [this]() {
+			const size_t from = pos_;
+			while(pos_ < text_.size() && text_[pos_] >= '0' && text_[pos_] <= '9')
+				++pos_;
+			return pos_ - from;
+		};
+		const auto next = [this](const char *any) {
+			if(pos_ >= text_.size() || std::strchr(any, text_[pos_]) == nullptr || text_[pos_] == '\0')
+				return false;
+			++pos_;
+			return true;
+		};
+		next("-");
+		const size_t first = pos_, whole = digits();
+		if(whole == 0 || (whole > 1 && text_[first] == '0'))
+			return fail("invalid number");
+		bool isInteger = true;
+		if(next("."))
+		{
+			isInteger = false;
+			if(digits() == 0)
+				return fail("invalid number");
+		}
+		if(next("eE"))
+		{
+			isInteger = false;
+			next("+-");
+			if(digits() == 0)
+				return fail("invalid number");
+		}
+		const std::string token = text_.substr(start, pos_ - start);
+		errno = 0;
+		const long long value = isInteger ? std::strtoll(token.c_str(), nullptr, 10) : 0;
+		out = isInteger && errno == 0 ? Json::fromInt(value) : Json::fromDouble(std::strtod(token.c_str(), nullptr));
+		return true;
+	}
+
 	bool parseNumber(Json &out)
 	{
+		if(strict_)
+			return parseStrictNumber(out);
 		size_t start = pos_;
 		bool negative = false;
 		if(pos_ < text_.size() && (text_[pos_] == '-' || text_[pos_] == '+'))
@@ -567,16 +619,14 @@ private:
 	static constexpr int kMaxDepth = 256;
 
 	const std::string &text_;
+	const bool strict_;
 	size_t pos_ = 0;
 	int depth_ = 0;
 	std::string error_;
 };
 
-} // namespace
-
-Json Json::parse(const std::string &text, std::string *error)
+Json parseWith(Parser parser, std::string *error)
 {
-	Parser parser(text);
 	Json value;
 	if(!parser.parseDocument(value))
 	{
@@ -588,5 +638,11 @@ Json Json::parse(const std::string &text, std::string *error)
 		error->clear();
 	return value;
 }
+
+} // namespace
+
+Json Json::parse(const std::string &text, std::string *error) { return parseWith(Parser(text), error); }
+
+Json Json::parseStrict(const std::string &text, std::string *error) { return parseWith(Parser(text, true), error); }
 
 } // namespace orbislink

@@ -228,7 +228,7 @@ FocusScope {
         // Over Remote Play the page is narrow: smaller pieces, room for the title.
         readonly property bool narrow: width < 720
         implicitHeight: row ? 92 : 104
-        radius: Theme.radiusRow + 2
+        radius: Theme.around(Theme.radiusRow, 2)
         hoverable: row
         color: lit ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
         border.color: lit ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
@@ -336,6 +336,7 @@ FocusScope {
                         anchors.verticalCenter: parent.verticalCenter
                         text: summary.g[parent.modelData] || 0
                         color: Theme.textSecondary
+                        font.family: Theme.fontSans
                         font.pixelSize: summary.narrow ? 13 : 16
                     }
                 }
@@ -399,6 +400,7 @@ FocusScope {
             id: pageHeader
             visible: root.framed
             title: qsTr("Trophy vault")
+            page: "trophies"
             rule: false
             // Only while the console is being read.
             subtitle: trophies.busy ? trophies.status : ""
@@ -418,6 +420,7 @@ FocusScope {
                 elide: Text.ElideRight
                 text: pageHeader.subtitle
                 color: Theme.textSecondary
+                font.family: Theme.fontSans
                 font.pixelSize: 12
             }
             Item {
@@ -444,6 +447,7 @@ FocusScope {
                 iconName: "user"
                 visible: trophies.users.length > 0
                 opensMenu: trophies.users.length > 1
+                asIs: (root.me.name || root.me.folder || "").length > 0
                 text: root.me.name || root.me.folder || qsTr("User")
                 width: Math.min(implicitWidth, 220)
                 enabled: !trophies.busy
@@ -497,7 +501,7 @@ FocusScope {
                 rightMargin: Theme.space4
                 model: root.games
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: GameSummary {
                     required property var modelData
                     required property int index
@@ -522,9 +526,25 @@ FocusScope {
                 spacing: 14
                 TrophyGlyph {
                     anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !Theme.accentLabels
                     grade: "silver"
                     size: 54
                     dim: true
+                }
+                // As every other empty page where the theme has a colour of its own.
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !Theme.lowWindow && Theme.accentLabels // the words and the button keep the room
+                    width: Theme.space12 + Theme.space2
+                    height: width
+                    radius: Theme.corner(width)
+                    color: Theme.tagFill
+                    Icon {
+                        anchors.centerIn: parent
+                        name: "trophy"
+                        size: Theme.iconEmpty
+                        color: Theme.textSecondary
+                    }
                 }
                 Text {
                     textFormat: Text.PlainText
@@ -533,6 +553,7 @@ FocusScope {
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                     color: Theme.textSecondary
+                    font.family: Theme.fontSans
                     font.pixelSize: Theme.typeBody.pixelSize
                     text: trophies.ps5 ? qsTr("A PS5 keeps its trophies another way, which this does not read yet.")
                         : !app.canUseFtp ? qsTr("The trophies are read over the console's FTP (GoldHEN).")
@@ -579,7 +600,7 @@ FocusScope {
                     rightMargin: Theme.space4
                     model: root.shown
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                     delegate: Plate {
                         id: trow
                         required property var modelData
@@ -587,7 +608,7 @@ FocusScope {
                         readonly property bool picked: index === root.trophyIndex
                         width: list.width - list.leftMargin - list.rightMargin
                         height: 96
-                        radius: Theme.radiusRow + 2
+                        radius: Theme.around(Theme.radiusRow, 2)
                         hoverable: true
                         color: picked ? root.pickedFill : Qt.rgba(1, 1, 1, Theme.light ? 0.5 : 0.06)
                         border.color: picked ? root.pickedEdge : Theme.light ? Theme.strokeSubtle : Theme.strokeSubtle
@@ -653,6 +674,7 @@ FocusScope {
                                         text: root.rarityName(trow.modelData.rarity) + "  "
                                               + Number(trow.modelData.rarity).toFixed(1) + "%"
                                         color: Theme.textSecondary
+                                        font.family: Theme.fontSans
                                         font.pixelSize: Theme.typeCaption.pixelSize
                                     }
                                 }
@@ -662,6 +684,7 @@ FocusScope {
                                 text: trow.modelData.unlocked ? trow.modelData.day + "  " + (trow.modelData.time || "")
                                                               : qsTr("Not earned")
                                 color: Theme.textSecondary
+                                font.family: Theme.fontSans
                                 font.pixelSize: Theme.typeBody.pixelSize
                             }
                             Rectangle {
@@ -693,6 +716,7 @@ FocusScope {
                         text: root.filter === "earned" ? qsTr("No trophy earned in this game yet.")
                                                        : qsTr("Every trophy of this game is earned.")
                         color: Theme.textSecondary
+                        font.family: Theme.fontSans
                         font.pixelSize: Theme.typeBody.pixelSize
                     }
                 }
@@ -741,6 +765,7 @@ FocusScope {
                         text: !root.current ? "" : root.concealed(root.current) ? qsTr("Shown once it is earned.")
                                                                                : root.current.description
                         color: Theme.textSecondary
+                        font.family: Theme.fontSans
                         font.pixelSize: Theme.typeBody.pixelSize
                         wrapMode: Text.WordWrap
                     }
@@ -776,6 +801,7 @@ FocusScope {
                                     Layout.alignment: Qt.AlignTop
                                     text: modelData[0]
                                     color: Theme.textSecondary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: Theme.typeBody.pixelSize
                                 }
                                 Icon {
@@ -791,6 +817,7 @@ FocusScope {
                                     Layout.fillWidth: !modelData[3]
                                     text: modelData[1]
                                     color: Theme.textPrimary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: modelData[3] ? 16 : Theme.typeBody.pixelSize
                                     font.weight: modelData[3] ? Font.DemiBold : Font.Normal
                                     wrapMode: Text.WordWrap
@@ -801,6 +828,7 @@ FocusScope {
                                     Layout.fillWidth: true
                                     text: modelData[3]
                                     color: Theme.textPrimary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: Theme.typeBody.pixelSize
                                 }
                             }
@@ -889,6 +917,7 @@ FocusScope {
     GlassDialog {
         id: bigDialog
         eyebrow: root.game.title || ""
+        eyebrowAsIs: true
         title: !root.current ? "" : root.concealed(root.current) ? qsTr("Hidden trophy") : root.current.title
         contentItem: GlassDialog.Body {
             spacing: 10
@@ -904,6 +933,7 @@ FocusScope {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
+                font.family: Theme.fontSans
                 font.pixelSize: Theme.typeBody.pixelSize
                 text: !root.current ? "" : (root.concealed(root.current) ? qsTr("Shown once it is earned.")
                                                                          : root.current.description)
@@ -929,6 +959,7 @@ FocusScope {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 color: Theme.textSecondary
+                font.family: Theme.fontSans
                 font.pixelSize: Theme.typeBody.pixelSize
                 text: qsTr("No other user of this console has played it: the comparison is between the console's users.")
             }
@@ -951,13 +982,14 @@ FocusScope {
                         Rectangle {
                             width: 32
                             height: 32
-                            radius: 16
+                            radius: Theme.corner(width)
                             color: Theme.alpha(root.hi, 0.12)
                             Text {
                                 textFormat: Text.PlainText
                                 anchors.centerIn: parent
                                 text: urow.modelData.name.charAt(0).toUpperCase()
                                 color: Theme.textPrimary
+                                font.family: Theme.fontSans
                                 font.weight: Font.DemiBold
                             }
                         }
@@ -984,6 +1016,7 @@ FocusScope {
                             horizontalAlignment: Text.AlignRight
                             text: urow.modelData.progress + "%"
                             color: Theme.textPrimary
+                            font.family: Theme.fontSans
                             font.pixelSize: 15
                         }
                         Repeater {
@@ -1002,6 +1035,7 @@ FocusScope {
                                     width: 24
                                     text: urow.modelData[parent.modelData] || 0
                                     color: Theme.textSecondary
+                                    font.family: Theme.fontSans
                                     font.pixelSize: 13
                                 }
                             }
@@ -1047,7 +1081,7 @@ FocusScope {
                 clip: true
                 visible: compareDialog.rows.length > 1
                 model: root.allTrophies
-                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ScrollBar.vertical: ThemedScrollBar { policy: ScrollBar.AsNeeded }
                 delegate: RowLayout {
                     id: crow
                     required property var modelData

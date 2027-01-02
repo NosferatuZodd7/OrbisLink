@@ -23,7 +23,16 @@ ShelfTile {
         return part.length > 0
     }).join(" · ")
     metaTrailing: info.sizeText || ""
-    subtitle: [info.titleId || "", info.version ? "v" + info.version : ""].filter(function (part) {
+    // A game with its packages in it: what comes with it, in words.
+    readonly property var pieces: info.kind === "game" ? info.pieces || [] : []
+    function countOf(kind) { return pieces.filter(function (p) { return p.kind === kind && p.ids.length > 0 }).length }
+    subtitleMono: pieces.length === 0
+    subtitle: pieces.length > 0
+              ? [countOf("update") > 0 ? qsTr("%n update(s)", "", countOf("update")) : "",
+                 countOf("addon") > 0 ? qsTr("%1 DLC").arg(countOf("addon")) : ""].filter(function (part) {
+                    return part.length > 0
+                }).join(" · ") || qsTr("Only the game")
+              : [info.titleId || "", info.version ? "v" + info.version : ""].filter(function (part) {
         return part.length > 0
     }).join(" · ") || (info.titleId ? "" : (info.name || ""))
     dimmed: info.readable === false
@@ -35,6 +44,7 @@ ShelfTile {
     readonly property string kindTag: {
         if (info.app) return qsTr("App")
         switch (info.kind) {
+        case "game": return qsTr("Game")
         case "installed":
         case "package":
             return info.category === "gp" || info.category === "gpd" ? qsTr("Patch")
@@ -48,16 +58,26 @@ ShelfTile {
         }
         return typeText
     }
+    // Why it does not go to the console, in words; empty when it may.
+    property string whyText: ""
     // An installed game whose update is on the console too.
     readonly property bool updated: (info.parts || []).some(function (p) { return p.what === "update" })
-    readonly property bool pending: (info.pendingPaths || []).length > 0
+    readonly property bool pending: info.kind === "installed" && info.lacks > 0
 
     // The tags on the cover, in words (also read with the tile's name).
     readonly property var coverTags: [
         // This PC has an update or add-ons the console does not have.
-        pending ? { text: (info.installed === true ? qsTr("Installed") + " · " : "")
-                          + (info.pendingUpdate ? qsTr("update on PC") : qsTr("add-on on PC")),
-                    tone: "info", icon: "download" } : null,
+        pending || (pieces.length > 0 && info.state === "missing")
+            ? { text: qsTr("%n missing", "", info.lacks), tone: "info", icon: "download" } : null,
+        pieces.length > 0 && info.state === "complete" ? { text: qsTr("Complete"), tone: "ok", icon: "check" } : null,
+        pieces.length > 0 && info.state === "nogame" ? { text: qsTr("The game is missing"), tone: "warn", icon: "warning" } : null,
+        (info.kind === "installed" || pieces.length > 0) && info.state === "queued"
+            ? { text: qsTr("In the queue"), tone: "info", icon: "arrow-up-down" } : null,
+        pieces.length > 0 && info.state === "type" ? { text: qsTr("Only for PS5"), tone: "warn", icon: "warning" } : null,
+        // One that stands by itself.
+        whyText.length > 0 && info.installed !== true
+            ? { text: whyText, tone: info.why === "installed" ? "ok" : info.why === "queued" ? "info" : "warn",
+                icon: info.why === "installed" ? "check" : info.why === "queued" ? "arrow-up-down" : "warning" } : null,
         // A package of this PC whose game the console has (the console's own
         // list is all installed: said there by the place).
         !pending && info.installed === true && info.kind !== "installed"
@@ -108,7 +128,7 @@ ShelfTile {
         anchors.margins: Theme.space2
         width: Theme.tagHeight
         height: Theme.tagHeight
-        radius: height / 2
+        radius: Theme.corner(height)
         color: card.checked ? Theme.buttonPrimaryFill : Theme.surfaceOverlay
         border.width: card.checked ? 0 : 2 * Theme.hairline
         border.color: Theme.strokeControl

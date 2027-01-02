@@ -2,16 +2,21 @@
 #pragma once
 
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/library/game_parts.h"
+#include "orbislink/library/install_rules.h"
 #include "orbislink/library/installed_titles.h"
 #include "orbislink/library/pkg_organizer.h"
 #include "orbislink/library/shelf.h"
+#include "orbislink/settings/settings_store.h"
 
 #include <QAbstractListModel>
 #include <QElapsedTimer>
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
+#include <QThreadPool>
 #include <QString>
 #include <QTimer>
 #include <QUrl>
@@ -23,6 +28,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -32,6 +38,7 @@ class AppController;
 class GamesController;
 class LibraryController;
 class PayloadsController;
+class WebRemoteController;
 
 // The shelf's cards laid out for the view: each row is a section's heading
 // or as many cards as fit across. A card that changes (its picture arrived)
@@ -108,6 +115,10 @@ class ShelfController : public QObject
 	// taken out ("gone").
 	Q_PROPERTY(QString message READ message NOTIFY stateChanged)
 	Q_PROPERTY(bool gone READ gone NOTIFY stateChanged)
+	// What is left on the console in use once all that is queued is there; -1 when it does not say.
+	Q_PROPERTY(double room READ room NOTIFY viewChanged)
+	// What the console in use has is being read for the first time: nothing installs until it is known.
+	Q_PROPERTY(bool readingConsole READ readingConsole NOTIFY readingConsoleChanged)
 	Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY viewChanged)
 	// "all", "games", "pkg", "folders", "other".
 	Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY viewChanged)
@@ -133,6 +144,8 @@ class ShelfController : public QObject
 	// this PC; `organizing` while a plan is made or applied.
 	Q_PROPERTY(bool canOrganize READ canOrganize NOTIFY placeChanged)
 	Q_PROPERTY(bool organizing READ organizing NOTIFY organizeChanged)
+	// [{ id, name, address (only to tell two of one name apart), platform, inUse, reading, can, says }] after readConsoles()
+	Q_PROPERTY(QVariantList consoleChoices READ consoleChoices NOTIFY consoleChoicesChanged)
 
 public:
 	ShelfController(AppController *app, GamesController *games, LibraryController *consoleLibrary,
@@ -178,7 +191,8 @@ public:
 	// Reads again where it is (at home: every place's covers).
 	Q_INVOKABLE void refresh();
 	Q_INVOKABLE QVariantMap card(int index) const;
-	Q_INVOKABLE int indexOf(const QString &key) const { return rows_.indexOf(key); }
+	// Also by the path of a package that is now in its game's card.
+	Q_INVOKABLE int indexOf(const QString &key) const;
 	// A place or a folder opens; a game shows its details in the view.
 	Q_INVOKABLE void openCard(int index);
 	Q_INVOKABLE void back();
@@ -193,6 +207,21 @@ public:
 	// An archive's card extracted (and installed, `install`) with the
 	// password asked for in the interface; kept in memory for that job only.
 	Q_INVOKABLE void extractWithPassword(const QString &key, bool install, const QString &password);
+
+	// The record of the console in use, kept with the phones'. Without one nothing is said to be there.
+	void setRecord(WebRemoteController *record);
+	double room() const;
+	QVariantList consoleChoices();
+	bool readingConsole() const { return firstReading_; }
+	// A job of the queue tried again: not when the console has it by now, or it is on its way.
+	Q_INVOKABLE void retryTask(const QString &taskId);
+	// A game's packages, by their paths (its card's "pieces"), to the queue: what of them is there, or
+	// on its way, by now stays.
+	Q_INVOKABLE void installPieces(const QString &key, const QStringList &paths);
+	// All that each of those consoles lacks of the game, without changing the one in use: what it has is read first.
+	Q_INVOKABLE void installOn(const QString &key, const QStringList &consoles);
+	// Reads what each console of the list has, for consoleChoices to say what it would get of that game.
+	Q_INVOKABLE void readConsoles(const QString &key);
 
 	// Several cards picked at once, by their keys: what can be done to all
 	// of them — { install, converts (of those, made into a package first),
@@ -229,10 +258,12 @@ public:
 	Q_INVOKABLE void setInSearch(const QString &id, bool on);
 
 signals:
+	void consoleChoicesChanged();
 	void placeChanged();
 	void placeOpened(); // another one, and not the same one told again
 	void stateChanged();
 	void viewChanged();
+	void readingConsoleChanged();
 	void activeChanged();
 	void locationsChanged();
 	void coversChanged();
@@ -292,6 +323,8 @@ private:
 	void forgetConsole();
 	// The read of what is installed is over: the one asked for meanwhile next.
 	void installedReadEnded();
+	void setFirstReading(bool on);
+	bool stillReading(); // and says so
 	// An installed title's card with what this PC has for it that the
 	// console does not (a newer update, add-ons): pendingPaths, pendingText,
 	// and the action to install them.
@@ -311,6 +344,14 @@ private:
 	// Everything of the current folder, filtered and sorted into the rows.
 	void showCards();
 	QVariantList viewCards() const;
+	// A game's packages in one card, with what of it the console has: see library::gamesOf.
+	QVariantList byGame(const QVariantList &cards) const;
+	// What stands by itself: without the actions that install it, and with why, when the console has it or will.
+	QVariantMap asItStands(QVariantMap card) const;
+	bool consoleOpen() const; // something of the console in use answers, and its record is here
+	// Asks for these to be installed: the places of those that go, in the order that installs; what is said is said here.
+	std::vector<size_t> take(const std::vector<library::InstallPackage> &packages);
+	bool changedMeanwhile(const QStringList &paths); // one of these is gone: says so, and reads the list again
 	bool matches(const QVariantMap &card) const;
 	void updateCards(const QVariantList &cards);
 
@@ -329,6 +370,7 @@ private:
 	GamesController *games_;
 	LibraryController *consoleLibrary_;
 	PayloadsController *payloads_;
+	QPointer<WebRemoteController> record_;
 	ShelfRows rows_;
 	std::unique_ptr<library::ShelfCache> cache_;
 
@@ -358,11 +400,40 @@ private:
 
 	QFileSystemWatcher watcher_;
 	QTimer reloadTimer_;
+	QTimer firstReadingLimit_;
 	QTimer volumesTimer_;
 	QTimer sourcesTimer_;
 	QSet<QString> staleSources_;
 
 	std::thread worker_;
+	QThreadPool elsewhere_; // reads another console before something goes there
+	std::mutex elsewhereMutex_;
+	std::set<FtpClient *> elsewhereFtp_; // those reading now
+	// A game of this PC, every piece that has a file.
+	struct WholeGame
+	{
+		QStringList paths;
+		std::vector<library::InstallPackage> packages;
+	};
+	WholeGame wholeGame(const QString &key);
+	struct WhatItHas
+	{
+		bool answers = false; // its FTP, or only who installs there
+		std::shared_ptr<const std::vector<library::InstalledTitle>> titles; // null: not known
+		int64_t freeBytes = -1;
+		QStringList over; // the jobs that had ended as it began to be read
+	};
+	void readConsole(const ConsoleEntry &console, std::function<void(const WhatItHas &)> then);
+	library::InstallPlan planFor(const ConsoleEntry &console, const WhatItHas &has, const std::vector<library::InstallPackage> &packages) const;
+	struct Choice
+	{
+		ConsoleEntry console;
+		WhatItHas has;
+		bool read = false;
+	};
+	std::vector<Choice> choices_;
+	QString choicesKey_;
+	uint64_t choicesAsked_ = 0;
 	std::mutex jobsMutex_;
 	std::condition_variable jobsWake_;
 	std::deque<std::function<void()>> urgent_;
@@ -380,6 +451,7 @@ private:
 	// What the console has installed, as last read (interface thread only).
 	QVariantList installedCards_;
 	bool installedReading_ = false;
+	bool firstReading_ = false;
 	// Its titles are shown; this PC's places are still looked through for
 	// the updates and add-ons they lack (part of the reading).
 	bool installedScanning_ = false;

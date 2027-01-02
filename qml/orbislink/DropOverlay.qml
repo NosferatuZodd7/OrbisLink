@@ -100,6 +100,7 @@ Item {
             Eyebrow {
                 Layout.alignment: Qt.AlignHCenter
                 text: qsTr("Files to the console")
+                color: Theme.textSecondary // as over any window's title
             }
 
             Text {
@@ -107,7 +108,7 @@ Item {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Drop to…")
-                color: Theme.textPrimary
+                color: Theme.titleText
                 font: Theme.typeTitle
             }
 

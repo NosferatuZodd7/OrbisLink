@@ -29,7 +29,7 @@ Item {
         Rectangle {
             implicitWidth: Theme.tagHeight
             implicitHeight: implicitWidth
-            radius: width / 2
+            radius: Theme.corner(width)
             color: step.done ? Theme.okFill : Theme.tagFill
             border.width: Theme.hairline
             border.color: step.done ? Theme.ok : Theme.strokeSubtle

@@ -94,6 +94,47 @@ with the same seeded random numbers).
 - Nothing in it comes from a console maker: its geometry, motion, timing and
   colours are the app's own. The code is AGPL-3.0-or-later like the rest.
 
+### Tactical
+
+**Tactical** is a control room on black: amber lines and square corners, names
+in condensed capitals, a caution band over a dialog that warns, a field of hexagons
+behind the panes, and beside each page's name what it is in Japanese (a
+drawing: the page keeps its name, and a screen reader hears only that).
+Its starting point is the instrument-panel look of old science-fiction
+animation; the drawing, the code and the pictures are the app's own
+(`scripts/make-room.py`), and it holds no names, logos or emblems of anyone.
+
+### Ember
+
+**Ember** is warm charcoal by a bonfire: a sword standing in the embers, with
+flames that climb it and sparks that rise and go out, all drawn with letters.
+The bonfire burns on the consoles page, in a column of its own beside the
+cards, and on empty pages; a small window leaves the cards the whole page.
+
+- **Drawn by code, letter by letter** (`src/orbislink/ascii`): plain C++ that
+  fills a grid of letters with their colour and their light for a given
+  second. The same second always gives the same picture. `AsciiItem`
+  (`src/orbislink/qt/ascii_item.h`) turns it into a picture on a thread of its
+  own, so a slow computer gets fewer frames and never a slow window: 60 a
+  second, then 30, 20, and then larger letters, by itself.
+- **When it rests**: during Remote Play, with the window hidden, minimised or
+  behind another, on any page that does not show it, and under Motion Reduced
+  or Off, where the picture stays still.
+- **Settings → Appearance → Scene**: shown or not, sparks, glow, speed, and
+  a lighter drawing for a slow computer.
+- **Another scene** is one class with two functions and one line in the table
+  of `ascii_scene.cpp`; the tests run over every scene in that table.
+
+### Bloom
+
+**Bloom** is Ember's shapes and type in rose, by a flower: loose letters fly
+in and gather into a bud on its stem, the bud opens, the rose turns slowly,
+and its letters drift away again. It rests, and is set,
+as the bonfire is.
+
+What the three share with the TV app is in
+[`design/THEMES.md`](design/THEMES.md).
+
 ## The window
 
 ```
@@ -367,9 +408,8 @@ that console; the picture stays where it is, and the stream bar then names the
 console it comes from. So one console can stream (a PS5, say) while files go to
 another (a PS4). The session's console cannot be edited, forgotten or removed
 until the session ends; once it ends, Remote Play follows the console in use
-again. A switch waits while transfers to the console in use are under way, a
-paused queue still holds jobs, or a conversion is sending there — the menu says
-which.
+again. Nothing has to end first: each transfer, conversion or download goes on
+with the console it was asked for, and its card names that console.
 
 Video apps (YouTube, Netflix…) and other protected screens are not sent over
 Remote Play. While the console shows one, the picture stays dark with a
@@ -548,11 +588,55 @@ speed and time left. A package's card also says the firmware it needs
 Each warning also shows as a notice when the package is queued, or as soon
 as the console's firmware is known.
 
+**On other devices.** With more than one app on the same console (OrbisLink TV,
+another PC), each keeps what it is doing there in a small file of its own on the
+console, `/data/orbislink/activity/<installation>.json`, made with its first job
+there. The console in use, and any with work of this app's, is looked at over
+FTP every 30 seconds, every 5 once somebody else has such a file there; any
+other, only before something begins on it. So:
+
+- the others' jobs show below this app's, only to be seen: each is stopped where
+  it was begun. One with no news for a while says so, and then holds nobody;
+- a game that another device is sending, installing or taking off **waits**, and
+  its card says who is at it; the rest of the queue goes on. **Install anyway**
+  sends it all the same. One that the other device installed meanwhile is not
+  sent again by itself, and its update and DLC go on; when what was installed
+  has another size, or that device sent it and could not see whether it was
+  installed, the card says to install anyway if the game is not there.
+  What was held so stays held after the app is closed and opened again. A plain
+  copy to the console's disk is not held by an install;
+- the Store, an uninstall or a deletion asked for meanwhile is refused, with who
+  is at it;
+- nothing is held when the console's FTP does not answer, nor because of an app
+  that does not keep such a file (an older version). A file that cannot be read,
+  or of a later version, is said as "not all is known".
+
+The file has titles, title IDs, sizes, progress and where a game goes on the
+console: never the name or address of a device, nor an account. Of a file that
+belongs to no game it says only its name; a name or a path with an account's
+number in it, such as the saves' folders, is left out. It is read and written
+over a connection that is closed right after: some FTP servers take only one at
+a time, and the files come first.
+
+**On several consoles.** A game's details have **Install on several consoles**
+(**Install on another console** once all of it is on the one in use). It lists
+every console of the list: what each would get (only what it lacks), its free
+space when it says so, and, apart, those that cannot take it now, with why. None
+comes ticked, and the console in use stays the same. What each has is read again
+before anything goes to it, and each is a job of its own: one that fails, or is
+cancelled, leaves the others alone. Two consoles are sent to at a time; a third
+waits its turn, and its card says so.
+
+While a Remote Play session is open here, everything that is sent to consoles
+together (uploads, and packages served to an installer) goes at half of the best
+speed seen since the app opened, or 5 MB/s until one is known: the picture keeps
+the other half of the network. It ends with the session.
+
 | On a card | Does |
 |---|---|
 | ↑ ↓ | Moves a waiting task up or down; greyed out when it cannot go that way (never past the task under way), hidden when it cannot move at all. |
 | ⟲ | Tries a failed or cancelled task again. |
-| ✕ | Cancels a running task; removes a finished one. |
+| ✕ | Cancels a running task; removes a finished one. While the same package is on its way to other consoles too, it asks: only on this one, or on all of them. |
 
 Footer: how far the jobs of this round have got (a percentage of all of them,
 done ones too, so it never goes back when one more is added), *n jobs to go*,
@@ -971,12 +1055,9 @@ here.
 **Copy to <console>** (under **…**, one entry for each other console in the
 list: a PS4 game to any console, as a PS5 runs PS4 games; a PS5 game to
 another PS5) copies the game, its update and its add-ons to this PC as above,
-then makes that console the one in use and queues them there: game first,
-then update, then add-ons — once nothing runs on the console in use (its
-install queue, a conversion or packing that sends there, a Remote Play
-session), so nothing under way is cut or sent to the wrong console; the copy's
-card says what it waits for. If that console is no longer in the list, its
-queue is paused with jobs in it, or OrbisLink is closed before then, nothing
+then queues them on that console: game first, then update, then add-ons. The
+console in use stays the one it was, and what runs there goes on. If that
+console is no longer in the list, or OrbisLink is closed before then, nothing
 is installed and the copy stays on this PC (the notice says where). A copy
 cut short and carried on later, or tried again, still reads the console it
 started from and still goes on to the other one. The same licence rule
@@ -1915,7 +1996,7 @@ to start afresh delete the `settings.json.copy-…` files as well.
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server (with no address chosen it follows this PC's when that changes: another Wi-Fi, a cable; a download from the old address that still works ends first, and one cut by a network that is out for some seconds goes on when it is back; after longer the console may be asked again, and it starts over). While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address, with a QR code that opens it when the phone's camera is pointed at it (both follow this PC when it gets another address, and there is no code while it is on no network), and a pairing code the phone enters once (it is not in the QR code: the browser would keep it in its history), then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
-| Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** is not shown. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
+| Personalisation | **Theme**: dark, Orbit · Indigo, Orbit · Graphite, glass, light, Tactical, Ember, Bloom or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** is not shown. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |
 | Storage | What OrbisLink left on the drives of the console in use, read over FTP when the section opens: staging folders of transfers that stopped, copies given to an installer that does not say when it is done, and the earlier or removed copies of homebrew apps. Each says whose it is (this PC, another installation, an earlier version), its size and its date, and all of them together. Nothing goes by itself: **Delete…** takes one at a time, after asking, and deletes nothing this PC is at work on nor anything whose size changed since it was listed. Left out: files a stopped save or settings change left beside the original. |
 
