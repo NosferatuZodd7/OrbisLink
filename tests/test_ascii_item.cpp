@@ -126,6 +126,22 @@ ORBISLINK_TEST(with_no_motion_it_is_the_still_wherever_it_had_got_to)
 	CHECK(litPixels(still) > 500 && still == fresh.window.grabWindow());
 }
 
+// The same when the window goes behind another just then; elsewhere it stops where it is.
+ORBISLINK_TEST(it_does_not_rest_on_an_empty_picture)
+{
+	Shown shown(360, 300, 10, false);
+	shown.item->setProperty("scene", QStringLiteral("bloom"));
+	shown.item->setProperty("speed", 8);
+	shown.item->setProperty("running", true);
+	CHECK(until([&] { return shown.item->time() > 24; }));
+	shown.item->setProperty("running", false);
+	CHECK(shown.item->time() > 24);
+	shown.item->setProperty("running", true);
+	CHECK(until([&] { return orbislink::ascii::isBare("bloom", shown.item->time()); }));
+	shown.item->setProperty("running", false);
+	CHECK(shown.item->time() < 0);
+}
+
 ORBISLINK_TEST(an_unknown_scene_draws_nothing)
 {
 	Shown shown(360, 300, 10, true);

@@ -54,6 +54,8 @@ std::vector<std::string> sceneNames();
 std::unique_ptr<Scene> makeScene(const std::string &name);
 // A second of the scene that looks good standing still (Motion off, a preview).
 double stillSecond(const std::string &name);
+// Whether the scene is nearly empty at that second: nothing to stop at.
+bool isBare(const std::string &name, double second);
 
 // The letters as the host's font draws them: 95 pictures, ' ' to '~', one
 // under the other, one byte of coverage a pixel.

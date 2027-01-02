@@ -97,7 +97,7 @@ with the same seeded random numbers).
 ### Tactical
 
 **Tactical** is a control room on black: amber lines and square corners, names
-in condensed capitals, a caution band over each dialog, a field of hexagons
+in condensed capitals, a caution band over a dialog that warns, a field of hexagons
 behind the panes, and beside each page's name what it is in Japanese (a
 drawing: the page keeps its name, and a screen reader hears only that).
 Its starting point is the instrument-panel look of old science-fiction
@@ -128,8 +128,8 @@ cards, and on empty pages; a small window leaves the cards the whole page.
 ### Bloom
 
 **Bloom** is Ember's shapes and type in rose, by a flower: loose letters fly
-in and gather into a bud on its stem, the bud opens, the rose turns slowly
-over its reflection, and its letters drift away again. It rests, and is set,
+in and gather into a bud on its stem, the bud opens, the rose turns slowly,
+and its letters drift away again. It rests, and is set,
 as the bonfire is.
 
 What the three share with the TV app is in
@@ -590,9 +590,10 @@ as the console's firmware is known.
 
 **On other devices.** With more than one app on the same console (OrbisLink TV,
 another PC), each keeps what it is doing there in a small file of its own on the
-console, `/data/orbislink/activity/<installation>.json`, read and written over
-FTP: every 30 seconds, every 5 once somebody else has one there, and always
-before something begins. So:
+console, `/data/orbislink/activity/<installation>.json`, made with its first job
+there. The console in use, and any with work of this app's, is looked at over
+FTP every 30 seconds, every 5 once somebody else has such a file there; any
+other, only before something begins on it. So:
 
 - the others' jobs show below this app's, only to be seen: each is stopped where
   it was begun. One with no news for a while says so, and then holds nobody;
@@ -600,15 +601,22 @@ before something begins. So:
   its card says who is at it; the rest of the queue goes on. **Install anyway**
   sends it all the same. One that the other device installed meanwhile is not
   sent again by itself, and its update and DLC go on; when what was installed
-  has another size, the card says to install anyway if the game is not there;
+  has another size, or that device sent it and could not see whether it was
+  installed, the card says to install anyway if the game is not there.
+  What was held so stays held after the app is closed and opened again. A plain
+  copy to the console's disk is not held by an install;
 - the Store, an uninstall or a deletion asked for meanwhile is refused, with who
   is at it;
 - nothing is held when the console's FTP does not answer, nor because of an app
   that does not keep such a file (an older version). A file that cannot be read,
   or of a later version, is said as "not all is known".
 
-The file has titles, title IDs, sizes, progress and places on the console:
-never the name or address of a device, nor an account.
+The file has titles, title IDs, sizes, progress and where a game goes on the
+console: never the name or address of a device, nor an account. Of a file that
+belongs to no game it says only its name; a name or a path with an account's
+number in it, such as the saves' folders, is left out. It is read and written
+over a connection that is closed right after: some FTP servers take only one at
+a time, and the files come first.
 
 **On several consoles.** A game's details have **Install on several consoles**
 (**Install on another console** once all of it is on the one in use). It lists
@@ -1825,7 +1833,7 @@ to start afresh delete the `settings.json.copy-…` files as well.
 | Account IDs (PSID) | PSN accounts for Remote Play: name, Account ID and its own **Remote Play PIN** (optional: 4 digits, the account's passcode, sent when the console asks for it; 8 digits, the pairing PIN, filled in when the account registers — the console shows a new one each time). Each row says which consoles the account is registered on. Editing one account's PIN never changes another's. |
 | Console in use | Which console; FTP port, user, upload folder, connections, advanced mode (protected system folders); installer port and install options (and the automatic backup of the saves, see Save vault); local HTTP server. While the address is typed the console is checked; when FTP answers on another port than the typed one, a line says which, with **Use port N**. **Phone page**: a web page on its own port (8800) for a phone on the same network, off until turned on; it shows the address and a pairing code the phone enters once, then the queue live (cancel, pause, retry) and files or folders sent from the phone, which land in a folder of this PC and are then installed or sent over FTP. **New code**, **Disconnect devices**, the folder and the largest file allowed. **See and install** turned off leaves a paired phone with whether the console is on and nothing more, from its next request; **Folders the phone sees** are chosen one by one, and what is in them can be installed from the phone. Nothing else can be done from the phone: no settings, payloads or deleting on the console. |
 | Remote Play | Resolution, frame rate, bitrate, hardware decoding, rumble, DualSense adaptive triggers and PS5 haptics as rumble (a PS5 only), touchpad from the mouse, full screen on connect, the folder for screenshots and recordings. |
-| Personalisation | **Theme**: dark, glass, light, Orbit · Graphite, Orbit · Indigo or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** has only the light that follows the game. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. **Light that follows the game**: with Remote Play in the window, a light around the panes follows the game's sound, the low notes from one corner and the rest from the other (in Tactical, the lines of its field). It is slow — 0.4 s to light up, 1.25 s to go out — so it never flashes; it is off in full screen, with the app muted, with the window in the background and unless Motion is Full. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
+| Personalisation | **Theme**: dark, Orbit · Indigo, Orbit · Graphite, glass, light, Tactical, Ember, Bloom or custom, each with a small picture of itself — the same choice as at the foot of the navigation. Under Orbit the scene is the background (how it moves is **Motion**, under General; see [Orbit](#orbit)), so **Background** has only the light that follows the game. **Background**: the room the app comes with, or a **picture** of one's own (**Choose…**; ↺ goes back to the room). The app keeps a copy of it, shown out of focus behind the glass (**Blur**, 0–100%). **Colours from the picture**: the background, the panes, the accent, the champagne and the jailbreak colour are taken from the picture, in the light or dark of the theme in use; off, the picture stays with the theme's own colours. Colours changed by hand go on top either way. **Water light**: light moves slowly over the background, as through water — only behind the glass; it rests while Remote Play streams and while the window is in the background. **Light that follows the game**: with Remote Play in the window, a light around the panes follows the game's sound, the low notes from one corner and the rest from the other (in Tactical, the lines of its field). It is slow — 0.4 s to light up, 1.25 s to go out — so it never flashes; it is off in full screen, with the app muted, with the window in the background and unless Motion is Full. Then the app's colours, on top of the theme picked at the foot of the navigation: accent, jailbreak (GoldHEN gold), available, checking, error, window background, panels, text. A click on a colour opens a picker (square, hue strip, hex code, suggestions); ↺ puts the theme's colour back. **Saved looks**: give the theme and colours in use a name to keep them; **Apply** brings one back (it is then the one ✨ in the navigation brings), 🗑 deletes it. Changes show at once. |
 | General | Language, theme, updates (channel: stable or testing), **Tips** (the OrbisLink TV banner on the Consoles page, on by default; applies at once), advanced options. |
 | Storage | What OrbisLink left on the drives of the console in use, read over FTP when the section opens: staging folders of transfers that stopped, copies given to an installer that does not say when it is done, and the earlier or removed copies of homebrew apps. Each says whose it is (this PC, another installation, an earlier version), its size and its date, and all of them together. Nothing goes by itself: **Delete…** takes one at a time, after asking, and deletes nothing this PC is at work on nor anything whose size changed since it was listed. Left out: files a stopped save or settings change left beside the original. |
 

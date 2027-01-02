@@ -172,8 +172,8 @@ void AsciiItem::settle()
 	{
 		timer_.stop();
 		clock_.invalidate();
-		if(fps_ <= 0)
-			time_ = -1; // no motion at all: the one still picture, and not where it was (Bloom's could be empty)
+		if(fps_ <= 0 || ascii::isBare(scene_.toStdString(), time_))
+			time_ = -1; // no motion at all, or nothing to stop at: the one still picture
 	}
 	ask();
 }

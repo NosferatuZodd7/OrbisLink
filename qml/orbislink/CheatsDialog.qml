@@ -55,9 +55,11 @@ GlassDialog {
 
     // The game it is for, over what this is.
     eyebrow: dialog.game.title || dialog.game.titleId || ""
+    eyebrowAsIs: true
     title: cheats.patchesSupported ? qsTr("Cheats and patches") : qsTr("Cheats")
     header: DialogHeader {
         eyebrow: dialog.eyebrow
+        eyebrowAsIs: dialog.eyebrowAsIs
         title: dialog.title
         dialog: dialog
         backable: dialog.backTo !== null

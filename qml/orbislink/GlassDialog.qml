@@ -37,6 +37,7 @@ Dialog {
 
     // A group label over the title.
     property string eyebrow: ""
+    property bool eyebrowAsIs: false // a name somebody gave
     // It warns, asks before deleting, or writes over something: Tactical's
     // stripes are for these, its other dialogs have a plain line.
     property bool warns: false
@@ -90,6 +91,7 @@ Dialog {
     header: DialogHeader {
         title: dialog.title
         eyebrow: dialog.eyebrow
+        eyebrowAsIs: dialog.eyebrowAsIs
         dialog: dialog
     }
 

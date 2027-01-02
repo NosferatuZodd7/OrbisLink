@@ -112,6 +112,8 @@ struct QueueTask
 	// said to go on all the same. Not kept: what the others do is asked about again.
 	bool heldByOther = false;
 	bool putThereByOther = false; // and that one installed this very game: what goes with it need not wait
+	// That device is done, and it only goes if the person says so (goOverOther): kept, as the others may not tell of it again.
+	bool untilSaid = false;
 	bool overOther = false;
 	std::string message;    // error or information for the UI
 	uint32_t errorCode = 0;
@@ -146,6 +148,10 @@ public:
 	// Asked again and again until it is `who`'s turn: one that stopped asking loses its place.
 	bool take(const void *who);
 	void give();
+	// It asks no more: its place in the line goes to the next, and a wait() of its own ends.
+	void leave(const void *who);
+	// Until there may be room for `who`, or that long.
+	void wait(const void *who, std::chrono::milliseconds most);
 
 private:
 	struct Place
@@ -154,6 +160,7 @@ private:
 		int64_t askedMs;
 	};
 	std::mutex mutex_;
+	std::condition_variable room_;
 	int left_;
 	std::vector<Place> line_;
 };
@@ -164,6 +171,7 @@ struct HeldByOther
 	int againMs = 0; // until it is asked about again; 0: it goes
 	std::string why;
 	bool putThere = false;
+	bool untilSaid = false; // and not asked about again
 };
 
 // Sequential queue of installs/uploads (§5.6).
@@ -318,6 +326,7 @@ private:
 	std::map<std::string, int64_t> askAgainAtMs_; // those held by another device (monotonicMillis())
 	std::string folderLetGo_; // the folder whose files go one by one was asked about once
 	bool hasTurn_ = false; // of Dependencies::turns; the worker's own
+	bool inLine_ = false;  // and it waits for one
 	std::string pauseReason_;
 	std::function<void(const QueueTask &)> listener_;
 	std::function<ExistingPolicy(const QueueTask &)> existingPolicy_;

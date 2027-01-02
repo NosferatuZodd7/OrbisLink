@@ -42,6 +42,9 @@ struct Activity
 	std::vector<ActivityJob> jobs, history; // history: newest first
 };
 
+// Takes out of a job what has the number of an account or of one of the console's users in it: the file is for every device.
+void forgetNames(ActivityJob *job);
+
 // The file, within its limits: what does not fit goes from the history first,
 // then from the jobs that are not running, counted in `more`.
 std::string writeActivity(Activity activity);

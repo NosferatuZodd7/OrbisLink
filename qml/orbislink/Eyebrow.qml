@@ -6,8 +6,10 @@
 import QtQuick
 
 Text {
+    // A name somebody gave: never in a theme's capitals.
+    property bool asIs: false
     textFormat: Text.PlainText
     color: Theme.groupLabelText
-    font: Theme.typeGroupLabel
+    font: asIs ? Theme.typeGroupLabelAsIs : Theme.typeGroupLabel
     elide: Text.ElideRight
 }

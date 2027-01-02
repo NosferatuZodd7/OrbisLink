@@ -100,7 +100,7 @@ licences are in `third-party/theme-fonts`. An app ships the licence of each font
 |---|---|---|
 | Page titles | Barlow Condensed Bold, capitals, 36 px, +1.3 px | EB Garamond SemiBold, 37 px |
 | Dialogs, empty pages | Barlow Condensed Bold, 24 px, +0.5 px | EB Garamond SemiBold, 26 px |
-| Groups, buttons, tabs, tags | Barlow Condensed SemiBold and Bold, capitals, 14 px, +0.8 px | the app's own |
+| Groups, buttons, tabs, tags | Barlow Condensed SemiBold and Bold, capitals, 14 px, +0.8 px (groups +1.1 px) | the app's own |
 | Text | Barlow Condensed Medium, 16 px where the others have 14 | the app's own |
 | Numbers, addresses | Share Tech Mono | the app's own |
 | Signs | Shippori Mincho B1, only the signs below | none |

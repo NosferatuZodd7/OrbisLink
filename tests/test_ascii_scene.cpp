@@ -72,6 +72,7 @@ ORBISLINK_TEST(each_scene_is_a_function_of_the_second)
 		CHECK(!same(first, frame(*one, 90, 60, still + 0.5)));
 	}
 	CHECK(makeScene("nothing of the kind") == nullptr);
+	CHECK(!isBare("nothing of the kind", 0));
 	CHECK(makeScene("") == nullptr);
 }
 
@@ -91,6 +92,21 @@ ORBISLINK_TEST(each_scene_draws_at_any_size_and_any_time_and_stays_inside)
 			if(size[0] >= 60 && size[1] >= 30)
 				CHECK(letters(frame(*scene, size[0], size[1], stillSecond(name))) > size[0] * size[1] / 40);
 		}
+	}
+}
+
+// Where it may stop: there is always something of it, unless it says so.
+ORBISLINK_TEST(a_scene_says_when_it_is_nearly_empty)
+{
+	for(const std::string &name : sceneNames())
+	{
+		const auto scene = makeScene(name);
+		scene->resize(90, 60, kCellAspect);
+		const long still = light(frame(*scene, 90, 60, stillSecond(name)));
+		CHECK(!isBare(name, stillSecond(name)));
+		for(double second = 0; second < 200; second += 0.5)
+			if(!isBare(name, second))
+				CHECK(light(frame(*scene, 90, 60, second)) > still / 20);
 	}
 }
 

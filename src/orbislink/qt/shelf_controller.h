@@ -400,6 +400,7 @@ private:
 
 	QFileSystemWatcher watcher_;
 	QTimer reloadTimer_;
+	QTimer firstReadingLimit_;
 	QTimer volumesTimer_;
 	QTimer sourcesTimer_;
 	QSet<QString> staleSources_;

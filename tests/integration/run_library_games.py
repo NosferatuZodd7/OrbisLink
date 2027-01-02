@@ -143,20 +143,29 @@ class Library:
                         f"({PANEL})")
 
 
+@functools.cache
+def relay_at(port: int) -> Cut:
+    """The other console's FTP, on its port until the end of the run."""
+    return Cut(port, 0, "127.0.0.2")
+
+
 @contextlib.contextmanager
-def second(arguments: argparse.Namespace, console: Console, game: bytes):
+def second(arguments: argparse.Namespace, console: Console, game: bytes, *flags: str):
     """Another console, with one game, that takes a while to say so."""
     disk = os.path.join(console.folder.name, "other")
-    os.makedirs(os.path.join(disk, "user", "app", "CUSA00005"))
+    os.makedirs(os.path.join(disk, "user", "app", "CUSA00005"), exist_ok=True)
+    os.makedirs(os.path.join(disk, "user", "patch"), exist_ok=True)
     with open(os.path.join(disk, "user", "app", "CUSA00005", "app.pkg"), "wb") as out:
         out.write(game)
     behind = free_port()
     mock = subprocess.Popen([sys.executable, arguments.mock, "--print-ports", "--host", "127.0.0.2", "--ftp-port", str(behind),
-                             "--api-port", str(console.api), "--root", disk, "--slow", "3", "--ftp-slow-folder", "app"], stdout=subprocess.PIPE,
+                             "--api-port", str(console.api), "--root", disk, "--slow", "3", *(flags or ("--ftp-slow-folder", "app"))], stdout=subprocess.PIPE,
                             stderr=subprocess.DEVNULL, text=True, env=child_env())
     try:
         mock.stdout.readline()
-        yield Cut(console.ftp, behind, "127.0.0.2")
+        relay = relay_at(console.ftp)
+        relay.behind = ("127.0.0.2", behind)
+        yield relay
     finally:
         mock.kill()
         mock.wait()
@@ -306,6 +315,15 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
             assert not ask(f"{there}.filter(function (row) {{ return row[0] === 'CUSA00005' }})")
             library.cards(lambda now: now["CUSA00005"]["state"] == "complete")
             assert library.panel(key)["enabled"] and not ask("shelf.readingConsole")
+
+            # Only copied there, and over while it is read for the rest: the game is not installed by that, and it goes too.
+            ask(f"(app.addPaths([{json.dumps(os.path.join(folder, 'vulcan-1.00.pkg'))}], 1),"
+                f" shelf.installOn('{key}', ['{other}']), 0)")
+            vulcan = f"{QUEUE}.filter(function (row) {{ return row[0] === 'CUSA00001' && row[5] === '' }})"  # the one in use has no name there
+            rows = until(vulcan, lambda now: len(now) > 1)
+            assert sorted(row[1] for row in rows) == ["addon", "addon", "game", "game", "update"], rows
+            ask(f"({QUEUE.split('.map')[0]}.filter(function (row) {{ return row.titleId === 'CUSA00001' && !row.active }})"
+                ".map(function (row) { return row.taskId }).forEach(function (id) { app.cancelTask(id) }), 0)")
             ask("(app.selectConsole('127.0.0.1'), 0)")
             until("app.ftpState", lambda state: state == "available")
             library.cards(lambda now: now["CUSA00002"]["state"] == "missing")
@@ -316,6 +334,32 @@ def by_game(arguments: argparse.Namespace, start, pc: dict[str, bytes], installe
             assert ask(f"{VIEW}.selectKey('installed:CUSA00006')") and ask(f"{VIEW}.chosenKey") == "installed:CUSA00006"
             ask("(app.selectConsole('127.0.0.2'), 0)")
             until(f"{VIEW}.chosenKey", lambda key: key == "")
+            ask("(app.selectConsole('127.0.0.1'), 0)")
+            until("app.ftpState", lambda state: state == "available")
+
+        # One that lists some of it only: read again or not, its buttons come back.
+        many = os.path.join(console.folder.name, "Many")
+        os.mkdir(many)
+        for number in range(6000): # a while to look through
+            os.link(os.path.join(folder, "sea-suits.pkg"), os.path.join(many, f"{number}.pkg"))
+        ask(f"(shelf.addFolder({json.dumps('file://' + many)}), 0)")
+        with second(arguments, console, pc["blocks.pkg"], "--ftp-broken-folder", "patch"):
+            ask("(app.selectConsole('127.0.0.2'), 0)")
+            until("shelf.readingConsole", bool)
+            until("shelf.readingConsole", lambda reading: not reading)
+            library.open("console-installed")
+            until("shelf.readingConsole", lambda reading: not reading, seconds=10)
+            ask("(app.selectConsole('127.0.0.1'), 0)")
+            until("app.ftpState", lambda state: state == "available")
+        shutil.rmtree(many)
+        # One that takes the connection and lists nothing holds them for half a minute.
+        hold = os.path.join(console.folder.name, "hold")
+        open(hold, "w").close()
+        with second(arguments, console, pc["blocks.pkg"], "--ftp-hold", hold):
+            ask("(app.selectConsole('127.0.0.2'), 0)")
+            until("shelf.readingConsole", bool)
+            until("shelf.readingConsole", lambda reading: not reading, seconds=35)
+            os.remove(hold)
             ask("(app.selectConsole('127.0.0.1'), 0)")
             until("app.ftpState", lambda state: state == "available")
 

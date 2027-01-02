@@ -449,6 +449,8 @@ class FtpSession(threading.Thread):
 
 
 class FtpServer(threading.Thread):
+    most = 0  # connections at the same time, 0: any (--ftp-connections)
+
     def __init__(self, port: int, root: str, host: str = "127.0.0.1") -> None:
         super().__init__(daemon=True)
         self.root = root
@@ -459,6 +461,7 @@ class FtpServer(threading.Thread):
         self.listener.listen(8)
         self.port = self.listener.getsockname()[1]
         self.running = True
+        self.sessions: list[FtpSession] = []
 
     def run(self) -> None:
         while self.running:
@@ -466,7 +469,13 @@ class FtpServer(threading.Thread):
                 conn, _ = self.listener.accept()
             except OSError:
                 break
-            FtpSession(conn, self.root).start()
+            self.sessions = [one for one in self.sessions if one.is_alive()]
+            if 0 < FtpServer.most <= len(self.sessions):
+                conn.sendall(b"421 Too many connections\r\n")
+                conn.close()
+                continue
+            self.sessions.append(FtpSession(conn, self.root))
+            self.sessions[-1].start()
 
     def stop(self) -> None:
         self.running = False
@@ -1462,6 +1471,8 @@ def main() -> int:
                         help="an install of the package with this title fails (to watch a failed job)")
     parser.add_argument("--ftp-slow-folder", default="", metavar="NAME",
                         help="takes 3 s to list a folder of this name (to watch one being read)")
+    parser.add_argument("--ftp-connections", type=int, default=0, metavar="N",
+                        help="the FTP server takes this many connections at the same time, and answers 421 to one more")
     parser.add_argument("--ftp-hold", default="", metavar="FILE",
                         help="lists nothing while this file is there, 30 s at most (to watch any list being read)")
     parser.add_argument("--ftp-broken-folder", default="", metavar="NAME",
@@ -1541,6 +1552,7 @@ def main() -> int:
     FtpSession.greeting = arguments.ftp_greeting
     FtpSession.slow_folder = arguments.ftp_slow_folder
     FtpSession.hold = arguments.ftp_hold
+    FtpServer.most = arguments.ftp_connections
     FtpSession.broken_folder = arguments.ftp_broken_folder
     ftp = FtpServer(arguments.ftp_port, root, arguments.host)
     ftp.start()

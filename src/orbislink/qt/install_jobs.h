@@ -22,6 +22,15 @@ inline library::InstallPackage packageOfJob(const QVariantMap &row)
 	return package;
 }
 
+// A file copied to the console and nothing else: no package, or one that is only to be there. `installsAfter`: what the
+// settings say of a copy that says nothing of its own.
+inline bool onlyCopied(const QVariantMap &row, bool installsAfter)
+{
+	const QString after = row.value(QStringLiteral("after")).toString();
+	return !row.value(QStringLiteral("install")).toBool()
+		&& (row.value(QStringLiteral("kind")).toString().isEmpty() || after == QLatin1String("nothing") || (after.isEmpty() && !installsAfter));
+}
+
 inline bool jobEnded(const QString &state)
 {
 	return state == QLatin1String("completed") || state == QLatin1String("error") || state == QLatin1String("cancelled");

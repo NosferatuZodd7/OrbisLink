@@ -38,6 +38,9 @@ constexpr int kFtpSendFlags = 0;
 class FakeFtpServer
 {
 public:
+	std::atomic<int> most { 0 };                   // connections at the same time; 0: any
+	std::string tooMany = "421 Too many connections"; // what one more is told; empty: nothing (set before start)
+
 	struct Faults
 	{
 		bool noSize = false;       // SIZE answered "502 not implemented"
@@ -383,6 +386,14 @@ private:
 			const int now = 1;
 			setsockopt(client, IPPROTO_TCP, TCP_NODELAY, reinterpret_cast<const char *>(&now), sizeof(now));
 			std::lock_guard<std::mutex> lock(mutex_);
+			if(most > 0 && static_cast<int>(clients_.size()) >= most)
+			{
+				if(!tooMany.empty())
+					reply(client, tooMany);
+				::shutdown(client, 1);
+				closeSocketHandle(client);
+				continue;
+			}
 			clients_.insert(client);
 			sessions_.emplace_back(&FakeFtpServer::session, this, client);
 		}

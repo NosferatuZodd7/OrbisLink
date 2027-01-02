@@ -657,7 +657,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 	for(const QVariant &entry : rows)
 	{
 		const QVariantMap row = entry.toMap();
-		const QString state = row.value(QStringLiteral("state")).toString(), after = row.value(QStringLiteral("after")).toString();
+		const QString state = row.value(QStringLiteral("state")).toString();
 		const bool active = row.value(QStringLiteral("active")).toBool();
 		const QString taskId = row.value(QStringLiteral("taskId")).toString();
 		const std::string id = taskId.toStdString();
@@ -669,8 +669,7 @@ void WebRemoteController::refreshLibrary(const QVariantList &rows)
 		Job job { id, packageOfJob(row), Job::State::Open };
 		const bool copy = !row.value(QStringLiteral("install")).toBool();
 		copying = copying || (copy && active);
-		if(copy && (job.package.kind.empty() || after == QLatin1String("nothing")
-				|| (after.isEmpty() && !settings.installAfterUpload)))
+		if(onlyCopied(row, settings.installAfterUpload))
 			continue;
 		installing = installing || active;
 		if(jobEnded(state))

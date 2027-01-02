@@ -1396,11 +1396,12 @@ GlassDialog {
                                         app.applyCustomLook()
                                     else
                                         app.setTheme(modelData.name)
+                                    Qt.callLater(lookPage.bringIntoView, themeCard)
                                 }
                                 // In sight with the start of what comes after it, when the
                                 // page opens and after a choice; what is already is not moved.
-                                readonly property bool sought: chosen && lookPage.visible && height > 0 && lookPage.height > 0
-                                onSoughtChanged: if (sought) Qt.callLater(lookPage.bringIntoView, themeCard)
+                                readonly property bool laidOut: lookPage.visible && height > 0 && lookPage.height > 0
+                                onLaidOutChanged: if (laidOut && chosen) Qt.callLater(lookPage.bringIntoView, themeCard)
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 1
