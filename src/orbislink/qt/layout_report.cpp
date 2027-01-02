@@ -1536,7 +1536,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"var t = function (w) { return qsTranslate('orbislink::PrepareController', w) }; "
 		"var l = function (id, title, state, word, text, action, button) { return { id: id, title: title, state: state, stateText: t(word), text: text, action: action, actionText: button } }; "
 		"dialog.lines = [l('console', 'Quarto PS5 com um nome mesmo muito comprido para uma linha só', 'ready', 'Ready', 'PS5  ·  192.0.2.24', 'change', t('Change…')), "
-		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console: this app does not do that. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
+		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
 		"l('install', t('Installing packages'), 'needs', 'Needs you', app.installerWays, 'usual-port', t('Use port %' + '1').arg(12800)), "
 		"l('files', t('Files (FTP)'), 'unseen', 'Could not see', app.ftpWays, '', ''), "
 		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Connect NOVA…')), "

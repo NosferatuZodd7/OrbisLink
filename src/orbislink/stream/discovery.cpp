@@ -218,7 +218,7 @@ HostInfo ask(const std::string &address, int timeoutMs, uint16_t ps4Port, bool t
 	HostInfo info = harvest.hosts.front();
 	if(info.address.empty())
 		info.address = address;
-	provider::consoleAnswered(address, info.ps5);
+	provider::consoleAnswered(address, info.ps5, info.id);
 	if(step)
 		step->ok(std::string(hostStateName(info.state)) + ", " + info.name + ", system "
 			+ info.systemVersion + ", target " + std::to_string(info.target));
