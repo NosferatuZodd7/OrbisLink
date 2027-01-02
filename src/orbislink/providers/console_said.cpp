@@ -15,7 +15,7 @@ namespace {
 
 struct Known
 {
-	std::string answered; // Remote Play's last answer
+	std::string answered, hostId; // Remote Play's last answer
 	int answers = 0;
 	int64_t askAgainMs = 0;
 	bool looked = false, greeted = false; // its FTP was looked at, and it greets
@@ -31,19 +31,20 @@ std::function<std::string(const std::string &)> askKind;
 ConsoleSaid saidBy(const Known &its)
 {
 	if(its.goldHen)
-		return { "ps4", its.answered != "ps5" };
+		return { "ps4", its.answered != "ps5", its.hostId };
 	if(!its.answered.empty())
-		return { its.answered, true };
-	return { its.goldHenFolder && !its.savedAsPs5 ? "ps4" : "", false };
+		return { its.answered, true, its.hostId };
+	return { its.goldHenFolder && !its.savedAsPs5 ? "ps4" : "", false, {} };
 }
 
 } // namespace
 
-void consoleAnswered(const std::string &host, bool ps5)
+void consoleAnswered(const std::string &host, bool ps5, const std::string &hostId)
 {
 	const std::lock_guard<std::mutex> lock(mutex);
 	Known &its = consoles[host];
 	its.answered = ps5 ? "ps5" : "ps4";
+	its.hostId = hostId;
 	++its.answers;
 	its.askAgainMs = monotonicMillis() + 5000;
 }
@@ -112,24 +113,22 @@ bool takesPs5Port(const std::string &host)
 		std::string kind = ask(host);
 		if(kind.empty()) // one reply that is lost is no answer
 			kind = ask(host);
-		if(!kind.empty())
-			consoleAnswered(host, kind == "ps5");
-		else
+		const std::lock_guard<std::mutex> lock(mutex);
+		Known &its = consoles[host];
+		if(its.answers == before) // nobody heard it meanwhile: who asks tells it too, with its host-id
 		{
-			const std::lock_guard<std::mutex> lock(mutex);
-			Known &its = consoles[host];
-			if(its.answers == before) // nobody else heard it meanwhile
+			if(!kind.empty() || its.answered == "ps5") // silent, another may have its address; a PS4 is not taken for less
 			{
-				if(its.answered == "ps5") // another may have its address by now; a PS4 is not taken for less
-					its.answered.clear();
-				its.askAgainMs = monotonicMillis() + 60000;
+				its.answered = kind;
+				its.hostId.clear();
 			}
+			its.askAgainMs = monotonicMillis() + (kind.empty() ? 60000 : 5000);
 		}
 	}
 	const std::lock_guard<std::mutex> lock(mutex);
 	Known &its = consoles[host];
 	const std::string kind = saidBy(its).kind;
-	const bool takes = kind == "ps5" || (kind.empty() && its.looked);
+	const bool takes = kind == "ps5" || (kind.empty() && (its.looked || its.savedAsPs5));
 	if(kind == "ps4" && !its.refused)
 		logWarning("Port 9090 is not asked at " + host + ": it is saved as a PS5, and what answers there is a PS4's.");
 	its.refused = kind == "ps4";

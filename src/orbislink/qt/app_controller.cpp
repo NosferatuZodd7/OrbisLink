@@ -1279,8 +1279,9 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		target->hostId.clear();
 		target->mac.clear();
 		target->forgetNova();
-		provider::forgetConsoleSaid(to);
 	}
+	if(moved || anotherConsole)
+		provider::forgetConsoleSaid(to);
 	const bool active = from == settings_.consoleAddress;
 	if(active)
 	{
@@ -1768,10 +1769,12 @@ void AppController::correctConsoleType(uint64_t number)
 		return;
 	const std::string address = post->entry.address;
 	const provider::ConsoleSaid said = provider::consoleSaid(address);
-	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's.
+	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's. One that said who it
+	// is is put right only by itself: what greets there now, or answers with another host-id, may be another console.
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind)
-			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5");
+		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind
+			&& (console.hostId.empty() || normaliseHardwareId(console.hostId) == normaliseHardwareId(said.hostId)))
+			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5", QString::fromStdString(said.hostId));
 }
 
 void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
@@ -4290,6 +4293,9 @@ void AppController::relocateConsoles(std::map<std::string, std::string> moved)
 		said << tr("%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.")
 					.arg(QString::fromStdString(console.name), oldKey, newKey);
 		console.address = to->second;
+		// What was said at either address was of who was there before.
+		provider::forgetConsoleSaid(to->first);
+		provider::forgetConsoleSaid(to->second);
 		here.push_back(console);
 	}
 	if(here.empty())
@@ -6211,6 +6217,8 @@ void AppController::applySettings(const QVariantMap &values)
 	const std::string another = address != oldAddress && !consoleAt(address).empty() ? address : std::string();
 	if(another.empty())
 	{
+		if(address != oldAddress)
+			provider::forgetConsoleSaid(address);
 		settings_.consoleAddress = address;
 		settings_.consoleName = stringOr("consoleName", settings_.consoleName);
 		for(ConsoleEntry &console : settings_.consoles)

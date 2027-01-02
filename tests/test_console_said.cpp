@@ -104,6 +104,28 @@ ORBISLINK_TEST(a_ps5_that_said_so_before_keeps_9090_with_goldhens_folder)
 	CHECK_EQ(asked("192.0.2.7"), 9090);
 	consolesSavedAsPs5({});
 	CHECK_EQ(asked("192.0.2.7"), 12800);
+
+	// A queue that goes on at start comes before the first look at its FTP.
+	consolesSavedAsPs5({ "192.0.2.8", "192.0.2.9", "192.0.2.10" });
+	CHECK_EQ(asked("192.0.2.8"), 9090);
+	consoleGreeted("192.0.2.9", "220 GoldHEN FTP");
+	CHECK_EQ(asked("192.0.2.9"), 12800);
+	play.answer = [](int) { return std::string("ps4"); };
+	CHECK_EQ(asked("192.0.2.10"), 12800);
+	consolesSavedAsPs5({});
+}
+
+// Who asks tells the whole answer itself (StreamDiscovery): the host-id is not lost to the bare kind.
+ORBISLINK_TEST(the_host_id_stays_with_the_answer)
+{
+	RemotePlay play;
+	consoleGreeted("192.0.2.11", "");
+	play.answer = [](int) {
+		consoleAnswered("192.0.2.11", false, "1122334455BB");
+		return std::string("ps4");
+	};
+	CHECK_EQ(asked("192.0.2.11"), 12800);
+	CHECK_EQ(consoleSaid("192.0.2.11").hostId, std::string("1122334455BB"));
 }
 
 ORBISLINK_TEST(the_consoles_own_answer_is_waited_for)
@@ -199,6 +221,28 @@ ORBISLINK_TEST(looking_for_the_jailbreak_goes_by_the_greeting_it_was_given)
 	CHECK_EQ(loader.connections(), 0);
 	look("220 ready"); // another is there now
 	CHECK(loader.connections() > 0);
+
+	// Nobody greets by name, but GoldHEN's folder is there: it is read before the port is asked, not after.
+	orbislink::test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	ftp.makeFolder("/data/GoldHEN");
+	forgetConsoleSaid(target.host);
+	const int before = loader.connections();
+	const auto lookAt = [&target](uint16_t ftpPort) {
+		ProviderFacts facts;
+		facts.ftpOk = true;
+		facts.ftpPort = ftpPort;
+		facts.ftpGreeting = "220 ready";
+		findJailbreak(target, makeConsoleProviders(target), facts);
+	};
+	lookAt(ftp.port());
+	CHECK_EQ(loader.connections(), before);
+	// A listing that failed does not say that the folder is gone.
+	target.installerPort = 12800;
+	lookAt(orbislink::test::closedPort());
+	target.installerPort = 9090;
+	CHECK_EQ(target.askedPort(), 12800);
+	CHECK_EQ(loader.connections(), before);
 
 	// Looked at and silent, it stays looked at: what the person said stands.
 	forgetConsoleSaid(target.host);
