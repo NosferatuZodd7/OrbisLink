@@ -132,8 +132,9 @@ QImage boxBlur(QImage image, int radius, int passes)
 QImage composeCover(const QImage &cover, int width, int height)
 {
 	QImage canvas(width, height, QImage::Format_RGB32);
-	QImage fill = cover.scaled(width, height, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-	fill = fill.copy((fill.width() - width) / 2, (fill.height() - height) / 2, width, height);
+	// The middle of it in the canvas's shape. A cover of one line has no side of zero either.
+	const QSize middle = canvas.size().scaled(cover.size(), Qt::KeepAspectRatio).expandedTo(QSize(1, 1));
+	QImage fill = cover.copy((cover.width() - middle.width()) / 2, (cover.height() - middle.height()) / 2, middle.width(), middle.height());
 	// A strong, smooth blur (easy-ps2-fpkg's is Gaussian, radius 14): three
 	// box blurs on a quarter-size copy, then back to full size.
 	fill = boxBlur(fill.scaled(std::max(1, width / 4), std::max(1, height / 4), Qt::IgnoreAspectRatio,
@@ -143,7 +144,8 @@ QImage composeCover(const QImage &cover, int width, int height)
 	QPainter p(&canvas);
 	p.drawImage(0, 0, fill);
 	p.fillRect(canvas.rect(), QColor(0, 0, 0, 115)); // brightness 0.55
-	const QImage front = cover.scaled(width, height, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+	const QImage front = cover.scaled(cover.size().scaled(width, height, Qt::KeepAspectRatio).expandedTo(QSize(1, 1)),
+		Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 	p.drawImage((width - front.width()) / 2, (height - front.height()) / 2, front);
 	p.end();
 	return canvas;
@@ -418,6 +420,9 @@ QString packageDigest(const QString &path)
 	return in.open(QIODevice::ReadOnly) && in.seek(0xFE0) ? QString::fromLatin1(in.read(32).toHex()) : QString();
 }
 
+// The settings that name a file of the person's.
+constexpr const char *kClassicFiles[] = { "script", "icon", "background" };
+
 // Raise `made` when the converter makes something else of the same disc and
 // settings (the settings known for some games too): the packages made before
 // are not offered then.
@@ -440,10 +445,19 @@ QJsonObject madeOf(const fpkg::DiscInfo &disc, const QJsonObject &settings)
 		of[QStringLiteral("keys")] = keys;
 	}
 	// Changed since, they make another package.
-	for(const char *key : { "script", "icon", "background" })
-		if(const QString file = settings.value(QLatin1String(key)).toString(); !file.isEmpty())
-			of[QLatin1String(key) + QStringLiteral("Of")] = QFileInfo(file).lastModified().toMSecsSinceEpoch();
+	for(const char *key : kClassicFiles)
+		if(const QFileInfo file(settings.value(QLatin1String(key)).toString()); file.exists())
+			of[QLatin1String(key) + QStringLiteral("Of")] = file.lastModified().toMSecsSinceEpoch();
 	return of;
+}
+
+// A file that is gone is no difference: the package has what was in it.
+bool sameMade(QJsonObject made, const QJsonObject &now)
+{
+	for(const char *key : kClassicFiles)
+		if(const QString of = QLatin1String(key) + QStringLiteral("Of"); !now.contains(of))
+			made.remove(of);
+	return made == now;
 }
 
 // Only the worker writes it, one package at a time.
@@ -554,6 +568,8 @@ struct GamesController::Job
 	QString titleId;
 	// The package already in the output folder, sent instead of making it again.
 	QString reusePath;
+	// What the package this job made was made of (madeOf), also when something was left out of it.
+	QJsonObject made;
 	QString state = QStringLiteral("waiting"); // waiting, converting, done, error, cancelled
 	QString stage;
 	double percent = 0;
@@ -898,13 +914,16 @@ QString GamesController::setClassicSettings(const QString &path, const QVariantM
 		fpkg::readUserScript(script.toString().toStdString(), &text, &error);
 	if(!error.empty())
 		return translateMessage(error);
+	QString seen;
 	for(const char *name : { "icon", "background" })
 	{
 		const QString picture = kept.value(QLatin1String(name)).toString();
-		if(!picture.isEmpty() && picture != before.value(QLatin1String(name)).toString() && backdrop::read(picture).isNull())
+		if(!picture.isEmpty() && picture != before.value(QLatin1String(name)).toString()
+			&& picture != seen && backdrop::read(picture).isNull())
 			return tr("This picture cannot be read: %1. It is damaged, too large or of a kind this version does not read. "
 				"Save it again as PNG or JPEG, or smaller, and choose that one.")
 				.arg(QFileInfo(picture).fileName());
+		seen = picture; // most often the same one for both
 	}
 
 	if(kept.isEmpty())
@@ -938,7 +957,7 @@ void GamesController::checkWidescreen(const QString &path)
 			[](const fpkg::GamePatch &patch) { return patch.kind == fpkg::GamePatch::Kind::Widescreen; });
 		const auto found = std::make_shared<const std::vector<fpkg::GamePatch>>(
 			fpkg::discPatches(*disc, fpkg::findEmulators(folder), pnach));
-		life->post([this, path, known, wideTheirs, found, id = QString::fromStdString(disc->titleId)]() {
+		life->post([this, path, known, named = !name.empty(), wideTheirs, found, id = QString::fromStdString(disc->titleId)]() {
 			patches_[path] = found;
 			bool available = false;
 			QVariantList shown;
@@ -964,10 +983,10 @@ void GamesController::checkWidescreen(const QString &path)
 			if(!available && kept.value(QStringLiteral("widescreen")).toBool())
 				note = (note + QLatin1Char(' ')
 					+ tr("The 16:9 patch was not found for this disc now: the game would be made without it.")).trimmed();
-			if(known && std::none_of(found->begin(), found->end(),
+			if(known && named && std::none_of(found->begin(), found->end(),
 				[](const fpkg::GamePatch &patch) { return patch.kind == fpkg::GamePatch::Kind::Blur; }))
 				note = (note + QLatin1Char(' ')
-					+ tr("There is no patch for this disc that takes off bloom or blur, and no other setting here does it.")).trimmed();
+					+ tr("No patch this app can use takes off bloom or blur for this disc, and no other setting here does it.")).trimmed();
 			// Chosen before and not there now: they can still be turned off.
 			for(const QString &gone : std::as_const(chosen))
 				shown << QVariantMap { { QStringLiteral("name"), gone },
@@ -1004,7 +1023,7 @@ std::string GamesController::applyClassicSettings(const Job &job, fpkg::ClassicO
 		const QImage image = backdrop::read(text(key));
 		if(image.isNull())
 			unread = std::string(QT_TRANSLATE_NOOP("Messages", "The picture chosen for this game cannot be read, so nothing was made. "
-				"In the game's settings choose another one, or the cover, and try again")) + ": "
+				"In the game's settings on the PC choose another one, or the cover, and try again")) + ": "
 				+ QFileInfo(text(key)).fileName().toStdString();
 		else
 			*out = png(composeCover(image, width, height));
@@ -1410,7 +1429,7 @@ QString GamesController::existingPackage(const QString &path, const QString &tit
 	// same as this one of a PS2 game on one disc that needs no settings.
 	const QJsonObject settings = classicSettings_.value(QString::fromStdString(disc.titleId)).toObject();
 	const QJsonValue made = madePackages().value(packageDigest(file));
-	if(made.isObject() ? made.toObject() != madeOf(disc, settings)
+	if(made.isObject() ? !sameMade(made.toObject(), madeOf(disc, settings))
 					   : disc.platform != "ps2" || !disc.moreDiscs.empty() || !settings.isEmpty()
 				|| fpkg::hasKnownSettings(disc.serial))
 		return {};
@@ -1885,6 +1904,7 @@ void GamesController::saveUnfinished(bool forGood)
 				{ QStringLiteral("sendBack"), job->sendBack }, { QStringLiteral("packFolder"), job->packFolder },
 				{ QStringLiteral("titleId"), job->titleId },
 				{ QStringLiteral("settingsId"), job->settingsId }, { QStringLiteral("reusePath"), job->reusePath },
+				{ QStringLiteral("made"), job->made },
 				{ QStringLiteral("remotePath"), job->remotePath },
 				{ QStringLiteral("storageFolder"), job->storageFolder }, { QStringLiteral("ps5Pack"), job->ps5Pack },
 				{ QStringLiteral("ps5Target"), job->ps5Target }, { QStringLiteral("joinFirst"), job->joinFirst },
@@ -1932,6 +1952,7 @@ void GamesController::loadUnfinished()
 		job->titleId = saved.value(QStringLiteral("titleId")).toString();
 		job->settingsId = saved.value(QStringLiteral("settingsId")).toString();
 		job->reusePath = saved.value(QStringLiteral("reusePath")).toString();
+		job->made = saved.value(QStringLiteral("made")).toObject();
 		job->remotePath = saved.value(QStringLiteral("remotePath")).toString();
 		job->storageFolder = saved.value(QStringLiteral("storageFolder")).toString();
 		job->ps5Pack = saved.value(QStringLiteral("ps5Pack")).toBool();
@@ -2391,10 +2412,22 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	schedulePublish();
 	dropHalfMade(job->outputFolder);
 
+	const auto madeWith = [&job]() {
+		return job->made.isEmpty() ? madePackages().value(packageDigest(job->reusePath)).toObject() : job->made;
+	};
 	// Made already, and what it was made of is not on this PC any more, or is an archive: that one may hold other packages,
 	// each with its own card (loadUnfinished).
 	if(!job->reusePath.isEmpty() && QFileInfo::exists(job->reusePath) && (!job->archiveFirst.isEmpty() || !sourceHere(*job)))
 	{
+		const QJsonObject made = madeWith();
+		{
+			std::lock_guard<std::mutex> lock(mutex_);
+			QJsonObject now = madeOf({}, job->chosen());
+			for(const char *ofDisc : { "made", "discs", "keys" }) // the disc cannot be read
+				now[QLatin1String(ofDisc)] = made.value(QLatin1String(ofDisc));
+			if(!job->settingsId.isEmpty() && !made.isEmpty() && !sameMade(made, now)) // of a game in an archive it is not known
+				job->doneNote = tr("This package was made with the settings the game had before.");
+		}
 		finishJob(job, true, job->reusePath.toStdString(), {});
 		return;
 	}
@@ -2490,9 +2523,9 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	{
 		fpkg::DiscInfo disc = job->disc;
 		fpkg::readKeys(&disc);
-		const QJsonValue made = madePackages().value(packageDigest(job->reusePath));
+		const QJsonObject made = madeWith();
 		std::lock_guard<std::mutex> lock(mutex_);
-		if(made.isObject() && made.toObject() != madeOf(disc, job->chosen()))
+		if(!made.isEmpty() && !sameMade(made, madeOf(disc, job->chosen())))
 			job->reusePath.clear();
 	}
 
@@ -2520,6 +2553,8 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 		options.fileName = free.toStdString();
 	}
 
+	// Before its files are read: one saved again meanwhile is not what the package has.
+	const QJsonObject made = madeOf(job->disc, job->chosen());
 	// Never the internet's cover in place of the picture of one's own.
 	if(job->reusePath.isEmpty())
 		if(const std::string unread = applyClassicSettings(*job, &options); !unread.empty())
@@ -2637,7 +2672,12 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	// One without something that was asked for, or with the 16:9 of the emulator
 	// files where the collection may have another, is not what the settings say.
 	if(ok && existing.isEmpty() && asAsked)
-		keepMade(QString::fromStdString(result.pkgPath), madeOf(job->disc, job->chosen()));
+		keepMade(QString::fromStdString(result.pkgPath), made);
+	if(ok && existing.isEmpty())
+	{
+		std::lock_guard<std::mutex> lock(mutex_);
+		job->made = made;
+	}
 
 	finishJob(job, ok, result.pkgPath, error);
 #else
