@@ -43,26 +43,42 @@ namespace orbislink {
 using namespace payloads;
 
 namespace {
-// The enabler that names itself on that PS5 now; "" for none. `ftp`: whether an FTP server greets there.
-std::string whatRuns(const std::string &host, uint16_t ftpPort, bool *ftp = nullptr)
+// What a PS5 has loaded already, over which nexHEN is not to go.
+struct Loaded
+{
+	std::string name;     // the enabler that names itself; "" for none
+	bool another = false; // something answers where only enablers do, and it is not known which
+	uint16_t ftpPort = 0; // where an FTP server greets; 0: nowhere
+	bool any() const { return another || !name.empty(); }
+};
+Loaded whatRuns(const std::string &host, uint16_t ftpPort)
 {
 	provider::ProviderTarget console;
 	console.host = host;
 	console.installerPort = 9090; // nexHEN's package server
 	console.ps5 = true;
 	console.probeTimeoutMs = 2000;
+	Loaded loaded;
 	provider::ProviderFacts facts;
-	std::string greeting;
-	if(tcpProbe(host, ftpPort, 1200, &greeting) && greeting.compare(0, 3, "220") == 0)
+	// An enabler's greeting says most, then etaHEN's and OnionHEN's port, then the set one.
+	int best = 0;
+	for(const PortAnswer &answer : askPorts(host, ftpPortCandidates(ftpPort, true), 1200))
 	{
+		const std::string name = ftpServerFromGreeting(answer.greeting).name;
+		const int says = !answer.ftp() ? 0 : !name.empty() && name != "ftpsrv" ? 3 : answer.port == 1337 ? 2 : 1;
+		if(says <= best)
+			continue;
+		best = says;
 		facts.ftpOk = true;
-		facts.ftpPort = ftpPort;
-		facts.ftpGreeting = greeting;
+		facts.ftpPort = loaded.ftpPort = answer.port;
+		facts.ftpGreeting = answer.greeting;
 	}
-	if(ftp)
-		*ftp = facts.ftpOk;
+	// 9090 open and not nexHEN's: etaHEN's DPI v1. Not asked with a greeting that says whose it is.
+	loaded.another = best == 2 || (best < 3 && tcpProbe(host, console.installerPort, 1200));
 	provider::findJailbreak(console, provider::makeConsoleProviders(console), facts);
-	return facts.jailbreak.answered() ? facts.jailbreak.name : std::string();
+	if(facts.jailbreak.answered())
+		loaded.name = facts.jailbreak.name;
+	return loaded;
 }
 
 bool startsAsElf(const QString &path)
@@ -981,9 +997,11 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 	if(const QString note = kstuffNote(name, payload, loader); !note.isEmpty())
 		asks << note;
 	if(loader.ps5 && !loader.anyway && isNexHen(name.toStdString()))
-		if(const std::string runs = whatRuns(console.config().host, console.config().port); !runs.empty())
-			asks << tr("%1 already runs on this console. nexHEN over it may lock it up: restart the console first.")
-						.arg(QString::fromStdString(runs));
+		if(const Loaded runs = whatRuns(console.config().host, console.config().port); runs.any())
+			asks << (runs.name.empty()
+				? tr("Something of another enabler answers on this console. nexHEN over it may lock it up: restart the console first.")
+				: tr("%1 already runs on this console. nexHEN over it may lock it up: restart the console first.")
+					  .arg(QString::fromStdString(runs.name)));
 	if(!loader.anyway && !asks.isEmpty())
 	{
 		const QString question = asks.join(QStringLiteral("\n\n"));
@@ -1035,9 +1053,9 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 		return tr("%1 did not go: %2 (port %3)").arg(name, translateMessage(sent.error)).arg(port);
 	}
 	logInfo("Payloads: " + name.toStdString() + " sent to port " + std::to_string(port) + ".");
-	if(loader.ps5 && isNexHen(name.toStdString()))
-		QMetaObject::invokeMethod(this, [this, address = QString::fromStdString(console.config().host)]() {
-			nexHenSent_[address] = QDeadlineTimer(30000);
+	if(loader.ps5 && isPs5Enabler(name.toStdString()))
+		QMetaObject::invokeMethod(this, [this, name, address = QString::fromStdString(console.config().host)]() {
+			enablerSent_[address] = { name, QDeadlineTimer(30000) };
 		}, Qt::QueuedConnection);
 	if(!loader.ps5)
 		return tr("%1 sent to the console.").arg(name);
@@ -1179,8 +1197,8 @@ QVariantMap PayloadsController::nexHenQuestion() const { return nexHenQuestion_;
 
 void PayloadsController::offerNexHen(const QString &address)
 {
-	if(!nexHenSent_.value(address).hasExpired()) // and asked about after that, if it did not start
-		emit finished(tr("nexHEN was sent to this console a moment ago: give it time to start."), false);
+	if(const auto sent = enablerSent_.value(address); !sent.second.hasExpired()) // and asked about after that, if it did not start
+		emit finished(tr("%1 was sent to %2 a moment ago: give it time to start.").arg(sent.first, consoleName(address)), false);
 	if(!nexHenFor_.contains(address))
 		nexHenFor_ << address;
 	if(nexHenFor_.size() == 1 && !nexHenLooking_ && nexHenQuestion_.isEmpty())
@@ -1201,7 +1219,15 @@ void PayloadsController::nextNexHen()
 
 bool PayloadsController::nexHenWaits(const QString &address) const
 {
-	return !sending_.first.isEmpty() || !nexHenSent_.value(address).hasExpired();
+	return !sending_.first.isEmpty() || !enablerSent_.value(address).second.hasExpired();
+}
+
+QString PayloadsController::consoleName(const QString &address) const
+{
+	for(const ConsoleEntry &console : app_->settings().consoles)
+		if(console.address == address.toStdString() && !console.name.empty())
+			return QString::fromStdString(console.name);
+	return address;
 }
 
 void PayloadsController::lookForNexHen()
@@ -1219,10 +1245,11 @@ void PayloadsController::lookForNexHen()
 		endThisThreadsWorkWhen(cancel_.get());
 		NexHenLook seen;
 		seen.loader = tcpProbe(config.host, static_cast<uint16_t>(loaderPort(Kind::Ps5, "nexHEN.elf")), 3000);
-		bool ftpGreets = false; // nexHEN's own is off with it
-		seen.runs = seen.loader && !whatRuns(config.host, config.port, &ftpGreets).empty();
-		if(seen.loader && !seen.runs && ftpGreets)
+		const Loaded loaded = seen.loader ? whatRuns(config.host, config.port) : Loaded();
+		seen.runs = loaded.any();
+		if(!seen.runs && loaded.ftpPort != 0) // another payload's: nexHEN's own is off with it
 		{
+			config.port = loaded.ftpPort;
 			// Somebody waits for the question: a server that stops answering is not waited for.
 			config.connectTimeoutSeconds = 3;
 			config.idleTimeoutSeconds = 5;
@@ -1250,6 +1277,8 @@ void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &se
 		lookForNexHen();
 		return;
 	}
+	if(seen.loader)
+		app_->loaderAnswers(address.toStdString());
 	const Settings &settings = app_->settings();
 	const QString onPc = QString::fromStdString(settings.nexHenFile);
 	const bool silent = app_->installerSilent(address.toStdString());
@@ -1295,17 +1324,15 @@ void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &se
 		from = tr("It comes from its author's release on GitHub (%1, licence %2), and is checked before it goes.")
 				   .arg(QString::fromStdString(author->version), QString::fromStdString(author->licence));
 	}
-	QStringList text { tr("Installs on this console go through nexHEN, which is not running there. With it there, those that wait "
-						  "go on by themselves."), from };
+	// shortcut: an etaHEN with its FTP and its package installer off answers nowhere, so the person is told; ask NOVA when it says what runs
+	QStringList text { tr("nexHEN's package server does not answer there. With nexHEN loaded, the installs that wait go on by "
+						  "themselves."),
+		tr("If nexHEN, etaHEN or OnionHEN is already loaded, choose Not now: nexHEN over it may lock the console up."), from };
 	const uint16_t firmware = ps5FirmwareOf(settings, address.toStdString());
 	if((firmware == 0 || (firmware >= 0x1400 && firmware <= 0x1442)) && nexHenNeedsKstuff14(version))
 		text << tr("On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be "
 				   "loaded too, in Payloads.");
-	QString name = address;
-	for(const ConsoleEntry &console : settings.consoles)
-		if(console.address == address.toStdString() && !console.name.empty())
-			name = QString::fromStdString(console.name);
-	nexHenQuestion_ = { { QStringLiteral("address"), address }, { QStringLiteral("name"), name },
+	nexHenQuestion_ = { { QStringLiteral("address"), address }, { QStringLiteral("name"), consoleName(address) },
 		{ QStringLiteral("text"), text.join(QStringLiteral("\n\n")) } };
 	emit nexHenQuestionChanged();
 }

@@ -263,11 +263,12 @@ private:
 	struct NexHenLook
 	{
 		bool loader = false;  // the console's ELF loader answers
-		bool runs = false;    // nexHEN does, or another enabler
+		bool runs = false;    // nexHEN does, or something of another enabler
 		QString onConsole;    // a copy there
 	};
 	void offerNexHen(const QString &address);
 	bool nexHenWaits(const QString &address) const;
+	QString consoleName(const QString &address) const;
 	void lookForNexHen();
 	void nexHenSeen(const QString &address, const NexHenLook &seen, int waited = 0);
 	void nextNexHen();
@@ -275,7 +276,7 @@ private:
 	bool nexHenLooking_ = false;
 	QVariantMap nexHenQuestion_;
 	QString nexHenSource_; // "console:<path>", "pc:<path>" or "author:<tag>"
-	QHash<QString, QDeadlineTimer> nexHenSent_; // by address: it may be starting until then
+	QHash<QString, std::pair<QString, QDeadlineTimer>> enablerSent_; // by address: that file may be starting until then
 	std::thread nexHenThread_;
 
 	// The library.

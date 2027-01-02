@@ -1698,8 +1698,8 @@ QString AppController::installerWays() const
 		ways << tr("• It is not known whether this is a PS4 or a PS5, so it was asked on port 12800 and not on 9090. The "
 				   "app learns which once it finds the console on the network, turned on.");
 	if(ps5 && silentLoader_ == settings_.consoleAddress)
-		ways << tr("• nexHEN is not running and cannot be sent: the console's ELF loader (port 9021) does not answer. Run "
-				   "the jailbreak again, then press Try now in the queue: the app offers to send nexHEN.");
+		ways << tr("• nexHEN cannot be sent: the console's ELF loader (port 9021) does not answer. Run the jailbreak again, "
+				   "then press Try now in the queue. If the app does not offer to send nexHEN then, send it in Payloads.");
 	if(ps5)
 		ways << tr("• In Payloads, press Run on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
@@ -3670,6 +3670,14 @@ void AppController::showInstallerHelp()
 		emit nexHenIsOff(QString::fromStdString(settings_.consoleAddress));
 	else
 		sayInstallerHelp();
+}
+
+void AppController::loaderAnswers(const std::string &address)
+{
+	if(silentLoader_ != address)
+		return;
+	silentLoader_.clear();
+	emit statusChanged(); // the text follows it
 }
 
 void AppController::sayInstallerHelp(const std::string &silentLoader)

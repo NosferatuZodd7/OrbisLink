@@ -650,6 +650,7 @@ public:
 	bool goesByNexHen(const std::string &address) const;
 	// The installer that console's installs wait for has not answered yet.
 	bool installerSilent(const std::string &address) const;
+	void loaderAnswers(const std::string &address);
 	// nexHenIsOff came to nothing, and that console was not the one in use: said once it is.
 	void helpNotSaid(const std::string &address);
 	// Remembers the type of a console that answered, to show it even when

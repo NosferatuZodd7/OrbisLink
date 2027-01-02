@@ -1482,7 +1482,8 @@ const PaneSurface kPaneSurfaces[] = {
 		"app.waitingForInstaller && window.installerHelpSeen && (serviceHelpDialog.close(), !serviceHelpDialog.visible)", "", false},
 	{"installer-help", "", "", "window.showInstallerHelp()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},
 	{"nexhen-ask", "", "", "nexHenDialog.heading = qsTranslate('Main', 'Send nexHEN to %' + '1?').arg('Quarto PS5'); nexHenDialog.body = ["
-		"qsTranslate('orbislink::PayloadsController', 'Installs on this console go through nexHEN, which is not running there. With it there, those that wait go on by themselves.'), "
+		"qsTranslate('orbislink::PayloadsController', 'nexHEN\\'s package server does not answer there. With nexHEN loaded, the installs that wait go on by themselves.'), "
+		"qsTranslate('orbislink::PayloadsController', 'If nexHEN, etaHEN or OnionHEN is already loaded, choose Not now: nexHEN over it may lock the console up.'), "
 		"qsTranslate('orbislink::PayloadsController', 'It is the one on this PC: %' + '1').arg('/home/exemplo/Transferências/jailbreak/nexHEN-PS5_v1.50.elf'), "
 		"qsTranslate('orbislink::PayloadsController', 'On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be loaded too, in Payloads.')"
 		"].join('\\n\\n'); nexHenDialog.open()", "nexHenDialog.opened", "nexHenDialog.close()", true},

@@ -116,7 +116,7 @@ def it_comes_by_itself(start) -> None:
         assert not loader.taken
 
 
-def from_its_author_or_the_console(start) -> None:
+def from_its_author(start) -> None:
     loader = loader_at("127.0.0.1")
     with start({}, on=False, api=9090, firmware=0x1442) as console:
         kept = os.path.join(console.folder.name, "cache", "OrbisLink", "OrbisLink", "payloads")
@@ -131,7 +131,11 @@ def from_its_author_or_the_console(start) -> None:
         press(console, "Send nexHEN")
         console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
         assert loader.taken == [NEW]
-    # A copy on the console, whose FTP is another payload's.
+
+
+def from_the_console(start) -> None:
+    """A copy there, whose FTP is another payload's."""
+    loader = loader_at("127.0.0.1")
     with start({"ps5_autoloader/nexHEN-PS5.elf": NEXHEN, "nexHEN/config.ini": b""}, api=9090) as console:
         console.until("app.ftpState", lambda state: state == "available")
         loader.taken.clear()
@@ -291,6 +295,7 @@ def the_sending_asks_and_is_told_no(start) -> None:
     """A nexHEN older than the console: that question has the screen alone, and what did not go is not said to have gone."""
     loader = loader_at("127.0.0.1"), loader_at("127.0.0.2")
     anyway = "!!(" + BUTTON % "Send anyway" + ")"
+    loader[0].taken.clear(), loader[1].taken.clear()
     with start({}, on=False, api=9090, firmware=0x1360) as console:
         path = os.path.join(console.folder.name, "nexHEN-PS5_v1.50.elf")
         with open(path, "wb") as out:
@@ -402,23 +407,83 @@ def one_question_for_each_console(start) -> None:
         assert console.ask(ASKED) == "" and other.taken == [NEXHEN] and not here.taken
 
 
-TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_author_or_the_console, cut_half_way,
+def never_over_another_enabler(start) -> None:
+    """What only enablers leave answering is enough: no question, and sent by hand it is said first."""
+    loader, eighth = loader_at("127.0.0.1"), loader_at("127.0.0.8")
+    Mute("127.0.0.8", 9090)  # as etaHEN's DPI v1, which waits for its JSON
+    # By a greeting on a port that is not the set one; by OnionHEN's port, with two folders in /data; by 9090.
+    for greeting in ("220 Welcome to etaHEN 2.5B FTP", "220 Service is ready", ""):
+        with start({"OnionHEN/": b"", "nexHEN/": b""}, on=False, api=9090, firmware=0x1360) as console:
+            path = nexhen_on_this_pc(console)
+            loader.taken.clear(), eighth.taken.clear()
+            if greeting:
+                console.ftp = 1337
+                console.turn_on("--no-api", "--ftp-greeting", greeting)
+            else:
+                console.ask("(app.addConsole('Eighth', '127.0.0.8', 'ps5'), app.selectConsole('127.0.0.8'), app.applySettings({ installerPort: 9090 }), 0)")
+            install(console, package(console))
+            console.until(CLOSE, bool, 30)
+            assert console.ask(ASKED) == "", greeting
+            press(console, "Close")
+            console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
+            console.until("!!(" + BUTTON % "Send anyway" + ")", bool)
+            named = console.ask(OVER + ".some(function(item) { return /etaHEN already runs/.test(item.text || '') })")
+            assert named == ("etaHEN" in greeting) and not loader.taken and not eighth.taken, greeting
+
+
+def right_after_another_enabler_was_sent(start) -> None:
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        nexhen_on_this_pc(console)
+        loader.taken.clear()
+        path = os.path.join(console.folder.name, "etaHEN_2.5B.elf")
+        with open(path, "wb") as out:
+            out.write(NEW)
+        console.said.clear()
+        console.ask(f"(payloads.sendFromPc({json.dumps(path)}, 0), 0)")
+        install(console, package(console))
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        time.sleep(8)
+        assert console.ask(ASKED) == "" and loader.taken == [NEW], loader.taken
+        assert any("etaHEN_2.5B.elf was sent" in entry["said"] for entry in console.said), console.said
+
+
+def a_loader_that_answers_again(start) -> None:
+    """And nothing is said of it any more."""
+    with start({}, on=False, api=9090) as console:
+        nexhen_on_this_pc(console)
+        console.ask("(app.addConsole('Ninth', '127.0.0.9', 'ps5'), app.selectConsole('127.0.0.9'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console))
+        console.until(HELP, bool)
+        assert "9021) does not answer" in console.ask("app.installerWays")
+        press(console, "Close")
+        loader_at("127.0.0.9")
+        console.ask("(window.showInstallerHelp(), 0)")
+        press(console, "Not now")
+        assert "9021) does not answer" not in console.ask("app.installerWays")
+
+
+TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_author, from_the_console, cut_half_way,
          not_where_it_cannot_go, one_question_for_each_console, another_enabler_comes_up,
          a_console_that_takes_connections_and_says_nothing, asked_again_where_the_console_went, one_window_at_a_time,
          only_where_nexhen_is_known_to_go, from_an_author_that_is_slow_or_has_a_newer_one,
-         the_sending_asks_and_is_told_no]
+         the_sending_asks_and_is_told_no, never_over_another_enabler, right_after_another_enabler_was_sent,
+         a_loader_that_answers_again]
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--gui", required=True)
     parser.add_argument("--mock", required=True)
+    parser.add_argument("--without-authors", action="store_true", help="a build that downloads nothing from the authors' releases")
     parser.add_argument("names", nargs="*", help="only these")
     arguments = parser.parse_args()
     arguments.cheats = "http://127.0.0.1:1/"
     failed = 0
     for test in TESTS:
         if arguments.names and test.__name__ not in arguments.names:
+            continue
+        if arguments.without_authors and test in (from_its_author, from_an_author_that_is_slow_or_has_a_newer_one):
             continue
         began = time.monotonic()
         try:
