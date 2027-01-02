@@ -54,4 +54,22 @@ ORBISLINK_TEST(no_sound_is_no_light)
 	CHECK(level.take().rest == 0);
 }
 
+// A game goes on from one reading to the next: each is of its own sound only, whatever the format's rate.
+ORBISLINK_TEST(each_reading_is_of_what_came_since_the_last)
+{
+	const auto tone = [](SoundLevel &level, double hz, double size, int rate) {
+		std::vector<int16_t> pcm(static_cast<size_t>(rate / 10));
+		for(size_t i = 0; i < pcm.size(); ++i)
+			pcm[i] = static_cast<int16_t>(std::sin(2 * 3.14159265358979 * hz * static_cast<double>(i) / rate) * size * 32767);
+		level.add(pcm.data(), pcm.size(), 1, rate);
+		return level.take();
+	};
+	SoundLevel level;
+	const double quiet = tone(level, 3000, 0.01, 48000).rest;
+	tone(level, 3000, 1, 48000);
+	CHECK(std::abs(tone(level, 3000, 0.01, 48000).rest - quiet) < 0.1); // but for a thousandth of a second of the loud one, still in the filter
+	SoundLevel slow, quick;
+	CHECK(std::abs(tone(slow, 150, 0.1, 8000).low - tone(quick, 150, 0.1, 96000).low) < 0.05);
+}
+
 TEST_MAIN()

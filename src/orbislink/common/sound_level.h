@@ -38,6 +38,8 @@ public:
 			rest_ += high * high;
 		}
 		frames_ += frames;
+		if(std::abs(once_) < 1e-12 && std::abs(twice_) < 1e-12)
+			once_ = twice_ = 0; // in silence they would shrink for minutes into numbers the processor is slow with
 	}
 
 	// Of what came since the last time it was asked; silence when nothing did.

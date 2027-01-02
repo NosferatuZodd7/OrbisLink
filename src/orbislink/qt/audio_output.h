@@ -85,7 +85,7 @@ public:
 
 	bool muted() const { return muted_; }
 	void setMuted(bool muted);
-	// How strong what was played since the last time is.
+	// How strong what came to be played since the last time is, with or without a sound output to hear it.
 	SoundLevel::Levels takeLevel();
 
 	// So the interface can say what is going on with the sound instead of

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // While Remote Play has the stage, the background rests (its drawing would take time from the picture). Over it, and behind
-// the panes, a light follows the game's sound: the low notes from one corner, the rest from the other; in Tactical, the lines
-// of its field. Nothing is drawn again for it: only opacity and scale change, which is the graphics card's work.
+// the panes, a light follows the game's sound: the low notes from one corner, the rest from the other (a loud low note is in
+// both); in Tactical, the lines of its field. Nothing is drawn again for it: only opacity and scale change, which is the
+// graphics card's work, and only with a picture of the game, so that the window makes no frame for the light alone.
 //
 // It never flashes: from nothing to full takes 0.4 s, and back 1.25 s, whatever the sound does.
 import QtQuick
+import QtQml.Models
 import QtQuick.Shapes
 
 Item {
@@ -16,28 +18,34 @@ Item {
     property var sessions: []
     property real low: 0
     property real rest: 0
-    function towards(now, asked) { return asked > now ? Math.min(asked, now + 0.25) : Math.max(asked, now - 0.08) }
+    property point asked
+    property double heardAt: 0
+    property double movedAt: Date.now()
+    function towards(now, asked, seconds) { return asked > now ? Math.min(asked, now + 2.5 * seconds) : Math.max(asked, now - 0.8 * seconds) }
+    function move() {
+        var now = Date.now()
+        if (now - movedAt < 30)
+            return
+        if (now - heardAt >= 100) {
+            heardAt = now
+            var levels = sessions.map(function (one) { return one.soundLevel() })
+            asked = Qt.point(Math.max(0, ...levels.map(function (level) { return level.x })),
+                             Math.max(0, ...levels.map(function (level) { return level.y })))
+        }
+        var seconds = Math.min(0.1, (now - movedAt) / 1000) // after a picture that stood still, no jump
+        movedAt = now
+        low = towards(low, asked.x, seconds)
+        rest = towards(rest, asked.y, seconds)
+    }
 
-    Timer {
-        property real lowNow: 0
-        property real restNow: 0
-        interval: 100
-        repeat: true
-        running: true
-        onTriggered: {
-            var low = 0
-            var rest = 0
-            for (var i = 0; i < light.sessions.length; ++i) {
-                var level = light.sessions[i].soundLevel()
-                low = Math.max(low, level.x)
-                rest = Math.max(rest, level.y)
-            }
-            light.low = lowNow = light.towards(lowNow, low)
-            light.rest = restNow = light.towards(restNow, rest)
+    Instantiator {
+        model: light.sessions
+        delegate: Connections {
+            required property var modelData
+            target: modelData.video
+            function onDelivered() { light.move() }
         }
     }
-    Behavior on low { NumberAnimation { duration: Theme.fast } }
-    Behavior on rest { NumberAnimation { duration: Theme.fast } }
 
     // A round light in a corner of the window.
     component Glow: Shape {
@@ -88,7 +96,7 @@ Item {
     Image {
         id: field
         anchors.fill: parent
-        visible: Theme.soundLines.toString().length > 0
+        visible: Theme.soundLines.toString().length > 0 && app.backgroundUrl.length === 0 // behind a picture of one's own there is no field
         source: Theme.soundLines
         fillMode: Image.PreserveAspectCrop
         opacity: Theme.soundGlow * Math.max(light.low, light.rest)
