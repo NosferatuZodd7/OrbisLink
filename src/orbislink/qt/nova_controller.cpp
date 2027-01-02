@@ -1329,9 +1329,12 @@ const ConsoleEntry *NovaController::consoleEntry(const QString &consoleId, const
 	return found;
 }
 
-QString NovaController::functionState(const QString &capability) const
+QString NovaController::functionState(Function function) const
 {
 #ifdef ORBISLINK_HAS_NOVA
+	const QString capability = function == Function::Space ? QStringLiteral("storage.space")
+		: function == Function::Notice					   ? QStringLiteral("console.notify")
+														   : QStringLiteral("remoteplay.register");
 	if(sessionAddress_.isEmpty())
 		return QString();
 	for(const QVariant &entry : capabilities_)
@@ -1346,7 +1349,7 @@ QString NovaController::functionState(const QString &capability) const
 	}
 	return QStringLiteral("missing");
 #else
-	Q_UNUSED(capability)
+	Q_UNUSED(function)
 	return QString();
 #endif
 }

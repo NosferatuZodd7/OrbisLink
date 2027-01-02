@@ -72,7 +72,11 @@ PrepareController::Host prepareHost(AppController *app, NovaController *nova, St
 			return facts;
 		const QString address = app->consoleAddress(), id = hostIdOf(console);
 		const QVariantMap details = app->consoleStatusDetails();
-		facts.kind = console->type.empty() ? app->kindFromJailbreak(address).toStdString() : console->type;
+		const provider::Jailbreak runs = app->jailbreakAt(address);
+		facts.kind = !console->type.empty() ? console->type
+			: runs.name == "GoldHEN" ? "ps4"
+			: runs.name == "etaHEN" || runs.name == "OnionHEN" ? "ps5" // nexHEN runs on both
+															   : "";
 		const QString ftpState = app->ftpState();
 		facts.checked = ftpState != QLatin1String("unknown") && ftpState != QLatin1String("checking");
 		if(facts.checked)
@@ -83,7 +87,8 @@ PrepareController::Host prepareHost(AppController *app, NovaController *nova, St
 		facts.installs = facts.checked && last->installs;
 		facts.installerPort = app->activeInstallerPort();
 		const int novaPort = details.value(QStringLiteral("novaPort")).toInt();
-		facts.jailbreakName = app->jailbreakAt(address).name;
+		facts.jailbreakName = runs.name;
+		facts.nexHenFolder = std::find(runs.folders.begin(), runs.folders.end(), "nexHEN") != runs.folders.end();
 		facts.jailbreak = facts.ftp || facts.installs || novaPort > 0 || app->jailbreaks().contains(address);
 		if(!facts.novaBuilt)
 			return facts;
@@ -126,7 +131,7 @@ PrepareController::Host prepareHost(AppController *app, NovaController *nova, St
 	host.registerConsole = [app, stream](const std::string &pin, const std::string &accountId) {
 		if(!stream || stream->registering() || stream->address() != app->consoleAddress())
 			return false;
-		stream->registerConsole(pin, accountId);
+		stream->registerConsole(pin, accountId, false);
 		return true;
 	};
 	host.cancelRegistering = [stream]() {

@@ -624,7 +624,9 @@ public:
 	// provider's id. For the console in use it applies at once, without a
 	// restart (an install under way keeps its provider).
 	Q_INVOKABLE void setConsoleProvider(const QString &address, const QString &providerId);
-	// The installer's port of the console in use, and a look at it at once.
+	// What the person says it is, for a console whose type is not known (found by its FTP only), and a look at it at once.
+	Q_INVOKABLE void setConsoleKind(const QString &address, bool ps5);
+	// The installer's port of the console in use, and a look at it at once. 9090 only on a PS5.
 	Q_INVOKABLE void useInstallerPort(int port);
 	// Every console provider, in the order Automatic tries them: id, name
 	// and the versions checked. Asks the console nothing.

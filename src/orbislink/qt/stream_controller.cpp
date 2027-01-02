@@ -1149,14 +1149,15 @@ void StreamController::endRegistering(bool ok, const QString &message)
 {
 	registering_ = false;
 	registration_->forget();
-	emit notify(tr("Registration"), message, !ok);
+	if(registeringTyped_)
+		emit notify(tr("Registration"), message, !ok && !registeringStopped_);
 	if(ok)
 		emit registrationSucceeded();
 	emit registrationEnded(ok, message);
 	emit registrationChanged();
 }
 
-void StreamController::registerConsole(std::string pin, std::string accountId)
+void StreamController::registerConsole(std::string pin, std::string accountId, bool typed)
 {
 	const auto secret = std::make_shared<PairingSecret>();
 	secret->pin.swap(pin);
@@ -1164,6 +1165,7 @@ void StreamController::registerConsole(std::string pin, std::string accountId)
 	if(registering_)
 		return;
 	registeringStopped_ = false;
+	registeringTyped_ = typed;
 	if(address_.isEmpty())
 	{
 		endRegistering(false, tr("Set the console's IP address first."));
@@ -1219,7 +1221,7 @@ void StreamController::registerWith(const std::shared_ptr<PairingSecret> &secret
 	// What comes in here may be hexadecimal, decimal or already base64: it
 	// is converted here, so no path in the interface can send the console
 	// a form it does not understand.
-	const AccountId account = parseAccountId(secret->account);
+	AccountId account = parseAccountId(secret->account);
 	if(!account.valid)
 	{
 		endRegistering(false, translateMessage(account.error));
@@ -1229,7 +1231,8 @@ void StreamController::registerWith(const std::shared_ptr<PairingSecret> &secret
 	StreamRegistration::Request request;
 	request.address = address_.toStdString();
 	request.accountIdBase64 = account.base64;
-	request.pin = QString::fromStdString(secret->pin).toUInt();
+	request.pin = QByteArray::fromRawData(secret->pin.data(), static_cast<qsizetype>(secret->pin.size())).toUInt(); // no copy of it
+	request.typed = registeringTyped_;
 	request.target = target;
 	request.ps5 = ps5;
 
@@ -1244,18 +1247,19 @@ void StreamController::registerWith(const std::shared_ptr<PairingSecret> &secret
 	// Always stored in base64, whatever form it was typed in: it is the
 	// only one the console accepts, and this way there are not two things
 	// stored under the same name.
-	const QString accountToSave = QString::fromStdString(account.base64);
+	secret->account.swap(account.base64);
 	const bool started = registration_->start(
 		request,
-		[this, life = lifeline_, accountToSave, address = address_](bool ok, StreamCredentials credentials, std::string error) {
+		[this, life = lifeline_, secret, address = address_](bool ok, StreamCredentials credentials, std::string error) {
 			const QString message = translateMessage(error);
 			life->post(
-				[this, ok, credentials, message, accountToSave, address]() {
+				[this, ok, credentials, message, secret, address]() {
 					if(ok)
 					{
+						const QString accountToSave = QString::fromStdString(secret->account);
 						// The registration belongs to the account it was made with.
 						StreamCredentials stored = credentials;
-						stored.accountId = accountToSave.toStdString();
+						stored.accountId = secret->account;
 						if(address_ == address)
 							credentials_ = stored;
 						store_.save(stored);
@@ -1283,6 +1287,8 @@ void StreamController::registerWith(const std::shared_ptr<PairingSecret> &secret
 				});
 		},
 		&err);
+	for(std::string *text : { &secret->pin, &account.base64, &account.hex, &account.decimal, &request.accountIdBase64 })
+		wipeText(text);
 
 	if(!started)
 	{

@@ -1254,10 +1254,28 @@ void AppController::setConsoleProvider(const QString &address, const QString &pr
 	}
 }
 
+void AppController::setConsoleKind(const QString &address, bool ps5)
+{
+	const std::string at = address.trimmed().toStdString();
+	for(ConsoleEntry &console : settings_.consoles)
+		if(console.address == at && console.type.empty())
+		{
+			console.type = ps5 ? "ps5" : "ps4";
+			store_.save(settings_);
+			settle();
+			emit settingsChanged();
+			emit statusChanged();
+			checkServices(false);
+			return;
+		}
+}
+
 void AppController::useInstallerPort(int port)
 {
 	if(port <= 0 || port > 65535 || settings_.consoleAddress.empty())
 		return;
+	if(port == 9090 && activeConsoleType() != "ps5")
+		return; // a PS4 takes payloads on it
 	setPortsFor(settings_, settings_.consoleAddress, activeFtpPort(), static_cast<uint16_t>(port));
 	store_.save(settings_);
 	settle();

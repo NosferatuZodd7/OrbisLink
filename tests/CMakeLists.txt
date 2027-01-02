@@ -686,7 +686,7 @@ if(TARGET orbislink-gui)
 	if(TARGET orbislink_nova)
 		list(TRANSFORM layout_win REPLACE "^over-payloads$" "over-nova;over-payloads")
 		list(TRANSFORM layout_win REPLACE "^prepare-lines$"
-			"prepare-lines;prepare-allow;prepare-connect;prepare-who;prepare-one;prepare-working;prepare-failed;prepare-done")
+			"prepare-lines;prepare-allow;prepare-connect;prepare-kind;prepare-warn;prepare-who;prepare-working;prepare-failed;prepare-done")
 	endif()
 	list(TRANSFORM layout_win PREPEND "win:")
 	list(TRANSFORM layout_win REPLACE "\\+$" ",combos")

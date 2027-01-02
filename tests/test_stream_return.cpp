@@ -498,6 +498,9 @@ ORBISLINK_TEST(every_way_a_registration_ends_is_told_once)
 	QStringList ends;
 	QObject::connect(&stream, &StreamController::registrationEnded, &stream,
 		[&](bool ok, const QString &message) { ends << (ok ? QStringLiteral("ok") : message); });
+	QList<bool> toasts; // whether each was an error
+	QObject::connect(&stream, &StreamController::notify, &stream,
+		[&](const QString &, const QString &, bool error) { toasts << error; });
 	const auto ended = [&](qsizetype count) {
 		const bool all = waitFor([&]() { return ends.size() >= count; }, 20000);
 		waitFor([]() { return false; }, 200);
@@ -512,12 +515,21 @@ ORBISLINK_TEST(every_way_a_registration_ends_is_told_once)
 	CHECK(stream.registering());
 	stream.cancelRegistration(); // before it was known what the console is
 	CHECK(ended(3));
+	CHECK(toasts == QList<bool>({ true, true, false })); // stopped by the person: no failure
 	stream.registerConsole(std::string("01234567"), account);
 	stream.setAddress(QStringLiteral("127.0.0.91")); // its PIN goes to no other console
 	CHECK(ended(4));
 	CHECK(ends[2] == ends[3] && !ends[2].isEmpty());
 	stream.registerConsole(std::string("01234567"), account);
 	CHECK(ended(5)); // nobody answers the registration itself
+	// One that says its end on its own screen: no toast beside it.
+	const qsizetype told = toasts.size();
+	stream.registerConsole(std::string("01234567"), account, false);
+	stream.cancelRegistration();
+	CHECK(ended(6));
+	stream.registerConsole(std::string("01234567"), account, false);
+	CHECK(ended(7));
+	CHECK(toasts.size() == told && !ends[6].isEmpty() && !ends[6].contains(QStringLiteral("PIN")));
 }
 
 int main(int argc, char **argv)

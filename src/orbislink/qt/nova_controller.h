@@ -120,11 +120,12 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
-	QString spaceState() const { return functionState(QStringLiteral("storage.space")); }
+	enum class Function { Space, Notice, Register }; // their names are only in the builds with NOVA
+	QString spaceState() const { return functionState(Function::Space); }
 	QString spaceNote() const { return functionNote(spaceState(), false); }
-	QString noticeState() const { return functionState(QStringLiteral("console.notify")); }
+	QString noticeState() const { return functionState(Function::Notice); }
 	QString noticeNote() const { return functionNote(noticeState(), true); }
-	QString registerState() const { return functionState(QStringLiteral("remoteplay.register")); }
+	QString registerState() const { return functionState(Function::Register); }
 	QVariantList disks() const { return disks_; }
 	bool readingDisks() const { return readingDisks_; }
 	bool sendingNotice() const { return sendingNotice_; }
@@ -284,7 +285,7 @@ private:
 	void storeNotices(const QString &consoleId, const QString &address, bool on);
 	void clearFunctions(const QString &consoleId, const QString &address);
 	void updateConsole(const QString &consoleId, const QString &address, const std::function<void(ConsoleEntry &)> &change);
-	QString functionState(const QString &capability) const;
+	QString functionState(Function function) const;
 	bool granted(const QString &consoleId, const QString &address, const char *scope) const;
 	QString functionNote(const QString &state, bool notices) const;
 	void say(const QString &text, bool error);

@@ -26,12 +26,13 @@ class PrepareController : public QObject
 	Q_OBJECT
 	// {id, title, state: "ready", "needs", "optional", "unseen" or "checking", stateText, text, action, actionText}
 	Q_PROPERTY(QVariantList lines READ lines NOTIFY changed)
-	// The registration: "" (none), "asking" (who is signed in), "confirm" (the warning; `users` when there is a choice),
-	// "registering", "done" or "failed". `message` says it, and `next` is what its button does: "again", "allow", "pair" or "".
+	// The registration: "" (none), "warn" (nothing was asked yet), "asking" (who is signed in), "confirm" (which of several
+	// `users`), "registering", "done" or "failed". `message` says it, and `next` is what its button does: "again", "allow",
+	// "pair" or "".
 	Q_PROPERTY(QString step READ step NOTIFY stepChanged)
 	Q_PROPERTY(QString message READ message NOTIFY stepChanged)
 	Q_PROPERTY(QString next READ next NOTIFY stepChanged)
-	// {name, usable, front}: who is signed in on the console; `user` is the one chosen.
+	// {name, usable, none (it has no account), front}: who is signed in on the console; `user` is the one chosen.
 	Q_PROPERTY(QVariantList users READ users NOTIFY stepChanged)
 	Q_PROPERTY(int user READ user NOTIFY stepChanged)
 
@@ -72,7 +73,8 @@ public:
 	static std::pair<QString, QString> explain(const NovaLinkResult &result);
 #endif
 
-	// Asks NOVA who is signed in, then waits in "confirm" for registerNow().
+	// Waits in "warn" for registerNow(), which asks NOVA who is signed in: their account ids cross the network too. One user is
+	// registered at once; with several it waits again, in "confirm".
 	Q_INVOKABLE void startRegistering();
 	Q_INVOKABLE void chooseUser(int index);
 	Q_INVOKABLE void registerNow();
@@ -82,7 +84,8 @@ public:
 public slots:
 	// What the lines are made of changed. Another console in use ends the registration under way.
 	void refresh();
-	void registrationEnded(bool ok);
+	// `message`: why not, as Remote Play says it for a PIN that nobody typed.
+	void registrationEnded(bool ok, const QString &message);
 
 signals:
 	void changed();
@@ -92,7 +95,7 @@ private:
 	struct Secrets; // the account ids and the PIN, wiped when the last holder lets them go
 	QVariantMap words(const PrepareLine &line, const Console &console) const;
 	void setStep(const QString &step, const QString &message = QString(), const QString &next = QString());
-	void endRegistering(bool ok, const QString &failure);
+	void askUsers();
 	void letGo();
 
 	Host host_;

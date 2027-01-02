@@ -39,7 +39,7 @@ GlassDialog {
             stream.scanNetwork()
     }
 
-    // The ones that answered, then the saved ones that did not.
+    // The ones that answered this search, then the saved ones, with what the app knows of them already.
     readonly property var choices: {
         const all = [], seen = ({})
         for (const one of found) {
@@ -50,8 +50,18 @@ GlassDialog {
         }
         for (const one of app.consoles)
             if (!seen[one.address])
-                all.push({ name: one.name, address: one.address, kind: one.type, state: "", saved: true })
+                all.push({ name: one.name, address: one.address, kind: one.type, state: answering(one.address), saved: true })
         return all
+    }
+    function answering(address) {
+        const seen = !hasStream ? "" : address === stream.address ? stream.consoleState : (stream.consoleStates[address] || {}).state
+        return seen === "ready" || seen === "standby" ? seen
+             : app.ftpReachable[address] === true || (address === app.consoleAddress && app.ftpState === "available") ? "ftp" : ""
+    }
+    // The first start is over once a console is chosen, or this was closed.
+    function firstRunOver() {
+        if (!app.settingsMap().firstRunDone)
+            app.applySettings({ "firstRunDone": true })
     }
     function choose(one) {
         const block = one.address === app.consoleAddress ? "" : app.consoleSwitchBlock()
@@ -64,18 +74,33 @@ GlassDialog {
         else
             app.addConsole(one.name, one.address, one.kind, true, "remoteplay")
         changing = false
+        firstRunOver()
         keepKeys()
     }
-    // What had the keyboard is gone with the list: it goes on from the first line.
-    function keepKeys() {
-        Qt.callLater(() => { if (lineRepeater.count > 0) lineRepeater.itemAt(0).button.forceActiveFocus(Qt.OtherFocusReason) })
+    // What had the keyboard is gone with the list or a button: it goes on from that line's, or from the first one's.
+    function keepKeys(index) {
+        Qt.callLater(() => {
+            const line = lineRepeater.itemAt(index || 0)
+            const at = line && line.button.visible ? line : lineRepeater.itemAt(0)
+            if (!opened || !at)
+                return
+            at.button.focus = false // the ring shows only for a focus that is new
+            at.button.forceActiveFocus(Qt.TabFocusReason)
+        })
     }
 
-    // The first start is over, however this was closed.
+    // A button is off while NOVA works, and a button that is off loses the keyboard.
+    readonly property bool working: hasNova && nova.busy
+    onWorkingChanged: {
+        const at = contentItem.Window.activeFocusItem
+        if (!working && opened && (!at || typeof at.clicked !== "function")
+                && ![pairDialog, connectDialog, registerDialog, byHandDialog, addDialog, allowQuestion, kindQuestion].some((one) => one.opened))
+            keepKeys(5)
+    }
+
     onClosed: {
         reconnecting = false
-        if (!app.settingsMap().firstRunDone)
-            app.applySettings({ "firstRunDone": true })
+        firstRunOver()
     }
 
     function act(line) {
@@ -84,6 +109,10 @@ GlassDialog {
         case "change":
             changing = true
             search()
+            break
+        case "kind":
+            kindQuestion.opener = lineRepeater.itemAt(0).button // its own goes with the answer
+            kindQuestion.open()
             break
         case "usual-port":
             app.useInstallerPort(prepare.installerPort())
@@ -120,6 +149,9 @@ GlassDialog {
     property bool pressed: false
     readonly property string failure: pressed && novaState.failedMessage && (!lines[4] || lines[4].text !== novaState.message)
                                       ? novaState.message : ""
+    onFailureChanged: if (failure.length > 0) body.contentY = 0
+    // What takes packages works: what is left is to send one.
+    readonly property bool installsNow: lines.length > 3 && lines.slice(0, 4).every((line) => line.state === "ready")
     function reconnect(settings) {
         reconnecting = true
         nova.reconnectNova(novaState.consoleId, novaState.address, novaState.ftpPort, settings || "")
@@ -140,7 +172,17 @@ GlassDialog {
     }
 
     contentItem: GlassDialog.Body {
+        id: body
         spacing: Theme.space3
+
+        // On top, seen whatever the height.
+        Banner {
+            visible: !dialog.choosing && dialog.failure.length > 0
+            Layout.fillWidth: true
+            Layout.minimumHeight: implicitHeight
+            tone: "error"
+            text: dialog.failure
+        }
 
         Text {
             textFormat: Text.PlainText
@@ -152,6 +194,7 @@ GlassDialog {
             lineHeight: Theme.lineBody
             text: dialog.choosing
                   ? qsTr("Turn the console on, on the same network as this PC, and choose it here.")
+                  : dialog.installsNow ? qsTr("Ready to install. Next: close this and drag .pkg files onto the window.")
                   : qsTr("The app looks at the console by itself. Nothing on it changes until you press a button.")
         }
 
@@ -216,7 +259,8 @@ GlassDialog {
                         meta: modelData.address + "  ·  "
                               + (modelData.state === "ftp" ? qsTr("its FTP server answered (Remote Play did not)")
                                  : modelData.state === "standby" ? qsTr("in rest mode")
-                                 : modelData.state === "" ? qsTr("saved here, no answer now") : qsTr("ready"))
+                                 : modelData.state !== "" ? qsTr("ready")
+                                 : dialog.searching ? qsTr("saved here") : qsTr("saved here, no answer now"))
                         leading: Tag {
                             mono: true
                             text: modelData.kind === "ps5" ? "PS5" : modelData.kind === "ps4" ? "PS4" : "FTP"
@@ -315,7 +359,7 @@ GlassDialog {
                                 chip: true
                                 text: row.line.actionText || ""
                                 // One thing at a time on the console.
-                                enabled: ["change", "usual-port", "by-hand"].indexOf(row.line.action) >= 0
+                                enabled: ["change", "kind", "usual-port", "by-hand"].indexOf(row.line.action) >= 0
                                          || (dialog.hasNova && !nova.busy)
                                 onClicked: dialog.act(row.line)
                             }
@@ -323,13 +367,6 @@ GlassDialog {
                     }
                 }
             }
-        }
-        Banner {
-            visible: !dialog.choosing && dialog.failure.length > 0
-            Layout.fillWidth: true
-            Layout.minimumHeight: implicitHeight
-            tone: "error"
-            text: dialog.failure
         }
     }
 
@@ -357,12 +394,18 @@ GlassDialog {
 
     AddConsoleDialog {
         id: addDialog
-        onClosed: if (dialog.hasConsole) dialog.changing = false
+        onClosed: {
+            if (!dialog.hasConsole)
+                return
+            dialog.changing = false
+            dialog.firstRunOver()
+        }
     }
     NovaRegisterDialog {
         id: registerDialog
         onByHand: byHandDialog.open()
         onProceed: (action) => dialog.act({ id: "remoteplay", action: action })
+        onClosed: dialog.keepKeys(5)
     }
     StreamRegisterDialog { id: byHandDialog }
     Connections {
@@ -372,11 +415,24 @@ GlassDialog {
     NovaPairDialog {
         id: pairDialog
         closesItself: true
+        onClosed: dialog.keepKeys(5)
     }
     NovaConnectDialog {
         id: connectDialog
         onSettingsChosen: (settings) => dialog.allowing ? dialog.allow(settings) : dialog.reconnect(settings)
         onPairInstead: (port, forNotices) => pairDialog.start(consoleId, address, port, forNotices, novaState.type === "ps5")
+    }
+    ConfirmDialog {
+        id: kindQuestion
+        objectName: "prepareKind"
+        heading: qsTr("Is it a PS4 or a PS5?")
+        body: qsTr("%1 answers, but does not say which. Look at the console itself: the app goes by your answer. If you choose the wrong one, forget "
+                   + "the console and add it again.").arg(app.consoleName)
+        otherText: "PS4"
+        confirmText: "PS5"
+        payload: app.consoleAddress
+        onOtherChosen: (address) => app.setConsoleKind(address, false)
+        onConfirmed: (address) => app.setConsoleKind(address, true)
     }
     ConfirmDialog {
         id: allowQuestion
@@ -388,6 +444,7 @@ GlassDialog {
               + "\n\n" + qsTr("NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak "
                               + "again and connect NOVA.")
         confirmText: qsTr("Change the two lines")
+        harmless: true
         onConfirmed: dialog.allow()
     }
 }

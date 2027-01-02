@@ -244,7 +244,8 @@ public:
 	// decimal or base64 — the conversion is done here, so no path in the
 	// interface can send the console a form it refuses.
 	Q_INVOKABLE void registerConsole(const QString &pin, const QString &accountIdBase64);
-	void registerConsole(std::string pin, std::string accountId);
+	// Not `typed`: NOVA's PIN, and whoever asked says how it ended (registrationEnded), not a toast.
+	void registerConsole(std::string pin, std::string accountId, bool typed = true);
 	// The same Account ID in the three forms, so the interface can show the
 	// other two while one of them is being typed.
 	Q_INVOKABLE QVariantMap accountIdForms(const QString &message) const;
@@ -390,6 +391,7 @@ private:
 	QString sessionState_ = QStringLiteral("idle");
 	QString sessionDetail_;
 	bool registering_ = false;
+	bool registeringTyped_ = true;
 	bool registeringStopped_ = false; // cancelled while the console was still being asked what it is
 	bool streaming_ = false;
 	// The "not streaming this screen" notice (chiaki's word, or the picture's).

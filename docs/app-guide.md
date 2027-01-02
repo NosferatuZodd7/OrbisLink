@@ -291,22 +291,26 @@ needed*, *Could not see*) and at most one button:
 |---|---|---|
 | The console | PS4 or PS5, its firmware and address; resting or not answering | **Change…** |
 | Jailbreak | Which one answers. None: it is started on the console, not by this app, and the line changes by itself once it runs | — |
-| Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, 12800 otherwise) |
+| Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, or that may be running it; 12800 otherwise). **PS4 or PS5…**, for a console that did not say which (found by its FTP only): port 9090 is only ever asked on a PS5 |
 | Files (FTP) | The port; or where that jailbreak turns FTP on | — |
 | NOVA (builds with NOVA) | What it adds; never needed | What NOVA's page offers next |
-| Remote Play | Registered or not | **Register…**, **Allow…**, **Pair…** or **Use the PIN…** |
+| Remote Play | Registered, or *Not needed*: installing goes without it | **Register…**, **Allow…**, **Pair…** or **Use the PIN…** |
 
 Opening it changes and sends nothing: the lines show what the app's usual checks
-already said, and follow them. Closing it ends the first start.
+already said, and follow them. Choosing a console, or closing it, ends the first
+start. Once packages can go, it says so and what comes next.
 
-**Register…** (a PS5 with NOVA connected) needs no PIN typed: it asks NOVA who is
-signed in, proposes the user in front on the TV, and says that for up to 2
-minutes the PIN and the account id go over the home network without encryption.
-Only then, with **Register**, is the console asked for a PIN, which goes
-straight to the registration. The PIN and the account id are wiped from the app's
-memory as soon as it ends, and never shown or logged; closing the window or
-changing console gives the PIN up. NOVA has to allow it: **Allow…** changes two lines of its settings after asking
-(it then has to start again), and the first time this PC pairs once more, with a
+**Register…** (a PS5 with NOVA v0.1.0-dev.4 or later connected) needs no PIN
+typed. It first says that for up to 2 minutes the PIN and the account ids of who
+is signed in on the console go over the home network without encryption. Only
+then, with **Register**, is the console asked who is signed in (with several, you
+choose; the one in front on the TV is proposed) and for a PIN, which goes
+straight to the registration. Neither is shown or logged, and the app writes over
+its own copies as soon as it ends; the libraries it goes through may leave others
+in the app's memory until it is closed. An account that registered is kept, as
+with a PIN by hand. Closing the window or changing console gives the PIN up. NOVA
+has to allow it: **Allow…** changes two lines of its settings after asking (it
+then has to start again), and the first time this PC pairs once more, with a
 6-digit code from the TV. **Register with a PIN…**, with the PIN from the
 console's settings, is always there, and is the only way on a PS4.
 

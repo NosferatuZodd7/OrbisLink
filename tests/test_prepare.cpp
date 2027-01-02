@@ -54,7 +54,7 @@ ORBISLINK_TEST(a_ps4_with_goldhen_that_works_is_ready_at_once)
 	// By hand, whatever a NOVA says: a PS4 has no other way.
 	facts.registered = false;
 	facts.registerState = "ready";
-	CHECK_EQ(said(facts, "remoteplay"), std::string("needs:by-hand/by-hand"));
+	CHECK_EQ(said(facts, "remoteplay"), std::string("not-needed:by-hand/by-hand"));
 }
 
 ORBISLINK_TEST(a_ps5_with_nexhen_installs_on_its_own_port)
@@ -67,7 +67,7 @@ ORBISLINK_TEST(a_ps5_with_nexhen_installs_on_its_own_port)
 	CHECK_EQ(said(facts, "install"), std::string("needs:none"));
 	facts.installerPort = 12800;
 	CHECK_EQ(said(facts, "install"), std::string("needs:port/usual-port"));
-	CHECK_EQ(said(facts, "remoteplay"), std::string("needs:or-nova/by-hand"));
+	CHECK_EQ(said(facts, "remoteplay"), std::string("not-needed:or-nova/by-hand"));
 }
 
 ORBISLINK_TEST(a_ps5_with_etahen_and_its_ftp_off_says_where_it_is_turned_on)
@@ -90,7 +90,7 @@ ORBISLINK_TEST(a_ps5_with_nothing_running_is_told_to_start_it_there)
 	CHECK_EQ(said(facts, "jailbreak"), std::string("needs:no-jailbreak"));
 	CHECK_EQ(said(facts, "install"), std::string("unseen:no-jailbreak"));
 	CHECK_EQ(said(facts, "files"), std::string("unseen:no-jailbreak"));
-	CHECK_EQ(said(facts, "remoteplay"), std::string("needs:or-nova/by-hand"));
+	CHECK_EQ(said(facts, "remoteplay"), std::string("not-needed:or-nova/by-hand"));
 	// One that does not say which it is.
 	facts.jailbreak = facts.ftp = true;
 	CHECK_EQ(said(facts, "jailbreak"), std::string("ready:unnamed"));
@@ -116,8 +116,43 @@ ORBISLINK_TEST(a_console_asleep_silent_or_not_looked_at_yet_is_not_called_broken
 	facts.kind.clear();
 	CHECK_EQ(said(facts, "console"), std::string("ready:kind-unknown/change"));
 	facts.installs = false;
-	facts.installerPort = 9090; // whose port is not known: not touched
+	facts.installerPort = 9090; // whose port is not known: not touched, the person says which console it is
+	CHECK_EQ(said(facts, "install"), std::string("needs:kind/kind"));
+}
+
+// Found by its FTP only, or with more than one jailbreak's folder: no port is guessed but on a PS5.
+ORBISLINK_TEST(port_9090_is_offered_on_a_ps5_only_and_never_taken_from_one)
+{
+	PrepareFacts facts = console("ps5", "");
+	facts.jailbreak = facts.ftp = true;
 	CHECK_EQ(said(facts, "install"), std::string("needs:none"));
+	facts.nexHenFolder = true; // and another's: which one runs is not known
+	CHECK_EQ(said(facts, "install"), std::string("needs:port-maybe/usual-port"));
+	CHECK_EQ(usualInstallerPort(facts), uint16_t(9090));
+	// Its services stopped for now: the right port stays.
+	for(const bool folder : { false, true })
+	{
+		facts.nexHenFolder = folder;
+		facts.installerPort = 9090;
+		CHECK_EQ(said(facts, "install"), std::string("needs:none"));
+	}
+	facts.jailbreakName = "etaHEN"; // etaHEN's own does not install on it
+	CHECK_EQ(said(facts, "install"), std::string("needs:port/usual-port"));
+
+	for(const char *kind : { "", "ps4" })
+		for(const char *name : { "", "nexHEN", "GoldHEN" })
+			for(const uint16_t port : { uint16_t(9090), uint16_t(12800), uint16_t(1) })
+			{
+				facts.kind = kind;
+				facts.jailbreakName = name;
+				facts.installerPort = port;
+				CHECK_EQ(usualInstallerPort(facts), uint16_t(12800));
+				if(!*kind)
+					CHECK_EQ(said(facts, "install"), std::string("needs:kind/kind"));
+			}
+	facts.kind.clear();
+	facts.installs = true; // it works: nothing to ask
+	CHECK_EQ(said(facts, "install"), std::string("ready:ready"));
 }
 
 ORBISLINK_TEST(with_no_console_in_use_only_the_first_line_asks)
@@ -136,14 +171,14 @@ ORBISLINK_TEST(remote_play_follows_what_nova_says_of_registering)
 	facts.novaState = "on";
 	facts.novaAction.clear();
 	const struct { const char *state; bool waits, refused; const char *said; } cases[] = {
-		{ "ready", false, false, "needs:register/register" },
-		{ "off", false, false, "needs:allow/allow" },
-		{ "off", true, false, "needs:restart/by-hand" },
-		{ "refused", false, false, "needs:pair/pair" },
-		{ "refused", false, true, "needs:allow/allow" },
-		{ "missing", false, false, "needs:nova-old/by-hand" },
-		{ "unavailable", false, false, "needs:not-now/by-hand" },
-		{ "", false, false, "needs:or-nova/by-hand" },
+		{ "ready", false, false, "not-needed:register/register" },
+		{ "off", false, false, "not-needed:allow/allow" },
+		{ "off", true, false, "not-needed:restart/by-hand" },
+		{ "refused", false, false, "not-needed:pair/pair" },
+		{ "refused", false, true, "not-needed:allow/allow" },
+		{ "missing", false, false, "not-needed:nova-old/by-hand" },
+		{ "unavailable", false, false, "not-needed:not-now/by-hand" },
+		{ "", false, false, "not-needed:or-nova/by-hand" },
 	};
 	for(const auto &one : cases)
 	{

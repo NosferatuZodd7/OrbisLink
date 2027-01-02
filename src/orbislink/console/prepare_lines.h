@@ -12,13 +12,14 @@ namespace orbislink {
 struct PrepareFacts
 {
 	bool chosen = false; // a console is in use
-	std::string kind;    // "ps4", "ps5", "" while not known
+	std::string kind;    // "ps4", "ps5", "" while not known for certain
 	enum class Seen { Unknown, On, Rest, Silent };
 	Seen seen = Seen::Unknown; // what Remote Play's search says
 	bool checked = false;      // FTP and the installer were asked since it is in use
 
 	bool jailbreak = false;     // something only a jailbreak opens answers
 	std::string jailbreakName;  // "" while it did not say which
+	bool nexHenFolder = false;  // nexHEN's folder is in /data, alone or with others'
 
 	bool ftp = false;
 	bool installs = false;      // a package can go now
@@ -48,7 +49,7 @@ struct PrepareLine
 // "console", "jailbreak", "install", "files", "nova" and "remoteplay", always in that order.
 std::vector<PrepareLine> prepareLines(const PrepareFacts &facts);
 
-// The port that jailbreak's installer listens on.
+// The port that jailbreak's installer listens on, or may. 9090 only on a PS5: on a PS4 payloads go there.
 uint16_t usualInstallerPort(const PrepareFacts &facts);
 
 } // namespace orbislink

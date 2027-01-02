@@ -122,6 +122,7 @@ ORBISLINK_TEST(each_line_has_a_sentence_and_changes_are_told_once)
 			app.facts.seen = bit(6) ? PrepareFacts::Seen::Rest : bit(7) ? PrepareFacts::Seen::On : PrepareFacts::Seen::Silent;
 			app.facts.novaState = bit(8) ? "error" : "off";
 			app.facts.novaAction = "connect";
+			app.facts.nexHenFolder = bit(3);
 			prepare.refresh();
 			for(const QVariant &one : prepare.lines())
 			{
@@ -204,22 +205,21 @@ ORBISLINK_TEST(one_user_registers_with_two_presses_and_nothing_typed)
 	});
 	PrepareController prepare(console.app.host());
 	prepare.startRegistering();
-	CHECK(prepare.step() == "asking");
-	CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
-	CHECK(prepare.users().size() == 1 && prepare.user() == 0);
-	CHECK(!prepare.users().first().toMap().contains("accountId"));
-	// The warning is on the screen: nothing was asked for, and no notice is on the TV.
-	CHECK(console.shown() == 0 && console.app.registrations.empty());
+	// The warning is on the screen: the console was asked for nothing, not even who is signed in.
+	CHECK(prepare.step() == "warn");
+	waitFor([]() { return false; }, 200);
+	CHECK(prepare.step() == "warn" && console.bridge->connection_count() == 0 && prepare.users().isEmpty());
 
 	prepare.registerNow();
 	prepare.registerNow(); // pressed twice
+	CHECK(prepare.step() == "asking");
 	CHECK(waitFor([&]() { return !console.app.registrations.empty(); }));
 	CHECK_EQ(console.shown(), 1);
 	CHECK_EQ(console.app.registrations.size(), size_t(1));
 	const auto given = console.app.registrations.front();
 	CHECK(given.first.size() == 8 && given.second == "AQIDBAUGBwg=");
 	CHECK(prepare.step() == "registering");
-	prepare.registrationEnded(true);
+	prepare.registrationEnded(true, {});
 	CHECK(prepare.step() == "done" && prepare.users().isEmpty() && prepare.user() == -1);
 	CHECK(console.closed());
 	prepare.giveUp();
@@ -234,10 +234,14 @@ ORBISLINK_TEST(with_several_users_the_one_in_front_is_proposed_and_one_with_no_a
 	Console console(kThree);
 	PrepareController prepare(console.app.host());
 	prepare.startRegistering();
+	prepare.registerNow();
 	CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
+	CHECK(console.shown() == 0 && console.app.registrations.empty());
 	CHECK_EQ(prepare.users().size(), 3);
 	CHECK_EQ(prepare.user(), 1);
+	CHECK(!prepare.users().first().toMap().contains("accountId"));
 	CHECK(!prepare.users().last().toMap()["usable"].toBool());
+	CHECK(prepare.users().last().toMap()["none"].toBool()); // said so: it has no account
 	prepare.chooseUser(2);
 	prepare.chooseUser(7);
 	CHECK_EQ(prepare.user(), 1);
@@ -246,19 +250,21 @@ ORBISLINK_TEST(with_several_users_the_one_in_front_is_proposed_and_one_with_no_a
 	CHECK(waitFor([&]() { return !console.app.registrations.empty(); }));
 	CHECK_EQ(console.app.registrations.front().second, std::string("AQIDBAUGBwg="));
 	// Refused by the console: said, and tried again only by a press, with a PIN of its own.
-	prepare.registrationEnded(false);
-	CHECK(prepare.step() == "failed" && prepare.next() == "again" && prepare.message().contains("did not go through"));
+	prepare.registrationEnded(false, "The console said no.");
+	CHECK(prepare.step() == "failed" && prepare.next() == "again" && prepare.message() == "The console said no.");
 	CHECK(console.closed());
 	CHECK_EQ(console.shown(), 1);
 	prepare.startRegistering();
+	prepare.registerNow();
 	CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
 	CHECK_EQ(console.shown(), 1);
 	prepare.registerNow();
 	CHECK(waitFor([&]() { return console.app.registrations.size() == 2; }));
 	// Remote Play is busy with something else.
-	prepare.registrationEnded(false);
+	prepare.registrationEnded(false, "The console said no.");
 	console.app.takes = false;
 	prepare.startRegistering();
+	prepare.registerNow();
 	CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
 	prepare.registerNow();
 	CHECK(waitFor([&]() { return prepare.step() == "failed"; }));
@@ -278,6 +284,7 @@ ORBISLINK_TEST(nobody_signed_in_or_no_account_says_what_to_do)
 		Console console(one.users);
 		PrepareController prepare(console.app.host());
 		prepare.startRegistering();
+		prepare.registerNow();
 		CHECK(waitFor([&]() { return prepare.step() == "failed"; }));
 		CHECK(prepare.message().contains(one.said));
 		CHECK(console.closed());
@@ -287,13 +294,15 @@ ORBISLINK_TEST(nobody_signed_in_or_no_account_says_what_to_do)
 ORBISLINK_TEST(closing_or_another_console_gives_the_pin_up_at_every_step)
 {
 	for(const bool another : { false, true })
-		for(const char *until : { "asking", "confirm", "begin", "registering" })
+		for(const char *until : { "warn", "asking", "confirm", "begin", "registering" })
 		{
-			Console console(kOne);
+			Console console(kThree);
 			PrepareController prepare(console.app.host());
 			const std::string at = until;
 			prepare.startRegistering();
-			if(at != "asking")
+			if(at != "warn")
+				prepare.registerNow();
+			if(at != "warn" && at != "asking")
 			{
 				CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
 				if(at != "confirm")
@@ -318,12 +327,13 @@ ORBISLINK_TEST(closing_or_another_console_gives_the_pin_up_at_every_step)
 				continue;
 			// The end of the one given up is not taken for the next one's.
 			prepare.startRegistering();
+			prepare.registerNow();
 			CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
 			prepare.registerNow();
 			CHECK(waitFor([&]() { return console.app.registrations.size() == 2; }));
-			prepare.registrationEnded(false);
+			prepare.registrationEnded(false, "The console said no.");
 			CHECK(prepare.step() == "registering");
-			prepare.registrationEnded(true);
+			prepare.registrationEnded(true, {});
 			CHECK(prepare.step() == "done");
 		}
 }
@@ -331,13 +341,14 @@ ORBISLINK_TEST(closing_or_another_console_gives_the_pin_up_at_every_step)
 // One made by hand ends too, and is none of this screen's.
 ORBISLINK_TEST(a_registration_made_by_hand_changes_nothing_here)
 {
-	Console console(kOne);
+	Console console(kThree);
 	PrepareController prepare(console.app.host());
-	prepare.registrationEnded(true);
+	prepare.registrationEnded(true, {});
 	CHECK(prepare.step().isEmpty());
 	prepare.startRegistering();
+	prepare.registerNow();
 	CHECK(waitFor([&]() { return prepare.step() == "confirm"; }));
-	prepare.registrationEnded(false);
+	prepare.registrationEnded(false, "The console said no.");
 	CHECK(prepare.step() == "confirm");
 }
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 // Registering this PC for Remote Play through NOVA, with no PIN typed
-// (PrepareController): who is signed in on the console, what goes over the
-// network, and one press. Neither the PIN nor an account id ever reaches
+// (PrepareController): what goes over the network, one press, and who plays when
+// several are signed in on the console. Neither the PIN nor an account id ever reaches
 // this page. Closing it gives the PIN up.
 import QtQuick
 import QtQuick.Controls
@@ -32,6 +32,11 @@ GlassDialog {
         prepare.startRegistering()
         open()
     }
+    onOpened: if (step === "warn") keysOnRegister()
+    function keysOnRegister() {
+        registerButton.focus = false // the ring shows only for a focus that is new
+        registerButton.forceActiveFocus(Qt.TabFocusReason)
+    }
     onClosed: prepare.giveUp()
 
     // Another console was chosen: what was under way ended there.
@@ -40,8 +45,8 @@ GlassDialog {
         function onStepChanged() {
             if (prepare.step.length === 0)
                 dialog.close()
-            else if (prepare.step === "confirm")
-                registerButton.forceActiveFocus(Qt.TabFocusReason)
+            else if (dialog.opened && (prepare.step === "confirm" || prepare.step === "warn"))
+                dialog.keysOnRegister()
         }
     }
 
@@ -55,12 +60,11 @@ GlassDialog {
             wrapMode: Text.Wrap
             color: Theme.textPrimary
             font: Theme.typeBody
-            text: dialog.users.length > 1 ? qsTr("Who will play from this PC? The console may take only the user in front on the TV.")
-                : dialog.users.length === 1 ? qsTr("This PC is registered for %1.").arg(dialog.users[0].name) : ""
+            text: qsTr("Who will play from this PC? The console may take only the user in front on the TV.")
         }
         ColumnLayout {
             Layout.fillWidth: true
-            visible: dialog.step === "confirm" && dialog.users.length > 1
+            visible: dialog.step === "confirm"
             spacing: 0
             Repeater {
                 model: dialog.users
@@ -69,7 +73,8 @@ GlassDialog {
                     enabled: modelData.usable
                     selected: index === dialog.user
                     title: modelData.name
-                    meta: !modelData.usable ? qsTr("no PSN account") : modelData.front ? qsTr("in front on the TV") : qsTr("signed in")
+                    meta: !modelData.usable ? (modelData.none ? qsTr("no PSN account") : qsTr("the console did not say its PSN account"))
+                          : modelData.front ? qsTr("in front on the TV") : qsTr("signed in")
                     leading: Icon {
                         name: index === dialog.user ? "check" : "user"
                         size: Theme.iconControl
@@ -80,11 +85,11 @@ GlassDialog {
             }
         }
         Banner {
-            visible: dialog.step === "confirm"
+            visible: dialog.step === "warn"
             Layout.fillWidth: true
             Layout.minimumHeight: implicitHeight
             tone: "warn"
-            text: qsTr("For up to 2 minutes the PIN and the account id go over your home network without encryption.")
+            text: qsTr("For up to 2 minutes the PIN and the account ids of who is signed in on the console go over your home network without encryption.")
         }
 
         RowLayout {
@@ -127,7 +132,7 @@ GlassDialog {
         StyledButton {
             id: registerButton
             objectName: "prepareRegister"
-            visible: dialog.step === "confirm"
+            visible: dialog.step === "warn" || dialog.step === "confirm"
             primary: true
             text: qsTr("Register")
             onClicked: prepare.registerNow()

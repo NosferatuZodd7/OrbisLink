@@ -55,8 +55,11 @@ PrepareLine installLine(const PrepareFacts &facts)
 	PrepareLine line { "install", PrepareState::Ready, "ready", "" };
 	if(facts.installs || noneYet(facts, &line))
 		return line;
-	if(!facts.kind.empty() && facts.installerPort != usualInstallerPort(facts))
-		return { line.id, PrepareState::NeedsYou, "port", "usual-port" };
+	if(facts.kind.empty())
+		return { line.id, PrepareState::NeedsYou, "kind", "kind" };
+	if(facts.installerPort != usualInstallerPort(facts))
+		return { line.id, PrepareState::NeedsYou, facts.kind == "ps5" && facts.jailbreakName.empty() ? "port-maybe" : "port",
+			"usual-port" };
 	return { line.id, PrepareState::NeedsYou, "none", "" };
 }
 
@@ -102,29 +105,34 @@ PrepareLine remotePlayLine(const PrepareFacts &facts)
 		return { id, PrepareState::Unseen, "elsewhere", "" };
 	if(facts.checked && !isOn(facts) && !facts.jailbreak)
 		return { id, PrepareState::Unseen, "away", "" };
-	const auto needs = [&id](const char *why, const char *action) {
-		return PrepareLine { id, PrepareState::NeedsYou, why, action };
+	// Never "needs you": who only installs games has no use for it.
+	const auto offers = [&id](const char *why, const char *action) {
+		return PrepareLine { id, PrepareState::NotNeeded, why, action };
 	};
 	if(facts.kind != "ps5")
-		return needs("by-hand", "by-hand");
+		return offers("by-hand", "by-hand");
 	if(facts.registerState.empty())
-		return needs(facts.novaBuilt ? "or-nova" : "by-hand", "by-hand");
+		return offers(facts.novaBuilt ? "or-nova" : "by-hand", "by-hand");
 	if(facts.registerWaits)
-		return needs("restart", "by-hand");
+		return offers("restart", "by-hand");
 	if(facts.registerState == "ready")
-		return needs("register", "register");
+		return offers("register", "register");
 	if(facts.registerState == "off" || (facts.registerState == "refused" && facts.registerRefused))
-		return needs("allow", "allow");
+		return offers("allow", "allow");
 	if(facts.registerState == "refused")
-		return needs("pair", "pair");
-	return needs(facts.registerState == "missing" ? "nova-old" : "not-now", "by-hand");
+		return offers("pair", "pair");
+	return offers(facts.registerState == "missing" ? "nova-old" : "not-now", "by-hand");
 }
 
 } // namespace
 
 uint16_t usualInstallerPort(const PrepareFacts &facts)
 {
-	return facts.kind == "ps5" && facts.jailbreakName == "nexHEN" ? 9090 : 12800;
+	if(facts.kind != "ps5")
+		return 12800;
+	// Which one runs is not known: a 9090 that is set stays, its installer may only have stopped.
+	const bool maybe = facts.jailbreakName.empty() && (facts.nexHenFolder || facts.installerPort == 9090);
+	return facts.jailbreakName == "nexHEN" || maybe ? 9090 : 12800;
 }
 
 std::vector<PrepareLine> prepareLines(const PrepareFacts &facts)

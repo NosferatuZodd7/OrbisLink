@@ -296,9 +296,10 @@ with builds from before `config.json` was replaced whole.
 
 ### Registering for Remote Play with no PIN typed (PS5)
 
-`PrepareController` with one `NovaLink` kept open from the first question to the
-end: `remoteplay.users`, the user's press on **Register**, the PIN, chiaki's own
-registration, `endRegistration`. It needs `features.remote_play` on, and a
+`PrepareController` warns first and asks nothing until **Register** is pressed.
+Then, with one `NovaLink` kept open to the end: `remoteplay.users` (their account
+ids cross the network too), the choice when there are several, the PIN, chiaki's
+own registration, `endRegistration`. NOVA has it from v0.1.0-dev.4 on. It needs `features.remote_play` on, and a
 pairing with `PAIR_REMOTE_PLAY`, which NOVA gives only for a code typed from the
 TV (`features.screen_approval`): a PC paired through the loader pairs once more,
 keeping the permissions it has. A request is never repeated without a press.

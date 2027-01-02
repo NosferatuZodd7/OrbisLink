@@ -419,18 +419,21 @@ NovaLinkResult NovaLink::remotePlayUsers(const std::string &host, uint16_t port,
 		if(!users)
 			result = failure(users);
 		else
+		{
+			out->reserve(users.value().size()); // filled in place: a move leaves the account id behind, where nobody wipes it
 			for(const nova::RemotePlayUser &user : users.value())
 			{
-				NovaRemotePlayUser row;
+				NovaRemotePlayUser &row = out->emplace_back();
 				row.userId = user.user_id;
 				row.name = nova::protocol::display_safe(user.name);
 				row.account = user.account_id ? NovaRemotePlayUser::Account::Known
 					: user.no_account         ? NovaRemotePlayUser::Account::None
 											  : NovaRemotePlayUser::Account::NotSaid;
-				row.accountId = user.account_id.value_or(std::string());
+				if(user.account_id)
+					row.accountId = *user.account_id;
 				row.foreground = user.foreground;
-				out->push_back(std::move(row));
 			}
+		}
 	}
 	if(!result.ok)
 		close();

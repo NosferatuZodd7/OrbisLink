@@ -80,6 +80,9 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 									: tr("Through %1, on port %2.").arg(console.installVia).arg(console.installPort))
 			: why == "port" ? tr("This PC asks on port %1, and that console's installer uses %2.")
 								  .arg(host_.facts().installerPort).arg(installerPort())
+			: why == "port-maybe" ? tr("Nothing installs on port %1. If it is nexHEN that runs, its installer is on port %2.")
+										.arg(host_.facts().installerPort).arg(installerPort())
+			: why == "kind" ? tr("Say whether it is a PS4 or a PS5: the installer is not in the same place on both.")
 			: why == "none" ? host_.ways(true)
 			: QString();
 	}
@@ -116,8 +119,8 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 									"Or use the PIN now.")
 			: why == "pair" ? tr("NOVA can register this PC with no PIN to type. This PC has to pair with it once more first, by a code on "
 								 "the TV.")
-			: why == "nova-old" ? tr("The NOVA on the console cannot do it yet: it needs a newer one. Use the PIN from the console's "
-									 "settings.")
+			: why == "nova-old" ? tr("The NOVA on the console cannot do it: v0.1.0-dev.4 is the first that can, and NOVA's page installs "
+									 "the newest. Or use the PIN from the console's settings.")
 			: why == "not-now" ? tr("NOVA cannot do it on this console now. Use the PIN from the console's settings.")
 			: why == "elsewhere" ? tr("Remote Play is on with another console. Close that session first.")
 			: why == "not-built" ? tr("This version of OrbisLink was made without it.")
@@ -138,6 +141,7 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 	const QString stateTexts[] = { tr("Ready"), tr("Needs you"), tr("Not needed"), tr("Could not see"), tr("Checking") };
 	const std::string &action = line.action;
 	const QString actionText = action == "change" ? tr("Change…")
+		: action == "kind" ? tr("PS4 or PS5…")
 		: action == "usual-port" ? tr("Use port %1").arg(installerPort())
 		: action == "connect" || action == "update" || action == "install" ? tr("Connect NOVA…")
 		: action == "reconnect" ? tr("Reconnect NOVA")
@@ -178,6 +182,7 @@ QVariantList PrepareController::users() const
 			list.append(QVariantMap {
 				{ QStringLiteral("name"), user.name.empty() ? tr("User with no name") : QString::fromStdString(user.name) },
 				{ QStringLiteral("usable"), user.account == NovaRemotePlayUser::Account::Known },
+				{ QStringLiteral("none"), user.account == NovaRemotePlayUser::Account::None },
 				{ QStringLiteral("front"), user.foreground } });
 	return list;
 }
@@ -250,8 +255,8 @@ std::pair<QString, QString> PrepareController::explain(const NovaLinkResult &res
 	{
 	case NovaRemotePlayOutcome::Done: break;
 	case NovaRemotePlayOutcome::Missing:
-		return { tr("The NOVA on the console cannot do this: it needs a newer one. Use the PIN from the console's "
-									   "settings."), QString() };
+		return { tr("The NOVA on the console cannot do it: v0.1.0-dev.4 is the first that can, and NOVA's page installs "
+									 "the newest. Or use the PIN from the console's settings."), QString() };
 	case NovaRemotePlayOutcome::Off:
 		return { tr("This is turned off in NOVA's settings on the console."), QStringLiteral("allow") };
 	case NovaRemotePlayOutcome::NotAllowed:
@@ -291,10 +296,16 @@ void PrepareController::startRegistering()
 {
 #ifdef ORBISLINK_HAS_NOVA
 	giveUp();
+	address_ = host_.console().address;
+	if(!address_.isEmpty())
+		setStep(QStringLiteral("warn"));
+#endif
+}
+
+void PrepareController::askUsers()
+{
+#ifdef ORBISLINK_HAS_NOVA
 	const Console console = host_.console();
-	if(console.address.isEmpty())
-		return;
-	address_ = console.address;
 	link_ = std::make_shared<NovaLink>();
 	setStep(QStringLiteral("asking"), tr("Asking the console who is signed in…"));
 	const int port = console.novaPort > 0 ? console.novaPort : kNovaBridgePort;
@@ -334,7 +345,13 @@ void PrepareController::startRegistering()
 			}
 			secrets_ = secrets;
 			user_ = pick;
-			setStep(QStringLiteral("confirm"));
+			if(secrets->users.size() > 1)
+			{
+				setStep(QStringLiteral("confirm"));
+				return;
+			}
+			step_ = QStringLiteral("confirm"); // nothing to choose
+			registerNow();
 		});
 	}).detach();
 #endif
@@ -343,6 +360,8 @@ void PrepareController::startRegistering()
 void PrepareController::registerNow()
 {
 #ifdef ORBISLINK_HAS_NOVA
+	if(step_ == QLatin1String("warn"))
+		return askUsers();
 	if(step_ != QLatin1String("confirm") || !secrets_ || user_ < 0)
 		return;
 	const Console console = host_.console();
@@ -370,19 +389,13 @@ void PrepareController::registerNow()
 			secrets_->pin = box->pin;
 			const std::shared_ptr<Secrets> mine = secrets_; // its end may come before this returns
 			if(!host_.registerConsole(mine->pin.pin, mine->users[static_cast<size_t>(user_)].accountId))
-				endRegistering(false, tr("Remote Play is on with another console. Close that session first."));
+				registrationEnded(false, tr("Remote Play is on with another console. Close that session first."));
 		});
 	}).detach();
 #endif
 }
 
-void PrepareController::registrationEnded(bool ok)
-{
-	endRegistering(ok, tr("The registration did not go through. Check that Remote Play is turned on in the console's settings, then try "
-						  "again: the console gives a new PIN by itself. What it answered is in Log and diagnostics."));
-}
-
-void PrepareController::endRegistering(bool ok, const QString &failure)
+void PrepareController::registrationEnded(bool ok, const QString &message)
 {
 #ifdef ORBISLINK_HAS_NOVA
 	if(abandoned_ > 0)
@@ -402,11 +415,11 @@ void PrepareController::endRegistering(bool ok, const QString &failure)
 	if(ok)
 		setStep(QStringLiteral("done"), tr("This PC is registered. Remote Play opens from now on without a PIN."));
 	else
-		setStep(QStringLiteral("failed"), failure, QStringLiteral("again"));
+		setStep(QStringLiteral("failed"), message, QStringLiteral("again"));
 	refresh();
 #else
 	Q_UNUSED(ok)
-	Q_UNUSED(failure)
+	Q_UNUSED(message)
 #endif
 }
 

@@ -1540,15 +1540,16 @@ const PaneSurface kPaneSurfaces[] = {
 		"l('install', t('Installing packages'), 'needs', 'Needs you', app.installerWays, 'usual-port', t('Use port %' + '1').arg(12800)), "
 		"l('files', t('Files (FTP)'), 'unseen', 'Could not see', app.ftpWays, '', ''), "
 		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Connect NOVA…')), "
-		"l('remoteplay', t('Remote Play'), 'needs', 'Needs you', t('Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. Or use the PIN now.'), 'by-hand', t('Use the PIN…'))]",
+		"l('remoteplay', t('Remote Play'), 'optional', 'Not needed', t('Allowed from the next time NOVA starts: restart the console, run the jailbreak again and connect NOVA. Or use the PIN now.'), 'by-hand', t('Use the PIN…'))]",
 		"dialog.lines[0].action === 'change'", "dialog.lines = Qt.binding(function () { return prepare.lines })", true},
 	{"prepare-allow", "", "prepareDialog.contentItem", "allowQuestion.open()", "allowQuestion.opened", "allowQuestion.close()", true},
 	{"prepare-connect", "", "prepareDialog.contentItem", "connectDialog.start('connect', '', '192.0.2.24', true, 2121, true)", "connectDialog.opened", "connectDialog.close()", true},
+	{"prepare-kind", "", "prepareDialog.contentItem", "kindQuestion.open()", "kindQuestion.opened", "kindQuestion.close()", true},
+	{"prepare-warn", "", "prepareDialog.contentItem", "registerDialog.step = 'warn'; registerDialog.open()", "registerDialog.opened", "", true},
 	{"prepare-who", "", "prepareDialog.contentItem",
-		"registerDialog.users = [{ name: 'PlayerOne', usable: true, front: true }, { name: 'Um nome de utilizador mesmo muito comprido', usable: true, front: false }, { name: 'Guest', usable: false, front: false }]; "
+		"registerDialog.users = [{ name: 'PlayerOne', usable: true, front: true }, { name: 'Um nome de utilizador mesmo muito comprido', usable: true, front: false }, { name: 'Guest', usable: false, none: false, front: false }]; "
 		"registerDialog.step = 'confirm'; registerDialog.user = 0; registerDialog.open()",
 		"registerDialog.opened && registerDialog.users.length === 3", "", true},
-	{"prepare-one", "", "prepareDialog.contentItem", "registerDialog.users = [registerDialog.users[1]]", "registerDialog.users.length === 1", "", true},
 	{"prepare-working", "", "prepareDialog.contentItem",
 		"registerDialog.step = 'registering'; registerDialog.message = qsTranslate('orbislink::PrepareController', 'Registering this PC… The console shows a notice on the TV.')",
 		"registerDialog.working", "", true},
