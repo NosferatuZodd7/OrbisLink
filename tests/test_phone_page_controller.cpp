@@ -503,16 +503,18 @@ ORBISLINK_TEST(covers_already_here_need_no_network_and_the_others_wait_for_a_ses
 	Rig rig;
 	rig.write("kept.jpg", { 0xFF, 0xD8, 0xFF, 'c' });
 	std::atomic<int> online { 0 };
-	std::atomic<bool> cut { false };
+	std::atomic<bool> hangs { false };
 	rig.app.playing = true;
 	rig.page->setCoverFinder([&](const std::string &, const std::string &titleId, const std::atomic<bool> *cancel, std::string *file) {
 		if(!cancel && titleId == "SLUS20946")
 			*file = (rig.dir / "kept.jpg").u8string();
-		if(cancel && titleId.compare(0, 4, "CUSA") != 0 && ++online == 1) // the network hangs
+		if(cancel && titleId.compare(0, 4, "CUSA") != 0) // the network hangs
 		{
+			++online;
+			hangs = true;
 			for(int i = 0; i < 2000 && !cancel->load(); ++i)
 				std::this_thread::sleep_for(std::chrono::milliseconds(5));
-			cut = cancel->load();
+			hangs = false;
 		}
 		return !cancel;
 	});
@@ -537,9 +539,9 @@ ORBISLINK_TEST(covers_already_here_need_no_network_and_the_others_wait_for_a_ses
 	CHECK(turnUntil([&]() { return coverOf("B.bin").size() == 16; }, 10000));
 	CHECK(!turnUntil([&]() { return online.load() > 0; }, 1500));
 	rig.app.playing = false;
-	CHECK(turnUntil([&]() { return online.load() == 1; }, 10000));
+	CHECK(turnUntil([&]() { return hangs.load(); }, 10000)); // the first one may be cut by the console's reading, and asked again
 	rig.app.playing = true; // the one under way ends at once
-	CHECK(turnUntil([&]() { return cut.load(); }, 5000));
+	CHECK(turnUntil([&]() { return !hangs.load(); }, 5000));
 	rig.page.reset();
 }
 
