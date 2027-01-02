@@ -106,7 +106,7 @@ bool NovaLink::pairing() const { return impl_->pairing; }
 bool NovaLink::codeOnScreen() const { return impl_->pairing && impl_->ticket.code_shown_on == "screen"; }
 
 NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
-	int timeoutMs, bool notices, bool remotePlay)
+	int timeoutMs, bool notices, bool remotePlay, bool control)
 {
 	close();
 	impl_->client = std::make_unique<nova::Client>();
@@ -125,6 +125,11 @@ NovaLinkResult NovaLink::beginPairing(const std::string &host, uint16_t port, co
 		scopes.add(nova::Scope::NotifyConsole);
 	if(remotePlay)
 		scopes.add(nova::Scope::PairRemotePlay);
+	if(control)
+	{
+		scopes.add(nova::Scope::ManagePower);
+		scopes.add(nova::Scope::ManageInstalls);
+	}
 	const nova::Result<nova::PairingTicket> ticket =
 		await(impl_->client->pair_begin(clientName, nova::ClientKind::Desktop, scopes), timeoutMs);
 	if(!ticket)
@@ -276,6 +281,17 @@ bool NovaLink::loggedInTo(const std::string &host, uint16_t port, const NovaDevi
 	return loggedIn() && impl_->host == host && impl_->port == port && impl_->deviceId == credential.deviceId;
 }
 
+NovaLinkResult NovaLink::stayFor(const char *capability, const std::string &host, uint16_t port,
+	const NovaDeviceCredential &credential, const provider::NovaIdentity &known, int timeoutMs)
+{
+	if(loggedInTo(host, port, credential))
+		return success();
+	NovaLinkResult opened = openFor(capability, host, port, credential, known, timeoutMs);
+	if(!opened.ok)
+		close();
+	return opened;
+}
+
 // The connection's failures, not the answer's.
 static bool lost(nova::ErrorCode code)
 {
@@ -336,12 +352,8 @@ NovaLinkResult NovaLink::readSensors(const std::string &host, uint16_t port, con
 	const provider::NovaIdentity &known, NovaReadings *out, int timeoutMs)
 {
 	out->clear();
-	if(!loggedInTo(host, port, credential))
-		if(const NovaLinkResult opened = openFor("telemetry.metrics", host, port, credential, known, timeoutMs); !opened.ok)
-		{
-			close();
-			return opened;
-		}
+	if(const NovaLinkResult opened = stayFor("telemetry.metrics", host, port, credential, known, timeoutMs); !opened.ok)
+		return opened;
 	const nova::Result<std::vector<nova::Metric>> told = await(impl_->client->telemetry().get_metrics(), timeoutMs);
 	if(!told)
 	{
@@ -349,10 +361,19 @@ NovaLinkResult NovaLink::readSensors(const std::string &host, uint16_t port, con
 			close();
 		return failure(told);
 	}
+	struct Known
+	{
+		const char *id, *unit;
+		double least, most;
+	};
+	static const Known kReadings[] = { { "cpu.temperature", "celsius", 1, 125 }, { "soc.temperature", "celsius", 1, 125 },
+		{ "cpu.load", "ratio", 0, 1 }, { "fan.duty", "ratio", 0, 1 }, { "memory.used", "bytes", 0, 1e13 },
+		{ "memory.total", "bytes", 1, 1e13 }, { "system.uptime", "seconds", 0, 1e9 } };
 	for(const nova::Metric &metric : *told)
-		if((metric.id == "cpu.temperature" || metric.id == "soc.temperature") && metric.unit == "celsius"
-			&& metric.quality == "measured" && metric.value && *metric.value >= 1 && *metric.value <= 125)
-			(*out)[metric.id] = *metric.value;
+		for(const Known &reading : kReadings)
+			if(metric.id == reading.id && metric.unit == reading.unit && metric.quality == "measured" && metric.value
+				&& *metric.value >= reading.least && *metric.value <= reading.most)
+				(*out)[metric.id] = *metric.value;
 	return success();
 }
 
@@ -394,6 +415,113 @@ NovaLinkResult NovaLink::readEnablers(const std::string &host, uint16_t port, co
 	if(!result.ok)
 		close();
 	return result;
+}
+
+NovaLinkResult NovaLink::power(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, NovaPower what, int timeoutMs)
+{
+	const bool restart = what == NovaPower::Restart;
+	NovaLinkResult result = openFor(restart ? "power.restart" : "power.off", host, port, credential, known, timeoutMs);
+	if(result.ok)
+	{
+		const nova::Result<std::uint32_t> asked =
+			await(restart ? impl_->client->power().restart() : impl_->client->power().turn_off(), timeoutMs);
+		if(!asked)
+			result = failure(asked);
+	}
+	close();
+	return result;
+}
+
+bool novaPlaceOf(const std::string &path, std::string *place, std::string *under)
+{
+	for(const auto &[name, folder] : { std::pair { "pkg", "/data/pkg/" }, { "orbislink", "/data/orbislink/staging/" } })
+	{
+		// What a console's FTP server calls /data is /user/data to the rest of a PS5.
+		const std::string plain = path.rfind("/user/data/", 0) == 0 ? path.substr(5) : path;
+		if(plain.rfind(folder, 0) != 0 || !nova::protocol::is_valid_install_path(plain.substr(std::string(folder).size())))
+			continue;
+		*place = name;
+		*under = plain.substr(std::string(folder).size());
+		return true;
+	}
+	return false;
+}
+
+NovaLinkResult NovaLink::installs(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, NovaQueueAction action, const std::string &id, NovaInstalls *out, int timeoutMs)
+{
+	if(out)
+		*out = NovaInstalls();
+	if(const NovaLinkResult opened = stayFor("installs.queue", host, port, credential, known, timeoutMs); !opened.ok)
+		return opened;
+	nova::InstallsApi queue = impl_->client->installs();
+	const auto ended = [this](const auto &answer) {
+		if(answer)
+			return success();
+		if(lost(answer.code()))
+			close();
+		return failure(answer);
+	};
+	NovaLinkResult done = success();
+	switch(action)
+	{
+		case NovaQueueAction::List: break;
+		case NovaQueueAction::Cancel: done = ended(await(queue.cancel(id), timeoutMs)); break;
+		case NovaQueueAction::Pause: done = ended(await(queue.pause(), timeoutMs)); break;
+		case NovaQueueAction::Resume: done = ended(await(queue.resume(), timeoutMs)); break;
+		case NovaQueueAction::Clear: done = ended(await(queue.clear(), timeoutMs)); break;
+	}
+	if(!done.ok || !out)
+		return done;
+	const nova::Result<nova::InstallQueue> told = await(queue.list(), timeoutMs);
+	if(!told)
+		return ended(told);
+	out->paused = told->paused;
+	for(const nova::Install &entry : told->installs)
+	{
+		NovaInstall row;
+		row.id = entry.install_id;
+		row.place = entry.place;
+		row.path = entry.path;
+		row.size = static_cast<int64_t>(entry.size);
+		row.contentId = entry.content_id;
+		row.title = entry.title;
+		row.state = entry.state == "installing" ? NovaInstall::State::Installing
+			: entry.state == "installed"        ? NovaInstall::State::Installed
+			: entry.state == "failed"           ? NovaInstall::State::Failed
+			: entry.state == "cancelled"        ? NovaInstall::State::Cancelled
+			: entry.state == "waiting"          ? NovaInstall::State::Waiting
+												: NovaInstall::State::Handed;
+		row.progress = entry.progress.value_or(-1);
+		row.reason = entry.reason;
+		row.consoleCode = static_cast<uint32_t>(std::strtoul(entry.console_code.c_str(), nullptr, 16));
+		row.addedBy = entry.added_by;
+		out->rows.push_back(std::move(row));
+	}
+	return done;
+}
+
+NovaLinkResult NovaLink::addInstall(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, const NovaInstall &package, std::string *id, int timeoutMs)
+{
+	if(const NovaLinkResult opened = stayFor("installs.queue", host, port, credential, known, timeoutMs); !opened.ok)
+		return opened;
+	nova::InstallRequest request;
+	request.place = package.place;
+	request.path = package.path;
+	request.size = static_cast<std::uint64_t>(package.size);
+	request.content_id = package.contentId;
+	request.title = package.title;
+	const nova::Result<nova::Install> added = await(impl_->client->installs().add(request), timeoutMs);
+	if(!added)
+	{
+		if(lost(added.code()))
+			close();
+		return failure(added);
+	}
+	*id = added->install_id;
+	return success();
 }
 
 NovaLinkResult NovaLink::readLog(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,

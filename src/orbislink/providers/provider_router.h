@@ -71,6 +71,7 @@ public:
 
 	bool followsTasks() const override;
 	bool installsFromConsole() const override { return target_.ps5; }
+	bool onlyFromConsole() override;
 
 private:
 	using Action = std::function<InstallerResult(IInstallerBackend &)>;

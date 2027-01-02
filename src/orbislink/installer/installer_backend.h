@@ -48,6 +48,10 @@ struct InstallTaskHandle
 	std::string title;
 	// The address given is not where the package is any more: another try with it is no use.
 	std::function<bool()> moved;
+	// What the one who asks knows of the package, for an installer that has to say it: its exact size where it is, -1 if not known.
+	int64_t size = -1;
+	std::string contentId;
+	std::string name;
 };
 
 // Fields returned by /api/get_task_progress (see Remote Package Installer's
@@ -140,6 +144,8 @@ public:
 	// Whether it can install a package already on the console, by its path
 	// there (the PS5's installers can; the PS4's takes only http://).
 	virtual bool installsFromConsole() const { return false; }
+	// Whether that is all it takes: a package of the PC's has to be sent there first. May ask the console who installs there.
+	virtual bool onlyFromConsole() { return false; }
 };
 
 // Takes an installed title off the console so that a new version of its

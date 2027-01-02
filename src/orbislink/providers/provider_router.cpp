@@ -371,4 +371,14 @@ bool ProviderRouter::followsTasks() const
 	return true;
 }
 
+bool ProviderRouter::onlyFromConsole()
+{
+	ensureDetected();
+	std::lock_guard<std::mutex> lock(mutex_);
+	for(size_t i : order())
+		if(i < reports_.size() && reports_[i].offers(Capability::Install) && providers_[i]->installer())
+			return providers_[i]->installer()->onlyFromConsole();
+	return false;
+}
+
 } // namespace orbislink::provider

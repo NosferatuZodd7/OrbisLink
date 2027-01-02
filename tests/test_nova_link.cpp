@@ -5,6 +5,7 @@
 
 #include "nova_stuck_bridge.h"
 #include "orbislink/common/log.h"
+#include "orbislink/nova/nova_installer.h"
 #include "orbislink/nova/nova_link.h"
 #include "test_support.h"
 
@@ -28,7 +29,7 @@ namespace {
 struct Bridge
 {
 	std::mutex mutex;
-	std::vector<std::string> notices;
+	std::vector<std::string> notices, asked; // asked: of the console itself (power.*)
 	std::atomic<int> logins { 0 };
 	nova::mock::MockBridge bridge;
 	uint16_t port = 0;
@@ -71,6 +72,11 @@ struct Bridge
 			notices.push_back(text);
 		};
 		config.log = [this](const std::string &line) { logins += line.rfind("login ok", 0) == 0; };
+		config.on_power = [this](const std::string &method) {
+			std::lock_guard<std::mutex> lock(mutex);
+			asked.push_back(method);
+		};
+		config.job_step_interval = std::chrono::milliseconds(20);
 		config.fixtures_dir = fixtures;
 		config.pairing_code = "246810";
 		config.rate_limits = rateLimits;
@@ -244,6 +250,16 @@ ORBISLINK_TEST(only_what_a_sensor_of_the_console_says_is_a_reading)
 		{"id":"soc.temperature","value":61,"unit":"celsius","quality":"measured"},
 		{"id":"nova.uptime_ms","value":5,"unit":"ms","quality":"measured"}])"), &told).ok);
 	CHECK(told == (NovaReadings { { "cpu.temperature", 54 }, { "soc.temperature", 61 } }));
+	CHECK(read(*says(R"([{"id":"cpu.load","value":0.25,"unit":"ratio","quality":"measured"},
+		{"id":"fan.duty","value":1,"unit":"ratio","quality":"measured"},
+		{"id":"memory.used","value":5368709120,"unit":"bytes","quality":"measured"},
+		{"id":"memory.total","value":13421772800,"unit":"bytes","quality":"measured"},
+		{"id":"system.uptime","value":7384,"unit":"seconds","quality":"measured"}])"), &told).ok);
+	CHECK(told == (NovaReadings { { "cpu.load", 0.25 }, { "fan.duty", 1 }, { "memory.used", 5368709120. },
+		{ "memory.total", 13421772800. }, { "system.uptime", 7384 } }));
+	CHECK(read(*says(R"([{"id":"cpu.load","value":1.5,"unit":"ratio","quality":"measured"},
+		{"id":"fan.duty","value":-0.1,"unit":"ratio","quality":"measured"},
+		{"id":"memory.used","value":null,"unit":"bytes","quality":"unavailable"}])"), &told).ok && told.empty());
 	// Guessed, in another unit, none now, or no temperature a console can have.
 	for(const char *none : { R"([{"id":"cpu.temperature","value":54,"unit":"celsius","quality":"estimated"}])",
 			R"([{"id":"cpu.temperature","value":129,"unit":"fahrenheit","quality":"measured"}])",
@@ -262,6 +278,117 @@ ORBISLINK_TEST(only_what_a_sensor_of_the_console_says_is_a_reading)
 	CHECK(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).ok);
 	CHECK_EQ(mock.logins.load(), 1);
 	std::filesystem::remove_all(folder);
+}
+
+nova::ScopeSet controlScopes()
+{
+	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	scopes.add(nova::Scope::ManagePower);
+	scopes.add(nova::Scope::ManageInstalls);
+	return scopes;
+}
+
+ORBISLINK_TEST(the_console_is_turned_off_only_by_who_may_and_as_it_was_asked)
+{
+	Bridge mock;
+	NovaLink link;
+	const NovaDeviceCredential stranger = mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	CHECK(!link.power("127.0.0.1", mock.port, stranger, {}, NovaPower::TurnOff).ok);
+	const NovaDeviceCredential credential = mock.device(controlScopes());
+	CHECK(link.power("127.0.0.1", mock.port, credential, {}, NovaPower::Restart).ok);
+	for(int i = 0; i < 100; ++i)
+	{
+		std::this_thread::sleep_for(std::chrono::milliseconds(50));
+		std::lock_guard<std::mutex> lock(mock.mutex);
+		if(!mock.asked.empty())
+			break;
+	}
+	{
+		std::lock_guard<std::mutex> lock(mock.mutex);
+		CHECK(mock.asked == std::vector<std::string> { "power.restart" });
+	}
+	mock.turnOff("power.off");
+	CHECK_EQ(link.power("127.0.0.1", mock.port, credential, {}, NovaPower::TurnOff).code, std::string("CAPABILITY_UNSUPPORTED"));
+}
+
+ORBISLINK_TEST(a_path_is_in_one_of_the_two_places_or_in_none)
+{
+	std::string place, under;
+	CHECK(novaPlaceOf("/data/pkg/a/b.pkg", &place, &under) && place == "pkg" && under == "a/b.pkg");
+	CHECK(novaPlaceOf("/user/data/orbislink/staging/x/c.pkg", &place, &under) && place == "orbislink" && under == "x/c.pkg");
+	for(const char *none : { "/data/pkg/", "/data/pkg", "/data/other/a.pkg", "http://192.0.2.10/data/pkg/a.pkg", "/data/pkg/../a.pkg",
+			"/mnt/usb0/data/pkg/a.pkg", "" })
+		CHECK(!novaPlaceOf(none, &place, &under));
+}
+
+ORBISLINK_TEST(the_consoles_queue_installs_as_any_other_installer)
+{
+	Bridge mock;
+	const NovaDeviceCredential credential = mock.device(controlScopes());
+	const auto installer = makeNovaInstaller("127.0.0.1", mock.port, [credential] { return credential; }, {});
+	std::string why;
+	CHECK(installer->probe(&why));
+	CHECK(installer->onlyFromConsole() && installer->installsFromConsole());
+
+	InstallTaskHandle handle;
+	CHECK(!installer->installDirect({ "http://192.0.2.10/a.pkg" }, &handle).ok); // not on the console
+	CHECK(!installer->installDirect({ "/data/pkg/none.pkg" }, &handle).ok);      // not there
+	CHECK_EQ(handle.taskId, -1);
+	const auto ends = [&](const char *path, int64_t size, const char *contentId) {
+		InstallTaskHandle one;
+		one.size = size;
+		one.contentId = contentId;
+		one.name = "Jogo de Exemplo";
+		CHECK(installer->installDirect({ path }, &one).ok);
+		CHECK(one.taskId >= 0);
+		CHECK(installer->followAgain(one.taskId, path).ok);
+		CHECK(!installer->followAgain(one.taskId, "/data/pkg/another.pkg").ok);
+		TaskProgress progress;
+		for(int i = 0; i < 100; ++i)
+		{
+			progress = TaskProgress();
+			CHECK(installer->taskProgress(one.taskId, &progress).ok);
+			if(progress.finished() || progress.handedOver || !progress.errorText.empty())
+				break;
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		}
+		return progress;
+	};
+	CHECK(ends("/data/pkg/sample-game.pkg", 1048576, "XX0000-TEST00001_00-0000000000000000").finished());
+	const TaskProgress handed = ends("/data/orbislink/staging/tv/1/sample-unreadable.pkg", 262144, "XX0000-TEST00002_00-0000000000000000");
+	CHECK(handed.handedOver && !handed.finished());
+	const TaskProgress refused = ends("/data/pkg/sample-refused.pkg", 4096, "XX0000-TEST00003_00-0000000000000000");
+	CHECK(!refused.finished() && !refused.errorText.empty());
+	CHECK_EQ(static_cast<uint32_t>(refused.errorResult), 0x80990001u);
+
+	// What is in the list, and taking one that waits off it.
+	NovaLink link;
+	NovaInstalls queue;
+	const auto act = [&](NovaQueueAction action, const std::string &id = {}) {
+		return link.installs("127.0.0.1", mock.port, credential, {}, action, id, &queue);
+	};
+	CHECK(act(NovaQueueAction::Pause).ok && queue.paused);
+	CHECK_EQ(queue.rows.size(), static_cast<size_t>(3));
+	InstallTaskHandle waits;
+	waits.size = 1048576;
+	waits.contentId = "XX0000-TEST00001_00-0000000000000000";
+	CHECK(installer->installDirect({ "/data/pkg/sample-game.pkg" }, &waits).ok);
+	TaskProgress progress;
+	CHECK(installer->taskProgress(waits.taskId, &progress).ok && progress.waiting);
+	CHECK(act(NovaQueueAction::List).ok);
+	CHECK_EQ(queue.rows.front().title, std::string("sample-game.pkg")); // no name: its file's
+	CHECK_EQ(queue.rows.front().addedBy, std::string("OrbisLink"));
+	CHECK(installer->stopTask(waits.taskId).ok);
+	progress = TaskProgress();
+	CHECK(installer->taskProgress(waits.taskId, &progress).ok && !progress.errorText.empty());
+	CHECK(act(NovaQueueAction::Clear).ok && queue.rows.empty());
+	CHECK(act(NovaQueueAction::Resume).ok && !queue.paused);
+
+	// The part that installs is not there: as an installer that does not answer, which the app's queue waits for.
+	mock.turnOff("installs.queue");
+	const auto later = makeNovaInstaller("127.0.0.1", mock.port, [credential] { return credential; }, {});
+	CHECK(!later->probe(&why) && !why.empty());
+	CHECK(later->installDirect({ "/data/pkg/sample-game.pkg" }, &waits).unavailable());
 }
 
 ORBISLINK_TEST(which_enablers_run_is_asked_on_the_connection_the_login_left_open)

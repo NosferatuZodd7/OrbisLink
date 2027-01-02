@@ -70,9 +70,43 @@ struct NovaEnablers
 	std::vector<std::string> running() const;
 };
 
-// What the console's own sensors say now, by the protocol's names: "cpu.temperature" and "soc.temperature", in degrees
-// Celsius (PROTOCOL.md §10.10). One that is missing has no reading.
+// What the console says of itself now, by the protocol's names (PROTOCOL.md §10.10): "cpu.temperature" and "soc.temperature"
+// in degrees Celsius, "cpu.load" and "fan.duty" from 0 to 1, "memory.used" and "memory.total" in bytes and of the game that
+// runs, "system.uptime" in seconds. One that is missing has no reading.
 using NovaReadings = std::map<std::string, double>;
+
+// What can be asked of the console itself (PROTOCOL.md §10.11). Only when its user has just said yes.
+enum class NovaPower { TurnOff, Restart };
+
+// An entry of the queue of installs that lives on the console (PROTOCOL.md §10.12).
+struct NovaInstall
+{
+	// Handed: the console has it, and how it ends is not known. Never to be shown as installed or failed.
+	enum class State { Waiting, Installing, Installed, Handed, Failed, Cancelled };
+	std::string id;
+	std::string place; // "pkg" or "orbislink": novaPlaceOf()
+	std::string path;  // relative to it
+	int64_t size = 0;
+	std::string contentId;
+	std::string title;
+	State state = State::Waiting;
+	double progress = -1;   // 0 to 1; -1: the console does not say
+	std::string reason;     // why it failed, the protocol's word
+	uint32_t consoleCode = 0; // the console's own error, if it gave one
+	std::string addedBy;    // the name of the device that asked
+	bool over() const { return state != State::Waiting && state != State::Installing; }
+};
+
+struct NovaInstalls
+{
+	bool paused = false;
+	std::vector<NovaInstall> rows; // in the order they run, then the ended ones, newest first
+};
+
+enum class NovaQueueAction { List, Cancel, Pause, Resume, Clear };
+
+// The place and the path under it that a path on the console is in; false when it is in neither of the two.
+bool novaPlaceOf(const std::string &path, std::string *place, std::string *under);
 
 // One line of NOVA's own log (diagnostics.getLogs; NOVA leaves codes, secrets
 // and account ids out of it). To show on this PC only.
@@ -143,11 +177,11 @@ public:
 	// shows it on the console's screen only (PROTOCOL.md §10.7): codeOnScreen().
 	// The connection stays open for completePairing(). `notices` asks for
 	// NOTIFY_CONSOLE on top of the desktop's default permissions, `remotePlay` for
-	// PAIR_REMOTE_PLAY. The console gives that one only for a code on its screen,
-	// and only with features.screen_approval on (§10.4): otherwise the pairing goes
-	// on without it, and the credential's grantedScopes do not name it.
+	// PAIR_REMOTE_PLAY, `control` for MANAGE_POWER and MANAGE_INSTALLS. The console gives these only for a code on its
+	// screen, and only with features.screen_approval on (§10.4): otherwise the pairing goes
+	// on without them, and the credential's grantedScopes do not name them.
 	NovaLinkResult beginPairing(const std::string &host, uint16_t port, const std::string &clientName,
-		int timeoutMs = 5000, bool notices = false, bool remotePlay = false);
+		int timeoutMs = 5000, bool notices = false, bool remotePlay = false, bool control = false);
 	// The code the person typed; on success `out` holds the credential (its
 	// address is the host paired with) and the connection is closed. A wrong
 	// code or RATE_LIMITED keeps the pairing (it lives on this connection).
@@ -178,6 +212,19 @@ public:
 	// while somebody looks.
 	NovaLinkResult readSensors(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, NovaReadings *out, int timeoutMs = 5000);
+	// Once, closing its connection. ok: the console is about to be asked. An answer that was lost is never asked for again by
+	// itself: the console may be going down.
+	NovaLinkResult power(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, NovaPower what, int timeoutMs = 5000);
+	// The console's own queue of installs: does `action` (Cancel: of `id`), then reads the list; `out` may be null. Keeps its
+	// connection, a refusal too. Not more than once every 2 s.
+	NovaLinkResult installs(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, NovaQueueAction action, const std::string &id, NovaInstalls *out,
+		int timeoutMs = 5000);
+	// Puts a package that is whole on the console in that queue: its place, path, size, contentId and title. After an answer
+	// that was lost it may be there: installs() says.
+	NovaLinkResult addInstall(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, const NovaInstall &package, std::string *id, int timeoutMs = 5000);
 	// The last lines of NOVA's log, oldest first, at most `most`; then closes.
 	NovaLinkResult readLog(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, size_t most, std::vector<NovaLogLine> *out, int timeoutMs = 5000);
@@ -208,6 +255,9 @@ private:
 		NovaSessionInfo *out, int timeoutMs);
 	// open(), then whether this PC may use `capability` there (null: the Bridge says so itself when asked).
 	NovaLinkResult openFor(const char *capability, const std::string &host, uint16_t port,
+		const NovaDeviceCredential &credential, const provider::NovaIdentity &known, int timeoutMs);
+	// The same, unless the connection an earlier call left open is that one.
+	NovaLinkResult stayFor(const char *capability, const std::string &host, uint16_t port,
 		const NovaDeviceCredential &credential, const provider::NovaIdentity &known, int timeoutMs);
 	bool loggedIn() const; // on the connection an earlier call left open
 	// The same, and to this console as this device: a call for another one opens its own.

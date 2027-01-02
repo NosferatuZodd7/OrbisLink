@@ -1530,6 +1530,15 @@ void InstallQueue::runDirectInstall(QueueTask task)
 		return;
 	}
 
+	// Who installs there takes only what is on the console's own disk: it is sent first, and that copy goes once it is installed.
+	if(deps_.ftp && deps_.installer->onlyFromConsole())
+	{
+		task.mode = TransferMode::FtpUpload;
+		task.installAfter = task.deleteAfterInstall = true;
+		requeue(&task, std::string());
+		return;
+	}
+
 	const Settings now = settings();
 	task.httpToken = deps_.httpServer->registerFile(task.localPath, baseName(task.localPath),
 		now.restrictToConsoleIp ? now.consoleAddress : std::string());
@@ -1770,6 +1779,10 @@ std::string InstallQueue::consoleTaskName(int number) const
 InstallerResult InstallQueue::startInstall(QueueTask &task, const std::string &uri, InstallTaskHandle *handle)
 {
 	std::string at = uri;
+	handle->contentId = task.contentId;
+	handle->name = task.title;
+	if(startsWith(uri, "/") && deps_.ftp && deps_.installer->onlyFromConsole())
+		handle->size = sizeThere(*deps_.ftp, uri);
 	const auto ask = [&]() {
 		for(;;)
 		{
@@ -1856,6 +1869,8 @@ void InstallQueue::runConsoleInstall(QueueTask task)
 	// A PS5's installer may refuse every path of its own disk (0x80B2150F, seen with nexHEN v1.50) and take the same package
 	// over HTTP: one that this PC still has is installed from here.
 	const auto fromThisPc = [&]() {
+		if(deps_.installer->onlyFromConsole())
+			return false;
 		if(task.errorCode == kPs5PathRefused && startsWith(task.remotePath, "/data/")) // not of another drive
 			refusesPaths(settings().consoleAddress, true);
 		if(task.localPath == task.remotePath || fileSize(task.localPath) < 0 || isOutOfSpaceError(task.errorCode))
@@ -2260,7 +2275,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	if(passing)
 		task.remotePath = own + "/" + baseName(task.remotePath);
 	// A PS5 that refused a path gets it from this PC in any case: the copy there would only be deleted.
-	if(passing && deps_.installer && deps_.installer->installsFromConsole() && refusesPaths(cfg.consoleAddress))
+	if(passing && deps_.installer && deps_.installer->installsFromConsole() && refusesPaths(cfg.consoleAddress)
+		&& !deps_.installer->onlyFromConsole())
 	{
 		if(!task.sending.empty()) // what an earlier try left there
 		{
@@ -2525,7 +2541,8 @@ void InstallQueue::runFtpUpload(QueueTask task)
 	{
 		const std::string remotePath = task.remotePath;
 		// A PS5 installs the copy just put there, by its path: nothing is sent twice, but to one that refused a path before.
-		const bool byPath = deps_.installer && deps_.installer->installsFromConsole() && !refusesPaths(cfg.consoleAddress);
+		const bool byPath = deps_.installer && deps_.installer->installsFromConsole()
+			&& (!refusesPaths(cfg.consoleAddress) || deps_.installer->onlyFromConsole());
 		// Right after this upload, before the next one: the package just
 		// sent installs now, not once every other upload is done.
 		const std::vector<std::string> ids = enqueue({ task.localPath },

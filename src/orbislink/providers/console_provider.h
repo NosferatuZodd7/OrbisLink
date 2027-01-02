@@ -194,6 +194,11 @@ ProviderReport emptyReport(const std::string &id, const std::string &name);
 // Whether `version` is in `checked` (exact match).
 bool versionChecked(const std::string &version, const std::vector<std::string> &checked);
 
+// The queue of installs of the NOVA at `host`, once this PC logged in to one that has it and may use it (nova/nova_installer.h);
+// null: none any more. makeNovaProvider's installer is whichever is there at each call.
+void setNovaInstaller(const std::string &host, std::shared_ptr<IInstallerBackend> installer);
+std::shared_ptr<IInstallerBackend> novaInstaller(const std::string &host);
+
 std::unique_ptr<ConsoleProvider> makeNovaProvider(const ProviderTarget &target);
 std::unique_ptr<ConsoleProvider> makeGoldHenRpiProvider(const ProviderTarget &target);
 std::unique_ptr<ConsoleProvider> makeNexHenProvider(const ProviderTarget &target);
