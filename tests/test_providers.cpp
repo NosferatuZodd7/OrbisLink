@@ -1444,7 +1444,8 @@ ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
 }
 
 // GoldHEN's payload loader and etaHEN's DPI v1, which shows a notification for each connection.
-ORBISLINK_TEST(nexhen_is_not_looked_for_on_the_9090_of_goldhen_or_etahen)
+// GoldHEN's is never asked either, by anybody (test_console_said).
+ORBISLINK_TEST(nexhen_is_not_looked_for_on_the_9090_of_etahen)
 {
 	const auto asked = [](const std::string &greeting, uint16_t port) {
 		auto nexHen = std::make_unique<ScriptedProvider>("nexhen", Support::Supported);
@@ -1460,11 +1461,8 @@ ORBISLINK_TEST(nexhen_is_not_looked_for_on_the_9090_of_goldhen_or_etahen)
 		CHECK_EQ(facts.jailbreak.name == "nexHEN", installer.probes == 1);
 		return installer.probes;
 	};
-	for(const char *greeting : { "220 GoldHEN FTP Server v1.3", "220 Welcome to etaHEN 2.5B FTP" })
-	{
-		CHECK_EQ(asked(greeting, 9090), 0);
-		CHECK_EQ(asked(greeting, 12800), 1); // where a PS4's nexHEN answers
-	}
+	CHECK_EQ(asked("220 Welcome to etaHEN 2.5B FTP", 9090), 0);
+	CHECK_EQ(asked("220 Welcome to etaHEN 2.5B FTP", 12800), 1); // where a PS4's nexHEN answers
 	CHECK_EQ(asked("220-Welcome to ftpsrv.elf running on pid 77", 9090), 1); // nexHEN's own
 }
 
