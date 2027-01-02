@@ -130,7 +130,8 @@ byte for byte). In order:
 - While it is not known whether a console is a PS4 or a PS5, its jailbreak says
   it: etaHEN and OnionHEN run on a PS5, GoldHEN on a PS4. A nexHEN known only by
   its folder does not: it runs on both.
-- A PS4 is never asked on 9090, where a payload loader may listen: with the
+- A PS4 is never asked on 9090, where a payload loader may listen, nor is any
+  console where GoldHEN answers, whatever it was saved as: with the
   setting at 9090 (a nexHEN on a PS5) it is asked on 12800, and so is etaHEN's
   DPI v2, which is never on 9090. A PS5 is not asked `is_exists`, so a PS5
   payload with that API is not used.
