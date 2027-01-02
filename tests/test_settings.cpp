@@ -533,11 +533,14 @@ ORBISLINK_TEST(the_scene_a_theme_draws_is_kept_as_the_person_set_it)
 	settings.theme = "ember";
 	CHECK_EQ(settings.scene.theme, std::string("ember"));
 	settings.scene = { false, 170, 50, 0, true, "bloom" };
+	CHECK(settings.soundLight);
+	settings.soundLight = false;
 	bool ok = false;
 	Settings restored = Settings::fromJson(settings.toJson(), &ok);
 	CHECK(ok);
 	CHECK_EQ(restored.theme, std::string("ember"));
 	CHECK(!restored.scene.shown && restored.scene.light);
+	CHECK(!restored.soundLight);
 	CHECK_EQ(restored.scene.sparks, 170);
 	CHECK_EQ(restored.scene.glow, 50);
 	CHECK_EQ(restored.scene.speed, 0);

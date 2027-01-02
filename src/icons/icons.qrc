@@ -23,6 +23,7 @@
         <!-- Ember, Bloom and Tactical (scripts/make-room.py). -->
         <file>ember-still.jpg</file>
         <file>bloom-still.jpg</file>
+        <file>hexlines.png</file>
         <file>hexfield.png</file>
         <file>caution.png</file>
         <!-- The themes' previews in Settings → Appearance (scripts/make-thumbs.py). -->

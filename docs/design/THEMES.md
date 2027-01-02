@@ -54,6 +54,9 @@ shared part: no page decides again.
     edge. Never under another page, over what could not be read, in a list, or near Remote Play. A picture drawn for
     another theme (the stage Remote Play starts on, the discs) takes this theme's colours.
 13. **What is copied or compared is in the monospaced font:** addresses, identifiers, paths, sizes, ports, file names.
+14. **The light that follows a game's sound** (`SoundLight.qml`) is behind the panes, never over the picture, in the
+    theme's two fill colours; in Tactical it is the lines of the field that light up. It takes 0.4 s to come and 1.25 s to
+    go: nothing may flash. Gone with reduced motion, in full screen, muted or in the background.
 
 On a TV and on the phone page the same rules hold with each app's own sizes. Focus is the theme's ring outside the item,
 and is never drawn as what is chosen is.

@@ -256,6 +256,8 @@ struct Settings
 	std::map<std::string, std::string> backgroundTones;
 	// Light moving slowly over the background, as through water.
 	bool backgroundMotion = true;
+	// With Remote Play, a light in the background that follows the game's sound.
+	bool soundLight = true;
 	// The Orbit theme's animated background: "on" (30 fps), "reduced"
 	// (15 fps) or "off" (one still frame).
 	std::string backgroundAnimation = "on";

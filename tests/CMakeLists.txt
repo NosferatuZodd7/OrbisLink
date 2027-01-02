@@ -32,6 +32,7 @@ set(ORBISLINK_TESTS
 	test_console_locator
 	test_update
 	test_pcm_convert
+	test_sound_level
 	test_save_vault
 	test_stored_zip
 	test_garlic_helper

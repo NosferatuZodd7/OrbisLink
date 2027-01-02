@@ -1860,6 +1860,14 @@ void StreamController::setMuted(bool muted)
 	emit mutedChanged();
 }
 
+QPointF StreamController::soundLevel()
+{
+	if(demo_)
+		return streaming_ && !audio_.muted() ? QPointF(0.8, 0.6) : QPointF();
+	const SoundLevel::Levels levels = audio_.takeLevel();
+	return QPointF(levels.low, levels.rest);
+}
+
 QString StreamController::microphoneState() const
 {
 	if(!microphone_.active() || !session_->microphoneActive())

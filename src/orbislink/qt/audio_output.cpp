@@ -431,6 +431,7 @@ void AudioOutput::write(const int16_t *pcm, size_t samples)
 		channels = format_.channelCount();
 		samplesPlayed_ += static_cast<qint64>(samples);
 		++framesReceived_;
+		level_.add(pcm, samples, channels, format_.sampleRate());
 
 		if(converter_.needed())
 		{
@@ -446,6 +447,12 @@ void AudioOutput::write(const int16_t *pcm, size_t samples)
 
 	queue_.push(reinterpret_cast<const char *>(pcm),
 		static_cast<qint64>(samples) * channels * 2);
+}
+
+SoundLevel::Levels AudioOutput::takeLevel()
+{
+	QMutexLocker lock(&mutex_);
+	return level_.take();
 }
 
 void AudioOutput::setMuted(bool muted)

@@ -2,6 +2,7 @@
 #pragma once
 
 #include "orbislink/common/pcm_convert.h"
+#include "orbislink/common/sound_level.h"
 
 #include <QAudio>
 #include <QAudioFormat>
@@ -84,6 +85,8 @@ public:
 
 	bool muted() const { return muted_; }
 	void setMuted(bool muted);
+	// How strong what was played since the last time is.
+	SoundLevel::Levels takeLevel();
 
 	// So the interface can say what is going on with the sound instead of
 	// leaving the person staring at a silent stream: "stopped", "playing",
@@ -114,6 +117,7 @@ private:
 	QAudioFormat format_;      // what the console sends
 	QAudioFormat deviceFormat_; // what the card accepts (may differ)
 	PcmConverter converter_;
+	SoundLevel level_;
 	QTimer *watchdog_ = nullptr;
 	// We write into the QIODevice QAudioSink returns, instead of waiting
 	// for it to come and fetch. See the note in ensureStarted(): the mode

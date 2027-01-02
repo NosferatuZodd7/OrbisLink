@@ -114,6 +114,7 @@
         <file alias="OrbitBackground.qml">OrbitBackground.qml</file>
         <file alias="AsciiScene.qml">AsciiScene.qml</file>
         <file alias="SceneSlot.qml">SceneSlot.qml</file>
+        <file alias="SoundLight.qml">SoundLight.qml</file>
         <file alias="SignText.qml">SignText.qml</file>
         <file alias="CautionBand.qml">CautionBand.qml</file>
         <file alias="OrbitSoft.qml">OrbitSoft.qml</file>

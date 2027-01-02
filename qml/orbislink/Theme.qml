@@ -207,6 +207,9 @@ QtObject {
     property bool solidChoice: false
     // The signs beside the pages' names (Tokens.MARKS).
     property bool marks: false
+    // The light that follows the game's sound (SoundLight.qml): its strongest, and the picture of lines it lights, if not two glows.
+    readonly property real soundGlow: light ? 0.5 : 0.85
+    readonly property url soundLines: marks ? "qrc:/icons/hexlines.png" : ""
     readonly property color titleText: marks ? accentText : textPrimary
     function markOf(page) { return marks && Tokens.MARKS[page] ? Tokens.MARKS[page] : "" }
     // The caution bands' colour; "" for a theme without them.
