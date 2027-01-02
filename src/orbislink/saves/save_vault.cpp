@@ -2203,10 +2203,15 @@ std::vector<SaveInfo> SaveVault::scan(SaveRemote &remote, std::string *error, co
 				std::string flat = file.relative.substr(5);
 				std::replace(flat.begin(), flat.end(), '/', '_');
 				const std::string target = joinPath(local, flat);
-				if(fileSize(target) != file.size)
+				// A param.sfo keeps its size while the game changes its texts: when it was written says so.
+				const std::string stamp = target + ".when";
+				std::vector<uint8_t> when;
+				readFile(stamp, &when);
+				if(fileSize(target) != file.size || std::string(when.begin(), when.end()) != file.modified)
 				{
 					std::string downloadError;
-					remote.download(consolePathOf(save, file.relative), target, &downloadError);
+					if(remote.download(consolePathOf(save, file.relative), target, &downloadError))
+						writeFileReplacing(stamp, file.modified);
 				}
 				if(startsWithBytes(target, "\0PSF", 4))
 					readSfo(target, save);
