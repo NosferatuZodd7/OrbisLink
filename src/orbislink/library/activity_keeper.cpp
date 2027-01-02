@@ -35,7 +35,7 @@ ActivityKeeper::ActivityKeeper(Setup setup)
 	, run_(randomToken(4))
 	, ftp_([this]() {
 		FtpClient::Config config = setup_.ftp;
-		config.maxConnections = 1;
+		config.atOnce = nullptr;
 		config.maxRetries = 0;
 		config.connectTimeoutSeconds = std::min(config.connectTimeoutSeconds, 5);
 		config.idleTimeoutSeconds = std::min(config.idleTimeoutSeconds, 10);

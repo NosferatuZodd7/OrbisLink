@@ -362,6 +362,20 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
 	add_test(NAME test_game_dialog COMMAND test_game_dialog)
 endif()
 
+# The copies to this PC as the window drives them, with the app stood in for.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
+	add_executable(test_library_controller
+		test_library_controller.cpp
+		library_page/orbislink/qt/app_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/library_controller.h
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/library_controller.cpp)
+	set_target_properties(test_library_controller PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_library_controller PRIVATE orbislink_core Qt6::Core Qt6::Gui)
+	target_include_directories(test_library_controller BEFORE PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/library_page ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_library_controller COMMAND test_library_controller)
+endif()
+
 # The save vault as the window drives it, against an FTP server in memory.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Sql)
 	add_executable(test_saves_controller

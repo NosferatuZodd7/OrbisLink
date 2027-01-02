@@ -56,7 +56,8 @@ installer).
 | one per HTTP connection | HTTP server | serves one Range; detached, counted in `activeWorkers_` |
 | `InstallQueue::worker_` | queue | runs **one** task at a time |
 | `ConsoleManager::thread_` | console | checks the services every 10 s |
-| FTP calls | caller's thread | limited to 1 (up to 2) by `FtpClient::Slot` |
+| FTP calls | caller's thread | files limited to 1 (up to 10, for each console) by `FtpClient::Slot` |
+| `LibraryController::lines_`, one per console copied from | copies to this PC | begins their files; `AtOnce` adds threads as the number asks |
 | chiaki's own threads | Remote Play | session, video, audio, discovery |
 
 Rules: all shared state goes through `std::mutex`; *listeners* are called

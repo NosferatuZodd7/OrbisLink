@@ -563,6 +563,12 @@ std::vector<DamagedFile> takeDamagedFiles()
 	return std::exchange(damagedFiles, {});
 }
 
+int64_t (*freeBytesOn)(const std::string &) = [](const std::string &folder) -> int64_t {
+	std::error_code error;
+	const std::filesystem::space_info space = std::filesystem::space(std::filesystem::u8path(folder), error);
+	return error ? -1 : static_cast<int64_t>(space.available);
+};
+
 std::string humanBytes(int64_t bytes)
 {
 	if(bytes < 0)

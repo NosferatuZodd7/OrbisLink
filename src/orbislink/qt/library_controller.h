@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "orbislink/ftp/at_once.h"
 #include "orbislink/ftp/ftp_client.h"
 
 #include <QMap>
@@ -17,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 namespace orbislink {
 
@@ -44,7 +46,8 @@ class LibraryController : public QObject
 	// (installs and conversions have their own cards there):
 	// [{ id, kind ("mount"/"copy"), name, icon, console, state
 	//    ("working"/"done"/"error"/"cancelled"), stageText, message; a copy
-	//    also percent, speedText, etaText, amountText and folder }]
+	//    also percent, speedText, etaText, amountText, folder and, with
+	//    several on their way, files: [{ name, percent }] }]
 	Q_PROPERTY(QVariantList jobs READ jobs NOTIFY jobsChanged)
 	Q_PROPERTY(bool scanning READ scanning NOTIFY itemsChanged)
 	Q_PROPERTY(bool scanned READ scanned NOTIFY itemsChanged)
@@ -59,6 +62,13 @@ public:
 	bool scanning() const { return scanning_; }
 	bool scanned() const { return scanned_; }
 	bool busy() const { return busy_; }
+
+	// Whether names that differ only in case are one file on this PC. Tests turn it.
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+	static inline bool foldsCase = true;
+#else
+	static inline bool foldsCase = false;
+#endif
 
 	// The copies not finished when the app closes, kept for the next time
 	// (copies.json beside the settings) and shown then, stopped, to go on.
@@ -86,10 +96,12 @@ public:
 		// The one here already of its name, of another size than the one listed: the same after all if the console, asked
 		// again (FtpClient::Config::asStored), says that size.
 		QString there;
+		// Another of the same folder has its name and ".part": what is there is not the beginning of this one.
+		bool fresh = false;
 	};
 	// Copies a title's files from the console into `folder`, as they are:
-	// one card in the installs panel, one title at a time, each at the
-	// network's full speed.
+	// one card in the installs panel. Of each console as many files at the
+	// same time as FtpClient::Config::atOnce says, in the order asked for.
 	// With `thenInstallOn` (another console's address), once the copy is
 	// whole that console becomes the one in use and the files go to its
 	// queue: the game, its update and add-ons installed there.
@@ -162,8 +174,22 @@ private:
 	void enqueueCopy(CopyJob job);
 	// The card of a copy, waiting.
 	QVariantMap copyCard(const CopyJob &job, const QString &itemKind, qint64 total) const;
-	void copyLoop();
-	void runCopy(const CopyJob &job);
+	// A copy on its way, and the copies of one console with their thread: one console does not wait for another.
+	struct Copying;
+	struct Line
+	{
+		std::deque<std::shared_ptr<Copying>> copies; // not all begun; under copyMutex_
+		int most = 1; // how many files at the same time, as it was last seen
+		std::thread thread;
+	};
+	void copyLoop(Line &line);
+	AtOnce::Work nextFile(Line &line);
+	bool prepareCopy(const std::shared_ptr<Copying> &copying); // false: it is over, and said
+	void copyFile(Copying &copy, size_t index);
+	QVariantMap howFar(Copying &copy) const; // for its card; with copy.mutex held
+	void endCopy(Copying &copy);
+	void sayEnded(Copying &copy, const QString &state, const QString &message);
+	void post(const Copying &copy, const QVariantMap &fields);
 	// Which console is at `address`, the first time; after that, where that one is now. False: it is no longer in the list.
 	bool locate(QString *address, std::string *console) const;
 	void loadUnfinishedCopies();
@@ -182,12 +208,13 @@ private:
 	std::thread scanner_;
 	std::thread worker_;
 
-	// The copies to this PC, one after the other on their own thread.
+	// The copies to this PC, by the console they come from.
 	std::mutex copyMutex_;
 	std::condition_variable copyWake_;
-	std::deque<CopyJob> copies_;
+	std::map<std::string, Line> lines_;
+	std::vector<std::weak_ptr<Copying>> copying_; // each may still need room on its disk
+	QSet<QString> writing_;       // the local files being written, by keysOf(): no two copies write the same one
 	std::map<QString, std::shared_ptr<std::atomic<bool>>> copyCancels_;
-	std::thread copier_;
 	// Every copy's recipe, by its card (interface thread only): to go again.
 	QMap<QString, CopyJob> copyRecipes_;
 	// The same for the other jobs with a card (put on the home screen, run,

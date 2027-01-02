@@ -897,33 +897,63 @@ Item {
         // A move between two disks of the console (through this PC), or a
         // file brought here to be dragged out: one at a time, here.
         // Downloads go to the queue.
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: Theme.space2
+            Layout.maximumHeight: implicitHeight
+            spacing: Theme.space1
             visible: app.downloadActive
 
-            ElideText {
-                Layout.maximumWidth: Theme.inspectorWidth / 3
-                text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
-                    : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
-                    : qsTr("Downloading %1").arg(app.downloadName)
-                color: Theme.textSecondary
-                font: Theme.typeCaption
-                elide: Text.ElideMiddle
-            }
-            ProgressTrack {
+            RowLayout {
                 Layout.fillWidth: true
-                value: app.downloadProgress
-                valueText: qsTr("%1%").arg(Math.round(app.downloadProgress * 100))
+                spacing: Theme.space2
+
+                ElideText {
+                    Layout.maximumWidth: Theme.inspectorWidth / 3
+                    text: app.downloadCopying ? qsTr("Copying %1").arg(app.downloadName)
+                        : app.downloadMoving ? qsTr("Moving %1").arg(app.downloadName)
+                        : qsTr("Downloading %1").arg(app.downloadName)
+                    color: Theme.textSecondary
+                    font: Theme.typeCaption
+                    elide: Text.ElideMiddle
+                }
+                ProgressTrack {
+                    Layout.fillWidth: true
+                    value: app.downloadProgress
+                    valueText: qsTr("%1%").arg(Math.round(app.downloadProgress * 100))
+                }
+                StyledToolButton {
+                    iconName: "close"
+                    chip: true
+                    Accessible.name: qsTr("Cancel")
+                    ToolTip.visible: hovered
+                    ToolTip.delay: Theme.tooltipDelay
+                    ToolTip.text: qsTr("Cancel")
+                    onClicked: app.cancelDownload()
+                }
             }
-            StyledToolButton {
-                iconName: "close"
-                chip: true
-                Accessible.name: qsTr("Cancel")
-                ToolTip.visible: hovered
-                ToolTip.delay: Theme.tooltipDelay
-                ToolTip.text: qsTr("Cancel")
-                onClicked: app.cancelDownload()
+            // Several files on their way: how far each is. Four are seen, or as many as a low window leaves room for.
+            Flickable {
+                id: eachFile
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                Layout.preferredHeight: Math.min(contentHeight, 68)
+                Layout.maximumHeight: Layout.preferredHeight
+                visible: app.downloadFiles.length > 1
+                contentHeight: lines.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                ColumnLayout {
+                    id: lines
+                    width: eachFile.width - 10
+                    spacing: Theme.space1
+                    Repeater {
+                        // Their number, not the list: told five times a second, that would scroll back each time.
+                        model: app.downloadFiles.length
+                        FileProgressLine { file: app.downloadFiles[index] || { name: "", percent: 0 } }
+                    }
+                }
             }
         }
 

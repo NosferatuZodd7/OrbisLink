@@ -839,6 +839,7 @@ Item {
                                     valueText: root.percentText(job.percent)
                                     speed: entry.running ? (job.speedText || "") : ""
                                     eta: entry.running ? (job.etaText || "") : ""
+                                    files: working ? job.files || [] : []
                                     message: working ? "" : (job.message || "")
                                     messageError: job.state === "error"
 
@@ -1018,6 +1019,25 @@ Item {
                         color: Theme.textSecondary
                         font: Theme.typeCaption
                         horizontalAlignment: Text.AlignRight
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.space2
+                    ElideText {
+                        Layout.fillWidth: true
+                        text: qsTr("Files at the same time")
+                        color: Theme.textSecondary
+                        font: Theme.typeCaption
+                    }
+                    // Its note pops up: as text here it would take the cards' place in a low window.
+                    FilesAtOnceCombo {
+                        id: filesAtOnce
+                        Layout.preferredWidth: 92
+                        ToolTip.visible: hovered && !popup.visible
+                        ToolTip.delay: Theme.tooltipDelay
+                        ToolTip.text: note
                     }
                 }
             }

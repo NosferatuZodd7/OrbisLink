@@ -84,7 +84,7 @@ jobs:
   # Two threads using the same thing at once: ThreadSanitizer ends the test
   # with an error on any warning, even when every check passes.
   linux-threads:
-    name: Linux — HTTP servers with ThreadSanitizer
+    name: Linux — HTTP servers and FTP copies with ThreadSanitizer
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -100,9 +100,9 @@ jobs:
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_FLAGS=-fsanitize=thread \
             -DORBISLINK_BUILD_GUI=OFF -DORBISLINK_BUILD_CLI=OFF -DORBISLINK_ENABLE_STREAM=OFF
       - name: Build
-        run: cmake --build build --target test_local_http_server test_web_remote_server
+        run: cmake --build build --target test_local_http_server test_web_remote_server test_remote_move
       - name: Test
-        run: ctest --test-dir build -R '^test_(local_http|web_remote)_server$' --no-tests=error --output-on-failure --timeout 300
+        run: ctest --test-dir build -R '^test_(local_http_server|web_remote_server|remote_move)$' --no-tests=error --output-on-failure --timeout 300
 
   linux-gui:
     name: Linux — graphical interface (Qt 6)

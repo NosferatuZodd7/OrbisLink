@@ -67,6 +67,8 @@ extern "C" {
 #include <cmath>
 #include <cctype>
 #include <map>
+#include <mutex>
+#include <numeric>
 #include <set>
 
 namespace orbislink {
@@ -359,7 +361,7 @@ bool AppController::asSettings(const ConsolePost &post, const ConsoleEntry &cons
 {
 	const Settings now = settingsFor(settings_, console.address);
 	const FtpClient::Config ftp = post.ftp->config();
-	return ftp.host == console.address && ftp.port == now.ftpPort && ftp.maxConnections == now.ftpMaxConnections
+	return ftp.host == console.address && ftp.port == now.ftpPort
 		&& ftp.advancedMode == now.ftpAdvancedMode && post.installerPort == now.installerPort && post.ps5 == consoleIsPs5(console.address);
 }
 
@@ -593,7 +595,7 @@ void AppController::makePost(const SavedQueue &saved)
 	FtpClient::Config ftpConfig;
 	ftpConfig.host = its.consoleAddress;
 	ftpConfig.port = its.ftpPort;
-	ftpConfig.maxConnections = its.ftpMaxConnections;
+	askAtOnce(&ftpConfig, its.consoleAddress);
 	ftpConfig.advancedMode = its.ftpAdvancedMode;
 	ftpConfig.mayChange = [who = who_, id = saved.console.id, address = its.consoleAddress](std::string *why) {
 		return who->mayChange(id, address, why);
@@ -2058,7 +2060,49 @@ FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) 
 	config.port = settingsFor(settings_, address).ftpPort;
 	config.mayChange = mayChangeAt(address);
 	config.connectionLost = [who = who_, address]() { who->askAgain(address); };
+	askAtOnce(&config, address);
 	return config;
+}
+
+void AppController::askAtOnce(FtpClient::Config *config, const std::string &address) const
+{
+	const std::string console = consoleAt(address);
+	std::shared_ptr<std::atomic<int>> &files = atOnce_[console];
+	if(!files)
+		files = std::make_shared<std::atomic<int>>(settingsFor(settings_, address).ftpMaxConnections);
+	config->atOnce = files;
+	config->tookFewer = [self = const_cast<AppController *>(this), life = lifeline_, console]() {
+		life->post([self, console]() { self->tookFewer(console); });
+	};
+}
+
+void AppController::tellAtOnce()
+{
+	for(auto &[console, files] : atOnce_)
+		if(const int now = settingsFor(settings_, addressOf(console)).ftpMaxConnections; files->exchange(now) != now)
+			tookTold_.erase(console);
+}
+
+void AppController::setFtpAtOnce(int files)
+{
+	if(files == ftpAtOnce())
+		return;
+	setFtpMaxConnectionsFor(settings_, settings_.consoleAddress, files);
+	store_.save(settings_);
+	tellAtOnce();
+	emit settingsChanged();
+}
+
+void AppController::tookFewer(const std::string &console)
+{
+	// The first is refused before the others are all in: how many it takes is known a moment later.
+	QTimer::singleShot(3000, this, [this, console]() {
+		const FtpClient::Config config = ftpClientConfigFor(addressOf(console));
+		const int most = FtpClient::mostLetIn(config);
+		if(most < 1 || most >= FtpClient::filesAtOnce(config) || !tookTold_.insert(console).second)
+			return;
+		emit notify(tr("FTP"), tr("The console took only %1 at a time. The other files wait for their turn.").arg(most), false);
+	});
 }
 
 FtpClient::Config AppController::ftpCopyConfigFor(const std::string &address) const
@@ -4745,7 +4789,7 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 	if(moves.empty())
 		return;
 	// Between two disks (and every copy) it goes through this PC, on the
-	// transfer bar: one transfer at a time there.
+	// transfer bar: one transfer at a time there, of as many files as asked.
 	if(downloadActive_)
 	{
 		emit notify(title,
@@ -4761,59 +4805,98 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 	if(const FtpClient::Config config = ftpCopyConfigFor(settings_.consoleAddress); config.asStored)
 		stored = std::make_shared<FtpClient>(config);
 	std::thread([this, life = lifeline_, ftp = ftp_, stored, cancel = downloadCancel_, moves, scratch, copy]() {
+		std::mutex mutex; // of all that follows: several go at the same time
 		bool shown = false;
 		bool cancelled = false;
 		int moved = 0;
 		QString failure;
 		QString lastTarget;
-		for(const auto &[from, to] : moves)
-		{
+		std::vector<double> parts(moves.size(), 0.0); // how far each is
+		std::map<size_t, QString> going;
+		std::map<std::string, double> files;
+		int64_t lastPost = 0;
+		AtOnce atOnce([config = ftp->config()]() { return FtpClient::filesAtOnce(config); });
+		const auto one = [&](size_t index) {
+			const auto &[from, to] = moves[index];
 			const QString shownName = QString::fromStdString(baseName(from));
-			int64_t lastPost = 0;
 			bool announced = false;
 			bool throughPc = false;
 			const FtpProgressCallback progress = [&](int64_t done, int64_t total) {
 				if(cancel->load())
 					return false;
+				std::lock_guard<std::mutex> lock(mutex);
+				parts[index] = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+				going[index] = shownName;
 				const int64_t now = monotonicMillis();
 				if(!announced || now - lastPost >= 200)
 				{
-					const double fraction = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+					const double fraction = std::accumulate(parts.begin(), parts.end(), 0.0) / static_cast<double>(parts.size());
+					const QString name = going.size() == 1 ? shownName : tr("%n item(s)", "", static_cast<int>(going.size()));
+					QVariantList each;
+					for(const auto &[file, part] : files)
+						each << QVariantMap { { QStringLiteral("name"), QString::fromStdString(baseName(file)) },
+							{ QStringLiteral("percent"), 100.0 * part } };
 					const bool first = !announced;
 					announced = true;
 					shown = true;
 					lastPost = now;
-					life->post([this, fraction, first, shownName, copy]() {
+					life->post([this, fraction, first, shownName, name, each, copy]() {
 						if(first)
 						{
 							downloadActive_ = true;
 							downloadMoving_ = !copy;
 							downloadCopying_ = copy;
-							downloadName_ = shownName;
 							setStatusMessage(copy ? tr("Copying %1 through this PC…").arg(shownName)
 												  : tr("Moving %1 to another disk through this PC…").arg(shownName));
 						}
+						downloadName_ = name;
+						downloadFiles_ = each;
 						downloadProgress_ = fraction;
 						emit downloadChanged();
 					});
 				}
 				return true;
 			};
-			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress)
-										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get());
+			ManyFiles many { &atOnce, [&](const std::string &file, int64_t done, int64_t total) {
+				std::lock_guard<std::mutex> lock(mutex);
+				if(done < 0)
+					files.erase(file);
+				else
+					files[file] = total > 0 ? static_cast<double>(done) / static_cast<double>(total) : 0.0;
+			} };
+			if(copy && stored && FtpClient::filesAtOnce(ftp->config()) > 1)
+				ftp->dropIdleHandles();
+			const FtpResult result = copy ? copyOnConsole(stored ? *stored : *ftp, from, to, scratch, progress, many)
+										  : moveOnConsole(*ftp, from, to, scratch, progress, &throughPc, stored.get(), many);
+			std::lock_guard<std::mutex> lock(mutex);
+			going.erase(index);
+			parts[index] = 1.0;
 			if(result.cancelled || cancel->load())
-			{
 				cancelled = true;
-				break;
-			}
-			if(!result.ok)
+			else if(!result.ok)
 			{
 				if(failure.isEmpty())
 					failure = tr("%1: %2").arg(shownName, translateMessage(result.message));
-				continue;
 			}
-			++moved;
-			lastTarget = QString::fromStdString(to);
+			else
+			{
+				++moved;
+				lastTarget = QString::fromStdString(to);
+			}
+		};
+		size_t next = 0;
+		atOnce.run([&]() -> AtOnce::Work {
+			std::lock_guard<std::mutex> lock(mutex);
+			if(cancelled || cancel->load() || next >= moves.size())
+				return {};
+			return [&one, index = next++]() { one(index); };
+		});
+		// At one at a time they are kept for what comes next, as ever; as many as files would keep the other pages out.
+		if(FtpClient::filesAtOnce(ftp->config()) > 1)
+		{
+			ftp->dropIdleHandles();
+			if(stored)
+				stored->dropIdleHandles();
 		}
 		const int count = static_cast<int>(moves.size());
 		life->post(
@@ -4825,6 +4908,7 @@ void AppController::transferOnConsole(const QStringList &paths, const QString &d
 					downloadMoving_ = false;
 					downloadCopying_ = false;
 					downloadProgress_ = 0.0;
+					downloadFiles_.clear();
 					emit downloadChanged();
 				}
 				if(cancelled)
@@ -5992,7 +6076,7 @@ QVariantMap AppController::settingsMap() const
 	map[QStringLiteral("deleteFromConsoleAfterInstall")] = settings_.deleteFromConsoleAfterInstall;
 	map[QStringLiteral("keepConvertedPackages")] = settings_.keepConvertedPackages;
 	map[QStringLiteral("autoSaveBackup")] = settings_.autoSaveBackup;
-	map[QStringLiteral("ftpMaxConnections")] = settings_.ftpMaxConnections;
+	map[QStringLiteral("ftpMaxConnections")] = ftpAtOnce();
 	map[QStringLiteral("ftpAdvancedMode")] = settings_.ftpAdvancedMode;
 	map[QStringLiteral("debugLogging")] = settings_.debugLogging;
 	map[QStringLiteral("language")] = QString::fromStdString(settings_.language);
@@ -6080,7 +6164,8 @@ void AppController::applySettings(const QVariantMap &values)
 		boolOr("deleteFromConsoleAfterInstall", settings_.deleteFromConsoleAfterInstall);
 	settings_.keepConvertedPackages = boolOr("keepConvertedPackages", settings_.keepConvertedPackages);
 	settings_.autoSaveBackup = boolOr("autoSaveBackup", settings_.autoSaveBackup);
-	settings_.ftpMaxConnections = intOr("ftpMaxConnections", settings_.ftpMaxConnections);
+	if(another.empty())
+		setFtpMaxConnectionsFor(settings_, settings_.consoleAddress, intOr("ftpMaxConnections", ftpAtOnce()));
 	settings_.ftpAdvancedMode = boolOr("ftpAdvancedMode", settings_.ftpAdvancedMode);
 	settings_.theme = stringOr("theme", settings_.theme);
 	settings_.streamResolution = intOr("streamResolution", settings_.streamResolution);
@@ -6130,6 +6215,7 @@ void AppController::applySettings(const QVariantMap &values)
 	settings_.updateChannel = stringOr("updateChannel", settings_.updateChannel);
 
 	store_.save(settings_);
+	tellAtOnce();
 	Logger::instance().setLevel(settings_.debugLogging ? LogLevel::Debug : LogLevel::Info);
 	if(posts_.count(std::string()) != 0)
 		rebuildBackends(); // no console yet, or the first one: what was queued before is for it

@@ -641,10 +641,20 @@ ORBISLINK_TEST(invalid_json_does_not_break_the_settings)
 	CHECK_EQ(settings.ftpPort, static_cast<uint16_t>(2121));
 }
 
-ORBISLINK_TEST(limits_ftp_connections_to_two)
+ORBISLINK_TEST(files_at_the_same_time_are_from_one_to_ten_and_of_each_console)
 {
-	const Settings settings = Settings::fromJson(R"({"ftp_max_connections": 9})");
-	CHECK_EQ(settings.ftpMaxConnections, 2);
+	CHECK_EQ(Settings::fromJson(R"({"ftp_max_connections": 99})").ftpMaxConnections, 10);
+	CHECK_EQ(Settings::fromJson(R"({"ftp_max_connections": -1})").ftpMaxConnections, 1);
+	Settings settings = Settings::fromJson(R"({"consoles": [{"address": "192.0.2.10", "ftp_max_connections": 99},
+		{"address": "192.0.2.11"}]})");
+	CHECK_EQ(settingsFor(settings, "192.0.2.10").ftpMaxConnections, 10);
+	CHECK_EQ(settingsFor(settings, "192.0.2.11").ftpMaxConnections, 1);
+	setFtpMaxConnectionsFor(settings, "192.0.2.11", 4);
+	setFtpMaxConnectionsFor(settings, "192.0.2.10", 1);
+	settings = Settings::fromJson(settings.toJson());
+	CHECK_EQ(settingsFor(settings, "192.0.2.11").ftpMaxConnections, 4);
+	CHECK_EQ(settingsFor(settings, "192.0.2.10").ftpMaxConnections, 1);
+	CHECK_EQ(settings.ftpMaxConnections, 1);
 }
 
 ORBISLINK_TEST(save_and_read_from_disk)

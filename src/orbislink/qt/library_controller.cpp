@@ -155,15 +155,16 @@ LibraryController::~LibraryController()
 		std::lock_guard<std::mutex> lock(copyMutex_);
 		for(auto &pair : copyCancels_)
 			pair.second->store(true);
-		copies_.clear();
+		for(auto &[console, line] : lines_)
+			line.copies.clear();
 	}
 	copyWake_.notify_all();
 	if(scanner_.joinable())
 		scanner_.join();
 	if(worker_.joinable())
 		worker_.join();
-	if(copier_.joinable())
-		copier_.join();
+	for(auto &[console, line] : lines_)
+		line.thread.join();
 }
 
 void LibraryController::refresh()
@@ -842,12 +843,19 @@ QString nameKey(const QString &path)
 	return QDir::cleanPath(path).toLower();
 }
 
-// `wanted`, or "name (2).ext" and on when something is there already or
-// a copy not finished goes there (`taken`, which gets the name given).
-QString freeLocalName(const QString &wanted, QSet<QString> *taken)
+// The two names a copy to `local` writes to.
+QSet<QString> keysOf(const QString &local)
 {
-	auto unused = [taken](const QString &path) {
-		return !QFileInfo::exists(path) && !taken->contains(nameKey(path));
+	return { nameKey(local), nameKey(local + QStringLiteral(".part")) };
+}
+
+// `wanted`, or "name (2).ext" and on when something is there already (not
+// looked at without `onDisk`) or a copy not finished goes there (`taken`,
+// which gets the name given).
+QString freeLocalName(const QString &wanted, QSet<QString> *taken, bool onDisk = true)
+{
+	auto unused = [taken, onDisk](const QString &path) {
+		return !(onDisk && QFileInfo::exists(path)) && !taken->intersects(keysOf(path));
 	};
 	QString chosen = wanted;
 	if(!unused(wanted))
@@ -939,6 +947,40 @@ void LibraryController::download(const QVariantList &items, const QString &folde
 	emit jobsChanged();
 }
 
+struct LibraryController::Copying
+{
+	explicit Copying(const CopyJob &asked) : job(asked), files(asked.files.cbegin(), asked.files.cend()) {}
+
+	CopyJob job;
+	std::vector<CopyItem> files; // what is copied, which is seen again as it starts: each by one thread
+	std::unique_ptr<FtpClient> ftp;
+	qint64 total = 0;
+	QString disk; // where it goes
+	std::atomic<qint64> missing { 0 }; // what it still has to write there
+	std::atomic<size_t> next { 0 }; // the first not begun; only whoever begins them changes it
+
+	std::mutex mutex; // of all that follows
+	struct Going
+	{
+		QString name; // on this PC
+		qint64 had = 0;
+		qint64 got = 0;
+		qint64 size = 0;
+		QString stage;
+	};
+	std::map<size_t, Going> going;
+	bool allBegun = false;
+	qint64 whole = 0; // the bytes of those that are here
+	QString why, firstFailed, firstReason; // `why`: no other begins
+	int failures = 0;
+	bool cancelled = false;
+	// The speed over the last seconds, smoothed.
+	double speed = 0;
+	qint64 brought = 0, meterBytes = 0;
+	std::chrono::steady_clock::time_point meterTime, lastByte;
+	QElapsedTimer shown;
+};
+
 void LibraryController::enqueueCopy(CopyJob job)
 {
 	// The console in use when it is first queued; a retry, or a copy carried
@@ -951,13 +993,15 @@ void LibraryController::enqueueCopy(CopyJob job)
 	copyRecipes_[job.id] = job;
 	job.config = app_->ftpCopyConfigFor(job.source.toStdString());
 	job.cancel = std::make_shared<std::atomic<bool>>(false);
+	Line *line = nullptr;
 	{
 		std::lock_guard<std::mutex> lock(copyMutex_);
 		copyCancels_[job.id] = job.cancel;
-		copies_.push_back(job);
+		line = &lines_[job.sourceConsole.empty() ? job.source.toStdString() : job.sourceConsole];
+		line->copies.push_back(std::make_shared<Copying>(job));
 	}
-	if(!copier_.joinable())
-		copier_ = std::thread([this]() { copyLoop(); });
+	if(!line->thread.joinable())
+		line->thread = std::thread([this, line]() { copyLoop(*line); });
 	copyWake_.notify_all();
 }
 
@@ -1140,80 +1184,196 @@ void LibraryController::openJobFolder(const QString &id)
 	}
 }
 
-void LibraryController::copyLoop()
+void LibraryController::copyLoop(Line &line)
 {
+	// The number of the first one's console, which is that of them all.
+	AtOnce atOnce([this, &line]() {
+		std::lock_guard<std::mutex> lock(copyMutex_);
+		return line.copies.empty() ? line.most : line.most = FtpClient::filesAtOnce(line.copies.front()->job.config);
+	});
 	for(;;)
 	{
-		CopyJob job;
 		{
 			std::unique_lock<std::mutex> lock(copyMutex_);
-			copyWake_.wait(lock, [this]() { return cancel_.load() || !copies_.empty(); });
-			if(cancel_)
-				return;
-			job = copies_.front();
-			copies_.pop_front();
+			copyWake_.wait(lock, [&]() { return cancel_.load() || !line.copies.empty(); });
 		}
-		runCopy(job);
-		std::lock_guard<std::mutex> lock(copyMutex_);
-		copyCancels_.erase(job.id);
+		if(cancel_)
+			return;
+		atOnce.run([&]() { return nextFile(line); });
+		// Only a file that another console's copy is writing leaves some: they are looked at again in a moment.
+		std::unique_lock<std::mutex> lock(copyMutex_);
+		if(!line.copies.empty())
+			copyWake_.wait_for(lock, std::chrono::milliseconds(200), [this]() { return cancel_.load(); });
 	}
 }
 
-void LibraryController::runCopy(const CopyJob &recipe)
+// Called by one thread at a time for each line.
+AtOnce::Work LibraryController::nextFile(Line &line)
 {
-	CopyJob job = recipe;
-	const auto post = [this, &job](const QVariantMap &fields) {
-		QMetaObject::invokeMethod(this, [this, id = job.id, fields]() { updateJob(id, fields); }, Qt::QueuedConnection);
-	};
+	for(;;)
+	{
+		std::shared_ptr<Copying> copy;
+		{
+			std::lock_guard<std::mutex> lock(copyMutex_);
+			if(cancel_ || line.copies.empty())
+				return {};
+			copy = line.copies.front();
+		}
+		const bool going = copy->ftp || prepareCopy(copy);
+		while(going && copy->next < copy->files.size())
+		{
+			{
+				std::lock_guard<std::mutex> lock(copy->mutex);
+				if(copy->job.cancel->load())
+					copy->cancelled = true;
+				if(copy->cancelled || !copy->why.isEmpty())
+					break;
+			}
+			const size_t index = copy->next;
+			const CopyItem &file = copy->files[index];
+			const QSet<QString> keys = keysOf(file.local);
+			{
+				std::lock_guard<std::mutex> lock(copyMutex_);
+				if(writing_.intersects(keys))
+					return {};
+				writing_.unite(keys);
+			}
+			const auto notWritten = [&]() {
+				std::lock_guard<std::mutex> lock(copyMutex_);
+				writing_.subtract(keys);
+			};
+			const QFileInfo whole(file.local);
+			if(whole.exists() && whole.size() == file.size)
+			{
+				notWritten();
+				++copy->next;
+				std::lock_guard<std::mutex> lock(copy->mutex);
+				copy->whole += file.size;
+				continue;
+			}
+			// Another console may have its address since the file before.
+			if(std::string other; copy->job.config.mayChange && !copy->job.config.mayChange(&other))
+			{
+				notWritten();
+				std::lock_guard<std::mutex> lock(copy->mutex);
+				copy->why = translateMessage(other);
+				break;
+			}
+			++copy->next;
+			const QString what = file.what == QLatin1String("file") ? whole.fileName()
+				: file.what == QLatin1String("update") ? tr("the update")
+				: file.what == QLatin1String("addon") ? tr("an add-on") : tr("the game");
+			const QFileInfo part(file.local + QStringLiteral(".part"));
+			QVariantMap stage;
+			{
+				std::lock_guard<std::mutex> lock(copy->mutex);
+				if(copy->going.empty())
+				{
+					copy->meterBytes = copy->brought;
+					copy->meterTime = std::chrono::steady_clock::now();
+				}
+				copy->going[index] = { whole.fileName(), !file.fresh && part.exists() ? std::min(file.size, part.size()) : 0, 0, file.size,
+					copy->files.size() > 1 ? tr("Copying %1 (%2 of %3)").arg(what).arg(index + 1).arg(copy->files.size())
+										   : tr("Copying %1").arg(what) };
+				stage = howFar(*copy);
+			}
+			post(*copy, stage);
+			return [this, copy, index]() { copyFile(*copy, index); };
+		}
+		// None of it is left to begin: the next one's do.
+		{
+			std::lock_guard<std::mutex> lock(copyMutex_);
+			if(!line.copies.empty()) // the window closing empties it
+				line.copies.pop_front();
+		}
+		if(!going)
+			continue;
+		bool over = false;
+		{
+			std::lock_guard<std::mutex> lock(copy->mutex);
+			copy->allBegun = true;
+			over = copy->going.empty();
+		}
+		if(over)
+			endCopy(*copy);
+	}
+}
+
+void LibraryController::post(const Copying &copy, const QVariantMap &fields)
+{
+	QMetaObject::invokeMethod(this, [this, id = copy.job.id, fields]() { updateJob(id, fields); }, Qt::QueuedConnection);
+}
+
+void LibraryController::sayEnded(Copying &copy, const QString &state, const QString &message)
+{
+	{
+		std::lock_guard<std::mutex> lock(copyMutex_);
+		copy.missing = 0;
+		// Tried again, its card has another by now.
+		if(const auto mine = copyCancels_.find(copy.job.id); mine != copyCancels_.end() && mine->second == copy.job.cancel)
+			copyCancels_.erase(mine);
+	}
+	QVariantMap fields { { QStringLiteral("state"), state }, { QStringLiteral("message"), message },
+		{ QStringLiteral("queued"), false }, { QStringLiteral("speedText"), QString() }, { QStringLiteral("etaText"), QString() },
+		{ QStringLiteral("bytesPerSecond"), 0.0 }, { QStringLiteral("files"), QVariantList() } };
+	if(state == QLatin1String("done"))
+	{
+		fields[QStringLiteral("percent")] = 100.0;
+		fields[QStringLiteral("amountText")] = QString::fromStdString(humanBytes(copy.total));
+	}
+	post(copy, fields);
+	if(state == QLatin1String("error"))
+		QMetaObject::invokeMethod(this, [this, title = copy.job.title, message]() {
+			emit app_->jobFinished(tr("Copy to this PC"), tr("%1: %2").arg(title, message), true);
+		}, Qt::QueuedConnection);
+}
+
+bool LibraryController::prepareCopy(const std::shared_ptr<Copying> &copying)
+{
+	Copying &copy = *copying;
+	CopyJob &job = copy.job;
 	const auto finish = [&](const QString &state, const QString &message) {
-		post({ { QStringLiteral("state"), state }, { QStringLiteral("message"), message }, { QStringLiteral("queued"), false },
-			{ QStringLiteral("speedText"), QString() }, { QStringLiteral("etaText"), QString() },
-			{ QStringLiteral("bytesPerSecond"), 0.0 } });
-		if(state == QLatin1String("error"))
-			QMetaObject::invokeMethod(this, [this, title = job.title, message]() {
-				emit app_->jobFinished(tr("Copy to this PC"), tr("%1: %2").arg(title, message), true);
-			}, Qt::QueuedConnection);
+		sayEnded(copy, state, message);
+		return false;
 	};
 	if(job.cancel->load())
-	{
-		finish(QStringLiteral("cancelled"), tr("Cancelled before it started."));
-		return;
-	}
-	post({ { QStringLiteral("queued"), false } });
+		return finish(QStringLiteral("cancelled"), tr("Cancelled before it started."));
+	post(copy, { { QStringLiteral("queued"), false } });
 	// What is here of it goes on only from the console it came from: another one's file would be the rest of it.
 	std::string other;
 	if(job.sourceGone || (job.config.mayChange && !job.config.mayChange(&other)))
 	{
 		logWarning("Library: \"" + job.title.toStdString() + "\" was not copied: its console is not at " + job.config.host + " now.");
-		finish(QStringLiteral("error"), job.sourceGone
+		return finish(QStringLiteral("error"), job.sourceGone
 			? tr("The console it was being copied from is no longer in the list, and another may have its address.")
 			: translateMessage(other));
-		return;
 	}
 
-	FtpClient ftp(job.config);
+	copy.ftp = std::make_unique<FtpClient>(job.config);
+	FtpClient &ftp = *copy.ftp;
 	if(const FtpResult ready = ftp.ready([&](int64_t, int64_t) { return !job.cancel->load() && !cancel_.load(); }); !ready.ok)
 	{
-		finish(ready.cancelled ? QStringLiteral("cancelled") : QStringLiteral("error"),
+		return finish(ready.cancelled ? QStringLiteral("cancelled") : QStringLiteral("error"),
 			ready.cancelled ? tr("Cancelled before it started.") : translateMessage(ready.message));
-		return;
 	}
 	// A folder of the console: what is in it, each file to its place here.
 	if(!job.remoteFolder.isEmpty())
 	{
-		post({ { QStringLiteral("stageText"), tr("Looking inside %1…").arg(job.title) } });
+		post(copy, { { QStringLiteral("stageText"), tr("Looking inside %1…").arg(job.title) } });
 		std::vector<RemoteTreeFile> files;
 		std::vector<std::string> folders;
 		const FtpResult listed = listTreeOnConsole(ftp, job.remoteFolder.toStdString(), &files, &folders);
 		if(!listed.ok)
 		{
-			finish(QStringLiteral("error"), tr("Could not read %1 on the console: %2").arg(job.remoteFolder,
+			return finish(QStringLiteral("error"), tr("Could not read %1 on the console: %2").arg(job.remoteFolder,
 				translateMessage(listed.message)));
-			return;
 		}
 		for(const std::string &relative : folders)
 			QDir().mkpath(QDir(job.folder).filePath(QString::fromStdString(relative)));
-		job.files.clear();
+		copy.files.clear();
+		QSet<QString> names, given;
+		for(const std::string &relative : folders)
+			given.insert(nameKey(QDir(job.folder).filePath(QString::fromStdString(relative))));
 		for(const RemoteTreeFile &file : files)
 		{
 			CopyItem item;
@@ -1221,166 +1381,266 @@ void LibraryController::runCopy(const CopyJob &recipe)
 			item.local = QDir(job.folder).filePath(QString::fromStdString(file.relative));
 			item.size = file.size;
 			item.what = QStringLiteral("file");
-			job.files << item;
+			names.insert(nameKey(item.local));
+			copy.files.push_back(item);
 		}
+		names.unite(given);
+		for(CopyItem &file : copy.files)
+		{
+			// The same name each time, whatever is on the disk: what came of it before goes on.
+			if(foldsCase && given.contains(nameKey(file.local)))
+				file.local = freeLocalName(file.local, &names, false);
+			given.insert(nameKey(file.local));
+		}
+		for(CopyItem &file : copy.files)
+			file.fresh = given.contains(nameKey(file.local + QStringLiteral(".part")));
+		// Before the one whose name its part has, which would be written over. One at a time, in the order they always had.
+		if(FtpClient::filesAtOnce(job.config) > 1)
+			std::stable_sort(copy.files.begin(), copy.files.end(), [](const CopyItem &a, const CopyItem &b) {
+				return a.fresh && (!b.fresh || a.local.size() < b.local.size());
+			});
 	}
 
 	if(job.config.asStored)
 	{
 		// The Files page may have listed a program with its decrypted size, and a part of one kept by an earlier version is of
 		// that: it does not go on from there.
-		for(CopyItem &file : job.files)
+		for(CopyItem &file : copy.files)
 		{
 			int64_t size = -1;
 			if(job.remoteFolder.isEmpty() && ftp.remoteSize(file.remote.toStdString(), &size).ok && size >= 0)
 				file.size = size;
 			if(!file.there.isEmpty() && QFileInfo(file.there).size() == file.size)
 				file.local = file.there;
-			if(const QString part = file.local + QStringLiteral(".part"); isProgramFile(part.toStdString()))
+			std::lock_guard<std::mutex> lock(copyMutex_);
+			if(const QString part = file.local + QStringLiteral(".part");
+				!writing_.intersects(keysOf(file.local)) && isProgramFile(part.toStdString()))
 				QFile::remove(part);
 		}
 	}
-	qint64 total = 0;
-	for(const CopyItem &file : job.files)
-		total += file.size;
+	for(const CopyItem &file : copy.files)
+		copy.total += file.size;
 	// What is already here: whole files are not copied again, and a part
 	// copied before goes on from where it stopped.
 	qint64 already = 0;
-	for(const CopyItem &file : job.files)
+	for(const CopyItem &file : copy.files)
 	{
 		const QFileInfo whole(file.local);
 		if(whole.exists() && whole.size() == file.size)
 			already += file.size;
-		else if(QFileInfo::exists(file.local + QStringLiteral(".part")))
+		else if(!file.fresh && QFileInfo::exists(file.local + QStringLiteral(".part")))
 			already += std::min(file.size, QFileInfo(file.local + QStringLiteral(".part")).size());
 	}
 	if(!QDir().mkpath(job.folder))
 	{
-		finish(QStringLiteral("error"), tr("Could not make the folder %1.").arg(QDir::toNativeSeparators(job.folder)));
-		return;
+		return finish(QStringLiteral("error"), tr("Could not make the folder %1.").arg(QDir::toNativeSeparators(job.folder)));
 	}
-	const QStorageInfo space(job.folder);
-	if(space.isValid() && space.bytesAvailable() > 0 && space.bytesAvailable() < total - already)
+	const qint64 needs = copy.total - already;
+	const qint64 free = freeBytesOn(job.folder.toStdString());
+	qint64 room = free;
+	copy.disk = QStorageInfo(job.folder).rootPath();
+	copy.shown.start();
 	{
-		finish(QStringLiteral("error"), tr("Not enough room in %1: it needs %2 and has %3.")
-				.arg(QDir::toNativeSeparators(job.folder), QString::fromStdString(humanBytes(total - already)),
-					QString::fromStdString(humanBytes(space.bytesAvailable()))));
-		return;
+		// What the others on their way there still have to write is not there for this one.
+		std::lock_guard<std::mutex> lock(copyMutex_);
+		copying_.erase(std::remove_if(copying_.begin(), copying_.end(), [](const auto &other) { return other.expired(); }),
+			copying_.end());
+		for(const auto &entry : copying_)
+			if(const auto other = entry.lock(); other && other->disk == copy.disk)
+				room -= other->missing;
+		copy.missing = needs; // none, once it is said to be over
+		copying_.push_back(copying);
 	}
+	if(free > 0 && room < needs)
+		return finish(QStringLiteral("error"), tr("Not enough room in %1: it needs %2 and has %3.")
+				.arg(QDir::toNativeSeparators(job.folder), QString::fromStdString(humanBytes(needs)),
+					QString::fromStdString(humanBytes(std::max<qint64>(0, room)))));
 	logInfo("Library: copying \"" + job.title.toStdString() + "\" from the console to " + job.folder.toStdString());
+	return true;
+}
 
-	qint64 copied = 0;
-	// The speed over the last seconds, smoothed.
-	double speed = 0;
-	qint64 meterBytes = 0;
-	auto meterTime = std::chrono::steady_clock::now();
-	QElapsedTimer shown;
-	shown.start();
-	for(int i = 0; i < job.files.size(); ++i)
+QVariantMap LibraryController::howFar(Copying &copy) const
+{
+	qint64 now = copy.whole;
+	QVariantList files;
+	QString stage = copy.going.empty() ? QString() : copy.going.rbegin()->second.stage;
+	for(const auto &[index, file] : copy.going)
 	{
-		CopyItem &file = job.files[i];
-		const QString what = file.what == QLatin1String("file") ? QFileInfo(file.local).fileName()
-			: file.what == QLatin1String("update") ? tr("the update")
-			: file.what == QLatin1String("addon") ? tr("an add-on") : tr("the game");
-		const QString step = job.files.size() > 1
-			? tr("Copying %1 (%2 of %3)").arg(what).arg(i + 1).arg(job.files.size()) : tr("Copying %1").arg(what);
-		const QFileInfo whole(file.local);
-		if(whole.exists() && whole.size() == file.size)
-		{
-			copied += file.size;
+		now += file.had + file.got;
+		// One still waiting for its turn (the server may take fewer) is not on its way.
+		if(file.got == 0)
 			continue;
-		}
-		const QString part = file.local + QStringLiteral(".part");
-		const bool resume = QFileInfo::exists(part);
-		const qint64 before = resume ? std::min(file.size, QFileInfo(part).size()) : 0;
-		post({ { QStringLiteral("stageText"), step } });
-		// Another console may have its address since the file before.
-		if(job.config.mayChange && !job.config.mayChange(&other))
-		{
-			finish(QStringLiteral("error"), translateMessage(other));
-			return;
-		}
-		meterBytes = copied + before;
-		meterTime = std::chrono::steady_clock::now();
-		const FtpResult got = ftp.download(file.remote.toStdString(), QDir::toNativeSeparators(part).toStdString(),
-			[&](int64_t done, int64_t) {
-				const qint64 now = copied + before + done;
+		stage = file.stage;
+		files << QVariantMap { { QStringLiteral("name"), file.name },
+				{ QStringLiteral("percent"), file.size > 0 ? 100.0 * double(file.had + file.got) / double(file.size) : 0.0 } };
+	}
+	copy.missing = copy.total - now;
+	QVariantMap fields { { QStringLiteral("stageText"), files.size() < 2 ? stage
+		: tr("Copying %n file(s) at the same time (%1 of %2)", "", static_cast<int>(files.size()))
+			  .arg(copy.next.load()).arg(copy.files.size()) },
+		{ QStringLiteral("files"), files.size() < 2 ? QVariantList() : files } };
+	if(copy.brought == 0)
+		return fields;
+	const qint64 left = std::max<qint64>(0, copy.total - now);
+	const double speed = copy.speed;
+	fields.insert({ { QStringLiteral("percent"), copy.total > 0 ? 100.0 * double(now) / double(copy.total) : 0.0 },
+		{ QStringLiteral("speedText"), speed > 1
+			? QString::fromStdString(humanBytes(static_cast<int64_t>(speed))) + QStringLiteral("/s")
+			: QString() },
+		{ QStringLiteral("etaText"), speed > 1
+			? QString::fromStdString(humanDuration(static_cast<int64_t>(double(left) / speed + 0.5)))
+			: QString() },
+		{ QStringLiteral("amountText"), tr("%1 of %2").arg(QString::fromStdString(humanBytes(now)),
+			QString::fromStdString(humanBytes(copy.total))) },
+		{ QStringLiteral("bytesPerSecond"), speed },
+		{ QStringLiteral("bytesLeft"), static_cast<double>(left) },
+		{ QStringLiteral("bytesTotal"), static_cast<double>(copy.total) } });
+	return fields;
+}
+
+void LibraryController::copyFile(Copying &copy, size_t index)
+{
+	CopyJob &job = copy.job;
+	CopyItem &file = copy.files[index];
+	FtpClient &ftp = *copy.ftp;
+	const QSet<QString> keys = keysOf(file.local);
+	const QString part = file.local + QStringLiteral(".part");
+	const bool resume = !file.fresh && QFileInfo::exists(part);
+	QString failure; // as the card says it
+	QString reason;
+	const bool several = FtpClient::filesAtOnce(job.config) > 1;
+	bool lost = !several; // nothing says that the others would do better; one at a time, the first ends it, as ever
+	const FtpResult got = ftp.download(file.remote.toStdString(), QDir::toNativeSeparators(part).toStdString(),
+		[&](int64_t done, int64_t) {
+			QVariantMap fields;
+			{
+				std::lock_guard<std::mutex> lock(copy.mutex);
+				Copying::Going &mine = copy.going[index];
 				const auto clock = std::chrono::steady_clock::now();
-				const double elapsed = std::chrono::duration<double>(clock - meterTime).count();
+				if(done > mine.got)
+					copy.lastByte = clock;
+				copy.brought += done - mine.got;
+				mine.got = done;
+				const double elapsed = std::chrono::duration<double>(clock - copy.meterTime).count();
 				if(elapsed >= 0.5)
 				{
-					const double rate = static_cast<double>(now - meterBytes) / elapsed;
-					speed = speed > 0 ? 0.7 * speed + 0.3 * rate : rate;
-					meterBytes = now;
-					meterTime = clock;
+					const double rate = static_cast<double>(copy.brought - copy.meterBytes) / elapsed;
+					copy.speed = copy.speed > 0 ? 0.7 * copy.speed + 0.3 * rate : rate;
+					copy.meterBytes = copy.brought;
+					copy.meterTime = clock;
 				}
-				if(shown.elapsed() >= 250)
+				if(copy.shown.elapsed() >= 250)
 				{
-					shown.restart();
-					const qint64 left = std::max<qint64>(0, total - now);
-					post({ { QStringLiteral("percent"), total > 0 ? 100.0 * double(now) / double(total) : 0.0 },
-						{ QStringLiteral("speedText"), speed > 1
-							? QString::fromStdString(humanBytes(static_cast<int64_t>(speed))) + QStringLiteral("/s")
-							: QString() },
-						{ QStringLiteral("etaText"), speed > 1
-							? QString::fromStdString(humanDuration(static_cast<int64_t>(double(left) / speed + 0.5)))
-							: QString() },
-						{ QStringLiteral("amountText"), tr("%1 of %2").arg(QString::fromStdString(humanBytes(now)),
-							QString::fromStdString(humanBytes(total))) },
-						{ QStringLiteral("bytesPerSecond"), speed },
-						{ QStringLiteral("bytesLeft"), static_cast<double>(left) },
-						{ QStringLiteral("bytesTotal"), static_cast<double>(total) } });
+					copy.shown.restart();
+					fields = howFar(copy);
 				}
-				return !job.cancel->load() && !cancel_.load();
-			},
-			resume);
-		if(got.cancelled || job.cancel->load())
+			}
+			if(!fields.isEmpty())
+				post(copy, fields);
+			return !job.cancel->load() && !cancel_.load();
+		},
+		resume);
+	const bool cancelled = got.cancelled || job.cancel->load();
+	int64_t now = -1;
+	if(cancelled)
+		logInfo("Library: copy of \"" + job.title.toStdString() + "\" cancelled");
+	else if(!got.ok)
+	{
+		logWarning("Library: copy of " + file.remote.toStdString() + " failed — " + got.message);
+		reason = translateMessage(got.message);
+		failure = tr("Could not copy %1: %2").arg(QFileInfo(file.remote).fileName(), reason);
+		// The console gone, or no room left here, and the others would only fail too. One that lets nobody else in while it
+		// sends others is not gone.
+		if(several)
 		{
-			logInfo("Library: copy of \"" + job.title.toStdString() + "\" cancelled");
-			finish(QStringLiteral("cancelled"), tr("Stopped. What was copied is kept: copying it again goes on from there."));
-			return;
+			const bool answers = got.final || got.refused || ftp.probe();
+			const qint64 free = freeBytesOn(job.folder.toStdString());
+			std::lock_guard<std::mutex> lock(copy.mutex);
+			lost = (free >= 0 && free < 1024 * 1024)
+				|| (!answers && std::chrono::steady_clock::now() - copy.lastByte > std::chrono::seconds(10));
 		}
-		if(!got.ok)
+	}
+	// It may have changed since it was listed: then it is what the console says now, if all of it came now.
+	else if(file.size > 0 && QFileInfo(part).size() != file.size
+		&& (resume || !ftp.remoteSize(file.remote.toStdString(), &now).ok || now != QFileInfo(part).size()))
+	{
+		logWarning("Library: " + file.remote.toStdString() + " is not of the size the console said.");
+		QFile::remove(part);
+		reason = failure = tr("%1 did not arrive as it was on the console, and was deleted from this PC. Copy it "
+			"again.").arg(QFileInfo(file.remote).fileName());
+	}
+	{
+		std::lock_guard<std::mutex> lock(copyMutex_);
+		if(!cancelled && failure.isEmpty())
 		{
-			logWarning("Library: copy of " + file.remote.toStdString() + " failed — " + got.message);
-			finish(QStringLiteral("error"), tr("Could not copy %1: %2").arg(QFileInfo(file.remote).fileName(),
-				translateMessage(got.message)));
-			return;
+			// Asked for in the Files page, what has its name here now is not its own: the size listed may have been another.
+			if(file.what == QLatin1String("file") && job.remoteFolder.isEmpty())
+			{
+				QSet<QString> others = writing_;
+				others.subtract(keys);
+				file.local = freeLocalName(file.local, &others);
+			}
+			else
+				QFile::remove(file.local);
+			if(!QFile::rename(part, file.local))
+				reason = failure = tr("Could not name the copy %1.").arg(QDir::toNativeSeparators(file.local));
 		}
-		// It may have changed since it was listed: then it is what the console says now, if all of it came now.
-		int64_t now = -1;
-		if(file.size > 0 && QFileInfo(part).size() != file.size
-			&& (resume || !ftp.remoteSize(file.remote.toStdString(), &now).ok || now != QFileInfo(part).size()))
-		{
-			logWarning("Library: " + file.remote.toStdString() + " is not of the size the console said.");
-			QFile::remove(part);
-			finish(QStringLiteral("error"), tr("%1 did not arrive as it was on the console, and was deleted from this PC. Copy it "
-				"again.").arg(QFileInfo(file.remote).fileName()));
-			return;
-		}
-		// Asked for in the Files page, what has its name here now is not its own: the size listed may have been another.
-		if(QSet<QString> none; file.what == QLatin1String("file") && job.remoteFolder.isEmpty())
-			file.local = freeLocalName(file.local, &none);
+		writing_.subtract(keys);
+	}
+	// At one at a time the connection is kept for the next, as ever; with several, one at rest may keep another out.
+	if(FtpClient::filesAtOnce(job.config) > 1 && copy.next == copy.files.size())
+		ftp.dropIdleHandles();
+	bool over = false;
+	QVariantMap fields;
+	{
+		std::lock_guard<std::mutex> lock(copy.mutex);
+		copy.going.erase(index);
+		if(cancelled)
+			copy.cancelled = true;
+		else if(failure.isEmpty())
+			copy.whole += file.size;
 		else
-			QFile::remove(file.local);
-		if(!QFile::rename(part, file.local))
 		{
-			finish(QStringLiteral("error"), tr("Could not name the copy %1.").arg(QDir::toNativeSeparators(file.local)));
-			return;
+			if(copy.failures++ == 0)
+			{
+				copy.firstFailed = failure;
+				copy.firstReason = tr("%1: %2").arg(QFileInfo(file.remote).fileName(), reason);
+			}
+			if(lost && copy.why.isEmpty())
+				copy.why = failure;
 		}
-		copied += file.size;
+		over = copy.allBegun && copy.going.empty();
+		if(!over && !copy.going.empty())
+			fields = howFar(copy);
+	}
+	if(!fields.isEmpty())
+		post(copy, fields);
+	if(over)
+		endCopy(copy);
+}
+
+void LibraryController::endCopy(Copying &copy)
+{
+	const CopyJob &job = copy.job;
+	if(copy.cancelled || job.cancel->load())
+	{
+		sayEnded(copy, QStringLiteral("cancelled"), tr("Stopped. What was copied is kept: copying it again goes on from there."));
+		return;
+	}
+	if(!copy.why.isEmpty() || copy.failures > 0)
+	{
+		sayEnded(copy, QStringLiteral("error"), copy.failures == 1 && copy.why.isEmpty() ? copy.firstFailed
+			: !copy.why.isEmpty() ? copy.why
+			: tr("%n file(s) were not copied. The first, %1", "", copy.failures).arg(copy.firstReason));
+		return;
 	}
 	logInfo("Library: \"" + job.title.toStdString() + "\" copied to " + job.folder.toStdString());
-	post({ { QStringLiteral("state"), QStringLiteral("done") }, { QStringLiteral("percent"), 100.0 },
-		{ QStringLiteral("speedText"), QString() }, { QStringLiteral("etaText"), QString() },
-		{ QStringLiteral("amountText"), QString::fromStdString(humanBytes(total)) },
-		{ QStringLiteral("message"), tr("In the folder %1").arg(QDir(job.folder).dirName()) },
-		{ QStringLiteral("bytesPerSecond"), 0.0 } });
+	sayEnded(copy, QStringLiteral("done"), tr("In the folder %1").arg(QDir(job.folder).dirName()));
 	if(!job.thenInstallOn.isEmpty())
 	{
 		// On to the other console's queue (the game first, then its update and add-ons).
 		QStringList paths;
-		for(const CopyItem &file : job.files)
+		for(const CopyItem &file : copy.files)
 			paths << file.local;
 		QMetaObject::invokeMethod(this, [this, id = job.id, title = job.title, asked = job.thenInstallOn,
 											console = job.thenConsole, paths]() {

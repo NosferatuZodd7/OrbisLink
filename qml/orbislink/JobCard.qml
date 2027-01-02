@@ -40,6 +40,8 @@ ColumnLayout {
     property string eta: ""
     // A conversion's steps: [{ label, state: "done", "current", "error" or "todo" }].
     property var steps: []
+    // Several files on their way at the same time: [{ name, percent }].
+    property var files: []
     property string warning: ""
     property string note: ""
     property string message: ""
@@ -158,6 +160,12 @@ ColumnLayout {
                     }
                 }
             }
+        }
+
+        // Several files on their way: how far each is.
+        Repeater {
+            model: card.files.length // not the list: told five times a second, each line would be made anew
+            FileProgressLine { file: card.files[index] || { name: "", percent: 0 } }
         }
 
         // How fast (a live number, in mono) and how long is left (words).

@@ -308,7 +308,7 @@ def main() -> int:
             app.wait("nothing went", lambda seen: {states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")}
                      == {"pending"})
             # Nor do the settings, saved meanwhile, take it back; and the list says which console each is for.
-            app.ask("set ftpMaxConnections 2")
+            app.ask("set ftpAdvancedMode true")
             time.sleep(1.5)
             app.wait("still paused", lambda seen: ready(seen) and seen["paused"] and set(
                 states(seen).get(name) for name in ("A-paused", "A-paused2", "B-paused")) == {"pending"})
@@ -320,6 +320,41 @@ def main() -> int:
                 states(seen).get(name) == "completed" for name in ("A-paused", "A-paused2", "B-paused")))
             nothing_strayed("paused")
             print("[ok]   one pause for every console, and what waits does not keep another from being chosen", flush=True)
+
+            # How many files of a console are copied at the same time is its own number, and is used while they are copied.
+            app.use("A")
+            app.wait("it answers", ready)
+            here = os.path.join(home, "here")
+            os.makedirs(here)
+            many = {f"A-many{number}.bin": bytes([number]) * 6000000 for number in range(12)}
+            for name, content in many.items():
+                with open(os.path.join(home, "A", "data", "pkg", name), "wb") as out:
+                    out.write(content)
+
+            def on_their_way() -> int:
+                return sum(name.endswith(".part") for name in os.listdir(here))
+
+            for name in many:
+                app.ask(f"download 6000000 {here} /data/pkg/{name}")
+            most = 0
+            app.wait("the first goes", lambda seen: on_their_way() == 1)
+            app.ask("set ftpMaxConnections 4")
+
+            def copied(seen: dict) -> bool:
+                nonlocal most
+                most = max(most, on_their_way())
+                return seen["copies"].count("done") == len(many)
+
+            app.wait("all are here", copied)
+            assert most == 4, f"{most} at the same time, and not 4"
+            for name, content in many.items():
+                with open(os.path.join(here, name), "rb") as got:
+                    assert got.read() == content, name
+            with open(os.path.join(config, "settings.json"), encoding="utf-8") as saved:
+                numbers = {console["address"]: console.get("ftp_max_connections") for console in json.load(saved)["consoles"]}
+            assert numbers[CONSOLES["A"]] == 4 and numbers[CONSOLES["B"]] is None, numbers
+            app.ask("set ftpMaxConnections 1")
+            print("[ok]   several files of a console at the same time, from the moment it is asked for", flush=True)
 
             # Pressed while each sends: the one under way ends, and the next of neither starts. What the windows alone look at,
             # saved in the settings, starts nothing over.
@@ -461,13 +496,13 @@ def main() -> int:
             print("[ok]   an address typed for a console that is there already is used at once", flush=True)
 
             # An upload cancelled, and the connection's settings saved at once: what it left on the console is taken off all the same.
-            for number, most in enumerate((3, 2)):
+            for number, advanced in enumerate(("false", "true")):
                 app.ask(f"send {package('A', f'half{number}', 25)}")
                 app.wait("it is there in part", lambda seen: any(f"A-half{number}" in one for one in on_disk("A")))
                 mocks["A"].send_signal(signal.SIGSTOP)
                 app.ask(f"cancel A-half{number}")
                 app.wait("cancelled", lambda seen: states(seen).get(f"A-half{number}") == "cancelled")
-                app.ask(f"set ftpMaxConnections {most}")
+                app.ask(f"set ftpAdvancedMode {advanced}")
                 time.sleep(1)
                 mocks["A"].send_signal(signal.SIGCONT)
                 app.wait("it answers", lambda seen: ready(seen) and not seen["busy"])

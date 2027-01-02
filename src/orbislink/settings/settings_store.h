@@ -86,6 +86,8 @@ struct ConsoleEntry
 	// Its own ports; 0: the general ones (Settings).
 	uint16_t ftpPort = 0;
 	uint16_t installerPort = 0;
+	// How many files of it are copied at the same time over FTP (1 to 10); 0: the general number.
+	int ftpMaxConnections = 0;
 	// Made by this app, at random, and never changed: what its jobs are kept
 	// under. The only name of the console that may leave this PC.
 	std::string id;
@@ -196,7 +198,7 @@ struct Settings
 	std::vector<std::string> webSharedFolders;
 
 	// FTP
-	int ftpMaxConnections = 1;
+	int ftpMaxConnections = 1; // files at the same time; each console may have its own
 	bool ftpAdvancedMode = false;
 
 	// Remote Play
@@ -401,13 +403,15 @@ void useTheme(Settings &settings, const std::string &theme); // the last one wit
 // Each gets an identifier here, if it has none of its own.
 void normaliseConsoles(Settings &settings);
 
-// The settings as the console at `address` needs them: its name, and its ports in `ftpPort` and `installerPort`.
+// The settings as the console at `address` needs them: its name, its ports in `ftpPort` and `installerPort`, and its `ftpMaxConnections`.
 Settings settingsFor(Settings settings, const std::string &address);
 // The firmware last reported by the console at `address` (0x1442 is 14.42) when
 // it is known to be a PS5; else 0.
 uint16_t ps5FirmwareOf(const Settings &settings, const std::string &address);
 // Its own ports; one that is the same as the general one follows it.
 void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPort, uint16_t installerPort);
+// How many of its files are copied at the same time, from 1 to FtpClient::kMostAtOnce.
+void setFtpMaxConnectionsFor(Settings &settings, const std::string &address, int most);
 
 // The provider chosen for the console in use: its id, or "auto".
 std::string activeProviderChoice(const Settings &settings);

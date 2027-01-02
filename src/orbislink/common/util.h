@@ -81,6 +81,9 @@ struct DamagedFile
 void noteCopyUsed(const std::string &path, const std::string &day, bool held);
 std::vector<DamagedFile> takeDamagedFiles();
 
+// The free bytes of the disk `folder` is on; -1 when that is not known. Tests put their own in its place.
+extern int64_t (*freeBytesOn)(const std::string &folder);
+
 std::string humanBytes(int64_t bytes);
 std::string humanDuration(int64_t seconds);
 

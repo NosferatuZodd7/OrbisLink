@@ -964,7 +964,8 @@ def closing_asks_first_only_while_something_runs(start) -> None:
                 assert console.ask("app.closingQuestion()") == ""
                 console.app.stdin.write("window.close()\n")
             console.app.stdin.flush()
-            assert console.app.wait(15) == 0
+            ended = console.app.wait(15)
+            assert ended == 0, f"the app ended with {ended}"
 
 
 def sending(console: Console) -> None:

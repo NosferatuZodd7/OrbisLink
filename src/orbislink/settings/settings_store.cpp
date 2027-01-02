@@ -4,6 +4,7 @@
 #include "orbislink/common/json.h"
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
+#include "orbislink/ftp/ftp_client.h"
 
 #include <algorithm>
 #include <cctype>
@@ -136,6 +137,8 @@ std::string Settings::toJson() const
 			input.set("ftp_port", Json::fromInt(console.ftpPort));
 		if(console.installerPort != 0)
 			input.set("installer_port", Json::fromInt(console.installerPort));
+		if(console.ftpMaxConnections != 0)
+			input.set("ftp_max_connections", Json::fromInt(console.ftpMaxConnections));
 		items.push(input);
 	}
 	root.set("consoles", items);
@@ -407,6 +410,8 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			};
 			entry.ftpPort = port("ftp_port");
 			entry.installerPort = port("installer_port");
+			if(const int64_t most = input["ftp_max_connections"].toInt(0); most > 0)
+				entry.ftpMaxConnections = static_cast<int>(std::min<int64_t>(most, FtpClient::kMostAtOnce));
 			settings.consoles.push_back(entry);
 		}
 	}
@@ -458,7 +463,8 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 				if(value.isString() && !value.toString().empty())
 					(settings.*member).push_back(value.toString());
 		}
-	settings.ftpMaxConnections = static_cast<int>(root["ftp_max_connections"].toInt(settings.ftpMaxConnections));
+	settings.ftpMaxConnections = static_cast<int>(std::clamp<int64_t>(
+		root["ftp_max_connections"].toInt(settings.ftpMaxConnections), 1, FtpClient::kMostAtOnce));
 	settings.ftpAdvancedMode = root["ftp_advanced_mode"].toLooseBool(settings.ftpAdvancedMode);
 	settings.streamResolution =
 		static_cast<int>(root["stream_resolution"].toInt(settings.streamResolution));
@@ -702,10 +708,6 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.updateChannel = root["update_channel"].toString(settings.updateChannel);
 	settings.stableUpdateTold = root["stable_update_told"].toString();
 
-	if(settings.ftpMaxConnections < 1)
-		settings.ftpMaxConnections = 1;
-	if(settings.ftpMaxConnections > 2)
-		settings.ftpMaxConnections = 2;
 	// A hand-edited file cannot ask for what the console does not know:
 	// chiaki only accepts these four resolution presets and two frame rates.
 	if(settings.streamResolution != 360 && settings.streamResolution != 540
@@ -822,6 +824,7 @@ Settings settingsFor(Settings settings, const std::string &address)
 			settings.consoleName = console.name;
 			settings.ftpPort = console.ftpPort != 0 ? console.ftpPort : console.type == "ps5" ? settings.ftpPortPs5 : settings.ftpPort;
 			settings.installerPort = console.installerPort != 0 ? console.installerPort : settings.installerPort;
+			settings.ftpMaxConnections = console.ftpMaxConnections != 0 ? console.ftpMaxConnections : settings.ftpMaxConnections;
 			break;
 		}
 	return settings;
@@ -847,6 +850,18 @@ void setPortsFor(Settings &settings, const std::string &address, uint16_t ftpPor
 	// Typed before there is any console.
 	settings.ftpPort = ftpPort;
 	settings.installerPort = installerPort;
+}
+
+void setFtpMaxConnectionsFor(Settings &settings, const std::string &address, int most)
+{
+	most = std::clamp(most, 1, FtpClient::kMostAtOnce);
+	for(ConsoleEntry &console : settings.consoles)
+		if(console.address == address)
+		{
+			console.ftpMaxConnections = most == settings.ftpMaxConnections ? 0 : most;
+			return;
+		}
+	settings.ftpMaxConnections = most; // typed before there is any console
 }
 
 void normaliseAccounts(Settings &settings)
