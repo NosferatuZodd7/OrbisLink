@@ -9,6 +9,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/ftp/remote_move.h"
+#include "orbislink/net/socket_compat.h"
 #include "test_support.h"
 
 #include <algorithm>
@@ -936,6 +937,53 @@ ORBISLINK_TEST(small_files_all_arrive_however_few_the_console_takes)
 		CHECK_EQ(wholeIn(rig, "/usb/big", 12), 12);
 		CHECK(!rig.server.hasFolder("/data/big"));
 	}
+}
+
+// Another app has the only place for a while, and every file is sent away.
+ORBISLINK_TEST(how_many_a_console_takes_is_not_forgotten_while_none_gets_in)
+{
+	Rig rig(true);
+	rig.faults.most = 1;
+	rig.server.setFaults(rig.faults);
+	const std::string local = kScratch + "/taken.bin";
+	std::filesystem::create_directories(std::filesystem::u8path(kScratch));
+	std::ofstream(std::filesystem::u8path(local), std::ios::binary) << std::string(3000, 'a');
+	FtpClient::Config config = rig.ftp->config();
+	config.atOnce = std::make_shared<std::atomic<int>>(10);
+	std::atomic<int> fewer { 0 };
+	config.tookFewer = [&]() { ++fewer; };
+	const auto upload = [&](const std::string &name, int retries) {
+		config.maxRetries = retries;
+		FtpClient ftp(config); // its idle connections go with it
+		std::atomic<int> arrived { 0 };
+		std::vector<std::thread> files;
+		for(int i = 0; i < 8; ++i)
+			files.emplace_back([&, i]() { arrived += ftp.upload(local, "/usb/" + name + std::to_string(i)).ok ? 1 : 0; });
+		for(std::thread &file : files)
+			file.join();
+		return arrived.load();
+	};
+	CHECK_EQ(upload("before", 6), 8);
+	// The place is free a moment after the last one leaves: this one is in once it is greeted.
+	socket_t other = ORBISLINK_INVALID_SOCKET;
+	for(int i = 0; i < 50 && other == ORBISLINK_INVALID_SOCKET; ++i)
+	{
+		other = connectTcp("127.0.0.1", rig.server.port(), 2000);
+		char word[3] = {};
+		if(::recv(other, word, sizeof word, MSG_WAITALL) == 3 && word[0] == '2')
+			break;
+		closeSocketHandle(other);
+		other = ORBISLINK_INVALID_SOCKET;
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	}
+	CHECK(other != ORBISLINK_INVALID_SOCKET);
+	CHECK_EQ(upload("meanwhile", 1), 0);
+	closeSocketHandle(other);
+	fewer = 0;
+	CHECK_EQ(upload("after", 6), 8);
+	CHECK(fewer <= 2); // one more than it takes may have been counted in: see above. Forgotten, it goes from 9 to 1 again.
+	std::error_code ec;
+	std::filesystem::remove(std::filesystem::u8path(local), ec);
 }
 
 // A PS5's: one client renames and looks, another copies.
