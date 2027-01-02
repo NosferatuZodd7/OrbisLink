@@ -1829,7 +1829,7 @@ const PaneSurface kPaneSurfaces[] = {
 	{"payload-consent", "PayloadsView", "",
 		"fetchConsent.ask({ name: 'kstuff-lite', version: '1.0', tag: 'v1.0', origin: 'github.com/exemplo/kstuff-lite', licence: '' }, '')",
 		"fetchConsent.opened", "fetchConsent.close()", true},
-	{"payload-library-reading", "PayloadsView", "", "window.view = 'payloads'; payloads.setTarget(" PS5_CONSOLE "); root.tab = 1; " HOLD("payloads.refreshCatalog()"), "root.library && payloads.catalogLoading && payloads.catalog.length === 0", RELEASE, false},
+	{"payload-library-reading", "PayloadsView", "", "window.view = 'payloads'; payloads.setTarget(" PS5_CONSOLE "); " HOLD("root.tab = 1; payloads.refreshCatalog()"), "root.library && payloads.catalogLoading && payloads.catalog.length === 0", RELEASE, false},
 	{"payload-library-failed", "PayloadsView", "", "", "root.library && !payloads.catalogLoading && payloads.catalogError.length > 0", "", false},
 	{"payload-library-details", "PayloadsView", "", STATE_DETAILS("root", "true"), "root.library && payloads.catalogError.length > 0",
 		STATE_DETAILS("root", "false") "; root.tab = 0", false},
