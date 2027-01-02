@@ -126,7 +126,7 @@ bool settingsLost(const std::string &current, const std::string &saved)
 		return false;
 	const nlohmann::json there = now.flatten(), kept = copy.flatten();
 	const std::set<std::string> ours = { "/bridge/lan_enabled", "/features/disk_space", "/features/notify",
-		"/features/screen_approval", "/features/remote_play" };
+		"/features/screen_approval", "/features/remote_play", "/features/enablers" };
 	for(const auto &one : kept.items())
 		if(ours.count(one.key()) == 0
 			&& (!there.contains(one.key()) || there[one.key()] != one.value()))
@@ -216,6 +216,7 @@ NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEn
 			on.notices = isOn(now, "/features/notify");
 			on.screenApproval = isOn(now, "/features/screen_approval");
 			on.remotePlay = isOn(now, "/features/remote_play");
+			on.enablers = isOn(now, "/features/enablers");
 			const std::optional<bool> lan = isOn(now, "/bridge/lan_enabled") ? std::optional<bool>(true) : std::nullopt;
 			if(!mergeNovaConfig(backup, lan, on, &before, &reason))
 				return fail(NovaSetupError::ConfigRefused, reason);
@@ -484,7 +485,7 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 {
 	using nlohmann::json;
 	// Every key this app writes there.
-	const struct
+	struct
 	{
 		const char *section, *name;
 		std::optional<bool> value;
@@ -494,6 +495,7 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		{ "features", "notify", functions.notices ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "screen_approval", functions.screenApproval ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "remote_play", functions.remotePlay ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "enablers", functions.enablers ? std::optional<bool>(true) : std::nullopt },
 	};
 	auto refuse = [why](const std::string &reason) {
 		if(why)
@@ -510,9 +512,13 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		// here would be lost in that migration.
 		if(!config.contains("schema_version") || config["schema_version"] != 2)
 			return refuse("config.json on the console is not schema 2; start NOVA once so it updates it");
-		for(const auto &key : keys)
+		for(auto &key : keys)
 			if(key.value && config.contains(key.section) && !config[key.section].is_object())
-				return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
+			{
+				if(key.name != std::string("enablers"))
+					return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
+				key.value.reset(); // it goes with every Connect, and nobody chose it: no reason to refuse one
+			}
 	}
 	json was = config;
 	config["schema_version"] = 2;

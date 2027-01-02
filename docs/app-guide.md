@@ -239,7 +239,7 @@ jailbreak is warmed in bronze.
 | **FTP** | Makes it the console in use and opens the Files tab, without Remote Play. |
 | 🔗 | Registers this PC for Remote Play (the console shows an 8-digit PIN). |
 | ✕ | Removes the console from the list (asks first). |
-| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why. |
+| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why, and warns when two run at once. |
 | 👤 Account ⌄ (console in use) | The account (PSID) Remote Play goes in with on this console. A click lists the saved accounts — the one in use ticked, the ones this PC is not registered with on this console marked — and **Manage accounts…** (Settings → Account IDs). The choice is kept for this console. |
 
 The state at the card's foot: **Ready**, **In rest mode**, **Checking…**,
@@ -475,7 +475,7 @@ says so and the button is **Check again**. If that goes on, restart the console
 and run the jailbreak. Otherwise it downloads the newest test version for the
 console's type (PS4 or PS5, never the other's), sends it only if its size and
 SHA-256 are the ones its release gives, turns on NOVA's LAN access over FTP
-(keeping a backup of its settings) and sends it to the jailbreak's ELF loader
+(keeping a backup of its settings), lets NOVA tell the apps which jailbreak runs, and sends it to the jailbreak's ELF loader
 (port 9021). **Cancel** stops it until something on the console changes. If NOVA
 does not answer after that, the app says so, with the console's system version
 when it knows it, and what to try. Like sending a registration to a TV, it is

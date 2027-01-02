@@ -114,10 +114,19 @@ byte for byte). In order:
 | 2 | PS5 only: the page on 12800. etaHEN's DPI v2, or the one titled "OnionHEN Package Installer" (the plugin [onionHEN-dpiv2-plugin](https://github.com/OnionBuddies/onionHEN-dpiv2-plugin)) | etaHEN runs, and DPI v2 is the installer; or OnionHEN runs, and no installer answers: its plugin takes files sent in pieces, not addresses |
 | 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
 | 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337, unless `/data` has OnionHEN's folder | the jailbreak's name (1337: etaHEN); no installer answers |
-| 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
+| 5 | The console's NOVA, in the builds with it and while this PC is logged in: `system.getEnablers`, every 30 s (NOVA-SDK's PROTOCOL.md §10.9) | what it sees running is the jailbreak, over 4 and 6. Over 1 and 2 it is not: then both run |
+| 6 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
 
 - nexHEN's queue comes first because only its daemon serves it; a greeting is a
   text any FTP server can send.
+- What NOVA does not see takes no name away, and NOVA never chooses the installer:
+  that is the one that answers. Its word is forgotten after 90 s without another,
+  and at once when NOVA stops answering (it ends with a restart) or when another
+  console is in use. GoldHEN and HyperHEN have no process it
+  knows, so it never tells of them. **Not seen on a console yet.**
+- Two at once: both are named in the tooltips and the status panel, with a
+  warning that they can get in each other's way. The name shown is the one that
+  answered by its own API; with none, **HEN**.
 - An answer in another form, cut, too big or too late counts as no answer. The
   probes only read, with short timeouts, off the interface's thread.
 - OnionHEN's FTP plugin (`FTPS00001.elf`) listens on 1337, as etaHEN's FTP does,
@@ -202,7 +211,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
-| NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `00a6f5c` | the Bridge's `hello` event (`bridge` and `protocol`) |
+| NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `3028a83` | the Bridge's `hello` event (`bridge` and `protocol`) |
 | nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50; v2.00, commit `1c6a374` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
 | etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b`; 3.0 Beta, commit `eed3b244` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
@@ -212,7 +221,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 ## NOVA Bridge
 
 Source: NOVA-SDK `docs/PROTOCOL.md` (the single source of truth), pinned at
-`00a6f5c`. See [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md) for detection and
+`3028a83`. See [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md) for detection and
 pairing.
 
 - Port 7710, WebSocket path `/nova/v1`; a read-only `hello` probe tells it

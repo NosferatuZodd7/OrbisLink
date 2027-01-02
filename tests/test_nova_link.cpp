@@ -223,6 +223,38 @@ ORBISLINK_TEST(free_space_is_read_disk_by_disk_and_an_absent_or_failed_one_has_n
 	CHECK(disks.empty());
 }
 
+ORBISLINK_TEST(which_enablers_run_is_asked_on_the_connection_the_login_left_open)
+{
+	using Runs = NovaEnablers::Runs;
+	Bridge mock;
+	const NovaDeviceCredential credential = mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	NovaLink link;
+	NovaSessionInfo session;
+	CHECK(link.login("127.0.0.1", mock.port, credential, &session, 5000, true).ok);
+	NovaEnablers told;
+	CHECK(link.readEnablers("127.0.0.1", mock.port, credential, session.identity, &told).ok);
+	CHECK_EQ(mock.logins.load(), 1);
+	CHECK(told.running() == std::vector<std::string> { "nexHEN" });
+	CHECK(told.enablers.size() == 5 && told.enablers["etaHEN"] == Runs::No && told.enablers["GoldHEN"] == Runs::Unknown);
+	CHECK(told.kstuff == Runs::Yes && told.toolbox == Runs::No);
+
+	// Asked again it says what runs by then; another word than yes and no is no answer.
+	mock.bridge.set_enablers({ { "running", { { "etahen", "yes" }, { "onionhen", "yes" } } }, { "kstuff", "unknown" }, { "toolbox", "yes" } });
+	CHECK(link.readEnablers("127.0.0.1", mock.port, credential, {}, &told).ok);
+	CHECK(told.running() == (std::vector<std::string> { "OnionHEN", "etaHEN" }));
+	CHECK(told.enablers["nexHEN"] == Runs::Unknown && told.kstuff == Runs::Unknown && told.toolbox == Runs::Yes);
+
+	// Gone: nobody runs, for all it knows. A login that closes leaves nothing open.
+	mock.turnOff("system.enablers");
+	link.close();
+	CHECK_EQ(link.readEnablers("127.0.0.1", mock.port, credential, {}, &told).code, std::string("CAPABILITY_UNSUPPORTED"));
+	CHECK(told.running().empty() && told.enablers.empty());
+	CHECK(link.login("127.0.0.1", mock.port, credential, &session).ok);
+	for(int i = 0; i < 100 && mock.bridge.connection_count() != 0; ++i)
+		std::this_thread::sleep_for(std::chrono::milliseconds(20));
+	CHECK_EQ(mock.bridge.connection_count(), size_t(0));
+}
+
 ORBISLINK_TEST(novas_own_log_ends_with_its_last_lines)
 {
 	Bridge mock;

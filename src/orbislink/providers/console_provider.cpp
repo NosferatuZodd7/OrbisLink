@@ -237,6 +237,7 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	signs.rpi = facts.installers["goldhen"].ok;
 	signs.greeting = facts.ftpGreeting;
 	signs.ftpPort = facts.ftpOk ? facts.ftpPort : 0;
+	signs.nova = enablersThatRun(target.host);
 	facts.jailbreak = tellJailbreak(signs);
 	// 1337 is OnionHEN's FTP port too: its folder in /data tells.
 	if(signs.ftpPort == 0 || !facts.jailbreak.answered() || facts.jailbreak.by == JailbreakBy::Port)

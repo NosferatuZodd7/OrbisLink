@@ -193,6 +193,52 @@ ORBISLINK_TEST(the_check_knocks_on_no_ps4_saved_as_a_ps5)
 	CHECK(installs(orbislink::test::closedPort()));
 }
 
+// What NOVA sees running there, for every place that asks which jailbreak it is; forgotten when it is not told again.
+ORBISLINK_TEST(what_nova_sees_running_names_the_jailbreak_while_its_word_is_fresh)
+{
+	ProviderTarget target;
+	target.host = "127.0.0.1";
+	target.ps5 = true;
+	target.installerPort = orbislink::test::closedPort();
+	target.probeTimeoutMs = 300;
+	const auto look = [&target]() {
+		ProviderFacts facts;
+		findJailbreak(target, makeConsoleProviders(target), facts);
+		return facts.jailbreak;
+	};
+	forgetConsoleSaid(target.host);
+	CHECK(look().name.empty());
+	consoleRuns(target.host, { "etaHEN" });
+	consoleRuns("192.0.2.9", { "nexHEN" });
+	CHECK(look().name == "etaHEN" && look().by == JailbreakBy::Nova && look().answered() && look().installer.empty());
+	CHECK_EQ(std::string(look().kind()), std::string("ps5"));
+	consoleRuns(target.host, { "etaHEN", "nexHEN" });
+	CHECK(look().name.empty() && !look().answered() && look().together.size() == 2);
+	CHECK_EQ(std::string(look().kind()), std::string("ps5"));
+	consoleRuns(target.host, { "nexHEN" });
+	CHECK_EQ(std::string(look().kind()), std::string()); // it runs on a PS4 too
+	Jailbreak ps4 = look();
+	ps4.installer = "goldhen"; // and this installer on no PS5
+	CHECK_EQ(std::string(ps4.kind()), std::string("ps4"));
+	Jailbreak two = ps4;
+	two.together = { "nexHEN", "etaHEN" };
+	CHECK(two != ps4 && two.seen());
+
+	// A look at its FTP takes no word away, with or without a greeting: NOVA's own silence does.
+	for(const char *greeting : { "220 ready", "", "220 ready" })
+	{
+		consoleGreeted(target.host, greeting);
+		CHECK_EQ(look().name, std::string("nexHEN"));
+	}
+
+	consoleRuns(target.host, { "nexHEN" }, 0);
+	CHECK(look().name.empty());
+	consoleRuns(target.host, { "nexHEN" });
+	consoleRuns(target.host, {});
+	CHECK(look().name.empty());
+	forgetConsoleSaid("192.0.2.9");
+}
+
 // One that asks what runs there with a target and facts of its own (before a payload is sent, say).
 ORBISLINK_TEST(looking_for_the_jailbreak_goes_by_the_greeting_it_was_given)
 {

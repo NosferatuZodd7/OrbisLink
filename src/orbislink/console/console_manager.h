@@ -92,13 +92,16 @@ struct JailbreakSigns
 	uint16_t ftpPort = 0; // where FTP answers
 	std::vector<std::string> folders; // "GoldHEN", "etaHEN", "nexHEN", "OnionHEN" in /data
 	bool onionHen = false; // its package installer's page, where DPI v2's would be
+	std::vector<std::string> nova; // what its NOVA sees running; none when it says nothing
 };
 
 // Which jailbreak and which installer run: the rule of docs/PROVIDERS.md,
 // "Which jailbreak runs", shared with the TV app. nexHEN's queue comes first
 // because only its daemon serves it, while a greeting is a text any FTP
 // server can send; the Remote Package Installer is an app any jailbreak can
-// run; the folders in /data outlive a restart.
+// run; the folders in /data outlive a restart. What NOVA sees running names
+// the jailbreak, unless another answers by its own API: then both run. It
+// never chooses the installer, and says nothing with what it does not see.
 provider::Jailbreak tellJailbreak(const JailbreakSigns &signs);
 
 struct ConsoleStatus

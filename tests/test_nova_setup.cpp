@@ -1832,6 +1832,14 @@ ORBISLINK_TEST(remote_play_is_two_lines_of_the_config_and_nothing_else)
 	CHECK(setNovaFunctions(space, deps).ok());
 	CHECK(configOf(setup.console)["features"]["screen_approval"] == true && configOf(setup.console)["features"]["remote_play"] == true);
 	CHECK_EQ(configOf(setup.console)["bridge"]["port"].get<int>(), 7711);
+	// So with the one that goes with every Connect; and gone from there, it is no difference to ask about.
+	setup.console.files[kNovaConfigPath] = R"({"schema_version":2,"features":{"enablers":true}})";
+	setup.console.files[kNovaConfigBackupPath] = saved;
+	CHECK(setNovaFunctions(space, deps).ok());
+	CHECK(configOf(setup.console)["features"]["enablers"] == true && configOf(setup.console)["bridge"]["port"] == 7711);
+	setup.console.files[kNovaConfigBackupPath] = setup.console.files[kNovaConfigPath];
+	setup.console.files[kNovaConfigPath] = saved;
+	CHECK(setNovaFunctions(space, setup.deps()).ok());
 
 	// Broken, or it cannot be written: left as it is.
 	setup.console.files = { { kNovaConfigPath, "{\"schema_version\":2" } };
@@ -2345,6 +2353,25 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 	CHECK(is(facts, State::Failed, Action::CheckAgain));
 	facts.answers = true;
 	CHECK(is(facts, State::Failed, Action::Pair));
+}
+
+// It goes with every Connect, and nobody chose it: where it does not fit it stays out, and refuses nothing.
+ORBISLINK_TEST(which_enabler_runs_does_not_stop_a_connect)
+{
+	NovaFunctions functions;
+	functions.enablers = true;
+	std::string merged, why;
+	for(const char *features : { "null", "[]", "\"on\"" })
+	{
+		const std::string there = std::string(R"({"schema_version":2,"features":)") + features + "}";
+		CHECK(mergeNovaConfig(there, true, functions, &merged, &why));
+		nlohmann::json expected = nlohmann::json::parse(there);
+		expected["bridge"]["lan_enabled"] = true;
+		CHECK(nlohmann::json::parse(merged) == expected);
+		functions.notices = true;
+		CHECK(!mergeNovaConfig(there, true, functions, &merged, &why));
+		functions.notices = false;
+	}
 }
 
 ORBISLINK_TEST(merging_the_lan_setting)

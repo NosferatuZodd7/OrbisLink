@@ -166,7 +166,9 @@ FtpServerInfo ftpServerFromGreeting(const std::string &greeting)
 	return info;
 }
 
-provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
+namespace {
+
+provider::Jailbreak toldByTheNetwork(const JailbreakSigns &signs)
 {
 	using provider::JailbreakBy;
 	const bool etaHen = signs.ps5 && signs.etaHen;
@@ -203,6 +205,33 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 	if(!rpi)
 		return named(folders.front(), JailbreakBy::Folder);
 	return folders.front() == "GoldHEN" ? named("GoldHEN", JailbreakBy::RpiAndFolder) : found;
+}
+
+} // namespace
+
+provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
+{
+	using provider::JailbreakBy;
+	provider::Jailbreak found = toldByTheNetwork(signs);
+	if(signs.nova.empty())
+		return found;
+	std::vector<std::string> running = signs.nova;
+	if(found.by == JailbreakBy::Api)
+	{
+		running.erase(std::remove(running.begin(), running.end(), found.name), running.end());
+		running.insert(running.begin(), found.name);
+	}
+	else
+	{
+		const FtpServerInfo server = ftpServerFromGreeting(signs.greeting);
+		const bool one = running.size() == 1;
+		found.name = one ? running.front() : std::string();
+		found.by = one ? JailbreakBy::Nova : JailbreakBy::Unknown;
+		found.version = one && server.name == found.name ? server.version : std::string();
+	}
+	if(running.size() > 1)
+		found.together = running;
+	return found;
 }
 
 ProbeResult probeConsoleServices(const std::string &address, uint16_t ftpPort,
@@ -504,9 +533,12 @@ ConsoleStatus ConsoleManager::checkNow()
 		detectProviders(probe, cfg.consoleAddress, isSet && !goesOn ? Settings().installerPort : cfg.installerPort, 2000, ps5,
 			known, activeProviderChoice(cfg));
 		const provider::Jailbreak &runs = probe.jailbreak;
+		const auto is = [&runs, greets = ftpServerFromGreeting(known.ftpGreeting).name](const char *hen) {
+			return greets == hen || (runs.name == hen && runs.by != provider::JailbreakBy::Port) // others' FTP is on 1337 too
+				|| std::find(runs.together.begin(), runs.together.end(), hen) != runs.together.end();
+		};
 		// GoldHEN runs only on a PS4, whatever the console was saved as: that port is its payload loader.
-		const bool mayBeThere = isSet ? runs.name != "GoldHEN" && (runs.name != "etaHEN" || runs.by == provider::JailbreakBy::Port) // others' FTP is on 1337 too
-									  : probe.ftpOk && runs.name == "nexHEN";
+		const bool mayBeThere = !is("GoldHEN") && !is("etaHEN") && (isSet || (probe.ftpOk && runs.name == "nexHEN"));
 		result.nexHenPort = 0;
 		if(ps5 && !goesOn && mayBeThere && runs.installer.empty() && now >= againMs && (!mayAsk || mayAsk())
 			&& provider::takesPs5Port(cfg.consoleAddress)

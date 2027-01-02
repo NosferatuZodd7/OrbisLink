@@ -3,6 +3,7 @@
 
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
+#include "orbislink/providers/console_said.h"
 #include "orbislink/qt/translate_message.h"
 
 #ifdef ORBISLINK_HAS_NOVA
@@ -38,12 +39,19 @@ void letGo(std::shared_ptr<NovaLink> &link)
 }
 
 #ifdef ORBISLINK_HAS_NOVA
+// One that closes on no one's thread, whoever lets go of it last.
+std::shared_ptr<NovaLink> looseLink()
+{
+	return { new NovaLink, [](NovaLink *link) { std::thread([link]() { delete link; }).detach(); } };
+}
+
 // The free space, in ms: how often it is read and looked at, the oldest number
 // shown, and the longest pause while the console does not answer.
 constexpr qint64 kDisksEveryMs = 5000;
 constexpr int kDisksTickMs = 500;
 constexpr qint64 kDisksOldestMs = 15000;
 constexpr qint64 kDisksLongestPauseMs = 60000;
+constexpr int kEnablersEveryMs = 30000; // which jailbreak runs: well within the 90 s its word is good for
 constexpr qint64 kNewestEveryMs = 3600000; // how often GitHub is asked for the newest release
 constexpr size_t kLogLines = 200;
 
@@ -125,6 +133,12 @@ QString explain(const NovaLinkResult &result, bool pairing)
 	if(result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED")
 		return noAnswer();
 	return NovaController::tr("NOVA refused it. What it said is in Log and diagnostics.");
+}
+
+// No answer, or the session is over: asked again it may go well. Anything else is a refusal.
+bool connectionLost(const NovaLinkResult &result)
+{
+	return result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED" || result.code == "SESSION_EXPIRED";
 }
 
 // Not where the code will be: only beginPairing()'s answer says that.
@@ -307,6 +321,8 @@ NovaController::NovaController(Host host, QObject *parent) : QObject(parent), ho
 		host_.now = &QDateTime::currentMSecsSinceEpoch;
 	disksTimer_ = new QTimer(this);
 	connect(disksTimer_, &QTimer::timeout, this, &NovaController::tickDisks);
+	enablersTimer_ = new QTimer(this);
+	connect(enablersTimer_, &QTimer::timeout, this, &NovaController::tickEnablers);
 	connect(this, &NovaController::changed, this, &NovaController::goOn, Qt::QueuedConnection);
 	loadPaired();
 	// Quitting while it still says "Cancel" cancels: what runs could otherwise change the console on the way out.
@@ -318,6 +334,7 @@ NovaController::~NovaController()
 	lifeline_->cut();
 	letGo(pairLink_);
 	letGo(disksLink_);
+	letGo(enablersLink_);
 }
 
 bool NovaController::built()
@@ -365,6 +382,7 @@ void NovaController::loadPaired()
 
 void NovaController::clearSession()
 {
+	stopEnablers();
 	sessionAddress_.clear();
 	sessionPort_ = 0;
 	bridgeVersion_.clear();
@@ -834,6 +852,7 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	const bool registers = said && remotePlay; // that window says so too
 	if(registers)
 		target.functions.screenApproval = target.functions.remotePlay = true;
+	target.functions.enablers = true; // read-only, and the app goes by it: with the write of the LAN access, never one of its own
 	runSetup(consoleId, address, [this, life = lifeline_, who = whoIs(consoleId, address), registers, target, picked, ftpPort, agreed,
 									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
 		// Waited for only once it is on the console: a try that ends before leaves nothing to be written later.
@@ -964,8 +983,8 @@ void NovaController::logIn(const QString &consoleId, const QString &address, int
 		const std::string host = address.toStdString();
 		NovaDeviceCredential credential = store().load(id, host);
 		NovaSessionInfo session;
-		NovaLink link;
-		const NovaLinkResult result = link.login(host, static_cast<uint16_t>(port), credential, &session);
+		const std::shared_ptr<NovaLink> link = looseLink();
+		const NovaLinkResult result = link->login(host, static_cast<uint16_t>(port), credential, &session, 5000, true);
 		// It answered as this PC's console: where it is now (and its host-id,
 		// once known) is kept with the pairing.
 		bool moved = false;
@@ -976,7 +995,7 @@ void NovaController::logIn(const QString &consoleId, const QString &address, int
 				credential.consoleId = id;
 			moved = store().save(credential);
 		}
-		life->post([this, consoleId, address, port, result, session, moved]() {
+		life->post([this, consoleId, address, port, result, session, moved, link]() {
 			if(moved)
 				loadPaired();
 			busy_ = loggingIn_ = false;
@@ -1043,6 +1062,7 @@ void NovaController::logIn(const QString &consoleId, const QString &address, int
 				providerSupport_[QString::fromLatin1(provider::toString(capability))] =
 					QString::fromLatin1(provider::toString(support));
 			settleFunctions(consoleId, address);
+			watchEnablers(consoleId, link);
 			// Chosen while no NOVA answered, and another app loaded this one.
 			if(saveFtpPort_ == 0 && seenId_ == consoleId && seenAddress_ == address && functionsWait(consoleId, address))
 			{
@@ -1070,6 +1090,12 @@ void NovaController::logIn(const QString &consoleId, const QString &address, int
 
 void NovaController::noticeBridge(const QString &consoleId, const QString &address, int port, int ftpPort)
 {
+	pageAddress_ = address;
+	if(enablersLink_ && address != sessionAddress_) // another console is on the page
+	{
+		stopEnablers();
+		noticed_.clear(); // back on that one, it logs in again
+	}
 	if(port <= 0)
 	{
 		// The Bridge went away: what it granted is not shown as current, nor a login that failed.
@@ -1386,6 +1412,7 @@ QString NovaController::functionState(Function function) const
 #ifdef ORBISLINK_HAS_NOVA
 	const QString capability = function == Function::Space ? QStringLiteral("storage.space")
 		: function == Function::Notice					   ? QStringLiteral("console.notify")
+		: function == Function::Enablers				   ? QStringLiteral("system.enablers")
 														   : QStringLiteral("remoteplay.register");
 	if(sessionAddress_.isEmpty())
 		return QString();
@@ -1427,6 +1454,68 @@ QString NovaController::functionNote(const QString &state, bool notices) const
 	Q_UNUSED(notices)
 #endif
 	return QString();
+}
+
+void NovaController::watchEnablers(const QString &consoleId, std::shared_ptr<NovaLink> link)
+{
+#ifdef ORBISLINK_HAS_NOVA
+	const bool elsewhere = !pageAddress_.isEmpty() && pageAddress_ != sessionAddress_;
+	if(elsewhere)
+		noticed_.clear(); // back on this one, it logs in again
+	if(elsewhere || functionState(Function::Enablers) != QLatin1String("ready"))
+		return stopEnablers();
+	// What it said before this login stays until it is read again.
+	++enablersGeneration_;
+	readingEnablers_ = false;
+	letGo(enablersLink_);
+	enablersLink_ = std::move(link);
+	enablersId_ = consoleId;
+	enablersFailures_ = 0;
+	enablersTimer_->start(kEnablersEveryMs);
+	tickEnablers();
+#else
+	Q_UNUSED(consoleId)
+	Q_UNUSED(link)
+#endif
+}
+
+void NovaController::stopEnablers()
+{
+	enablersTimer_->stop();
+	readingEnablers_ = false;
+	++enablersGeneration_; // one still being read is answered into the void
+	letGo(enablersLink_);
+	if(!sessionAddress_.isEmpty())
+		provider::consoleRuns(sessionAddress_.toStdString(), {});
+}
+
+void NovaController::tickEnablers()
+{
+#ifdef ORBISLINK_HAS_NOVA
+	if(!enablersLink_ || readingEnablers_)
+		return;
+	readingEnablers_ = true;
+	std::thread([this, life = lifeline_, link = enablersLink_, generation = enablersGeneration_, id = enablersId_.toStdString(),
+					host = sessionAddress_.toStdString(), port = sessionPort_,
+					known = identities_.value(whoIs(enablersId_, sessionAddress_))]() {
+		NovaEnablers told;
+		const NovaLinkResult result = link->readEnablers(host, static_cast<uint16_t>(port), store().load(id, host), known, &told);
+		life->post([this, generation, host, result, told]() {
+			if(generation != enablersGeneration_)
+				return;
+			readingEnablers_ = false;
+			provider::consoleRuns(host, told.running()); // nobody, when it did not answer
+			if(!result.ok && enablersFailures_ == 0)
+				logWarning("NOVA Bridge: which jailbreak runs: " + result.code + ": " + result.message);
+			enablersFailures_ = result.ok ? 0 : enablersFailures_ + 1;
+			// Asked again it logs in first, and each login makes NOVA write to the console's disk.
+			if(result.ok || connectionLost(result))
+				enablersTimer_->start(kEnablersEveryMs << std::clamp(enablersFailures_ - 1, 0, 4));
+			else
+				stopEnablers(); // a refusal: until the next login
+		});
+	}).detach();
+#endif
 }
 
 void NovaController::watchDisks(const QString &consoleId, const QString &address, int port)
@@ -1513,7 +1602,7 @@ void NovaController::tickDisks()
 			disksFailures_ = result.ok ? 0 : disksFailures_ + 1;
 			// No answer, or the session over: soon again, then less and less. A refusal is not taken back in seconds.
 			disksPause_ = result.ok ? kDisksEveryMs
-				: result.code == "TRANSPORT_ERROR" || result.code == "DEADLINE_EXCEEDED" || result.code == "SESSION_EXPIRED"
+				: connectionLost(result)
 				? std::min(kDisksEveryMs << std::min(disksFailures_ - 1, 4), kDisksLongestPauseMs)
 				: kDisksLongestPauseMs;
 			disksPause_ = std::max<qint64>(disksPause_, result.retryAfterMs);

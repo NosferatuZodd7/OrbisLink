@@ -829,7 +829,7 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// The jailbreak goes with each check, and with the console: the
 	// next one may run another.
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	if(status.canUseFtp() || status.jailbreak.answered() || !status.jailbreak.installer.empty())
+	if(status.canUseFtp() || status.jailbreak.seen() || !status.jailbreak.installer.empty())
 		setJailbreak(address, &status.jailbreak);
 	else if(status.ftp.state == ServiceState::Unavailable)
 		setJailbreak(address, nullptr);
@@ -1484,7 +1484,15 @@ QVariantMap AppController::jailbreakNotes() const
 	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
 	{
 		QString note;
-		if(it->by == provider::JailbreakBy::RpiAndFolder)
+		if(!it->together.empty())
+		{
+			QStringList names;
+			for(const std::string &name : it->together)
+				names << QString::fromStdString(name);
+			note = tr("Running at the same time: %1. They can get in each other's way: restart the console and start only one.")
+					   .arg(names.join(QStringLiteral(", ")));
+		}
+		else if(it->by == provider::JailbreakBy::RpiAndFolder)
 			note = tr("The Remote Package Installer answers, and only %1's folder is in /data: %1 itself did not say its "
 					  "name.").arg(QString::fromStdString(it->name));
 		else if(it->by == provider::JailbreakBy::Folder)
@@ -1517,7 +1525,10 @@ QVariantMap AppController::jailbreakNotes() const
 QString AppController::kindFromJailbreak(const QString &address) const
 {
 	const auto found = jailbreaks_.constFind(address);
-	return found == jailbreaks_.cend() ? QString() : QString::fromLatin1(found->kind());
+	if(found == jailbreaks_.cend())
+		return QString();
+	const std::string kind = found->kind(); // none for a nexHEN NOVA names: what else the console said, then
+	return QString::fromStdString(kind.empty() ? provider::consoleSaid(address.toStdString()).kind : kind);
 }
 
 void AppController::setJailbreak(const QString &address, const provider::Jailbreak *jailbreak)
@@ -1582,7 +1593,7 @@ void AppController::probeFtp(const QStringList &addresses)
 			provider::findJailbreak(target.console, provider::makeConsoleProviders(target.console), facts);
 			// No greeting (rest mode, or a server busy with a transfer): what
 			// was known stays for a moment, and it is asked at the next look.
-			if(!facts.ftpOk && target.keep && !facts.jailbreak.answered())
+			if(!facts.ftpOk && target.keep && !facts.jailbreak.seen())
 				continue;
 			found[address] = facts.jailbreak;
 		}
@@ -3995,7 +4006,7 @@ void AppController::helpNotSaid(const std::string &address)
 bool AppController::goesByNexHen(const std::string &address) const
 {
 	const provider::Jailbreak runs = jailbreaks_.value(QString::fromStdString(address));
-	return consoleIsPs5(address) && !runs.answered() && (runs.name.empty() || runs.name == "nexHEN")
+	return consoleIsPs5(address) && !runs.seen() && (runs.name.empty() || runs.name == "nexHEN")
 		&& (settingsFor(settings_, address).installerPort == 9090 || runs.name == "nexHEN");
 }
 

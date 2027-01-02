@@ -171,10 +171,11 @@ NovaLinkResult NovaLink::completePairing(const std::string &code, NovaDeviceCred
 }
 
 NovaLinkResult NovaLink::login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
-	NovaSessionInfo *out, int timeoutMs)
+	NovaSessionInfo *out, int timeoutMs, bool stay)
 {
 	const NovaLinkResult result = open(host, port, credential, out, timeoutMs);
-	close();
+	if(!stay || !result.ok)
+		close();
 	return result;
 }
 
@@ -323,6 +324,46 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 			if(result.ok)
 				result = late;
 		}
+	}
+	if(!result.ok)
+		close();
+	return result;
+}
+
+std::vector<std::string> NovaEnablers::running() const
+{
+	std::vector<std::string> names;
+	for(const auto &[name, runs] : enablers)
+		if(runs == Runs::Yes)
+			names.push_back(name);
+	return names;
+}
+
+NovaLinkResult NovaLink::readEnablers(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, NovaEnablers *out, int timeoutMs)
+{
+	*out = NovaEnablers();
+	NovaLinkResult result = success();
+	if(!loggedInTo(host, port, credential))
+		result = openFor("system.enablers", host, port, credential, known, timeoutMs);
+	if(result.ok)
+	{
+		const nova::Result<nova::Enablers> told = await(impl_->client->system().get_enablers(), timeoutMs);
+		if(told)
+		{
+			const auto runs = [](nova::protocol::Runs said) {
+				return said == nova::protocol::Runs::Yes ? NovaEnablers::Runs::Yes
+					: said == nova::protocol::Runs::No   ? NovaEnablers::Runs::No
+											   : NovaEnablers::Runs::Unknown;
+			};
+			for(const auto &[id, name] : { std::pair { "nexhen", "nexHEN" }, { "etahen", "etaHEN" }, { "onionhen", "OnionHEN" },
+					{ "hyperhen", "HyperHEN" }, { "goldhen", "GoldHEN" } })
+				out->enablers[name] = runs(told->running(id));
+			out->kstuff = runs(told->kstuff);
+			out->toolbox = runs(told->toolbox);
+		}
+		else
+			result = failure(told);
 	}
 	if(!result.ok)
 		close();

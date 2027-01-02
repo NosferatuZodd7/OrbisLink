@@ -5,6 +5,7 @@
 // there on a PS5, and on a PS4 a payload loader runs whatever bytes come. Every request to that port asks here first
 // (ProviderTarget::askedPort, ConsoleManager::checkNow). From any thread.
 
+#include <cstdint>
 #include <functional>
 #include <set>
 #include <string>
@@ -25,6 +26,10 @@ void consoleAnswered(const std::string &host, bool ps5, const std::string &hostI
 void consoleGreeted(const std::string &host, const std::string &greeting);
 // The jailbreaks' folders read in its /data.
 void consoleHasFolders(const std::string &host, const std::vector<std::string> &folders);
+// The enablers its NOVA sees running there now (NOVA-SDK's PROTOCOL.md 10.9), by the names the app shows; none when it does not
+// say. Told again for as long as NOVA is asked: a word older than `goodForMs` is forgotten.
+void consoleRuns(const std::string &host, const std::vector<std::string> &enablers, int64_t goodForMs = 90000);
+std::vector<std::string> enablersThatRun(const std::string &host);
 // The consoles saved as a PS5 from their own answer to Remote Play, by host: all of them, in place of the ones told before.
 // There GoldHEN's folder alone says nothing, and no first look at its FTP is waited for.
 void consolesSavedAsPs5(const std::set<std::string> &hosts);

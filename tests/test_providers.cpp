@@ -1200,8 +1200,8 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		std::stringstream cells(line);
 		for(std::string one; std::getline(cells, one, '\t');)
 			cell.push_back(one);
-		CHECK_EQ(cell.size(), static_cast<size_t>(12));
-		if(cell.size() != 12)
+		CHECK_EQ(cell.size(), static_cast<size_t>(14));
+		if(cell.size() != 14)
 			continue;
 		++cases;
 		std::cout << "  " << cell[0] << "\n";
@@ -1217,6 +1217,12 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		for(std::string one; std::getline(folders, one, ',');)
 			if(one != "none" && one != "unread")
 				signs.folders.push_back(one);
+		const std::map<std::string, std::string> enablers { { "nexhen", "nexHEN" }, { "etahen", "etaHEN" },
+			{ "onionhen", "OnionHEN" } };
+		std::stringstream seen(cell[8]);
+		for(std::string one; std::getline(seen, one, ',');)
+			if(one != "none" && one != "unknown" && one != "-")
+				signs.nova.push_back(enablers.at(one));
 
 		ProviderFacts facts;
 		facts.ftpOk = true;
@@ -1224,18 +1230,22 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		facts.ftpGreeting = signs.greeting;
 		facts.jailbreak = tellJailbreak(signs);
 		const Jailbreak &found = facts.jailbreak;
-		CHECK_EQ(found.name.empty() ? std::string("HEN") : found.name, cell[8]);
+		CHECK_EQ(found.name.empty() ? std::string("HEN") : found.name, cell[9]);
 		const std::map<JailbreakBy, std::string> by { { JailbreakBy::Unknown, "unknown" }, { JailbreakBy::Api, "api" },
 			{ JailbreakBy::Greeting, "greeting" }, { JailbreakBy::Port, "port" },
-			{ JailbreakBy::RpiAndFolder, "rpi+folder" }, { JailbreakBy::Folder, "folder" } };
-		CHECK_EQ(by.at(found.by), cell[9]);
+			{ JailbreakBy::RpiAndFolder, "rpi+folder" }, { JailbreakBy::Folder, "folder" }, { JailbreakBy::Nova, "nova" } };
+		CHECK_EQ(by.at(found.by), cell[10]);
 		CHECK_EQ(found.installer.empty() ? std::string("silent") : found.installer == "goldhen" ? "rpi" : found.installer,
-			cell[10]);
-		CHECK_EQ(found.version, cell[5] == cell[8] ? std::string("2.4b18") : std::string());
+			cell[11]);
+		std::string together;
+		for(const std::string &one : found.together)
+			together += (together.empty() ? "" : ",") + one;
+		CHECK_EQ(together.empty() ? std::string("-") : together, cell[13]);
+		CHECK_EQ(found.version, cell[5] == cell[9] ? std::string("2.4b18") : std::string());
 
 		// What each provider then offers: the installer that answers and no
 		// other; the kernel log and the files only of one that named itself.
-		const bool answered = cell[9] == "api" || cell[9] == "greeting" || cell[9] == "port";
+		const bool answered = cell[10] == "api" || cell[10] == "greeting" || cell[10] == "port" || cell[10] == "nova";
 		const std::map<std::string, std::string> jailbreaks { { "goldhen", "GoldHEN" }, { "nexhen", "nexHEN" },
 			{ "etahen", "etaHEN" } };
 		for(const auto &provider : makeConsoleProviders(targetAt(closedPort(), signs.ps5)))
@@ -1254,7 +1264,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		CHECK(generic.offers(Capability::Files));
 		CHECK(generic.offers(Capability::Klog));
 	}
-	CHECK_EQ(cases, 41);
+	CHECK_EQ(cases, 58);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
