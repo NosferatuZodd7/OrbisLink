@@ -190,6 +190,13 @@ def main() -> int:
             window.wait("the queue, in a window of the default size, and Settings give the same ways",
                         lambda seen: seen["ways"] and seen["queue"].endswith("\n" + seen["ways"])
                         and seen["probe"].endswith("\n" + seen["ways"]), 40)
+            stop("ftp")
+            window.wait("its FTP is gone: nothing says what runs", lambda seen: ADDRESS not in seen["jailbreaks"], 40)
+            mock("api", *api_only, "--onionhen")
+            window.wait("OnionHEN's package installer came up, with no FTP: OnionHEN, and its page to install from",
+                        lambda seen: seen["jailbreaks"].get(ADDRESS) == "OnionHEN" and seen["installer"] == ""
+                        and f"http://{ADDRESS}:{api}" in seen["ways"] and "DPI v2" not in seen["ways"], 40)
+            assert not note(), note()
             window.process.kill()
             window.process.wait()
             stop()
@@ -225,6 +232,24 @@ def main() -> int:
                 window.process.kill()
                 window.process.wait()
                 stop("api")
+                # Not in use, and GoldHEN that greets there by now: the port kept is its payload loader.
+                with open(kept, "w", encoding="utf-8") as out:
+                    json.dump(one | {"console_address": ADDRESS}, out)
+                mock("ftp", "--host", OTHER, "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
+                     "--ftp-greeting", GOLDHEN)
+                with socket.create_server((OTHER, 9090)) as loader:
+                    window = Window(arguments.gui, home)
+                    window.wait("the same one, not in use, with GoldHEN's FTP", lambda seen: seen["jailbreaks"].get(OTHER) == "GoldHEN", 40)
+                    loader.settimeout(3)
+                    try:
+                        loader.accept()
+                        raise AssertionError("GoldHEN's payload loader was asked for nexHEN's queue")
+                    except socket.timeout:
+                        print("[ok]   its 9090 is not asked", flush=True)
+                    window.process.kill()
+                    window.process.wait()
+                mock("ftp", "--host", OTHER, "--ftp-port", ftp, "--no-api", "--root", os.path.join(home, "ps5"),
+                     "--ftp-greeting", FTPSRV)
                 one["consoles"][0]["host_id"] = "02005E10000A"
                 one["consoles"].append({"id": "00000002", "name": "PS4 Sala", "address": ADDRESS, "type": "ps4",
                                         "host_id": "02005E10000B"})

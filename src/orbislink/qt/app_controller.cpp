@@ -709,7 +709,7 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// The jailbreak goes with each check, and with the console: the
 	// next one may run another.
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	if(status.canUseFtp() || !status.jailbreak.installer.empty())
+	if(status.canUseFtp() || status.jailbreak.answered() || !status.jailbreak.installer.empty())
 		setJailbreak(address, &status.jailbreak);
 	else if(status.ftp.state == ServiceState::Unavailable)
 		setJailbreak(address, nullptr);
@@ -1688,7 +1688,8 @@ QString AppController::installerHelpTitle() const
 QString AppController::installerWays() const
 {
 	const bool ps5 = activeTakenForPs5();
-	const std::string name = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress)).name;
+	const provider::Jailbreak runs = jailbreaks_.value(QString::fromStdString(settings_.consoleAddress));
+	const std::string &name = runs.name;
 	QStringList ways;
 	if(activeInstallerPort() == 9090
 		&& std::any_of(settings_.consoles.begin(), settings_.consoles.end(), [this](const ConsoleEntry &console) {
@@ -1703,6 +1704,10 @@ QString AppController::installerWays() const
 		ways << tr("• In Payloads, press Run on Prospero Manager (when it is on the console).");
 	if(ps5 ? name.empty() || name == "etaHEN" : name == "etaHEN")
 		ways << tr("• In etaHEN, turn on DPI v2 (Direct Package Installer V2) in its toolbox, under Services.");
+	if(name == "OnionHEN" && runs.by == provider::JailbreakBy::Api)
+		ways << tr("• OnionHEN's package installer is on, but it takes packages from a browser only: open http://%1:%2 and "
+				   "drop the package there.").arg(QString::fromStdString(settings_.consoleAddress))
+				   .arg(activeInstallerPort() == 9090 ? 12800 : activeInstallerPort());
 	if(name == "OnionHEN" || (name.empty() && ps5))
 		ways << tr("• OnionHEN has no installer this app can use: send the package over FTP to /data/pkg and install it "
 				   "from its Toolbox.");

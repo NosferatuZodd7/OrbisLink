@@ -491,6 +491,11 @@ ORBISLINK_TEST(nexhen_is_found_on_its_ps5_port_and_no_other_console_is_asked_the
 	const int before = packages.connections();
 	for(const uint16_t ftpPort : { etaHen.port(), etaHenAlone.port() })
 		CHECK_EQ(manager("ps5", ftpPort, packages.port(), packages.port())->checkNow().jailbreak.name, std::string("etaHEN"));
+	// Nor on a PS4 that was saved as a PS5: GoldHEN is its jailbreak, and takes payloads there.
+	FakeService goldHen("220 GoldHEN FTP Server v1.3\r\n");
+	CHECK(goldHen.start());
+	CHECK_EQ(manager("ps5", goldHen.port(), packages.port(), packages.port())->checkNow().jailbreak.name, std::string("GoldHEN"));
+	CHECK_EQ(packages.connections(), before);
 	// Nor where another console has that PS5's address by now.
 	for(const uint16_t set : { silent, packages.port() })
 	{

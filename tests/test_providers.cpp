@@ -76,7 +76,11 @@ public:
 	ScriptedInstaller() : InstallOnlyBackend("not offered") {}
 	std::string name() const override { return "scripted"; }
 	std::string endpoint() const override { return std::string(); }
-	bool probe(std::string *) override { return true; }
+	bool probe(std::string *) override
+	{
+		++probes;
+		return true;
+	}
 	InstallerResult installDirect(const std::vector<std::string> &, InstallTaskHandle *) override
 	{
 		++installs;
@@ -90,6 +94,7 @@ public:
 	bool followsTasks() const override { return follows; }
 
 	InstallerResult answer = InstallerResult::success();
+	int probes = 0;
 	int installs = 0;
 	int progress = 0;
 	bool follows = true;
@@ -113,8 +118,10 @@ public:
 	std::string versionsChecked() const override { return "1.0"; }
 	ProviderReport detect(const ProviderFacts &) override { return report; }
 	IInstallerBackend *installer() override { return &scripted; }
+	bool tellsJailbreak() const override { return tells; }
 
 	ProviderReport report;
+	bool tells = false;
 	ScriptedInstaller scripted;
 
 private:
@@ -1185,6 +1192,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		signs.ps5 = cell[1] == "ps5";
 		signs.nexHen = cell[2] == "yes";
 		signs.etaHen = cell[3] == "yes";
+		signs.onionHen = cell[3] == "onion";
 		signs.rpi = cell[4] == "yes";
 		signs.greeting = cell[5] == "ftpsrv" ? "220-Welcome to ftpsrv.elf running on pid 77" : "220 " + cell[5] + " v2.4b18 FTP";
 		signs.ftpPort = static_cast<uint16_t>(std::stoi(cell[6]));
@@ -1229,7 +1237,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		CHECK(generic.offers(Capability::Files));
 		CHECK(generic.offers(Capability::Klog));
 	}
-	CHECK_EQ(cases, 36);
+	CHECK_EQ(cases, 41);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
@@ -1379,8 +1387,35 @@ ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 	CHECK_EQ(installer(dpi, true), std::string("etahen"));
 	CHECK_EQ(installer(dpi, false), std::string());
 	CHECK_EQ(installer(dpi, true, 404), std::string());
-	CHECK_EQ(installer("<html><head><title>OnionHEN Package Installer</title></head><body>DPIv2</body></html>", true), std::string());
+	CHECK_EQ(installer("<html><head><title>OnionHEN</title></head><body>DPIv2</body></html>", true), std::string());
 	CHECK_EQ(installer("<html></html>", true), std::string());
+}
+
+// The title is the plugin's own (OnionBuddies/onionHEN-dpiv2-plugin, webui/dist/index.html).
+ORBISLINK_TEST(onionhens_installer_names_it_and_installs_nothing)
+{
+	std::atomic<int> status { 200 };
+	FakeHttpServer server;
+	server.setHandler([&](const std::string &, const std::string &, const std::string &) {
+		return FakeHttpServer::Answer { status, "<!doctype html><html lang=\"en\"><head><title>OnionHEN Package Installer</title></head></html>" };
+	});
+	CHECK(server.start());
+	const auto found = [&](bool ps5) {
+		ProviderTarget target = targetAt(server.port(), ps5);
+		ProviderFacts facts;
+		facts.ftpOk = true; // etaHEN's port, and no folder to go by
+		facts.ftpPort = 1337;
+		facts.ftpGreeting = "220 Service is ready";
+		findJailbreak(target, makeConsoleProviders(target), facts);
+		return facts.jailbreak;
+	};
+	const Jailbreak runs = found(true);
+	CHECK_EQ(runs.name, std::string("OnionHEN"));
+	CHECK(runs.answered());
+	CHECK_EQ(runs.installer, std::string());
+	CHECK(found(false).name != "OnionHEN"); // a PS4 runs none
+	status = 404;
+	CHECK(found(true).name != "OnionHEN");
 }
 
 ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
@@ -1388,6 +1423,31 @@ ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
 	const ProviderTarget target = targetAt(9090, true);
 	CHECK(contains(makeNexHenProvider(target)->installer()->endpoint(), ":9090"));
 	CHECK(contains(makeEtaHenProvider(target)->installer()->endpoint(), ":12800")); // DPI v2's, always
+}
+
+// GoldHEN's payload loader and etaHEN's DPI v1, which shows a notification for each connection.
+ORBISLINK_TEST(nexhen_is_not_looked_for_on_the_9090_of_goldhen_or_etahen)
+{
+	const auto asked = [](const std::string &greeting, uint16_t port) {
+		auto nexHen = std::make_unique<ScriptedProvider>("nexhen", Support::Supported);
+		nexHen->tells = true;
+		const ScriptedInstaller &installer = nexHen->scripted;
+		std::vector<std::unique_ptr<ConsoleProvider>> providers;
+		providers.push_back(std::move(nexHen));
+		ProviderFacts facts;
+		facts.ftpOk = true;
+		facts.ftpPort = 2121;
+		facts.ftpGreeting = greeting;
+		findJailbreak(targetAt(port, true), providers, facts);
+		CHECK_EQ(facts.jailbreak.name == "nexHEN", installer.probes == 1);
+		return installer.probes;
+	};
+	for(const char *greeting : { "220 GoldHEN FTP Server v1.3", "220 Welcome to etaHEN 2.5B FTP" })
+	{
+		CHECK_EQ(asked(greeting, 9090), 0);
+		CHECK_EQ(asked(greeting, 12800), 1); // where a PS4's nexHEN answers
+	}
+	CHECK_EQ(asked("220-Welcome to ftpsrv.elf running on pid 77", 9090), 1); // nexHEN's own
 }
 
 // ── the router ───────────────────────────────────────────────────────────

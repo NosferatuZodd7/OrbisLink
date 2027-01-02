@@ -186,9 +186,12 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	ProviderFacts &facts)
 {
 	facts.installers.clear();
+	// On 9090 GoldHEN has its payload loader and etaHEN its DPI v1: where one of them greets, nexHEN's is not looked for there.
+	const std::string greets = ftpServerFromGreeting(facts.ftpGreeting).name;
+	const bool others = target.installerPort == 9090 && (greets == "GoldHEN" || greets == "etaHEN");
 	std::vector<std::thread> threads;
 	for(const auto &provider : providers)
-		if(provider->tellsJailbreak())
+		if(provider->tellsJailbreak() && !(others && provider->id() == "nexhen"))
 			threads.emplace_back([installer = provider->installer(), &answer = facts.installers[provider->id()]]() {
 				answer.ok = installer->probe(&answer.detail);
 			});
@@ -198,6 +201,7 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	signs.ps5 = target.ps5;
 	signs.nexHen = facts.installers["nexhen"].ok;
 	signs.etaHen = facts.installers["etahen"].ok;
+	signs.onionHen = facts.installers["etahen"].detail == kOnionHenPage;
 	signs.rpi = facts.installers["goldhen"].ok;
 	signs.greeting = facts.ftpGreeting;
 	signs.ftpPort = facts.ftpOk ? facts.ftpPort : 0;

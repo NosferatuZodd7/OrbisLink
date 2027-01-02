@@ -844,6 +844,8 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # Answers like etaHEN's DPI v2 (PS5) instead of Remote Package Installer.
     dpi_v2 = False
+    # Or has OnionHEN's package installer page there, which takes no address.
+    onionhen = False
     root = ""
     # Paths on the console DPI v2 was asked to install.
     installed_paths: list[str] = []
@@ -876,6 +878,9 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802
         if InstallerApiHandler.dpi_v2:
             self._text("<!DOCTYPE html><html><head><title>etaHEN DPIv2</title></head></html>", "text/html")
+            return
+        if InstallerApiHandler.onionhen:
+            self._text("<!doctype html><html lang=\"en\"><head><title>OnionHEN Package Installer</title></head></html>", "text/html")
             return
         self._reply('{ "status": "success" }')
 
@@ -911,6 +916,10 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         if InstallerApiHandler.dpi_v2:
             self._dpi_v2_post(self.rfile.read(length).decode("utf-8") if length else "")
+            return
+        if InstallerApiHandler.onionhen:
+            self.rfile.read(length)
+            self.send_error(404)
             return
         raw = self.rfile.read(length).decode("utf-8") if length else "{}"
         try:
@@ -1498,6 +1507,8 @@ def main() -> int:
                         help="takes payloads on this port and answers like the PS5's ELF loader")
     parser.add_argument("--dpi-v2", action="store_true",
                         help="answer on the API port like etaHEN's DPI v2 (PS5)")
+    parser.add_argument("--onionhen", action="store_true",
+                        help="answer on the API port with the page of OnionHEN's package installer (PS5)")
     parser.add_argument("--nexhen", action="store_true",
                         help="answer on the API port like nexHEN's package server (no Remote Package Installer API)")
     parser.add_argument("--paths", default="install", choices=["install", "fail", "refuse", "refuse-hand-over", "hand-over", "no-progress"],
@@ -1571,6 +1582,7 @@ def main() -> int:
 
     InstallerApiHandler.state = InstallerState(downloads, chunk_delay=arguments.slow, failing=arguments.fail)
     InstallerApiHandler.dpi_v2 = arguments.dpi_v2
+    InstallerApiHandler.onionhen = arguments.onionhen
     InstallerApiHandler.root = root
     NexHenHandler.state = InstallerApiHandler.state
     NexHenHandler.paths = arguments.paths
