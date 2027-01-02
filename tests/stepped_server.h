@@ -44,6 +44,13 @@ struct Server
 				const socket_t client = ::accept(listening, nullptr, nullptr);
 				if(client == ORBISLINK_INVALID_SOCKET)
 					return;
+				// Under Wine a send may never return once who asked has gone.
+#ifdef _WIN32
+				const DWORD patience = 5000;
+#else
+				const timeval patience { 5, 0 };
+#endif
+				::setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char *>(&patience), sizeof(patience));
 				std::string request;
 				char byte;
 				while(request.find("\r\n\r\n") == std::string::npos && ::recv(client, &byte, 1, 0) == 1)
