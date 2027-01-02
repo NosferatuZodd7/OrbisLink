@@ -600,7 +600,7 @@ public:
 	// ftpGreeting, ftpServer, ftpServerVersion, installerPort, freeSpace:
 	// [{ disk, bytes }], freeSpaceRefused, titanCore, providers: [{ id, name,
 	// present, version, detectedBy, capabilitiesUnknown, capabilities: [{ id,
-	// support, reach, port, note }] }], novaPort, novaRelease and novaVersion
+	// support, reach, port, note }] }], novaPort, novaRelease, novaReplaceable and novaVersion
 	// (what NOVA says it is), installVia: { id, name, port, why } }. Nothing is asked of the console for it.
 	Q_INVOKABLE QVariantMap consoleStatusDetails() const;
 	Q_INVOKABLE QString exportDiagnostics(const QString &directory = QString());
@@ -687,6 +687,8 @@ public:
 	Q_INVOKABLE void useInstallerPort(int port);
 	// "Prepare the console" is open: with the console gone quiet, NOVA is asked again at the next check.
 	Q_INVOKABLE void lookAgain();
+	// Which NOVA runs is asked at the next check, without waiting for its minute: one was just sent.
+	void askNovaAgain();
 	// Every console provider, in the order Automatic tries them: id, name
 	// and the versions checked. Asks the console nothing.
 	Q_INVOKABLE QVariantList consoleProviders() const;

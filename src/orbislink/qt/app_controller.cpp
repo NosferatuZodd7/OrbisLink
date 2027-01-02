@@ -1411,6 +1411,11 @@ void AppController::useInstallerPort(int port)
 	checkServices(false);
 }
 
+void AppController::askNovaAgain()
+{
+	console_->askNovaAgain();
+}
+
 void AppController::lookAgain()
 {
 	if(consoleAway() && status_.nova.found)
@@ -2888,6 +2893,7 @@ QVariantMap AppController::consoleStatusDetails() const
 	details[QStringLiteral("providerChoice")] = QString::fromStdString(activeProviderChoice(settings_));
 	details[QStringLiteral("novaPort")] = status_.nova.found ? static_cast<int>(status_.nova.port) : 0;
 	details[QStringLiteral("novaRelease")] = QString::fromStdString(status_.nova.bridgeRelease);
+	details[QStringLiteral("novaReplaceable")] = status_.nova.replaceable;
 	details[QStringLiteral("novaVersion")] = QString::fromStdString(status_.nova.bridgeVersion);
 	// Which provider an install goes through now, or why none.
 	std::string why;

@@ -21,6 +21,7 @@ struct NovaHello
 	std::string bridgeVersion; // payload.bridge_version
 	// payload.bridge_release, the build that runs ("0.1.0-dev.3", "0.1.0-local"); "" when it is absent or has another form.
 	std::string bridgeRelease;
+	bool replaceable = false;  // payload.replaceable: a newer release started there takes its place by itself
 	std::string provider;      // payload.provider, when it is a string
 	std::string version;       // the envelope's protocol version ("1.0")
 	std::string detail;        // what happened, for the log and the status panel

@@ -54,9 +54,11 @@ QtObject {
 	signal setupEnded(string message, bool error)
 	signal runsAlready(int port, bool notices)
 	signal settingsAsked(bool functions)
+	signal replaceAsked()
+	property bool whileInUse: false
 	property string sentWith: "none"
 	function setupAvailable(ps5) { return true }
-	function connectNova(id, address, port, yes, file, notices, settings) { ask("connect " + port + (yes ? " yes" : "")); busy = true; cancellable = true; loadedForNotices = notices; sentWith = "connect " + settings }
+	function connectNova(id, address, port, yes, file, notices, settings, remotePlay, inUse) { whileInUse = inUse; ask("connect " + port + (yes ? " yes" : "")); busy = true; cancellable = true; loadedForNotices = notices; sentWith = "connect " + settings }
 	function removeNova(id, address, port, confirmed, settings) { ask("remove " + port + " " + confirmed); busy = true; sentWith = "remove " + settings }
 	function cancelSetup() { ++cancels }
 
@@ -416,6 +418,41 @@ ORBISLINK_TEST(which_of_novas_settings_stay_is_asked_and_what_was_being_done_goe
 	}
 }
 
+// With Remote Play on, an older NOVA is replaced only once that was said yes to, and the next Send asks again.
+ORBISLINK_TEST(replacing_nova_during_a_session_is_asked_first)
+{
+	Window made;
+	QObject *const nova = made.nova.data(), *const dialog = made.dialog("NovaConnectDialog");
+	QObject *const question = dialog->findChild<QObject *>(QStringLiteral("novaReplaceQuestion"));
+	CHECK(question);
+	const auto asks = [&]() {
+		QMetaObject::invokeMethod(nova, "replaceAsked");
+		settle();
+		return question->property("visible").toBool();
+	};
+	CHECK(!asks()); // no window sent anything
+	nova->setProperty("agreed", true);
+	for(int i = 0; i < 2; ++i)
+	{
+		made.call("start");
+		CHECK(!nova->property("whileInUse").toBool());
+		nova->setProperty("busy", false);
+		CHECK(asks());
+		CHECK_EQ(made.cutText().toStdString(), std::string());
+		const int sent = nova->property("asked").toStringList().size();
+		call(question, "close");
+		CHECK_EQ(nova->property("asked").toStringList().size(), sent);
+		CHECK(asks());
+		QMetaObject::invokeMethod(question, "confirmed", Q_ARG(QVariant, QVariant()));
+		call(question, "close");
+		settle();
+		CHECK(nova->property("whileInUse").toBool());
+		CHECK_EQ(nova->property("asked").toStringList().size(), sent + 1);
+		call(dialog, "close");
+		nova->setProperty("busy", false);
+	}
+}
+
 // The same question for what the page does with no dialog open: Reconnect, and the choices, whose write can wait for a login.
 ORBISLINK_TEST(the_page_asks_which_settings_stay_for_reconnect_and_for_its_choices)
 {
@@ -750,6 +787,15 @@ ORBISLINK_TEST(the_button_does_what_the_state_asks)
 		made.says("on", action, 7710, { { "restartFirst", true }, { "version", "0.1.0" }, { "newest", "v0.1.0-dev.5" } });
 		CHECK(!main->isVisible() && last->isVisible() && !last->isEnabled());
 		CHECK_EQ(text(last), "Send NOVA-HEN");
+	}
+	// One that makes room by itself: the button sends it, and what waits for a start of NOVA starts with it.
+	for(const bool waits : { false, true })
+	{
+		nova->setProperty("waits", waits);
+		made.says("on", "update", 7710, { { "restartFirst", false }, { "agreed", true }, { "version", "0.1.0-dev.5" }, { "newest", "v0.1.0-dev.6" } });
+		CHECK(main->isVisible() && main->isEnabled() && !last->isVisible());
+		CHECK_EQ(text(main), "Send NOVA-HEN");
+		CHECK(press(main) == "connect 2121" && opened());
 	}
 	// The same for what was chosen here, until NOVA runs with it.
 	nova->setProperty("waits", true);

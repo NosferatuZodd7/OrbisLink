@@ -21,6 +21,7 @@
 #include <fstream>
 #include <iterator>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <thread>
 
@@ -358,11 +359,15 @@ NovaSetupResult runsAlready(const NovaHello &hello, bool paired)
 }
 
 // Waits for the Bridge's hello after the ELF went out. Another app's is as good when this PC is paired with it.
-NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &version, const NovaDeviceCredential &saved,
-	LoaderSession &loader, const NovaSetupDeps &deps, NovaHello *hello)
+// `replacing`: an older one runs, and its hello is "not yet" until the console says that it stays.
+NovaSetupResult waitForBridge(const NovaSetupTarget &target, const payloads::CatalogPayload &release,
+	const NovaDeviceCredential &saved, LoaderSession &loader, const NovaSetupDeps &deps, NovaHello *hello, bool replacing = false)
 {
 	stage(deps, NovaSetupStage::Starting);
-	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(target.bridgeWaitMs);
+	const std::string &version = release.version;
+	bool stays = false;
+	const auto deadline = std::chrono::steady_clock::now()
+		+ std::chrono::milliseconds(replacing ? target.replaceWaitMs : target.bridgeWaitMs);
 	while(std::chrono::steady_clock::now() < deadline)
 	{
 		PayloadSender::Result sending;
@@ -373,10 +378,15 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &
 			return fail(sending.dropped ? NovaSetupError::SendDropped : NovaSetupError::PortClosed,
 				"loader port " + std::to_string(target.loaderPort) + ": " + sending.error);
 		}
+		const bool refused = loader.anotherRuns(); // before the look: what answers after those words is what goes on
 		*hello = probeNovaBridge(target.host, target.bridgePort, 1500);
-		if(hello->found && loader.anotherRuns())
+		const NovaReleaseOrder order = checkNovaRelease(hello->bridgeRelease, release.tag).order;
+		stays = replacing && hello->found && order != NovaReleaseOrder::Same && order != NovaReleaseOrder::Newer;
+		if(stays && refused)
+			break;
+		if(hello->found && !stays && loader.anotherRuns())
 			return saved.valid() && !target.notices ? NovaSetupResult() : runsAlready(*hello, saved.valid());
-		if(hello->found)
+		if(hello->found && !stays)
 		{
 			if(!version.empty() && compareNovaVersions(hello->bridgeVersion, version) < 0)
 				return fail(NovaSetupError::OldElf, "Bridge " + hello->bridgeVersion + " is older than " + version);
@@ -384,6 +394,8 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(300));
 	}
+	if(stays)
+		return fail(NovaSetupError::NotReplaced, "NOVA " + novaRunningName(*hello) + " goes on: it did not leave for " + release.tag);
 	if(loader.anotherRuns())
 		return fail(NovaSetupError::AnotherRuns, "the console says that another NOVA runs, and none answers on port "
 			+ std::to_string(target.bridgePort));
@@ -422,8 +434,11 @@ NovaSetupResult checkLoader(const NovaSetupTarget &target, const NovaSetupDeps &
 
 // What is running there now. Looked at again before anything is sent: another app may have loaded NOVA meanwhile.
 // `answered`: there is nothing to send, and the result says why. One that says nothing is asked once more: a busy NOVA can be slow.
+// `room` decides first about one that runs: a good result when it leaves for the one sent, a failure when that one is not to be
+// sent, and none when the one that runs is used as it is.
 NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCredential &saved,
-	const NovaSetupDeps &deps, bool *answered)
+	const NovaSetupDeps &deps, bool *answered,
+	const std::function<std::optional<NovaSetupResult>(const NovaHello &)> &room = nullptr)
 {
 	if(std::string why; target.mayChange && !target.mayChange(&why))
 	{
@@ -451,6 +466,12 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCred
 		*answered = taken;
 		return taken ? fail(NovaSetupError::Unclear, hello.detail) : NovaSetupResult();
 	}
+	if(room)
+		if(const std::optional<NovaSetupResult> said = room(hello))
+		{
+			*answered = !said->ok();
+			return *said;
+		}
 	if(!saved.valid() || target.notices)
 		return runsAlready(hello, saved.valid());
 	return loginWith(target, saved, deps, hello.bridgeVersion);
@@ -702,17 +723,51 @@ NovaConsoleFiles novaFtpFiles(const std::string &host, uint16_t ftpPort, std::fu
 	return files;
 }
 
-NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool agreed,
-	const NovaSetupDeps &deps)
+namespace {
+
+// `runs`: one runs, and nothing took its place yet.
+NovaSetupResult sendNova(const NovaSetupTarget &target, const std::string &pickedFile, bool agreed,
+	const NovaSetupDeps &deps, bool *runs)
 {
 	if(!agreed)
 		return fail(NovaSetupError::NotAgreed, "the user has not said yes to sending NOVA to this console");
 
 	const NovaCredentialStore store(deps.credentialsPath);
 	const NovaDeviceCredential saved = store.load(target.consoleId, target.host);
+	std::string tag; // of the release to send, once it is known
+	const auto room = [&](const NovaHello &hello) -> std::optional<NovaSetupResult> {
+		const auto stays = [runs](NovaSetupResult result) {
+			*runs = true;
+			return result;
+		};
+		if(!pickedFile.empty())
+			return stays(fail(NovaSetupError::FileUnknown, "NOVA " + novaRunningName(hello) + " runs, and a picked file has no release"));
+		if(checkNovaRelease(hello.bridgeRelease, tag).kind != NovaReleaseKind::Release)
+			return std::nullopt;
+		if(tag.empty())
+		{
+			const NovaSetupResult newest = newestNovaRelease(target.console, deps.release);
+			if(cancelled(deps))
+				return stays(fail(NovaSetupError::Cancelled, "cancelled before anything was downloaded"));
+			tag = newest.error == NovaSetupError::Unreachable ? keptNovaTag(target.console, deps.release.keptFolder) : newest.release.tag;
+			if(tag.empty() && saved.valid()) // a PC that is not paired pairs with the one that runs
+				return stays(newest);
+		}
+		if(checkNovaRelease(hello.bridgeRelease, tag).order != NovaReleaseOrder::Older)
+			return std::nullopt;
+		if(!hello.replaceable)
+			return stays(fail(NovaSetupError::RestartFirst, "NOVA " + hello.bridgeRelease + " runs and cannot be replaced by " + tag));
+		if(target.inUse && target.inUse())
+			return stays(fail(NovaSetupError::InUse, "the app has something open with that console: NOVA was not replaced"));
+		return stays(NovaSetupResult());
+	};
+	const auto look = [&](bool *answered) {
+		*runs = false;
+		return checkRunning(target, saved, deps, answered, room);
+	};
 	bool answered = false;
 	stage(deps, NovaSetupStage::Checking);
-	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
+	NovaSetupResult running = look(&answered);
 	if(answered)
 		return running;
 	if(const NovaSetupResult loader = checkLoader(target, deps); !loader.ok())
@@ -722,7 +777,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);
 	if(fetched.ok() && !cancelled(deps))
 	{
-		running = checkRunning(target, saved, deps, &answered);
+		tag = fetched.release.tag;
+		running = look(&answered);
 		if(answered)
 			return running;
 	}
@@ -734,14 +790,17 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	NovaSetupResult lan = writeConfig(deps, true, target.functions);
 	if(!lan.ok())
 		return lan;
-	running = checkRunning(target, saved, deps, &answered); // FTP takes its time too
+	running = look(&answered); // FTP takes its time too
 	if(answered)
 		return running;
 
 	stage(deps, NovaSetupStage::Sending);
+	fetched.replaced = *runs;
 	LoaderSession loader(target, std::move(elf));
 	NovaHello hello;
-	NovaSetupResult up = waitForBridge(target, fetched.release.version, saved, loader, deps, &hello);
+	NovaSetupResult up = waitForBridge(target, fetched.release, saved, loader, deps, &hello, fetched.replaced);
+	*runs = *runs && (up.error == NovaSetupError::NotReplaced || up.error == NovaSetupError::PortClosed
+		|| up.error == NovaSetupError::SendDropped);
 	if(!up.ok())
 		return up;
 
@@ -754,6 +813,7 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 		loader.close();
 		logged.release = fetched.release;
 		logged.kept = fetched.kept;
+		logged.replaced = fetched.replaced;
 		return logged;
 	}
 
@@ -781,6 +841,17 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	logInfo("Connect NOVA: paired with the NOVA Bridge " + hello.bridgeVersion + " through the loader's output.");
 	fetched.bridgeVersion = hello.bridgeVersion;
 	return fetched;
+}
+
+} // namespace
+
+NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool agreed,
+	const NovaSetupDeps &deps)
+{
+	bool runs = false;
+	NovaSetupResult result = sendNova(target, pickedFile, agreed, deps, &runs);
+	result.stays = runs && !result.ok();
+	return result;
 }
 
 NovaSetupResult lookForNova(const NovaSetupTarget &target, const NovaSetupDeps &deps)
@@ -821,7 +892,7 @@ NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps
 	stage(deps, NovaSetupStage::Sending);
 	LoaderSession loader(target, std::vector<uint8_t>(elf.begin(), elf.end()));
 	NovaHello hello;
-	NovaSetupResult up = waitForBridge(target, fetched.release.version, saved, loader, deps, &hello);
+	NovaSetupResult up = waitForBridge(target, fetched.release, saved, loader, deps, &hello);
 	if(!up.ok())
 		return up;
 	NovaSetupResult logged = loginWith(target, saved, deps, hello.bridgeVersion);

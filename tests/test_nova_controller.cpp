@@ -1703,6 +1703,82 @@ ORBISLINK_TEST(what_runs_for_one_console_is_not_shown_as_another_ones)
 	CHECK(nova.messageIsError() && nova.saidOf(kHostId, kConsole));
 }
 
+// What stops before the older NOVA is replaced leaves it, this PC's login and the page as they were, and says why. Remote Play on
+// with that console is asked about first.
+ORBISLINK_TEST(a_nova_that_was_not_replaced_goes_on_being_used)
+{
+	freshStore();
+	const QString at = "127.0.0.4", id = "test-host-b";
+	settings.consoles = { consoleAt("127.0.0.4", "ps5") };
+	settings.consoles[0].hostId = "test-host-b";
+	QTemporaryDir folder;
+	const std::string fixtures = folder.filePath("fixtures").toStdString();
+	std::filesystem::copy(NOVA_SDK_FIXTURES, fixtures);
+	const auto announce = [&fixtures](bool replaceable) {
+		std::ifstream in(std::string(NOVA_SDK_FIXTURES) + "/system.json");
+		nlohmann::json system = nlohmann::json::parse(in);
+		system["bridge_release"] = "0.1.0-dev.4";
+		system["replaceable"] = replaceable;
+		std::ofstream(fixtures + "/system.json") << system.dump();
+	};
+	test::FakeGitHub github;
+	const std::string elf = "\x7f" "ELF" "ps5";
+	github.publish("0.1.0", 5, elf, elf);
+	bool plays = false;
+	NovaController::Host app = host();
+	app.download = [&github](const std::string &url, size_t maxBytes, const std::atomic<bool> *) { return github.answer(url, maxBytes); };
+	app.inUse = [&plays](const QString &address) { return plays && address == "127.0.0.4"; };
+	const SilentPort loader("127.0.0.4", 9021);
+	for(const bool replaceable : { false, true })
+	{
+		announce(replaceable);
+		nova::mock::MockBridgeConfig config;
+		config.fixtures_dir = fixtures;
+		config.rate_limits = false;
+		nova::mock::MockBridge bridge(config);
+		CHECK(bridge.listen("127.0.0.4", kNovaBridgePort).ok());
+		const nova::DeviceCredentials made =
+			bridge.add_device("OrbisLink", nova::ClientKind::Desktop, nova::protocol::default_scopes(nova::ClientKind::Desktop));
+		NovaDeviceCredential credential;
+		credential.consoleId = "test-host-b";
+		credential.address = "127.0.0.4";
+		credential.deviceId = made.device_id;
+		credential.deviceSecret = made.device_secret;
+		CHECK(NovaCredentialStore(NovaCredentialStore::defaultPath()).save(credential));
+		NovaController nova(app);
+		int questions = 0;
+		QObject::connect(&nova, &NovaController::replaceAsked, [&questions]() { ++questions; });
+		const auto panel = [&]() { return nova.panel(id, at, kNovaBridgePort, "0.1.0-dev.4", "0.1.0", replaceable); };
+		const auto send = [&](bool whileInUse) {
+			nova.connectNova(id, at, test::closedPort(), true, QString(), false, QString(), false, whileInUse);
+			CHECK(nova.busy());
+			CHECK(waitFor([&]() { return !nova.busy(); }, 30000));
+		};
+		nova.checkNewest(id, at);
+		// Not logged in yet, and not because of a failure: it logs in by itself, and what was said stands.
+		plays = replaceable;
+		send(false);
+		CHECK_EQ(questions, replaceable ? 1 : 0);
+		CHECK(nova.messageIsError() && nova.message().contains(replaceable ? "Remote Play is on" : "this once, restart the console"));
+		const QString said = nova.message();
+		CHECK(panel()["state"] != "error");
+		nova.noticeBridge(id, at, kNovaBridgePort);
+		CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == at; }));
+		CHECK(nova.message() == said);
+		CHECK(panel()["state"] == "on" && panel()["action"] == "update");
+		CHECK_EQ(panel()["restartFirst"].toBool(), !replaceable);
+		// Logged in: that login is the one that goes on.
+		int logins = 0;
+		QObject::connect(&nova, &NovaController::loggedIn, [&logins]() { ++logins; });
+		send(replaceable);
+		CHECK(!waitFor([&]() { return logins > 0; }, 500));
+		CHECK(nova.messageIsError() && nova.sessionAddress() == at);
+		CHECK_EQ(questions, replaceable ? 1 : 0); // said yes to
+		CHECK_EQ(nova.message().contains("Remote Play is on"), false); // further: the console's files do not answer
+		CHECK(panel()["state"] == "on" && panel()["action"] == "update");
+	}
+}
+
 ORBISLINK_TEST(pairing_with_no_port_known_uses_the_sessions_or_says_what_is_missing)
 {
 	PairedConsole console;

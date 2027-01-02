@@ -85,6 +85,7 @@ Item {
             check()
             break
         case "connect":
+        case "update":
             connect(false)
         }
     }

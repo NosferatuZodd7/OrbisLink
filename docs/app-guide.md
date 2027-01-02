@@ -468,8 +468,9 @@ type. The first time for each console one window says where NOVA comes from
 traffic is not encrypted, so for the home network only; its **Send** is the yes.
 From then on the button sends at once, newer versions too, and nothing goes
 without a press. The app first looks at the console: with the jailbreak off it
-says so and downloads nothing; with a NOVA already running it sends none, says
-which version that is and goes on to the pairing; and when it cannot tell, it
+says so and downloads nothing; with a NOVA already running it sends none, unless
+there is a newer version (*To update NOVA*, below), says which version that is
+and goes on to the pairing; and when it cannot tell, it
 says so and the button is **Check again**. If that goes on, restart the console
 and run the jailbreak. Otherwise it downloads the newest test version for the
 console's type (PS4 or PS5, never the other's), sends it only if its size and
@@ -489,17 +490,27 @@ version that is. **Reconnect**, beside it once you said yes for that console,
 sends the kept one without asking GitHub, and **Another version…** opens the
 window for a file of yours.
 
-**NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
-again. **Send NOVA-HEN** goes straight to the pairing, as **Pair** does:
+**NOVA already running**, sent by another PC or by OrbisLink TV: the same version
+is not sent again. **Send NOVA-HEN** goes straight to the pairing, as **Pair** does:
 type the 6-digit code that appears on the console's screen (NOVA v0.1.0-dev.3 or
 newer; with an older one, restart the console and send NOVA-HEN from this app). The apps then use the same NOVA at
 the same time, and forgetting one leaves the others paired.
 
-**To update NOVA**, restart the console first, run the jailbreak again, then
-press **Send NOVA-HEN**: the page shows these three steps, and the button is off until
-NOVA stops answering. Which version is the newest is asked as the page opens, once
-an hour at most; with looking for updates off in Settings, only **Check again** asks. A NOVA
-that does not say exactly which one it is shows as *dev.2 or earlier*.
+**To update NOVA**, press **Send NOVA-HEN** when the page says that there is a
+newer version (*Prepare the console* has the same button): the new one takes the
+place of the one that runs, with no restart and no new pairing. That takes a few
+seconds, 30 at most, and the other apps connected to NOVA connect again by
+themselves. With Remote Play on with that console the app asks first. NOVA
+v0.1.0-dev.4 and older cannot make room for a newer one: this once, restart the
+console, run the jailbreak again, then press **Send NOVA-HEN**; the page shows
+these three steps, and the button is off until NOVA stops answering. Nothing is
+replaced without your press. An older version, the same one, a build that is not
+a release and a file of yours never replace the one that runs. When the one that
+runs does not make room, the app says so and goes on using it; when none answers
+afterwards, restart the console. Not tried on a console yet. Which version is
+the newest is asked as the page opens, once an hour at most; with looking for
+updates off in Settings, only **Check again** asks. A NOVA that does not say
+exactly which one it is shows as *dev.2 or earlier*.
 
 **Choose a file from this PC…** sends a NOVA ELF of yours instead (one you
 built or trust: there is no checksum the app knows, so it is sent as it is; a

@@ -56,6 +56,10 @@ enum class NovaSetupError
 	AnotherRuns,      // the one sent ended, as another runs there, and that one does not answer this PC
 	StartedElsewhere, // a Bridge answers that this PC is not paired with: nothing was sent
 	StillRunning,     // to pair again, and a Bridge answers: nothing was sent
+	RestartFirst,     // an older one runs that cannot make room for a newer: nothing was sent
+	FileUnknown,      // one runs, and the picked file does not say whether it is newer: not sent
+	InUse,            // an older one runs, and Remote Play is on with that console: nothing was sent, the user says whether to
+	NotReplaced,      // the one sent is newer, and the older one goes on
 	OldElf,           // the Bridge running is older than the release sent
 	NoCode,           // NOVA gave no pairing code: refused to, or not on the loader connection
 	Pairing,          // the Bridge refused the pairing or the login
@@ -70,6 +74,8 @@ struct NovaSetupResult
 	// NOVA-HEN's release found or sent (its tag empty: none, or a picked file).
 	payloads::CatalogPayload release;
 	bool wroteConfig = false; // config.json was changed: false when it had it all already
+	bool replaced = false; // the one sent took the place of an older one
+	bool stays = false; // it failed, and the NOVA that ran goes on as it was
 	bool kept = false; // `release` is the one kept on this PC: GitHub could not be reached
 	bool ok() const { return error == NovaSetupError::None; }
 };

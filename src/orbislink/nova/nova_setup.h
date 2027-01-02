@@ -19,8 +19,9 @@ namespace orbislink {
 // - L3: the ELF goes to the jailbreak's ELF loader, which hands the payload's
 //   stdout back on the same connection; the pairing code is read there.
 // - One NOVA for every app: a Bridge that already answers is used, never sent
-//   a second one; it is looked for first and again right before sending, and
-//   when that cannot be told nothing is sent. This
+//   a second one, unless the user sends a newer release and the one that runs
+//   makes room for it (its hello's `replaceable`); it is looked for first and
+//   again right before sending, and when that cannot be told nothing is sent. This
 //   PC, if not paired with it, pairs by the code that NOVA shows on the
 //   console's screen (NovaLink::codeOnScreen()).
 // - The ELF is NOVA-HEN's newest pre-release for that console, found, checked
@@ -83,8 +84,10 @@ struct NovaSetupTarget
 	int connectTimeoutMs = 3000;
 	int helloWaitMs = 3000;   // for one that may run already, asked twice; Windows takes 2 s to say that a port refuses
 	int bridgeWaitMs = 20000; // for NOVA to answer once the ELF is in
+	int replaceWaitMs = 30000; // the same, when one that runs leaves first: NOVA itself gives up after 17 s
 	int codeWaitMs = 10000;   // for the pairing code on the loader connection
 	std::function<bool(std::string *why)> mayChange; // optional; PayloadSender::Options
+	std::function<bool()> inUse; // optional: what the app has open with that console, so a NOVA that runs is not replaced (InUse)
 };
 
 struct NovaSetupDeps
@@ -133,7 +136,9 @@ int compareNovaVersions(const std::string &a, const std::string &b);
 // answering it stops before the download. `agreed`: the user's yes. The ELF is
 // `pickedFile` (a UTF-8 path on this PC) or, when that is "", the newest
 // release; the one kept on this PC stands in for it only when GitHub cannot
-// be reached (the result says so). Already paired and answering: logs in and
+// be reached (the result says so). An older release that runs and can leave for
+// it is replaced, the pairing stays; one that cannot is RestartFirst, and a
+// picked file replaces none (FileUnknown). Already paired and answering: logs in and
 // stops there (with target.notices: StillRunning, as that pairing is made by
 // the code on the console's screen).
 NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pickedFile, bool agreed,

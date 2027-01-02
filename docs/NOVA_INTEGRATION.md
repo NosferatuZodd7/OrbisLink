@@ -61,7 +61,7 @@ opens, once an hour at most; with "check for updates" off in Settings, only on *
 
 | `kind` | `order` | The page |
 |---|---|---|
-| `Release` | `Older` | that release, and that there is an update |
+| `Release` | `Older` | that release, and that there is an update: sent over it when its hello has `replaceable`, else after the console restarts |
 | `Release` | `Same`, `Newer`, `Unknown` | that release; no update |
 | `Local` | `Unknown` | a local build: never out of date, never official |
 | `Absent` | `Unknown` | with `bridge_version` 0.1.0, "dev.2 or earlier" (v0.1.0-dev.1 and dev.2 do not send it), else an unknown release; it offers to install the newest after the console restarts, and does not say that there is an update |
@@ -69,8 +69,7 @@ opens, once an hour at most; with "check for updates" off in Settings, only on *
 `novaPanelView()` (`src/orbislink/nova/nova_panel.h`) puts that together with what the app already knows (a Bridge
 answers, this PC is paired, it is logged in, something runs, the last try failed, the file kept here) into the panel's
 state (not connected, no answer, working, connected or failed) and its one button. With no NOVA running on a
-paired console, the file kept here can also be sent again (*Reconnect*). An update never sends a second NOVA: the console is restarted and its jailbreak
-run again first. `NovaController::panel()` gives it to QML, and
+paired console, the file kept here can also be sent again (*Reconnect*). An update is the same press as sending NOVA, and needs the console's restart only when the one that runs cannot make room. `NovaController::panel()` gives it to QML, and
 `chooseFunctions()` is behind the page's two switches: on, it is written on the console and waits until a login sees
 NOVA running with it (one chosen while none answered is written after that login); off is this PC's own, since the TV app
 may use the same NOVA. Notices that this PC's pairing has no
@@ -224,10 +223,30 @@ already has a jailbreak and pairs this PC with it in one go
   and lets one app pair at a time; the dialog says how long to wait. **Build
   verified and tested against NOVA-SDK's mock Bridge only**: not tried on a
   console.
-- A Bridge that already answers and that this PC is paired with is only logged
-  in to, whatever its version: nothing is downloaded or sent, so an older NOVA
-  is not updated. To update it, restart the console, run the jailbreak and
-  send NOVA-HEN again.
+- Replacing the one that runs (`connectNova()`; PROTOCOL.md §4.3, NOVA-HEN's
+  ARCHITECTURE.md). Only when the user sends NOVA, its `bridge_release` is older
+  than the release to send (`checkNovaRelease()`) and its hello has `replaceable`
+  as `true`. The release to send is asked for before the download
+  (`newestNovaRelease()`, or the kept file's when GitHub cannot be reached), and
+  only when one that announces a release runs; it is compared again after the
+  download and right before the ELF leaves. NOVA itself decides: the newer copy asks the
+  older one to leave, and refuses to start when it does not.
+  - The same, a newer, a local or an unknown release is used as it is. An older
+    one without `replaceable` (v0.1.0-dev.4 and before): `RestartFirst`, nothing
+    sent. A picked file says no release: `FileUnknown`, nothing sent.
+  - With Remote Play on with that console (`Host::inUse`, looked at each time, the
+    last one right before sending): `InUse`, and the app asks.
+  - The old one still answers for a second or more, so its hello is "not yet";
+    what counts is the release sent, or a newer one. Then the login with the same pairing; a PC
+    that is not paired reads the new one's code from the loader.
+  - It is waited for 30 s, not 20: NOVA-HEN gives up after 17 s at most. Its words
+    "NOVA is already running" with the old one still answering: `NotReplaced`, and
+    the app goes on using it. With nobody answering to the end: `AnotherRuns`, the
+    console has to restart.
+  - What fails before anything took its place (`NovaSetupResult::stays`) leaves
+    the app logged in as it was.
+  **Host tests only**, and once by hand with NOVA-HEN's host program; not tried on
+  a console.
 - LAN access (`bridge.lan_enabled`) is merged into `/data/nova/config.json`
   over the jailbreak's FTP server: the old file is copied to
   `config.json.orbislink-backup` first, the merge keeps every other key, the

@@ -103,6 +103,8 @@ public:
 		// The turn to send something to the console's loader (PayloadsController::hold): false while another is on its way.
 		// Given back with false.
 		std::function<bool(bool take)> loaderTurn = nullptr;
+		// Whether Remote Play is on with that console: then a NOVA that runs there is replaced only after a question.
+		std::function<bool(const QString &address)> inUse = nullptr;
 	};
 	explicit NovaController(Host host, QObject *parent = nullptr);
 	~NovaController() override;
@@ -136,21 +138,21 @@ public:
 	QString logNote() const { return logNote_; }
 
 	// The NOVA panel (nova/nova_panel.h), again after every changed(). `port`,
-	// `release` and `version` are the status check's (consoleStatusDetails()).
+	// `release`, `version` and `replaceable` are the status check's (consoleStatusDetails()).
 	//   state: "off", "silent" (paired, no answer), "busy", "on", "error"
 	//   action, its one button: "" (none), "connect" (none answers: send it),
 	//     "pair" (with the NOVA that runs; with the notices' permission when
-	//     functionOn() says they are on), "update", "install" (the newest, not
-	//     known to be newer), "check". After the restart that "update" and
-	//     "install" take, it is "connect".
-	//   agreed: sendAgreed(), so "connect" asks nothing
+	//     functionOn() says they are on), "update" (send it, as "connect" does), "install"
+	//     (the newest, not known to be newer), "check". After the restart that "install" takes, and "update" with
+	//     restartFirst, it is "connect".
+	//   agreed: sendAgreed(), so "connect" and "update" ask nothing
 	//   orReconnect: beside "connect" and once `agreed`, reconnectNova() works too, with the file kept here
 	//   restartFirst: the console has to restart before that can be done
 	//   version: of the NOVA that runs, in words; newest: the newest release's
 	//     tag, "" while not known
 	//   workingOn: the other console's name, while what runs is about that one
 	Q_INVOKABLE QVariantMap panel(const QString &consoleId, const QString &address, int port, const QString &release,
-		const QString &version) const;
+		const QString &version, bool replaceable = false) const;
 	// Asks GitHub which release is the newest: once an hour, or `now`. Nothing is downloaded and a failure is only in the log.
 	Q_INVOKABLE void checkNewest(const QString &consoleId, const QString &address, bool now = false);
 	Q_INVOKABLE void readLog(const QString &consoleId, const QString &address, int port);
@@ -231,10 +233,12 @@ public:
 	// the ones last saved it asks (settingsAsked), and is called again with
 	// `settings` "keep" or "saved". `remotePlay`: with the two settings of
 	// allowRegister() written beside the LAN access, so they work at once.
+	// An older NOVA that runs is replaced, but with Remote Play on it asks (replaceAsked), and is called again with `whileInUse`.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
 	Q_INVOKABLE bool sendAgreed(const QString &consoleId, const QString &address) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool agreed,
-		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString(), bool remotePlay = false);
+		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString(), bool remotePlay = false,
+		bool whileInUse = false);
 	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
 	Q_INVOKABLE void cancelSetup();
 	// Whether the last good file for that console is on this PC, and, after
@@ -255,6 +259,7 @@ signals:
 	void loggedIn();
 	// `functions`: what asks is the write of chooseFunctions()'s, which may have waited for a login.
 	void settingsAsked(bool functions);
+	void replaceAsked();
 	// Connect, Reconnect or Remove NOVA ended: how, in words. Not when it was stopped, nor for a question.
 	void setupEnded(const QString &message, bool error);
 	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that

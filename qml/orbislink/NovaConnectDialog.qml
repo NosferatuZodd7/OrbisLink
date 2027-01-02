@@ -42,6 +42,8 @@ GlassDialog {
     property bool started: false
     // This window's explanations were read: its button is the yes that is kept.
     property bool agreed: false
+    // Remote Play is on with that console, and NOVA is to be replaced all the same.
+    property bool whileInUse: false
     // It could not be told whether a NOVA runs: the next press looks again, and sends nothing.
     readonly property bool unclear: started && novaState.address === address && !novaState.answers
                                     && novaState.panel.action === "check"
@@ -57,7 +59,7 @@ GlassDialog {
         ps5 = isPs5
         ftpPort = port
         elfFile = ""
-        started = agreed = false
+        started = agreed = whileInUse = false
         open()
         if (available && !removing && choosing !== true && nova.sendAgreed(id, address))
             send()
@@ -85,7 +87,8 @@ GlassDialog {
         if (removing)
             nova.removeNova(consoleId, address, ftpPort, true, settings || "")
         else
-            nova.connectNova(consoleId, address, ftpPort, agreed, elfFile, notices, settings || "", remotePlay)
+            nova.connectNova(consoleId, address, ftpPort, agreed, elfFile, notices, settings || "", remotePlay,
+                             whileInUse)
     }
 
     contentItem: GlassDialog.Body {
@@ -252,6 +255,10 @@ GlassDialog {
             if (dialog.opened && dialog.started && !functions)
                 dialog.askSettings()
         }
+        function onReplaceAsked() {
+            if (dialog.opened && dialog.started)
+                replaceQuestion.open()
+        }
         function onRunsAlready(port, forNotices) {
             if (!dialog.opened)
                 return
@@ -269,6 +276,19 @@ GlassDialog {
         confirmText: qsTr("Keep these")
         onConfirmed: dialog.answer("keep")
         onOtherChosen: dialog.answer("saved")
+    }
+
+    ConfirmDialog {
+        id: replaceQuestion
+        objectName: "novaReplaceQuestion"
+        heading: qsTr("Replace NOVA while Remote Play is on?")
+        body: qsTr("The NOVA that runs closes, and the newer one starts in its place a few seconds later. Remote Play does not go "
+                   + "through NOVA, but replacing it during a session has not been tried on a console.")
+        confirmText: qsTr("Replace NOVA")
+        onConfirmed: {
+            dialog.whileInUse = true
+            dialog.send()
+        }
     }
 
     FileDialog {

@@ -96,9 +96,11 @@ PrepareController::Host prepareHost(AppController *app, NovaController *nova, St
 		facts.jailbreak = facts.ftp || facts.installs || novaPort > 0 || app->jailbreaks().contains(address);
 		if(!facts.novaBuilt)
 			return facts;
-		const QVariantMap panel = nova->panel(id, address, novaPort, QString(), details.value(QStringLiteral("novaVersion")).toString());
+		const QVariantMap panel = nova->panel(id, address, novaPort, details.value(QStringLiteral("novaRelease")).toString(),
+			details.value(QStringLiteral("novaVersion")).toString(), details.value(QStringLiteral("novaReplaceable")).toBool());
 		facts.novaState = panel.value(QStringLiteral("state")).toString().toStdString();
 		facts.novaAction = panel.value(QStringLiteral("action")).toString().toStdString();
+		facts.novaReplaces = !panel.value(QStringLiteral("restartFirst")).toBool();
 		// A login outlives the console that was turned off: nothing tells it.
 		const bool gone = facts.checked && !facts.jailbreak;
 		if(gone && facts.novaState == "on")

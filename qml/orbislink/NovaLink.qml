@@ -26,7 +26,7 @@ Plate {
     readonly property bool restartFirst: novaState.panel.restartFirst === true
     // What waits for a restart of the console: a newer NOVA, or what was chosen on this page.
     readonly property bool pending: restartFirst
-                                    || (novaState.waits && (state_ === "on" || state_ === "silent" || state_ === "busy"))
+                                    || (novaState.waits && action !== "update" && (state_ === "on" || state_ === "silent" || state_ === "busy"))
     readonly property string sendText: qsTr("Send NOVA-HEN")
     readonly property string mainText: action === "connect" || action === "update" || action === "install" ? sendText
         : action === "pair" ? qsTr("Pair") : action === "check" ? qsTr("Check again") : ""
@@ -50,6 +50,9 @@ Plate {
             return (novaState.failedMessage ? qsTr("The last try with %1 did not work. The reason is below.")
                                             : qsTr("The last try with %1 did not work.")).arg(console_)
         if (state_ === "on") {
+            if (action === "update" && !restartFirst)
+                return qsTr("%1 has NOVA %2. %3 takes its place with no restart, and this PC stays paired.")
+                       .arg(console_).arg(version).arg(newest)
             if (action === "update")
                 return qsTr("%1 has NOVA %2. These three steps move it to %3.").arg(console_).arg(version).arg(newest)
             if (action === "install")

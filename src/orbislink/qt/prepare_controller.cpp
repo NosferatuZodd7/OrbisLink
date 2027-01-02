@@ -85,6 +85,8 @@ QVariantMap PrepareController::words(const PrepareLine &line, const Console &con
 								"PS5, registering for Remote Play with no PIN to type.");
 		text = why == "on" ? (console.novaVersion.isEmpty() ? tr("Connected.") : tr("Connected, version %1.").arg(console.novaVersion))
 			: why == "on-older" ? tr("Connected, version %1. There is a newer one: NOVA's page has the steps to update it.").arg(console.novaVersion)
+			: why == "newer" ? tr("Connected. There is a newer version: send it and it takes the place of this one, with no restart and no "
+								  "new pairing.")
 			: why == "off" ? adds
 			: why == "needs-files" ? adds + QLatin1Char(' ') + tr("It needs the console's files (FTP) first.")
 			: why == "silent" ? tr("Connected before, and not running now.")

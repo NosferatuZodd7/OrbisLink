@@ -115,6 +115,7 @@ bool parseNovaHello(const std::string &json, NovaHello *out)
 		out->bridgeVersion = payload["bridge_version"].toString();
 		const std::string release = payload["bridge_release"].isString() ? payload["bridge_release"].toString() : std::string();
 		out->bridgeRelease = releaseKind(release) == NovaReleaseKind::Absent ? std::string() : release;
+		out->replaceable = payload["replaceable"].toBool();
 		out->provider = payload["provider"].isString() ? payload["provider"].toString() : std::string();
 	}
 	return true;

@@ -215,6 +215,10 @@ ORBISLINK_TEST(nova_that_failed_says_so_and_offers_its_one_way_on)
 	facts.novaState = "on";
 	facts.novaAction = "update";
 	CHECK_EQ(said(facts, "nova"), std::string("ready:on-older"));
+	facts.novaReplaces = facts.ftp = true; // unless it makes room by itself: the same button sends it
+	CHECK_EQ(said(facts, "nova"), std::string("ready:newer/connect"));
+	facts.ftp = false; // its settings are changed there first
+	CHECK_EQ(said(facts, "nova"), std::string("ready:on-older"));
 	facts.novaState = "busy";
 	CHECK_EQ(said(facts, "nova"), std::string("checking:busy"));
 }

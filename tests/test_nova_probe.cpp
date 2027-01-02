@@ -171,6 +171,20 @@ ORBISLINK_TEST(the_release_a_bridge_announces_is_read_only_in_its_form)
 	}
 }
 
+// Only `true` itself: with anything else the one that runs is not replaced.
+ORBISLINK_TEST(only_a_true_says_that_a_newer_one_can_take_its_place)
+{
+	NovaHello hello;
+	CHECK(parseNovaHello(kHello, &hello) && !hello.replaceable);
+	for(const char *value : { "true", "false", "\"true\"", "1", "null", "[true]", "{}" })
+	{
+		std::string text = kHello;
+		text.insert(text.find("\"protocol_versions\""), "\"replaceable\":" + std::string(value) + ",");
+		CHECK(parseNovaHello(text, &hello));
+		CHECK_EQ(hello.replaceable, value == std::string("true"));
+	}
+}
+
 ORBISLINK_TEST(the_running_release_against_a_published_one)
 {
 	const auto is = [](const std::string &running, const std::string &tag, NovaReleaseKind kind, NovaReleaseOrder order) {

@@ -80,6 +80,8 @@ PrepareLine novaLine(const PrepareFacts &facts)
 		return { id, PrepareState::NotNeeded, "not-built", "" };
 	if(!facts.chosen)
 		return { id, PrepareState::NotNeeded, "no-console", "" };
+	if(facts.novaState == "on" && facts.novaAction == "update" && facts.novaReplaces && facts.ftp)
+		return { id, PrepareState::Ready, "newer", "connect" };
 	if(facts.novaState == "on")
 		return { id, PrepareState::Ready, facts.novaAction == "update" ? "on-older" : "on", "" };
 	if(facts.novaState == "busy")
