@@ -63,8 +63,8 @@ Loaded whatRuns(const std::string &host, uint16_t ftpPort)
 	bool named = false; // by an enabler's greeting; else the first that greets, the set port's before the others'
 	for(const PortAnswer &answer : askPorts(host, ftpPortCandidates(ftpPort, true), 1200))
 	{
-		// etaHEN's and OnionHEN's port. Greeting or not: one busy with somebody else greets late.
-		loaded.another = loaded.another || (answer.port == 1337 && answer.open);
+		// etaHEN's and OnionHEN's port, and any that is open and does not greet: one busy with somebody else greets late.
+		loaded.another = loaded.another || (answer.open && (answer.port == 1337 || answer.greeting.empty()));
 		const std::string name = ftpServerFromGreeting(answer.greeting).name;
 		const bool names = !name.empty() && name != "ftpsrv";
 		if(!answer.ftp() || named || (facts.ftpOk && !names))
@@ -1000,12 +1000,18 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 		asks << note;
 	if(loader.anyway) // said yes to these
 		asks.clear();
-	// Looked at again after that yes: one may have started while the question was there.
-	const Loaded runs = loader.ps5 && !loader.over && isNexHen(name.toStdString())
-		? whatRuns(console.config().host, console.config().port) : Loaded();
+	// Looked at again after that yes: one may have started while the question was there. Who answers comes first: a PS4 that
+	// has this address by now takes what it is asked on 9090 for a payload.
+	const bool looks = loader.ps5 && !loader.over && isNexHen(name.toStdString());
+	if(std::string why; looks && console.config().mayChange && !console.config().mayChange(&why))
+	{
+		*error = true;
+		return tr("%1 did not go: %2 (port %3)").arg(name, translateMessage(why)).arg(port);
+	}
+	const Loaded runs = looks ? whatRuns(console.config().host, console.config().port) : Loaded();
 	if(runs.any())
 		asks << (runs.name.empty()
-			? tr("Something of another enabler answers on this console. nexHEN over it may lock it up: restart the console first.")
+			? tr("Something that may be another enabler answers on this console. nexHEN over one may lock it up: restart the console first.")
 			: tr("%1 already runs on this console. nexHEN over it may lock it up: restart the console first.")
 				  .arg(QString::fromStdString(runs.name)));
 	if(!asks.isEmpty())
@@ -1261,7 +1267,8 @@ void PayloadsController::lookForNexHen()
 	nexHenThread_ = std::thread([this, address, config = app_->ftpClientConfigFor(address.toStdString())]() mutable {
 		endThisThreadsWorkWhen(cancel_.get());
 		NexHenLook seen;
-		seen.loader = tcpProbe(config.host, static_cast<uint16_t>(loaderPort(Kind::Ps5, "nexHEN.elf")), 3000);
+		const bool its = !config.mayChange || config.mayChange(&seen.another);
+		seen.loader = its && tcpProbe(config.host, static_cast<uint16_t>(loaderPort(Kind::Ps5, "nexHEN.elf")), 3000);
 		const Loaded loaded = seen.loader ? whatRuns(config.host, config.port) : Loaded();
 		seen.runs = loaded.any();
 		if(!seen.runs && loaded.ftpPort == config.port) // what reads the copy when it goes asks on the set port
@@ -1291,6 +1298,15 @@ void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &se
 	if(nexHenWaits(address)) // something began to go meanwhile, and may bring a question of its own
 	{
 		lookForNexHen();
+		return;
+	}
+	if(!seen.another.empty())
+	{
+		nexHenLooking_ = false;
+		nextNexHen();
+		if(address.toStdString() != app_->settings().consoleAddress) // the one in use is told once, and the queue's button asks again
+			app_->helpNotSaid(address.toStdString());
+		emit finished(translateMessage(seen.another), true);
 		return;
 	}
 	if(seen.loader)
@@ -1341,9 +1357,10 @@ void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &se
 				   .arg(QString::fromStdString(author->version), QString::fromStdString(author->licence));
 	}
 	// shortcut: an etaHEN with its FTP and its package installer off answers nowhere, so the person is told; ask NOVA when it says what runs
-	QStringList text { tr("nexHEN's package server does not answer there. With nexHEN loaded, the installs that wait go on by "
-						  "themselves."),
-		tr("If nexHEN, etaHEN or OnionHEN is already loaded, choose Not now: nexHEN over it may lock the console up."), from };
+	QStringList text { tr("nexHEN's package server does not answer there. Once nexHEN runs, packages can be installed there, and "
+						  "those in the queue go on by themselves."),
+		tr("If nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose Not now: nexHEN over it may lock the "
+		   "console up."), from };
 	const uint16_t firmware = ps5FirmwareOf(settings, address.toStdString());
 	if((firmware == 0 || (firmware >= 0x1400 && firmware <= 0x1442)) && nexHenNeedsKstuff14(version))
 		text << tr("On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be "

@@ -466,7 +466,7 @@ int main(int argc, char **argv)
 		return std::string(!info.found ? "" : info.ps5 ? "ps5" : "ps4");
 	});
 #endif
-	if(selfTestConsoles)
+	if(selfTestConsoles || selfTestAsk)
 		AppController::askWho = consolesselftest::whoAnswers;
 	try
 	{
