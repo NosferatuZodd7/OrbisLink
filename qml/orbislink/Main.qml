@@ -872,6 +872,8 @@ ApplicationWindow {
         onBack: window.closeSection()
     }
     PayloadsView {
+        id: payloadsView
+        onAskingChanged: if (!asking) nexHenDialog.ask()
         parent: window.overSection === "payloads" ? sectionOverlay.slot : payloadsSlot.contentItem
         anchors.fill: parent
         visible: window.view === "payloads" || window.overSection === "payloads"
@@ -990,7 +992,7 @@ ApplicationWindow {
         // One window at a time: each waits for the other to close.
         property var heldHelp: null
         function ask() {
-            if (!asked.address || serviceHelpDialog.visible)
+            if (!asked.address || serviceHelpDialog.visible || payloadsView.asking)
                 return
             payload = asked.address
             heading = qsTr("Send nexHEN to %1?").arg(asked.name)
@@ -1002,7 +1004,7 @@ ApplicationWindow {
         onClosed: {
             // The button closes it before it confirms: by then that answer was taken, and this one is of nothing.
             Qt.callLater(function(address) { payloads.answerNexHen(address, false) }, payload)
-            if (heldHelp)
+            if (heldHelp && !(heldHelp[0] === "ftp" ? app.canUseFtp : app.canInstallDirectly)) // else it came meanwhile
                 app.serviceHelp(heldHelp[0], heldHelp[1], heldHelp[2])
             heldHelp = null
         }

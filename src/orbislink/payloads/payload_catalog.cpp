@@ -217,10 +217,13 @@ void readDetails(const std::string &json, std::string *name, std::string *versio
 
 std::string versionInName(const std::string &payload, const std::string &fileName)
 {
-	const size_t at = payload.size() + 1;
+	size_t at = payload.size() + 1;
 	if(fileName.size() <= at || toLower(fileName.substr(0, payload.size())) != toLower(payload)
 		|| (fileName[at - 1] != '_' && fileName[at - 1] != '-'))
 		return std::string();
+	// "nexHEN-PS5_v1.60.elf"
+	if(const std::string kind = toLower(fileName.substr(at, 4)); kind == "ps5_" || kind == "ps5-")
+		at += 4;
 	const size_t digit = fileName[at] == 'v' || fileName[at] == 'V' ? at + 1 : at;
 	const size_t dot = fileName.rfind('.');
 	return dot != std::string::npos && dot > digit && std::isdigit(static_cast<unsigned char>(fileName[digit]))

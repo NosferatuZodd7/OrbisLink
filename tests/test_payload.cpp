@@ -1377,6 +1377,9 @@ ORBISLINK_TEST(each_kstuff_and_nexhen_is_its_own_authors)
 	CHECK(!fromRelease(kNexHen, releaseWith("ItsJokerZz/nexHEN", "v1.51", { "nexHEN-PS4.elf" }), "", &nexhen, &why));
 	CHECK(isFileOf(nexhen, "nexHEN-PS5 (1).elf") && isFileOf(nexhen, "nexHEN_PS5.elf") && !isFileOf(nexhen, "nexHEN-PS4.elf"));
 	CHECK(versionInName(nexhen.name, "nexHEN-PS5.elf").empty()); // not told by its name
+	CHECK(versionInName(nexhen.name, "nexHEN-PS5_.elf").empty() && versionInName(nexhen.name, "nexHEN-PS5_").empty());
+	CHECK_EQ(versionInName(nexhen.name, "nexHEN-PS5_v1.60.elf"), versionInName(nexhen.name, "nexHEN_v1.60.elf"));
+	CHECK(!nexHenNeedsKstuff14(versionInName(nexhen.name, "nexHEN_PS5-1.60.elf")));
 
 	// No file is two of them, and a bare "kstuff.elf" is none: it may be any.
 	CatalogPayload lite;

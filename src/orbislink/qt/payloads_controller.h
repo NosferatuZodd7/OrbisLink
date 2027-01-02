@@ -267,6 +267,7 @@ private:
 		QString onConsole;    // a copy there
 	};
 	void offerNexHen(const QString &address);
+	bool nexHenWaits(const QString &address) const;
 	void lookForNexHen();
 	void nexHenSeen(const QString &address, const NexHenLook &seen, int waited = 0);
 	void nextNexHen();

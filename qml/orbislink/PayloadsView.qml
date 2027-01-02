@@ -29,6 +29,8 @@ Item {
     // over Remote Play (SectionOverlay) the overlay is the frame and closes it.
     // back() stays for whoever shows it to listen to.
     property bool framed: true
+    // Its question before sending is open: the window's own wait for it.
+    readonly property bool asking: firmwareDialog.visible
 
     readonly property bool online: payloads.online
     readonly property bool ps5: payloads.kind === "ps5"

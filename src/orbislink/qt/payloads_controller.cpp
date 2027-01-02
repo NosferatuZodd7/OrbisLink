@@ -290,12 +290,15 @@ PayloadsController::PayloadsController(AppController *app, QObject *parent) : QO
 	// Back by itself, another enabler there, or its console gone from the list: there is nothing left to ask.
 	connect(this, &PayloadsController::consolesChanged, this, [this]() {
 		const std::string asked = nexHenQuestion_.value(QStringLiteral("address")).toString().toStdString();
-		if(!asked.empty() && !(app_->installerSilent(asked) && app_->goesByNexHen(asked)))
-			nextNexHen();
-	});
-	connect(this, &PayloadsController::finished, this, [this](const QString &, bool error) {
-		if(error) // it may not have gone: asked about as before
-			nexHenSent_.clear();
+		if(asked.empty() || (app_->installerSilent(asked) && app_->goesByNexHen(asked)))
+			return;
+		nextNexHen();
+		if(!app_->installerSilent(asked))
+			return;
+		if(asked == app_->settings().consoleAddress) // the other enabler has its own way to an installer
+			app_->sayInstallerHelp();
+		else
+			app_->helpNotSaid(asked);
 	});
 }
 
@@ -1032,6 +1035,10 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 		return tr("%1 did not go: %2 (port %3)").arg(name, translateMessage(sent.error)).arg(port);
 	}
 	logInfo("Payloads: " + name.toStdString() + " sent to port " + std::to_string(port) + ".");
+	if(loader.ps5 && isNexHen(name.toStdString()))
+		QMetaObject::invokeMethod(this, [this, address = QString::fromStdString(console.config().host)]() {
+			nexHenSent_[address] = QDeadlineTimer(30000);
+		}, Qt::QueuedConnection);
 	if(!loader.ps5)
 		return tr("%1 sent to the console.").arg(name);
 	// Payload Manager can take several seconds to open its port.
@@ -1172,11 +1179,8 @@ QVariantMap PayloadsController::nexHenQuestion() const { return nexHenQuestion_;
 
 void PayloadsController::offerNexHen(const QString &address)
 {
-	if(!nexHenSent_.value(address).hasExpired())
-	{
+	if(!nexHenSent_.value(address).hasExpired()) // and asked about after that, if it did not start
 		emit finished(tr("nexHEN was sent to this console a moment ago: give it time to start."), false);
-		return;
-	}
 	if(!nexHenFor_.contains(address))
 		nexHenFor_ << address;
 	if(nexHenFor_.size() == 1 && !nexHenLooking_ && nexHenQuestion_.isEmpty())
@@ -1195,10 +1199,20 @@ void PayloadsController::nextNexHen()
 		});
 }
 
+bool PayloadsController::nexHenWaits(const QString &address) const
+{
+	return !sending_.first.isEmpty() || !nexHenSent_.value(address).hasExpired();
+}
+
 void PayloadsController::lookForNexHen()
 {
 	nexHenLooking_ = true;
 	const QString address = nexHenFor_.first();
+	if(nexHenWaits(address)) // shortcut: the consoles behind it wait too, half a minute at most
+	{
+		QTimer::singleShot(250, this, &PayloadsController::lookForNexHen);
+		return;
+	}
 	if(nexHenThread_.joinable())
 		nexHenThread_.join();
 	nexHenThread_ = std::thread([this, address, config = app_->ftpClientConfigFor(address.toStdString())]() mutable {
@@ -1231,6 +1245,11 @@ void PayloadsController::lookForNexHen()
 
 void PayloadsController::nexHenSeen(const QString &address, const NexHenLook &seen, int waited)
 {
+	if(nexHenWaits(address)) // something began to go meanwhile, and may bring a question of its own
+	{
+		lookForNexHen();
+		return;
+	}
 	const Settings &settings = app_->settings();
 	const QString onPc = QString::fromStdString(settings.nexHenFile);
 	const bool silent = app_->installerSilent(address.toStdString());
@@ -1299,6 +1318,13 @@ void PayloadsController::answerNexHen(const QString &address, bool send)
 	nextNexHen();
 	if(!send)
 		return;
+	// Not busy_: a reading of the folders, which choosing the console starts, is waited for.
+	if(!sending_.first.isEmpty())
+	{
+		emit finished(tr("Another action is still running on the console: try again once it is done."), true);
+		offerNexHen(address);
+		return;
+	}
 	setTarget(address);
 	if(target() != address || kind() != QLatin1String("ps5"))
 	{
@@ -1308,14 +1334,11 @@ void PayloadsController::answerNexHen(const QString &address, bool send)
 	const QString what = source.section(QLatin1Char(':'), 1);
 	const bool author = source.startsWith(QLatin1String("author:"));
 	const CatalogPayload *newest = author ? catalogEntry(QStringLiteral("nexHEN")) : nullptr;
-	if(busy_)
-		emit finished(tr("Another action is still running on the console: try again once it is done."), true);
-	if(busy_ || (author && (!newest || QString::fromStdString(newest->tag) != what))) // a newer one came out meanwhile
+	if(author && (!newest || QString::fromStdString(newest->tag) != what)) // a newer one came out meanwhile
 	{
 		offerNexHen(address);
 		return;
 	}
-	nexHenSent_[address] = QDeadlineTimer(30000);
 	if(source.startsWith(QLatin1String("console:")))
 		sendFromConsole(what, 0);
 	else if(!author)

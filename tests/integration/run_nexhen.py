@@ -14,12 +14,13 @@ import os
 import queue
 import socket
 import struct
+import subprocess
 import sys
 import threading
 import time
 import traceback
 
-from run_enablers import ELF, NEW, OVER, Console, loader_at, release
+from run_enablers import ELF, NEW, OVER, Console, loader_at, payload_up_to, release
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools", "mock-console"))
 from make_test_pkg import build_pkg  # noqa: E402
@@ -50,11 +51,11 @@ def package(console: Console, title: str = "CUSA00001") -> str:
 
 
 def nexhen_on_this_pc(console: Console, more: bytes = b"") -> str:
-    """Sent from there once before, as the page's own button does."""
+    """Sent from there once before, as the page's own button does; to a port nobody listens on, so that it has not just gone."""
     path = os.path.join(console.folder.name, "nexHEN-PS5_v1.50.elf")
     with open(path, "wb") as out:
         out.write(NEXHEN + more)
-    console.job(f"payloads.sendFromPc({json.dumps('file://' + path)}, 0)", "payloads")
+    console.job(f"payloads.sendFromPc({json.dumps('file://' + path)}, 1)", "payloads")
     return path
 
 
@@ -137,7 +138,9 @@ def from_its_author_or_the_console(start) -> None:
         install(console, package(console))
         console.until(ASKED, bool)
         assert "/data/ps5_autoloader/nexHEN-PS5.elf" in console.ask("payloads.nexHenQuestion.text")
-        press(console, "Send nexHEN")
+        # The Payloads page reads the console's folders at that moment: it is sent after that, and not refused.
+        console.until(SEND, bool)
+        console.ask(f"(payloads.refresh(), {BUTTON % 'Send nexHEN'}.clicked(), 0)")
         console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
         assert loader.taken == [NEXHEN]
 
@@ -197,6 +200,9 @@ def another_enabler_comes_up(start) -> None:
         console.until(ASKED, bool)
         console.turn_on("--no-api", "--ftp-greeting", "220 Welcome to etaHEN 2.5B FTP")
         console.until(ASKED, lambda address: address == "")
+        console.until(CLOSE, bool)  # and that one's way to an installer is said
+        assert "DPI v2" in console.ask("app.installerHelpText") and not console.ask(SEND)
+        press(console, "Close")
         console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
         console.until("!!(" + BUTTON % "Send anyway" + ")", bool)
         assert console.ask(OVER + ".some(function(item) { return /etaHEN already runs/.test(item.text || '') })")
@@ -265,6 +271,50 @@ def one_window_at_a_time(start) -> None:
             time.sleep(0.25)
         press(console, "Close")
         console.until(both, lambda seen: seen == [True, False])
+        # The PS4's help waits behind the question, and its installer comes: there is nothing to say any more.
+        console.ask("(app.selectConsole('127.0.0.4'), app.showInstallerHelp(), 0)")
+        ps4 = subprocess.Popen([sys.executable, console.mock_script, "--print-ports", "--host", "127.0.0.4", "--ftp-port", str(console.ftp),
+                                "--api-port", "12800", "--root", os.path.join(console.folder.name, "console")],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            ps4.stdout.readline()
+            console.until("app.canInstallDirectly", bool)
+            assert console.ask(both) == [True, False]
+            press(console, "Not now")
+            time.sleep(2)
+            assert console.ask(both) == [False, False]
+        finally:
+            ps4.kill()
+
+
+def the_sending_asks_and_is_told_no(start) -> None:
+    """A nexHEN older than the console: that question has the screen alone, and what did not go is not said to have gone."""
+    loader = loader_at("127.0.0.1"), loader_at("127.0.0.2")
+    anyway = "!!(" + BUTTON % "Send anyway" + ")"
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        path = os.path.join(console.folder.name, "nexHEN-PS5_v1.50.elf")
+        with open(path, "wb") as out:
+            out.write(payload_up_to(0x0900))
+        console.job(f"payloads.sendFromPc({json.dumps('file://' + path)}, 0)", "payloads")
+        press(console, "Cancel")
+        install(console, package(console))
+        console.until(ASKED, lambda address: address == "127.0.0.1")
+        # Another PS5 waits for its turn.
+        console.ask("(app.addConsole('Other', '127.0.0.2', 'ps5'), app.selectConsole('127.0.0.2'), app.applySettings({ installerPort: 9090 }), 0)")
+        install(console, package(console, "CUSA00002"))
+        time.sleep(4)
+        press(console, "Send nexHEN")
+        console.until(anyway, bool)
+        for _ in range(24):
+            assert console.ask(f"[{anyway}, {SEND}]") == [True, False]
+            time.sleep(0.25)
+        press(console, "Cancel")
+        console.until(f"[{anyway}, {SEND}]", lambda seen: seen == [False, True])
+        assert console.ask(ASKED) == "127.0.0.2"
+        press(console, "Not now")
+        console.ask("(app.selectConsole('127.0.0.1'), window.showInstallerHelp(), 0)")
+        console.until(ASKED, lambda address: address == "127.0.0.1")
+        assert not loader[0].taken and not loader[1].taken
 
 
 def only_where_nexhen_is_known_to_go(start) -> None:
@@ -319,6 +369,8 @@ def from_an_author_that_is_slow_or_has_a_newer_one(start) -> None:
         time.sleep(3)
         assert console.ask(ASKED) == "" and any("a moment ago" in entry["said"] for entry in console.said), console.said
         assert loader.taken == [NEW]
+        # It did not: asked by itself, half a minute after it went.
+        console.until(ASKED, bool)
     # Nothing anywhere, and an internet that takes connections and says nothing.
     Mute("127.0.0.1", 1)
     with start({}, on=False, api=9090, firmware=0x1442) as console:
@@ -352,7 +404,8 @@ def one_question_for_each_console(start) -> None:
 TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_author_or_the_console, cut_half_way,
          not_where_it_cannot_go, one_question_for_each_console, another_enabler_comes_up,
          a_console_that_takes_connections_and_says_nothing, asked_again_where_the_console_went, one_window_at_a_time,
-         only_where_nexhen_is_known_to_go, from_an_author_that_is_slow_or_has_a_newer_one]
+         only_where_nexhen_is_known_to_go, from_an_author_that_is_slow_or_has_a_newer_one,
+         the_sending_asks_and_is_told_no]
 
 
 def main() -> int:
