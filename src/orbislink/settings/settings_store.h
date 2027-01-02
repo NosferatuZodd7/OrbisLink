@@ -310,10 +310,12 @@ struct Settings
 	// PS1/PS2 games: where the discs are and where converted packages go.
 	std::string gamesFolder;
 	std::string convertOutputFolder;
-	// Packwright (itsmemac/Packwright, GPL-3.0), which makes PS5 fake
-	// packages from game folders and images: where its program is, when it
-	// is not where its installers put it. Empty: looked for.
+	// The converter that makes PS5 fake packages and images from game folders
+	// and images, as the user chose it: Packwright (itsmemac/Packwright) or
+	// ps5upload's (phantomptr/ps5upload), both GPL-3.0. Empty: looked for.
 	std::string packwrightPath;
+	// ps5upload's own, downloaded here, was asked for after that choice, and is used before it.
+	bool ownConverterFirst = false;
 	// A package the converter made (from a disc, or a folder) stays in the
 	// output folder once it is on the console; off, it is deleted then
 	// (installed, or sent when not installing).

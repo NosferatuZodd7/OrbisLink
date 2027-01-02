@@ -288,6 +288,7 @@ std::string Settings::toJson() const
 	root.set("convert_output_folder", Json::fromString(convertOutputFolder));
 	if(!packwrightPath.empty())
 		root.set("packwright_path", Json::fromString(packwrightPath));
+	root.set("own_converter_first", Json::fromBool(ownConverterFirst));
 	root.set("keep_converted_packages", Json::fromBool(keepConvertedPackages));
 	root.set("auto_save_backup", Json::fromBool(autoSaveBackup));
 	root.set("install_storage", Json::fromString(installStorage));
@@ -601,6 +602,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.gamesFolder = root["games_folder"].toString(settings.gamesFolder);
 	settings.convertOutputFolder = root["convert_output_folder"].toString(settings.convertOutputFolder);
 	settings.packwrightPath = root["packwright_path"].toString(settings.packwrightPath);
+	settings.ownConverterFirst = root["own_converter_first"].toLooseBool(settings.ownConverterFirst);
 	settings.keepConvertedPackages = root["keep_converted_packages"].toLooseBool(settings.keepConvertedPackages);
 	settings.autoSaveBackup = root["auto_save_backup"].toLooseBool(settings.autoSaveBackup);
 	settings.installStorage = root["install_storage"].toString(settings.installStorage);

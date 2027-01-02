@@ -745,7 +745,7 @@ Item {
                                     steps: j.steps && j.steps.length > 1 ? j.steps : []
                                     speed: j.speed || ""
                                     eta: j.eta || ""
-                                    note: [(c.transfer || {}).note || "", c.note || ""].filter(function (part) {
+                                    note: [c.about || "", (c.transfer || {}).note || "", c.note || ""].filter(function (part) {
                                         return part.length > 0
                                     }).join("\n")
                                     message: j.message || ""
@@ -1035,6 +1035,7 @@ Item {
         case "waiting": text = c.kind === "extract" ? qsTr("Waiting to extract") : qsTr("Waiting to convert"); break
         case "converting":
             text = c.stage === "fetch" ? qsTr("Bringing it from the console… %1%").arg(pct(c.percent))
+                 : c.stage === "converter" ? qsTr("Downloading the converter… %1%").arg(pct(c.percent))
                  : c.stage === "download" ? qsTr("Downloading the emulator files… %1%").arg(pct(c.percent))
                  : c.stage === "unpack" ? qsTr("Unpacking the emulator files… %1%").arg(pct(c.percent))
                  : c.stage === "cover" ? qsTr("Getting the cover…")
@@ -1098,7 +1099,7 @@ Item {
         var speed = !moving ? "" : stage === "converting" ? (c.speedText || "") : (t.speedText || "")
         var eta = !moving ? "" : stage === "converting" ? (c.etaText || "") : (t.etaText || "")
         var speedIcon = stage === "sending" ? "upload" : stage === "installing" ? "package"
-                      : c.stage === "fetch" || c.stage === "download" ? "download" : "cpu"
+                      : ["fetch", "download", "converter"].indexOf(c.stage) >= 0 ? "download" : "cpu"
         // Converted and on the way to the queue: it waits its turn there.
         var waiting = stage === "waiting" || t.waiting === true || (stage === "converted" && !!c.send)
         return { stage: done ? "done" : stage === "converted" && c.send ? "sending" : stage,

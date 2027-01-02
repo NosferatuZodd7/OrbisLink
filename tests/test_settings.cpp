@@ -423,6 +423,7 @@ ORBISLINK_TEST(settings_round_trip)
 	settings.ftpAdvancedMode = true;
 	settings.language = "en";
 	settings.keepConvertedPackages = true;
+	settings.ownConverterFirst = true;
 	settings.pcName = "Desk PC";
 
 	bool ok = false;
@@ -438,6 +439,7 @@ ORBISLINK_TEST(settings_round_trip)
 	CHECK(restored.ftpAdvancedMode);
 	CHECK_EQ(restored.language, std::string("en"));
 	CHECK(restored.keepConvertedPackages);
+	CHECK(restored.ownConverterFirst);
 	CHECK_EQ(restored.pcName, std::string("Desk PC"));
 }
 

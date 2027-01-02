@@ -279,13 +279,13 @@ FocusScope {
                                : qsTr("Extracted on this PC by 7-Zip (its parts joined when it is in parts), sent and "
                                       + "installed; the archive stays as it is")
         case "extractOnly": return qsTr("Extracted by 7-Zip into the output folder; the archive stays as it is")
-        case "packPs5": return qsTr("Made into a PS5 fake package on this PC by Packwright, sent and installed")
-        case "packPs5Only": return qsTr("Made into a PS5 fake package by Packwright, kept in the output folder")
+        case "packPs5": return qsTr("Made into a PS5 fake package on this PC, sent and installed")
+        case "packPs5Only": return qsTr("Made into a PS5 fake package, kept in the output folder")
         case "installPending": return qsTr("The update and add-ons in this PC's places that the console does not have: %1")
                                       .arg(card.pendingText || "")
-        case "imagePs5": return qsTr("Made into one .ffpkg image on this PC by Packwright, copied to /data/homebrew and "
+        case "imagePs5": return qsTr("Made into one .ffpkg image on this PC, copied to /data/homebrew and "
                                      + "mounted by ShadowMountPlus: nothing is installed")
-        case "imagePs5Only": return qsTr("Made into a .ffpkg image by Packwright, kept in the output folder")
+        case "imagePs5Only": return qsTr("Made into a .ffpkg image, kept in the output folder")
         case "sendImage": return qsTr("Copied to /data/homebrew on the PS5; ShadowMountPlus mounts it and puts it on "
                                       + "the home screen")
         case "mount": return qsTr("Moved into the folder ShadowMountPlus mounts from, on the same drive")
@@ -1270,35 +1270,27 @@ FocusScope {
             }
         }
 
-        // A PS5 game made into a package: Packwright, found or not, and
-        // where it is.
+        // A PS5 game made into a package: what to know before.
         RowLayout {
             visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
+            onVisibleChanged: if (visible) games.lookForConverter()
             Layout.fillWidth: true
             spacing: Theme.space2
             Icon {
                 Layout.alignment: Qt.AlignTop
                 Layout.topMargin: Math.round((Theme.lineCaption - height) / 2)
-                name: games.packwright.length > 0 ? "check" : "info"
+                name: "info"
                 size: Theme.iconInline
-                color: games.packwright.length > 0 ? Theme.ok : Theme.textSecondary
+                color: Theme.textSecondary
             }
             Text {
                 textFormat: Text.PlainText
                 Layout.fillWidth: true
-                text: games.packwright.length > 0 ? qsTr("Packwright: %1").arg(games.packwright)
-                                                  : qsTr("Packwright is not installed: it makes the PS5 packages "
-                                                         + "and images (free, from github.com/itsmemac/Packwright).")
+                text: games.converter.text
                 color: Theme.textSecondary
                 font: Theme.typeCaption
                 // Words whole; a long path breaks where it must.
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-            }
-            StyledButton {
-                Layout.alignment: Qt.AlignTop
-                text: qsTr("Choose…")
-                chip: true
-                onClicked: packwrightDialog.open()
             }
         }
         RowLayout {
@@ -1431,6 +1423,20 @@ FocusScope {
             }
             onObjectAdded: (index, object) => moreMenu.insertItem(index, object)
             onObjectRemoved: (index, object) => moreMenu.removeItem(object)
+        }
+        StyledMenuItem {
+            visible: (details.card.actions || []).indexOf("packPs5Only") >= 0
+            height: visible ? implicitHeight : 0
+            text: qsTr("Use another converter…")
+            iconName: "cpu"
+            onTriggered: packwrightDialog.open()
+        }
+        StyledMenuItem {
+            visible: (details.card.actions || []).indexOf("packPs5Only") >= 0 && games.converter.offersOwn
+            height: visible ? implicitHeight : 0
+            text: qsTr("Use ps5upload's converter")
+            iconName: "download"
+            onTriggered: games.useOwnConverter()
         }
     }
 
@@ -2098,10 +2104,10 @@ FocusScope {
         }
     }
 
-    // Where Packwright's program is, when it was not found by itself.
+    // A converter of the person's own.
     FileDialog {
         id: packwrightDialog
-        title: qsTr("Packwright's program")
+        title: qsTr("The converter's program")
         onAccepted: games.setPackwrightPath(selectedFile)
     }
 }

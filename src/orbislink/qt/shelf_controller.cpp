@@ -1310,7 +1310,7 @@ QVariantMap ShelfController::cardFor(const ShelfItem &item, const Source &from, 
 					&& (canConvert || (item.kind == Kind::Image && ps5)))
 				{
 					// An image goes as it is: one file that ShadowMountPlus
-					// mounts. A folder is made into one by Packwright first, or
+					// mounts. A folder is made into one here first, or
 					// into a PS5 fake package the console installs. What goes to
 					// the console only with a PS5 in use; the rest is made here.
 					const bool image = item.kind == Kind::Image;
@@ -1328,9 +1328,9 @@ QVariantMap ShelfController::cardFor(const ShelfItem &item, const Source &from, 
 					}
 					note = image
 						? tr("A PS5 game image: copied to /data/homebrew on the PS5, where ShadowMountPlus mounts it and "
-							 "puts it on the home screen — or made into a PS5 fake package here (by Packwright) and "
+							 "puts it on the home screen — or made into a PS5 fake package here and "
 							 "installed.")
-						: tr("A PS5 game: made here (by Packwright) into one image that ShadowMountPlus mounts — much "
+						: tr("A PS5 game: made here into one image that ShadowMountPlus mounts — much "
 							 "faster to send than the folder's files — or into a PS5 fake package the console "
 							 "installs.");
 				}

@@ -156,6 +156,7 @@ add_library(orbislink_core STATIC
 	src/orbislink/net/socket_compat.cpp
 	src/orbislink/pkg/pkg_inspector.cpp
 	src/orbislink/pkg/pkg_parts.cpp
+	src/orbislink/pkg/ps5_converter.cpp
 	src/orbislink/pkg/sfo_parser.cpp
 	src/orbislink/providers/console_provider.cpp
 	src/orbislink/providers/etahen_provider.cpp
@@ -406,6 +407,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/cheats_controller.cpp
 			src/orbislink/qt/cover_provider.cpp
 			src/orbislink/qt/archive_tool.cpp
+			src/orbislink/qt/converter_tool.cpp
 			src/orbislink/qt/games_controller.cpp
 			src/orbislink/qt/saves_controller.cpp
 			src/orbislink/qt/payload_picture.cpp

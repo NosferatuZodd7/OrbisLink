@@ -155,6 +155,25 @@ its origin). OrbisLink only speaks its protocol (`garlic-local-v1`) from its
 own code (`src/orbislink/saves/garlic_helper.{h,cpp}`,
 `src/orbislink/saves/stored_zip.{h,cpp}`).
 
+### ps5upload's converter — phantomptr, GPL-3.0-or-later
+
+`ps5upload-engine`, which makes a PS5 package or image of a game folder. **It is
+not part of OrbisLink and is not in any OrbisLink package**; none of its code is.
+When a PS5 game is converted and no converter is there, OrbisLink downloads it from its
+author's release, runs it as a program of its own (`convert … --json`), and only
+if it is this exact file:
+
+| | |
+|---|---|
+| Project | https://github.com/phantomptr/ps5upload (GPL-3.0-or-later, `LICENSE` at its root); its source is at the same tag |
+| Release | `v14.0.25`, `ps5upload-engine-14.0.25-<system>` |
+| SHA-256, `windows-x64.exe` | `2af26e0853e471f1bc2e98d563f2e6a9ba40a4fb96bd75e6f7043ed7a2fff32b` |
+| SHA-256, `windows-arm64.exe` | `38678f75d6a78e6eb2029bc5f098a9833c4482eb760af103979ea26b41fd5d55` |
+| SHA-256, `linux-x64` | `ad8989013f24d82b1029db0cc1d1359b5d5605e9b72f6f2f922da15055568571` |
+| SHA-256, `linux-arm64` | `ec5579c35a2530b52f7d13c260c2026f9bdf2738d364dede171df549ca526f08` |
+| SHA-256, `macos-arm64` | `d6e71117021f2278433c7c11171be9beec7001a0ae273258def1c38cee94bc53` |
+| SHA-256, `macos-x64` | `f34b756d9a6d48d315b1ab183f18456992eeac67d752333e57e321fa3665df87` |
+
 ## Used as references only (no code taken)
 
 Read to learn file layouts and how save tools work; OrbisLink's code for these
