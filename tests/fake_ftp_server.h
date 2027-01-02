@@ -449,7 +449,13 @@ private:
 		}
 		while(mute && *mute && running_ && !readable(client, 50)) // readable: whoever it is hung up
 			;
-		const bool away = most > 0 && in_.load() >= most;
+		std::unique_ptr<Counted> in;
+		{
+			std::lock_guard<std::mutex> lock(mutex_); // two that come together do not both take the last place
+			if(most <= 0 || in_.load() < most)
+				in = std::make_unique<Counted>(in_, mostIn_);
+		}
+		const bool away = !in;
 		if(away)
 			++sentAway_;
 		if(away && tooMany.rfind("530", 0) != 0)
@@ -463,9 +469,6 @@ private:
 			closeSocketHandle(client);
 			return;
 		}
-		std::unique_ptr<Counted> in;
-		if(!away)
-			in = std::make_unique<Counted>(in_, mostIn_);
 		std::string cwd = "/";
 		std::string renameFrom;
 		bool turned = false; // SELF, on this connection
