@@ -329,7 +329,7 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 		return screen;
 	};
 	NovaController::Host app = host();
-	int downloads = 0;
+	std::atomic<int> downloads { 0 };
 	app.download = [&downloads](const std::string &, size_t, const std::atomic<bool> *) {
 		++downloads;
 		return HttpResponse();
@@ -379,7 +379,19 @@ ORBISLINK_TEST(connect_nova_that_finds_one_running_goes_on_to_the_code)
 	CHECK(!nova.messageIsError() && !nova.waitingForCode());
 	CHECK(ended.size() == 1 && ended[0].contains("connected")); // that it went well is said too
 	CHECK_EQ(codes().size(), size_t(2));
-	CHECK_EQ(downloads, 0);
+	CHECK_EQ(downloads.load(), 0);
+	// With looking for updates on, one that runs already has the newest asked for, to say whether there is a newer one.
+	settings.checkForUpdates = true;
+	for(const bool paired : { true, false })
+	{
+		NovaController other(app);
+		if(!paired)
+			other.forget("", "127.0.0.2");
+		other.connectNova("", "127.0.0.2", noFtp, true);
+		CHECK(waitFor([&]() { return !other.busy() && downloads > 0; }));
+		CHECK_EQ(other.messageIsError(), !paired);
+		downloads = 0;
+	}
 	settings.consoles.clear();
 }
 
@@ -617,6 +629,40 @@ ORBISLINK_TEST(one_yes_per_console_then_each_press_sends_the_newest)
 	CHECK(nova.sendAgreed("", "127.0.0.2"));
 }
 
+// The kept file is for every console of its type, the yes for one: Reconnect sends nothing to another.
+ORBISLINK_TEST(reconnect_needs_that_consoles_own_yes)
+{
+	freshStore();
+	settings.consoles = { consoleAt("127.0.0.2", "ps5"), consoleAt("127.0.0.3", "ps5") };
+	const SilentPort loader("127.0.0.2", 9021);
+	test::FakeGitHub github;
+	const std::string elf = "\x7f" "ELF" "ps5";
+	github.publish("0.1.0", 1, elf, elf);
+	NovaController::Host app = host();
+	app.download = [&github](const std::string &url, size_t maxBytes, const std::atomic<bool> *) {
+		return github.answer(url, maxBytes);
+	};
+	NovaDeviceCredential credential; // paired by the code on its screen, with a NOVA another app sent
+	credential.address = "127.0.0.3";
+	credential.deviceId = "dev_test";
+	credential.deviceSecret = std::string(64, 'a');
+	CHECK(NovaCredentialStore(NovaCredentialStore::defaultPath()).save(credential));
+	NovaController nova(app);
+	const int noFtp = test::closedPort();
+	nova.connectNova("", "127.0.0.2", noFtp, true);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.canReconnect("", "127.0.0.3"));
+	const auto offered = [&]() { return nova.panel("", "127.0.0.3", 0, "", "")["orReconnect"].toBool(); };
+	const auto reconnect = [&]() {
+		nova.reconnectNova("", "127.0.0.3", noFtp);
+		CHECK(waitFor([&]() { return !nova.busy(); }));
+		return nova.message();
+	};
+	CHECK(!offered() && reconnect().contains("say yes first"));
+	settings.consoles[1].novaAgreed = true;
+	CHECK(offered() && !reconnect().contains("say yes first"));
+}
+
 // The jailbreak is off: that is said before anything is downloaded, on either console.
 ORBISLINK_TEST(with_the_jailbreak_off_nothing_is_downloaded)
 {
@@ -665,6 +711,15 @@ ORBISLINK_TEST(when_it_cannot_be_told_whether_nova_runs_check_again_looks)
 		CHECK(action() == "check");
 		lookAgain();
 		CHECK(nova.messageIsError() && nova.message().contains("cannot be told") && action() == "check");
+		CHECK(nova.message().contains("restart the console")); // what to do when it goes on so
+		// The status check finds one meanwhile: it is over, on a PC that is not paired too.
+		NovaController found(app);
+		found.connectNova("", "127.0.0.2", test::closedPort(), false);
+		CHECK(waitFor([&]() { return !found.busy(); }, 20000) && found.messageIsError());
+		found.noticeBridge("", "127.0.0.2", kNovaBridgePort);
+		CHECK(found.message().isEmpty() && !found.messageIsError());
+		const QVariantMap panel = found.panel("", "127.0.0.2", kNovaBridgePort, "", "0.1.0");
+		CHECK(panel["action"] == "pair" && panel["state"] == "off");
 	}
 	lookAgain();
 	CHECK(!nova.messageIsError() && nova.message().contains("No NOVA is running") && action() == "connect");
@@ -695,12 +750,21 @@ ORBISLINK_TEST(sent_and_no_answer_names_the_system_version)
 	ps4.connectNova("", "127.0.0.2", ftp4.port(), true);
 	CHECK(waitFor([&]() { return ps4.message().contains("Keep OrbisLink open"); }));
 	NovaController ps5(app);
-	ps5.connectNova("", "127.0.0.3", ftp5.port(), true);
+	ps5.connectNova("", "127.0.0.3", ftp5.port(), true, "", false, "", true);
 	CHECK(waitFor([&]() { return !ps4.busy() && !ps5.busy(); }, 60000));
 	for(const NovaController *nova : { &ps4, &ps5 })
 		CHECK(nova->messageIsError() && nova->message().contains("was sent, but it did not answer") && nova->message().contains("Restart the console"));
 	CHECK(!ps4.message().contains("has system version"));
 	CHECK(ps5.message().contains("has system version 10.20"));
+	// Said yes to in a window that names Remote Play: its two settings went too, and wait for a NOVA that starts with them.
+	const auto features = [](const test::FakeFtpServer &ftp) {
+		return nlohmann::json::parse(ftp.file("/data/nova/config.json")).value("features", nlohmann::json::object());
+	};
+	CHECK(features(ftp5) == nlohmann::json::parse(R"({"screen_approval":true,"remote_play":true})"));
+	CHECK(features(ftp4).empty() && !ps4.registerWaits("", "127.0.0.2"));
+	CHECK(ps5.registerWaits("", "127.0.0.3"));
+	ps5.forget("", "127.0.0.3");
+	CHECK(!ps5.registerWaits("", "127.0.0.3") && !ps5.functionsWait("", "127.0.0.3"));
 }
 
 // The address is another console's by now: said so, and nothing is sent.
@@ -745,7 +809,7 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 		return reply;
 	};
 	NovaController nova(app);
-	nova.connectNova("", "127.0.0.2", ftp.port(), true);
+	nova.connectNova("", "127.0.0.2", ftp.port(), true, "", false, "", true);
 	CHECK(waitFor([&]() { return downloading && nova.message().contains("Downloading"); }));
 	CHECK(nova.cancellable());
 	// The other dialog closing is not this one's Cancel.
@@ -759,6 +823,8 @@ ORBISLINK_TEST(cancel_stops_the_download_and_the_console_is_never_touched)
 	CHECK(nova.message().isEmpty() && !nova.messageIsError() && !nova.cancellable());
 	CHECK_EQ(ftp.count("USER"), 0);
 	CHECK(settings.payloadPins.empty() && nova.pairedConsoles().isEmpty());
+	// Remote Play's two settings are not left to be written at a later login.
+	CHECK(!nova.registerWaits("", "127.0.0.2") && !nova.functionsWait("", "127.0.0.2"));
 
 	// Quitting the app is a Cancel too.
 	downloading = false;

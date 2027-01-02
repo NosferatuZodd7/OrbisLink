@@ -1344,6 +1344,29 @@ ORBISLINK_TEST(each_answer_is_saved_as_what_it_says_and_only_an_open_screen_foll
 	CHECK_EQ(press("PS5"), std::string("192.0.2.10 ps5"));
 	CHECK_EQ(press("PS4"), std::string("192.0.2.10 ps4"));
 
+	// A Send whose window was closed once the console was being changed: what it asks is asked here, and it goes on.
+	QObject *connect = nullptr;
+	for(QObject *one : screen->findChildren<QObject *>())
+		if(QByteArray(one->metaObject()->className()).startsWith("NovaConnectDialog"))
+			connect = one;
+	CHECK(connect);
+	nova->setProperty("agreed", true);
+	QMetaObject::invokeMethod(screen, "act", Q_ARG(QVariant, (QVariantMap { { "action", "connect" } })));
+	settle();
+	CHECK_EQ(nova->property("sentWith").toString().toStdString(), std::string("connect "));
+	call(connect, "close");
+	QObject *const settingsQuestion = connect->findChild<QObject *>(QStringLiteral("novaSettingsQuestion"));
+	nova->setProperty("about", "192.0.2.99"); // the page's Reconnect of another console: not this one's to answer
+	settingsAsked(nova.data(), false);
+	CHECK(!settingsQuestion->property("visible").toBool());
+	nova->setProperty("about", "");
+	settingsAsked(nova.data(), false);
+	CHECK(settingsQuestion->property("visible").toBool());
+	QMetaObject::invokeMethod(settingsQuestion, "confirmed", Q_ARG(QVariant, QVariant()));
+	settle();
+	CHECK_EQ(nova->property("sentWith").toString().toStdString(), std::string("connect keep"));
+	call(settingsQuestion, "close");
+
 	call(screen, "close");
 	const int looks = app->property("looks").toInt();
 	QElapsedTimer waited;

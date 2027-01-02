@@ -430,22 +430,24 @@ From then on the button sends at once, newer versions too, and nothing goes
 without a press. The app first looks at the console: with the jailbreak off it
 says so and downloads nothing; with a NOVA already running it sends none, says
 which version that is and goes on to the pairing; and when it cannot tell, it
-says so and the button is **Check again**. Then it downloads the newest test
-version for the console's type (PS4 or PS5, never the other's), sends it only if
-its size and SHA-256 are the ones its release gives, turns on NOVA's LAN access
-over FTP (keeping a backup of its settings) and sends it to the jailbreak's ELF
-loader (port 9021). **Cancel** stops it until something on the console changes.
-If NOVA does not answer after that, the app says so, with the console's system
-version when it knows it, and what to try. Like sending a registration to a TV,
-it is only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
+says so and the button is **Check again**. If that goes on, restart the console
+and run the jailbreak. Otherwise it downloads the newest test version for the
+console's type (PS4 or PS5, never the other's), sends it only if its size and
+SHA-256 are the ones its release gives, turns on NOVA's LAN access over FTP
+(keeping a backup of its settings) and sends it to the jailbreak's ELF loader
+(port 9021). **Cancel** stops it until something on the console changes. If NOVA
+does not answer after that, the app says so, with the console's system version
+when it knows it, and what to try. Like sending a registration to a TV, it is
+only in the testing builds (`-DORBISLINK_WITH_NOVA=ON`), not in the stable
 releases, and its page is marked *Test version*. It has been tried on one PS4;
 not on a PS5.
 
-The last checked file for each console type stays on this PC. After the
-console restarts, **Send NOVA-HEN** sends the newest one and logs in with the
-saved pairing; when GitHub cannot be reached it sends the kept one, and says
-which version that is. **Reconnect**, beside it, sends the kept one without
-asking GitHub, and **Another version…** opens the window for a file of yours.
+The last checked file for each console type stays on this PC. After the console
+restarts, **Send NOVA-HEN** sends the newest one and logs in with the saved
+pairing; when GitHub cannot be reached it sends the kept one, and says which
+version that is. **Reconnect**, beside it once you said yes for that console,
+sends the kept one without asking GitHub, and **Another version…** opens the
+window for a file of yours.
 
 **NOVA already running**, sent by another PC or by OrbisLink TV: nothing is sent
 again. **Send NOVA-HEN** goes straight to the pairing, as **Pair** does:

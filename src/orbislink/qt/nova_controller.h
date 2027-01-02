@@ -144,7 +144,7 @@ public:
 	//     known to be newer), "check". After the restart that "update" and
 	//     "install" take, it is "connect".
 	//   agreed: sendAgreed(), so "connect" asks nothing
-	//   orReconnect: beside "connect", reconnectNova() works too, with the file kept here
+	//   orReconnect: beside "connect" and once `agreed`, reconnectNova() works too, with the file kept here
 	//   restartFirst: the console has to restart before that can be done
 	//   version: of the NOVA that runs, in words; newest: the newest release's
 	//     tag, "" while not known

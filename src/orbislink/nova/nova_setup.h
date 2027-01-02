@@ -81,6 +81,7 @@ struct NovaSetupTarget
 	// Written with the LAN access just before NOVA is sent, so they work at once.
 	NovaFunctions functions;
 	int connectTimeoutMs = 3000;
+	int helloWaitMs = 3000;   // for one that may run already, asked twice; Windows takes 2 s to say that a port refuses
 	int bridgeWaitMs = 20000; // for NOVA to answer once the ELF is in
 	int codeWaitMs = 10000;   // for the pairing code on the loader connection
 	std::function<bool(std::string *why)> mayChange; // optional; PayloadSender::Options

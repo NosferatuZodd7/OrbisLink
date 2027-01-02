@@ -35,6 +35,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <thread>
 #include <utility>
 
@@ -58,9 +59,44 @@ nova::mock::MockBridgeConfig bridgeConfig()
 	return config;
 }
 
+// The ports handed out for a Bridge that starts later: free now, so the system may give one again to what listens next.
+std::set<uint16_t> &promised()
+{
+	static std::set<uint16_t> ports;
+	return ports;
+}
+
 uint16_t freePort()
 {
-	return closedPort();
+	return *promised().insert(closedPort()).first;
+}
+
+// A listener on 127.0.0.1 at `port`, or at one that is nobody's with 0; -1 when it cannot be.
+int listenAt(uint16_t *port, int backlog = 4)
+{
+	const int sock = ::socket(AF_INET, SOCK_STREAM, 0);
+	int yes = 1;
+	::setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+	sockaddr_in addr {};
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(*port);
+	inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+	socklen_t length = sizeof(addr);
+	if(::bind(sock, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0 || ::listen(sock, backlog) != 0
+		|| ::getsockname(sock, reinterpret_cast<sockaddr *>(&addr), &length) != 0)
+	{
+		::close(sock);
+		return -1;
+	}
+	int listening = sock;
+	if(*port == 0 && promised().count(ntohs(addr.sin_port)))
+	{
+		listening = listenAt(port, backlog); // with this one still taken
+		::close(sock);
+	}
+	else
+		*port = ntohs(addr.sin_port);
+	return listening;
 }
 
 // The jailbreak's ELF loader: takes the ELF, then (when it "runs" it)
@@ -83,17 +119,7 @@ public:
 				::send(client_, line.data(), line.size(), MSG_NOSIGNAL);
 		};
 		bridge_ = std::make_unique<nova::mock::MockBridge>(config);
-		listener_ = ::socket(AF_INET, SOCK_STREAM, 0);
-		int yes = 1;
-		::setsockopt(listener_, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
-		sockaddr_in addr {};
-		addr.sin_family = AF_INET;
-		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-		::bind(listener_, reinterpret_cast<sockaddr *>(&addr), sizeof(addr));
-		::listen(listener_, 4);
-		socklen_t length = sizeof(addr);
-		::getsockname(listener_, reinterpret_cast<sockaddr *>(&addr), &length);
-		port = ntohs(addr.sin_port);
+		listener_ = listenAt(&port);
 		thread_ = std::thread([this]() { serve(); });
 	}
 
@@ -247,6 +273,7 @@ struct Setup
 		target.console = "ps5";
 		target.consoleId = "host-id-for-tests";
 		target.bridgePort = freePort();
+		target.helloWaitMs = 1000;
 		target.bridgeWaitMs = 4000;
 		target.codeWaitMs = 4000;
 	}
@@ -945,13 +972,8 @@ ORBISLINK_TEST(what_cannot_be_told_to_be_nova_stops_it)
 		const auto come = [&]() {
 			if(silent >= 0)
 				return;
-			silent = ::socket(AF_INET, SOCK_STREAM, 0);
-			sockaddr_in addr {};
-			addr.sin_family = AF_INET;
-			addr.sin_port = htons(setup.target.bridgePort);
-			inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
-			CHECK_EQ(::bind(silent, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)), 0);
-			::listen(silent, 4);
+			silent = listenAt(&setup.target.bridgePort, 16);
+			CHECK(silent >= 0);
 		};
 		NovaSetupDeps deps = setup.deps();
 		if(duringDownload)
@@ -967,6 +989,154 @@ ORBISLINK_TEST(what_cannot_be_told_to_be_nova_stops_it)
 		CHECK_EQ(setup.console.writes, 0);
 		CHECK_EQ(loader.connections(), 0);
 		::close(silent);
+	}
+}
+
+// A NOVA that runs and takes its time the first time is asked once more.
+ORBISLINK_TEST(a_nova_that_is_slow_once_is_found)
+{
+	Setup setup;
+	FakeLoader loader(freePort(), true);
+	setup.target.loaderPort = loader.port;
+	nova::mock::MockBridge running(bridgeConfig());
+	const int slow = listenAt(&setup.target.bridgePort);
+	int held = -1;
+	std::thread first([&]() {
+		held = ::accept(slow, nullptr, nullptr); // and never says hello
+		::close(slow);
+		CHECK(running.listen("127.0.0.1", setup.target.bridgePort).ok());
+	});
+	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+	first.join();
+	::close(held);
+	CHECK(result.error == NovaSetupError::StartedElsewhere);
+	CHECK_EQ(loader.connections(), 0);
+}
+
+// Taken once and then dropped: something is there, with its queue full (of the first look, as nobody accepts it).
+ORBISLINK_TEST(a_port_taken_once_is_not_one_that_drops)
+{
+	Setup setup;
+	FakeLoader loader(freePort(), true);
+	setup.target.loaderPort = loader.port;
+	const int full = listenAt(&setup.target.bridgePort, 0);
+	CHECK(lookForNova(setup.target, setup.deps()).error == NovaSetupError::Unclear);
+	CHECK(!probeNovaBridge("127.0.0.1", setup.target.bridgePort, 300).taken);
+	::close(full);
+}
+
+// A console that drops what comes to closed ports: never taken and never refused, and its loader answers, so NOVA is sent.
+// Should one run all the same, the new one says so. With no loader either, it is the console or its jailbreak that is off.
+// A full queue that nobody accepts from drops every connection, and stays full until it is closed.
+ORBISLINK_TEST(a_port_that_drops_is_one_with_no_nova_when_the_loader_answers)
+{
+	const struct
+	{
+		bool loads;
+		const char *says;
+		NovaSetupError look, sent;
+	} cases[] = {
+		{ true, "", NovaSetupError::NotRunning, NovaSetupError::None },
+		{ true, "NOVA: runtime failed: NOVA is already running with this data directory; end it first\n",
+			NovaSetupError::NotRunning, NovaSetupError::AnotherRuns },
+		{ false, "", NovaSetupError::PortClosed, NovaSetupError::PortClosed },
+	};
+	for(const auto &one : cases)
+	{
+		Setup setup;
+		setup.target.bridgeWaitMs = 2000;
+		const int full = listenAt(&setup.target.bridgePort, 0);
+		FakeLoader loader(setup.target.bridgePort, true);
+		loader.says = one.says;
+		setup.target.loaderPort = one.loads ? loader.port : freePort();
+		sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(setup.target.bridgePort);
+		inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+		int held[3];
+		for(int &client : held)
+		{
+			client = ::socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0);
+			::connect(client, reinterpret_cast<sockaddr *>(&addr), sizeof(addr));
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		const NovaHello dropped = probeNovaBridge("127.0.0.1", setup.target.bridgePort, 300);
+		CHECK(!dropped.taken && !dropped.refused);
+		CHECK(lookForNova(setup.target, setup.deps()).error == one.look);
+		NovaSetupDeps deps = setup.deps();
+		deps.stage = [&](NovaSetupStage stage) {
+			if(stage != NovaSetupStage::Sending)
+				return;
+			for(const int client : held)
+				::close(client);
+			::close(full); // the new NOVA listens there, if it can
+		};
+		CHECK(connectNova(setup.target, "", true, deps).error == one.sent);
+		CHECK_EQ(loader.connections(), one.loads ? 1 : 0);
+		CHECK_EQ(setup.github.asked.empty(), !one.loads);
+		if(one.loads)
+			continue;
+		for(const int client : held)
+			::close(client);
+		::close(full);
+	}
+}
+
+// Part of it went out: that is not "nothing answers, nothing was sent".
+ORBISLINK_TEST(a_connection_that_drops_while_sending_says_so)
+{
+	Setup setup;
+	const std::string big = kPs5 + std::string(40u << 20, 'x'); // more than the sockets hold by themselves
+	setup.github.publish("0.1.0", 2, big, big);
+	setup.target.loaderPort = 0;
+	const int loader = listenAt(&setup.target.loaderPort);
+	std::atomic<bool> took { false };
+	std::thread console([&]() {
+		for(int i = 0; i < 2; ++i) // the one that only looks, and the one that sends
+		{
+			const int client = ::accept(loader, nullptr, nullptr);
+			char byte;
+			took = ::recv(client, &byte, 1, 0) == 1;
+			::close(client);
+		}
+	});
+	const NovaSetupResult result = connectNova(setup.target, "", true, setup.deps());
+	console.join();
+	::close(loader);
+	CHECK(result.error == NovaSetupError::SendDropped);
+	CHECK(took);
+}
+
+// Said only once the pairing began: the Bridge that answered was the other one's, whether it gives a code, which is not for
+// the loader's connection, or refuses.
+ORBISLINK_TEST(a_second_nova_that_says_so_only_at_the_pairing_is_told_apart_too)
+{
+	for(const bool refuses : { false, true })
+	{
+		Setup setup;
+		nova::mock::MockBridge other(bridgeConfig());
+		std::atomic<bool> pairing { false };
+		FakeLoader loader(freePort(), true);
+		loader.says = "NOVA: runtime failed: NOVA is already running with this data directory; end it first\n";
+		loader.onLoad = [&]() {
+			CHECK(other.listen("127.0.0.1", setup.target.bridgePort).ok());
+			for(int i = 0; i < 500 && !pairing; ++i)
+				std::this_thread::sleep_for(std::chrono::milliseconds(10));
+		};
+		setup.target.loaderPort = loader.port;
+		NovaLink tv;
+		NovaSetupDeps deps = setup.deps();
+		deps.stage = [&](NovaSetupStage stage) {
+			if(stage != NovaSetupStage::Pairing)
+				return;
+			if(refuses)
+				CHECK(tv.beginPairing("127.0.0.1", setup.target.bridgePort, "OrbisLink TV").ok);
+			pairing = true;
+			std::this_thread::sleep_for(std::chrono::milliseconds(300)); // for its words to arrive
+		};
+		CHECK(connectNova(setup.target, "", true, deps).error == NovaSetupError::StartedElsewhere);
+		CHECK(pairing);
+		CHECK_EQ(loader.connections(), 1);
 	}
 }
 
@@ -996,7 +1166,7 @@ ORBISLINK_TEST(a_second_nova_that_says_one_runs_is_not_one_that_did_not_start)
 // The address went to another console at any moment: nothing of NOVA reaches that one.
 ORBISLINK_TEST(a_console_that_changed_meanwhile_gets_nothing)
 {
-	for(const int looks : { 0, 1, 2 }) // the first time, after the download, after the settings
+	for(const int looks : { 0, 1, 2, 3 }) // the first time, after the download, after the settings, as it is sent
 	{
 		Setup setup;
 		FakeLoader loader(setup.target.bridgePort, true);
@@ -1008,7 +1178,7 @@ ORBISLINK_TEST(a_console_that_changed_meanwhile_gets_nothing)
 		CHECK_EQ(result.detail, std::string("another console"));
 		CHECK_EQ(loader.connections(), 0);
 		CHECK_EQ(setup.github.asked.empty(), looks == 0);
-		CHECK_EQ(setup.console.writes, looks == 2 ? 1 : 0);
+		CHECK_EQ(setup.console.writes, looks >= 2 ? 1 : 0);
 	}
 }
 

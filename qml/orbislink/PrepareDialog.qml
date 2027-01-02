@@ -134,7 +134,6 @@ GlassDialog {
         }
     }
 
-    // NOVA's settings are not the ones last saved: asked here for what was started here (NovaView.qml asks for its own).
     // Turned on, put to rest or turned off while this is open: the lines follow. Nothing asks once it is closed.
     Timer {
         running: dialog.opened && !dialog.choosing
@@ -158,11 +157,18 @@ GlassDialog {
         pressed = true
         nova.allowRegister(novaState.consoleId, novaState.address, novaState.ftpPort, settings || "")
     }
+    // NOVA's settings are not the ones last saved: asked here for what was started here (NovaView.qml asks for its own),
+    // also for a Send whose window was closed meanwhile.
+    property bool allowing: false
     Connections {
         target: dialog.hasNova && dialog.opened ? nova : null
         function onSettingsAsked(functions) {
-            if (functions && !connectDialog.opened)
-                connectDialog.askSettings()
+            if (connectDialog.opened)
+                return
+            if (!functions && !nova.saidOf(connectDialog.consoleId, connectDialog.address))
+                return // the page's Reconnect of another console
+            dialog.allowing = functions
+            connectDialog.askSettings()
         }
     }
 
@@ -424,7 +430,7 @@ GlassDialog {
     }
     NovaConnectDialog {
         id: connectDialog
-        onSettingsChosen: (settings) => dialog.allow(settings)
+        onSettingsChosen: (settings) => dialog.allowing ? dialog.allow(settings) : connectDialog.send(settings)
         onPairInstead: (port, forNotices) => pairDialog.start(consoleId, address, port, forNotices, novaState.type === "ps5")
     }
     ConfirmDialog {

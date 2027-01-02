@@ -48,8 +48,9 @@ enum class NovaSetupError
 	SettingsNotKept,  // it was changed, and something else changed it back each time
 	Files,            // FTP read, backup or upload failed
 	PortClosed,       // the ELF loader's port is closed or the console does not answer
+	SendDropped,      // the connection to the loader dropped with the ELF on its way
 	WrongLoader,      // the loader took the file but NOVA did not answer
-	Unclear,          // something on NOVA's port takes the connection and is not a NOVA this app knows: nothing was sent
+	Unclear,          // NOVA's port takes the connection and does not say the hello this app knows: nothing was sent
 	NotRunning,       // only looked for, and none runs
 	AnotherConsole,   // another console answers at that address now (WhoAnswers): nothing was sent
 	AnotherRuns,      // the one sent ended, as another runs there, and that one does not answer this PC

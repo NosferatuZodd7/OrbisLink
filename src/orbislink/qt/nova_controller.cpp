@@ -208,6 +208,9 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedS
 		return NovaController::tr("The jailbreak is off, or its ELF loader is: nothing answers on port %1, so nothing was sent. "
 								  "Turn the console on, run the jailbreak and try again (nexHEN's loader is on port 9021).")
 			.arg(loaderPort);
+	case NovaSetupError::SendDropped:
+		return NovaController::tr("The connection dropped while NOVA was being sent, so it did not arrive whole. Check that the "
+								  "console is on and the jailbreak is running, then press \"Send NOVA-HEN\" again.");
 	case NovaSetupError::WrongLoader:
 		return NovaController::tr("NOVA was sent, but it did not answer.") + QLatin1Char(' ')
 			+ (firmware > 0 ? NovaController::tr("The console has system version %1.")
@@ -217,15 +220,16 @@ QString explainSetup(const NovaSetupResult &result, int loaderPort, bool pairedS
 								 "this NOVA may not know the console's system version: wait for a newer one. Or what listens on "
 								 "port %1 is not an ELF loader: use your jailbreak's (nexHEN: port 9021).").arg(loaderPort);
 	case NovaSetupError::Unclear:
-		return NovaController::tr("It cannot be told whether NOVA is running: something answers in its place (port %1), and not as "
-								  "the NOVA this app knows. Nothing was sent. Press \"Check again\" in a moment; if it stays so, "
-								  "restart the console and run the jailbreak again.").arg(kNovaBridgePort);
+		return NovaController::tr("It cannot be told whether NOVA is running: port %1 of the console gives no clear answer. Nothing "
+								  "was sent. Press \"Check again\" in a moment. If it stays so, restart the console, run the "
+								  "jailbreak and check again.").arg(kNovaBridgePort);
 	case NovaSetupError::NotRunning:
 		return NovaController::tr("No NOVA is running on the console now: you can send it.");
 	case NovaSetupError::AnotherConsole: return translateMessage(result.detail);
 	case NovaSetupError::AnotherRuns:
 		return NovaController::tr("The console says that another NOVA is already running, but that one does not answer this PC. "
-								  "Restart the console, run the jailbreak again and press \"Send NOVA-HEN\".");
+								  "Restart the console, run the jailbreak again and press \"Send NOVA-HEN\". If that does "
+								  "not help, see whether a firewall on this PC or on the network blocks port %1.").arg(kNovaBridgePort);
 	// The words of the page's one button: "Send NOVA-HEN" until the status check finds the Bridge, "Pair" after it.
 	case NovaSetupError::StartedElsewhere:
 	case NovaSetupError::StillRunning:
@@ -788,16 +792,24 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 		return;
 	const QUrl url(elfFile);
 	const std::string picked = (url.isLocalFile() ? url.toLocalFile() : elfFile).toStdString();
-	if(agreed && remotePlay) // said in that window too, so whenever it is sent
-		registerAsked_.insert(whoIs(consoleId, address));
 	if(agreed && picked.empty())
 		updateConsole(consoleId, address, [](ConsoleEntry &console) { console.novaAgreed = true; });
-	agreed = agreed || sendAgreed(consoleId, address);
+	const bool said = std::exchange(agreed, agreed || sendAgreed(consoleId, address));
 	NovaSetupTarget target = setupTarget(consoleId, address);
 	if(target.functions.notices && !noticesGranted(consoleId, address))
 		notices = true;
 	target.notices = notices;
-	runSetup(consoleId, address, [target, picked, ftpPort, agreed, choice = settingsChoice(settings)](NovaSetupDeps &deps) {
+	const bool registers = said && remotePlay; // that window says so too
+	if(registers)
+		target.functions.screenApproval = target.functions.remotePlay = true;
+	runSetup(consoleId, address, [this, life = lifeline_, who = whoIs(consoleId, address), registers, target, picked, ftpPort, agreed,
+									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
+		// Waited for only once it is on the console: a try that ends before leaves nothing to be written later.
+		deps.stage = [this, life, who, registers, next = deps.stage](NovaSetupStage stage) {
+			if(registers && stage == NovaSetupStage::Sending)
+				life->post([this, who]() { registerAsked_.insert(who); });
+			next(stage);
+		};
 		deps.settings = choice;
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 		return orbislink::connectNova(target, picked, agreed, deps);
@@ -821,8 +833,14 @@ void NovaController::reconnectNova(const QString &consoleId, const QString &addr
 #ifdef ORBISLINK_HAS_NOVA
 	if(ftpPort <= 0 || ftpPort > 65535)
 		return;
-	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort,
+	runSetup(consoleId, address, [target = setupTarget(consoleId, address), ftpPort, agreed = sendAgreed(consoleId, address),
 									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
+		if(!agreed)
+		{
+			NovaSetupResult refused;
+			refused.error = NovaSetupError::NotAgreed;
+			return refused;
+		}
 		deps.settings = choice;
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
 		return orbislink::reconnectNova(target, deps);
@@ -1036,6 +1054,15 @@ void NovaController::noticeBridge(const QString &consoleId, const QString &addre
 			emit changed();
 		return;
 	}
+	// One was found, so what was said of not knowing whether one runs is over, paired or not.
+	if(!busy_ && failure_ == Failure::Unclear && failed_ == whoIs(consoleId, address))
+	{
+		failed_.clear();
+		if(saidOf(consoleId, address) && messageUntil_ == Until::Login)
+			say(QString(), false);
+		else
+			emit changed();
+	}
 	// It came back, or the page changed: a failure from before says nothing of this one.
 	if((seenId_ != consoleId || seenAddress_ != address || seenPort_ != port) && pairedWith(consoleId, address)
 		&& failed_ == consoleId + QLatin1Char('|') + address)
@@ -1074,7 +1101,8 @@ QVariantMap NovaController::panel(const QString &consoleId, const QString &addre
 	facts.needsPermission = needsPermission(consoleId, address);
 	facts.running = release.toStdString();
 	facts.runningBase = version.toStdString();
-	if(!facts.failed || failure_ != Failure::LanOff) // only Connect turns it on again, and asks first
+	// The file is kept for every console of that type, the yes is of this one. And only Connect turns LAN access on again.
+	if(sendAgreed(consoleId, address) && (!facts.failed || failure_ != Failure::LanOff))
 		facts.kept = keptNovaTag(type, defaultNovaKeptFolder());
 	facts.newest = newest_.value(QString::fromStdString(type)).toStdString();
 	const NovaPanelView view = novaPanelView(facts);

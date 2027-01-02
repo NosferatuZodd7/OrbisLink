@@ -5702,12 +5702,12 @@
         <translation>O ficheiro do payload está vazio.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/net/payload_sender.cpp" line="51"/>
+        <location filename="../src/orbislink/net/payload_sender.cpp" line="54"/>
         <source>The console&apos;s payload loader did not answer.</source>
         <translation>O loader de payloads da consola não respondeu.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/net/payload_sender.cpp" line="57"/>
+        <location filename="../src/orbislink/net/payload_sender.cpp" line="61"/>
         <source>The connection dropped while sending the payload.</source>
         <translation>A ligação caiu a meio do envio do payload.</translation>
     </message>
@@ -7334,7 +7334,7 @@
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="121"/>
         <source>The notices need a permission this PC was paired without (NOTIFY_CONSOLE), so it pairs again. The current pairing stays until the new one is complete.</source>
-        <translation>Os avisos precisam de uma permissão que este PC não tem (NOTIFY_CONSOLE): emparelha de novo. O emparelhamento atual mantém-se até o novo estar pronto.</translation>
+        <translation>Os avisos precisam de uma permissão que este PC não tem (NOTIFY_CONSOLE): a app emparelha-o de novo. O emparelhamento atual fica até o novo estar pronto.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="132"/>
@@ -7364,7 +7364,7 @@
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="187"/>
         <source>It also turns on two of NOVA&apos;s settings: pairing by a code on the TV, and registering for Remote Play.</source>
-        <translation>Liga também duas definições da NOVA: emparelhar por um código na TV e registar para o Remote Play.</translation>
+        <translation>A app liga também duas definições da NOVA: emparelhar por um código na TV e registar para o Remote Play.</translation>
     </message>
     <message>
         <location filename="../qml/orbislink/NovaConnectDialog.qml" line="214"/>
@@ -9094,132 +9094,132 @@
         <translation>Preparar a consola</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="191"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="197"/>
         <source>Turn the console on, on the same network as this PC, and choose it here.</source>
         <translation>Liga a consola, na mesma rede que este PC, e escolhe-a aqui.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="192"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="198"/>
         <source>Ready to install. Next: close this and drag .pkg files onto the window.</source>
         <translation>Pronta para instalar. A seguir: fecha isto e arrasta ficheiros .pkg para a janela.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="193"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="199"/>
         <source>The app looks at the console by itself. Nothing on it changes until you press a button.</source>
         <translation>A app vê o estado da consola sozinha. Nada muda na consola até carregares num botão.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="203"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="209"/>
         <source>On the network</source>
         <translation>Na rede</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="211"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="217"/>
         <source>Searching…</source>
         <translation>A procurar…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="211"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="217"/>
         <source>Search again</source>
         <translation>Procurar outra vez</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="245"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="251"/>
         <source>This version cannot search the network: type the console&apos;s address.</source>
         <translation>Esta versão não consegue procurar na rede: escreve o endereço da consola.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="246"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="252"/>
         <source>No console answered. Check that it is on, not in rest mode, and on the same network. Remote Play has to be on in its settings, or the jailbreak&apos;s FTP running.</source>
         <translation>Nenhuma consola respondeu. Confirma que está ligada, sem estar em repouso, e na mesma rede. O Remote Play tem de estar ativo nas definições dela, ou o FTP do jailbreak a correr.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="255"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="261"/>
         <source>its FTP server answered (Remote Play did not)</source>
         <translation>o servidor FTP respondeu (o Remote Play não)</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="256"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="262"/>
         <source>in rest mode</source>
         <translation>em repouso</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="258"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="264"/>
         <source>saved here, no answer now</source>
         <translation>guardada aqui, não responde agora</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="434"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="440"/>
         <source>%1 answers, but does not say which. Look at the console itself: the app goes by your answer, and you can change it on this screen.</source>
         <translation>%1 responde, mas não diz qual é. Vê na própria consola: a app guia-se pela tua resposta, e podes mudá-la neste ecrã.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="449"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="455"/>
         <source>NOVA reads its settings only when it starts. Afterwards: restart the console, run the jailbreak again and send NOVA-HEN.</source>
         <translation>A NOVA só lê as definições quando arranca. Depois: reinicia a consola, corre o jailbreak outra vez e envia a NOVA-HEN.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="257"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="263"/>
         <source>ready</source>
         <translation>pronta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="258"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="264"/>
         <source>saved here</source>
         <translation>guardada aqui</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="266"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="272"/>
         <source>Use this one</source>
         <translation>Usar esta</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="373"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="379"/>
         <source>Type its address…</source>
         <translation>Escrever o endereço…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="373"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="379"/>
         <source>Register with a PIN…</source>
         <translation>Registar com um PIN…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="381"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="387"/>
         <source>PS4 or PS5…</source>
         <translation>PS4 ou PS5…</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="387"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="393"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="395"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="401"/>
         <source>Close</source>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="395"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="401"/>
         <source>Not now</source>
         <translation>Agora não</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="433"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="439"/>
         <source>Is it a PS4 or a PS5?</source>
         <translation>É uma PS4 ou uma PS5?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="445"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="451"/>
         <source>Let NOVA register this PC?</source>
         <translation>Deixar a NOVA registar este PC?</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="446"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="452"/>
         <source>The app changes two lines of NOVA&apos;s settings on the console: pairing by a code on the TV (screen_approval) and registering for Remote Play (remote_play). Everything else in that file stays, and a copy of it is kept beside it.</source>
         <translation>A app muda duas linhas das definições da NOVA na consola: emparelhar por um código na TV (screen_approval) e registar para o Remote Play (remote_play). O resto desse ficheiro fica como está, com uma cópia guardada ao lado.</translation>
     </message>
     <message>
-        <location filename="../qml/orbislink/PrepareDialog.qml" line="451"/>
+        <location filename="../qml/orbislink/PrepareDialog.qml" line="457"/>
         <source>Change the two lines</source>
         <translation>Mudar as duas linhas</translation>
     </message>
@@ -18364,47 +18364,57 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Não foi possível alterar os ficheiros da NOVA na consola por FTP. Tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="243"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="223"/>
+        <source>It cannot be told whether NOVA is running: port %1 of the console gives no clear answer. Nothing was sent. Press &quot;Check again&quot; in a moment. If it stays so, restart the console, run the jailbreak and check again.</source>
+        <translation>Não é possível saber se a NOVA está a funcionar: a porta %1 da consola não dá uma resposta clara. Nada foi enviado. Carrega em «Verificar de novo» daqui a pouco. Se continuar assim, reinicia a consola, corre o jailbreak e verifica outra vez.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="230"/>
+        <source>The console says that another NOVA is already running, but that one does not answer this PC. Restart the console, run the jailbreak again and press &quot;Send NOVA-HEN&quot;. If that does not help, see whether a firewall on this PC or on the network blocks port %1.</source>
+        <translation>A consola diz que já há outra NOVA a funcionar, mas essa não responde a este PC. Reinicia a consola, corre outra vez o jailbreak e carrega em «Enviar NOVA-HEN». Se isso não ajudar, vê se uma firewall neste PC ou na rede bloqueia a porta %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="247"/>
         <source>NOVA did not accept this PC. If it was removed on the console, use &quot;Remove NOVA…&quot;, then connect again.</source>
         <translation>A NOVA não aceitou este PC. Se foi removido na consola, usa «Remover a NOVA…» e depois volta a ligar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="673"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="677"/>
         <source>Keep OrbisLink open until it ends.</source>
         <translation>Deixa o OrbisLink aberto até acabar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="700"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="704"/>
         <source>NOVA&apos;s settings on the console had it on already. If it does not work here yet, restart the console, run the jailbreak again and send NOVA-HEN.</source>
         <translation>As definições da NOVA na consola já o tinham ligado. Se aqui ainda não funciona, reinicia a consola, corre outra vez o jailbreak e envia a NOVA-HEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="804"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="816"/>
         <source>NOVA is connected. After the console restarts, press &quot;Send NOVA-HEN&quot; again.</source>
         <translation>A NOVA está ligada. Depois de reiniciares a consola, carrega outra vez em «Enviar NOVA-HEN».</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="870"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="888"/>
         <source>NOVA is connected.</source>
         <translation>A NOVA está ligada.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="893"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="911"/>
         <source>Saved on the console, and a copy of the old settings was kept. NOVA reads them only as it starts: restart the console, run the jailbreak again and send NOVA-HEN.</source>
         <translation>Gravado na consola, com uma cópia das definições antigas. A NOVA só as lê quando arranca: reinicia a consola, corre outra vez o jailbreak e envia a NOVA-HEN.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1350"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1378"/>
         <source>The NOVA on this console does not have this function. It needs a newer NOVA.</source>
         <translation>A NOVA desta consola não tem esta função. É preciso uma NOVA mais recente.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1358"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1386"/>
         <source>This NOVA has the function turned on, but this PC was paired without the permission for it (READ_TELEMETRY). Forget this PC and pair it again.</source>
         <translation>Esta NOVA tem a função ligada, mas este PC foi emparelhado sem a permissão para ela (READ_TELEMETRY). Esquece este PC e emparelha-o de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="246"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="250"/>
         <source>First confirm that NOVA&apos;s devices should be removed from the console.</source>
         <translation>Confirma primeiro que os dispositivos da NOVA devem ser removidos da consola.</translation>
     </message>
@@ -18449,132 +18459,137 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>As definições da NOVA não ficaram como foram definidas: outro aparelho, ou a própria NOVA, mudou-as de cada vez. Fecha o OrbisLink nos outros aparelhos e tenta de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="232"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="212"/>
+        <source>The connection dropped while NOVA was being sent, so it did not arrive whole. Check that the console is on and the jailbreak is running, then press &quot;Send NOVA-HEN&quot; again.</source>
+        <translation>A ligação caiu enquanto a NOVA era enviada, por isso não chegou inteira. Confirma que a consola está ligada e o jailbreak a correr, e carrega outra vez em «Enviar NOVA-HEN».</translation>
+    </message>
+    <message>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="236"/>
         <source>NOVA %1 is already running on the console, so no other was started.</source>
         <translation>A NOVA %1 já está a funcionar na consola, por isso não se iniciou outra.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="240"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="244"/>
         <source>NOVA started but did not hand this app a pairing code.</source>
         <translation>A NOVA arrancou, mas não entregou a esta app o código de emparelhamento.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="263"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="267"/>
         <source>Checking what runs on the console…</source>
         <translation>A verificar o que está a correr na consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="264"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="268"/>
         <source>Downloading NOVA and checking it…</source>
         <translation>A descarregar e a verificar a NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="265"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="269"/>
         <source>Turning on NOVA&apos;s LAN access…</source>
         <translation>A ligar o acesso da NOVA pela rede local…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="267"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="271"/>
         <source>Confirming…</source>
         <translation>A confirmar…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="268"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="272"/>
         <source>Sending NOVA to the console&apos;s ELF loader…</source>
         <translation>A enviar a NOVA para o carregador de ELF da consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="269"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="273"/>
         <source>Waiting for NOVA to start…</source>
         <translation>À espera de que a NOVA arranque…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="270"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="274"/>
         <source>Pairing this PC with NOVA…</source>
         <translation>A emparelhar este PC com a NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="271"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="275"/>
         <source>Logging in to NOVA…</source>
         <translation>A entrar na NOVA…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="272"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="276"/>
         <source>Removing NOVA&apos;s devices from the console…</source>
         <translation>A remover os dispositivos da NOVA da consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="392"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="396"/>
         <source>Asking the console for a code…</source>
         <translation>A pedir um código à consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="500"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="504"/>
         <source>Paired, but NOVA did not give the permission to register for Remote Play.</source>
         <translation>Emparelhado, mas a NOVA não deu a permissão para registar para o Remote Play.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="502"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="506"/>
         <source>Paired, but the console did not give the permission for the notices.</source>
         <translation>Emparelhado, mas a consola não deu a permissão para os avisos.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="641"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="645"/>
         <source>Another action is still running on the console: try again once it is done.</source>
         <translation>Ainda está a decorrer outra ação na consola: tenta de novo quando acabar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="742"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="746"/>
         <source>GitHub could not be reached, so NOVA was connected with the version kept on this PC: %1.</source>
         <translation>Não foi possível chegar ao GitHub, por isso a NOVA foi ligada com a versão guardada neste PC: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="829"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="847"/>
         <source>NOVA is connected again.</source>
         <translation>A NOVA está ligada de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="850"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="868"/>
         <source>NOVA&apos;s devices were removed from the console and its LAN access is off. Restart the console to finish.</source>
         <translation>Os dispositivos da NOVA foram removidos da consola e o acesso pela rede local está desligado. Reinicia a consola para terminar.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="955"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="973"/>
         <source>What answers on the NOVA port of %1 is no longer what this PC logged in to (%2). Check again to detect it anew.</source>
         <translation>O que responde na porta NOVA de %1 já não é aquilo em que este PC iniciou sessão (%2). Verifica de novo para o detetar outra vez.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1086"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1114"/>
         <source>%1, dev.2 or earlier</source>
         <translation>%1, dev.2 ou anterior</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1138"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1166"/>
         <source>Reading…</source>
         <translation>A ler…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1352"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1380"/>
         <source>This NOVA has the function, but it is turned off on the console. To turn it on, set &quot;%1&quot; to true under &quot;features&quot; in %2, then start NOVA again.</source>
         <translation>Esta NOVA tem a função, mas está desligada na consola. Para a ligar, põe &quot;%1&quot; a true em &quot;features&quot;, no ficheiro %2, e inicia de novo a NOVA.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1356"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1384"/>
         <source>This NOVA has the function turned on, but this PC was paired without the permission for it (NOTIFY_CONSOLE). To use it, pair again.</source>
         <translation>Esta NOVA tem a função ligada, mas este PC foi emparelhado sem a permissão para ela (NOTIFY_CONSOLE). Para a usares, emparelha de novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1361"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1389"/>
         <source>This NOVA has the function turned on, but cannot use it right now. Check again later.</source>
         <translation>Esta NOVA tem a função ligada, mas não a consegue usar agora. Verifica mais tarde.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1585"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1613"/>
         <source>Sent. Look at the TV: NOVA does not say whether it showed.</source>
         <translation>Enviado. Olha para a TV: a NOVA não diz se apareceu.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1587"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1615"/>
         <source>NOVA shows only a few notices a minute, and there were enough of them. Try again in %n second(s).</source>
         <translation>
             <numerusform>A NOVA só mostra alguns avisos por minuto, e já chegam. Tenta de novo daqui a %n segundo.</numerusform>
@@ -18582,15 +18597,15 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1589"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="1617"/>
         <source>The notice was not sent. What NOVA said is in Log and diagnostics.</source>
         <translation>O aviso não foi enviado. O que a NOVA disse está em Registo e diagnóstico.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="439"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="814"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="835"/>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="858"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="443"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="826"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="853"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="876"/>
         <source>This build of OrbisLink has no NOVA support.</source>
         <translation>Esta versão do OrbisLink não tem suporte NOVA.</translation>
     </message>
@@ -18610,12 +18625,12 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>Não foi possível alterar com segurança o ficheiro de definições da NOVA na consola, por isso ficou como estava. Se a NOVA não arrancar com ele, a última cópia boa que esta app fez, se houver, está ao lado: %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="266"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="270"/>
         <source>Changing NOVA&apos;s settings on the console…</source>
         <translation>A mudar as definições da NOVA na consola…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="406"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="410"/>
         <source>Type the code that is on the console&apos;s screen.</source>
         <translation>Escreve o código que aparece no ecrã da consola.</translation>
     </message>
@@ -18645,52 +18660,42 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         <translation>O jailbreak está desligado, ou o carregador de ELF dele: nada responde na porta %1, por isso nada foi enviado. Liga a consola, corre o jailbreak e tenta outra vez (o carregador do nexHEN está na porta 9021).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="212"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="215"/>
         <source>NOVA was sent, but it did not answer.</source>
         <translation>A NOVA foi enviada, mas não respondeu.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="213"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="216"/>
         <source>The console has system version %1.</source>
         <translation>A consola tem a versão de sistema %1.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="216"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="219"/>
         <source>Restart the console, run the jailbreak again and send it once more. If it still does not answer, this NOVA may not know the console&apos;s system version: wait for a newer one. Or what listens on port %1 is not an ELF loader: use your jailbreak&apos;s (nexHEN: port 9021).</source>
         <translation>Reinicia a consola, corre outra vez o jailbreak e envia-a de novo. Se continuar sem responder, esta NOVA pode não conhecer a versão de sistema da consola: espera por uma mais recente. Ou o que está à escuta na porta %1 não é um carregador de ELF: usa o do teu jailbreak (nexHEN: porta 9021).</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="220"/>
-        <source>It cannot be told whether NOVA is running: something answers in its place (port %1), and not as the NOVA this app knows. Nothing was sent. Press &quot;Check again&quot; in a moment; if it stays so, restart the console and run the jailbreak again.</source>
-        <translation>Não é possível saber se a NOVA está a funcionar: alguma coisa responde no lugar dela (porta %1), e não como a NOVA que esta app conhece. Nada foi enviado. Carrega em «Verificar de novo» daqui a pouco; se continuar assim, reinicia a consola e corre outra vez o jailbreak.</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="224"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="227"/>
         <source>No NOVA is running on the console now: you can send it.</source>
         <translation>Agora não há nenhuma NOVA a funcionar na consola: podes enviá-la.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="227"/>
-        <source>The console says that another NOVA is already running, but that one does not answer this PC. Restart the console, run the jailbreak again and press &quot;Send NOVA-HEN&quot;.</source>
-        <translation>A consola diz que já há outra NOVA a funcionar, mas essa não responde a este PC. Reinicia a consola, corre outra vez o jailbreak e carrega em «Enviar NOVA-HEN».</translation>
-    </message>
-    <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="237"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="241"/>
         <source>The NOVA running on the console is older than this app&apos;s. Restart the console, then send NOVA-HEN again: the app sends the current version.</source>
         <translation>A NOVA que está a correr na consola é mais antiga do que a desta app. Reinicia a consola e envia a NOVA-HEN outra vez: a app envia a versão atual.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="408"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="412"/>
         <source>The code is in the output of the tool you used to load NOVA. If no code reaches you, close this window and ask once more. If there is still none, restart the console, run the jailbreak again and send NOVA-HEN from this app.</source>
         <translation>O código está na saída da ferramenta com que carregaste a NOVA. Se não te chegar nenhum código, fecha esta janela e pede mais uma vez. Se continuar sem aparecer, reinicia a consola, corre outra vez o jailbreak e envia a NOVA-HEN a partir desta app.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="415"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="419"/>
         <source>NOVA could not show a code on the console&apos;s screen. Ask for a new one. If it never does, that NOVA is an older version, which gives a code only as it is loaded: restart the console, run the jailbreak again and send NOVA-HEN from this app.</source>
         <translation>A NOVA não conseguiu mostrar um código no ecrã da consola. Pede outro. Se nunca aparecer, essa NOVA é uma versão mais antiga, que só dá um código quando é carregada: reinicia a consola, corre outra vez o jailbreak e envia a NOVA-HEN a partir desta app.</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="421"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="425"/>
         <source>The console showed too many codes in the last minute. Wait %n second(s), then ask for a new one.</source>
         <translation>
             <numerusform>A consola mostrou demasiados códigos no último minuto. Espera %n segundo e pede outro.</numerusform>
@@ -18698,7 +18703,7 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="425"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="429"/>
         <source>Another app is pairing with this console now. Let it finish, or wait %n second(s), then ask for a new code.</source>
         <translation>
             <numerusform>Outra app está agora a emparelhar com esta consola. Deixa-a acabar, ou espera %n segundo, e pede outro código.</numerusform>
@@ -18706,32 +18711,32 @@ Só passa pela tua rede local, e só depois de escreveres o código que a TV mos
         </translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="451"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="455"/>
         <source>The code has 6 digits.</source>
         <translation>O código tem 6 dígitos.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="458"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="462"/>
         <source>Checking the code…</source>
         <translation>A verificar o código…</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="488"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="492"/>
         <source>Paired, but the pairing could not be stored on this PC.</source>
         <translation>Emparelhado, mas não foi possível guardar o emparelhamento neste PC.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="504"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="508"/>
         <source>Paired.</source>
         <translation>Emparelhado.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="519"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="523"/>
         <source>The console cancelled the pairing after three wrong codes. Ask for a new code.</source>
         <translation>A consola cancelou o emparelhamento após três códigos errados. Pede um código novo.</translation>
     </message>
     <message>
-        <location filename="../src/orbislink/qt/nova_controller.cpp" line="565"/>
+        <location filename="../src/orbislink/qt/nova_controller.cpp" line="569"/>
         <source>This PC no longer uses the pairing with %1. Remove the device on the console too.</source>
         <translation>Este PC deixou de usar o emparelhamento com %1. Remove também o dispositivo na consola.</translation>
     </message>

@@ -295,8 +295,7 @@ public:
 			};
 			PayloadSender::Result result = PayloadSender::send(target.host, target.loaderPort, elf, options);
 			std::lock_guard<std::mutex> lock(mutex_);
-			sent_ = result.sent;
-			error_ = result.error;
+			result_ = std::move(result);
 			ended_ = true;
 			changed_.notify_all();
 		});
@@ -311,13 +310,11 @@ public:
 	}
 
 	// The connection ended: refused, never answered, or closed by the console.
-	bool ended(bool *sent, std::string *error)
+	bool ended(PayloadSender::Result *result)
 	{
 		std::lock_guard<std::mutex> lock(mutex_);
-		if(sent)
-			*sent = sent_;
-		if(error)
-			*error = error_;
+		if(ended_)
+			*result = result_;
 		return ended_;
 	}
 
@@ -346,15 +343,14 @@ private:
 	std::mutex mutex_;
 	std::condition_variable changed_;
 	std::string code_;
-	bool sent_ = false;
+	PayloadSender::Result result_;
 	bool ended_ = false;
-	std::string error_;
 };
 
 // One runs that this PC did not send: it is used, once paired with by the code on the console's screen.
 NovaSetupResult runsAlready(const NovaHello &hello, bool paired)
 {
-	const std::string version = hello.bridgeRelease.empty() ? hello.bridgeVersion : hello.bridgeRelease;
+	const std::string version = novaRunningName(hello);
 	NovaSetupResult result = fail(paired ? NovaSetupError::StillRunning : NovaSetupError::StartedElsewhere,
 		"a NOVA Bridge " + version + " already runs: this PC pairs " + (paired ? "again " : "") + "by the code on the screen");
 	result.bridgeVersion = version;
@@ -369,13 +365,14 @@ NovaSetupResult waitForBridge(const NovaSetupTarget &target, const std::string &
 	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(target.bridgeWaitMs);
 	while(std::chrono::steady_clock::now() < deadline)
 	{
-		bool sent = false;
-		std::string error;
-		const bool ended = loader.ended(&sent, &error);
-		// On Windows a refused connect is retried for about 2 s and then
-		// reported as a timeout: both mean the same to the user.
-		if(ended && !sent)
-			return fail(NovaSetupError::PortClosed, "loader port " + std::to_string(target.loaderPort) + ": " + error);
+		PayloadSender::Result sending;
+		if(loader.ended(&sending) && !sending.sent)
+		{
+			if(sending.refused)
+				return fail(NovaSetupError::AnotherConsole, sending.error);
+			return fail(sending.dropped ? NovaSetupError::SendDropped : NovaSetupError::PortClosed,
+				"loader port " + std::to_string(target.loaderPort) + ": " + sending.error);
+		}
 		*hello = probeNovaBridge(target.host, target.bridgePort, 1500);
 		if(hello->found && loader.anotherRuns())
 			return saved.valid() && !target.notices ? NovaSetupResult() : runsAlready(*hello, saved.valid());
@@ -412,17 +409,19 @@ NovaSetupResult loginWith(const NovaSetupTarget &target, const NovaDeviceCredent
 }
 
 // Whether a loader takes programs there: nothing is sent, and with none nothing is downloaded either.
-bool loaderAnswers(const NovaSetupTarget &target, const NovaSetupDeps &deps)
+NovaSetupResult checkLoader(const NovaSetupTarget &target, const NovaSetupDeps &deps)
 {
 	const socket_t sock = connectTcp(target.host, target.loaderPort, target.connectTimeoutMs, deps.cancel);
-	if(sock == ORBISLINK_INVALID_SOCKET)
-		return false;
-	closeSocketHandle(sock);
-	return true;
+	if(sock != ORBISLINK_INVALID_SOCKET)
+		closeSocketHandle(sock);
+	if(cancelled(deps))
+		return fail(NovaSetupError::Cancelled, "cancelled before anything was downloaded");
+	return sock != ORBISLINK_INVALID_SOCKET ? NovaSetupResult()
+		: fail(NovaSetupError::PortClosed, "no loader answers on port " + std::to_string(target.loaderPort));
 }
 
 // What is running there now. Looked at again before anything is sent: another app may have loaded NOVA meanwhile.
-// `answered`: there is nothing to send, and the result says why. A port that takes no connection has no NOVA this PC could use.
+// `answered`: there is nothing to send, and the result says why. One that says nothing is asked once more: a busy NOVA can be slow.
 NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCredential &saved,
 	const NovaSetupDeps &deps, bool *answered)
 {
@@ -431,12 +430,27 @@ NovaSetupResult checkRunning(const NovaSetupTarget &target, const NovaDeviceCred
 		*answered = true;
 		return fail(NovaSetupError::AnotherConsole, why);
 	}
-	const NovaHello hello = probeNovaBridge(target.host, target.bridgePort, 1500);
-	*answered = hello.open;
-	if(!hello.open)
+	NovaHello hello;
+	bool taken = false;
+	for(int look = 0; look < 2 && !hello.found && !hello.refused; ++look)
+	{
+		hello = probeNovaBridge(target.host, target.bridgePort, target.helloWaitMs);
+		taken = taken || hello.taken;
+	}
+	*answered = !hello.refused;
+	if(hello.refused)
 		return NovaSetupResult();
-	if(!hello.found)
-		return fail(NovaSetupError::Unclear, hello.detail);
+	if(!hello.found) // with no loader either it is the console or its jailbreak that is off: that has its own words
+	{
+		const NovaSetupResult loader = checkLoader(target, deps);
+		if(!loader.ok())
+			return loader;
+		// Never taken on a console that is awake: it drops what comes to closed ports. Safe to go on, as the system takes the
+		// connections of a NOVA that runs even when it is busy; should one run all the same, the new one sees its lock, says so
+		// and ends (LoaderSession::anotherRuns()).
+		*answered = taken;
+		return taken ? fail(NovaSetupError::Unclear, hello.detail) : NovaSetupResult();
+	}
 	if(!saved.valid() || target.notices)
 		return runsAlready(hello, saved.valid());
 	return loginWith(target, saved, deps, hello.bridgeVersion);
@@ -701,11 +715,8 @@ NovaSetupResult connectNova(const NovaSetupTarget &target, const std::string &pi
 	NovaSetupResult running = checkRunning(target, saved, deps, &answered);
 	if(answered)
 		return running;
-	const bool loads = loaderAnswers(target, deps);
-	if(cancelled(deps))
-		return fail(NovaSetupError::Cancelled, "cancelled before anything was downloaded");
-	if(!loads)
-		return fail(NovaSetupError::PortClosed, "no loader answers on port " + std::to_string(target.loaderPort));
+	if(const NovaSetupResult loader = checkLoader(target, deps); !loader.ok())
+		return loader;
 
 	std::vector<uint8_t> elf;
 	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);

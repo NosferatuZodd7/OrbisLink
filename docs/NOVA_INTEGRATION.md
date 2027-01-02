@@ -200,25 +200,30 @@ already has a jailbreak and pairs this PC with it in one go
 - One NOVA for every app: the app looks whether a Bridge answers before it
   downloads anything, before it changes `config.json` and again right before it
   sends. One that does is used, whoever loaded it (this PC, another, or
-  OrbisLink TV), and no second one is sent; the app says its version. When
-  something takes the connection on NOVA's port and does not answer as NOVA, it
-  cannot be told: nothing is sent, and **Check again** (`lookForNova()`) only
-  looks. Two apps that send within the same
-  seconds, before either NOVA answers, are not seen by each other: NOVA-HEN
-  v0.1.0-dev.3 and newer refuse the second copy themselves, and an older one
-  finds the port in use. Either says so through the loader, and the app then uses
-  the one that runs, or says that it is there and does not answer. A PC that
-  is not paired with the one that runs goes on to **Pair** by itself, and asks
-  once: NOVA shows a 6-digit code on the console's screen, with the
-  app's name, and it is typed in the dialog (PROTOCOL.md §10.7, from
-  NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot (`CAPABILITY_UNAVAILABLE`), or
-  first answers that the code is in the output of the tool that loaded it, when
-  it has not noticed yet that this tool is gone. NOVA v0.1.0-dev.3 can give that
-  second answer once too, so the dialog says to ask once more first, and to
-  restart the console and send NOVA-HEN from the app if no code comes. The console
-  shows at most 3 codes a minute to one address and lets one app pair at a time;
-  the dialog says how long to wait. **Build verified and tested against
-  NOVA-SDK's mock Bridge only**: not tried on a console.
+  OrbisLink TV), and no second one is sent; the app says its version. A port
+  that refuses the connection means that none runs. When it takes it and does
+  not answer as NOVA, the app asks once more, and then it cannot be told:
+  nothing is sent, and **Check again** (`lookForNova()`) only looks. When it
+  neither takes nor refuses it, twice, and the loader answers, none runs: that
+  console drops what comes to closed ports, and the system takes the connections
+  of a NOVA that runs even when it is busy. With no loader answering either, the
+  app says that the jailbreak is off. Two
+  apps that send within the same seconds, before either NOVA answers, are not
+  seen by each other: NOVA-HEN v0.1.0-dev.3 and newer refuse the second copy
+  themselves, and an older one finds the port in use. Either says so through the
+  loader, and the app then uses the one that runs, or says that it is there and
+  does not answer. A PC that is not paired with the one that runs goes on to
+  **Pair** by itself, and asks once: NOVA shows a 6-digit code on the console's
+  screen, with the app's name, and it is typed in the dialog (PROTOCOL.md §10.7,
+  from NOVA-HEN v0.1.0-dev.3 on). An older NOVA cannot
+  (`CAPABILITY_UNAVAILABLE`), or first answers that the code is in the output of
+  the tool that loaded it, when it has not noticed yet that this tool is gone.
+  NOVA v0.1.0-dev.3 can give that second answer once too, so the dialog says to
+  ask once more first, and to restart the console and send NOVA-HEN from the app
+  if no code comes. The console shows at most 3 codes a minute to one address
+  and lets one app pair at a time; the dialog says how long to wait. **Build
+  verified and tested against NOVA-SDK's mock Bridge only**: not tried on a
+  console.
 - A Bridge that already answers and that this PC is paired with is only logged
   in to, whatever its version: nothing is downloaded or sent, so an older NOVA
   is not updated. To update it, restart the console, run the jailbreak and
@@ -267,15 +272,15 @@ already has a jailbreak and pairs this PC with it in one go
   question, or in Send NOVA-HEN's own write when its window was opened there for a PS5).
 - NOVA's ELF takes the payloads' turn (`PayloadsController::hold()`): none is
   sent while another is on its way.
-- **Reconnect** (paired, no Bridge answering, e.g. after a restart) sends
-  the kept file again and logs in with the saved pairing: no new code, no
-  internet. It is beside the button, which sends the newest one and logs in with
-  the saved pairing likewise. **Another version…** opens the window instead. A
-  refusal is shown, never answered with a new pairing by itself (L2).
-  It changes nothing on the console but the functions chosen and still waiting:
-  when its LAN access was turned off meanwhile (*Remove NOVA* on another device
-  does), it writes and sends nothing, and **Send NOVA-HEN** turns it
-  on again.
+- **Reconnect** (paired, the yes said for that console, no Bridge answering,
+  e.g. after a restart) sends the kept file again and logs in with the saved
+  pairing: no new code, no internet. It is beside the button, which sends the
+  newest one and logs in with the saved pairing likewise. **Another version…**
+  opens the window instead. A refusal is shown, never answered with a new
+  pairing by itself (L2). It changes nothing on the console but the functions
+  chosen and still waiting: when its LAN access was turned off meanwhile
+  (*Remove NOVA* on another device does), it writes and sends nothing, and
+  **Send NOVA-HEN** turns it on again.
 - **Remove NOVA…** asks first, then deletes
   `/data/nova/devices.json`, turns LAN access off (merged, with a backup) and
   forgets the pairing here; the console is restarted afterwards.
