@@ -680,7 +680,15 @@ public:
 	// PS5), in the background; the answers land in ftpReachable.
 	Q_INVOKABLE void probeFtp(const QStringList &addresses);
 	// The dialog with how to turn an installer on (serviceHelp).
-	Q_INVOKABLE void showInstallerHelp() { emit serviceHelp(installerHelpKind(), installerHelpTitle(), installerHelpText()); }
+	Q_INVOKABLE void showInstallerHelp();
+	// The same with nothing offered. `silentLoader`: a console whose ELF loader did not answer either, which it then says.
+	void sayInstallerHelp(const std::string &silentLoader = std::string());
+	// Installs on that PS5 go through nexHEN as far as this PC knows, and nothing says that it runs, or another.
+	bool goesByNexHen(const std::string &address) const;
+	// The installer that console's installs wait for has not answered yet.
+	bool installerSilent(const std::string &address) const;
+	// nexHenIsOff came to nothing, and that console was not the one in use: said once it is.
+	void helpNotSaid(const std::string &address);
 	// Remembers the type of a console that answered, to show it even when
 	// it is off. Only saves if it changed.
 	Q_INVOKABLE void rememberConsoleType(const QString &address, bool ps5,
@@ -806,6 +814,8 @@ signals:
 	// A feature needs the installer ("installer" on a PS5, "rpi" on a PS4)
 	// or FTP ("ftp") and it is not running: what to do, for a window to show.
 	void serviceHelp(const QString &kind, const QString &title, const QString &text);
+	// An install on that console needs its installer, and nexHEN, which is that, does not run.
+	void nexHenIsOff(const QString &address);
 	// Disc images, or folders that may hold some, dropped to install: the
 	// window looks for PS1/PS2 discs in them (games.findDiscs) and asks.
 	// `nothingElse`: no package came with them.
@@ -836,7 +846,7 @@ private:
 	// Returns false when the operation cannot go ahead.
 	bool ftpReady(const QString &operation);
 	void resumeWhenInstallerIsBack();
-	void sayWaitingHelp();
+	void sayWaitingHelp(const std::string &console, const InstallQueue &queue);
 	void refreshQueueModel();
 	// Whether one of `jobs` follows that item of the PS5 in use, or ended as it did.
 	bool toldByItsCard(const provider::NexHenItem &item, const std::vector<QueueTask> &jobs);
@@ -1035,7 +1045,8 @@ private:
 	std::list<UploadQuestion> uploadChecks_; // the console is being looked at for their names
 
 	// What to do about the wait for the installer was said: once per wait.
-	bool waitingHelpSaid_ = false;
+	std::map<std::string, bool> waitingHelpSaid_; // by the id of each console whose queue waits; false: nothing was said after all
+	std::string silentLoader_; // sayInstallerHelp
 	// Only the most recent check matters: earlier ones are discarded when
 	// they arrive, so the result never contradicts what is on screen.
 	std::atomic<uint64_t> probeGeneration_ { 0 };

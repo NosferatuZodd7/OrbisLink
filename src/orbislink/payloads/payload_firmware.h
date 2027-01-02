@@ -23,6 +23,10 @@ uint16_t newestFirmware(const std::vector<uint8_t> &file);
 
 // Whether a file is a kstuff by its name; kstuff-toggle is a switch for one.
 bool isKstuff(const std::string &fileName);
+// Whether it is nexHEN for the PS5, as its author names it or without the console's name.
+bool isNexHen(const std::string &fileName);
+// That version's own kstuff stops before firmware 14.00 (one not known counts as such): kstuff-14xx goes with it there.
+bool nexHenNeedsKstuff14(const std::string &version);
 
 // Whether a kstuff, by its file's name, is the one for other firmware than
 // this PS5's (0: not known, so false). Its own list of firmwares does not say:

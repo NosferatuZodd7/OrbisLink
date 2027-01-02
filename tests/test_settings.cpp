@@ -1144,6 +1144,8 @@ ORBISLINK_TEST(save_helper_file_round_trip)
 		std::string("/tmp/orbislink-test/garlic-local-worker.elf"));
 	CHECK(ok);
 	CHECK(Settings::fromJson("{}", &ok).saveHelperFile.empty());
+	settings.nexHenFile = "/tmp/orbislink-test/nexHEN-PS5.elf";
+	CHECK_EQ(Settings::fromJson(settings.toJson(), &ok).nexHenFile, settings.nexHenFile);
 }
 
 // The tools from their authors' releases: nothing agreed and no automatic

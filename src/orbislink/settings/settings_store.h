@@ -341,6 +341,8 @@ struct Settings
 	// And the SHA-256 first verified for each of their releases, by name and
 	// tag: that release is never taken with another one.
 	std::map<std::string, std::map<std::string, std::string>> payloadPins;
+	// The nexHEN for a PS5 last sent from a file of this PC: where that file is.
+	std::string nexHenFile;
 	// The games page's shelf: the places added to it, and whether the usual
 	// ones (the Desktop, Downloads, Documents, the console's data/pkg) were
 	// put there once — taken off, they stay off.

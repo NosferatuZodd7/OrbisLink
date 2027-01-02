@@ -77,9 +77,10 @@ class Loader:
                     taken += part
             except TimeoutError:
                 pass
-            self.taken.append(taken)
+            if taken:  # else somebody only looked whether it answers
+                self.taken.append(taken)
             client.close()
-            if taken == self.knows:
+            if taken and taken == self.knows:
                 time.sleep(6)
                 self.running = socket.create_server(("127.0.0.1", self.opens))
 
@@ -140,7 +141,7 @@ class Console:
 
     def __init__(self, arguments: argparse.Namespace, files: dict[str, bytes], *flags: str, kind: str = "ps5",
                  view: str = "home", cut: bool = False, on: bool = True, options: tuple[str, ...] = (), firmware: int = 0,
-                 others: dict[str, str] = {}, beside: "Console | None" = None) -> None:
+                 others: dict[str, str] = {}, beside: "Console | None" = None, api: int = 0) -> None:
         self.folder = tempfile.TemporaryDirectory(prefix="orbislink-enablers-", ignore_cleanup_errors=True)
         home = self.folder.name
         self.mock_script, self.mock, self.data = arguments.mock, None, os.path.join(home, "console", "data")
@@ -148,7 +149,7 @@ class Console:
         for path, content in files.items():
             self.put(path, content)
         # Another computer's app on the console of `beside`: it is that one's disk and that one's to turn off.
-        self.ftp, self.api = (beside.ftp, beside.api) if beside else (free_port(), free_port())
+        self.ftp, self.api = (beside.ftp, beside.api) if beside else (free_port(), api or free_port())
         self.cut = None
         if cut:
             outer = free_port()

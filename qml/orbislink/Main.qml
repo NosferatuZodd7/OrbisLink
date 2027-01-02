@@ -877,6 +877,8 @@ ApplicationWindow {
         onBack: window.closeSection()
     }
     PayloadsView {
+        id: payloadsView
+        onAskingChanged: if (!asking) nexHenDialog.ask()
         parent: window.overSection === "payloads" ? sectionOverlay.slot : payloadsSlot.contentItem
         anchors.fill: parent
         visible: window.view === "payloads" || window.overSection === "payloads"
@@ -979,10 +981,39 @@ ApplicationWindow {
     ServiceHelpDialog {
         id: serviceHelpDialog
         onOpenPayloads: window.showSection("payloads")
+        onClosed: nexHenDialog.ask()
     }
     FirstRunWizard { id: firstRunWizard }
     UpdateDialog { id: updateDialog }
     DiscDropDialog { id: discDropDialog }
+    // An install waits for nexHEN, and that console can take it now.
+    ConfirmDialog {
+        id: nexHenDialog
+        objectName: "nexHenDialog"
+        readonly property var asked: payloads.nexHenQuestion
+        otherText: qsTr("Not now")
+        confirmText: qsTr("Send nexHEN")
+        confirmIcon: "zap"
+        // One window at a time: each waits for the other to close.
+        property var heldHelp: null
+        function ask() {
+            if (!asked.address || serviceHelpDialog.visible || payloadsView.asking)
+                return
+            payload = asked.address
+            heading = qsTr("Send nexHEN to %1?").arg(asked.name)
+            body = asked.text
+            open()
+        }
+        onAskedChanged: asked.address ? ask() : close()
+        onConfirmed: (address) => payloads.answerNexHen(address, true)
+        onClosed: {
+            // The button closes it before it confirms: by then that answer was taken, and this one is of nothing.
+            Qt.callLater(function(address) { payloads.answerNexHen(address, false) }, payload)
+            if (heldHelp && !(heldHelp[0] === "ftp" ? app.canUseFtp : app.canInstallDirectly)) // else it came meanwhile
+                app.serviceHelp(heldHelp[0], heldHelp[1], heldHelp[2])
+            heldHelp = null
+        }
+    }
     ConfirmDialog {
         id: foreignTaskConfirm
         objectName: "foreignTaskConfirm"
@@ -1027,6 +1058,10 @@ ApplicationWindow {
         // The installer's help as the queue starts waiting for it comes up
         // once: after that the queue's banner has it.
         function onServiceHelp(kind, title, text) {
+            if (nexHenDialog.visible) {
+                nexHenDialog.heldHelp = [kind, title, text]
+                return
+            }
             var queueWaits = kind !== "ftp" && app.waitingForInstaller
             if (queueWaits && window.installerHelpSeen)
                 return

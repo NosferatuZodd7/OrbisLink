@@ -293,6 +293,7 @@ std::string Settings::toJson() const
 	root.set("install_storage", Json::fromString(installStorage));
 	root.set("save_vault_folder", Json::fromString(saveVaultFolder));
 	root.set("save_helper_file", Json::fromString(saveHelperFile));
+	root.set("nexhen_file", Json::fromString(nexHenFile));
 	Json agreed = Json::makeObject();
 	for(const auto &pair : payloadFetchAgreed)
 		agreed.set(pair.first, Json::fromString(pair.second));
@@ -607,6 +608,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 		settings.installStorage = "internal";
 	settings.saveVaultFolder = root["save_vault_folder"].toString(settings.saveVaultFolder);
 	settings.saveHelperFile = root["save_helper_file"].toString(settings.saveHelperFile);
+	settings.nexHenFile = root["nexhen_file"].toString(settings.nexHenFile);
 	// By exact tag. What older builds kept ("payload_fetch_agreed", by
 	// version) is not read: it never counts as agreeing to a tag.
 	for(const auto &pair : root["payload_fetch_agreed_tag"].members())
