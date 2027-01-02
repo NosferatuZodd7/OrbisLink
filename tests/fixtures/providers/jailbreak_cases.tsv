@@ -3,9 +3,9 @@
 # dpi may also be onion: the page there is OnionHEN's package installer, by its title; it names who runs, and installs nothing for the apps.
 # For those three: yes, no (nothing there), bad (an answer in no known form, cut, too big or too late: the same as no), - (never asked).
 # greeting: the jailbreak the FTP greeting names; ftpsrv names none. ftp: the port FTP answers on. folders: those in /data; none; unread (not listed).
-# OnionHEN, on a PS5 only: etaHEN's port 1337 and its DPI v2 page may be OnionHEN's plugins too; on 1337 its folder tells, when /data is listed.
+# OnionHEN, on a PS5 only: etaHEN's port 1337 may be its FTP plugin too; its folder tells then, when /data is listed.
 # name: what every page shows. by: api, greeting, port, rpi+folder, folder, unknown. Kernel log and files only by api, greeting or port.
-# installer: nexhen, etahen, rpi, silent. tools: where the TV puts a PS5's tools (etahen: only when it is sure that etaHEN runs; autoloader; ask: not known, nothing is written).
+# installer: nexhen, etahen, rpi, silent. tools: where the TV puts a PS5's tools (etahen: only when it is sure that etaHEN runs, so not beside OnionHEN's folder unless the greeting says it; autoloader; ask: not known, nothing is written).
 case	kind	state	dpi	rpi	greeting	ftp	folders	name	by	installer	tools
 nexhen_with_goldhen_folder_left	ps4	yes	-	no	ftpsrv	2121	GoldHEN,nexHEN	nexHEN	api	nexhen	-
 goldhen_with_nexhen_folder_left	ps4	no	-	yes	GoldHEN	2121	GoldHEN,nexHEN	GoldHEN	greeting	rpi	-

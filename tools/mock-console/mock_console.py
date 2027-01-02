@@ -917,6 +917,10 @@ class InstallerApiHandler(http.server.BaseHTTPRequestHandler):
         if InstallerApiHandler.dpi_v2:
             self._dpi_v2_post(self.rfile.read(length).decode("utf-8") if length else "")
             return
+        if InstallerApiHandler.onionhen:
+            self.rfile.read(length)
+            self.send_error(404)
+            return
         raw = self.rfile.read(length).decode("utf-8") if length else "{}"
         try:
             request = json.loads(raw)

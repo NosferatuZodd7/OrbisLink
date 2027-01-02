@@ -190,8 +190,10 @@ def main() -> int:
             window.wait("the queue, in a window of the default size, and Settings give the same ways",
                         lambda seen: seen["ways"] and seen["queue"].endswith("\n" + seen["ways"])
                         and seen["probe"].endswith("\n" + seen["ways"]), 40)
+            stop("ftp")
+            window.wait("its FTP is gone: nothing says what runs", lambda seen: ADDRESS not in seen["jailbreaks"], 40)
             mock("api", *api_only, "--onionhen")
-            window.wait("OnionHEN's package installer came up: OnionHEN, and its page to install from",
+            window.wait("OnionHEN's package installer came up, with no FTP: OnionHEN, and its page to install from",
                         lambda seen: seen["jailbreaks"].get(ADDRESS) == "OnionHEN" and seen["installer"] == ""
                         and f"http://{ADDRESS}:{api}" in seen["ways"] and "DPI v2" not in seen["ways"], 40)
             assert not note(), note()

@@ -708,7 +708,7 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// The jailbreak goes with each check, and with the console: the
 	// next one may run another.
 	const QString address = QString::fromStdString(settings_.consoleAddress);
-	if(status.canUseFtp() || !status.jailbreak.installer.empty())
+	if(status.canUseFtp() || status.jailbreak.answered() || !status.jailbreak.installer.empty())
 		setJailbreak(address, &status.jailbreak);
 	else if(status.ftp.state == ServiceState::Unavailable)
 		setJailbreak(address, nullptr);

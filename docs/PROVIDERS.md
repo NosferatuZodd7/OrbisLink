@@ -155,17 +155,23 @@ and the old name is dropped 90 s after the last answer.
 `/data` is listed at most once a minute, and only when nothing names the
 jailbreak, or only port 1337 does.
 
-What follows the jailbreak, in every page and with no setting to change:
+What follows the jailbreak, in every page. There is nothing to set, but for nexHEN on
+a PS5 with another jailbreak's folder in `/data`: the console panel then says which port:
 
 | | GoldHEN | nexHEN | etaHEN | OnionHEN | Not known which |
 |---|---|---|---|---|---|
-| Installs | the Remote Package Installer, 12800 | its package server, 12800 on a PS4 and 9090 on a PS5 | DPI v2, 12800 | nothing the app can use: its plugin's page, in a browser | whichever installer answers |
-| Cheats go to | `/data/GoldHEN/cheats/<format>` | PS5 `/data/nexHEN/cheats`, PS4 GoldHEN's | `/data/etaHEN/cheats/<format>` and its list; 3.0's `/data/etaHEN/cheats` | `/data/OnionHEN/cheats` | GoldHEN's on a PS4; on a PS5 etaHEN's, or OnionHEN's when only its folder is there |
-| Its settings, read for the safety notes | no | `/data/nexHEN/config.ini` | `/data/etaHEN/config.ini` | no | no |
+| Installs | the Remote Package Installer, 12800 | its package server, 12800 on a PS4 and 9090 on a PS5 | DPI v2, 12800 | its plugin takes packages from a browser only, and the app says where | whichever installer answers |
+| Cheats go to | `/data/GoldHEN/cheats/<format>` | PS5 `/data/nexHEN/cheats`, PS4 GoldHEN's | `/data/etaHEN/cheats/<format>` and its list; 3.0's `/data/etaHEN/cheats` | `/data/OnionHEN/cheats` | GoldHEN's on a PS4; on a PS5 etaHEN's, or OnionHEN's when its folder is there and etaHEN's is not |
+| Its settings, read for the safety notes | no | `/data/nexHEN/config.ini` | `/data/etaHEN/config.ini` and `config-multifw-experimental.ini`, in the testing builds | no | no |
 | How to turn on an installer or FTP | its way | its way | its way | its way | every way the kind of console has |
 
-The FTP port and the payload folders do not go by its name: the app asks each port
-FTP servers use and takes the one that greets, and shows each folder there is.
+On any PS5 whose own installer does not answer, Prospero Manager installs when it runs.
+The payload folders go by the name too: the running one's first, another's only when it
+has files, marked as left over. The FTP port does not: the app asks each port FTP
+servers use and takes the one that greets.
+
+With OnionHEN's page on 12800, nexHEN's server on 9090 is asked only when that is the
+set port: OnionHEN's plugin has its own API there.
 
 From the network alone it cannot be proved that no jailbreak runs, nor whether
 kstuff is loaded: then nothing is said of either.
