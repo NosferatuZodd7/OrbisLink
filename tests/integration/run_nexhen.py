@@ -156,6 +156,7 @@ def cut_half_way(start) -> None:
     def hang_up() -> None:
         while True:
             client = server.accept()[0]
+            client.recv(1)  # one that only looks whether it answers sends nothing, and ends by itself
             client.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
             client.close()
 
@@ -409,18 +410,19 @@ def one_question_for_each_console(start) -> None:
 
 def never_over_another_enabler(start) -> None:
     """What only enablers leave answering is enough: no question, and sent by hand it is said first."""
-    loader, eighth = loader_at("127.0.0.1"), loader_at("127.0.0.8")
+    loader, silent = loader_at("127.0.0.1"), {address: loader_at(address) for address in ("127.0.0.7", "127.0.0.8")}
+    Mute("127.0.0.7", 1337)  # its FTP, busy with somebody else
     Mute("127.0.0.8", 9090)  # as etaHEN's DPI v1, which waits for its JSON
-    # By a greeting on a port that is not the set one; by OnionHEN's port, with two folders in /data; by 9090.
-    for greeting in ("220 Welcome to etaHEN 2.5B FTP", "220 Service is ready", ""):
+    # By a greeting on a port that is not the set one; by OnionHEN's port, with two folders in /data; by a port alone.
+    for greeting in ("220 Welcome to etaHEN 2.5B FTP", "220 Service is ready", *silent):
         with start({"OnionHEN/": b"", "nexHEN/": b""}, on=False, api=9090, firmware=0x1360) as console:
             path = nexhen_on_this_pc(console)
-            loader.taken.clear(), eighth.taken.clear()
-            if greeting:
+            loader.taken.clear()
+            if greeting not in silent:
                 console.ftp = 1337
                 console.turn_on("--no-api", "--ftp-greeting", greeting)
             else:
-                console.ask("(app.addConsole('Eighth', '127.0.0.8', 'ps5'), app.selectConsole('127.0.0.8'), app.applySettings({ installerPort: 9090 }), 0)")
+                console.ask(f"(app.addConsole('Other', '{greeting}', 'ps5'), app.selectConsole('{greeting}'), app.applySettings({{ installerPort: 9090 }}), 0)")
             install(console, package(console))
             console.until(CLOSE, bool, 30)
             assert console.ask(ASKED) == "", greeting
@@ -428,7 +430,7 @@ def never_over_another_enabler(start) -> None:
             console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
             console.until("!!(" + BUTTON % "Send anyway" + ")", bool)
             named = console.ask(OVER + ".some(function(item) { return /etaHEN already runs/.test(item.text || '') })")
-            assert named == ("etaHEN" in greeting) and not loader.taken and not eighth.taken, greeting
+            assert named == ("etaHEN" in greeting) and not loader.taken and not any(one.taken for one in silent.values()), greeting
 
 
 def right_after_another_enabler_was_sent(start) -> None:
@@ -446,6 +448,57 @@ def right_after_another_enabler_was_sent(start) -> None:
         time.sleep(8)
         assert console.ask(ASKED) == "" and loader.taken == [NEW], loader.taken
         assert any("etaHEN_2.5B.elf was sent" in entry["said"] for entry in console.said), console.said
+    # It goes while the question about nexHEN is there, behind its own.
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        nexhen_on_this_pc(console)
+        loader.taken.clear()
+        path = os.path.join(console.folder.name, "etaHEN_2.5B.elf")
+        with open(path, "wb") as out:
+            out.write(payload_up_to(0x0900))
+        console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
+        install(console, package(console))
+        console.until(ASKED, bool)
+        press(console, "Send anyway")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        press(console, "Send nexHEN")
+        time.sleep(5)
+        assert console.ask(ASKED) == "" and len(loader.taken) == 1, len(loader.taken)
+
+
+def another_enabler_while_the_sending_asks(start) -> None:
+    """Who agreed to send a nexHEN that is too old for the firmware is told of what started since, and decides again."""
+    loader = loader_at("127.0.0.1")
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        loader.taken.clear()
+        path = os.path.join(console.folder.name, "nexHEN-PS5_v1.50.elf")
+        with open(path, "wb") as out:
+            out.write(payload_up_to(0x0900))
+        console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
+        console.ftp = 1337
+        console.turn_on("--no-api", "--ftp-greeting", "220 Welcome to etaHEN 2.5B FTP")
+        press(console, "Send anyway")
+        said = OVER + ".some(function(item) { return item.visible && /etaHEN already runs/.test(item.text || '') })"
+        console.until(said, bool)
+        assert not loader.taken
+        press(console, "Send anyway")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        time.sleep(2)
+        assert not console.ask(said) and len(loader.taken) == 1
+
+
+def a_copy_on_another_port_is_not_offered(start) -> None:
+    """The console's files are read on the set port: a copy seen on another could not be sent."""
+    loader = loader_at("127.0.0.1")
+    with start({"ps5_autoloader/nexHEN-PS5.elf": NEW}, on=False, api=9090, firmware=0x1360) as console:
+        nexhen_on_this_pc(console)
+        loader.taken.clear()
+        console.ftp = 2121
+        console.turn_on("--no-api")
+        install(console, package(console))
+        console.until(ASKED, bool)
+        press(console, "Send nexHEN")
+        console.until("payloads.busy", lambda busy: not busy and len(loader.taken) > 0)
+        assert loader.taken in ([NEXHEN], [NEW]), loader.taken  # NEW: the app had found the port by itself meanwhile
 
 
 def a_loader_that_answers_again(start) -> None:
@@ -468,7 +521,7 @@ TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_a
          a_console_that_takes_connections_and_says_nothing, asked_again_where_the_console_went, one_window_at_a_time,
          only_where_nexhen_is_known_to_go, from_an_author_that_is_slow_or_has_a_newer_one,
          the_sending_asks_and_is_told_no, never_over_another_enabler, right_after_another_enabler_was_sent,
-         a_loader_that_answers_again]
+         another_enabler_while_the_sending_asks, a_copy_on_another_port_is_not_offered, a_loader_that_answers_again]
 
 
 def main() -> int:

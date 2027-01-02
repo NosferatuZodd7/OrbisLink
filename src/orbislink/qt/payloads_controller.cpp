@@ -60,23 +60,24 @@ Loaded whatRuns(const std::string &host, uint16_t ftpPort)
 	console.probeTimeoutMs = 2000;
 	Loaded loaded;
 	provider::ProviderFacts facts;
-	// An enabler's greeting says most, then etaHEN's and OnionHEN's port, then the set one.
-	int best = 0;
+	bool named = false; // by an enabler's greeting; else the first that greets, the set port's before the others'
 	for(const PortAnswer &answer : askPorts(host, ftpPortCandidates(ftpPort, true), 1200))
 	{
+		// etaHEN's and OnionHEN's port. Greeting or not: one busy with somebody else greets late.
+		loaded.another = loaded.another || (answer.port == 1337 && answer.open);
 		const std::string name = ftpServerFromGreeting(answer.greeting).name;
-		const int says = !answer.ftp() ? 0 : !name.empty() && name != "ftpsrv" ? 3 : answer.port == 1337 ? 2 : 1;
-		if(says <= best)
+		const bool names = !name.empty() && name != "ftpsrv";
+		if(!answer.ftp() || named || (facts.ftpOk && !names))
 			continue;
-		best = says;
+		named = names;
 		facts.ftpOk = true;
 		facts.ftpPort = loaded.ftpPort = answer.port;
 		facts.ftpGreeting = answer.greeting;
 	}
 	// 9090 open and not nexHEN's: etaHEN's DPI v1. Not asked with a greeting that says whose it is.
-	loaded.another = best == 2 || (best < 3 && tcpProbe(host, console.installerPort, 1200));
+	loaded.another = loaded.another || (!named && tcpProbe(host, console.installerPort, 1200));
 	provider::findJailbreak(console, provider::makeConsoleProviders(console), facts);
-	if(facts.jailbreak.answered())
+	if(facts.jailbreak.answered() && facts.jailbreak.by != provider::JailbreakBy::Port)
 		loaded.name = facts.jailbreak.name;
 	return loaded;
 }
@@ -996,17 +997,21 @@ QString PayloadsController::deliver(const std::vector<uint8_t> &payload, const Q
 					.arg(QString::fromStdString(firmwareText(knows)), firmware);
 	if(const QString note = kstuffNote(name, payload, loader); !note.isEmpty())
 		asks << note;
-	if(loader.ps5 && !loader.anyway && isNexHen(name.toStdString()))
-		if(const Loaded runs = whatRuns(console.config().host, console.config().port); runs.any())
-			asks << (runs.name.empty()
-				? tr("Something of another enabler answers on this console. nexHEN over it may lock it up: restart the console first.")
-				: tr("%1 already runs on this console. nexHEN over it may lock it up: restart the console first.")
-					  .arg(QString::fromStdString(runs.name)));
-	if(!loader.anyway && !asks.isEmpty())
+	if(loader.anyway) // said yes to these
+		asks.clear();
+	// Looked at again after that yes: one may have started while the question was there.
+	const Loaded runs = loader.ps5 && !loader.over && isNexHen(name.toStdString())
+		? whatRuns(console.config().host, console.config().port) : Loaded();
+	if(runs.any())
+		asks << (runs.name.empty()
+			? tr("Something of another enabler answers on this console. nexHEN over it may lock it up: restart the console first.")
+			: tr("%1 already runs on this console. nexHEN over it may lock it up: restart the console first.")
+				  .arg(QString::fromStdString(runs.name)));
+	if(!asks.isEmpty())
 	{
 		const QString question = asks.join(QStringLiteral("\n\n"));
 		QMetaObject::invokeMethod(this, [this, question, unsent = Unsent { payload, name, port,
-															 QString::fromStdString(console.config().host) }]() {
+															 QString::fromStdString(console.config().host), runs.any() }]() {
 			unsent_ = unsent;
 			sending_ = {};
 			appendOutput({ question });
@@ -1121,6 +1126,7 @@ void PayloadsController::sendAnyway()
 	sendWhenFree(unsent.name, unsent.address, [this, unsent]() {
 		Loader loader = loaderAt(unsent.port);
 		loader.anyway = true;
+		loader.over = unsent.over;
 		appendOutput({ tr("→ %1 to %2:%3").arg(unsent.name, unsent.address).arg(unsent.port) });
 		run(tr("Sending %1…").arg(unsent.name), [this, unsent, loader, cancel = cancel_](FtpClient &ftp, bool *error) {
 			return deliver(unsent.payload, unsent.name, loader, ftp, cancel.get(), error);
@@ -1247,9 +1253,8 @@ void PayloadsController::lookForNexHen()
 		seen.loader = tcpProbe(config.host, static_cast<uint16_t>(loaderPort(Kind::Ps5, "nexHEN.elf")), 3000);
 		const Loaded loaded = seen.loader ? whatRuns(config.host, config.port) : Loaded();
 		seen.runs = loaded.any();
-		if(!seen.runs && loaded.ftpPort != 0) // another payload's: nexHEN's own is off with it
+		if(!seen.runs && loaded.ftpPort == config.port) // what reads the copy when it goes asks on the set port
 		{
-			config.port = loaded.ftpPort;
 			// Somebody waits for the question: a server that stops answering is not waited for.
 			config.connectTimeoutSeconds = 3;
 			config.idleTimeoutSeconds = 5;
@@ -1346,9 +1351,10 @@ void PayloadsController::answerNexHen(const QString &address, bool send)
 	if(!send)
 		return;
 	// Not busy_: a reading of the folders, which choosing the console starts, is waited for.
-	if(!sending_.first.isEmpty())
+	if(nexHenWaits(address)) // also one sent while this question was behind another
 	{
-		emit finished(tr("Another action is still running on the console: try again once it is done."), true);
+		if(!sending_.first.isEmpty())
+			emit finished(tr("Another action is still running on the console: try again once it is done."), true);
 		offerNexHen(address);
 		return;
 	}
