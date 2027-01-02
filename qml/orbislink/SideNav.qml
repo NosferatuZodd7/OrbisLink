@@ -355,8 +355,8 @@ Plate {
                     parent: room
                     x: room.width + Math.round((nav.inset - width) / 2)
                     height: pages.height
-                    // Without the rule they may all fit; in the older themes the list stays as it was.
-                    policy: (Theme.accentLabels ? pages.contentHeight > pages.height : room.crowded) ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                    // Without the rule they may all fit.
+                    policy: pages.contentHeight > pages.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                 }
 
                 // The page shown: one pill with the azure mark, sliding from one
