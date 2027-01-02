@@ -37,7 +37,8 @@ ITEMS = ("(function all(item, found) { found.push(item); for (var i = 0; i < ite
          " all(item.children[i], found); return found })(window.contentItem, [])")
 # The same with what is over the page, the dialogs: from the top, which is further up in Qt 6.10 than in 6.4.
 OVER = ITEMS.replace("window.contentItem", "(function top(item) { return item.parent ? top(item.parent) : item })(window.contentItem)")
-BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+# The one on top: a question's own "Cancel", not a file's under it.
+BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible }).pop()"
 
 
 # The firmwares the ps5-payload-sdk's list had at 7.61 (payloads/payload_firmware.h).
@@ -882,7 +883,7 @@ def another_kstuff_that_starts_by_itself_is_named(start) -> None:
         console.job(BUTTON % "Order and waits\u2026" + ".clicked()", "payloads")
         console.until(f"{page}.asksAutoStart('nexHEN-PS5.elf', '')", bool)
         assert "kstuff.elf" in console.until(said, bool)[0]
-        console.ask(BUTTON.replace(")[0]", ").pop()") % "Cancel" + ".clicked()")  # the question's: the list's own is under it
+        console.ask(BUTTON % "Cancel" + ".clicked()")
         console.until(said, lambda texts: not texts)
         assert not console.ask(f"{page}.asksAutoStart('ftpsrv.elf', '')")
         # Installed beside it: asked before anything is downloaded, and it starts no more than before.

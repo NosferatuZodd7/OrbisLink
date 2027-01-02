@@ -221,6 +221,12 @@ static std::string keyOf(const std::string &name)
 
 bool isNexHen(const std::string &fileName) { return keyOf(fileName) == "nexhen" || keyOf(fileName) == "nexhen-ps5"; }
 
+bool isPs5Enabler(const std::string &fileName)
+{
+	const std::string key = keyOf(fileName);
+	return isNexHen(fileName) || key == "etahen" || key == "onionhen" || key == "hyperhen";
+}
+
 bool nexHenNeedsKstuff14(const std::string &version) { return versionOrder(version, "1.50").value_or(0) <= 0; }
 
 bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, uint16_t firmware)

@@ -1464,6 +1464,10 @@ ORBISLINK_TEST(only_one_kstuff_starts_by_itself)
 		CHECK(payloads::isNexHen(name));
 	for(const char *name : { "nexHEN-PS4.elf", "etaHEN.elf", "nexhen-payloads.elf", "kstuff-14xx.elf" })
 		CHECK(!payloads::isNexHen(name));
+	for(const char *name : { "nexHEN-PS5.elf", "etaHEN-2.5B.bin", "etaHEN_2.5B.elf", "onionHEN-v1.1.0.elf", "HyperHEN.elf" })
+		CHECK(payloads::isPs5Enabler(name));
+	for(const char *name : { "nexHEN-PS4.elf", "kstuff-14xx.elf", "ftpsrv.elf", "GoldHEN_v2.4b18.bin" })
+		CHECK(!payloads::isPs5Enabler(name));
 	using payloads::otherKstuffs;
 	using Names = std::vector<std::string>;
 	const Names starting { "ftpsrv.elf", "kstuff.elf", "kstuff-toggle.elf" };

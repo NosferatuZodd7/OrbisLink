@@ -25,6 +25,8 @@ uint16_t newestFirmware(const std::vector<uint8_t> &file);
 bool isKstuff(const std::string &fileName);
 // Whether it is nexHEN for the PS5, as its author names it or without the console's name.
 bool isNexHen(const std::string &fileName);
+// Whether it is an enabler for the PS5 (nexHEN, etaHEN, OnionHEN, HyperHEN): no other is to be loaded over it.
+bool isPs5Enabler(const std::string &fileName);
 // That version's own kstuff stops before firmware 14.00 (one not known counts as such): kstuff-14xx goes with it there.
 bool nexHenNeedsKstuff14(const std::string &version);
 
