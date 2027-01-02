@@ -44,6 +44,7 @@ public:
 	QString defaultDownloadDirectory() const { return {}; }
 	bool queueBusy() const { return false; }
 	std::shared_ptr<library::ActivityKeeper> activityAt(const std::string &) const { return nullptr; }
+	static QString otherIsAtIt(const library::ActivityJob &) { return {}; }
 	void installOn(const std::string &, const QStringList &) {}
 	static bool windowOpen() { return false; }
 	void addPaths(const QStringList &, int) {}
