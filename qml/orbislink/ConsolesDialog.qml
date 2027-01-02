@@ -9,6 +9,7 @@ import QtQuick.Layouts
 GlassDialog {
     id: dialog
     title: qsTr("Install on which consoles?")
+    eyebrowAsIs: true // a game's name
 
     property string key: ""
     property var chosen: ({})

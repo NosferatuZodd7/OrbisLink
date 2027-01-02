@@ -1484,8 +1484,8 @@ const PaneSurface kPaneSurfaces[] = {
 		"app.waitingForInstaller && window.installerHelpSeen && (serviceHelpDialog.close(), !serviceHelpDialog.visible)", "", false},
 	{"installer-help", "", "", "window.showInstallerHelp()", "serviceHelpDialog.opened", "serviceHelpDialog.close()", true},
 	{"nexhen-ask", "", "", "nexHenDialog.heading = qsTranslate('Main', 'Send nexHEN to %' + '1?').arg('Quarto PS5'); nexHenDialog.body = ["
-		"qsTranslate('orbislink::PayloadsController', 'nexHEN\\'s package server does not answer there. With nexHEN loaded, the installs that wait go on by themselves.'), "
-		"qsTranslate('orbislink::PayloadsController', 'If nexHEN, etaHEN or OnionHEN is already loaded, choose Not now: nexHEN over it may lock the console up.'), "
+		"qsTranslate('orbislink::PayloadsController', 'nexHEN\\'s package server does not answer there. Once nexHEN runs, packages can be installed there, and those in the queue go on by themselves.'), "
+		"qsTranslate('orbislink::PayloadsController', 'If nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose Not now: nexHEN over it may lock the console up.'), "
 		"qsTranslate('orbislink::PayloadsController', 'It is the one on this PC: %' + '1').arg('/home/exemplo/Transferências/jailbreak/nexHEN-PS5_v1.50.elf'), "
 		"qsTranslate('orbislink::PayloadsController', 'On firmware 14.00 to 14.42, nexHEN 1.50 and older lack the kstuff for it: kstuff-14xx.elf has to be loaded too, in Payloads.')"
 		"].join('\\n\\n'); nexHenDialog.open()", "nexHenDialog.opened", "nexHenDialog.close()", true},
@@ -1593,7 +1593,7 @@ const PaneSurface kPaneSurfaces[] = {
 		"var t = function (w) { return qsTranslate('orbislink::PrepareController', w) }; "
 		"var l = function (id, title, state, word, text, action, button) { return { id: id, title: title, state: state, stateText: t(word), text: text, action: action, actionText: button } }; "
 		"dialog.lines = [l('console', 'Quarto PS5 com um nome mesmo muito comprido para uma linha só', 'ready', 'Ready', 'PS5  ·  192.0.2.24', 'change', t('Change…')), "
-		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console: this app does not do that. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
+		"l('jailbreak', t('Jailbreak'), 'needs', 'Needs you', t('None answers. Start yours on the console. This line changes by itself once it runs. If it is running already, its FTP may be off.'), '', ''), "
 		"l('install', t('Installing packages'), 'needs', 'Needs you', app.installerWays, 'usual-port', t('Use port %' + '1').arg(12800)), "
 		"l('files', t('Files (FTP)'), 'unseen', 'Could not see', app.ftpWays, '', ''), "
 		"l('nova', 'NOVA', 'optional', 'Not needed', t('A small program on the console. It adds the free space of its disks, notices on the TV and, on a PS5, registering for Remote Play with no PIN to type.'), 'connect', t('Connect NOVA…')), "

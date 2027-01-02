@@ -101,6 +101,8 @@ struct QueueTask
 	bool copyOnly = false;
 	// An update or a DLC that did not go because its game did not: that job, which takes it along when it is tried again.
 	std::string gameTask;
+	// The upload this install was made of.
+	std::string sentBy;
 	// Given to the console to install from where it is there (a PS5); cleared once it does not read it any more, or the person
 	// tries again.
 	bool installedFromConsole = false;

@@ -514,7 +514,8 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     // In full screen the picture has the whole window.
-                    color: window.streamFullscreen ? "transparent" : fill
+                    // Solid with a picture in it: the sheet's colour at the picture's corners is, and the light behind shows through no other.
+                    color: window.streamFullscreen ? "transparent" : window.anyStreaming ? Theme.over(fill, Theme.backdropBase) : fill
                     border.width: window.streamFullscreen ? 0 : Theme.hairline
                     radius: window.streamFullscreen ? 0 : Theme.radiusPane
 

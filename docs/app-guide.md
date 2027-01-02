@@ -331,7 +331,7 @@ needed*, *Could not see*) and at most one button:
 | Line | Says | Button |
 |---|---|---|
 | The console | PS4 or PS5, its firmware and address; resting or not answering | **Change…** |
-| Jailbreak | Which one answers. None: it is started on the console, not by this app, and the line changes by itself once it runs | — |
+| Jailbreak | Which one answers. None: it is started on the console, and the line changes by itself once it runs | — |
 | Installing packages | Through what, and on which port; or how to turn an installer on | **Use port N**, when the port set here is not the usual one for that console (9090 on a PS5 with nexHEN, or that may be running it; 12800 otherwise). **PS4 or PS5…**, for a console that did not say which (found by its FTP only): port 9090 is only ever asked on a PS5. The answer can be changed at the foot of the screen; what the console itself says wins over it |
 | Files (FTP) | The port; or where that jailbreak turns FTP on | — |
 | NOVA (builds with NOVA) | What it adds; never needed | What NOVA's page offers next |
@@ -826,7 +826,7 @@ or newer, or Titan Core, not both (on 13.60 and below it also says that some use
 report that kstuff-ng 1.06 crashes their console, and that 1.05 does not); from 14.00 to 14.42 it
 is experimental and needs a kstuff made for 14.x, loaded again after every
 restart (in the official kstuff-ng 1.06 the file `kstuff-14xx.elf`, not
-`kstuff.elf`; the one inside nexHEN 1.50 stops at 13.60), and bought PS5 games may
+`kstuff.elf`; nexHEN 2.00 and newer load the right one, the one inside 1.50 stops at 13.60), and bought PS5 games may
 still refuse to start (CE-100096-6) with some versions of it. From 12.00 on, the card also
 says to wait for kstuff's *FPKG patch installed successfully* before anything
 else. Above 14.42 the app knows of no method (checked December 2026).
@@ -869,15 +869,17 @@ window says it in steps, for the console in use and the jailbreak it runs
   the one last sent from this PC, else, in test builds, the one of its author's
   release, whose version and licence the question says. The console is looked at
   first: with no ELF loader the window above says so (run the jailbreak again), and
-  with anything of another enabler answering (its FTP, its package installer)
-  nothing is offered, nor in the half minute after an enabler was sent. One that
+  with anything answering that may be another enabler's (its FTP, its package installer, an FTP port that is open and does
+  not greet) nothing is offered, nor in the half minute after an enabler was sent. One that
   answers nowhere, or nexHEN with only its package server off, cannot be told, and
-  the question says so: if nexHEN, etaHEN or OnionHEN is already loaded, choose
+  the question says so: if nexHEN, etaHEN, OnionHEN or HyperHEN is already loaded, choose
   *Not now*. Asked about a console
   at a time, with its name; never on a PS4. On 14.00–14.42 the question says that
-  nexHEN 1.50 and older need `kstuff-14xx.elf` too: the app does not send it by itself.
+  nexHEN 1.50 and older need `kstuff-14xx.elf` too (2.00 has its own): the app does not
+  send it by itself.
   Right before it goes the console is asked once more: with an enabler running by then,
-  the app says which one instead of sending nexHEN.
+  the app says which one instead of sending nexHEN. Where another console answers at that
+  address by then, none of its ports is asked, and the app says that.
 
 Using FTP while it does not answer (the Files tab, a drop on *Send over
 FTP*) opens the same kind of window. The jailbreak has to be loaded again after
@@ -1540,9 +1542,12 @@ game's dialog says when the one being packed does not know a line.
 
 Stages: waiting → (emulator files the first time) → cover → converting →
 signing → sending → installing → installed. Each step asked for has its own
-bar — Convert alone for *Convert only*; Convert and Send for a disc of the
-console put back without installing; Convert, Send and Install otherwise —
-and under them, while one moves bytes, its speed and the time left. Done
+bar, side by side — Convert and Send for a disc of the console put back
+without installing; Convert, Send and Install otherwise; *Convert only* has
+one — with its name under it and, in the one under way, how far it is; and
+below, while one moves bytes, its speed and the time left. The same game
+converted again is a card of its own, with its own send: the earlier one
+keeps how it ended. A package the queue does not take says why on its card. Done
 (package ready, on the console, installed), the card is green. ✕ cancels
 while it runs and removes the card when it is over; ⟲ retries a failed send
 or install; 📂 opens the output folder.
@@ -2017,7 +2022,8 @@ but for an account activator (below).
   from the library, in a folder where another already starts by itself, the
   app names that other file and asks. Nothing is deleted or switched off for
   you: turn off the one you do not want. nexHEN up to 1.50 with `kstuff-14xx`
-  or kstuff-ng-p2k on 14.00 or newer is not asked about. They are told by
+  or kstuff-ng-p2k on 14.00 or newer is not asked about; `nexHEN-PS5.elf`, with no
+  version in its name, is, and the question says which version needs it. They are told by
   their names, one folder at a time; files copied with **Add…** are asked
   about when they are switched on, and a list edited as text is not looked at.
 - **Before an account activator.** A file named as one of the three the app
@@ -2055,7 +2061,7 @@ installer):
 | **kstuff-ng**: the same, in version 1.06 for firmware 13.60 and older | `github.com/EchoStretch/kstuff-ng`, `kstuff.elf` (GPL-3.0) |
 | **kstuff-14xx**: kstuff-ng for firmware 14.00–14.42 | the same release, `kstuff-14xx.elf`, for as long as it has one |
 | **kstuff-ng-p2k**: another author's build of kstuff-ng, one file for firmware 1.00–14.42 | `github.com/Pharaoh2k/kstuff-ng-p2k`, its latest release's `.elf` (GPL-3.0) |
-| **nexHEN**: a homebrew enabler, with kstuff-ng inside (the one in 1.50 stops at 13.60: on 14.00–14.42 it needs kstuff-14xx too) | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
+| **nexHEN**: a homebrew enabler, with kstuff-ng inside (2.00 has the one for 14.00–14.42 too; the one in 1.50 stops at 13.60, so there it needs kstuff-14xx) | `github.com/ItsJokerZz/nexHEN`, `nexHEN-PS5.elf` (GPL-3.0-or-later) |
 | **etaHEN**: a PS5 homebrew enabler | `github.com/etaHEN/etaHEN`, its latest release's `.bin` or `.elf` named after it (GPL-3.0) |
 
 Each but etaHEN says which firmware it is for (Titan Core up to 13.60;

@@ -1914,8 +1914,6 @@ void StreamController::setMuted(bool muted)
 
 QPointF StreamController::soundLevel()
 {
-	if(demo_)
-		return streaming_ && !audio_.muted() ? QPointF(0.8, 0.6) : QPointF();
 	const SoundLevel::Levels levels = audio_.takeLevel();
 	return QPointF(levels.low, levels.rest);
 }

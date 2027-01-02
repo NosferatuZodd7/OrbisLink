@@ -1469,6 +1469,7 @@ ORBISLINK_TEST(only_one_kstuff_starts_by_itself)
 	for(const char *name : { "nexHEN-PS4.elf", "kstuff-14xx.elf", "ftpsrv.elf", "GoldHEN_v2.4b18.bin" })
 		CHECK(!payloads::isPs5Enabler(name));
 	using payloads::otherKstuffs;
+	using payloads::nexHenMayNeed;
 	using Names = std::vector<std::string>;
 	const Names starting { "ftpsrv.elf", "kstuff.elf", "kstuff-toggle.elf" };
 	for(const char *name : { "kstuff-lite_v1.11.elf", "kstuff-ng-p2k-1.06.5.elf", "nexHEN_PS5.elf", "nexHEN_v1.50.elf", "TITAN-CORE-v1.0.elf" })
@@ -1479,13 +1480,21 @@ ORBISLINK_TEST(only_one_kstuff_starts_by_itself)
 		== Names({ "kstuff-ng-p2k-1.06.3.elf", "nexHEN-PS5.elf" }));
 	// The one inside nexHEN 1.50 stops at 13.60: on 14.x one made for it goes with it.
 	for(const char *made14 : { "kstuff-14xx.elf", "kstuff-14xx_v1.06.elf", "kstuff-ng-p2k-1.06.5.elf" })
-		for(const char *nexHen : { "nexHEN-PS5.elf", "nexHEN_v1.50.elf" })
+	{
+		for(const char *nexHen : { "nexHEN-PS5_v1.50.elf", "nexHEN_v1.50.elf" })
 		{
 			CHECK(otherKstuffs(made14, { nexHen }, 0x1442).empty() && otherKstuffs(nexHen, { made14 }, 0x1400).empty());
 			CHECK_EQ(otherKstuffs(made14, { nexHen }, 0x1360).size(), size_t(1));
-			CHECK_EQ(otherKstuffs(made14, { "nexHEN_v1.51.elf" }, 0x1442).size(), size_t(1)); // it may have one for 14.x
+			CHECK_EQ(otherKstuffs(made14, { "nexHEN_v2.00.elf" }, 0x1442).size(), size_t(1)); // it has its own for 14.x
+			CHECK(!nexHenMayNeed(made14, nexHen, 0x1442) && !nexHenMayNeed("nexHEN_v2.00.elf", made14, 0x1442));
 		}
-	CHECK(otherKstuffs("kstuff-14xx.elf", { "nexHEN-PS5.elf" }, 0).empty()); // for 14.x only
+		// Its author's name for it says no version: asked about, and the question says why.
+		CHECK_EQ(otherKstuffs(made14, { "nexHEN-PS5.elf" }, 0x1442).size(), size_t(1));
+		CHECK(nexHenMayNeed(made14, "nexHEN-PS5.elf", 0x1442) && nexHenMayNeed("nexHEN-PS5 (1).elf", made14, 0x1400));
+		CHECK(!nexHenMayNeed(made14, "nexHEN-PS5.elf", 0x1360));
+	}
+	CHECK(!nexHenMayNeed("kstuff-lite.elf", "nexHEN-PS5.elf", 0x1442));
+	CHECK(otherKstuffs("kstuff-14xx.elf", { "nexHEN_v1.50.elf" }, 0).empty()); // for 14.x only
 	CHECK_EQ(otherKstuffs("kstuff-ng-p2k.elf", { "nexHEN-PS5.elf" }, 0).size(), size_t(1));
 	CHECK_EQ(otherKstuffs("kstuff-14xx.elf", { "kstuff-ng-p2k.elf" }, 0x1442).size(), size_t(1));
 }
@@ -1666,7 +1675,7 @@ ORBISLINK_TEST(knows_the_common_payloads_by_their_whole_name)
 	CHECK(says("kstuff-ng_v1.06.elf", "13.60 and older; firmware 14.00 to 14.42 needs kstuff-14xx"));
 	CHECK(says("kstuff-14xx_v1.06.elf", "for firmware 14.00 to 14.42 only"));
 	CHECK(!says("kstuff-ng.elf", "1.00 to 14.42") && !says("kstuff-14xx.elf", "1.00 to 14.42"));
-	CHECK(says("nexHEN-PS5.elf", "loads its own kstuff") && says("nexHEN-PS5.elf", "finds nothing in it for 14.00 to 14.42"));
+	CHECK(says("nexHEN-PS5.elf", "loads its own kstuff") && says("nexHEN-PS5.elf", "from 2.00 on it has the one for that firmware"));
 	// A version with words after it: the longest name known before it, and never one in the middle of another.
 	CHECK(knownPayload("kstuff-ng_v1.06-beta.elf") == knownPayload("kstuff-ng.elf"));
 	CHECK(knownPayload("kstuff-ng-p2k-1.06.5-test build (1).elf") == knownPayload("kstuff-ng-p2k.elf"));

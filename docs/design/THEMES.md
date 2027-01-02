@@ -56,7 +56,8 @@ shared part: no page decides again.
 13. **What is copied or compared is in the monospaced font:** addresses, identifiers, paths, sizes, ports, file names.
 14. **The light that follows a game's sound** (`SoundLight.qml`) is behind the panes, never over the picture, in the
     theme's two fill colours; in Tactical it is the lines of the field that light up, and with a picture of one's own the
-    two colours. It follows the sound in 0.4 s up and 1.25 s down: nothing may flash. Gone with reduced motion, in full
+    two colours. It follows the sound in 0.4 s up and 1.25 s down. That alone does not keep it from flashing: it is within
+    the limit because little of it shows between the panes, so wider gaps are to be measured again. Gone with reduced motion, in full
     screen or in the background; muted, it fades. It moves only with the game's pictures: no frame is made for it alone.
 
 On a TV and on the phone page the same rules hold with each app's own sizes. Focus is the theme's ring outside the item,

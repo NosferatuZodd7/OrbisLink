@@ -2700,6 +2700,10 @@ ORBISLINK_TEST(a_copy_sent_to_a_ps5_and_never_given_to_it_is_not_said_to_be)
 	ps5.queue->start();
 	CHECK(waitFor([&]() { return ps5.queue->tasks().size() == 1 && ps5.queue->tasks()[0].mode == TransferMode::ConsoleInstall; }));
 	ps5.id = ps5.queue->tasks()[0].id;
+	CHECK_EQ(ps5.now().sentBy, upload); // whose install it is, also after the app was closed
+	InstallQueue again(InstallQueue::Dependencies {}, Settings {});
+	CHECK(again.fromJson(ps5.queue->toJson()));
+	CHECK_EQ(again.tasks().at(0).sentBy, upload);
 	CHECK(!ps5.console.file(ps5.now().remotePath).empty());
 	CHECK(ps5.queue->cancel(ps5.id));
 	CHECK_EQ(ps5.installer.installCalls.load(), 0);

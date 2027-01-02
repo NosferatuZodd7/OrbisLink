@@ -30,6 +30,7 @@ ASKED = "payloads.nexHenQuestion.address || ''"
 JOBS = "app.queue.rows.map(function (row) { return [row.titleId, row.state] })"
 HELP = OVER + ".filter(function(item) { return item.text === 'Open Payloads' && item.clicked && item.visible }).length > 0"
 BUTTON = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+BUTTONS = OVER + ".filter(function(item) { return item.text && item.clicked && item.visible }).slice(-12).map(function(item) { return item.text })"
 CLOSE = "!!(" + BUTTON % "Close" + ")"
 SEND = "!!(" + BUTTON % "Send nexHEN" + ")"
 PS4 = "(app.addConsole('Fourth', '127.0.0.4', 'ps4'), app.selectConsole('%s'), 0)"
@@ -64,7 +65,11 @@ def install(console: Console, path: str) -> None:
 
 
 def press(console: Console, name: str) -> None:
-    console.until("!!(" + BUTTON % name + ")", bool)
+    try:
+        console.until("!!(" + BUTTON % name + ")", bool)
+    except AssertionError:
+        raise AssertionError(f"no button {name!r}; asked about, buttons on screen, jobs, said: {console.ask(f'[{ASKED}, {BUTTONS}, {JOBS}]')} "
+                             f"{[entry['said'] for entry in console.said[-4:]]}") from None
     console.ask("(" + BUTTON % name + ".clicked(), 0)")
 
 
@@ -410,8 +415,9 @@ def one_question_for_each_console(start) -> None:
 
 def never_over_another_enabler(start) -> None:
     """What only enablers leave answering is enough: no question, and sent by hand it is said first."""
-    loader, silent = loader_at("127.0.0.1"), {address: loader_at(address) for address in ("127.0.0.6", "127.0.0.8")}
+    loader, silent = loader_at("127.0.0.1"), {address: loader_at(address) for address in ("127.0.0.6", "127.0.0.8", "127.0.0.10")}
     Mute("127.0.0.6", 1337)  # its FTP, busy with somebody else
+    Mute("127.0.0.10", 2121)  # the same, on a port that was changed
     Mute("127.0.0.8", 9090)  # as etaHEN's DPI v1, which waits for its JSON
     # By a greeting on a port that is not the set one; by OnionHEN's port, with two folders in /data; by a port alone.
     for greeting in ("220 Welcome to etaHEN 2.5B FTP", "220 Service is ready", *silent):
@@ -431,6 +437,31 @@ def never_over_another_enabler(start) -> None:
             console.until("!!(" + BUTTON % "Send anyway" + ")", bool)
             named = console.ask(OVER + ".some(function(item) { return /etaHEN already runs/.test(item.text || '') })")
             assert named == ("etaHEN" in greeting) and not loader.taken and not any(one.taken for one in silent.values()), greeting
+
+
+def a_ps4_that_has_its_address_by_then_is_asked_nothing(start) -> None:
+    """Its 9090 is GoldHEN's payload loader, and its FTP is off: only the host-id says who it is."""
+    at, loader, queue_port = "127.0.0.11", loader_at("127.0.0.11"), Mute("127.0.0.11", 9090)
+    with start({}, on=False, api=9090, firmware=0x1360) as console:
+        def answers(host_id: str) -> None:
+            with open(os.path.join(console.folder.name, "config", "orbislink", "who-answers.json"), "w", encoding="utf-8") as out:
+                json.dump({at: host_id}, out)
+            time.sleep(6)  # who answers is asked every five seconds
+            queue_port.taken.clear(), loader.taken.clear(), console.said.clear()
+
+        path = nexhen_on_this_pc(console)
+        answers("02005E10000A")
+        console.ask(f"(app.addConsole('Eleventh', '{at}', 'ps5'), app.selectConsole('{at}'),"
+                    f" app.rememberConsoleType('{at}', true, '02005E10000A'), app.applySettings({{ installerPort: 9090 }}), 0)")
+        another = "Another console answers at this address now"
+        # Sent by hand.
+        answers("02005E10000B")
+        said = console.job(f"payloads.sendFromPc({json.dumps(path)}, 0)", "payloads")
+        assert another in said and not loader.taken and not queue_port.taken, (said, len(queue_port.taken))
+        # An install that waits: no question, and why.
+        console.ask("(app.showInstallerHelp(), 0)")
+        console.until("0", lambda _: any(another in entry["said"] for entry in console.said), 15)
+        assert console.ask(ASKED) == "" and not loader.taken and not queue_port.taken, len(queue_port.taken)
 
 
 def right_after_another_enabler_was_sent(start) -> None:
@@ -520,8 +551,8 @@ TESTS = [asked_sent_once_and_the_install_goes_on, it_comes_by_itself, from_its_a
          not_where_it_cannot_go, one_question_for_each_console, another_enabler_comes_up,
          a_console_that_takes_connections_and_says_nothing, asked_again_where_the_console_went, one_window_at_a_time,
          only_where_nexhen_is_known_to_go, from_an_author_that_is_slow_or_has_a_newer_one,
-         the_sending_asks_and_is_told_no, never_over_another_enabler, right_after_another_enabler_was_sent,
-         another_enabler_while_the_sending_asks, a_copy_on_another_port_is_not_offered, a_loader_that_answers_again]
+         the_sending_asks_and_is_told_no, never_over_another_enabler, a_ps4_that_has_its_address_by_then_is_asked_nothing,
+         right_after_another_enabler_was_sent, another_enabler_while_the_sending_asks, a_copy_on_another_port_is_not_offered, a_loader_that_answers_again]
 
 
 def main() -> int:

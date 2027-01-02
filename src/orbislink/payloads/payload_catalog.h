@@ -228,13 +228,14 @@ constexpr OfficialTool kEtaHen { "etaHEN", "https://github.com/etaHEN/etaHEN",
 	"", "", 0, 0, "", "", false, false, "https://raw.githubusercontent.com/etaHEN/etaHEN/HEAD/etaHEN-Icon.jpg" };
 // nexHEN (ItsJokerZz/nexHEN): its release has a file for the PS4 too. By its changelog and docs/features.md at v1.50,
 // firmware 14.00 to 14.42 is supported, and kstuff-ng is bundled and loaded with it on a PS5; the one in 1.50 is for
-// 13.60 and below all the same: its file has nothing of the part made for 14.x (wrongKstuff()).
+// 13.60 and below all the same: its file has nothing of the part made for 14.x (wrongKstuff()). 2.00 has both files of
+// kstuff-ng 1.06 and starts the one for the console's firmware (its source, January 2027).
 constexpr OfficialTool kNexHen { "nexHEN", "https://github.com/ItsJokerZz/nexHEN",
 	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases/latest",
 	"https://api.github.com/repos/ItsJokerZz/nexHEN/releases?per_page=1", "GPL-3.0-or-later",
 	QT_TRANSLATE_NOOP("orbislink::PayloadsController", "A homebrew enabler with a toolbox in the settings (payloads, plugins, "
-		"cheats, FTP, package installer). It has kstuff-ng inside and loads it, but in version 1.50 OrbisLink "
-		"finds nothing in it for 14.00 to 14.42, which its author lists: there, load kstuff-14xx too; up to 13.60, load no other kstuff."),
+		"cheats, FTP, package installer). It has kstuff-ng inside and loads it: load no other. Only version 1.50 "
+		"and older, on firmware 14.00 to 14.42, need kstuff-14xx too: from 2.00 on it has the one for that firmware."),
 	"", "", 0x1442, 0, "nexHEN-PS5.elf", "", true, false,
 	"https://raw.githubusercontent.com/ItsJokerZz/nexHEN/HEAD/source/bootstrapper/assets/images/icons/logo.png" };
 constexpr const OfficialTool *kOfficialTools[] = { &kTitanCore, &kKstuffLite, &kKstuffNg, &kKstuffNg14, &kKstuffNgP2k, &kEtaHen, &kNexHen };

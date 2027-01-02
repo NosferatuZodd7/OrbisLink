@@ -1279,8 +1279,9 @@ bool AppController::updateConsole(const QString &oldAddress, const QString &name
 		target->hostId.clear();
 		target->mac.clear();
 		target->forgetNova();
-		provider::forgetConsoleSaid(to);
 	}
+	if(moved || anotherConsole)
+		provider::forgetConsoleSaid(to);
 	const bool active = from == settings_.consoleAddress;
 	if(active)
 	{
@@ -1768,10 +1769,12 @@ void AppController::correctConsoleType(uint64_t number)
 		return;
 	const std::string address = post->entry.address;
 	const provider::ConsoleSaid said = provider::consoleSaid(address);
-	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's.
+	// Only what was saved and is wrong: a type not known yet is for Remote Play's answer, or the person's. One that said who it
+	// is is put right only by itself: what greets there now, or answers with another host-id, may be another console.
 	for(const ConsoleEntry &console : settings_.consoles)
-		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind)
-			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5");
+		if(console.address == address && said.sure && !console.type.empty() && console.type != said.kind
+			&& (console.hostId.empty() || normaliseHardwareId(console.hostId) == normaliseHardwareId(said.hostId)))
+			return rememberConsoleType(QString::fromStdString(address), said.kind == "ps5", QString::fromStdString(said.hostId));
 }
 
 void AppController::adoptFtpPort(ConsolePost &post, uint16_t port)
@@ -2670,16 +2673,16 @@ void AppController::refreshQueueModel()
 	}
 
 	// Each file's latest news: a task under way wins (installing over
-	// sending), otherwise the newest finished one says how it ended.
-	QVariantMap transfers;
+	// sending), otherwise the newest finished one says how it ended. And each send's own, as another of the same file may have
+	// come after it.
+	QVariantMap transfers, ofTasks;
+	const auto sendOf = [](const QueueTask &task) { return QString::fromStdString(task.sentBy.empty() ? task.id : task.sentBy); };
 	for(const QueueTask &task : tasks)
 	{
 		if(task.isTerminal())
 			continue;
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		const bool installing = task.mode != TransferMode::FtpUpload;
-		if(transfers.contains(key) && !installing)
-			continue;
 		QVariantMap item;
 		item[QStringLiteral("stage")] = installing ? QStringLiteral("installing") : QStringLiteral("sending");
 		item[QStringLiteral("percent")] = task.percent();
@@ -2695,13 +2698,14 @@ void AppController::refreshQueueModel()
 		item[QStringLiteral("taskId")] = QString::fromStdString(task.id);
 		item[QStringLiteral("mode")] =
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
-		transfers[key] = item;
+		if(installing || !transfers.contains(key))
+			transfers[key] = item;
+		if(installing || !ofTasks.contains(sendOf(task)))
+			ofTasks[sendOf(task)] = item;
 	}
 	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
-		if(transfers.contains(key))
-			continue;
 		QVariantMap item;
 		const bool installing = task.mode != TransferMode::FtpUpload || task.installedFromConsole;
 		item[QStringLiteral("stage")] = task.state == TaskState::Completed
@@ -2714,11 +2718,15 @@ void AppController::refreshQueueModel()
 			task.mode != TransferMode::FtpUpload ? QStringLiteral("install") : QStringLiteral("send");
 		item[QStringLiteral("note")] = queueModel_.note(QString::fromStdString(task.id));
 		item[QStringLiteral("fromConsole")] = task.installedFromConsole;
-		transfers[key] = item;
+		if(!transfers.contains(key))
+			transfers[key] = item;
+		if(!ofTasks.contains(sendOf(task)))
+			ofTasks[sendOf(task)] = item;
 	}
-	if(transfers != transfers_)
+	if(transfers != transfers_ || ofTasks != ofTasks_)
 	{
 		transfers_ = transfers;
+		ofTasks_ = ofTasks;
 		emit transfersChanged();
 	}
 }
@@ -3137,7 +3145,7 @@ QString AppController::ps5StartHint(uint16_t version) const
 			"console: one of them, not both.").arg(firmware) + crashes + ready;
 	if(version <= 0x1442)
 		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is "
-			"the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every "
+			"the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every "
 			"restart.").arg(firmware) + ready + QLatin1Char(' ')
 			+ tr("Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.");
 	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")
@@ -3188,16 +3196,17 @@ void AppController::setTaskNote(const QString &taskId, const QString &text)
 	queueModel_.setNote(taskId, text);
 	// A package or image made here shows it on its conversion card too.
 	bool changed = false;
-	for(auto it = transfers_.begin(); it != transfers_.end(); ++it)
-	{
-		QVariantMap item = it.value().toMap();
-		if(item.value(QStringLiteral("taskId")).toString() != taskId
-			|| item.value(QStringLiteral("note")).toString() == text)
-			continue;
-		item[QStringLiteral("note")] = text;
-		it.value() = item;
-		changed = true;
-	}
+	for(QVariantMap *const map : { &transfers_, &ofTasks_ })
+		for(auto it = map->begin(); it != map->end(); ++it)
+		{
+			QVariantMap item = it.value().toMap();
+			if(item.value(QStringLiteral("taskId")).toString() != taskId
+				|| item.value(QStringLiteral("note")).toString() == text)
+				continue;
+			item[QStringLiteral("note")] = text;
+			it.value() = item;
+			changed = true;
+		}
 	if(changed)
 		emit transfersChanged();
 }
@@ -3765,22 +3774,29 @@ bool AppController::installOn(const std::string &console, const QStringList &pac
 	return true;
 }
 
-void AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console)
+QString AppController::sendTo(const QString &pkg, const QString &directory, bool install, const std::string &console, QString *why)
 {
 	const std::shared_ptr<InstallQueue> queue = queueFor(console);
 	if(!queue)
-		return;
+	{
+		if(why)
+			*why = translateMessage("The console this was for is no longer in the list: nothing was sent to another one");
+		return {};
+	}
 	std::string error;
 	const std::string id = queue->enqueueUploadTo(pkg.toStdString(), directory.toStdString(), install, &error);
 	if(id.empty())
 	{
 		setStatusMessage(translateMessage(error));
-		return;
+		if(why)
+			*why = translateMessage(error);
+		return {};
 	}
 	workIfAny(console);
 	readPackageFacts(QStringList { pkg }, QStringList { QString::fromStdString(id) });
 	refreshQueueModel();
 	emit showPanel(QStringLiteral("queue"));
+	return QString::fromStdString(id);
 }
 
 namespace {
@@ -4291,6 +4307,9 @@ void AppController::relocateConsoles(std::map<std::string, std::string> moved)
 		said << tr("%1 has a new address on the network: it was at %2 and is now at %3. Updated by itself.")
 					.arg(QString::fromStdString(console.name), oldKey, newKey);
 		console.address = to->second;
+		// What was said at either address was of who was there before.
+		provider::forgetConsoleSaid(to->first);
+		provider::forgetConsoleSaid(to->second);
 		here.push_back(console);
 	}
 	if(here.empty())
@@ -6212,6 +6231,8 @@ void AppController::applySettings(const QVariantMap &values)
 	const std::string another = address != oldAddress && !consoleAt(address).empty() ? address : std::string();
 	if(another.empty())
 	{
+		if(address != oldAddress)
+			provider::forgetConsoleSaid(address);
 		settings_.consoleAddress = address;
 		settings_.consoleName = stringOr("consoleName", settings_.consoleName);
 		for(ConsoleEntry &console : settings_.consoles)

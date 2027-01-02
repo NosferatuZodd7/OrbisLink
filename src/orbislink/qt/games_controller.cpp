@@ -562,6 +562,9 @@ struct GamesController::Job
 	// The queue task the package had before this job (an earlier upload or
 	// install of the same file): its outcome is not this job's.
 	QString staleTaskId;
+	// Its own send in the queue: another conversion of the same game may have made, and sent, the same file. "" before it goes,
+	// and for one kept by a version that did not write it down (staleTaskId stands in).
+	QString sendTask;
 	// Cut short by the app closing, and brought back stopped.
 	bool interrupted = false;
 	// A disc on the console: its path there, the folder its package goes
@@ -1798,6 +1801,7 @@ void GamesController::retryConversion(const QString &id)
 			job->message.clear();
 			job->pkgPath.clear();
 			job->staleTaskId.clear();
+			job->sendTask.clear();
 			job->interrupted = false;
 			job->cancel = false;
 			job->stopMeter();
@@ -1873,7 +1877,7 @@ void GamesController::saveUnfinished(bool forGood)
 			moreDiscs = job->moreDiscs;
 #endif
 			kept.append(QJsonObject { { QStringLiteral("packages"), packages }, { QStringLiteral("pkgPath"), job->pkgPath },
-				{ QStringLiteral("pkgRemoved"), job->pkgRemoved },
+				{ QStringLiteral("pkgRemoved"), job->pkgRemoved }, { QStringLiteral("sendTask"), job->sendTask },
 				{ QStringLiteral("title"), job->title },
 				{ QStringLiteral("moreDiscs"), QJsonArray::fromStringList(moreDiscs) },
 				{ QStringLiteral("platform"), job->platform }, { QStringLiteral("path"), job->path },
@@ -1968,6 +1972,7 @@ void GamesController::loadUnfinished()
 			job->pkgPath = saved.value(QStringLiteral("pkgPath")).toString();
 			job->pkgRemoved = saved.value(QStringLiteral("pkgRemoved")).toBool();
 			job->staleTaskId = packages.value(job->pkgPath).toString();
+			job->sendTask = saved.value(QStringLiteral("sendTask")).toString();
 			for(auto it = packages.begin(); it != packages.end(); ++it)
 				if(it.key() != job->pkgPath)
 				{
@@ -2031,7 +2036,8 @@ void GamesController::clearFinishedConversions()
 			dropHalfMade(outputFolder());
 	}
 	for(const QString &pkg : packages)
-		app_->removeFinishedTasksOf(pkg);
+		if(!hasCard(pkg)) // another conversion of the same file says from the queue how it ended
+			app_->removeFinishedTasksOf(pkg);
 	publish();
 }
 
@@ -2135,6 +2141,7 @@ void GamesController::publish()
 			m[QStringLiteral("send")] = job->install || job->sendBack;
 			m[QStringLiteral("pkgPath")] = job->pkgPath;
 			m[QStringLiteral("staleTaskId")] = job->staleTaskId;
+			m[QStringLiteral("sendTask")] = job->sendTask;
 			m[QStringLiteral("interrupted")] = job->interrupted;
 			m[QStringLiteral("needsPassword")] = job->needsPassword;
 			m[QStringLiteral("wrongPassword")] = job->wrongPassword;
@@ -2199,9 +2206,21 @@ bool GamesController::dropDeliveredPackages()
 	return !delivered.isEmpty();
 }
 
+bool GamesController::hasCard(const QString &pkg) const
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	return std::any_of(jobs_.begin(), jobs_.end(), [key = AppController::transferKey(pkg)](const std::shared_ptr<Job> &job) {
+		return !job->pkgPath.isEmpty() && AppController::transferKey(job->pkgPath) == key;
+	});
+}
+
 QVariantMap GamesController::transferOf(const QString &file) const
 {
-	QVariantMap transfer = app_->transfers().value(AppController::transferKey(file)).toMap();
+	return told(app_->transfers().value(AppController::transferKey(file)).toMap());
+}
+
+QVariantMap GamesController::told(QVariantMap transfer)
+{
 	if(transfer.value(QStringLiteral("stage")).toString() == QLatin1String("installed")
 		&& transfer.value(QStringLiteral("message")).toString() == translateMessage(kGoesOnByItself))
 	{
@@ -2217,12 +2236,13 @@ QVariantList GamesController::withTransfers(QVariantList conversions) const
 	{
 		QVariantMap m = v.toMap();
 		const QString pkg = m.value(QStringLiteral("pkgPath")).toString();
-		const QString key = pkg.isEmpty() ? QString() : AppController::transferKey(pkg);
-		QVariantMap transfer = key.isEmpty() ? QVariantMap() : transferOf(pkg);
+		const QString own = m.value(QStringLiteral("sendTask")).toString();
+		QVariantMap transfer = pkg.isEmpty() ? QVariantMap() : own.isEmpty() ? transferOf(pkg) : told(app_->transferOfTask(own));
 		const QString stale = m.value(QStringLiteral("staleTaskId")).toString();
-		if(!stale.isEmpty() && transfer.value(QStringLiteral("taskId")).toString() == stale)
+		if(own.isEmpty() && !stale.isEmpty() && transfer.value(QStringLiteral("taskId")).toString() == stale)
 			transfer.clear();
-		m[QStringLiteral("pkgKey")] = key;
+		// The queue keeps nothing of it any more: all that is known is that it was made.
+		m[QStringLiteral("forgotten")] = !own.isEmpty() && transfer.isEmpty();
 		m[QStringLiteral("transfer")] = transfer;
 		v = m;
 	}
@@ -2324,7 +2344,8 @@ void GamesController::removeConversion(const QString &id)
 			dropHalfMade(outputFolder());
 	}
 	for(const QString &pkg : packages)
-		app_->removeFinishedTasksOf(pkg);
+		if(!hasCard(pkg)) // another conversion of the same file says from the queue how it ended
+			app_->removeFinishedTasksOf(pkg);
 	publish();
 }
 
@@ -2688,10 +2709,22 @@ void GamesController::finishJob(const std::shared_ptr<Job> &job, bool ok, const 
 		}
 		if(ok && send)
 		{
-			app_->sendTo(pkg, sendTo, install, job->console);
+			QString refused;
+			const QString task = app_->sendTo(pkg, sendTo, install, job->console, &refused);
 			// The rest of what an archive held (its updates, its extras), after it.
 			for(const QString &extra : extras)
-				app_->sendTo(extra, sendTo, install, job->console);
+			{
+				QString why;
+				app_->sendTo(extra, sendTo, install, job->console, &why);
+				if(refused.isEmpty())
+					refused = why;
+			}
+			std::lock_guard<std::mutex> lock(mutex_);
+			job->sendTask = task;
+			if(!refused.isEmpty())
+				job->message = refused;
+			if(task.isEmpty()) // made, and not on its way: the card says why, and waits for nothing
+				job->install = job->sendBack = false;
 		}
 		publish();
 		if(ok && !send)

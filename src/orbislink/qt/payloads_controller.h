@@ -268,6 +268,7 @@ private:
 	// nexHEN, for the installs that wait for it: one console at a time is looked at and asked about, the first of these.
 	struct NexHenLook
 	{
+		std::string another;  // what to say when another console answers at its address: nothing was asked of it
 		bool loader = false;  // the console's ELF loader answers
 		bool runs = false;    // nexHEN does, or something of another enabler
 		QString onConsole;    // a copy there
