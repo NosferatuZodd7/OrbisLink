@@ -468,7 +468,8 @@ bool FtpClient::askForFewer(int refusals, uint64_t since)
 		slots().available.wait_for(lock, std::chrono::seconds(1), [&] { return oneIn() || use.files == 0; });
 		if(!oneIn())
 		{
-			use.most = INT_MAX;
+			// None is in: fewer would not help. What it took before still holds, as all may only be pausing between two tries.
+			use.most = use.mostIn > 0 ? use.mostIn : INT_MAX;
 			return false;
 		}
 		const int now = std::min(mostOf(use, asked), asked);
