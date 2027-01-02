@@ -342,7 +342,7 @@ GlassDialog {
                                         width: Math.min(implicitWidth, head.width - stateWord.implicitWidth - Theme.space2)
                                         text: row.line.title || ""
                                         color: Theme.textPrimary
-                                        font: Theme.typeLabel
+                                        font: row.index === 0 ? Theme.typeLabelAsIs : Theme.typeLabel // the console's name, as it was given
                                     }
                                     Text {
                                         id: stateWord

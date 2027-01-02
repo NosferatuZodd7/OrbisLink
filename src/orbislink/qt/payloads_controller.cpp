@@ -1102,10 +1102,10 @@ bool PayloadsController::takesOne(const QString &file, const QString &address)
 bool PayloadsController::hold(bool take)
 {
 	static const QString nova = QStringLiteral("NOVA");
-	if(take && !sending_.isEmpty())
+	if(take && !sending_.first.isEmpty())
 		return false;
-	if(take || sending_ == nova)
-		sending_ = take ? nova : QString();
+	if(take || sending_.first == nova)
+		sending_ = { take ? nova : QString(), QString() };
 	return true;
 }
 
