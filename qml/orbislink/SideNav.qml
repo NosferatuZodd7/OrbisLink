@@ -526,8 +526,8 @@ Plate {
         ThemeSwitcher {
             // In a short window the pages come first: the looks are also in
             // Settings → Appearance.
-            // Folded: every page and every look, each in sight.
-            readonly property int roomForAll: 440 + room.items * room.pitch
+            // Folded, in the new looks: every page and every look, each in sight. The older ones as they were (THEMES.md, rule 1).
+            readonly property int roomForAll: Theme.accentLabels ? 428 + room.items * room.pitch : 816
             visible: nav.height >= (!nav.compact ? 600 : Theme.accentLabels ? roomForAll : 700)
             few: nav.compact && nav.height < roomForAll
             Layout.fillWidth: !nav.compact
