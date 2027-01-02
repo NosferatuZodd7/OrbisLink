@@ -211,7 +211,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
-| NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `3028a83` | the Bridge's `hello` event (`bridge` and `protocol`) |
+| NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `42cd53e` | the Bridge's `hello` event (`bridge` and `protocol`) |
 | nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50; v2.00, commit `1c6a374` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
 | etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b`; 3.0 Beta, commit `eed3b244` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
@@ -221,7 +221,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 ## NOVA Bridge
 
 Source: NOVA-SDK `docs/PROTOCOL.md` (the single source of truth), pinned at
-`3028a83`. See [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md) for detection and
+`42cd53e`. See [NOVA_INTEGRATION.md](NOVA_INTEGRATION.md) for detection and
 pairing.
 
 - Port 7710, WebSocket path `/nova/v1`; a read-only `hello` probe tells it
