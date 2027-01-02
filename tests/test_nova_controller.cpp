@@ -7,6 +7,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/nova/nova_link.h"
+#include "orbislink/providers/console_said.h"
 #include "orbislink/providers/nova_probe.h"
 #include "orbislink/qt/nova_controller.h"
 #include "test_support.h"
@@ -408,6 +409,9 @@ ORBISLINK_TEST(connect_nova_without_a_code_points_to_what_is_on_the_page)
 		CHECK(!said.contains("console's screen") && !said.contains("lose this window")); // it stays on the page
 		CHECK_EQ(said.contains("current pairing"), again);
 		CHECK(nova.panel("", "127.0.0.2", 0, "", "")["action"] == "connect");
+		// NOVA may say which jailbreak runs, from the same write as its LAN access.
+		const nlohmann::json config = nlohmann::json::parse(ftp.file("/data/nova/config.json"), nullptr, false);
+		CHECK(config["features"]["enablers"] == true && config["bridge"]["lan_enabled"] == true);
 	}
 	closeSocketHandle(loader);
 	settings.consoles.clear();
@@ -787,9 +791,61 @@ int logged(const char *text)
 
 } // namespace
 
+// Which jailbreak runs, for the whole app: read on the login's own connection, and forgotten with it.
+ORBISLINK_TEST(what_runs_is_asked_while_logged_in_to_the_console_on_the_page)
+{
+	using Names = std::vector<std::string>;
+	const auto runs = []() { return provider::enablersThatRun(kConsole); };
+	PairedConsole console;
+	NovaController nova(host());
+	const auto read = [&nova]() { CHECK(waitFor([&]() { return !nova.readingEnablers(); })); };
+	CHECK(runs().empty());
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == kConsole; }));
+	read();
+	CHECK(runs() == Names { "nexHEN" });
+	CHECK_EQ(console.logins.load(), 1);
+
+	console.bridge->set_enablers({ { "running", { { "nexhen", "no" }, { "etahen", "yes" } } } });
+	nova.tickEnablers();
+	CHECK(nova.readingEnablers());
+	read();
+	CHECK(runs() == Names { "etaHEN" });
+	CHECK_EQ(console.logins.load(), 1);
+
+	// Logged in again from the page: what was known stays until it is read again.
+	nova.refresh(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { CHECK(runs() == Names { "etaHEN" }); return !nova.busy(); }));
+	read();
+	CHECK(runs() == Names { "etaHEN" });
+
+	// Another console on the page: this one is not asked, and is again once it is back.
+	nova.noticeBridge("test-host-b", "192.0.2.8", 0);
+	CHECK(runs().empty());
+	nova.tickEnablers();
+	CHECK(!nova.readingEnablers());
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && !nova.readingEnablers() && !runs().empty(); }));
+	nova.noticeBridge("test-host-b", "192.0.2.8", console.port); // with a NOVA this PC is not paired with
+	CHECK(runs().empty());
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && !nova.readingEnablers() && !runs().empty(); }));
+
+	// It went away, and came back with the function turned off.
+	nova.noticeBridge(kHostId, kConsole, 0);
+	CHECK(runs().empty());
+	console.turnOff("system.enablers");
+	nova.noticeBridge(kHostId, kConsole, console.port);
+	CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == kConsole; }));
+	nova.tickEnablers();
+	CHECK(!nova.readingEnablers() && runs().empty());
+	CHECK(waitFor([&]() { return console.connections() == 0; }));
+}
+
 ORBISLINK_TEST(the_free_space_is_read_every_5_s_with_one_login)
 {
 	PairedConsole console;
+	console.turnOff("system.enablers"); // it keeps a connection of its own
 	NovaController nova(host());
 	int changed = 0, disksChanged = 0;
 	QObject::connect(&nova, &NovaController::changed, [&changed]() { ++changed; });
@@ -832,6 +888,7 @@ ORBISLINK_TEST(the_free_space_is_read_every_5_s_with_one_login)
 ORBISLINK_TEST(the_connection_is_closed_with_the_card_and_with_the_session)
 {
 	PairedConsole console;
+	console.turnOff("system.enablers"); // it keeps a connection of its own
 	const auto closed = [&]() { return waitFor([&]() { return console.connections() == 0; }); };
 	{
 		NovaController nova(host());
@@ -1451,7 +1508,7 @@ ORBISLINK_TEST(a_login_that_could_not_start_is_made_when_what_ran_ends)
 	CHECK(waitFor([&]() { return !nova.busy(); }));
 	CHECK(!waitFor([&]() { return nova.busy() || console.logins != logins; }, 300));
 	nova.noticeBridge(kHostId, kConsole, console.port);
-	CHECK(connected());
+	CHECK(connected() && waitFor([&]() { return !nova.readingEnablers(); })); // it reads the pairing that changes now
 
 	// One the console refuses is not asked again and again.
 	{
@@ -1611,6 +1668,7 @@ ORBISLINK_TEST(the_panel_says_what_failed_the_newest_release_and_novas_log)
 ORBISLINK_TEST(giving_up_the_new_pairing_leaves_the_one_there_is_and_the_switch_off)
 {
 	PairedConsole console;
+	console.turnOff("system.enablers"); // it keeps a connection of its own
 	const std::string first = PairedConsole::device();
 	NovaController nova(host());
 	console.login(nova);
@@ -1878,6 +1936,7 @@ ORBISLINK_TEST(a_card_hidden_and_shown_while_it_first_reads_does_not_log_in_each
 ORBISLINK_TEST(an_answer_that_comes_after_the_session_ended_is_dropped)
 {
 	PairedConsole console;
+	console.turnOff("system.enablers"); // it keeps a connection of its own
 	console.bridge->set_method_delay("storage.getSpace", std::chrono::milliseconds(300));
 	NovaController nova(host());
 	const std::function<void()> ends[] = { [&]() { nova.noticeBridge(kHostId, kConsole, 0); },

@@ -114,10 +114,19 @@ byte for byte). In order:
 | 2 | PS5 only: the page on 12800. etaHEN's DPI v2, or the one titled "OnionHEN Package Installer" (the plugin [onionHEN-dpiv2-plugin](https://github.com/OnionBuddies/onionHEN-dpiv2-plugin)) | etaHEN runs, and DPI v2 is the installer; or OnionHEN runs, and no installer answers: its plugin takes files sent in pieces, not addresses |
 | 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
 | 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337, unless `/data` has OnionHEN's folder | the jailbreak's name (1337: etaHEN); no installer answers |
-| 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
+| 5 | The console's NOVA, in the builds with it and while this PC is logged in: `system.getEnablers`, every 30 s (NOVA-SDK's PROTOCOL.md §10.9) | what it sees running is the jailbreak, over 4 and 6. Over 1 and 2 it is not: then both run |
+| 6 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
 
 - nexHEN's queue comes first because only its daemon serves it; a greeting is a
   text any FTP server can send.
+- What NOVA does not see takes no name away, and NOVA never chooses the installer:
+  that is the one that answers. Its word is forgotten after 90 s without another,
+  and at once when NOVA stops answering, when the console's FTP comes back after a
+  silence or when another console is in use. GoldHEN and HyperHEN have no process it
+  knows, so it never tells of them. **Not seen on a console yet.**
+- Two at once: both are named in the tooltips and the status panel, with a
+  warning that they can get in each other's way. The name shown is the one that
+  answered by its own API; with none, **HEN**.
 - An answer in another form, cut, too big or too late counts as no answer. The
   probes only read, with short timeouts, off the interface's thread.
 - OnionHEN's FTP plugin (`FTPS00001.elf`) listens on 1337, as etaHEN's FTP does,

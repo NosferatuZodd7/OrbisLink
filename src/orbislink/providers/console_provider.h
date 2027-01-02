@@ -36,7 +36,7 @@ struct ProviderTarget
 };
 
 // What says which jailbreak runs.
-enum class JailbreakBy : uint8_t { Unknown, Api, Greeting, Port, RpiAndFolder, Folder };
+enum class JailbreakBy : uint8_t { Unknown, Api, Greeting, Port, RpiAndFolder, Folder, Nova };
 
 // Which jailbreak a console runs, and which installer answers (tellJailbreak
 // decides).
@@ -47,29 +47,31 @@ struct Jailbreak
 	JailbreakBy by = JailbreakBy::Unknown;
 	std::string installer; // the id of the provider whose installer answers; "" when none does
 	std::vector<std::string> folders; // the known ones in /data, looked for when nothing names it
+	std::vector<std::string> together; // more than one runs at once: all of them, which can get in each other's way
 
-	// It named itself; otherwise `name` is from the folder it once left in /data.
+	// It named itself, or NOVA sees it run; otherwise `name` is from the folder it once left in /data.
 	bool answered() const
 	{
-		return by == JailbreakBy::Api || by == JailbreakBy::Greeting || by == JailbreakBy::Port;
+		return by == JailbreakBy::Api || by == JailbreakBy::Greeting || by == JailbreakBy::Port || by == JailbreakBy::Nova;
 	}
 
 	// "ps4" or "ps5", for a console whose type is not known; "" for a nexHEN
-	// known only by its folder: it runs on both.
+	// known only by its folder or by NOVA: it runs on both.
 	const char *kind() const
 	{
 		const auto seen = [this](const char *hen) {
-			return name == hen || std::find(folders.begin(), folders.end(), hen) != folders.end();
+			return name == hen || std::find(folders.begin(), folders.end(), hen) != folders.end()
+				|| std::find(together.begin(), together.end(), hen) != together.end();
 		};
 		if(seen("etaHEN") || seen("OnionHEN"))
 			return "ps5";
-		return name == "nexHEN" && by == JailbreakBy::Folder ? "" : "ps4";
+		return name == "nexHEN" && (by == JailbreakBy::Folder || by == JailbreakBy::Nova) ? "" : "ps4";
 	}
 
 	bool operator==(const Jailbreak &other) const
 	{
 		return name == other.name && version == other.version && by == other.by && installer == other.installer
-			&& folders == other.folders;
+			&& folders == other.folders && together == other.together;
 	}
 	bool operator!=(const Jailbreak &other) const { return !(*this == other); }
 };

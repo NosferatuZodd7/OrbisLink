@@ -375,7 +375,8 @@ public:
 		// the versions checked, so another one is not held back.
 		const bool answered = facts.jailbreak.installer == id();
 		report.detectedBy = answered ? QT_TRANSLATE_NOOP("Messages", "Its package server answered.")
-									 : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
+			: facts.jailbreak.by == JailbreakBy::Nova ? QT_TRANSLATE_NOOP("Messages", "NOVA sees it running.")
+													  : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		if(facts.ftpOk)
 		{
 			{

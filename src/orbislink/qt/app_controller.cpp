@@ -1479,7 +1479,15 @@ QVariantMap AppController::jailbreakNotes() const
 	for(auto it = jailbreaks_.cbegin(); it != jailbreaks_.cend(); ++it)
 	{
 		QString note;
-		if(it->by == provider::JailbreakBy::RpiAndFolder)
+		if(!it->together.empty())
+		{
+			QStringList names;
+			for(const std::string &name : it->together)
+				names << QString::fromStdString(name);
+			note = tr("Running at the same time: %1. They can get in each other's way: restart the console and start only one.")
+					   .arg(names.join(QStringLiteral(", ")));
+		}
+		else if(it->by == provider::JailbreakBy::RpiAndFolder)
 			note = tr("The Remote Package Installer answers, and only %1's folder is in /data: %1 itself did not say its "
 					  "name.").arg(QString::fromStdString(it->name));
 		else if(it->by == provider::JailbreakBy::Folder)
@@ -3988,7 +3996,7 @@ void AppController::helpNotSaid(const std::string &address)
 bool AppController::goesByNexHen(const std::string &address) const
 {
 	const provider::Jailbreak runs = jailbreaks_.value(QString::fromStdString(address));
-	return consoleIsPs5(address) && !runs.answered() && (runs.name.empty() || runs.name == "nexHEN")
+	return consoleIsPs5(address) && !runs.answered() && runs.together.empty() && (runs.name.empty() || runs.name == "nexHEN")
 		&& (settingsFor(settings_, address).installerPort == 9090 || runs.name == "nexHEN");
 }
 

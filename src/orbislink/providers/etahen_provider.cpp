@@ -140,6 +140,7 @@ public:
 		report.detectedBy = dpi ? QT_TRANSLATE_NOOP("Messages", "Its DPI v2 installer answered.")
 			: facts.jailbreak.by == JailbreakBy::Greeting ? QT_TRANSLATE_NOOP("Messages", "Its FTP server's greeting.")
 			: facts.jailbreak.by == JailbreakBy::Port ? QT_TRANSLATE_NOOP("Messages", "Its FTP server, on port 1337.")
+			: facts.jailbreak.by == JailbreakBy::Nova ? QT_TRANSLATE_NOOP("Messages", "NOVA sees it running.")
 													  : QT_TRANSLATE_NOOP("Messages", "Its folder in /data, over FTP.");
 		// No version over the network: DPI v2's page is what was checked.
 		CapabilityInfo &install = report.capabilities[Capability::Install];

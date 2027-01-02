@@ -120,7 +120,7 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
-	enum class Function { Space, Notice, Register }; // their names are only in the builds with NOVA
+	enum class Function { Space, Notice, Register, Enablers }; // their names are only in the builds with NOVA
 	QString spaceState() const { return functionState(Function::Space); }
 	QString spaceNote() const { return functionNote(spaceState(), false); }
 	QString noticeState() const { return functionState(Function::Notice); }
@@ -207,6 +207,10 @@ public:
 	Q_INVOKABLE void stopDisks();
 	// What is due now; a timer calls it twice a second while it watches.
 	void tickDisks();
+	// Which jailbreak its console runs, asked of NOVA for as long as this PC is logged in to the console on the page, and told
+	// to provider::consoleRuns(). A timer calls it every 30 s.
+	void tickEnablers();
+	bool readingEnablers() const { return readingEnablers_; }
 	// The notices switch, per console, off by default. Off, nothing is sent.
 	// On only where noticeState is "ready".
 	Q_INVOKABLE bool noticesOn(const QString &consoleId, const QString &address) const;
@@ -282,6 +286,8 @@ private:
 #endif
 	const ConsoleEntry *consoleEntry(const QString &consoleId, const QString &address) const;
 	void setDisks(const QVariantList &disks);
+	void watchEnablers(const QString &consoleId, std::shared_ptr<NovaLink> link);
+	void stopEnablers();
 	void storeNotices(const QString &consoleId, const QString &address, bool on);
 	void clearFunctions(const QString &consoleId, const QString &address);
 	void updateConsole(const QString &consoleId, const QString &address, const std::function<void(ConsoleEntry &)> &change);
@@ -370,6 +376,11 @@ private:
 	qint64 disksPause_ = 0; // from one reading's start to the next one's
 	int disksFailures_ = 0; // readings that failed in a row
 	QSet<QString> disksFailing_; // what the log already said; "" for the whole reading
+	QTimer *enablersTimer_;
+	QString enablersId_; // whose: the session's console
+	std::shared_ptr<NovaLink> enablersLink_; // the login's own: each login makes NOVA write to the console's disk
+	bool readingEnablers_ = false;
+	int enablersGeneration_ = 0;
 	bool sendingNotice_ = false;
 	QString noticeMessage_;
 	bool noticeMessageIsError_ = false;

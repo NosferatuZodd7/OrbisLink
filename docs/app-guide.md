@@ -239,7 +239,7 @@ jailbreak is warmed in bronze.
 | **FTP** | Makes it the console in use and opens the Files tab, without Remote Play. |
 | 🔗 | Registers this PC for Remote Play (the console shows an 8-digit PIN). |
 | ✕ | Removes the console from the list (asks first). |
-| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why. |
+| Gold badge | The console has a jailbreak (FTP answers): its name, or **HEN** when it is not known which; the tooltip says why, and warns when two run at once. |
 | 👤 Account ⌄ (console in use) | The account (PSID) Remote Play goes in with on this console. A click lists the saved accounts — the one in use ticked, the ones this PC is not registered with on this console marked — and **Manage accounts…** (Settings → Account IDs). The choice is kept for this console. |
 
 The state at the card's foot: **Ready**, **In rest mode**, **Checking…**,
@@ -479,7 +479,8 @@ a newer or an older OrbisLink, nothing is sent and the dialog says why.
 
 Tick that you understand NOVA's traffic is not encrypted (home network only),
 then **Connect NOVA**: the app turns on NOVA's LAN access on the console over
-FTP (keeping a backup of its settings), sends NOVA to the jailbreak's ELF
+FTP (keeping a backup of its settings), lets NOVA tell the apps which jailbreak runs,
+sends NOVA to the jailbreak's ELF
 loader (port 9021) and pairs through that loader's connection, with no code to
 type. **Cancel** stops it while it checks and downloads, before anything on the
 console changes. After that the button is **Close**: closing the window does not

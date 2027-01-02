@@ -78,6 +78,7 @@ Loaded whatRuns(const std::string &host, uint16_t ftpPort)
 	provider::consoleGreeted(host, facts.ftpGreeting);
 	loaded.another = loaded.another || (!named && provider::takesPs5Port(host) && tcpProbe(host, console.installerPort, 1200));
 	provider::findJailbreak(console, provider::makeConsoleProviders(console), facts);
+	loaded.another = loaded.another || !facts.jailbreak.together.empty();
 	if(facts.jailbreak.answered() && facts.jailbreak.by != provider::JailbreakBy::Port)
 		loaded.name = facts.jailbreak.name;
 	return loaded;

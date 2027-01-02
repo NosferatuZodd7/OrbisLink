@@ -22,6 +22,8 @@ struct Known
 	bool goldHen = false, goldHenFolder = false;
 	bool savedAsPs5 = false; // from its own answer, another day
 	bool refused = false; // said in the log already
+	std::vector<std::string> runs; // what its NOVA said
+	int64_t runsUntilMs = 0;
 };
 
 std::mutex mutex;
@@ -58,7 +60,10 @@ void consoleGreeted(const std::string &host, const std::string &greeting)
 	{
 		its.goldHen = ftpServerFromGreeting(greeting).name == "GoldHEN";
 		if(!its.greeted)
+		{
 			its.askAgainMs = 0; // it came back: another may be there
+			its.runs.clear();
+		}
 	}
 	its.greeted = !greeting.empty();
 }
@@ -67,6 +72,21 @@ void consoleHasFolders(const std::string &host, const std::vector<std::string> &
 {
 	const std::lock_guard<std::mutex> lock(mutex);
 	consoles[host].goldHenFolder = std::find(folders.begin(), folders.end(), "GoldHEN") != folders.end();
+}
+
+void consoleRuns(const std::string &host, const std::vector<std::string> &enablers, int64_t goodForMs)
+{
+	const std::lock_guard<std::mutex> lock(mutex);
+	consoles[host].runs = enablers;
+	consoles[host].runsUntilMs = monotonicMillis() + goodForMs;
+}
+
+std::vector<std::string> enablersThatRun(const std::string &host)
+{
+	const std::lock_guard<std::mutex> lock(mutex);
+	const auto found = consoles.find(host);
+	return found == consoles.end() || monotonicMillis() >= found->second.runsUntilMs ? std::vector<std::string>()
+																					  : found->second.runs;
 }
 
 void consolesSavedAsPs5(const std::set<std::string> &hosts)

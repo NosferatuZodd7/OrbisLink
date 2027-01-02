@@ -85,13 +85,11 @@ struct Console
 		settings.checkForUpdates = false;
 	}
 
-	// The app with these arguments; what it printed.
-	QByteArray run(const QStringList &arguments, const std::function<bool()> &done, int timeoutMs)
+	void start(QProcess &app, const QStringList &arguments)
 	{
 		QFile file(home.filePath("config/orbislink/settings.json"));
 		CHECK(file.open(QIODevice::WriteOnly) && file.write(settings.toJson().c_str()) > 0);
 		file.close();
-		QProcess app;
 		QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
 		environment.insert("HOME", home.path());
 		environment.insert("XDG_CONFIG_HOME", home.filePath("config"));
@@ -99,6 +97,12 @@ struct Console
 		app.setProcessEnvironment(environment);
 		app.setProcessChannelMode(QProcess::MergedChannels);
 		app.start(ORBISLINK_GUI, QStringList { "--software" } + arguments);
+	}
+	// The app with these arguments; what it printed.
+	QByteArray run(const QStringList &arguments, const std::function<bool()> &done, int timeoutMs)
+	{
+		QProcess app;
+		start(app, arguments);
 		QByteArray said;
 		for(int waited = 0; waited < timeoutMs && !done() && !app.waitForFinished(100); waited += 100)
 			said += app.readAll();
@@ -109,6 +113,24 @@ struct Console
 			app.waitForFinished();
 		}
 		return said + app.readAll();
+	}
+	// The window is asked this, twice a second, until it answers that; its last answer.
+	QByteArray asks(const QByteArray &expression, const QByteArray &answer, int timeoutMs)
+	{
+		QProcess app;
+		start(app, { "--selftest-ask" });
+		QByteArray said, last;
+		for(int waited = 0; waited < timeoutMs && last != answer && app.state() != QProcess::NotRunning; waited += 500)
+		{
+			app.write(expression + "\n");
+			app.waitForReadyRead(500);
+			for(said += app.readAll(); said.contains('\n'); said.remove(0, said.indexOf('\n') + 1))
+				if(said.startsWith('['))
+					last = said.left(said.indexOf('\n')).trimmed();
+		}
+		app.kill();
+		app.waitForFinished();
+		return last;
 	}
 	std::vector<std::string> notices()
 	{
@@ -153,6 +175,18 @@ ORBISLINK_TEST(the_page_shows_the_nova_that_answers)
 	CHECK(said.contains("Layout win:nova-live 1280x800: clean") && said.contains("Layout win:nova-live 900x480: clean"));
 	std::lock_guard<std::mutex> lock(console.mutex);
 	CHECK(console.log.find("login ok") != std::string::npos);
+}
+
+// Only GoldHEN's folder is there, left from before; NOVA sees what runs.
+ORBISLINK_TEST(the_window_names_the_jailbreak_nova_sees_and_warns_of_two)
+{
+	Console console;
+	const QByteArray asked = "[app.jailbreaks[app.consoleAddress], app.jailbreakNotes[app.consoleAddress]]";
+	QByteArray wanted = "[[\"nexHEN\",\"\"]]";
+	CHECK_EQ(console.asks(asked, wanted, 60000).toStdString(), wanted.toStdString());
+	console.bridge->set_enablers({ { "running", { { "nexhen", "yes" }, { "etahen", "yes" } } } });
+	wanted = "[[\"HEN\",\"Running at the same time: etaHEN, nexHEN. They can get in each other's way: restart the console and start only one.\"]]";
+	CHECK_EQ(console.asks(asked, wanted, 60000).toStdString(), wanted.toStdString());
 }
 
 // A NOVA this PC is not paired with: "Pair" asks for its code, on the console's screen or in another tool's output.

@@ -232,8 +232,9 @@ already has a jailbreak and pairs this PC with it in one go
   yet**: the builds tried on the PS4 below still wrote `config.json` in place.
 - The backup is one, shared by every app. NOVA writes its defaults over a file
   it cannot read, so before a change the values are compared with it, but for
-  the five the apps set (`bridge.lan_enabled`, `features.disk_space`,
-  `features.notify`, `features.screen_approval`, `features.remote_play`): when another one differs or is missing, nothing is
+  the six the apps set (`bridge.lan_enabled`, `features.disk_space`,
+  `features.notify`, `features.screen_approval`, `features.remote_play`,
+  `features.enablers`): when another one differs or is missing, nothing is
   written and the app asks whether to keep the settings there now or bring the
   saved ones back. A missing file is made from the `-old` another run left
   beside it, else from the backup, never from defaults.
@@ -259,6 +260,10 @@ already has a jailbreak and pairs this PC with it in one go
 - `features.screen_approval` and `features.remote_play` are turned on the same way,
   only from **Prepare the console** (`NovaController::allowRegister()` after its
   question, or in Connect NOVA's own write when it was opened there for a PS5).
+- `features.enablers` (which jailbreak runs, read-only) is turned on by every
+  **Connect NOVA**, in the write of the LAN access, as the app itself goes by it. On
+  a console set up before this, it comes with the next **Connect NOVA**; no other
+  press writes it, and an older NOVA takes no notice of it.
 - NOVA's ELF takes the payloads' turn (`PayloadsController::hold()`): none is
   sent while another is on its way.
 - **Reconnect** (paired, no Bridge answering, e.g. after a restart) sends
@@ -340,6 +345,17 @@ Passed on one PS4 with nexHEN 1.10 build 75, OrbisLink v1.4.5-dev.172 and NOVA
 v0.1.0-dev.1: connecting, pairing, restarting the console and reconnecting. With
 NOVA connected, a PS2 game was converted, installed and played, and Remote Play
 had picture and sound. FTP answered; browsing folders was not confirmed.
+
+### Which jailbreak runs (NOVA builds)
+
+`system.getEnablers` (protocol draft 1.2, §10.9; not seen on a console yet). The
+connection each login opens stays open for it while that console is on the page, and
+`NovaController::tickEnablers()` asks every 30 s: a login of its own each time would
+make NOVA write to the console's disk. What runs goes to `provider::consoleRuns()`,
+where whoever asks which jailbreak it is finds it
+([PROVIDERS.md](PROVIDERS.md#which-jailbreak-runs)): the pages, the store, the
+payloads page and the question before nexHEN is sent over another. With a NOVA that
+lacks the function, or has it off, nothing is asked and the rule is the one without NOVA.
 
 ### Free space and notices on the console's screen (NOVA builds)
 

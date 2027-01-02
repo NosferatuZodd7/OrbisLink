@@ -5,6 +5,7 @@
 #include "orbislink/providers/nova_rules.h"
 
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -56,6 +57,17 @@ struct NovaDisk
 	int64_t freeBytes = 0;
 	int64_t totalBytes = 0;
 	std::string error;
+};
+
+// Which enablers (HENs) run on the console, as NOVA sees its processes (PROTOCOL.md §10.9). Unknown: it cannot tell, or
+// did not say; always so for GoldHEN and HyperHEN.
+struct NovaEnablers
+{
+	enum class Runs { Unknown, No, Yes };
+	std::map<std::string, Runs> enablers; // by the names the app shows: every one it knows
+	Runs kstuff = Runs::Unknown; // never No: its process may end once its work is done
+	Runs toolbox = Runs::Unknown; // NOVA's own enabler
+	std::vector<std::string> running() const;
 };
 
 // One line of NOVA's own log (diagnostics.getLogs; NOVA leaves codes, secrets
@@ -140,9 +152,10 @@ public:
 	bool codeOnScreen() const; // where beginPairing()'s code is; a NOVA before §10.7 always says its output
 
 	// Logs in with a stored credential, reads the manifest and who answered
-	// (system.getInfo when the pairing may call it), and closes.
+	// (system.getInfo when the pairing may call it), and closes; with `stay`
+	// the connection is left open for the next call, when it worked.
 	NovaLinkResult login(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
-		NovaSessionInfo *out, int timeoutMs = 5000);
+		NovaSessionInfo *out, int timeoutMs = 5000, bool stay = false);
 
 	// Both log in first: CAPABILITY_UNSUPPORTED, with nothing asked, when the
 	// manifest does not offer it to this PC; PROTOCOL_ERROR when another
@@ -154,6 +167,9 @@ public:
 	// it does when the connection is lost midway, with what was answered in `out`.
 	NovaLinkResult readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs = 5000);
+	// Which enablers run there now; keeps its connection as readDisks() does. Not more than once every 10 s.
+	NovaLinkResult readEnablers(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, NovaEnablers *out, int timeoutMs = 5000);
 	// The last lines of NOVA's log, oldest first, at most `most`; then closes.
 	NovaLinkResult readLog(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, size_t most, std::vector<NovaLogLine> *out, int timeoutMs = 5000);
