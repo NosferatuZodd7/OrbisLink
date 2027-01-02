@@ -425,6 +425,16 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	endif()
 	add_test(NAME test_nova_controller COMMAND test_nova_controller)
 	set_tests_properties(test_nova_controller PROPERTIES RESOURCE_LOCK nova_port) # Connect NOVA looks for one there first
+	if(TARGET orbislink_nova AND TARGET nova::mock_bridge)
+		add_executable(test_nova_console test_nova_console.cpp
+			${CMAKE_SOURCE_DIR}/src/orbislink/qt/nova_console_controller.cpp)
+		set_target_properties(test_nova_console PROPERTIES AUTOMOC ON)
+		target_link_libraries(test_nova_console PRIVATE orbislink_core Qt6::Core orbislink_nova nova::mock_bridge)
+		target_include_directories(test_nova_console PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+		target_compile_definitions(test_nova_console PRIVATE
+			NOVA_SDK_FIXTURES="${ORBISLINK_NOVA_SDK_SOURCE}/fixtures")
+		add_test(NAME test_nova_console COMMAND test_nova_console)
+	endif()
 	# The screen "Prepare the console": the registration through NOVA, from its first question to the PIN forgotten.
 	add_executable(test_prepare_controller test_prepare_controller.cpp
 		${CMAKE_SOURCE_DIR}/src/orbislink/qt/prepare_controller.cpp)

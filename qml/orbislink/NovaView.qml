@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// NOVA's page (builds with NOVA, experimental), about the console in use: the
+// NOVA's page (builds with NOVA, experimental), about the console in use, in
+// two tabs: the console itself (NovaConsole.qml), and the connection: the
 // cable between the console and this PC with the one thing to do next
 // (NovaLink.qml), the free space, what this PC may show and send, what NOVA
 // lets it do, NOVA's log; and, apart from the rest, ending the pairing.
@@ -23,6 +24,9 @@ Item {
                                   && Qt.application.state !== Qt.ApplicationSuspended
     readonly property bool wide: board.width >= 720
     readonly property bool lacksSpace: novaState.session && novaState.spaceState === "missing"
+    // 0 the console, 1 the connection; until one is chosen, the console while NOVA is connected.
+    property int chosenTab: -1
+    readonly property int tab: chosenTab >= 0 ? chosenTab : novaState.session ? 0 : 1
     property bool detailsOpen: false
     property bool logOpen: false
 
@@ -40,7 +44,10 @@ Item {
     Component.onCompleted: askNewest()
     Connections {
         target: novaState
-        function onAddressChanged() { root.askNewest() }
+        function onAddressChanged() {
+            root.chosenTab = -1
+            root.askNewest()
+        }
         function onTypeChanged() { root.askNewest() }
         // NOVA's log goes with the login it was read with.
         function onSessionChanged() { root.logOpen = false }
@@ -115,6 +122,8 @@ Item {
         case "READ_TELEMETRY": return qsTr("The free space, and NOVA's measurements of itself")
         case "READ_DIAGNOSTICS": return qsTr("NOVA's own log")
         case "NOTIFY_CONSOLE": return qsTr("The notices on the TV")
+        case "MANAGE_POWER": return qsTr("Turning the console off and restarting it")
+        case "MANAGE_INSTALLS": return qsTr("The console's own queue of installs")
         }
         return qsTr("Nothing on the console uses it today")
     }
@@ -138,32 +147,6 @@ Item {
                .filter(function (line) { return line.length > 0 }).join("\n")
     }
 
-    component Card: Plate {
-        default property alias content: inner.data
-        implicitHeight: inner.implicitHeight + 2 * padding
-        ColumnLayout {
-            id: inner
-            anchors.fill: parent
-            anchors.margins: parent.padding
-            spacing: Theme.space3
-        }
-    }
-    component Heading: Text {
-        textFormat: Text.PlainText
-        Layout.fillWidth: true
-        color: Theme.textPrimary
-        font: Theme.typeCardTitle
-        wrapMode: Text.WordWrap
-        Accessible.role: Accessible.Heading
-        Accessible.name: text
-    }
-    component Small: Text {
-        Layout.fillWidth: true
-        color: Theme.textSecondary
-        font: Theme.typeCaption
-        wrapMode: Text.WordWrap
-        textFormat: Text.PlainText
-    }
     // A plain fact, with a sign before it.
     component Fact: RowLayout {
         property alias iconName: sign.name
@@ -238,7 +221,9 @@ Item {
             title: root.framed ? qsTr("NOVA") : ""
             page: "nova"
             rule: false
-            subtitle: root.shallow ? "" : qsTr("A small program that runs on the console and talks to this PC.")
+            subtitle: root.shallow ? "" : root.tab === 0 && novaState.session
+                      ? qsTr("How the console is now. The numbers change every 5 seconds.")
+                      : qsTr("A small program that runs on the console and talks to this PC.")
             Tag {
                 text: qsTr("Experimental")
                 Accessible.description: tried.text
@@ -258,6 +243,43 @@ Item {
             StyledButton {
                 text: qsTr("Show the consoles")
                 onClicked: window.showConsoles()
+            }
+        }
+
+        Item {
+            id: tabs
+            visible: novaState.address.length > 0
+            Layout.fillWidth: true
+            implicitHeight: pageTabs.implicitHeight
+            ShelfTile.TabTrack {
+                width: parent.width
+                height: pageTabs.height
+            }
+            TabBar {
+                id: pageTabs
+                objectName: "novaTabs"
+                width: Math.min(implicitWidth, parent.width)
+                currentIndex: root.tab
+                spacing: 0
+                background: null
+                StyledTab {
+                    width: implicitWidth
+                    text: qsTr("Console")
+                    onClicked: root.chosenTab = 0
+                }
+                StyledTab {
+                    width: implicitWidth
+                    text: qsTr("Connection")
+                    onClicked: root.chosenTab = 1
+                }
+            }
+            Connections {
+                target: root
+                // A tab pressed breaks the bar's own binding.
+                function onTabChanged() {
+                    pageTabs.currentIndex = root.tab
+                    body.contentY = 0
+                }
             }
         }
 
@@ -286,6 +308,7 @@ Item {
 
                 NovaLink {
                     objectName: "novaLink"
+                    visible: root.tab === 1
                     Layout.fillWidth: true
                     shallow: root.shallow
                     awake: root.awake
@@ -312,20 +335,55 @@ Item {
                     text: qsTr("The app is still busy with NOVA on %1. The buttons here work again once it ends.").arg(novaState.workingOn)
                 }
 
+                // How turning the console off goes: in both tabs, as NOVA's connection ends with it.
+                Banner {
+                    objectName: "novaPowerMessage"
+                    visible: novaConsole.powerMessage.length > 0 && novaConsole.powerAddress === novaState.address
+                    Layout.fillWidth: true
+                    tone: novaConsole.powerFailed ? "error" : "info"
+                    text: novaConsole.powerMessage
+                }
+
+                NovaConsole {
+                    id: consoleTab
+                    objectName: "novaConsole"
+                    visible: root.tab === 0 && novaState.session
+                    Layout.fillWidth: true
+                    wide: root.wide
+                    space: space
+                    follows: visible && space.onScreen
+                    onPairAgain: pairDialog.start(novaState.consoleId, novaState.address, novaState.port, novaState.noticesOn, false, true)
+                }
+                NovaParts.Card {
+                    objectName: "novaNotThere"
+                    visible: root.tab === 0 && !novaState.session
+                    Layout.fillWidth: true
+                    NovaParts.Heading { text: qsTr("NOVA is not connected to this PC") }
+                    NovaParts.Small {
+                        font: Theme.typeBody
+                        text: qsTr("The console's temperatures, its queue of installs and turning it off show here while it is.")
+                    }
+                    StyledButton {
+                        text: qsTr("Show the connection")
+                        onClicked: root.chosenTab = 1
+                    }
+                }
+
                 GridLayout {
+                    visible: root.tab === 1
                     Layout.fillWidth: true
                     columns: root.wide ? 2 : 1
                     columnSpacing: Theme.space3
                     rowSpacing: Theme.space3
 
                     // ── the disks
-                    Card {
+                    NovaParts.Card {
                         objectName: "novaSpaceCard"
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 54
 
-                        Heading { text: qsTr("Free space") }
+                        NovaParts.Heading { text: qsTr("Free space") }
                         Text {
                             textFormat: Text.PlainText
                             Layout.fillWidth: true
@@ -348,10 +406,11 @@ Item {
                             id: space
                             objectName: "novaSpace"
                             visible: novaState.spaceOn
+                            alsoShown: root.visible && root.tab === 0
                             Layout.fillWidth: true
                             awake: root.awake
                         }
-                        Small {
+                        NovaParts.Small {
                             visible: novaState.spaceOn
                             text: space.ready ? qsTr("A USB drive shows here while it is plugged into the console.")
                                 : !novaState.session ? qsTr("The numbers show here while NOVA answers.")
@@ -361,12 +420,12 @@ Item {
                     }
 
                     // ── the two switches
-                    Card {
+                    NovaParts.Card {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.preferredWidth: 46
 
-                        Heading { text: qsTr("Choices") }
+                        NovaParts.Heading { text: qsTr("Choices") }
                         StyledCheck {
                             objectName: "novaSpaceSwitch"
                             text: qsTr("Show the free space of the disks")
@@ -390,7 +449,7 @@ Item {
                                 root.choose(novaState.spaceOn, wanted)
                             }
                         }
-                        Small {
+                        NovaParts.Small {
                             objectName: "novaNoticeNote"
                             text: novaState.session && (novaState.noticeState === "missing" || novaState.noticeState === "unavailable")
                                   ? nova.noticeNote
@@ -405,7 +464,7 @@ Item {
                             text: qsTr("Send a test notice")
                             onClicked: nova.sendTestNotice(novaState.consoleId, novaState.address, novaState.port)
                         }
-                        Small {
+                        NovaParts.Small {
                             objectName: "novaNoticeResult"
                             visible: novaState.noticesOn && novaState.session && text.length > 0
                             color: nova.noticeMessageIsError ? Theme.errorText : Theme.textSecondary
@@ -414,7 +473,7 @@ Item {
                             Accessible.name: text
                         }
                         Item { Layout.fillHeight: true }
-                        Small {
+                        NovaParts.Small {
                             text: novaState.answers
                                   ? qsTr("NOVA reads these choices only as it starts: one it was not started with needs a restart of the console.")
                                   : qsTr("What you choose goes with NOVA and works right after connecting.")
@@ -423,10 +482,11 @@ Item {
                 }
 
                 // ── what NOVA lets this PC do
-                Card {
+                NovaParts.Card {
+                    visible: root.tab === 1
                     Layout.fillWidth: true
 
-                    Heading { text: qsTr("What OrbisLink can do through NOVA") }
+                    NovaParts.Heading { text: qsTr("What OrbisLink can do through NOVA") }
                     GridLayout {
                         Layout.fillWidth: true
                         columns: root.wide ? 2 : 1
@@ -445,6 +505,13 @@ Item {
                             tone: given ? Theme.ok : Theme.textSecondary
                             text: novaState.noticesOn ? qsTr("Show notices on the TV, because you turned them on.")
                                                       : qsTr("Show notices on the TV, only if you turn them on.")
+                        }
+                        Fact {
+                            readonly property bool given: novaState.powerState === "ready"
+                            iconName: given ? "check" : "minus"
+                            tone: given ? Theme.ok : Theme.textSecondary
+                            text: given ? qsTr("Turn the console off, restart it and install what is on it, because you allowed it.")
+                                        : qsTr("Turn the console off, restart it and install what is on it, only if you allow it.")
                         }
                         Fact {
                             iconName: "close"
@@ -467,7 +534,7 @@ Item {
                         open: root.detailsOpen
                         onClicked: root.detailsOpen = !root.detailsOpen
                     }
-                    Small {
+                    NovaParts.Small {
                         visible: root.detailsOpen
                         text: novaState.granted.length > 0 ? qsTr("The permissions this PC was given as it was paired:")
                               : qsTr("The permissions this PC asks for as it is paired (and NOTIFY_CONSOLE with the notices on):")
@@ -502,18 +569,19 @@ Item {
                             }
                         }
                     }
-                    Small {
+                    NovaParts.Small {
                         visible: root.detailsOpen && text.length > 0
                         text: root.capabilitiesText()
                     }
                 }
 
                 // ── NOVA's log
-                Card {
+                NovaParts.Card {
+                    visible: root.tab === 1
                     Layout.fillWidth: true
 
-                    Heading { text: qsTr("NOVA's log") }
-                    Small {
+                    NovaParts.Heading { text: qsTr("NOVA's log") }
+                    NovaParts.Small {
                         text: !novaState.session ? qsTr("It can be read while NOVA is connected.")
                             : !novaState.readsLog ? qsTr("The console does not let this PC read it.")
                             : qsTr("The last lines NOVA wrote, for when something fails. Read as you open it.")
@@ -529,7 +597,7 @@ Item {
                                 nova.readLog(novaState.consoleId, novaState.address, novaState.port)
                         }
                     }
-                    Small {
+                    NovaParts.Small {
                         visible: root.logOpen && text.length > 0
                         text: nova.logNote.length > 0 ? nova.logNote : nova.log.length === 0 ? qsTr("Nothing in it.") : ""
                     }
@@ -569,14 +637,14 @@ Item {
                 }
 
                 // ── apart from the rest: ending it
-                Card {
+                NovaParts.Card {
                     objectName: "novaEnd"
-                    visible: novaState.paired
+                    visible: novaState.paired && root.tab === 1
                     Layout.fillWidth: true
                     Layout.topMargin: Theme.space3
 
-                    Heading { text: qsTr("End the pairing") }
-                    Small {
+                    NovaParts.Heading { text: qsTr("End the pairing") }
+                    NovaParts.Small {
                         text: qsTr("Forgetting this PC ends only its own pairing. Removing NOVA ends every one, the TV's too: it goes "
                                    + "over FTP, so the console has to be on, and NOVA does not have to answer.")
                     }

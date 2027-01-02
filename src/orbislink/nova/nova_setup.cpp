@@ -72,17 +72,17 @@ NovaSetupResult readLocalElf(const std::string &path, std::vector<uint8_t> *elf)
 
 // The ELF to send: the picked file, else the newest release, else (only when
 // GitHub cannot be reached) the one kept on this PC. Checked before it leaves here.
-NovaSetupResult fetchElf(const NovaSetupTarget &target, const std::string &pickedFile, const NovaSetupDeps &deps,
+NovaSetupResult fetchElf(const std::string &console, const std::string &pickedFile, const NovaSetupDeps &deps,
 	std::vector<uint8_t> *elf)
 {
 	if(!pickedFile.empty())
 		return readLocalElf(pickedFile, elf);
 	stage(deps, NovaSetupStage::Downloading);
 	std::string bytes;
-	NovaSetupResult result = newestNovaElf(target.console, deps.release, &bytes);
+	NovaSetupResult result = newestNovaElf(console, deps.release, &bytes);
 	if(result.error == NovaSetupError::Unreachable)
 	{
-		const NovaSetupResult kept = keptNovaElf(target.console, deps.release, &bytes);
+		const NovaSetupResult kept = keptNovaElf(console, deps.release, &bytes);
 		if(kept.ok())
 			result = kept;
 	}
@@ -126,7 +126,8 @@ bool settingsLost(const std::string &current, const std::string &saved)
 		return false;
 	const nlohmann::json there = now.flatten(), kept = copy.flatten();
 	const std::set<std::string> ours = { "/bridge/lan_enabled", "/features/disk_space", "/features/notify",
-		"/features/screen_approval", "/features/remote_play", "/features/enablers", "/features/temperatures" };
+		"/features/screen_approval", "/features/remote_play", "/features/enablers", "/features/temperatures", "/features/power",
+		"/features/installs" };
 	for(const auto &one : kept.items())
 		if(ours.count(one.key()) == 0
 			&& (!there.contains(one.key()) || there[one.key()] != one.value()))
@@ -218,6 +219,8 @@ NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEn
 			on.remotePlay = isOn(now, "/features/remote_play");
 			on.enablers = isOn(now, "/features/enablers");
 			on.temperatures = isOn(now, "/features/temperatures");
+			on.power = isOn(now, "/features/power");
+			on.installs = isOn(now, "/features/installs");
 			const std::optional<bool> lan = isOn(now, "/bridge/lan_enabled") ? std::optional<bool>(true) : std::nullopt;
 			if(!mergeNovaConfig(backup, lan, on, &before, &reason))
 				return fail(NovaSetupError::ConfigRefused, reason);
@@ -498,6 +501,8 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		{ "features", "remote_play", functions.remotePlay ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "enablers", functions.enablers ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "temperatures", functions.temperatures ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "power", functions.power ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "installs", functions.installs ? std::optional<bool>(true) : std::nullopt },
 	};
 	auto refuse = [why](const std::string &reason) {
 		if(why)
@@ -782,7 +787,7 @@ NovaSetupResult sendNova(const NovaSetupTarget &target, const std::string &picke
 		return loader;
 
 	std::vector<uint8_t> elf;
-	NovaSetupResult fetched = fetchElf(target, pickedFile, deps, &elf);
+	NovaSetupResult fetched = fetchElf(target.console, pickedFile, deps, &elf);
 	if(fetched.ok() && !cancelled(deps))
 	{
 		tag = fetched.release.tag;
@@ -869,6 +874,99 @@ NovaSetupResult lookForNova(const NovaSetupTarget &target, const NovaSetupDeps &
 	const NovaSetupResult running = checkRunning(target,
 		NovaCredentialStore(deps.credentialsPath).load(target.consoleId, target.host), deps, &answered);
 	return answered ? running : fail(NovaSetupError::NotRunning, "no NOVA answers on port " + std::to_string(target.bridgePort));
+}
+
+NovaSetupResult sendNovaToolbox(const NovaSetupTarget &target, bool whileUnknown, const NovaSetupDeps &deps)
+{
+	const NovaDeviceCredential saved = NovaCredentialStore(deps.credentialsPath).load(target.consoleId, target.host);
+	if(!saved.valid())
+		return fail(NovaSetupError::Pairing, "this PC is not paired with NOVA on that console");
+	// A good result with `runs` unset: it may go.
+	bool runs = false;
+	const auto look = [&]() -> NovaSetupResult {
+		if(std::string why; target.mayChange && !target.mayChange(&why))
+			return fail(NovaSetupError::AnotherConsole, why);
+		NovaEnablers told;
+		const NovaLinkResult read = NovaLink().readEnablers(target.host, target.bridgePort, saved, {}, &told);
+		if(!read.ok)
+			logWarning("Connect NOVA: which enablers run: " + read.code + " " + read.message); // not known, then
+		runs = told.toolbox == NovaEnablers::Runs::Yes;
+		const std::vector<std::string> others = told.running();
+		if(!runs && !others.empty())
+		{
+			NovaSetupResult result = fail(NovaSetupError::OtherEnabler, others.front() + " runs on the console");
+			result.other = others.front();
+			return result;
+		}
+		// GoldHEN is a PS4's, and HyperHEN never shows: the toolbox looks for it by itself.
+		bool known = !told.enablers.empty();
+		for(const auto &[name, state] : told.enablers)
+			known = known && (state != NovaEnablers::Runs::Unknown || name == "GoldHEN" || name == "HyperHEN");
+		if(!runs && !known && !whileUnknown)
+			return fail(NovaSetupError::EnablerUnknown, "NOVA does not say whether another enabler runs");
+		return NovaSetupResult();
+	};
+	stage(deps, NovaSetupStage::Checking);
+	if(const NovaSetupResult now = look(); runs || !now.ok())
+		return now;
+	if(const NovaSetupResult loader = checkLoader(target, deps); !loader.ok())
+		return loader;
+	std::vector<uint8_t> elf;
+	NovaSetupResult fetched = fetchElf(kNovaToolbox, std::string(), deps, &elf);
+	if(cancelled(deps))
+		return fail(NovaSetupError::Cancelled, "cancelled before anything was sent to the console");
+	if(!fetched.ok())
+		return fetched;
+	if(const NovaSetupResult now = look(); runs || !now.ok())
+		return now;
+
+	stage(deps, NovaSetupStage::Sending);
+	std::string said; // its one line: that it started, or why not
+	PayloadSender::Options options;
+	options.connectTimeoutMs = target.connectTimeoutMs;
+	options.mayChange = target.mayChange;
+	options.listenMs = target.bridgeWaitMs;
+	options.onLine = [&said](const std::string &line) {
+		if(!startsWith(line, "NOVA toolbox"))
+			return true;
+		said = line;
+		return false;
+	};
+	const PayloadSender::Result sent = PayloadSender::send(target.host, target.loaderPort, elf, options);
+	if(!sent.sent)
+		return fail(sent.refused ? NovaSetupError::AnotherConsole : sent.dropped ? NovaSetupError::SendDropped : NovaSetupError::PortClosed,
+			sent.error);
+	logInfo("Connect NOVA: the toolbox " + fetched.release.tag + " says: " + (said.empty() ? "nothing" : said));
+	if(said.find(": not started.") != std::string::npos && said.find("already running") == std::string::npos)
+	{
+		NovaSetupResult result = fail(NovaSetupError::ToolboxRefused, said);
+		if(const size_t other = said.find("Another enabler is running: "); other != std::string::npos)
+		{
+			result.error = NovaSetupError::OtherEnabler;
+			result.other = trim(said.substr(other + 28));
+			while(endsWith(result.other, "."))
+				result.other.pop_back();
+			// It names what runs there: a program, and these two have others' names.
+			if(startsWith(result.other, "hen_"))
+				result.other = "etaHEN";
+			else if(startsWith(result.other, "onion_"))
+				result.other = "OnionHEN";
+		}
+		return result;
+	}
+	// NOVA finds it by itself within seconds, and only a login after that says that the queue is there.
+	stage(deps, NovaSetupStage::Starting);
+	const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(target.bridgeWaitMs);
+	while(std::chrono::steady_clock::now() < deadline)
+	{
+		NovaEnablers told;
+		if(NovaLink().readEnablers(target.host, target.bridgePort, saved, {}, &told).ok && told.toolbox == NovaEnablers::Runs::Yes)
+			return fetched;
+		if(said.empty() && sent.closedByConsole)
+			break; // it ended, and said nothing
+		std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+	}
+	return said.empty() ? fail(NovaSetupError::ToolboxRefused, "the toolbox did not say that it started") : fetched;
 }
 
 NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps)

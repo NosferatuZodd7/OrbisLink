@@ -437,6 +437,7 @@ if(ORBISLINK_BUILD_GUI)
 			src/orbislink/qt/window_chrome.cpp
 			src/orbislink/qt/web_remote_controller.cpp
 			src/orbislink/qt/nova_controller.cpp
+			src/orbislink/qt/nova_console_controller.cpp
 			src/orbislink/qt/prepare_controller.cpp
 			src/orbislink/qt/prepare_host.cpp
 			$<$<BOOL:${ORBISLINK_ENABLE_STREAM}>:${CMAKE_CURRENT_SOURCE_DIR}/src/orbislink/qt/audio_output.cpp>

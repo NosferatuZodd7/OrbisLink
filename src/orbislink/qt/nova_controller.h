@@ -74,6 +74,11 @@ class NovaController : public QObject
 	Q_PROPERTY(QString noticeNote READ noticeNote NOTIFY changed)
 	// The same of registering this PC for Remote Play with no PIN typed (remoteplay.register).
 	Q_PROPERTY(QString registerState READ registerState NOTIFY changed)
+	// And of turning the console off or restarting it, of its own queue of installs, and of which enablers run.
+	Q_PROPERTY(QString powerState READ powerState NOTIFY changed)
+	Q_PROPERTY(QString installsState READ installsState NOTIFY changed)
+	Q_PROPERTY(QString enablersState READ enablersState NOTIFY changed)
+	Q_PROPERTY(QString sensorsState READ sensorsState NOTIFY changed)
 	// While watchDisks() reads them: {disk, state: "space", "absent" or
 	// "failed", free, total} each, no number older than 15 s; empty before the
 	// first reading ended. It has a signal of its own, sent only when something
@@ -126,12 +131,17 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
-	enum class Function { Space, Notice, Register, Enablers, Sensors }; // their names are only in the builds with NOVA
+	enum class Function { Space, Notice, Register, Enablers, Sensors, Power, Installs }; // their names are only in the builds with NOVA
 	QString spaceState() const { return functionState(Function::Space); }
 	QString spaceNote() const { return functionNote(spaceState(), false); }
 	QString noticeState() const { return functionState(Function::Notice); }
 	QString noticeNote() const { return functionNote(noticeState(), true); }
 	QString registerState() const { return functionState(Function::Register); }
+	QString powerState() const { return functionState(Function::Power); }
+	QString installsState() const { return functionState(Function::Installs); }
+	QString enablersState() const { return functionState(Function::Enablers); }
+	QString sensorsState() const { return functionState(Function::Sensors); }
+	int sessionPort() const { return sessionPort_; }
 	QVariantList disks() const { return disks_; }
 	QVariantMap sensors() const { return sensors_; }
 	bool readingDisks() const { return readingDisks_; }
@@ -179,6 +189,11 @@ public:
 		const QString &settings = QString());
 	Q_INVOKABLE bool registerWaits(const QString &consoleId, const QString &address) const;
 	Q_INVOKABLE bool registerRefused(const QString &consoleId, const QString &address) const;
+	// The same for letting this PC control the console: turn it off, restart it, and install through its own queue.
+	Q_INVOKABLE void allowControl(const QString &consoleId, const QString &address, int ftpPort,
+		const QString &settings = QString());
+	Q_INVOKABLE bool controlWaits(const QString &consoleId, const QString &address) const;
+	Q_INVOKABLE bool controlRefused(const QString &consoleId, const QString &address) const;
 	// Who answered the first login there, for a call of one's own (NovaLink).
 	provider::NovaIdentity identityOf(const QString &consoleId, const QString &address) const;
 
@@ -192,8 +207,9 @@ public:
 	// and only then does setNotices() come on.
 	// `remotePlay`: with the permission to register for Remote Play too, and
 	// the ones it has now; the console gives it only for a code on its screen.
+	// `control`: the same with the two of allowControl().
 	Q_INVOKABLE void beginPairing(const QString &consoleId, const QString &address, int port, bool notices = false,
-		bool remotePlay = false);
+		bool remotePlay = false, bool control = false);
 	Q_INVOKABLE void completePairing(const QString &code);
 	// Of a pairing by code only: a running Connect NOVA goes on (cancelSetup()).
 	Q_INVOKABLE void cancelPairing();
@@ -242,11 +258,18 @@ public:
 	// `settings` "keep" or "saved". `remotePlay`: with the two settings of
 	// allowRegister() written beside the LAN access, so they work at once.
 	// An older NOVA that runs is replaced, but with Remote Play on it asks (replaceAsked), and is called again with `whileInUse`.
+	// `control`: with the settings of allowControl(). `toolbox`: on a PS5, NOVA's toolbox is sent after it, now and after each
+	// Connect or Reconnect from then on, unless another enabler runs there.
 	Q_INVOKABLE bool setupAvailable(bool ps5) const;
 	Q_INVOKABLE bool sendAgreed(const QString &consoleId, const QString &address) const;
 	Q_INVOKABLE void connectNova(const QString &consoleId, const QString &address, int ftpPort, bool agreed,
 		const QString &elfFile = QString(), bool notices = false, const QString &settings = QString(), bool remotePlay = false,
-		bool whileInUse = false);
+		bool whileInUse = false, bool control = false, bool toolbox = true);
+	// NOVA's toolbox (nova/nova_setup.h) to the PS5 this PC is logged in to. When it cannot be told whether another enabler
+	// runs it asks (toolboxAsked), and is called again with `whileUnknown`.
+	Q_INVOKABLE void sendToolbox(const QString &consoleId, const QString &address, bool whileUnknown = false);
+	// Whether it goes with NOVA there (`toolbox` above; yes until somebody said no).
+	Q_INVOKABLE bool toolboxWanted(const QString &consoleId, const QString &address) const;
 	// Stops Connect NOVA before it touches the console; later it goes on, and says how it went.
 	Q_INVOKABLE void cancelSetup();
 	// Whether the last good file for that console is on this PC, and, after
@@ -269,6 +292,9 @@ signals:
 	// `functions`: what asks is the write of chooseFunctions()'s, which may have waited for a login.
 	void settingsAsked(bool functions);
 	void replaceAsked();
+	void toolboxAsked();
+	// The console's queue of installs came to be one this PC may use, or no longer is.
+	void installerChanged();
 	// Connect, Reconnect or Remove NOVA ended: how, in words. Not when it was stopped, nor for a question.
 	void setupEnded(const QString &message, bool error);
 	// Connect NOVA found one that runs and that this PC has to pair with: nothing was sent. beginPairing() on that
@@ -289,6 +315,9 @@ private:
 	void settleFunctions(const QString &consoleId, const QString &address);
 	NovaSetupTarget setupTarget(const QString &consoleId, const QString &address) const;
 	void sendNotice(const QString &consoleId, const QString &address, int port, NovaNotice notice);
+	void startToolbox(const QString &consoleId, const QString &address, bool whileUnknown, bool byItself);
+	// The console's queue, given to the installers of this app while the last login says that it is ready.
+	void offerInstaller(const QString &consoleId, const QString &address, int port);
 	// After a pairing that asked for them: on, if the console granted them.
 	void turnNoticesOn(const QString &consoleId, const QString &address);
 	bool diskFresh(const QString &disk) const;
@@ -309,6 +338,7 @@ private:
 	void say(const QString &text, bool error);
 	void loadPaired();
 	void clearSession();
+	void allow(QSet<QString> &asked, const QString &consoleId, const QString &address, int ftpPort, const QString &settings);
 	void logIn(const QString &consoleId, const QString &address, int port);
 	// The console on the page answers, and this PC is paired with it and not logged in.
 	bool loginDue() const;
@@ -327,7 +357,7 @@ private:
 	QString pairConsoleId_;
 	QString pairAddress_;
 	int pairPort_ = 0;
-	bool pairNotices_ = false, pairRemotePlay_ = false;
+	bool pairNotices_ = false, pairRemotePlay_ = false, pairControl_ = false;
 	int tries_ = 0; // wrong codes so far
 	qint64 noticesHeldUntil_ = 0; // NOVA asked to wait (ms since the epoch)
 #endif
@@ -350,6 +380,9 @@ private:
 	// Consoles ("id|address") with allowRegister()'s settings on and not started with yet, and that refused the permission.
 	// shortcut: until the app closes; then the settings are found on already and it says again that NOVA has to start.
 	QSet<QString> registerAsked_, registerRefused_;
+	QSet<QString> controlAsked_, controlRefused_; // the same of allowControl()
+	QString toolboxDue_; // whose NOVA was just connected: the toolbox goes after its login
+	QString installerFor_; // the address whose queue this app installs through now
 	// The console on the page, while its Bridge answers.
 	QString seenId_, seenAddress_;
 	QString pageAddress_; // the console on the page, with a NOVA or not

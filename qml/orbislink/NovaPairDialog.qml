@@ -25,6 +25,8 @@ GlassDialog {
     property bool notices: false
     // And the one to register for Remote Play.
     property bool remotePlay: false
+    // And the ones to turn the console off and use its queue of installs.
+    property bool control: false
     property bool again: false
     // Paired already, and the console does not take it any more: only a login says that the new pairing is there.
     property bool replaces: false
@@ -40,9 +42,10 @@ GlassDialog {
     readonly property bool canSend: ready && nova.waitingForCode && field.text.length === 6
 
     // `id`: the console's Remote Play host-id ("" while not known). Asks at once: `withNotices` was explained before.
-    function start(id, consoleAddress, bridgePort, withNotices, forRemotePlay) {
+    function start(id, consoleAddress, bridgePort, withNotices, forRemotePlay, forControl) {
         make(id, consoleAddress, bridgePort, withNotices === true, false)
         remotePlay = forRemotePlay === true
+        control = forControl === true
         ask()
     }
     function startForNotices(id, consoleAddress, bridgePort) {
@@ -53,7 +56,7 @@ GlassDialog {
         address = consoleAddress
         port = bridgePort
         notices = forNotices
-        remotePlay = false
+        remotePlay = control = false
         again = explained
         replaces = !explained && nova.pairedWith(id, consoleAddress)
         loggedIn = false
@@ -63,7 +66,7 @@ GlassDialog {
     }
     function ask() {
         asked = true
-        nova.beginPairing(consoleId, address, port, notices, remotePlay)
+        nova.beginPairing(consoleId, address, port, notices, remotePlay, control)
     }
     function send() {
         if (canSend)
@@ -112,6 +115,7 @@ GlassDialog {
                   : qsTr("Enter the 6-digit code that NOVA shows for %1. After three wrong codes the pairing is "
                          + "cancelled.").arg(dialog.address)
                     + (dialog.remotePlay ? " " + qsTr("It also asks for the permission to register this PC for Remote Play.") : "")
+                    + (dialog.control ? " " + qsTr("It also asks for the permission to turn the console off, restart it and install on it.") : "")
         }
         StyledField {
             id: field

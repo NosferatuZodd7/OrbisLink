@@ -79,8 +79,11 @@
         <file alias="DiscDropDialog.qml">DiscDropDialog.qml</file>
         <file alias="ArchivePasswordDialog.qml">ArchivePasswordDialog.qml</file>
         <file alias="NovaConnectDialog.qml">NovaConnectDialog.qml</file>
+        <file alias="NovaChart.qml">NovaChart.qml</file>
+        <file alias="NovaConsole.qml">NovaConsole.qml</file>
         <file alias="NovaLink.qml">NovaLink.qml</file>
         <file alias="NovaPairDialog.qml">NovaPairDialog.qml</file>
+        <file alias="NovaParts.qml">NovaParts.qml</file>
         <file alias="NovaSpace.qml">NovaSpace.qml</file>
         <file alias="NovaState.qml">NovaState.qml</file>
         <file alias="NovaSteps.qml">NovaSteps.qml</file>

@@ -7,6 +7,7 @@
 #include "orbislink/common/log.h"
 #include "orbislink/nova/nova_credentials.h"
 #include "orbislink/nova/nova_link.h"
+#include "orbislink/providers/console_provider.h"
 #include "orbislink/providers/console_said.h"
 #include "orbislink/providers/nova_probe.h"
 #include "orbislink/qt/nova_controller.h"
@@ -1661,6 +1662,208 @@ ORBISLINK_TEST(remote_play_is_allowed_on_the_console_and_then_by_a_code_on_its_s
 	pair(again, true, false);
 	CHECK(nova.grantedScopes().contains("PAIR_REMOTE_PLAY"));
 	CHECK(!nova.identityOf("host-a", "127.0.0.1").helloProvider.empty());
+}
+
+// Turning it off, restarting it and its queue of installs, in one choice: allowed on the console, then by a code on its screen.
+ORBISLINK_TEST(control_is_allowed_on_the_console_and_then_by_a_code_on_its_screen)
+{
+	freshStore();
+	std::mutex mutex;
+	std::string screen;
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.rate_limits = false;
+	config.output_closed = config.screen_approval = true;
+	config.on_screen_code = [&](const std::string &code, const std::string &, const std::vector<std::string> &) {
+		std::lock_guard<std::mutex> lock(mutex);
+		screen = code;
+	};
+	nova::mock::MockBridge mock(config);
+	const int port = mock.listen("127.0.0.1", 0).value();
+	nova::Capability off;
+	for(const char *id : { "power.off", "installs.queue" })
+	{
+		off.id = id;
+		mock.set_capability(off);
+	}
+	test::FakeFtpServer ftp;
+	CHECK(ftp.start());
+	ftp.makeFolder("/data/nova");
+	ftp.putFile("/data/nova/config.json", R"({"schema_version":2,"features":{"files":false}})");
+	NovaController nova(host());
+	const auto pair = [&](bool remotePlay, bool control) {
+		nova.beginPairing("host-a", "127.0.0.1", port, false, remotePlay, control);
+		CHECK(waitFor([&]() { return nova.waitingForCode(); }));
+		std::string code;
+		{
+			std::lock_guard<std::mutex> lock(mutex);
+			code = screen;
+		}
+		nova.completePairing(QString::fromStdString(code));
+		CHECK(waitFor([&]() { return nova.sessionAddress() == "127.0.0.1" && !nova.busy() && !nova.waitingForCode(); }));
+	};
+	const auto queue = []() { return provider::novaInstaller("127.0.0.1"); };
+	pair(true, false);
+	CHECK(nova.powerState() == "off" && nova.installsState() == "off" && !nova.controlWaits("host-a", "127.0.0.1"));
+	nova.allowControl("host-a", "127.0.0.1", ftp.port());
+	CHECK(waitFor([&]() { return !nova.busy() && nova.message().contains("Saved on the console"); }));
+	CHECK(nlohmann::json::parse(ftp.file("/data/nova/config.json"))["features"]
+		== nlohmann::json::parse(R"({"files":false,"screen_approval":true,"power":true,"installs":true})"));
+	CHECK(nova.controlWaits("host-a", "127.0.0.1") && !nova.registerWaits("host-a", "127.0.0.1"));
+
+	// As the next NOVA has them: not given by the old pairing, and given by a new one, with what this PC had.
+	off.supported = off.available = true;
+	off.permission_required = nova::Scope::ManagePower;
+	off.id = "power.off";
+	mock.set_capability(off);
+	off.permission_required = nova::Scope::ManageInstalls;
+	off.id = "installs.queue";
+	mock.set_capability(off);
+	nova.refresh("host-a", "127.0.0.1", port);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.powerState() == "refused" && nova.installsState() == "refused" && !nova.controlWaits("host-a", "127.0.0.1"));
+	CHECK(!queue());
+	pair(false, true);
+	CHECK(nova.powerState() == "ready" && nova.installsState() == "ready" && !nova.controlRefused("host-a", "127.0.0.1"));
+	CHECK(nova.grantedScopes().contains("PAIR_REMOTE_PLAY"));
+	CHECK(queue()); // one of the app's installers from now on
+	pair(true, false);
+	CHECK(nova.powerState() == "ready");
+	// The toolbox ended: no longer.
+	off.available = false;
+	mock.set_capability(off);
+	nova.refresh("host-a", "127.0.0.1", port);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(nova.installsState() == "unavailable" && !queue());
+	off.available = true;
+	mock.set_capability(off);
+	nova.refresh("host-a", "127.0.0.1", port);
+	CHECK(waitFor([&]() { return !nova.busy(); }));
+	CHECK(queue());
+	nova.forget("host-a", "127.0.0.1");
+	CHECK(!queue());
+}
+
+namespace {
+
+// An ELF loader that hands back one line for what it is sent.
+struct AnsweringLoader
+{
+	socket_t sock;
+	std::atomic<int> taken { 0 };
+	std::function<void()> onLoad;
+	std::thread thread;
+	explicit AnsweringLoader(const char *address, std::string line)
+	{
+		initSocketsOnce();
+		sock = socket(AF_INET, SOCK_STREAM, 0);
+		int yes = 1;
+		setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&yes), sizeof(yes));
+		struct sockaddr_in addr {};
+		addr.sin_family = AF_INET;
+		addr.sin_port = htons(9021);
+		inet_pton(AF_INET, address, &addr.sin_addr);
+		CHECK(bind(sock, reinterpret_cast<struct sockaddr *>(&addr), sizeof(addr)) == 0 && ::listen(sock, 8) == 0);
+		thread = std::thread([this, line = std::move(line)]() {
+			for(socket_t client; (client = ::accept(sock, nullptr, nullptr)) >= 0; closeSocketHandle(client))
+			{
+				char buffer[256];
+				if(::recv(client, buffer, sizeof(buffer), 0) <= 0)
+					continue; // it only looked whether one is here
+				++taken;
+				if(onLoad)
+					onLoad();
+				::send(client, line.data(), line.size(), 0);
+			}
+		});
+	}
+	~AnsweringLoader()
+	{
+		::shutdown(sock, SHUT_RDWR);
+		closeSocketHandle(sock);
+		thread.join();
+	}
+};
+
+} // namespace
+
+// On a PS5 it goes by itself once NOVA is connected, which went well whatever comes of it; and by its button.
+ORBISLINK_TEST(the_toolbox_goes_after_nova_and_never_beside_another)
+{
+	const char *at = "127.0.0.5";
+	freshStore();
+	settings.consoles = { consoleAt(at, "ps5") };
+	nova::mock::MockBridgeConfig config;
+	config.fixtures_dir = NOVA_SDK_FIXTURES;
+	config.rate_limits = false;
+	nova::mock::MockBridge bridge(config);
+	CHECK(bridge.listen(at, kNovaBridgePort).ok());
+	nova::ScopeSet scopes = nova::protocol::default_scopes(nova::ClientKind::Desktop);
+	scopes.add(nova::Scope::ManageInstalls);
+	const nova::DeviceCredentials made = bridge.add_device("OrbisLink", nova::ClientKind::Desktop, scopes);
+	NovaDeviceCredential credential;
+	credential.address = at;
+	credential.deviceId = made.device_id;
+	credential.deviceSecret = made.device_secret;
+	credential.clientName = "OrbisLink";
+	credential.grantedScopes = scopes.to_strings();
+	CHECK(NovaCredentialStore(NovaCredentialStore::defaultPath()).save(credential));
+	const auto runs = [&bridge](const char *nexhen, const char *ours) {
+		bridge.set_enablers({ { "running", { { "nexhen", nexhen }, { "etahen", "no" }, { "onionhen", "no" } } },
+			{ "kstuff", "unknown" }, { "toolbox", ours } });
+		nova::Capability queue;
+		queue.id = "installs.queue";
+		queue.supported = true;
+		queue.available = std::string(ours) == "yes";
+		queue.permission_required = nova::Scope::ManageInstalls;
+		bridge.set_capability(queue);
+	};
+	AnsweringLoader loader(at, "NOVA toolbox 0.1.0: started. The PC can be turned off now.\n");
+	loader.onLoad = [&]() { runs("no", "yes"); };
+	test::FakeGitHub github;
+	NovaController::Host app = host();
+	app.download = [&github](const std::string &url, size_t maxBytes, const std::atomic<bool> *) { return github.answer(url, maxBytes); };
+	NovaController nova(app);
+	nova.noticeBridge("", at, kNovaBridgePort);
+	const auto idle = [&]() { CHECK(waitFor([&]() { return !nova.busy() && nova.sessionAddress() == at; }, 20000)); };
+	idle();
+	const auto connect = [&](bool toolbox) {
+		nova.connectNova("", at, test::closedPort(), true, QString(), false, QString(), false, false, false, toolbox);
+		idle();
+	};
+	runs("no", "no");
+	connect(false);
+	CHECK(!nova.toolboxWanted("", at) && nova.message().contains("connected"));
+	// A release from before it: nothing is said, and NOVA is connected.
+	connect(true);
+	CHECK(nova.toolboxWanted("", at) && !nova.messageIsError() && !nova.message().contains("toolbox"));
+	nova.sendToolbox("", at);
+	idle();
+	CHECK(nova.messageIsError() && nova.message().contains("no test version of NOVA's toolbox"));
+	github.publish("0.1.0", 5, "\x7f" "ELF" "ps4", "\x7f" "ELF" "ps5", "1.0", "\x7f" "ELF" "toolbox");
+	// Beside nexHEN it stays out, and that is no failure of what was asked.
+	runs("yes", "no");
+	connect(true);
+	CHECK(!nova.messageIsError() && nova.message().contains("connected") && nova.message().contains("nexHEN is running"));
+	// Not known: asked only after a press.
+	QStringList asked;
+	QObject::connect(&nova, &NovaController::toolboxAsked, [&]() { asked << nova.message(); });
+	runs("unknown", "no");
+	connect(true);
+	CHECK(asked.isEmpty());
+	nova.sendToolbox("", at);
+	idle();
+	CHECK(asked.size() == 1 && !nova.messageIsError());
+	CHECK_EQ(loader.taken.load(), 0);
+
+	runs("no", "no");
+	connect(true);
+	CHECK(waitFor([&]() { return !nova.busy() && nova.installsState() == "ready"; }, 20000));
+	CHECK_EQ(loader.taken.load(), 1);
+	CHECK(nova.message().contains("connected") && nova.message().contains("toolbox runs on the console"));
+	CHECK(provider::novaInstaller(at));
+	nova.forget("", at);
+	settings.consoles.clear();
 }
 
 // One thing at a time on the console's loader: while a payload is on its way NOVA is not sent, and the turn is given back.

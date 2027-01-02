@@ -34,7 +34,7 @@ struct FakeGitHub
 
 	// v<version>-dev.<n>, as NOVA-HEN publishes it. Returns its tag.
 	std::string publish(const std::string &version, int n, const std::string &ps4, const std::string &ps5,
-		const std::string &protocol = "1.0")
+		const std::string &protocol = "1.0", const std::string &toolbox = std::string())
 	{
 		const std::string tag = "v" + version + "-dev." + std::to_string(n);
 		nlohmann::json assets = nlohmann::json::array();
@@ -50,6 +50,8 @@ struct FakeGitHub
 			{ "commit", std::string(40, 'a') },
 			{ "nova_sdk", { { "commit", std::string(40, 'b') }, { "protocol", protocol } } },
 			{ "files", { { "ps4", entry("nova-hen-ps4.elf", ps4) }, { "ps5", entry("nova-hen-ps5.elf", ps5) } } } };
+		if(!toolbox.empty())
+			manifests[tag]["files"]["toolbox-ps5"] = entry("nova-toolbox-ps5.elf", toolbox);
 		add("nova-hen-manifest.json", "sha256:" + std::string(64, 'c'));
 		add("LICENSE", "sha256:" + std::string(64, 'd'));
 		// Newest first, as GitHub lists them.

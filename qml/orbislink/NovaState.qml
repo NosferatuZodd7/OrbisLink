@@ -43,6 +43,15 @@ QtObject {
     property string noticeState: session ? nova.noticeState : ""
     property var disks: session ? nova.disks : []
     property var granted: session ? nova.grantedScopes : []
+    // The console's own sensors, turning it off, and its queue of installs (NovaConsole.qml).
+    property string sensorsState: session ? nova.sensorsState : ""
+    property var sensors: session ? nova.sensors : ({})
+    property string powerState: session ? nova.powerState : ""
+    property string installsState: session ? nova.installsState : ""
+    property var installs: session ? novaConsole.installs : []
+    property bool installsPaused: session && novaConsole.installsPaused
+    property bool installsKnown: session && novaConsole.installsKnown
+    property bool controlWaits: built && (nova.busy, nova.controlWaits(consoleId, address))
     property bool readsLog: session && nova.capabilities.some(function (c) { return c.id === "diagnostics" && c.usable })
     // What was said last, when it is about this console; and the other console something runs for.
     readonly property string message: built && (nova.message, nova.saidOf(consoleId, address)) ? nova.message : ""

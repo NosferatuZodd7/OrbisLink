@@ -28,13 +28,13 @@ constexpr auto fail = novaSetupFail;
 
 bool knownConsole(const std::string &console)
 {
-	return console == "ps4" || console == "ps5";
+	return console == "ps4" || console == "ps5" || console == kNovaToolbox;
 }
 
 // "nova-hen-ps4": its file's name without ".elf", and its name in the pins.
 std::string nameFor(const std::string &console)
 {
-	return "nova-hen-" + console;
+	return console == kNovaToolbox ? "nova-toolbox-ps5" : "nova-hen-" + console;
 }
 
 // For payload_catalog's checks; `name` must outlive it.

@@ -64,7 +64,10 @@ struct NovaFunctions
 	bool remotePlay = false;     // features.remote_play
 	bool enablers = false;       // features.enablers: which jailbreak runs
 	bool temperatures = false;   // features.temperatures: the console's own sensors, read-only
-	bool any() const { return diskSpace || notices || screenApproval || remotePlay || enablers || temperatures; }
+	// Turning the console off or restarting it, and its own queue of installs: each takes screenApproval too.
+	bool power = false;    // features.power
+	bool installs = false; // features.installs
+	bool any() const { return diskSpace || notices || screenApproval || remotePlay || enablers || temperatures || power || installs; }
 };
 
 // The settings on the console are not the ones the apps last saved a copy of (SettingsDiffer): which ones stay.
@@ -155,6 +158,12 @@ NovaSetupResult lookForNova(const NovaSetupTarget &target, const NovaSetupDeps &
 // pairing, no internet. With the console's LAN access off, LanOff: nothing is
 // written or sent. Its files are changed only for `functions`, after that check.
 NovaSetupResult reconnectNova(const NovaSetupTarget &target, const NovaSetupDeps &deps);
+
+// Sends NOVA's toolbox to a PS5 whose NOVA answers and is paired with this PC, and waits until it says that it started;
+// nothing when it runs already. Never beside another enabler: NOVA is asked which ones run, before the download and again
+// right before sending, and the toolbox looks by itself as it starts. One that NOVA cannot tell is EnablerUnknown, unless
+// `whileUnknown`, the user's yes (HyperHEN never shows, so it alone asks nothing).
+NovaSetupResult sendNovaToolbox(const NovaSetupTarget &target, bool whileUnknown, const NovaSetupDeps &deps);
 
 // Turns NOVA's functions on in the console's config.json, whether NOVA
 // runs or not, with all that changing the LAN access takes. NOVA reads

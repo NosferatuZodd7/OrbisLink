@@ -1833,14 +1833,24 @@ ORBISLINK_TEST(remote_play_is_two_lines_of_the_config_and_nothing_else)
 	CHECK(configOf(setup.console)["features"]["screen_approval"] == true && configOf(setup.console)["features"]["remote_play"] == true);
 	CHECK_EQ(configOf(setup.console)["bridge"]["port"].get<int>(), 7711);
 	// So with the one that goes with every Connect; and gone from there, it is no difference to ask about.
-	setup.console.files[kNovaConfigPath] = R"({"schema_version":2,"features":{"enablers":true,"temperatures":true}})";
+	setup.console.files[kNovaConfigPath] = R"({"schema_version":2,"features":{"enablers":true,"temperatures":true,"power":true,"installs":true}})";
 	setup.console.files[kNovaConfigBackupPath] = saved;
 	CHECK(setNovaFunctions(space, deps).ok());
-	CHECK(configOf(setup.console)["features"]["enablers"] == true && configOf(setup.console)["features"]["temperatures"] == true);
+	for(const char *name : { "enablers", "temperatures", "power", "installs" })
+		CHECK(configOf(setup.console)["features"][name] == true);
 	CHECK(configOf(setup.console)["bridge"]["port"] == 7711);
 	setup.console.files[kNovaConfigBackupPath] = setup.console.files[kNovaConfigPath];
 	setup.console.files[kNovaConfigPath] = saved;
 	CHECK(setNovaFunctions(space, setup.deps()).ok());
+
+	// Turning it off and its queue: the two of them, and nothing of Remote Play's.
+	NovaFunctions control;
+	control.screenApproval = control.power = control.installs = true;
+	setup.console.files[kNovaConfigPath] = before;
+	setup.console.files.erase(kNovaConfigBackupPath);
+	CHECK(setNovaFunctions(control, setup.deps()).ok());
+	CHECK(configOf(setup.console)["features"] == nlohmann::json::parse(
+		R"({"screen_approval":true,"files":false,"notify":true,"later":3,"power":true,"installs":true})"));
 
 	// Broken, or it cannot be written: left as it is.
 	setup.console.files = { { kNovaConfigPath, "{\"schema_version\":2" } };
@@ -2354,6 +2364,78 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 	CHECK(is(facts, State::Failed, Action::CheckAgain));
 	facts.answers = true;
 	CHECK(is(facts, State::Failed, Action::Pair));
+}
+
+// NOVA's toolbox: to a paired console whose NOVA answers, and never beside another enabler.
+ORBISLINK_TEST(the_toolbox_goes_only_where_no_other_enabler_runs)
+{
+	const std::string toolbox = "\x7f" "ELF" "nova-toolbox-test";
+	Setup setup;
+	nova::mock::MockBridge bridge(bridgeConfig());
+	setup.target.bridgePort = bridge.listen("127.0.0.1", 0).value();
+	const auto runs = [&bridge](const nlohmann::json &running, const char *ours = "no") {
+		bridge.set_enablers({ { "running", running }, { "kstuff", "unknown" }, { "toolbox", ours } });
+	};
+	const nlohmann::json none = { { "nexhen", "no" }, { "etahen", "no" }, { "onionhen", "no" } };
+	FakeLoader loader(0, false);
+	setup.target.loaderPort = loader.port;
+	const auto send = [&](bool whileUnknown = false) { return sendNovaToolbox(setup.target, whileUnknown, setup.deps()); };
+	runs(none);
+	CHECK(send().error == NovaSetupError::Pairing);
+	const nova::DeviceCredentials made =
+		bridge.add_device("OrbisLink", nova::ClientKind::Desktop, nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	NovaDeviceCredential saved;
+	saved.consoleId = setup.target.consoleId;
+	saved.address = setup.target.host;
+	saved.deviceId = made.device_id;
+	saved.deviceSecret = made.device_secret;
+	saved.clientName = "OrbisLink";
+	CHECK(NovaCredentialStore(setup.credentials).save(saved));
+	// The releases from before it have none.
+	CHECK(send().error == NovaSetupError::NotPublished);
+	setup.github.publish("0.1.0", 2, kPs4, kPs5, "1.0", toolbox);
+	setup.github.asked.clear();
+
+	runs({ { "nexhen", "yes" }, { "etahen", "no" }, { "onionhen", "no" } });
+	const NovaSetupResult beside = send(true); // no yes sends it beside one that is seen
+	CHECK(beside.error == NovaSetupError::OtherEnabler);
+	CHECK_EQ(beside.other, std::string("nexHEN"));
+	runs({ { "nexhen", "no" }, { "etahen", "unknown" }, { "onionhen", "no" } });
+	CHECK(send().error == NovaSetupError::EnablerUnknown);
+	runs(none, "yes");
+	CHECK(send().ok());
+	CHECK(setup.github.asked.empty());
+	CHECK_EQ(loader.connections(), 0);
+
+	// One that comes during the download.
+	runs(none);
+	NovaSetupDeps deps = setup.deps();
+	deps.release.download = [&](const std::string &url, size_t maxBytes) {
+		runs({ { "nexhen", "no" }, { "etahen", "yes" }, { "onionhen", "no" } });
+		return setup.github.answer(url, maxBytes);
+	};
+	CHECK_EQ(sendNovaToolbox(setup.target, false, deps).other, std::string("etaHEN"));
+	CHECK_EQ(loader.connections(), 0);
+
+	// What it says as it starts: why not, in its own words or by the other one's name, or that it did.
+	runs(none);
+	loader.says = "NOVA toolbox 0.1.0: not started. Another enabler is running: hen_daemon.elf.\n";
+	const NovaSetupResult found = send();
+	CHECK(found.error == NovaSetupError::OtherEnabler);
+	CHECK_EQ(found.other, std::string("etaHEN"));
+	loader.says = "NOVA toolbox 0.1.0: not started. The console does not show all its running programs.\n";
+	CHECK(send().error == NovaSetupError::ToolboxRefused);
+	loader.says = "something else\n";
+	CHECK(send().error == NovaSetupError::ToolboxRefused);
+	loader.says = "NOVA toolbox 0.1.0: started. The PC can be turned off now.\n";
+	loader.onLoad = [&]() { runs(none, "yes"); };
+	runs({ { "nexhen", "unknown" } });
+	CHECK(send(true).ok());
+	const std::vector<uint8_t> received = loader.received();
+	CHECK_EQ(std::string(received.begin(), received.end()), toolbox);
+	CHECK_EQ(loader.connections(), 4);
+	CHECK(send().ok()); // there already
+	CHECK_EQ(loader.connections(), 4);
 }
 
 // It goes with every Connect, and nobody chose it: where it does not fit it stays out, and refuses nothing.

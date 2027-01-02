@@ -376,6 +376,9 @@ public:
 	std::shared_ptr<library::ActivityKeeper> activityAt(const std::string &address) const;
 	// Why something asked for now is not done: another device is at it. From any thread.
 	static QString otherIsAtIt(const library::ActivityJob &whose);
+	// Who sends or deletes something on that console now, this app included, in words; "" when nobody does, as far as it is
+	// known. `installing`: the title of what the console installs by itself.
+	QString atWorkAt(const QString &address, QString *installing) const;
 	// The same to copy files out of it: a PS5's as they are on its disk (Config::asStored).
 	FtpClient::Config ftpCopyConfigFor(const std::string &address) const;
 	// Whether that console's FTP answers: the services say for the one in

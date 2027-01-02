@@ -135,6 +135,8 @@ std::string Settings::toJson() const
 			input.set("nova_disk_space", Json::fromBool(*console.novaDiskSpace));
 		if(console.novaDiskSpaceRuns)
 			input.set("nova_disk_space_runs", Json::fromBool(true));
+		if(console.novaNoToolbox)
+			input.set("nova_no_toolbox", Json::fromBool(true));
 		if(console.ftpPort != 0)
 			input.set("ftp_port", Json::fromInt(console.ftpPort));
 		if(console.installerPort != 0)
@@ -408,6 +410,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 			if(input["nova_disk_space"].type() == Json::Type::Bool)
 				entry.novaDiskSpace = input["nova_disk_space"].toBool(false);
 			entry.novaDiskSpaceRuns = input["nova_disk_space_runs"].toBool(false);
+			entry.novaNoToolbox = input["nova_no_toolbox"].toBool(false);
 			const auto port = [&input](const char *key) {
 				const int64_t value = input[key].toInt(0);
 				return static_cast<uint16_t>(value > 0 && value <= 0xFFFF ? value : 0);

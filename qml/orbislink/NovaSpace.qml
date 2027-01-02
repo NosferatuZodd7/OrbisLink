@@ -16,7 +16,9 @@ Column {
     property bool awake: true
     spacing: Theme.space3
 
-    readonly property bool onScreen: visible && novaState.session && novaState.spaceOn
+    // The page shows what is read with it somewhere else (NovaConsole.qml), whether or not this is there to be seen.
+    property bool alsoShown: false
+    readonly property bool onScreen: (alsoShown || (visible && novaState.spaceOn)) && novaState.session
                                      && Window.visibility !== Window.Hidden && Window.visibility !== Window.Minimized
     function follow() {
         if (onScreen)

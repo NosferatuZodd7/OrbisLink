@@ -23,6 +23,10 @@ namespace orbislink {
 constexpr const char *kNovaOrigin = "https://github.com/NosferatuZodd7/NOVA-HEN";
 constexpr const char *kNovaLicence = "GPL-3.0-or-later";
 
+// In the place of a console's type: NOVA's toolbox for a PS5 (nova-toolbox-ps5.elf), the part that installs and has its menu
+// in the console's Settings. The same releases have it, and it is checked, pinned and kept the same way.
+constexpr const char *kNovaToolbox = "toolbox-ps5";
+
 // Every way Connect NOVA (this and nova_setup.h) can end.
 enum class NovaSetupError
 {
@@ -64,6 +68,9 @@ enum class NovaSetupError
 	NoCode,           // NOVA gave no pairing code: refused to, or not on the loader connection
 	Pairing,          // the Bridge refused the pairing or the login
 	NotConfirmed,     // removing NOVA needs the user's confirmation
+	OtherEnabler,     // the toolbox never runs beside another one (nexHEN…), which is `other`: nothing was sent
+	EnablerUnknown,   // NOVA cannot tell whether another one runs: nothing was sent, the user says whether to
+	ToolboxRefused,   // the toolbox was sent and did not start
 };
 
 struct NovaSetupResult
@@ -77,6 +84,7 @@ struct NovaSetupResult
 	bool replaced = false; // the one sent took the place of an older one
 	bool stays = false; // it failed, and the NOVA that ran goes on as it was
 	bool kept = false; // `release` is the one kept on this PC: GitHub could not be reached
+	std::string other; // the enabler that runs (OtherEnabler)
 	bool ok() const { return error == NovaSetupError::None; }
 };
 // That failure, said in the log too.

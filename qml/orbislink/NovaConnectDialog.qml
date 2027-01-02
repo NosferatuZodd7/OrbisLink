@@ -30,6 +30,9 @@ GlassDialog {
     property string mode: "connect"
     // With the two settings that registering for Remote Play with no PIN takes (PrepareDialog.qml).
     property bool remotePlay: false
+    // To be let to turn the console off, restart it and use its queue of installs; and, on a PS5, NOVA's toolbox after NOVA.
+    property bool control: false
+    property bool toolbox: true
     readonly property bool ready: typeof nova !== "undefined" && nova !== null && nova.built
     readonly property bool available: ready && nova.setupAvailable(ps5)
     // A file of the user's, sent instead of the release; "" for the release.
@@ -59,7 +62,8 @@ GlassDialog {
         ps5 = isPs5
         ftpPort = port
         elfFile = ""
-        started = agreed = whileInUse = false
+        started = agreed = whileInUse = control = false
+        toolbox = ready && nova.toolboxWanted(id, address)
         open()
         if (available && !removing && choosing !== true && nova.sendAgreed(id, address))
             send()
@@ -88,7 +92,7 @@ GlassDialog {
             nova.removeNova(consoleId, address, ftpPort, true, settings || "")
         else
             nova.connectNova(consoleId, address, ftpPort, agreed, elfFile, notices, settings || "", remotePlay,
-                             whileInUse)
+                             whileInUse, control, toolbox)
     }
 
     contentItem: GlassDialog.Body {
@@ -170,6 +174,22 @@ GlassDialog {
                 enabled: dialog.ready && !nova.busy
                 onClicked: elfDialog.open()
             }
+        }
+        StyledCheck {
+            objectName: "novaToolbox"
+            Layout.fillWidth: true
+            visible: !dialog.removing && !dialog.notices && dialog.explains && dialog.ps5
+            text: qsTr("Then send its toolbox too: installs that go on with this PC turned off. Never beside another HEN.")
+            checked: dialog.toolbox
+            onToggled: dialog.toolbox = checked
+        }
+        StyledCheck {
+            objectName: "novaControl"
+            Layout.fillWidth: true
+            visible: !dialog.removing && !dialog.notices && dialog.explains
+            text: qsTr("Let this PC turn the console off, restart it and install on it. A code on the TV confirms it.")
+            checked: dialog.control
+            onToggled: dialog.control = checked
         }
         EngravedRule {
             Layout.fillWidth: true

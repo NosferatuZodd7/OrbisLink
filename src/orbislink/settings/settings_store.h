@@ -78,11 +78,13 @@ struct ConsoleEntry
 	// has it on. On while it does not run: turned on here, as above.
 	std::optional<bool> novaDiskSpace;
 	bool novaDiskSpaceRuns = false; // on the console, as the last login saw it
+	// NOVA's toolbox (a PS5's) does not go with NOVA there: the person said so.
+	bool novaNoToolbox = false;
 
 	// It may be another console, or NOVA was removed from it.
 	void forgetNova()
 	{
-		novaAgreed = novaNotices = novaNoticesAsked = novaDiskSpaceRuns = false;
+		novaAgreed = novaNotices = novaNoticesAsked = novaDiskSpaceRuns = novaNoToolbox = false;
 		novaDiskSpace.reset();
 	}
 	// Its own ports; 0: the general ones (Settings).

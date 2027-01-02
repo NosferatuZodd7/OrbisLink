@@ -2134,6 +2134,38 @@ QString AppController::otherIsAtIt(const library::ActivityJob &whose)
 		: tr("Somebody is working on «%1» on this console from the phone: try again once that is done.")).arg(title);
 }
 
+QString AppController::atWorkAt(const QString &address, QString *installing) const
+{
+	const auto its = std::find_if(posts_.begin(), posts_.end(),
+		[host = address.toStdString()](const auto &one) { return !one.second.gone && one.second.entry.address == host; });
+	if(its == posts_.end())
+		return QString();
+	const ConsolePost &post = its->second;
+	const auto changes = [installing](const library::ActivityJob &job) {
+		if(job.state == "installing" && installing && installing->isEmpty())
+			*installing = QString::fromStdString(job.title.empty() ? job.titleId : job.title);
+		return job.state == "sending" || job.state == "removing";
+	};
+	std::vector<library::ActivityJob> ours;
+	if(post.queue)
+		ours = activityOfQueue(post.queue->tasks(), {}, post.queue->paused()).jobs;
+	if(post.besides)
+	{
+		std::lock_guard<std::mutex> lock(post.besides->mutex);
+		ours.insert(ours.end(), post.besides->jobs.begin(), post.besides->jobs.end());
+	}
+	for(const library::ActivityJob &job : ours)
+		if(changes(job))
+			return tr("OrbisLink is working on «%1» on this console: try again once it is done, or cancel it.")
+				.arg(QString::fromStdString(job.title.empty() ? job.titleId : job.title));
+	if(post.activity)
+		for(const library::ActivityKeeper::Other &other : post.activity->others())
+			for(const library::ActivityJob &job : other.activity.jobs)
+				if(!other.silent && changes(job))
+					return otherIsAtIt(job);
+	return QString();
+}
+
 FtpClient::Config AppController::ftpClientConfigFor(const std::string &address) const
 {
 	FtpClient::Config config = ftpClientConfig();

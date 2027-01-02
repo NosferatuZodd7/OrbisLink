@@ -9,6 +9,7 @@
 #include "orbislink/qt/leftovers_controller.h"
 #include "orbislink/qt/klog_controller.h"
 #include "orbislink/qt/trophies_controller.h"
+#include "orbislink/qt/nova_console_controller.h"
 #include "orbislink/qt/nova_controller.h"
 #include "orbislink/qt/web_remote_controller.h"
 #include "orbislink/qt/cheats_controller.h"
@@ -590,6 +591,23 @@ int main(int argc, char **argv)
 		[nova = nova.get()](const QString &address, bool install) { nova->jobEnded(address, install); });
 	QObject::connect(nova.get(), &NovaController::setupEnded, controller.get(), &AppController::askNovaAgain);
 #endif
+	// Filled in once the two Remote Play are there.
+	const auto endStreams = std::make_shared<std::function<void(const QString &)>>([](const QString &) {});
+	NovaConsoleController::Host consoleHost;
+	consoleHost.identity = [nova = nova.get()](const QString &id, const QString &address) { return nova->identityOf(id, address); };
+	consoleHost.endStreams = [endStreams](const QString &address) { (*endStreams)(address); };
+	consoleHost.atWork = [app = controller.get()](const QString &address, QString *installing) { return app->atWorkAt(address, installing); };
+	consoleHost.state = [](const std::string &address) {
+#ifdef ORBISLINK_HAS_STREAM
+		const HostInfo info = StreamDiscovery::peek(address, 1500);
+		return info.state == HostState::Ready ? QStringLiteral("ready") : info.state == HostState::Standby ? QStringLiteral("standby") : QString();
+#else
+		Q_UNUSED(address)
+		return QString();
+#endif
+	};
+	consoleHost.answers = [](const std::string &address, int port) { return tcpProbe(address, static_cast<uint16_t>(port), 1500); };
+	auto novaConsole = std::make_unique<NovaConsoleController>(consoleHost);
 #ifdef ORBISLINK_HAS_TRANSFER
 	// Sending a Remote Play registration to OrbisLinkTV (orbislink-transfer/1).
 	auto transfer = std::make_unique<TransferController>(controller.get());
@@ -628,6 +646,7 @@ int main(int argc, char **argv)
 	engine.rootContext()->setContextProperty(QStringLiteral("klog"), klog.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("webRemote"), webRemote.get());
 	engine.rootContext()->setContextProperty(QStringLiteral("nova"), nova.get());
+	engine.rootContext()->setContextProperty(QStringLiteral("novaConsole"), novaConsole.get());
 #ifdef ORBISLINK_HAS_TRANSFER
 	engine.rootContext()->setContextProperty(QStringLiteral("transfer"), transfer.get());
 #else
@@ -658,6 +677,11 @@ int main(int argc, char **argv)
 	stream2->setDemo(demoStream);
 	stream2->applySettings(controller->settings());
 	stream2->setDirectConsoles(controller->directConsoles());
+	*endStreams = [streams = QList<QPointer<StreamController>> { stream.get(), stream2.get() }](const QString &address) {
+		for(const QPointer<StreamController> &one : streams)
+			if(one && one->sessionAddress() == address)
+				one->stopStream();
+	};
 	// The consoles the sessions are on, whether any streams (the network
 	// work that waits), for the rest of the app.
 	// Guarded: on the way out the second controller goes first, and the first
