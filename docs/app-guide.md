@@ -714,10 +714,11 @@ window says it in steps, for the console in use and the jailbreak it runs
   the one last sent from this PC, else, in test builds, the one of its author's
   release, whose version and licence the question says. The console is looked at
   first: with no ELF loader the window above says so (run the jailbreak again), and
-  with nexHEN or anything of another enabler answering (its FTP, its package
-  installer) nothing is offered, nor in the half minute after an enabler was sent.
-  One that answers nowhere cannot be seen, and the question says so: if nexHEN,
-  etaHEN or OnionHEN is already loaded, choose *Not now*. Asked about a console
+  with anything of another enabler answering (its FTP, its package installer)
+  nothing is offered, nor in the half minute after an enabler was sent. One that
+  answers nowhere, or nexHEN with only its package server off, cannot be told, and
+  the question says so: if nexHEN, etaHEN or OnionHEN is already loaded, choose
+  *Not now*. Asked about a console
   at a time, with its name; never on a PS4. On 14.00–14.42 the question says that
   nexHEN 1.50 and older need `kstuff-14xx.elf` too: the app does not send it by itself.
   Right before it goes the console is asked once more: with an enabler running by then,

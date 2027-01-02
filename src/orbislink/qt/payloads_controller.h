@@ -218,6 +218,7 @@ private:
 		bool ps4 = false; // neither when that is not known
 		uint16_t firmware = 0; // a PS5's, 0 when not known
 		bool anyway = false;   // asked already
+		bool over = false;     // and said that it goes over another enabler
 	};
 	Loader loaderAt(int port) const;
 	// One payload at a time, so that an answer is always about the one that was asked about. False when another is on its way.
@@ -253,6 +254,7 @@ private:
 		QString name;
 		int port = 0;
 		QString address;
+		bool over = false; // the question said that another enabler runs
 	};
 	Unsent unsent_;
 	std::pair<QString, QString> sending_; // the file and its console, from when it is asked for until it ends or asks
