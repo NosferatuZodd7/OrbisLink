@@ -517,7 +517,7 @@
 		// What plays: nothing where the theme's own scene has the whole glass.
 		const plays = () => part ? PLAY[view.kind] : [], ALONE = ['dark', 'ready', 'partly'];
 		function share() {
-			const alone = ALONE.includes(view.kind); scene.place(alone);
+			const alone = ALONE.includes(view.kind); scene.place(alone, ['off', 'lost', 'refused'].includes(view.kind));
 			part = !scene.shown() ? 1 : alone ? 0 : 1 - $('scene').offsetWidth / canvas.clientWidth;
 		}
 		function picture() {
@@ -955,8 +955,8 @@
 			name = next; one = null; tired = false; last = pictures = over = 0; if (!next) { columns = 0; canvas.width = canvas.height = 0; return; }
 			if (!tile) makeNoise(); one = MAKE[next](); began = performance.now() - 1500; fit(); wake();
 		}
-		// Alone in the glass while there is nothing to tell there, beside the picture of the job otherwise.
-		function place(alone) { if (node.classList.contains('alone') === alone) return; node.classList.toggle('alone', alone); if (one) move(canvas, { fade: 0, scale: 0.96 }, 560); }
+		// Alone in the glass while there is nothing to tell there, beside the picture of the job otherwise, and never beside a failure.
+		function place(alone, gone) { node.classList.toggle('gone', gone); if (node.classList.contains('alone') === alone) return; node.classList.toggle('alone', alone); if (one) move(canvas, { fade: 0, scale: 0.96 }, 560); }
 		new ResizeObserver(() => { fit(); wake(); }).observe(node);
 		addEventListener('scroll', wake, { passive: true }); addEventListener('pageshow', wake); document.addEventListener('visibilitychange', wake); document.addEventListener('close', wake, true); // of any sheet
 		calm.addEventListener('change', () => { if (one && columns) draw(one.still); wake(); });
@@ -973,6 +973,8 @@
 	const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 	// What a person named, in a text of ours: a theme that writes in capitals leaves it as it is.
 	const putNamed = (node, text, name) => { if (node.textContent === text) return; const at = name ? text.indexOf(name) : -1, all = el('span'); if (at < 0) { node.textContent = text; return; } all.append(text.slice(0, at), el('span', 'own', name), text.slice(at + name.length)); node.replaceChildren(all); };
+	// A size is compared with others, and the themes have a type for it. In the default one the text stays in one piece: a cut moves its letters by a hair.
+	const sized = (node, text, again) => { if (again || node.textContent !== text) { node.classList.add('sized'); node.replaceChildren(...(theme === 'glass' ? [text] : text.split(/(\d[\d.,]* [KMGT]?B\b(?:\/s)?)/).map((part, i) => i % 2 ? el('span', 'data', part) : part))); } return node; };
 	function el(tag, cls, text) {
 		const node = document.createElement(tag);
 		if (cls) node.className = cls;
@@ -1372,6 +1374,9 @@
 	function relight() {
 		for (const [hue, glass, name] of HUES) hue.splice(0, 3, ...(theme === 'glass' ? glass : rgb(name)));
 		const sign = $('pause').sign, deed = sign && sign.deed; if (deed) { sign.deed = ''; sign.show(deed, false, true); }
+		for (const node of document.querySelectorAll('.sized')) sized(node, node.textContent, true);
+		// Tactical on a phone without a condensed type: what has little room is written as much smaller as the type is wider.
+		const g = document.createElement('canvas').getContext('2d'); g.font = '700 100px ' + css('--type'); document.documentElement.style.setProperty('--fit', Math.min(1, 480 / g.measureText('RECEBIDOS').width));
 		scene.dress(); field.dress(); $('look-scene').hidden = !SCENES[theme];
 	}
 	$('look-open').setAttribute('aria-label', say('look')); $('look-open').querySelector('path').setAttribute('d', dotted('...###... .####.##. .####..#. #####...# #####...# #####...# .####..#. .####.##. ...###...'));
@@ -1396,7 +1401,7 @@
 	};
 	const nextPause = (task) => ['fetching', 'converting'].includes(task.state) ? 'pauseConvert' : 'pauseNext';
 	const whereIs = (id) => units().find((u) => u.id === id);
-	const nameOf = (task) => task.game || task.title || task.id;
+	const nameOf = (task) => task.game || task.title || task.id, isFile = (task) => !task.titleId && /\.\w*[a-z]\w*$/i.test(nameOf(task));
 	// Which of the game's packages it is. The PC says it; a name alone does not tell a game from its update.
 	const partOf = (task) => task.kind === 'game' ? say('game') : task.kind === 'update' ? say('update') + (task.version ? ' ' + plainly(task.version) : '') : task.kind === 'addon' ? 'DLC ' + (task.title.startsWith(task.game) ? task.title.slice(task.game.length).replace(/^[\s:–—-]+/, '') : task.title) : /^ps[12]$/.test(task.kind) ? say(task.kind) : task.titleId ? say('game') : say('aFile');
 	const gist = (parts) => { const dlc = parts.filter((t) => t.kind === 'addon'), all = [...parts.filter((t) => t.kind !== 'addon').map(partOf), ...(dlc.length > 1 ? [dlc.length + ' DLC'] : dlc.map(partOf))]; return all.length > 1 ? all.slice(0, -1).join(', ') + ' ' + say('and') + ' ' + all[all.length - 1] : all[0] || ''; };
@@ -1434,7 +1439,7 @@
 	function updateEntry(li, one) {
 		li.entry = one; const { parts } = one, p = li.parts, { now, paused, moving, stopped, key } = standing(parts), where = whereIs(one.console), glass = now && onGlass(now), whole = parts.some((t) => t.kind !== 'update' && t.kind !== 'addon'), still = parts.filter((t) => !['error', 'cancelled'].includes(t.state));
 		li.className = `task state-${key === 'inPause' ? now.state : key}${moving ? ' moving' : ''}${paused ? ' is-paused' : ''}`;
-		put(p.title, nameOf(parts[0])); dress(p.cover, parts.find((t) => t.cover) || parts[0]);
+		put(p.title, nameOf(parts[0])); p.title.classList.toggle('data', isFile(parts[0])); dress(p.cover, parts.find((t) => t.cover) || parts[0]);
 		sayFacts(p.facts, [where && apart() && scope === 'all' ? unitName(where) : '', moving && !glass && !stopped ? say(key) + ' ' + Math.round(now.percent) + '%' : say(key), !whole ? gist(parts) : now && now.active && still.length > 1 ? say('nth', { n: still.indexOf(now) + 1, of: still.length }) : !where || !apart() ? gist(parts) : '']); // without the game it always says what it is
 		p.facts.firstElementChild && p.facts.classList.toggle('bad', key === 'error');
 	}
@@ -1456,7 +1461,7 @@
 		const { parts } = one, { now, paused, stopped, key } = standing(parts), where = whereIs(one.console), many = [...new Set(setOf(one).map((t) => t.console))], held = halted(one.console), waiting = parts.filter((t) => !ended(t));
 		if (!waiting.length || sure && sure.id && !waiting.some((t) => t.id === sure.id)) sure = false; // it ended while it was asked
 		const sent = waiting.some((t) => t.percent > 0 && !['fetching', 'converting'].includes(t.state));
-		put($('job-name'), nameOf(parts[0])); dress($('job-cover'), parts.find((t) => t.cover) || parts[0]);
+		put($('job-name'), nameOf(parts[0])); $('job-name').classList.toggle('data', isFile(parts[0])); dress($('job-cover'), parts.find((t) => t.cover) || parts[0]);
 		sayFacts($('job-facts'), [where ? unitName(where) : '', say(key)]);
 		const message = stopped ? say('stopped') : own((parts.find((t) => t.message) || {}).message) || (held && now && now.active && !paused ? say(nextPause(now)) : ''); put($('job-say'), message); $('job-say').hidden = !message || sure;
 		sayFacts($('job-pace'), now && now.active && !stopped ? [number(figure(now.speedText)), left(now)] : []); if (sure) $('job-pace').hidden = true;
@@ -1505,7 +1510,7 @@
 	function updateUpload(li, item) {
 		li.box.checked = chosen.has(item.id);
 		const facts = [...(item.folder ? [item.files === 1 ? say('oneFile') : say('files', { n: item.files })] : []), bytes(item.bytes), item.hasPkg && held(item) ? say(held(item)) : ''].filter(Boolean);
-		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...facts.map((fact) => el('span', '', fact)));
+		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...spans(facts));
 	}
 
 	function render(state) {
@@ -1615,12 +1620,12 @@
 	const coverOf = (item) => '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover;
 	function makeGame(game) {
 		const li = el('li');
-		if (game.head) { const box = el('div', 'note-row'); box.append(el('h3', '', game.head), el('p', 'soft', game.more)); li.append(box); return li; }
+		if (game.head) { const box = el('div', 'note-row'); box.append(el('h3', 'group', game.head), el('p', 'soft', game.more)); li.append(box); return li; }
 		const { lead } = game, row = li.row = el('button', 'game' + (game.any ? '' : ' elsewhere')), words = el('span', 'words'), meta = el('span', 'task-meta'), cover = el('span', 'cover' + (isDisc(lead) && !game.art ? ' disc' : ''));
 		// Two facts at most: how it stands there, and what is still missing, on its way or there. A game alone has only its size.
 		const { there, lacks, wants } = game, state = game.elsewhere ? 'doingElsewhere' : there ? 'installed' : held(lead), rest = (list) => brief(list.filter((one) => one !== game.games[0])), coming = rest(wants.filter((one) => one.queued));
 		const more = !there && !held(lead) ? game.games[0] ? rest(wants) : brief(wants) : lacks.length ? say('stillTo', { n: brief(lacks) }) : there && coming ? say('onItsWay', { n: coming }) : rest(wants.filter(held));
-		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
+		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => sized(el('span', cls || ''), text)));
 		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.dataset.key = game.id; row.append(cover, words);
 		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
 		// The same picture as before the list was made again is put back, not loaded nor faded in once more.
@@ -1778,7 +1783,7 @@
 		if (open) {
 			basket = picked.flatMap((game) => game.lacks);
 			const discs = basket.some((item) => item.way === 'convert'), total = basket.reduce((sum, item) => sum + item.bytes, 0), size = bytes(total), stop = blocked(total);
-			put($('picked'), picked.length === 1 ? picked[0].title + ', ' + size : say('chosen', { n: picked.length, size }));
+			sized($('picked'), picked.length === 1 ? picked[0].title + ', ' + size : say('chosen', { n: picked.length, size }));
 			$('several').hidden = units().length < 2 || shelf.place !== 'pc';
 			putNamed($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName() }), unitName());
 			$('install').disabled = !!stop; $('first').hidden = !discs && !stop; if (stop) put($('first'), stop); else if (discs) put($('first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
@@ -1825,7 +1830,7 @@
 		const cover = document.querySelector('#ask .cover'); cover.replaceChildren();
 		cover.classList.toggle('disc', !item.cover);
 		if (item.cover) { const img = el('img'); img.alt = ''; img.src = '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover; cover.append(img); }
-		put($('ask-game'), item.title); $('ask-facts').replaceChildren(el('span', '', say(item.type)), el('span', '', bytes(item.bytes)));
+		put($('ask-game'), item.title); $('ask-facts').replaceChildren(...spans([say(item.type), bytes(item.bytes)]));
 		$('ask-no').textContent = say(asked.choices.length ? 'cancel' : 'anyway'); $('ask-no').onclick = null;
 		put($('ask-title'), say(asked.title)); put($('ask-more'), say(asked.more, { n: unitName() }));
 		const name = (choice) => put($('ask-go'), say(choice[3]));
@@ -1846,7 +1851,7 @@
 	// ---- Several consoles ----------------------------------------------------------
 	const units = () => ((lastState || {}).app || {}).consoles || [];
 	const unitType = (one) => ({ ps4: 'PS4', ps5: 'PS5' })[one.type] || '';
-	const spans = (list, cls) => list.filter(Boolean).map((text) => el('span', cls || '', text));
+	const spans = (list, cls) => list.filter(Boolean).map((text) => sized(el('span', cls || ''), text));
 
 	let scope = 'all';
 	// Work on a console other than the one in sight, of this device or of another: then each is said with its console.
@@ -1861,7 +1866,7 @@
 	}
 	function drawTheirs(job) {
 		const one = whereIs(job.console), now = ['running', 'silent'].includes(job.state);
-		put($('job-name'), job.title); dress($('job-cover'), { ...job, titleId: job.titleId || 'x' }); sayFacts($('job-facts'), [one ? unitName(one) : '', theirWord(job) + (job.state === 'running' ? ' ' + Math.round(job.percent) + '%' : '')]);
+		put($('job-name'), job.title); $('job-name').classList.remove('data'); dress($('job-cover'), { ...job, titleId: job.titleId || 'x' }); sayFacts($('job-facts'), [one ? unitName(one) : '', theirWord(job) + (job.state === 'running' ? ' ' + Math.round(job.percent) + '%' : '')]);
 		const message = [say('from' + job.from) + '.', job.state === 'silent' ? say('stoppedAt', { n: job.percent }) + '.' : '', own(job.message || ''), now ? say('elsewhereMore') : ''].filter(Boolean).join(' ');
 		put($('job-say'), message); $('job-say').hidden = false; $('job-pace').hidden = $('job-parts').hidden = $('job-deeds').hidden = true; $('job-close').hidden = false; $('job').key = '';
 	}
@@ -1971,7 +1976,7 @@
 		const days = new Map(); for (const one of album.shown) { const day = dayOf(one.time), at = day + '/' + (one.game || ''); if (!days.has(at)) days.set(at, { day, game: one.game, list: [] }); days.get(at).list.push(one); }
 		const nodes = []; seen.clear(); eye.disconnect();
 		for (const { day, game, list } of days.values()) {
-			const head = el('div', 'day'), grid = el('div', 'shots'); head.append(el('h3', '', game || (ps5 ? day : say('noGame')))); if (!ps5) head.append(el('span', 'soft', day));
+			const head = el('div', 'day'), grid = el('div', 'shots'); head.append(el('h3', game || !ps5 ? '' : 'group', game || (ps5 ? day : say('noGame')))); if (!ps5) head.append(el('span', 'soft', day));
 			grid.append(...list.map((one) => {
 				const node = el('button', 'shot'); node.type = 'button'; node.setAttribute('aria-label', [say(one.kind), one.game, day, clock(one.time)].filter(Boolean).join(', '));
 				if (one.kind === 'video') { node.insertAdjacentHTML('beforeend', PLAY); } else { node.want = '/api/captures/small?id=' + encodeURIComponent(one.id); eye.observe(node); }
@@ -2042,7 +2047,7 @@
 		drawDock($('send-box'), open); drawHead();
 		if (!open) return;
 		const size = bytes(picked.reduce((sum, u) => sum + u.bytes, 0)), can = picked.every((u) => u.hasPkg), there = picked.map((u) => u.hasPkg && (held(u) ? say(held(u)) + '.' : ['update', 'addon'].includes(u.type) && !u.gameIs ? say('gameFirst') : '')).find(Boolean) || '', stop = there || blocked(picked.reduce((sum, u) => sum + u.bytes, 0));
-		put($('chosen'), picked.length === 1 ? picked[0].name : say('chosen', { n: picked.length, size }));
+		sized($('chosen'), picked.length === 1 ? picked[0].name : say('chosen', { n: picked.length, size })); $('chosen').classList.toggle('data', picked.length === 1);
 		putNamed($('send-install'), say('installOn', { n: unitName() }), unitName()); $('send-install').disabled = !can || !!stop;
 		$('by-ftp').disabled = !app.canUseFtp;
 		const why = [can ? stop : say('onlyPkg'), app.canUseFtp ? '' : say('noFtp')].filter(Boolean).join(' ');
@@ -2120,7 +2125,7 @@
 			xhr.upload.onprogress = (event) => {
 				if (!event.lengthComputable) return;
 				const percent = 100 * event.loaded / event.total;
-				put(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
+				sized(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
 				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
 			};
 			xhr.onload = () => {
@@ -2130,7 +2135,7 @@
 				if (xhr.status === 401) { sessionOver(); fail(say('notPaired')); return; }
 				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
 				row.li.className = 'task quick state-completed';
-				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
+				sized(row.meta, (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes));
 				if (!many) field.ripple(0.5, 0, 'ok');
 				// It is in the list below by now: the row has said what it had to.
 				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
@@ -2142,7 +2147,7 @@
 	function fell(row, text) { row.meta.textContent = text; row.li.className = 'task quick failed'; row.lamp.className = 'lamp no'; }
 
 	function transferRow(name, size) {
-		const li = el('li', 'task quick'), words = el('div'), lamp = el('span', 'lamp'), meta = el('div', 'task-meta', say('waiting') + ', ' + bytes(size));
+		const li = el('li', 'task quick'), words = el('div'), lamp = el('span', 'lamp'), meta = sized(el('div', 'task-meta'), say('waiting') + ', ' + bytes(size));
 		words.append(el('div', 'title', name), meta);
 		li.append(lamp, words);
 		$('transfers').prepend(li);
@@ -2166,7 +2171,7 @@
 				if (!csrf) { fell(row, say('notPaired')); ok = false; continue; }
 				const limit = (lastState && lastState.maxUploadBytes) || Infinity;
 				if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
-				row.meta.textContent = say('sending') + ', ' + bytes(file.size);
+				sized(row.meta, say('sending') + ', ' + bytes(file.size));
 				row.li.className = 'task quick state-sending moving';
 				row.lamp.className = 'lamp on';
 				upload = { name: relative, percent: 0, moved: performance.now() - (misses > 1 ? STILL : 0) };

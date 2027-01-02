@@ -491,11 +491,12 @@ h1, h2 { font-family: var(--title); }
 /* The scene, drawn with letters: a place of its own in the glass, and nothing to press or to read. */
 #scene { position: absolute; z-index: 1; top: 0; right: 0; bottom: var(--lamps, 16px); width: min(42%, 380px); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px; overflow: hidden; pointer-events: none; background: linear-gradient(90deg, transparent, var(--room) 14%); }
 #scene.alone { width: 100%; background: var(--room); }
+#scene.gone { display: none; }
 #scene canvas { display: block; flex: none; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
 @media (max-width: 999px) and (min-height: 431px) { #app .stage:has(#scene:not([hidden])) { height: clamp(210px, 34vh, 330px); height: clamp(210px, 34svh, 330px); } }
 @media (max-width: 999px) and (max-height: 430px) { #scene, #look-scene { display: none; } }
 /* The lights beside the scene are gone before its edge; those of the services have the whole width. */
-@media (min-width: 1000px), (min-height: 431px) { .stage:has(#scene:not([hidden], .alone)) #field { --m: linear-gradient(#000, #000) 0 100% / 100% var(--lamps, 0px) no-repeat, linear-gradient(90deg, #000 calc(100% - min(42%, 380px) - 34px), transparent calc(100% - min(42%, 380px) - 4px)) 0 0 / 100% calc(100% - var(--lamps, 0px)) no-repeat; -webkit-mask: var(--m); mask: var(--m); } }
+@media (min-width: 1000px), (min-height: 431px) { .stage:has(#scene:not([hidden], .alone, .gone)) #field { --m: linear-gradient(#000, #000) 0 100% / 100% var(--lamps, 0px) no-repeat, linear-gradient(90deg, #000 calc(100% - min(42%, 380px) - 34px), transparent calc(100% - min(42%, 380px) - 4px)) 0 0 / 100% calc(100% - var(--lamps, 0px)) no-repeat; -webkit-mask: var(--m); mask: var(--m); } }
 
 /* ---- Tactical: a control room, amber lines on black. Square, outlined, its names in condensed capitals. ---- */
 [data-theme=tactical] {
@@ -529,15 +530,15 @@ h1, h2 { font-family: var(--title); }
 /* Type. Capitals are for the page's own short words, and only drawn: a place and a group in amber, a button, a filter. A thing is cream, as it is
    written; so are the navigation, a product, a sentence, and what a person named (.own). */
 [data-theme=tactical] body { font-weight: 500; letter-spacing: .01em; }
-[data-theme=tactical] :is(.button, .deed, h3[data-t], .over, #list-title, #list-name, #login h1, #game-list h3) { text-transform: uppercase; letter-spacing: .05em; }
+[data-theme=tactical] :is(.button, .deed, h3[data-t], .over, h3.group, #list-title, #list-name, #login h1, #game-list h3) { text-transform: uppercase; letter-spacing: .05em; }
 [data-theme=tactical] .own { text-transform: none; letter-spacing: .01em; }
-[data-theme=tactical] :is(#list-title, #login h1, h3[data-t], .over, #game-list h3) { color: var(--accent-word); }
-[data-theme=tactical] :is(h3[data-t], .over, #game-list h3) { font-size: 16px; font-weight: 700; }
+[data-theme=tactical] :is(#list-title, #login h1) { color: var(--accent-word); }
+[data-theme=tactical] :is(h3[data-t], .over, h3.group, #game-list h3) { font-size: 16px; font-weight: 700; }
 [data-theme=tactical] :is(.top h1, #login .sheet h1) { font-size: 32px; letter-spacing: .01em; }
 [data-theme=tactical] #login .sheet h1 { letter-spacing: .04em; }
 [data-theme=tactical] :is(h2, div.empty h3, .sure h3) { font-size: 24px; letter-spacing: .02em; }
 [data-theme=tactical] #app :is(#list-title, #list-name) { letter-spacing: .02em; }
-[data-theme=tactical] #list-title { display: flex; flex-wrap: wrap; align-items: center; clip-path: inset(-6px); font-size: 27px; line-height: 1.1; } /* the ring of the focus is around it */
+[data-theme=tactical] #list-title { display: flex; flex-wrap: wrap; align-items: center; clip-path: inset(-6px); font-size: calc(27px * var(--fit, 1)); line-height: 1.1; } /* the ring of the focus is around it */
 [data-theme=tactical] #list-plain { display: grid; align-content: center; min-height: 48px; }
 [data-theme=tactical] :is(.day h3, .title) { font-size: 18px; }
 [data-theme=tactical] :is(.soft, .message, .error, .task-meta, .steps) { font-size: 17px; }
@@ -548,11 +549,11 @@ h1, h2 { font-family: var(--title); }
 [data-theme=tactical] .plain { font-weight: 600; font-size: 17px; color: var(--accent-word); }
 [data-theme=tactical] .deed { font-weight: 600; font-size: 15px; }
 [data-theme=tactical] .tabs button { font-size: 15px; font-weight: 600; }
-@media (max-width: 380px) { [data-theme=tactical] h2 { font-size: 21px; } [data-theme=tactical] #app #list-title { font-size: 22px; } [data-theme=tactical] #app #status { font-size: 20px; } }
+@media (max-width: 380px) { [data-theme=tactical] h2 { font-size: 21px; } [data-theme=tactical] #app #list-title { font-size: calc(22px * var(--fit, 1)); } [data-theme=tactical] #app #status { font-size: 20px; } }
 /* Every word whole down to 275 px, which is a small phone with its letters made larger. */
-@media (max-width: 340px) { [data-theme=tactical] #app :is(#list-title, #list-name) { font-size: 20px; letter-spacing: 0; } [data-theme=tactical] #files-label { padding: 0 12px; } }
+@media (max-width: 340px) { [data-theme=tactical] #app :is(#list-title, #list-name) { font-size: calc(20px * var(--fit, 1)); letter-spacing: 0; } [data-theme=tactical] :is(.tabs button, .head .button) { font-size: calc(15px * var(--fit, 1)); } [data-theme=tactical] #files-label { padding: 0 12px; } }
 @media (max-width: 319px) {
-	[data-theme=tactical] #app :is(#list-title, #list-name) { font-size: 16px; }
+	[data-theme=tactical] #app :is(#list-title, #list-name) { font-size: calc(16px * var(--fit, 1)); }
 	[data-theme=tactical] .head { gap: 8px; }
 	[data-theme=tactical] .head .button { font-size: 15px; letter-spacing: 0; }
 }
@@ -596,8 +597,11 @@ html[data-theme] { scrollbar-color: var(--waits) transparent; }
 [data-theme] .consoles .no { box-shadow: none; }
 /* What is said of something that went wrong: the words as any other, the tone in the edge and a faint fill. */
 [data-theme] :is(#notice, #send-result.bad, .error:not(:empty)) { margin: 10px 0 6px; padding: 10px 14px; border-radius: 12px; background: var(--bad-fill); box-shadow: inset 0 0 0 1px var(--bad); color: var(--text); }
+/* The name of a group. */
+[data-theme] :is(h3[data-t], .over, h3.group, #game-list h3) { color: var(--accent-word); }
 /* What is copied or compared. */
-[data-theme] :is(.facts, .named .soft, .line, #viewer-at, .part > .soft, #ftp-dir, #uploads .title, #transfers .title) { font-family: var(--mono); font-size: 14px; letter-spacing: 0; }
+[data-theme] :is(.data, .facts, .named .soft, .line, #viewer-at, .part > .soft, #ftp-dir, #uploads .title, #transfers .title) { font-family: var(--mono); font-size: 14px; letter-spacing: 0; }
+[data-theme] #job-name.data { font-size: 17px; overflow-wrap: anywhere; }
 
 /* ---- Ember: charcoal by a bonfire. The shapes are the page's own; the titles have a serif. ---- */
 [data-theme=ember] {
