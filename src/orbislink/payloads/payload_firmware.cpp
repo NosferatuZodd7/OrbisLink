@@ -240,13 +240,26 @@ bool wrongKstuff(const std::string &fileName, const std::vector<uint8_t> &file, 
 	return std::search(file.begin(), file.end(), made14.begin(), made14.end()) == file.end();
 }
 
+// nexHEN and a kstuff made for 14.x, on that firmware.
+static bool nexHenWith14(const std::string &nexHen, const std::string &kstuff, uint16_t firmware)
+{
+	return isNexHen(nexHen)
+		&& ((keyOf(kstuff) == "kstuff-14xx" && (firmware == 0 || firmware >= 0x1400))
+			|| (keyOf(kstuff) == "kstuff-ng-p2k" && firmware >= 0x1400));
+}
+
+bool nexHenMayNeed(const std::string &one, const std::string &other, uint16_t firmware)
+{
+	return (nexHenWith14(one, other, firmware) && versionInName("nexHEN", one).empty())
+		|| (nexHenWith14(other, one, firmware) && versionInName("nexHEN", other).empty());
+}
+
 std::vector<std::string> otherKstuffs(const std::string &fileName, const std::vector<std::string> &starting, uint16_t firmware)
 {
 	const auto loadsOne = [](const std::string &name) { return isKstuff(name) || isNexHen(name) || keyOf(name) == "titan-core"; };
 	const auto goTogether = [firmware](const std::string &nexHen, const std::string &kstuff) {
-		return isNexHen(nexHen) && nexHenNeedsKstuff14(versionInName("nexHEN", nexHen))
-			&& ((keyOf(kstuff) == "kstuff-14xx" && (firmware == 0 || firmware >= 0x1400))
-				|| (keyOf(kstuff) == "kstuff-ng-p2k" && firmware >= 0x1400));
+		const std::string version = versionInName("nexHEN", nexHen);
+		return nexHenWith14(nexHen, kstuff, firmware) && !version.empty() && nexHenNeedsKstuff14(version);
 	};
 	std::vector<std::string> others;
 	if(!loadsOne(fileName))

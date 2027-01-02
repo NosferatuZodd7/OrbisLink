@@ -1760,10 +1760,18 @@ QString PayloadsController::kstuffBeside(const QString &fileName, const QStringL
 	for(const QString &name : starting)
 		names.push_back(name.toStdString());
 	QStringList others;
+	bool mayNeed = true;
+	const auto firmware = static_cast<uint16_t>(ps5Firmware());
 	if(consoleKind() == Kind::Ps5)
-		for(const std::string &name : otherKstuffs(fileName.toStdString(), names, static_cast<uint16_t>(ps5Firmware())))
+		for(const std::string &name : otherKstuffs(fileName.toStdString(), names, firmware))
+		{
 			others << QString::fromStdString(name);
+			mayNeed = mayNeed && nexHenMayNeed(fileName.toStdString(), name, firmware);
+		}
 	return others.isEmpty() ? QString()
+		: mayNeed ? tr("Already starting by itself from this folder: %1. On firmware 14.00 to 14.42, nexHEN 1.50 and older need a "
+					   "kstuff made for 14.x beside them. nexHEN 2.00 and newer have their own, and only one is to be loaded. "
+					   "The name of its file does not say which version it is.").arg(others.join(QStringLiteral(", ")))
 		: tr("Already starting by itself from this folder: %1. It loads a kstuff, and so does %2: only one is to be loaded. "
 			 "To use %2 in its place, turn the other off first.").arg(others.join(QStringLiteral(", ")), fileName);
 }

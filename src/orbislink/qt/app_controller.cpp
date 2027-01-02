@@ -2853,7 +2853,7 @@ QString AppController::ps5StartHint(uint16_t version) const
 			"console: one of them, not both.").arg(firmware) + crashes + ready;
 	if(version <= 0x1442)
 		return tr("Experimental on firmware %1: it needs a kstuff made for 14.x. In the official kstuff-ng 1.06 that is "
-			"the file kstuff-14xx.elf, not kstuff.elf. The one inside nexHEN 1.50 stops at 13.60. Load it again after every "
+			"the file kstuff-14xx.elf, not kstuff.elf. nexHEN 2.00 and newer load the right one; the one inside 1.50 stops at 13.60. Load it again after every "
 			"restart.").arg(firmware) + ready + QLatin1Char(' ')
 			+ tr("Bought PS5 games may still refuse to start (CE-100096-6) with some versions of kstuff loaded.");
 	return tr("On firmware %1 this app knows of no method that starts a PS5 fake package (checked December 2026).")

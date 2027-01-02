@@ -199,7 +199,7 @@ it. The way on is a payload at a checked version, another provider (Settings
 | Provider | Payload | Versions checked | How the version is known |
 |---|---|---|---|
 | NOVA | NOVA Bridge (NOVA-HEN) | protocol 1.x, NOVA-SDK `0872317` | the Bridge's `hello` event (`bridge` and `protocol`) |
-| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50 | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
+| nexHEN | nexHEN's package server | v1.05 (PS4 build 63, PS5 build 30), commit `0b15de9`; v1.10 (PS4 build 75, PS5 build 80), commit `b27d091`; v1.50; v2.00, commit `1c6a374` | not over the network: the version line of its own log (`/data/nexHEN/logs/daemon.txt`, then `bootstrapper.txt`), read over FTP once while its package server goes on answering, and shown only; the API is told apart by the shape of `/state` |
 | GoldHEN · Remote Package Installer | flatz's Remote Package Installer, with GoldHEN on a PS4 | commit `f128341` (the last, 2019); GoldHEN 2.3 (README) | the installer reports none: the replies' shape; GoldHEN's own, from its FTP greeting when it names itself |
 | etaHEN | etaHEN's DPI v2 | etaHEN 2.5B, commit `dafa13b`; 3.0 Beta, commit `eed3b244` | not reported over the network: DPI v2's page (`etaHEN DPIv2`) |
 | Prospero Manager | Prospero Manager's package API | 1.1, 1.2, 1.2.1 (tags `v1.1`, `v1.2`, commit `231363b`) | `GET /api/status` → `"version"`; the install relies on the shape of `/api/pkg/status`. Asked only where no other installer answers, or when chosen |
@@ -228,7 +228,7 @@ pairing.
 
 ## nexHEN (PS4 and PS5)
 
-Source: `github.com/ItsJokerZz/nexHEN`, commits `0b15de9` (v1.05) and `b27d091` (v1.10), and v1.50, GPL-3.0, read as a
+Source: `github.com/ItsJokerZz/nexHEN`, commits `0b15de9` (v1.05) and `b27d091` (v1.10), v1.50, and `1c6a374` (v2.00), GPL-3.0, read as a
 reference for its protocol only (no code taken).
 Files: `source/daemon/source/pkg_server.cpp`, `source/common/headers/ipc.h`,
 `source/daemon/source/ipc_server.cpp`, `source/common/headers/globals.h`,
