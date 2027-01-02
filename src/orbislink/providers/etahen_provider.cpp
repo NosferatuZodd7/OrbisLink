@@ -108,7 +108,8 @@ private:
 		}
 		else
 			result.message = QT_TRANSLATE_NOOP("Messages", "The remote installer rejected the request.");
-		logError("Remote installer (DPI v2): " + url + " -> " + response.body.substr(0, 200));
+		logError("Remote installer (DPI v2): " + url + " not accepted (HTTP " + std::to_string(response.status) + "): "
+			+ response.body.substr(0, 200));
 		return result;
 	}
 
@@ -143,9 +144,10 @@ public:
 		install.support = Support::Supported;
 		install.port = installer_.port();
 		install.reach = dpi ? Reach::Answered : Reach::Silent;
-		install.note = dpi ? std::string()
-						   : QT_TRANSLATE_NOOP("Messages", "etaHEN's DPI v2 installer did not answer: turn it on "
-											   "in etaHEN's toolbox, under Services.");
+		install.note = dpi ? std::string() : answeredInstead(facts, id());
+		if(!dpi && install.note.empty())
+			install.note = QT_TRANSLATE_NOOP("Messages", "etaHEN's DPI v2 installer did not answer: turn it on "
+				"in etaHEN's toolbox, under Services.");
 		report.capabilities[Capability::Uninstall].note = kNotOffered;
 		report.capabilities[Capability::InstallQueue].note = kNotOffered;
 		// A folder may be left from before: it does not say what runs now.

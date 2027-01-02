@@ -9,6 +9,7 @@
 #include "fake_ftp_server.h"
 #include "fake_http_server.h"
 #include "orbislink/common/json.h"
+#include "orbislink/common/log.h"
 #include "orbislink/common/util.h"
 #include "orbislink/console/console_manager.h"
 #include "orbislink/installer/error_codes.h"
@@ -249,6 +250,22 @@ ORBISLINK_TEST(rpi_is_not_asked_again_by_work_that_is_over)
 	CHECK(took < 3000); // on Windows, a closed port takes two to say so
 }
 
+// Nor with an address that is not this PC's any more: the queue asks with the new one. The first time it goes as it was given.
+ORBISLINK_TEST(rpi_is_not_asked_again_for_a_package_that_moved)
+{
+	ProviderTarget target = targetAt(closedPort());
+	target.maxAttempts = 3;
+	target.backoffBaseMs = 1;
+	for(const bool moved : { true, false })
+	{
+		int looked = 0;
+		InstallTaskHandle handle;
+		handle.moved = [&]() { ++looked; return moved; };
+		CHECK(makeGoldHenRpiProvider(target)->installer()->installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).kind == ErrorKind::Unreachable);
+		CHECK_EQ(looked, moved ? 1 : 2);
+	}
+}
+
 ORBISLINK_TEST(rpi_console_errors_are_described)
 {
 	FakeHttpServer server;
@@ -462,7 +479,7 @@ ORBISLINK_TEST(goldhen_is_detected_by_its_api_or_by_what_ftp_says)
 	CHECK(nexHen.serveFixture(fixture("nexhen.json")));
 	CHECK(nexHen.start());
 	report = look(makeGoldHenRpiProvider, targetAt(nexHen.port()), facts);
-	CHECK(contains(report.info(Capability::Install).note, "Another installer answers"));
+	CHECK(contains(report.info(Capability::Install).note, "not accepted (HTTP 404)"));
 
 	// Its folder in /data says it when the greeting does not.
 	facts.ftpGreeting = "220 FTP ready";
@@ -1485,6 +1502,55 @@ ORBISLINK_TEST(router_says_why_nothing_can)
 		CHECK(router.uninstallGame("CUSA00001").kind == ErrorKind::NotSupported);
 		CHECK(!router.probe(nullptr));
 	}
+}
+
+// What answers and refuses is not what does not answer: said, with its code, by every installer and in the log.
+ORBISLINK_TEST(an_installer_that_refuses_is_not_one_that_is_away)
+{
+	FakeHttpServer server;
+	std::atomic<bool> refuses { true };
+	server.setHandler([&](const std::string &, const std::string &path, const std::string &) {
+		if(refuses || path == "/api/install")
+			return FakeHttpServer::Answer { 403, "Forbidden", "text/plain", false };
+		return FakeHttpServer::Answer { 200, R"({"status":"success","exists":"false"})", "application/json", false };
+	});
+	CHECK(server.start());
+	for(const bool ps5 : { false, true })
+		for(const char *choice : { "auto", "goldhen" })
+		{
+			if(ps5 && std::string(choice) != "auto")
+				continue; // the Remote Package Installer is a PS4's
+			ProviderRouter router(targetAt(server.port(), ps5), choice);
+			std::string detail;
+			CHECK(!router.probe(&detail));
+			CHECK(contains(detail, "not accepted (HTTP 403)"));
+			CHECK(!contains(detail, "answer:") && !contains(detail, "No installer"));
+			InstallTaskHandle handle;
+			CHECK(router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).unavailable()); // the queue waits
+		}
+	ProviderFacts folder;
+	for(const bool ps5 : { false, true })
+	{
+		const char *name = ps5 ? "etaHEN" : "nexHEN";
+		auto provider = (ps5 ? makeEtaHenProvider : makeNexHenProvider)(targetAt(server.port(), ps5));
+		folder.installers.clear();
+		folder.jailbreak.name = name;
+		InstallerAnswer &said = folder.installers[provider->id()];
+		said.ok = provider->installer()->probe(&said.detail);
+		CHECK(contains(provider->detect(folder).info(Capability::Install).note, "not accepted (HTTP 403)"));
+	}
+
+	refuses = false;
+	Logger::instance().setLevel(LogLevel::Info);
+	Logger::instance().setConsoleOutput(false);
+	ProviderRouter router(targetAt(server.port()));
+	InstallTaskHandle handle;
+	CHECK(!router.installDirect({ "http://192.0.2.10:8765/x.pkg" }, &handle).ok);
+	std::string log;
+	for(const std::string &line : Logger::instance().recent())
+		log += line + "\n";
+	Logger::instance().setLevel(LogLevel::Off);
+	CHECK(contains(log, "Remote Package Installer answered, not accepted (HTTP 403)"));
 }
 
 ORBISLINK_TEST(router_on_a_nexhen_console_explains_what_it_lacks)

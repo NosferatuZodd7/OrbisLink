@@ -28,6 +28,7 @@ struct ServedFileStats
 	// parts more than once, so bytesSent can pass the size before it has
 	// the whole file.
 	int64_t bytesCovered = 0;
+	int64_t lastAskedMs = 0; // monotonicMillis(): when it was last read, or else registered
 };
 
 // Local HTTP server that serves the pkg files to the console (§5.3).

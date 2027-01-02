@@ -241,6 +241,15 @@ void frameAvailable(ChiakiFfmpegDecoder *decoder, void *user)
 	av_frame_free(&pulled.frame);
 }
 
+// How many frames are missing before this sample. chiaki leaves out those no part of came, and where the 16-bit index starts
+// over its count is negative: what is between the last whole frame and this one says it.
+int32_t framesMissing(const ChiakiVideoReceiver *receiver, const uint8_t *sample, int32_t told)
+{
+	if(!receiver || receiver->frame_index_prev < 0 || receiver->profile_cur < 0 || sample == receiver->profiles[receiver->profile_cur].header)
+		return std::max(told, 0);
+	return std::max(static_cast<int16_t>(receiver->frame_index_cur - receiver->frame_index_prev_complete) - 1, 0);
+}
+
 // Every encoded video sample, on chiaki's video thread: the recording gets
 // a copy, and then the decoder gets it as before. This is where chiaki's
 // session would call chiaki_ffmpeg_decoder_video_sample_cb directly; the
@@ -250,6 +259,7 @@ bool videoSample(uint8_t *buf, size_t bufSize, int32_t framesLost, bool frameRec
 {
 	auto *impl = static_cast<StreamSession::Impl *>(user);
 	++impl->samples;
+	framesLost = framesMissing(impl->session.stream_connection.video_receiver, buf, framesLost);
 	if(std::shared_ptr<EncodedMediaSink> sink = impl->sink())
 		sink->videoSample(buf, bufSize, framesLost);
 	return chiaki_ffmpeg_decoder_video_sample_cb(buf, bufSize, framesLost, frameRecovered, &impl->decoder);

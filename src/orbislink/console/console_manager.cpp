@@ -460,6 +460,8 @@ ConsoleStatus ConsoleManager::checkNow()
 		result.ftp.state = probe.ftpOk ? ServiceState::Available : ServiceState::Unavailable;
 		result.ftp.detail = probe.ftpDetail;
 		result.ftp.checkedAtMs = now;
+		if(probe.ftpOk)
+			result.ftpSearch.clear(); // it says why there is no FTP, and would call closed a port that answers now
 
 		// The providers, once FTP and NOVA are known: what they found is
 		// theirs to read.

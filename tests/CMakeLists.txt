@@ -311,6 +311,17 @@ if(ORBISLINK_BUILD_GUI AND Qt6_FOUND)
 	add_test(NAME test_phone_page_controller COMMAND test_phone_page_controller)
 endif()
 
+# The PC kept awake while the app works, on a bus of the test's own.
+find_program(ORBISLINK_DBUS_RUN dbus-run-session)
+if(ORBISLINK_BUILD_GUI AND TARGET Qt6::DBus AND ORBISLINK_DBUS_RUN)
+	add_executable(test_stay_awake test_stay_awake.cpp ${CMAKE_SOURCE_DIR}/src/orbislink/qt/stay_awake.cpp)
+	set_target_properties(test_stay_awake PROPERTIES AUTOMOC ON)
+	target_link_libraries(test_stay_awake PRIVATE orbislink_core Qt6::Core Qt6::DBus)
+	target_compile_definitions(test_stay_awake PRIVATE ORBISLINK_HAS_DBUS=1)
+	target_include_directories(test_stay_awake PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME test_stay_awake COMMAND ${ORBISLINK_DBUS_RUN} -- $<TARGET_FILE:test_stay_awake>)
+endif()
+
 # The PS1/PS2 converter as the window drives it, with the app stood in for.
 if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET orbislink_fpkg)
 	add_executable(test_games_controller

@@ -17,6 +17,7 @@
 #include <future>
 #include <sstream>
 #include <thread>
+#include <utility>
 
 using namespace orbislink;
 using namespace orbislink_test;
@@ -62,6 +63,8 @@ public:
 	std::atomic<bool> ps5 { false };
 	// Like nexHEN v1.50 on a PS5: a path is queued, and refused once its turn comes.
 	std::atomic<bool> refusesPaths { false };
+	std::vector<std::string> asked;    // the address of each install asked for; read once it has begun
+	std::function<void()> unanswered; // what happens while the next one is asked for, and gets no answer
 	std::atomic<bool> goneFromList { false };
 	// Like nexHEN on a PS5: the console goes on by itself; and what it still lists after the app was closed.
 	std::atomic<bool> handsOver { false };
@@ -84,6 +87,12 @@ public:
 	{
 		if(!available.load())
 			return InstallerResult::error(provider::ErrorKind::Unreachable, "Remote installer unavailable. Open Remote Package Installer on the console.");
+		asked.push_back(urls.empty() ? std::string() : urls.front());
+		if(unanswered)
+		{
+			std::exchange(unanswered, {})();
+			return InstallerResult::error(provider::ErrorKind::Unreachable, "timed out");
+		}
 		if(cancels)
 		{
 			cancels();
@@ -321,6 +330,22 @@ ORBISLINK_TEST(orders_game_patch_dlc_of_the_same_title_id)
 	queue.enqueue({ dlc.path, patch.path, game.path }, TransferMode::DirectInstall, &rejected);
 	CHECK(rejected.empty());
 
+	const auto tasks = queue.tasks();
+	CHECK_EQ(tasks.size(), static_cast<size_t>(3));
+	CHECK(tasks[0].category == PkgCategory::Game);
+	CHECK(tasks[1].category == PkgCategory::Patch);
+	CHECK(tasks[2].category == PkgCategory::Dlc);
+}
+
+ORBISLINK_TEST(orders_a_ps5s_game_update_and_add_on)
+{
+	PkgFile game("order5-game.pkg", gameOptions("CUSA00001", "Five")), patch("order5-patch.pkg", gameOptions("CUSA00001", "Five")),
+		dlc("order5-dlc.pkg", gameOptions("CUSA00001", "Five"));
+	writeTempFile("order5-game.pkg", buildPs5Pkg(0x20, 0, "GAME000000000005", "Five", "01.000.000"));
+	writeTempFile("order5-patch.pkg", buildPs5Pkg(0x20, 0x00100000, "GAME000000000005", "Five", "01.002.000"));
+	writeTempFile("order5-dlc.pkg", buildPs5Pkg(0x21, 0, "EXTRAPACK0000005", "Five Extra", "01.000.000"));
+	InstallQueue queue(InstallQueue::Dependencies {}, Settings {});
+	queue.enqueue({ dlc.path, patch.path, game.path }, TransferMode::DirectInstall);
 	const auto tasks = queue.tasks();
 	CHECK_EQ(tasks.size(), static_cast<size_t>(3));
 	CHECK(tasks[0].category == PkgCategory::Game);
@@ -1044,9 +1069,11 @@ ORBISLINK_TEST(an_install_without_progress_is_followed_by_what_the_pc_serves)
 	const std::string id = queue.enqueueOne(game.path, TransferMode::DirectInstall);
 	queue.start();
 	CHECK(waitFor([&]() { return installer.installCalls.load() == 1; }));
+	CHECK(queue.needThisPc().size() == 1 && queue.needThisPc()[0].id == id);
 	// The console takes the whole package from the PC.
 	const HttpResponse taken = HttpClient(4000).get(installer.lastUrls.at(0));
 	CHECK(taken.transportOk);
+	CHECK(waitFor([&]() { return queue.needThisPc().empty(); })); // the console has it all: it goes on by itself
 	CHECK_EQ(static_cast<int64_t>(taken.body.size()), fileSize(game.path));
 	CHECK(waitFor([&]() {
 		QueueTask task;
@@ -1498,6 +1525,8 @@ ORBISLINK_TEST(a_ps5_that_refused_a_path_is_not_asked_for_another)
 		CHECK(asked.size() > before && before > 0);
 		CHECK_EQ(asked.at(0).front(), '/');
 		CHECK_EQ(asked.at(before).front() == '/', first == AnotherDrive); // the second one
+		// Once that is known, nothing is copied there only to be deleted.
+		CHECK_EQ(console.count("STOR"), first == FromItsFiles ? 0 : 1);
 	}
 }
 
@@ -2162,14 +2191,18 @@ struct ServedToPs4
 	}
 	std::unique_ptr<InstallQueue> open(int stallTimeoutMs, FtpClient *ftp = nullptr)
 	{
+		InstallQueue::Tuning tuning = fastTuning();
+		tuning.stallTimeoutMs = stallTimeoutMs;
+		return open(tuning, ftp);
+	}
+	std::unique_ptr<InstallQueue> open(const InstallQueue::Tuning &tuning, FtpClient *ftp = nullptr)
+	{
 		InstallQueue::Dependencies deps;
 		deps.installer = &installer;
 		deps.httpServer = &server;
 		deps.ftp = ftp;
 		Settings settings;
 		settings.checkAlreadyInstalled = false;
-		InstallQueue::Tuning tuning = fastTuning();
-		tuning.stallTimeoutMs = stallTimeoutMs;
 		return std::make_unique<InstallQueue>(deps, settings, tuning);
 	}
 	QueueTask now() const
@@ -2214,6 +2247,66 @@ ORBISLINK_TEST(a_package_the_console_goes_on_taking_is_served_though_the_install
 	CHECK(waitFor([&]() { return other.queue->waitingForService(); }));
 }
 
+// This PC's address changes while a PS4 is being asked: it is asked again with the new one, and not with one that is gone.
+ORBISLINK_TEST(an_install_asked_for_as_the_address_changes_is_asked_for_at_the_new_one)
+{
+	for(const bool moves : { true, false })
+	{
+		std::atomic<bool> served { true };
+		ServedToPs4 ps4;
+		ps4.installer.unanswered = [&]() {
+			if(!moves)
+				return;
+			ps4.server.stop();
+			LocalHttpServer::Config config;
+			config.bindAddress = "127.0.0.1"; // the port stands for the address here: a Mac has no second one
+			config.port = 0;
+			config.autoSelectPort = false;
+			served = ps4.server.start(config, nullptr); // on the queue's thread: nothing is checked in it
+		};
+		ps4.queue->start();
+		if(moves)
+		{
+			const bool asked = ps4.asked();
+			CHECK(served);
+			CHECK(asked);
+			CHECK_EQ(ps4.installer.asked.size(), static_cast<size_t>(2));
+			CHECK(ps4.installer.asked[0] != ps4.installer.asked[1]);
+			CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
+		}
+		else // it waits for the installer, as ever
+			CHECK(waitFor([&]() { return ps4.queue->waitingForService(); }) && ps4.installer.asked.size() == 1);
+	}
+}
+
+// Paused on the console, or given up on here: the PC stays for it a while, and not for ever.
+ORBISLINK_TEST(a_package_the_console_left_alone_needs_the_pc_no_more)
+{
+	for(const bool mute : { false, true })
+	{
+		ServedToPs4 ps4(mute ? 20 : 60000); // the first is still being followed, the other has ended with an error
+		ps4.installer.onlyStarts = mute;
+		InstallQueue::Tuning tuning = fastTuning();
+		tuning.stallTimeoutMs = mute ? 20 : 60000;
+		tuning.forgottenMs = 1500;
+		ps4.queue = ps4.open(tuning);
+		ps4.id = ps4.queue->enqueueOne(ps4.local, TransferMode::DirectInstall);
+		ps4.queue->start();
+		CHECK(ps4.asked());
+		CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100));
+		if(mute)
+		{
+			CHECK(ps4.ends() && ps4.now().state == TaskState::Error);
+			CHECK_EQ(takePart(ps4.url(), 0, 99), static_cast<size_t>(100)); // counted from here, on a slow machine too
+		}
+		CHECK_EQ(ps4.queue->needThisPc().size(), static_cast<size_t>(1));
+		CHECK(waitFor([&]() { return ps4.queue->needThisPc().empty(); }));
+		CHECK_EQ(ps4.now().isTerminal(), mute);
+		CHECK_EQ(takePart(ps4.url(), 100, 199), static_cast<size_t>(100)); // it was there all the same, and counts again
+		CHECK_EQ(ps4.queue->needThisPc().size(), static_cast<size_t>(1));
+	}
+}
+
 ORBISLINK_TEST(a_console_that_stops_in_the_middle_is_said_so_and_does_not_hold_the_queue_for_ever)
 {
 	ServedToPs4 ps4(100);
@@ -2233,6 +2326,7 @@ ORBISLINK_TEST(a_console_that_stops_in_the_middle_is_said_so_and_does_not_hold_t
 	CHECK_EQ(ps4.installer.stopCalls.load(), 0);
 	// It may still go on there: the package is there for it until it is asked for again.
 	CHECK_EQ(takePart(ps4.url(), 200, 299), static_cast<size_t>(100));
+	CHECK(ps4.queue->needThisPc().size() == 1 && ps4.queue->needThisPc()[0].id == ps4.id);
 	const std::string first = ps4.url();
 	CHECK(ps4.queue->retry(ps4.id));
 	CHECK(waitFor([&]() { return ps4.installer.installCalls.load() == 2; }));
@@ -2429,10 +2523,13 @@ ORBISLINK_TEST(uploads_wait_for_a_console_that_is_gone)
 	slow.blockDelayMs = 200;
 	console->setFaults(slow);
 	installer.available = false;
+	CHECK(queue.needThisPc().empty());
 	queue.start();
 	CHECK(waitFor([&]() { return stateOf(0).doneBytes > 0; }));
+	CHECK(queue.needThisPc().size() == 1 && queue.needThisPc()[0].id == ids[0]);
 	console->stop();
 	CHECK(waitFor([&]() { return queue.paused(); }));
+	CHECK(waitFor([&]() { return queue.needThisPc().empty(); })); // the PC may sleep while it waits
 	CHECK(queue.waitingForService() && queue.waitingForFtp());
 	CHECK(stateOf(0).state == TaskState::Pending && stateOf(1).state == TaskState::Pending);
 	CHECK(queue.pauseReason().find("does not answer") != std::string::npos);
@@ -2524,6 +2621,71 @@ ORBISLINK_TEST(an_upload_that_gets_further_each_time_is_not_given_up_on)
 	CHECK(task.state == TaskState::Completed);
 	queue.stop();
 	removeTempFile(local);
+}
+
+// Cut half sent, and then the PS5 refuses paths: what was sent is not forgotten before it is deleted.
+ORBISLINK_TEST(what_was_sent_to_a_ps5_that_refuses_paths_is_deleted_once_its_ftp_answers)
+{
+	FakeInstaller installer;
+	installer.ps5 = true;
+	installer.refusesPaths = true;
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	FtpClient::Config at;
+	at.host = "127.0.0.1";
+	at.port = console.port();
+	at.connectTimeoutSeconds = 1;
+	at.maxRetries = 0;
+	FtpClient ftp(at);
+	InstallQueue::Dependencies deps;
+	deps.installer = &installer;
+	deps.httpServer = &server;
+	deps.ftp = &ftp;
+	Settings settings;
+	settings.consoleAddress = "192.0.2.40";
+	settings.installAfterUpload = settings.deleteFromConsoleAfterInstall = true;
+	InstallQueue queue(deps, settings, fastTuning());
+	std::vector<uint8_t> bytes = buildPkg(gameOptions("CUSA00033", "Cut"));
+	bytes.resize(4 << 20);
+	const std::string file = writeTempFile("cut-ps5.pkg", bytes), other = writeTempFile("refused-ps5.pkg", buildPkg(gameOptions("CUSA00034", "Refused")));
+	const std::string id = queue.enqueueOne(file, TransferMode::FtpUpload);
+	test::FakeFtpServer::Faults slow;
+	slow.blockDelayMs = 5;
+	console.setFaults(slow);
+	queue.start();
+	CHECK(waitFor([&]() { return console.received() > (256 << 10); }));
+	console.stop();
+	CHECK(waitFor([&]() { return queue.waitingForFtp(); }));
+	CHECK(!console.under("/data/orbislink/staging").empty());
+	// Another of its packages is refused by path meanwhile.
+	{
+		InstallQueue refused(deps, settings, fastTuning());
+		refused.enqueueConsoleInstall("/data/pkg/there.pkg", PkgInspector().inspect(other));
+		refused.start();
+		CHECK(waitFor([&]() { return !refused.history().empty(); }));
+		refused.stop();
+	}
+	queue.resume(true); // and its FTP is still away
+	QueueTask task;
+	CHECK(waitFor([&]() { return queue.waitingForFtp() && queue.task(id, &task) && task.state == TaskState::Pending; }));
+	CHECK(!task.sending.empty());
+	console.setFaults({});
+	CHECK(console.start());
+	at.port = console.port();
+	ftp.setConfig(at);
+	queue.resume(true);
+	CHECK(waitFor([&]() { return queue.task(id, &task) && task.mode == TransferMode::DirectInstall; }));
+	CHECK(console.under("/data/orbislink/staging").empty());
+	queue.stop();
+	server.stop();
+	removeTempFile(file);
+	removeTempFile(other);
 }
 
 // The console goes with the old file already aside: the wait keeps that, and the new one ends in its place.

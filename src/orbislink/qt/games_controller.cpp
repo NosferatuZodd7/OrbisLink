@@ -1759,6 +1759,13 @@ QString unfinishedPath()
 
 } // namespace
 
+// What it is made of is a file or folder of this PC, and still there.
+bool GamesController::sourceHere(const Job &job)
+{
+	const QString &path = job.listedPath.isEmpty() ? job.path : job.listedPath;
+	return !path.isEmpty() && QFileInfo::exists(path);
+}
+
 void GamesController::saveUnfinished(bool forGood)
 {
 	if(savedForGood_)
@@ -1832,12 +1839,12 @@ void GamesController::loadUnfinished()
 	if(!in.open(QIODevice::ReadOnly))
 		return;
 	savedUnfinished_ = in.readAll();
-	const QJsonArray kept = QJsonDocument::fromJson(savedUnfinished_).array();
+	QJsonArray kept = QJsonDocument::fromJson(savedUnfinished_).array();
 	in.close();
 	std::lock_guard<std::mutex> lock(mutex_);
-	for(const QJsonValue &value : kept)
+	for(qsizetype i = 0; i < kept.size(); ++i)
 	{
-		const QJsonObject saved = value.toObject();
+		const QJsonObject saved = kept.at(i).toObject();
 		auto job = std::make_shared<Job>();
 		job->title = saved.value(QStringLiteral("title")).toString();
 		job->platform = saved.value(QStringLiteral("platform")).toString();
@@ -1860,15 +1867,31 @@ void GamesController::loadUnfinished()
 			job->moreDiscs << disc.toString();
 		// The app may have died before its queue was kept (it is written a little later): what no queue has is still to be sent.
 		const QJsonObject packages = saved.value(QStringLiteral("packages")).toObject();
-		bool lost = false;
+		QStringList lost;
 		for(auto it = packages.begin(); it != packages.end(); ++it)
 		{
 			const QString task = transferOf(it.key()).value(QStringLiteral("taskId")).toString();
-			lost = lost || ((task.isEmpty() || task == it.value().toString()) && QFileInfo::exists(it.key()));
+			if((task.isEmpty() || task == it.value().toString()) && QFileInfo::exists(it.key()))
+				lost << it.key();
 		}
-		if(lost && packages.size() == 1)
-			job->reusePath = packages.begin().key();
-		if(!packages.isEmpty() && !lost)
+		const bool gone = !sourceHere(*job);
+		if(gone && lost.size() > 1)
+		{
+			// What an archive that is not there any more held: each package is offered on its own.
+			for(const QString &package : std::as_const(lost))
+			{
+				QJsonObject one = saved;
+				one.insert(QStringLiteral("title"), QFileInfo(package).completeBaseName());
+				one.insert(QStringLiteral("packages"), QJsonObject { { package, packages.value(package) } });
+				kept.append(one);
+			}
+			continue;
+		}
+		if(lost.size() == 1 && (gone || packages.size() == 1))
+			job->reusePath = lost.first();
+		if(!QFileInfo::exists(job->reusePath))
+			job->reusePath.clear();
+		if(!packages.isEmpty() && lost.isEmpty())
 		{
 			job->pkgPath = saved.value(QStringLiteral("pkgPath")).toString();
 			job->pkgRemoved = saved.value(QStringLiteral("pkgRemoved")).toBool();
@@ -1890,8 +1913,8 @@ void GamesController::loadUnfinished()
 			job->path = job->remotePath;
 			job->listedPath = job->remotePath;
 		}
-		// A disc or folder of this PC that is not there any more stays behind.
-		else if(job->path.isEmpty() || !QFileInfo::exists(job->listedPath.isEmpty() ? job->path : job->listedPath))
+		// A disc or folder of this PC that is not there any more stays behind, unless its package was made.
+		else if(gone && job->reusePath.isEmpty())
 			continue;
 		job->state = QStringLiteral("cancelled");
 		job->interrupted = true;
@@ -2265,6 +2288,14 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	};
 	schedulePublish();
 	dropHalfMade(job->outputFolder);
+
+	// Made already, and what it was made of is not on this PC any more, or is an archive: that one may hold other packages,
+	// each with its own card (loadUnfinished).
+	if(!job->reusePath.isEmpty() && QFileInfo::exists(job->reusePath) && (!job->archiveFirst.isEmpty() || !sourceHere(*job)))
+	{
+		finishJob(job, true, job->reusePath.toStdString(), {});
+		return;
+	}
 
 	// A disc on the console comes to this PC first; the copy goes once the
 	// package is made (or the job ends).

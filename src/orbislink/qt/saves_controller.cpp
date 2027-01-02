@@ -732,6 +732,7 @@ void SavesController::run(const QString &what, Job job, bool quiet)
 	if(busy_)
 		return;
 	busy_ = true;
+	working_ = static_cast<bool>(job);
 	status_ = what;
 	progress_ = 0.0;
 	emit busyChanged();

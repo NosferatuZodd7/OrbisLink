@@ -202,7 +202,7 @@ void run(AppController &controller, LibraryController &library, StoreController 
 				else if(command == QLatin1String("forget"))
 					controller.removeConsole(what);
 				else if(command == QLatin1String("quit"))
-					QCoreApplication::quit();
+					QCoreApplication::exit(0); // as it is: nothing asks about what still runs
 				++*handled;
 			}, Qt::QueuedConnection);
 	}).detach();

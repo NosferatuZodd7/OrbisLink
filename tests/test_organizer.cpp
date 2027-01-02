@@ -153,6 +153,22 @@ ORBISLINK_TEST(plans_install_order_folders_and_copies)
 	CHECK(fs::u8path(d->to) == folder / "02 - Bloodborne The Old Hunters [CUSA00207] [DLC] [v01.00].pkg");
 }
 
+ORBISLINK_TEST(a_ps5s_packages_are_named_for_what_they_are)
+{
+	TempFolder dir("organize-ps5");
+	const fs::path game = dir.path / "a.pkg", patch = dir.path / "b.pkg", dlc = dir.path / "c.pkg";
+	write(game, buildPs5Pkg(0x20, 0, "GAME000000000001", "Example", "01.000.000"));
+	write(patch, buildPs5Pkg(0x20, 0x40000000, "GAME000000000001", "Example", "01.002.000"));
+	write(dlc, buildPs5Pkg(0x21, 0, "EXTRAPACK0000001", "Extra", "01.000.000"));
+	OrganizeOptions options;
+	options.installOrder = true;
+	const std::vector<OrganizeStep> plan = planOrganize(dir.path.u8string(), options);
+	const auto name = [&](const fs::path &file) { return fs::u8path(stepFor(plan, file)->to).filename().u8string(); };
+	CHECK_EQ(name(game), std::string("00 - Example [PPSA01234] [Game] [v01.000.000].pkg"));
+	CHECK_EQ(name(patch), std::string("01 - Example [PPSA01234] [Update] [v01.002.000].pkg"));
+	CHECK_EQ(name(dlc), std::string("02 - Extra [PPSA01234] [DLC] [v01.000.000].pkg"));
+}
+
 ORBISLINK_TEST(two_packages_never_get_one_name)
 {
 	TempFolder dir("organize-clash");

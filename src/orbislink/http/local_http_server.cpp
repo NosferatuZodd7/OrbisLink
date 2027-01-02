@@ -391,6 +391,7 @@ std::string LocalHttpServer::registerFile(const std::string &path, const std::st
 	stats.path = path;
 	stats.size = size;
 	stats.client = client;
+	stats.lastAskedMs = monotonicMillis();
 
 	std::lock_guard<std::mutex> lock(mutex_);
 	files_[stats.token] = stats;
@@ -596,6 +597,7 @@ void LocalHttpServer::handleConnection(socket_t client, const std::string &peerA
 		if(it != files_.end())
 		{
 			it->second.bytesSent += got;
+			it->second.lastAskedMs = monotonicMillis();
 			it->second.bytesCovered = cover(covered_[token], start + sentTotal - got, start + sentTotal);
 		}
 	}

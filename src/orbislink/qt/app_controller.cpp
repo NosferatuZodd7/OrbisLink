@@ -354,14 +354,31 @@ bool AppController::asSettings(const ConsolePost &post, const ConsoleEntry &cons
 		&& ftp.advancedMode == now.ftpAdvancedMode && post.installerPort == now.installerPort && post.ps5 == consoleIsPs5(console.address);
 }
 
+ServeMove AppController::fileServerMove() const
+{
+	if(!httpServer_ || (httpServer_->running() && !settings_.httpBindAddress.empty()))
+		return ServeMove::Stay;
+	std::vector<std::string> offeredTo;
+	for(const auto &[id, post] : posts_)
+		for(const QueueTask &task : post.queue->needThisPc())
+			if(!task.httpToken.empty())
+				offeredTo.push_back(post.entry.address);
+	return serveMove(httpServer_->running() ? httpServer_->bindAddress() : std::string(), settings_.consoleAddress, offeredTo,
+		localInterfaces());
+}
+
 bool AppController::settle()
 {
 	bool again = false, waits = false;
 	// One file server for all: another address or port of it waits for the installs of every console.
-	bool serve = httpServer_ && served_ != fileServerOf(settings_), installing = false;
+	const ServeMove moved = fileServerMove();
+	const bool asked = httpServer_ && served_ != fileServerOf(settings_);
+	bool serve = asked || moved != ServeMove::Stay, installing = false;
 	for(auto &[id, post] : posts_)
 		installing = post.queue->holdInstalls(serve) || installing;
-	if(serve && !installing)
+	if(installing && !asked && moved == ServeMove::WhenFree)
+		serve = false; // where it is still works: another time
+	if(serve && (!installing || moved == ServeMove::Now))
 	{
 		httpServer_->stop();
 		serveFiles();
@@ -725,6 +742,11 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	// the list does not keep showing what is no longer reachable.
 	else if(ftpWas && !status.canUseFtp())
 		refreshFtpListing(false);
+	if(fileServerMove() != ServeMove::Stay) // this PC has another address
+	{
+		settle();
+		emit statusChanged(); // the address shown
+	}
 }
 
 void AppController::useConsole()
@@ -1775,8 +1797,8 @@ QString AppController::installerState() const
 }
 QString AppController::installerHint() const
 {
-	// A provider that installs was found but cannot now: its own reason.
-	bool told = false;
+	// A provider that installs was found but cannot now, or what answers refuses: its own reason.
+	bool told = startsWith(status_.installer.hint, provider::kNotAccepted);
 	for(const provider::ProviderReport &report : status_.providers)
 		told = told || (report.present && report.info(provider::Capability::Install).support != provider::Support::Unsupported);
 	if(activeTakenForPs5() && status_.installer.state != ServiceState::Available && !told)
@@ -2859,6 +2881,30 @@ QString AppController::restModeWarning(const QString &address) const
 }
 
 bool AppController::queueBusy() const { return queue_ && queue_->working(); }
+
+QStringList AppController::underWay() const
+{
+	QStringList work;
+	for(const auto &[id, post] : posts_)
+		for(const QueueTask &task : post.queue->needThisPc())
+		{
+			const QString name = QString::fromStdString(task.title.empty() ? baseName(task.localPath) : task.title);
+			work << (task.mode == TransferMode::FtpUpload ? tr("Copying %1 to the console").arg(name)
+														  : tr("Installing %1 from this PC").arg(name));
+		}
+	if(downloadActive_)
+		work << (downloadMoving_ ? tr("Moving %1").arg(downloadName_) : tr("Copying %1").arg(downloadName_));
+	return otherWork_ ? work + otherWork_() : work;
+}
+
+QString AppController::closingQuestion() const
+{
+	const QStringList work = sessionEnds_ ? QStringList() : underWay();
+	return work.isEmpty() ? QString()
+		: work.size() == 1 ? tr("%1 is still running. Closing stops it.").arg(work.first())
+						   : tr("These are still running, and closing stops them:") + QLatin1String("\n• ")
+			+ work.join(QLatin1String("\n• "));
+}
 
 bool AppController::workLeft() const
 {
@@ -5543,12 +5589,19 @@ void AppController::loadDemoUpdate(const QString &state)
 		setUpdateState(QStringLiteral("available"), tr("There is a new version: %1.").arg(updateVersion_));
 }
 
-// The app closes to be updated: a console that is installing from this PC would begin anew.
+void AppController::endsByItself()
+{
+	sessionEnds_ = true;
+	QTimer::singleShot(60000, this, [this]() { sessionEnds_ = false; }); // another program may have stopped the session's end
+}
+
+// The app closes to be updated: what is under way would stop, and a console that is installing from this PC begin anew.
 bool AppController::updateWaitsForWork()
 {
-	if(std::none_of(posts_.begin(), posts_.end(), [](const auto &post) { return post.second.queue->atWork(); }))
+	if(underWay().isEmpty()
+		&& std::none_of(posts_.begin(), posts_.end(), [](const auto &post) { return post.second.queue->atWork(); }))
 		return false;
-	const QString message = tr("The app closes to be updated, and it is sending or installing now. Update it when that ends.");
+	const QString message = tr("The app closes to be updated, and something is still running. Update it when that ends.");
 	setUpdateState(QStringLiteral("error"), message);
 	emit notify(tr("Update"), message, true);
 	return true;
@@ -5662,6 +5715,7 @@ void AppController::installUpdate()
 					return;
 				}
 				logInfo("Update installer launched; closing the app.");
+				endsByItself();
 				QTimer::singleShot(500, qApp, &QCoreApplication::quit);
 			});
 	}).detach();

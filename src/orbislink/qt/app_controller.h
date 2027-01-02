@@ -34,6 +34,8 @@
 
 namespace orbislink {
 
+enum class ServeMove;
+
 // Bridge between the core (its own threads) and QML (the UI thread).
 // The core does not know Qt: this is where listeners are forwarded to
 // signals, always marshalled to the UI thread.
@@ -422,6 +424,14 @@ public:
 	// console in use once it is made: a console switch waits for it too.
 	void setSendsPending(std::function<bool()> check) { sendsPending_ = std::move(check); }
 	bool sendsPending() const { return sendsPending_ && sendsPending_(); }
+	// What runs now and stops without this PC, each in a few words: the PC is kept awake for it, and closing asks first.
+	QStringList underWay() const;
+	// What runs in the other controllers, for underWay().
+	void setOtherWork(std::function<QStringList()> check) { otherWork_ = std::move(check); }
+	// What to ask before the window closes; "" when nothing stops with it, or nobody is there to answer.
+	Q_INVOKABLE QString closingQuestion() const;
+	// The app is being ended, and not by its window: by itself (an update), or with the session.
+	void endsByItself();
 	// A dialog or a menu is open (a tooltip does not count): the app does not
 	// change the console in use by itself under a question about it.
 	Q_INVOKABLE static bool windowOpen();
@@ -888,6 +898,8 @@ private:
 	void movePost(const ConsoleEntry &console);
 	void useConsole();
 	void serveFiles();
+	// Whether this PC's address changed under the file server.
+	ServeMove fileServerMove() const;
 	void takeStatus(uint64_t number, const ConsoleStatus &status);
 	// Its FTP answered on another port than the one saved: that one is kept
 	// in the settings and used from now on.
@@ -1022,6 +1034,8 @@ private:
 	QString titanCoreReport_;
 	bool streaming_ = false;
 	std::function<bool()> sendsPending_;
+	std::function<QStringList()> otherWork_;
+	bool sessionEnds_ = false;
 	QHash<QString, PackageFacts> packageFacts_;
 	void refreshPackageWarnings();
 	QString lastRemotePlayDetail_;

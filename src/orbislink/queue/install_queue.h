@@ -150,6 +150,7 @@ public:
 		// Folders whose files that did not arrive stay past that limit, for
 		// Retry to send them all; older ones are let go.
 		size_t recoverableFolders = 5;
+		int64_t forgottenMs = 30 * 60 * 1000; // a package the console asks nothing of for so long is not waited for
 	};
 
 	InstallQueue(Dependencies dependencies, Settings settings);
@@ -192,6 +193,9 @@ public:
 	std::string pauseReason() const;
 	// One of its tasks is under way, and not just waiting for its turn.
 	bool working() const;
+	// Those that stop without this PC: the one being sent or downloaded from here, and those given up on that the console may
+	// still ask for. One the console left alone for long (paused there, say) is not among them any more.
+	std::vector<QueueTask> needThisPc() const;
 	bool running() const { return running_.load(); }
 	// The same, and what is left to do on the console once one ended: taking off it what a cancelled one sent.
 	bool atWork() const { return atWork_.load(); }

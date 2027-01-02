@@ -16,6 +16,7 @@
 #include "orbislink/qt/saves_controller.h"
 #include "orbislink/qt/library_controller.h"
 #include "orbislink/qt/shelf_controller.h"
+#include "orbislink/qt/stay_awake.h"
 #include "orbislink/qt/payloads_controller.h"
 #ifdef ORBISLINK_HAS_STORE
 #include "orbislink/qt/store_controller.h"
@@ -84,9 +85,25 @@
 
 using namespace orbislink;
 
-#ifndef _WIN32
 namespace {
 
+// Ended by itself (an update, the session's end) the window closes without asking about what still runs: only closing the
+// window asks. On a Mac the same event is also the person's Quit, which does ask.
+struct Application : QGuiApplication
+{
+	using QGuiApplication::QGuiApplication;
+	std::function<void()> ending;
+	bool event(QEvent *event) override
+	{
+#ifndef Q_OS_MACOS
+		if(event->type() == QEvent::Quit && ending)
+			ending();
+#endif
+		return QGuiApplication::event(event);
+	}
+};
+
+#ifndef _WIN32
 // The signal handler only writes a byte here; the application reads it and
 // closes, outside the handler.
 int quitPipe[2] = { -1, -1 };
@@ -97,9 +114,9 @@ void onQuitSignal(int)
 	const ssize_t written = ::write(quitPipe[1], &byte, 1);
 	(void)written;
 }
+#endif
 
 } // namespace
-#endif
 
 // --dump-theme '[{"theme": "light", "custom": {"accent": "#000000"}}, …]':
 // every token of each theme after Theme.apply() (the custom colours of
@@ -192,7 +209,7 @@ int main(int argc, char **argv)
 		qInfo("Rendering mode: software.");
 	}
 
-	QGuiApplication app(argc, argv);
+	Application app(argc, argv);
 #ifndef _WIN32
 	// Logging out or shutting down sends SIGTERM, Ctrl+C in a terminal
 	// SIGINT: the application closes as it does from its window, so the
@@ -205,7 +222,7 @@ int main(int argc, char **argv)
 			char byte = 0;
 			const ssize_t got = ::read(quitPipe[0], &byte, 1);
 			(void)got;
-			QCoreApplication::quit();
+			QCoreApplication::exit(0); // not quit(): the window would ask about what still runs, and nobody may be there
 		});
 		struct sigaction action {};
 		action.sa_handler = onQuitSignal;
@@ -515,6 +532,41 @@ int main(int argc, char **argv)
 	auto webRemote = std::make_unique<WebRemoteController>(controller.get(), games.get(), consoleLibrary.get());
 	webRemote->setCoverFinder([shelf = shelf.get()](const std::string &platform, const std::string &titleId,
 		const std::atomic<bool> *cancel, std::string *file) { return shelf->coverFile(platform, titleId, cancel, file); });
+	// What the window's close asks about, and the PC does not sleep through.
+	controller->setOtherWork([&]() {
+		QStringList work;
+		if(games->converting())
+			work << AppController::tr("Converting or unpacking a game");
+		for(const QVariant &job : consoleLibrary->jobs())
+			if(job.toMap().value(QStringLiteral("state")).toString() == QLatin1String("working"))
+				work << AppController::tr("Work on %1").arg(job.toMap().value(QStringLiteral("name")).toString());
+		if(saves->working())
+			work << AppController::tr("Work on the saves");
+		if(captures->working())
+			work << AppController::tr("Work on the screenshots and videos");
+#ifdef ORBISLINK_HAS_STORE
+		if(!store->working().isEmpty())
+			work << AppController::tr("Installing an app");
+#endif
+		if(webRemote->receiving())
+			work << AppController::tr("Receiving files from a phone");
+		return work;
+	});
+	StayAwake awake;
+	QTimer awakeCheck;
+	QObject::connect(&awakeCheck, &QTimer::timeout, controller.get(),
+		[&awake, app = controller.get()]() { awake.keep(!app->underWay().isEmpty()); });
+	awakeCheck.start(2000);
+	app.ending = [app = controller.get()]() { app->endsByItself(); };
+#ifndef QT_NO_SESSIONMANAGER
+	// The session ends: nothing is asked, and what is unfinished is saved now, as there may be no time after it.
+	QObject::connect(&app, &QGuiApplication::commitDataRequest, controller.get(), [&](QSessionManager &) {
+		controller->endsByItself();
+		games->saveUnfinished(false);
+		consoleLibrary->saveUnfinishedCopies(false);
+		controller->saveForNextTime();
+	}, Qt::DirectConnection);
+#endif
 	auto nova = std::make_unique<NovaController>(NovaController::Host {
 		[app = controller.get()]() -> const Settings & { return app->settings(); },
 		[app = controller.get()](const std::function<void(Settings &)> &change) { app->updateSettings(change); },
@@ -997,7 +1049,7 @@ int main(int argc, char **argv)
 					puts(asked.hasError() ? qPrintable(asked.error().toString()) : answer.constData());
 					fflush(stdout);
 				}, Qt::QueuedConnection);
-			QMetaObject::invokeMethod(&app, &QCoreApplication::quit, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(&app, []() { QCoreApplication::exit(0); }, Qt::QueuedConnection);
 		}).detach();
 	}
 	if(selfTestJailbreak)

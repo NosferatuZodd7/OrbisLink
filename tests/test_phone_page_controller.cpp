@@ -171,6 +171,24 @@ ORBISLINK_TEST(what_is_asked_goes_to_the_console_that_was_named)
 	CHECK(rig.app.did == QStringList({ "install game.pkg", "install mine.pkg" }));
 }
 
+// The PC is not to sleep, nor the window to close without a word, in the middle of it.
+ORBISLINK_TEST(a_file_on_its_way_from_a_phone_is_known)
+{
+	Rig rig;
+	CHECK(!rig.page->receiving());
+	const socket_t phone = connectTo(rig.port);
+	sendRaw(phone, "POST /api/upload?path=half.bin HTTP/1.1\r\nHost: 127.0.0.1:" + std::to_string(rig.port)
+			+ "\r\nX-OrbisLink-Request: 1\r\nCookie: " + rig.cookie + "\r\nX-OrbisLink-CSRF: " + rig.csrf
+			+ "\r\nContent-Type: application/octet-stream\r\nContent-Length: 100000\r\n\r\nabc");
+	for(int i = 0; i < 100 && !rig.page->receiving(); ++i)
+		Rig::turn(20);
+	CHECK(rig.page->receiving());
+	closeSocketHandle(phone);
+	for(int i = 0; i < 100 && rig.page->receiving(); ++i)
+		Rig::turn(20);
+	CHECK(!rig.page->receiving());
+}
+
 ORBISLINK_TEST(a_copy_that_the_queue_installs_keeps_the_rules)
 {
 	Rig rig;

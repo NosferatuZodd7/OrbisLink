@@ -264,6 +264,7 @@ private:
 	void workerLoop();
 	void runJob(const std::shared_ptr<Job> &job);
 	// The end of a job: its state, then the package on its way.
+	static bool sourceHere(const Job &job);
 	void finishJob(const std::shared_ptr<Job> &job, bool ok, const std::string &pkgPath, const std::string &error);
 	bool runPack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);

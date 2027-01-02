@@ -94,6 +94,11 @@ struct ProviderFacts
 	uint16_t klogPort = 3232;      // the Logs page's port
 };
 
+// What is said of an installer port that answers and refuses; the code follows, " (HTTP 403)".
+extern const char *const kNotAccepted;
+// What answered on the port where `id`'s installer was asked ("": any's), without being it or refusing. Empty: nothing did.
+std::string answeredInstead(const ProviderFacts &facts, const std::string &id);
+
 // Whether what stands behind a capability answered when it was detected.
 enum class Reach : uint8_t { Answered, Silent, NotChecked };
 const char *toString(Reach reach); // "answered", "silent", "not-checked"

@@ -124,9 +124,10 @@ struct DiscProbe
 // One thing on the shelf.
 // What a package's item holds since official/fake and its firmware are read
 // (2), since PS5 packages are read too (3), and since a package split into
-// parts is told apart (4), since archives are looked into (5), and since
-// only 7-Zip itself is asked about them (6).
-constexpr int kPackageRead = 6;
+// parts is told apart (4), since archives are looked into (5), since only
+// 7-Zip itself is asked about them (6), and since a PS5's updates and add-ons
+// are told from its games (7).
+constexpr int kPackageRead = 7;
 
 struct ShelfItem
 {

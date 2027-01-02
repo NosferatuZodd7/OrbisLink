@@ -930,10 +930,88 @@ def a_payload_kept_here_is_checked_and_its_row_says_who_gave_it(start) -> None:
                 assert "could not be downloaded" in said and console.files() == before, said
 
 
+def closing_asks_first_only_while_something_runs(start) -> None:
+    asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).map(function(item) { return item.text })"
+    button = OVER + ".filter(function(item) { return item.text === '%s' && item.clicked && item.visible })[0]"
+    for agrees in (True, False):
+        with start({}, "--no-api", "--ftp-slow", "20") as console:
+            console.until("payloads.online", bool)
+            if agrees:
+                path = os.path.join(console.folder.name, "big.bin")
+                with open(path, "wb") as out:
+                    out.write(bytes(1 << 20))
+                console.ask(f"app.addPaths(['{path}'], 1)")
+                console.until("app.closingQuestion()", bool)
+                console.ask("window.close()")
+                text = console.until(asked, bool)
+                assert "big.bin" in str(text), text
+                console.ask(button % "Cancel" + ".clicked()")
+                console.until(asked, lambda texts: not texts)
+                assert console.ask("window.visible")
+                console.ask("window.close()")
+                console.until(asked, bool)
+                console.app.stdin.write(button % "Close" + ".clicked()\n")
+            else:
+                assert console.ask("app.closingQuestion()") == ""
+                console.app.stdin.write("window.close()\n")
+            console.app.stdin.flush()
+            assert console.app.wait(15) == 0
+
+
+def sending(console: Console) -> None:
+    """A file on its way for a good while."""
+    console.until("payloads.online", bool)
+    path = os.path.join(console.folder.name, "big.bin")
+    with open(path, "wb") as out:
+        out.write(bytes(1 << 20))
+    console.ask(f"app.addPaths(['{path}'], 1)")
+    console.until("app.closingQuestion()", bool)
+
+
+def what_ends_the_app_by_itself_is_not_asked_about(start) -> None:
+    with start({}, "--no-api", "--ftp-slow", "20") as console:
+        sending(console)
+        console.app.stdin.write("Qt.quit()\n")
+        console.app.stdin.flush()
+        assert console.app.wait(30) == 0
+
+
+def an_update_waits_for_any_work(start) -> None:
+    with start({"big.bin": bytes(1 << 20)}, "--no-api", "--ftp-slow-download", "20") as console:
+        console.until("payloads.online", bool)
+        console.ask("app.loadDemoUpdate()")
+        console.ask("app.ftpPrepareForDrag('/data/big.bin', 'big.bin', 1048576)")
+        console.until("app.closingQuestion()", bool)
+        console.ask("app.installUpdate()")
+        assert "still running" in console.ask("app.updateMessage"), console.ask("app.updateMessage")
+
+
+def the_question_ends_with_the_work_and_the_window_comes_back_as_it_was(start) -> None:
+    asked = OVER + ".filter(function(item) { return item.visible && /Closing stops it/.test(item.text || '') }).length"
+    with start({}, "--no-api", "--ftp-slow", "20") as console:
+        sending(console)
+        for show, visibility in (("showMaximized", 4), ("showNormal", 2)):
+            console.ask(f"window.{show}()")
+            console.until("window.visibility", lambda seen: seen == visibility)
+            console.ask("window.showMinimized()")
+            console.until("window.visibility", lambda seen: seen == 3)
+            console.ask("window.close()")
+            console.until(asked, bool)
+            assert console.ask("window.visibility") == visibility, (show, console.ask("window.visibility"))
+        console.turn_off()
+        console.until("app.closingQuestion()", lambda text: not text, 60)
+        console.until(asked, lambda count: not count, 5)
+        assert console.ask("window.visible")
+
+
 TESTS = [
     another_kstuff_that_starts_by_itself_is_named,
     a_payload_kept_here_is_checked_and_its_row_says_who_gave_it,
     what_was_known_shows_at_once_with_the_kstuffs_apart,
+    what_ends_the_app_by_itself_is_not_asked_about,
+    an_update_waits_for_any_work,
+    the_question_ends_with_the_work_and_the_window_comes_back_as_it_was,
+    closing_asks_first_only_while_something_runs,
     a_payload_that_does_not_know_the_firmware_is_asked_about,
     run_in_the_library_is_asked_about_and_goes_to_the_console_in_use,
     an_answer_is_about_the_payload_it_was_asked_for,
