@@ -159,7 +159,8 @@ public:
 		if(!unreadable.empty() && endsWith(remote.substr(0, remote.rfind('/')), unreadable))
 			return false;
 		std::error_code failure;
-		fs::copy_file(at(remote), local, fs::copy_options::overwrite_existing, failure);
+		fs::remove(local, failure); // as in upload()
+		fs::copy_file(at(remote), local, failure);
 		if(failure && error)
 			*error = failure.message();
 		// A transfer cut short that still says "done".
