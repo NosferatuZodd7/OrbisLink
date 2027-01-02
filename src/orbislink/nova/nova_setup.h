@@ -60,7 +60,8 @@ struct NovaFunctions
 	bool screenApproval = false; // features.screen_approval: a code on the screen may give a privileged permission
 	bool remotePlay = false;     // features.remote_play
 	bool enablers = false;       // features.enablers: which jailbreak runs
-	bool any() const { return diskSpace || notices || screenApproval || remotePlay || enablers; }
+	bool temperatures = false;   // features.temperatures: the console's own sensors, read-only
+	bool any() const { return diskSpace || notices || screenApproval || remotePlay || enablers || temperatures; }
 };
 
 // The settings on the console are not the ones the apps last saved a copy of (SettingsDiffer): which ones stay.

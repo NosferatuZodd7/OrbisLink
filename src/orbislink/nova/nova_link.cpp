@@ -276,6 +276,12 @@ bool NovaLink::loggedInTo(const std::string &host, uint16_t port, const NovaDevi
 	return loggedIn() && impl_->host == host && impl_->port == port && impl_->deviceId == credential.deviceId;
 }
 
+// The connection's failures, not the answer's.
+static bool lost(nova::ErrorCode code)
+{
+	return code == nova::ErrorCode::TransportError || code == nova::ErrorCode::SessionExpired;
+}
+
 NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 	const provider::NovaIdentity &known, std::vector<NovaDisk> *out, int timeoutMs)
 {
@@ -289,10 +295,6 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 		std::vector<nova::Future<nova::DiskSpace>> answers;
 		for(const std::string_view disk : nova::protocol::kDiskNames)
 			answers.push_back(impl_->client->storage().get_space(std::string(disk)));
-		// The connection's failures, not a disk's: none of the answers still due will come.
-		const auto lost = [](nova::ErrorCode code) {
-			return code == nova::ErrorCode::TransportError || code == nova::ErrorCode::SessionExpired;
-		};
 		NovaLinkResult late = success();
 		bool answered = false;
 		for(size_t i = 0; i < answers.size(); ++i)
@@ -311,7 +313,7 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 			else
 			{
 				disk.error = space.error().message;
-				NovaLinkResult &whole = lost(space.code()) ? result : late;
+				NovaLinkResult &whole = lost(space.code()) ? result : late; // none of the answers still due will come
 				if(whole.ok)
 					whole = failure(space);
 			}
@@ -328,6 +330,30 @@ NovaLinkResult NovaLink::readDisks(const std::string &host, uint16_t port, const
 	if(!result.ok)
 		close();
 	return result;
+}
+
+NovaLinkResult NovaLink::readSensors(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+	const provider::NovaIdentity &known, NovaReadings *out, int timeoutMs)
+{
+	out->clear();
+	if(!loggedInTo(host, port, credential))
+		if(const NovaLinkResult opened = openFor("telemetry.metrics", host, port, credential, known, timeoutMs); !opened.ok)
+		{
+			close();
+			return opened;
+		}
+	const nova::Result<std::vector<nova::Metric>> told = await(impl_->client->telemetry().get_metrics(), timeoutMs);
+	if(!told)
+	{
+		if(lost(told.code()))
+			close();
+		return failure(told);
+	}
+	for(const nova::Metric &metric : *told)
+		if((metric.id == "cpu.temperature" || metric.id == "soc.temperature") && metric.unit == "celsius"
+			&& metric.quality == "measured" && metric.value && *metric.value >= 1 && *metric.value <= 125)
+			(*out)[metric.id] = *metric.value;
+	return success();
 }
 
 std::vector<std::string> NovaEnablers::running() const

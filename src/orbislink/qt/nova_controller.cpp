@@ -369,6 +369,7 @@ void NovaController::clearSession()
 	stopDisks();
 	diskReadAt_.clear();
 	setDisks({});
+	setSensors({});
 	noticeMessage_.clear();
 	++logGeneration_;
 	log_.clear();
@@ -655,7 +656,7 @@ NovaSetupTarget NovaController::setupTarget(const QString &consoleId, const QStr
 		target.console = found->type;
 		// What was turned on and the console's NOVA has not started with yet.
 		if(found->novaDiskSpace.value_or(false) && !found->novaDiskSpaceRuns)
-			target.functions.diskSpace = true;
+			target.functions.diskSpace = target.functions.temperatures = true;
 		if(found->novaNoticesAsked)
 			target.functions.notices = true;
 	}
@@ -836,6 +837,8 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	if(remotePlay)
 		target.functions.screenApproval = target.functions.remotePlay = true;
 	target.functions.enablers = true; // read-only, and the app goes by it: with the write of the LAN access, never one of its own
+	if(functionOn(consoleId, address, false)) // the same choice; where the free space was on before these came, they come with this write too
+		target.functions.temperatures = true;
 	runSetup(consoleId, address, [target, picked, ftpPort, lanConfirmed, choice = settingsChoice(settings)](NovaSetupDeps &deps) {
 		deps.settings = choice;
 		deps.files = novaFtpFiles(target.host, static_cast<uint16_t>(ftpPort), target.mayChange);
@@ -1361,6 +1364,7 @@ QString NovaController::functionState(Function function) const
 	const QString capability = function == Function::Space ? QStringLiteral("storage.space")
 		: function == Function::Notice					   ? QStringLiteral("console.notify")
 		: function == Function::Enablers				   ? QStringLiteral("system.enablers")
+		: function == Function::Sensors				   ? QStringLiteral("telemetry.metrics")
 														   : QStringLiteral("remoteplay.register");
 	if(sessionAddress_.isEmpty())
 		return QString();
@@ -1510,6 +1514,14 @@ void NovaController::setDisks(const QVariantList &disks)
 	emit disksChanged();
 }
 
+void NovaController::setSensors(const QVariantMap &sensors)
+{
+	if(sensors == sensors_)
+		return;
+	sensors_ = sensors;
+	emit sensorsChanged();
+}
+
 void NovaController::tickDisks()
 {
 #ifdef ORBISLINK_HAS_NOVA
@@ -1526,6 +1538,8 @@ void NovaController::tickDisks()
 			row = diskRow(name, NovaDisk());
 	}
 	setDisks(disks);
+	if(!fresh(sensorsReadAt_))
+		setSensors({});
 
 	const qint64 now = host_.now();
 	// A clock set back does not hold the next reading.
@@ -1538,13 +1552,25 @@ void NovaController::tickDisks()
 		disksLink_ = std::make_shared<NovaLink>();
 	std::thread([this, life = lifeline_, link = disksLink_, generation = disksGeneration_, id = disksId_.toStdString(),
 					host = disksAddress_.toStdString(), port = disksPort_, now,
+					withSensors = functionState(Function::Sensors) == QLatin1String("ready"),
 					known = identities_.value(disksId_ + QLatin1Char('|') + disksAddress_)]() {
 		std::vector<NovaDisk> read;
-		const NovaLinkResult result =
-			link->readDisks(host, static_cast<uint16_t>(port), store().load(id, host), known, &read);
-		life->post([this, generation, now, result, read]() {
+		const NovaDeviceCredential saved = store().load(id, host);
+		const NovaLinkResult result = link->readDisks(host, static_cast<uint16_t>(port), saved, known, &read);
+		// A console without them costs the disks nothing: what fails here is only not shown.
+		NovaReadings told;
+		const bool sensed = result.ok && withSensors && link->readSensors(host, static_cast<uint16_t>(port), saved, known, &told).ok;
+		life->post([this, generation, now, result, read, sensed, told]() {
 			if(generation != disksGeneration_)
 				return;
+			if(sensed)
+			{
+				QVariantMap sensors;
+				for(const auto &[name, value] : told)
+					sensors.insert(QString::fromStdString(name), value);
+				sensorsReadAt_ = now;
+				setSensors(sensors);
+			}
 			readingDisks_ = false;
 			sayDiskFailure(QString(), result.ok ? std::string() : result.code + ": " + result.message);
 			disksFailures_ = result.ok ? 0 : disksFailures_ + 1;
@@ -1585,9 +1611,12 @@ void NovaController::tickDisks()
 bool NovaController::diskFresh(const QString &disk) const
 {
 	const auto readAt = diskReadAt_.constFind(disk);
-	if(readAt == diskReadAt_.constEnd())
-		return false;
-	const qint64 age = host_.now() - *readAt;
+	return readAt != diskReadAt_.constEnd() && fresh(*readAt);
+}
+
+bool NovaController::fresh(qint64 readAt) const
+{
+	const qint64 age = host_.now() - readAt;
 	return age >= 0 && age <= kDisksOldestMs - kDisksTickMs; // the next look is a tick away
 }
 

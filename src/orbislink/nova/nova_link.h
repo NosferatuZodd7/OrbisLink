@@ -70,6 +70,10 @@ struct NovaEnablers
 	std::vector<std::string> running() const;
 };
 
+// What the console's own sensors say now, by the protocol's names: "cpu.temperature" and "soc.temperature", in degrees
+// Celsius (PROTOCOL.md §10.10). One that is missing has no reading.
+using NovaReadings = std::map<std::string, double>;
+
 // One line of NOVA's own log (diagnostics.getLogs; NOVA leaves codes, secrets
 // and account ids out of it). To show on this PC only.
 struct NovaLogLine
@@ -170,6 +174,10 @@ public:
 	// Which enablers run there now; keeps its connection as readDisks() does. Not more than once every 10 s.
 	NovaLinkResult readEnablers(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, NovaEnablers *out, int timeoutMs = 5000);
+	// The console's sensors, keeping its connection too: a refusal leaves it open. Not more than once every 5 s, and only
+	// while somebody looks.
+	NovaLinkResult readSensors(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
+		const provider::NovaIdentity &known, NovaReadings *out, int timeoutMs = 5000);
 	// The last lines of NOVA's log, oldest first, at most `most`; then closes.
 	NovaLinkResult readLog(const std::string &host, uint16_t port, const NovaDeviceCredential &credential,
 		const provider::NovaIdentity &known, size_t most, std::vector<NovaLogLine> *out, int timeoutMs = 5000);

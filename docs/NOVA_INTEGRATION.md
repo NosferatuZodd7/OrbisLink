@@ -232,9 +232,9 @@ already has a jailbreak and pairs this PC with it in one go
   yet**: the builds tried on the PS4 below still wrote `config.json` in place.
 - The backup is one, shared by every app. NOVA writes its defaults over a file
   it cannot read, so before a change the values are compared with it, but for
-  the six the apps set (`bridge.lan_enabled`, `features.disk_space`,
+  the seven the apps set (`bridge.lan_enabled`, `features.disk_space`,
   `features.notify`, `features.screen_approval`, `features.remote_play`,
-  `features.enablers`): when another one differs or is missing, nothing is
+  `features.enablers`, `features.temperatures`): when another one differs or is missing, nothing is
   written and the app asks whether to keep the settings there now or bring the
   saved ones back. A missing file is made from the `-old` another run left
   beside it, else from the backup, never from defaults.
@@ -264,6 +264,12 @@ already has a jailbreak and pairs this PC with it in one go
   **Connect NOVA**, in the write of the LAN access, as the app itself goes by it. On
   a console set up before this, it comes with the next **Connect NOVA**; no other
   press writes it, and an older NOVA takes no notice of it.
+- `features.temperatures` (the console's own sensors, read-only) goes with
+  `features.disk_space`: written with it, and by **Connect NOVA** where the free
+  space was on already. The readings come with the disks', on their connection
+  (`NovaLink::readSensors()`, `NovaController::sensors`): only numbers a sensor
+  gave, none older than 15 s, and no word on what is too hot. Needs a NOVA that
+  has them (PROTOCOL.md §10.10). **Not tried on a console yet.**
 - NOVA's ELF takes the payloads' turn (`PayloadsController::hold()`): none is
   sent while another is on its way.
 - **Reconnect** (paired, no Bridge answering, e.g. after a restart) sends

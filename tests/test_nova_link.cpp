@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -31,7 +33,8 @@ struct Bridge
 	nova::mock::MockBridge bridge;
 	uint16_t port = 0;
 
-	explicit Bridge(bool screenApproval = false, bool rateLimits = false) : bridge(config(screenApproval, rateLimits))
+	explicit Bridge(bool screenApproval = false, bool rateLimits = false, const std::string &fixtures = NOVA_SDK_FIXTURES)
+		: bridge(config(screenApproval, rateLimits, fixtures))
 	{
 		const nova::Result<std::uint16_t> bound = bridge.listen("127.0.0.1", 0);
 		CHECK(bound.ok());
@@ -60,7 +63,7 @@ struct Bridge
 		return notices;
 	}
 
-	nova::mock::MockBridgeConfig config(bool screenApproval, bool rateLimits)
+	nova::mock::MockBridgeConfig config(bool screenApproval, bool rateLimits, const std::string &fixtures)
 	{
 		nova::mock::MockBridgeConfig config;
 		config.on_notice = [this](const std::string &text) {
@@ -68,7 +71,7 @@ struct Bridge
 			notices.push_back(text);
 		};
 		config.log = [this](const std::string &line) { logins += line.rfind("login ok", 0) == 0; };
-		config.fixtures_dir = NOVA_SDK_FIXTURES;
+		config.fixtures_dir = fixtures;
 		config.pairing_code = "246810";
 		config.rate_limits = rateLimits;
 		config.screen_approval = screenApproval;
@@ -221,6 +224,44 @@ ORBISLINK_TEST(free_space_is_read_disk_by_disk_and_an_absent_or_failed_one_has_n
 	CHECK_EQ(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).code,
 		std::string("CAPABILITY_UNSUPPORTED"));
 	CHECK(disks.empty());
+}
+
+ORBISLINK_TEST(only_what_a_sensor_of_the_console_says_is_a_reading)
+{
+	const std::filesystem::path folder = std::filesystem::temp_directory_path()
+		/ ("orbislink-sensors-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+	std::filesystem::copy(NOVA_SDK_FIXTURES, folder, std::filesystem::copy_options::recursive);
+	const auto says = [&](const char *metrics) {
+		std::ofstream(folder / "telemetry.json") << "{\"metrics\":" << metrics << "}";
+		return std::make_unique<Bridge>(false, false, folder.string());
+	};
+	const auto read = [](Bridge &mock, NovaReadings *out) {
+		NovaLink link;
+		return link.readSensors("127.0.0.1", mock.port, mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop)), {}, out);
+	};
+	NovaReadings told;
+	CHECK(read(*says(R"([{"id":"cpu.temperature","value":54,"unit":"celsius","quality":"measured"},
+		{"id":"soc.temperature","value":61,"unit":"celsius","quality":"measured"},
+		{"id":"nova.uptime_ms","value":5,"unit":"ms","quality":"measured"}])"), &told).ok);
+	CHECK(told == (NovaReadings { { "cpu.temperature", 54 }, { "soc.temperature", 61 } }));
+	// Guessed, in another unit, none now, or no temperature a console can have.
+	for(const char *none : { R"([{"id":"cpu.temperature","value":54,"unit":"celsius","quality":"estimated"}])",
+			R"([{"id":"cpu.temperature","value":129,"unit":"fahrenheit","quality":"measured"}])",
+			R"([{"id":"cpu.temperature","value":null,"unit":"celsius","quality":"unavailable"}])",
+			R"([{"id":"cpu.temperature","value":0,"unit":"celsius","quality":"measured"},{"id":"soc.temperature","value":126,"unit":"celsius","quality":"measured"}])", "[]" })
+		CHECK(read(*says(none), &told).ok && told.empty());
+
+	// Refused: the disks go on being read on the same connection, with no login more.
+	Bridge mock;
+	const NovaDeviceCredential credential = mock.device(nova::protocol::default_scopes(nova::ClientKind::Desktop));
+	NovaLink link;
+	std::vector<NovaDisk> disks;
+	CHECK(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).ok);
+	mock.turnOff("telemetry.metrics");
+	CHECK(!link.readSensors("127.0.0.1", mock.port, credential, {}, &told).ok && told.empty());
+	CHECK(link.readDisks("127.0.0.1", mock.port, credential, {}, &disks).ok);
+	CHECK_EQ(mock.logins.load(), 1);
+	std::filesystem::remove_all(folder);
 }
 
 ORBISLINK_TEST(which_enablers_run_is_asked_on_the_connection_the_login_left_open)

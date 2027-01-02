@@ -124,7 +124,7 @@ bool settingsLost(const std::string &current, const std::string &saved)
 		return false;
 	const nlohmann::json there = now.flatten(), kept = copy.flatten();
 	const std::set<std::string> ours = { "/bridge/lan_enabled", "/features/disk_space", "/features/notify",
-		"/features/screen_approval", "/features/remote_play", "/features/enablers" };
+		"/features/screen_approval", "/features/remote_play", "/features/enablers", "/features/temperatures" };
 	for(const auto &one : kept.items())
 		if(ours.count(one.key()) == 0
 			&& (!there.contains(one.key()) || there[one.key()] != one.value()))
@@ -215,6 +215,7 @@ NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEn
 			on.screenApproval = isOn(now, "/features/screen_approval");
 			on.remotePlay = isOn(now, "/features/remote_play");
 			on.enablers = isOn(now, "/features/enablers");
+			on.temperatures = isOn(now, "/features/temperatures");
 			const std::optional<bool> lan = isOn(now, "/bridge/lan_enabled") ? std::optional<bool>(true) : std::nullopt;
 			if(!mergeNovaConfig(backup, lan, on, &before, &reason))
 				return fail(NovaSetupError::ConfigRefused, reason);
@@ -418,6 +419,7 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		{ "features", "screen_approval", functions.screenApproval ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "remote_play", functions.remotePlay ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "enablers", functions.enablers ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "temperatures", functions.temperatures ? std::optional<bool>(true) : std::nullopt },
 	};
 	auto refuse = [why](const std::string &reason) {
 		if(why)
@@ -437,9 +439,9 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		for(auto &key : keys)
 			if(key.value && config.contains(key.section) && !config[key.section].is_object())
 			{
-				if(key.name != std::string("enablers"))
+				if(key.name != std::string("enablers") && key.name != std::string("temperatures"))
 					return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
-				key.value.reset(); // it goes with every Connect, and nobody chose it: no reason to refuse one
+				key.value.reset(); // they go with a Connect, and nobody chose them: no reason to refuse one
 			}
 	}
 	json was = config;

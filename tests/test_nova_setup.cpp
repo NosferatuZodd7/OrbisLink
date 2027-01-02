@@ -1341,10 +1341,11 @@ ORBISLINK_TEST(remote_play_is_two_lines_of_the_config_and_nothing_else)
 	CHECK(configOf(setup.console)["features"]["screen_approval"] == true && configOf(setup.console)["features"]["remote_play"] == true);
 	CHECK_EQ(configOf(setup.console)["bridge"]["port"].get<int>(), 7711);
 	// So with the one that goes with every Connect; and gone from there, it is no difference to ask about.
-	setup.console.files[kNovaConfigPath] = R"({"schema_version":2,"features":{"enablers":true}})";
+	setup.console.files[kNovaConfigPath] = R"({"schema_version":2,"features":{"enablers":true,"temperatures":true}})";
 	setup.console.files[kNovaConfigBackupPath] = saved;
 	CHECK(setNovaFunctions(space, deps).ok());
-	CHECK(configOf(setup.console)["features"]["enablers"] == true && configOf(setup.console)["bridge"]["port"] == 7711);
+	CHECK(configOf(setup.console)["features"]["enablers"] == true && configOf(setup.console)["features"]["temperatures"] == true);
+	CHECK(configOf(setup.console)["bridge"]["port"] == 7711);
 	setup.console.files[kNovaConfigBackupPath] = setup.console.files[kNovaConfigPath];
 	setup.console.files[kNovaConfigPath] = saved;
 	CHECK(setNovaFunctions(space, setup.deps()).ok());
@@ -1862,7 +1863,7 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 ORBISLINK_TEST(which_enabler_runs_does_not_stop_a_connect)
 {
 	NovaFunctions functions;
-	functions.enablers = true;
+	functions.enablers = functions.temperatures = true;
 	std::string merged, why;
 	for(const char *features : { "null", "[]", "\"on\"" })
 	{

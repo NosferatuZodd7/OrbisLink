@@ -76,6 +76,9 @@ class NovaController : public QObject
 	// first reading ended. It has a signal of its own, sent only when something
 	// in it changed: a reading touches nothing else on the screen.
 	Q_PROPERTY(QVariantList disks READ disks NOTIFY disksChanged)
+	// Read with them, and no older either: the console's own sensors by the protocol's names, "cpu.temperature" and
+	// "soc.temperature", in degrees Celsius; only those with a reading.
+	Q_PROPERTY(QVariantMap sensors READ sensors NOTIFY sensorsChanged)
 	// How the test notice went.
 	Q_PROPERTY(bool sendingNotice READ sendingNotice NOTIFY changed)
 	Q_PROPERTY(QString noticeMessage READ noticeMessage NOTIFY changed)
@@ -120,13 +123,14 @@ public:
 	QStringList grantedScopes() const { return grantedScopes_; }
 	QVariantList capabilities() const { return capabilities_; }
 	QVariantMap providerSupport() const { return providerSupport_; }
-	enum class Function { Space, Notice, Register, Enablers }; // their names are only in the builds with NOVA
+	enum class Function { Space, Notice, Register, Enablers, Sensors }; // their names are only in the builds with NOVA
 	QString spaceState() const { return functionState(Function::Space); }
 	QString spaceNote() const { return functionNote(spaceState(), false); }
 	QString noticeState() const { return functionState(Function::Notice); }
 	QString noticeNote() const { return functionNote(noticeState(), true); }
 	QString registerState() const { return functionState(Function::Register); }
 	QVariantList disks() const { return disks_; }
+	QVariantMap sensors() const { return sensors_; }
 	bool readingDisks() const { return readingDisks_; }
 	bool sendingNotice() const { return sendingNotice_; }
 	QString noticeMessage() const { return noticeMessage_; }
@@ -252,6 +256,7 @@ public:
 signals:
 	void changed();
 	void disksChanged();
+	void sensorsChanged();
 	void logChanged();
 	// Every login that worked: refresh(), Connect NOVA, a new pairing.
 	void loggedIn();
@@ -282,10 +287,12 @@ private:
 	// After a pairing that asked for them: on, if the console granted them.
 	void turnNoticesOn(const QString &consoleId, const QString &address);
 	bool diskFresh(const QString &disk) const;
+	bool fresh(qint64 readAt) const; // not too old to show
 	void sayDiskFailure(const QString &disk, const std::string &why);
 #endif
 	const ConsoleEntry *consoleEntry(const QString &consoleId, const QString &address) const;
 	void setDisks(const QVariantList &disks);
+	void setSensors(const QVariantMap &sensors);
 	void watchEnablers(const QString &consoleId, std::shared_ptr<NovaLink> link);
 	void stopEnablers();
 	void storeNotices(const QString &consoleId, const QString &address, bool on);
@@ -371,6 +378,8 @@ private:
 	std::shared_ptr<NovaLink> disksLink_; // one reading at a time uses it
 	QVariantList disks_;
 	QHash<QString, qint64> diskReadAt_; // when each one's answer was asked for
+	QVariantMap sensors_;
+	qint64 sensorsReadAt_ = 0;
 	bool readingDisks_ = false;
 	int disksGeneration_ = 0;
 	qint64 disksAskedAt_ = 0;

@@ -951,6 +951,37 @@ ORBISLINK_TEST(the_free_space_is_read_every_5_s_with_one_login)
 	CHECK(waitFor([&]() { return console.connections() == 1; }));
 }
 
+// Read with the disks, over their connection, and with a life as short.
+ORBISLINK_TEST(the_consoles_temperatures_come_with_the_free_space)
+{
+	QTemporaryDir fixtures;
+	const std::filesystem::path folder = fixtures.path().toStdString();
+	std::filesystem::copy(NOVA_SDK_FIXTURES, folder,
+		std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
+	std::ofstream(folder / "telemetry.json") << R"({"metrics":[{"id":"cpu.temperature","value":54,"unit":"celsius","quality":"measured"}]})";
+	PairedConsole console(folder.string());
+	console.turnOff("system.enablers"); // it keeps a connection of its own
+	NovaController nova(host());
+	int told = 0;
+	QObject::connect(&nova, &NovaController::sensorsChanged, [&told]() { ++told; });
+	console.login(nova);
+	CHECK(nova.sensors().isEmpty());
+	console.watch(nova);
+	const QVariantMap warm { { "cpu.temperature", 54.0 } };
+	CHECK(nova.sensors() == warm && told == 1);
+	CHECK(later(nova, 5000) && later(nova, 5000));
+	CHECK(nova.sensors() == warm && told == 1); // the same number: nothing is told to the window
+	CHECK_EQ(console.logins.load(), 2);
+	CHECK_EQ(console.connections(), size_t(1));
+	// Not offered any more: the disks go on, and the last number has its 15 s.
+	console.turnOff("telemetry.metrics");
+	CHECK(later(nova, 5000) && nova.sensors() == warm);
+	CHECK(later(nova, 5000) && nova.sensors() == warm);
+	CHECK(later(nova, 5000) && nova.sensors().isEmpty() && told == 2);
+	CHECK(disk(nova, "internal") == "space:123456789012");
+	CHECK_EQ(console.logins.load(), 2);
+}
+
 ORBISLINK_TEST(the_connection_is_closed_with_the_card_and_with_the_session)
 {
 	PairedConsole console;
@@ -1252,7 +1283,7 @@ ORBISLINK_TEST(the_panels_switches_are_saved_on_the_console_and_wait_for_nova_to
 	choose(true, true);
 	CHECK(!nova.messageIsError() && nova.message().contains("Saved on the console"));
 	CHECK(nova.sessionAddress() == kConsole); // NOVA goes on
-	CHECK(features() == nlohmann::json::parse(R"({"files":false,"disk_space":true,"notify":true})"));
+	CHECK(features() == nlohmann::json::parse(R"({"files":false,"disk_space":true,"temperatures":true,"notify":true})"));
 	CHECK_EQ(ftp.file("/data/nova/config.json.orbislink-backup"), before);
 	CHECK(on(true, true) && waits());
 	CHECK(!nova.noticesOn(kHostId, kConsole)); // nothing is sent yet
