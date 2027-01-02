@@ -87,7 +87,7 @@ await Promise.all([
 		await p.fill('#code', '123456'); await p.locator('#pair').tap(); await wait(1800); check('a new session starts clean', !await p.locator('#install').isVisible() && await p.locator('#tabs').isVisible());
 	}),
 	run('busy', async (p, wait) => { // no button that leads nowhere
-		await p.locator('#tab-0').tap(); await wait(500); for (const name of ['Ponte de Vidro']) { await p.locator('#games button', { hasText: name }).tap(); await wait(700); check('no other console can take it: not offered', !await p.locator('#game-other').isVisible() && !await p.locator('#game-several').isVisible(), name); }
+		await p.locator('#tab-0').tap(); await wait(500); await p.evaluate(() => scrollTo(0, 400)); await wait(300); for (const name of ['Ponte de Vidro']) { await p.locator('#games button', { hasText: name }).tap(); await wait(700); check('no other console can take it: not offered', !await p.locator('#game-other').isVisible() && !await p.locator('#game-several').isVisible(), name); }
 	}),
 	run('busy', async (p, wait) => { // what has ended goes, what is under way stays
 		const going = await jobs(p); check('there is something to clear', await p.locator('#history .row').count() > 0); await p.locator('#history-clear').tap(); await wait();

@@ -23,6 +23,9 @@
 		unlocked: ['Já podes tentar outra vez.', 'You can try again now.'],
 		pairFailed: ['Não foi possível emparelhar.', 'Pairing failed.'],
 		signOut: ['Sair', 'Sign out'],
+		look: ['Aspeto', 'Look'], lookMore: ['Fica guardado neste telemóvel.', 'It is kept on this phone.'], showScene: ['Mostrar a cena', 'Show the scene'], showSceneMore: ['O desenho de letras no topo', 'The drawing at the top'],
+		theme_glass: ['Vidro', 'Glass'], theme_glassMore: ['Luzes violeta num vidro', 'Violet lights on glass'], theme_tactical: ['Tático', 'Tactical'], theme_tacticalMore: ['Linhas âmbar sobre preto', 'Amber lines on black'],
+		theme_ember: ['Ember', 'Ember'], theme_emberMore: ['Uma fogueira de letras', 'A bonfire of letters'], theme_bloom: ['Bloom', 'Bloom'], theme_bloomMore: ['Uma rosa de letras', 'A rose of letters'],
 		installer: ['Instalador', 'Installer'],
 		noConsole: ['Sem consola', 'No console'],
 		available: ['Pronto', 'Ready'], checking: ['A verificar', 'Checking'], unavailable: ['Não responde', 'No answer'], unknown: ['Desconhecido', 'Unknown'], 'not-applicable': ['Não se aplica', 'Not used'],
@@ -162,6 +165,20 @@
 	$('search-open').setAttribute('aria-label', say('search'));
 	for (const [id, key] of [['reread', 'reread'], ['several', 'chooseConsoles'], ['play-back', 'playBack'], ['play-on', 'playOn'], ['play-go', 'playPause'], ['play-track', 'playTime']]) $(id).setAttribute('aria-label', say(key));
 
+	// ---- The look ----------------------------------------------------------
+	// A theme is a block of app.css, [data-theme=...]. The lights and the signs take their colours from it too. It is kept on this phone.
+	const THEMES = ['glass', 'tactical', 'ember', 'bloom'], SCENES = { ember: 'bonfire', bloom: 'rose' };
+	const kept = (key) => { try { return localStorage.getItem('orbislink-' + key); } catch (e) { return null; } };
+	const keep = (key, value) => { try { localStorage.setItem('orbislink-' + key, value); } catch (e) { /* a browser that keeps nothing: until the page is closed */ } };
+	let theme = kept('theme'), sceneOn = kept('scene') !== 'off';
+	const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim(), rgb = (name) => [1, 3, 5].map((at) => parseInt(css(name).slice(at, at + 2), 16));
+	function wear(name) {
+		theme = THEMES.includes(name) ? name : 'glass';
+		if (theme === 'glass') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+		document.querySelector('meta[name=theme-color]').content = css('--room');
+	}
+	wear(theme);
+
 	// A short screen is told once for each width: the browser's bars come and go while scrolling, and the page must not jump with them.
 	// Growing by more than those bars is another window: a split screen that was left.
 	let told = 0, high = 0, short = false;
@@ -190,19 +207,23 @@
 		const canvas = $('field'), g = canvas.getContext('2d', { alpha: false });
 		// Under the glow they come out as the colours of the sheet: --ok, --warn, --bad.
 		const COLOURS = { white: [0.93, 0.94, 1], violet: [0.61, 0.53, 1], cyan: [0.35, 0.84, 1], ok: [0.24, 0.73, 0.52], warn: [0.79, 0.59, 0.18], bad: [0.8, 0.36, 0.38], dim: [0.54, 0.53, 0.75] };
+		const GLASS = Object.entries(COLOURS).map(([name, colour]) => [name, [...colour]]);
 		const { white: WHITE, violet: VIOLET, cyan: CYAN, ok: OK, warn: WARN, bad: BAD, dim: DIM } = COLOURS;
 		const { min, max, abs, sin, cos, exp, sqrt, floor, round, PI } = Math;
 		const layer = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, w); c.height = max(1, h); return c.getContext('2d'); };
 		const grain = Float32Array.from({ length: 4096 }, Math.random), rough = (n) => grain[n & 4095];
 
 		// The grid: P real pixels for each dot, u dots for each unit the scenes are measured in (5.5 px on a phone).
-		let cols = 0, rows = 0, P = 0, pitch = 0, u = 1, offX = 0, offY = 0;
+		let cols = 0, span = 0, rows = 0, P = 0, pitch = 0, u = 1, offX = 0, offY = 0;
 		let goal = [], lit = [], slip = [], image = null, dots = null, halo = null, glass = null;
 		let mid = 0, base = 0, side = 3, lampY = 0, lampStep = 0, middle = 0, covered = 0;
 		let view = { kind: 'dark', lamps: [], text: '' }, clock = 0, wall = 0, pace = 0, since = 0, found = 0, percent = 0, glide = 0, speed = 0.4, last = 0, frame = 0;
 		let turn = 0, coming = 0, turned = 0, band = -1, clipTop = 0, clipEnd = 0, firmTop = 0, firmEnd = 0, gain = 1, wrote = 0, disc = null;
 		// When it was last touched or changed, until when the picture moves, the pause between two frames (in ms), and how far a slow phone made it give way.
 		let stirred = 0, until = 0, nap = 0, asked = 0, level = 0;
+		// How much of the width the pictures have, where the theme has a scene of its own; the colour of an unlit dot; how fast
+		// red, green and blue go out, which is the trail a light leaves; the type and the shape of the lights.
+		let part = 1, unlit = [15, 13, 32], fades = [10, 14, 6.5], type = '', square = false;
 		const ripples = [], written = [], masks = new Map(), mix = [0, 0, 0];
 
 		function resize(again) {
@@ -213,7 +234,7 @@
 			// An odd number of columns, so that one stands exactly in the middle; whole dots counted from the bottom.
 			const w = round(box.width * P / pitch), h = round(box.height * P / pitch), c = floor(box.width / pitch / 2 - 0.5) * 2 + 1, r = floor(box.height / pitch), other = again || w !== canvas.width || h !== canvas.height;
 			if (c !== cols || r !== rows) {
-				cols = c; rows = r;
+				cols = span = c; rows = r;
 				goal = new Float32Array(c * r * 3); lit = new Float32Array(c * r * 3); slip = new Float32Array(r);
 				dots = layer(c, r); image = dots.createImageData(c, r); for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255; halo = layer(c >> 1, r >> 1);
 				// What is written stays written, in the new size.
@@ -230,13 +251,14 @@
 				lampY = rows - round(3.6 * u); base = rows - round(8.6 * u);
 			}
 			const code = $('code').getBoundingClientRect(); middle = code.height ? round((code.top + code.height / 2 - box.top) / pitch) : base / 2;
+			canvas.parentNode.style.setProperty('--lamps', room ? (rows - base) * pitch + 'px' : '0px'); share();
 			covered = max(0, canvas.closest('.view').querySelector('.sheet').offsetTop - canvas.parentNode.offsetTop - 1);
 			if (!other) return;
 			canvas.width = w; canvas.height = h; offX = round((w - c * P) / 2); offY = h - r * P;
 			// The glass: the colour of the page (--room) with a round hole for each dot, painted once.
 			const tile = layer(P, P), hole = tile.createRadialGradient(P / 2, P / 2, 0, P / 2, P / 2, P / 2);
-			tile.fillStyle = '#06050D'; tile.fillRect(0, 0, P, P); hole.addColorStop(0.56, '#000'); hole.addColorStop(0.94, '#0000');
-			tile.globalCompositeOperation = 'destination-out'; tile.fillStyle = hole; tile.fillRect(0, 0, P, P);
+			tile.fillStyle = css('--room'); tile.fillRect(0, 0, P, P); hole.addColorStop(0.56, '#000'); hole.addColorStop(0.94, '#0000');
+			tile.globalCompositeOperation = 'destination-out'; tile.fillStyle = hole; if (square) { const gap = max(1, round(P * 0.28)); tile.clearRect(gap >> 1, gap >> 1, P - gap, P - gap); } else tile.fillRect(0, 0, P, P);
 			glass = layer(w, h); glass.translate(offX, offY); glass.fillStyle = glass.createPattern(tile.canvas, 'repeat'); glass.fillRect(-P, -P, w + 2 * P, h + 2 * P);
 			// Sizing a canvas empties it: the picture is put back before anyone sees it dark.
 			picture(); settle(true); paint(); wake();
@@ -245,7 +267,7 @@
 		// ---- What a scene draws with. The brightest asker wins, colour by colour.
 		function light(x, y, level, c) {
 			if (x < 0 || x >= cols || y < clipTop || y >= clipEnd) return;
-			const i = (y * cols + x) * 3; level *= gain;
+			const i = (y * span + x) * 3; level *= gain;
 			if (level * c[0] > goal[i]) goal[i] = level * c[0];
 			if (level * c[1] > goal[i + 1]) goal[i + 1] = level * c[1];
 			if (level * c[2] > goal[i + 2]) goal[i + 2] = level * c[2];
@@ -262,13 +284,16 @@
 				if (a > 0) light(x, y, min(1, a) * level, c);
 			}
 		}
+		// How far from the middle of a shape: in a theme that is square, its shapes are too.
+		const away = (x, y, round) => square && !round ? max(abs(x), abs(y)) : sqrt(x * x + y * y);
 		function dome(cx, cy, r, c, level) {
-			for (let y = floor(cy - r); y <= cy + r + 1; ++y) for (let x = floor(cx - r); x <= cx + r + 1; ++x) { const d = sqrt((x - cx) ** 2 + (y - cy) ** 2), a = r + 0.5 - d; if (a > 0) light(x, y, min(1, a) * level * (1 - 0.3 * d / r), c); }
+			for (let y = floor(cy - r); y <= cy + r + 1; ++y) for (let x = floor(cx - r); x <= cx + r + 1; ++x) { const d = away(x - cx, y - cy), a = r + 0.5 - d; if (a > 0) light(x, y, min(1, a) * level * (1 - 0.3 * d / r), c); }
 		}
+		// Round in every theme: what turns or fills (sweep, comet), and a 'disc'.
 		// A ring: whole, 'dash', 'sweep' (drawn as far as a, 0 to 1 from the top) or 'comet' (its light is at a).
 		function ring(cx, cy, r, w, c, level, how, a) {
 			for (let y = floor(cy - r - w); y <= cy + r + w + 1; ++y) for (let x = floor(cx - r - w); x <= cx + r + w + 1; ++x) {
-				const k = w + 0.5 - abs(sqrt((x - cx) ** 2 + (y - cy) ** 2) - r); if (k <= 0) continue;
+				const k = w + 0.5 - abs(away(x - cx, y - cy, how && how !== 'dash') - r); if (k <= 0) continue;
 				let part = 1;
 				if (how) {
 					const at = (Math.atan2(x - cx, cy - y) / PI / 2 + 1) % 1;
@@ -283,7 +308,7 @@
 		function mask(text, size) {
 			const key = text + '/' + size;
 			if (!masks.has(key)) {
-				const t = layer(Math.ceil(size * text.length) + 4, Math.ceil(size * 1.3)), wide = t.canvas.width; t.font = `600 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`; t.fillStyle = '#fff'; t.fillText(text, 1, size);
+				const t = layer(Math.ceil(size * text.length) + 4, Math.ceil(size * 1.3)), wide = t.canvas.width; t.font = `600 ${size}px ${type}`; t.fillStyle = '#fff'; t.fillText(text, 1, size);
 				const d = t.getImageData(0, 0, wide, t.canvas.height).data, dots = [];
 				for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { const p = (i - 3) / 4, y = floor(p / wide); dots.push([p % wide - 1, y - size, min(1, d[i] / 215), 0.16 * rough(p % wide * 7 + y * 131) + 0.14 * y / size]); }
 				if (masks.size > 60) masks.clear();
@@ -309,7 +334,7 @@
 		function rings(t) {
 			const code = view.kind === 'code', from = code ? middle : lampY;
 			for (let y = clipTop; y < min(code ? rows : base, clipEnd); ++y) for (let x = 0; x < cols; ++x) {
-				const dx = x - mid, dy = (y - from) * 1.25, v = cos(sqrt(dx * dx + dy * dy) * 0.42 / u - t * 2);
+				const dx = x - mid, dy = (y - from) * 1.25, v = cos(away(dx, dy) * 0.42 / u - t * 2);
 				if (v > 0) light(x, y, v * v * (code ? 0.34 * min(1, abs(y - middle) / 14 / u) : 0.2 + 0.6 * y / base), VIOLET);
 			}
 		}
@@ -324,6 +349,8 @@
 				if (d > 1) continue;
 				const fx = ((X * ac + Y * as) * 0.5 + 0.5) * (S - 1.01), fy = ((Y * ac - X * as) * 0.5 + 0.5) * (S - 1.01), ix = floor(fx), iy = floor(fy), ax = fx - ix, ay = fy - iy, i = (iy * S + ix) * 3;
 				for (let q = 0; q < 3; ++q) mix[q] = (disc.rgb[i + q] * (1 - ax) + disc.rgb[i + 3 + q] * ax) * (1 - ay) + (disc.rgb[i + S * 3 + q] * (1 - ax) + disc.rgb[i + S * 3 + 3 + q] * ax) * ay;
+				// In another theme, in its two colours: the light of the icon goes from one to the other as its blue does to cyan.
+				if (theme !== 'glass') { const most = max(...mix), k = most && mix[1] / most; for (let q = 0; q < 3; ++q) mix[q] = most * (VIOLET[q] + (CYAN[q] - VIOLET[q]) * k); }
 				light(x, y, min(1, (1 - d) * 5), mix);
 			}
 			// A little dust keeps the same turn, further out.
@@ -355,7 +382,7 @@
 		}
 		function ground(from) { for (let x = max(0, floor(from)); x < cols; ++x) light(x, base, 0.35, DIM); }
 		// On a low glass the number gives way, so that what moves under it keeps 10 units.
-		const figure = () => floor(max(base * 0.5, min(base * 0.78, (base - 13 * u) / 0.73, cols * 0.38))), under = () => round(figure() * 0.73 + 3 * u);
+		const figure = () => floor(part < 1 ? min(base * 0.58, cols * 0.45) : max(base * 0.5, min(base * 0.78, (base - 13 * u) / 0.73, cols * 0.38))), under = () => round(figure() * 0.73 + 3 * u);
 		// On its way to the console: as high as the speed, as far as the job. What has left the crest flies on to the console, at the right edge.
 		function wave(t) {
 			const high = base - under() - 3 * u, front = percent / 100 * (cols - 1), one = high < 10 * u, lift = high * ((one ? 0.36 : 0.2) + 0.26 * speed);
@@ -391,8 +418,8 @@
 		function press(t) {
 			const high = base - under() - u, R = floor(min(high * 0.5, cols * 0.16)), x = side + R, y = base - R, hub = R * 0.3, done = percent / 100, head = hub + 1 + (R - hub - 1) * done, a = t * 1.1;
 			ring(x, y, (head + hub) / 2, (head - hub) / 2, VIOLET, 0.62, 'comet', a % 1);
-			ring(x, y, R, 0.1, DIM, 0.6); ring(x, y, hub, 0.45, WHITE, 0.9); ring(x, y, head, 0.25, CYAN, 1);
-			for (let r = head + 2.4 * u; r < R; r += 2.4 * u) ring(x, y, r, 0, DIM, 0.3);
+			ring(x, y, R, 0.1, DIM, 0.6, 'disc'); ring(x, y, hub, 0.45, WHITE, 0.9, 'disc'); ring(x, y, head, 0.25, CYAN, 1, 'disc');
+			for (let r = head + 2.4 * u; r < R; r += 2.4 * u) ring(x, y, r, 0, DIM, 0.3, 'disc');
 			// The package: whole cells of three dots, filled from its foot.
 			const cell = max(3, round(2.6 * u)), tall = floor(2 * R / cell), wide = floor(min(cols * 0.34, 2.6 * R) / cell), right = cols - 1 - side, left = right - wide * cell + 1, full = done * tall * wide;
 			for (let i = 0; i < tall * wide; ++i) {
@@ -407,7 +434,7 @@
 			const high = (base - under() - u) * 0.3, front = percent / 100 * (cols - 1), b = figure();
 			ground(front);
 			for (let x = 0; x <= front; ++x) { const h = max(1, high * min(1, 0.35 + (front - x) / 7 / u)); for (let y = 0; y < h; ++y) light(x, base - y, front - x < 1 ? 1 : h - y < 1.3 ? 0.8 : 0.26, WARN); }
-			for (const x of [cols - side - 6 * u, cols - side - u]) stroke(x, under() - b * 0.7 + 0.8 * u, x, under() - b * 0.32, 0.8 * u, WARN, 0.85 + 0.12 * sin(t * 2));
+			if (part === 1) for (const x of [cols - side - 6 * u, cols - side - u]) stroke(x, under() - b * 0.7 + 0.8 * u, x, under() - b * 0.32, 0.8 * u, WARN, 0.85 + 0.12 * sin(t * 2));
 		}
 		// From this phone to the PC: it rises from the bottom edge, and light goes up through it.
 		function tide(t) {
@@ -447,7 +474,7 @@
 		}
 		// Over the scene, never touched by its changes: how far it is, or the code.
 		function figures() {
-			const tone = view.kind === 'paused' ? WARN : WHITE, size = round(figure() * (view.figure.length > 2 ? 0.84 : 1)), y = under(), wide = mask('0', size).width; let x = side;
+			const tone = view.kind === 'paused' ? WARN : WHITE, size = round(figure() * (view.figure.length > 2 ? part < 1 ? 0.74 : 0.84 : 1)), y = under(), wide = mask('0', size).width; let x = side;
 			for (let i = 0; i < view.figure.length; ++i) { const w = mask(view.figure[i], size).width; glyph(i, view.figure[i], x + (wide - w) / 2, y, size, tone, 1); x += wide; }
 			glyph(9 + view.figure.length, '%', x + 1.5 * u, y, round(size * 0.5), tone, 0.9);
 			firmEnd = y + 2;
@@ -467,7 +494,7 @@
 		function count() {
 			const text = String(view.seconds), size = floor(min(middle * 0.9, 30 * u)), wide = mask('0', size).width, x = mid + 0.5 - wide * text.length / 2, r = size * 0.95;
 			for (let i = 0; i < text.length; ++i) glyph(i, text[i], x + i * wide + (wide - mask(text[i], size).width) / 2, middle + size * 0.36, size, WARN, 1);
-			if (r < middle - 2) { ring(mid, middle, r, 0.1, DIM, 0.4); ring(mid, middle, r, 0.5 * u, WARN, 0.8, 'sweep', view.seconds / view.of); }
+			if (r < middle - 2) { ring(mid, middle, r, 0.1, DIM, 0.4, 'disc'); ring(mid, middle, r, 0.5 * u, WARN, 0.8, 'sweep', view.seconds / view.of); }
 			firmTop = middle - size; firmEnd = middle + size;
 		}
 		function lamps(t) {
@@ -487,11 +514,19 @@
 		// Where scenes take turns, the next one still comes every 40 s and moves for a moment; after 4 minutes nothing does.
 		const LASTS = { ready: 45, partly: 45, code: 45, search: 240 }, STILL = 40, END = 240;
 
+		// What plays: nothing where the theme's own scene has the whole glass.
+		const plays = () => part ? PLAY[view.kind] : [], ALONE = ['dark', 'ready', 'partly'];
+		function share() {
+			const alone = ALONE.includes(view.kind); scene.place(alone, ['off', 'lost', 'refused'].includes(view.kind));
+			part = !scene.shown() ? 1 : alone ? 0 : 1 - $('scene').offsetWidth / canvas.clientWidth;
+		}
 		function picture() {
-			const t = calm.matches ? 2.4 : clock, scenes = PLAY[view.kind], over = OVER[view.kind], cut = band < 0 ? 0 : max(0, min(rows, floor(band)));
+			const t = calm.matches ? 2.4 : clock, scenes = plays(), over = OVER[view.kind], cut = band < 0 ? 0 : max(0, min(rows, floor(band)));
 			// Nothing of a scene or of what passes over it reaches the lights of the services.
 			const end = lampStep ? base + 2 : rows;
 			goal.fill(0);
+			// The pictures keep to their part; the lights of the services have the whole width.
+			cols = part ? round(span * part) : span; mid = (cols - 1) / 2;
 			if (scenes.length) { clipTop = cut; clipEnd = end; scenes[turn](t); if (cut) { clipTop = 0; clipEnd = min(cut, end); scenes[coming](t); } }
 			clipTop = 0; clipEnd = rows; firmTop = firmEnd = 0;
 			if (over) over(t);
@@ -504,6 +539,7 @@
 				if (y >= firmTop && y < firmEnd) slip[y] = max(-1, min(1, slip[y]));
 				if (d < 1 && y < end) for (let x = 0; x < cols; ++x) light(x, y, (1 - d) * (0.2 + 0.4 * rough((x >> 1) + (y * 3 + floor(band)) * 37)), DIM);
 			}
+			cols = span; mid = (span - 1) / 2;
 			if (lampStep) lamps(t);
 		}
 
@@ -514,7 +550,7 @@
 			if (last && time - last < asked - 7) { hold(asked - time + last); return; }
 			// Here and not in the listener below: a frame may come before it, and would be the last one.
 			if (calm.matches) { pace = turn = ripples.length = 0; band = -1; }
-			const began = performance.now(), still = calm.matches, work = BUSY.includes(view.kind), scenes = PLAY[view.kind], quiet = (time - stirred) / 1000;
+			const began = performance.now(), still = calm.matches, work = BUSY.includes(view.kind), scenes = plays(), quiet = (time - stirred) / 1000;
 			const dt = last ? min(0.1, (time - last) / 1000) : 1 / 60, drag = (k) => 1 - exp(-dt * k);
 			if (last && !still) keepUp(time - last); last = time;
 			since += dt; found += dt; wall += dt;
@@ -524,7 +560,7 @@
 				else if (quiet > END) { if (turn) roll(0); }
 				else if (time > until + STILL * 1000) { until = time + (ROLL + 3) * 1000; roll((turn + 1) % scenes.length); }
 			}
-			const want = still || !work && time > until ? 0 : view.kind === 'sending' ? 0.55 + 0.45 * speed : work || view.kind === 'search' ? 1 : 0.6;
+			const want = still || !part || !work && time > until ? 0 : view.kind === 'sending' ? 0.55 + 0.45 * speed : work || view.kind === 'search' ? 1 : 0.6;
 			pace += (want - pace) * drag(3.5); if (abs(want - pace) < 0.005) pace = want;
 			clock += dt * pace;
 			speed += ((view.speed || 0.4) - speed) * drag(2.5);
@@ -532,7 +568,7 @@
 			for (let i = ripples.length; i--;) if ((ripples[i].age += dt) > 1.3 || still) ripples.splice(i, 1);
 			if (band >= 0 && (band += dt * rows / ROLL) > rows + 6) { band = -1; turn = coming; turned = wall; }
 			picture();
-			const moving = settle(still, drag(26), drag(10), drag(14), drag(6.5));
+			const moving = settle(still, drag(26), ...fades.map(drag));
 			paint();
 			script += performance.now() - began;
 			if (still) last = 0;
@@ -541,15 +577,16 @@
 			else { last = 0; if (scenes.length > 1 && quiet < END) ask(min(until + STILL * 1000 - time, scenes[turn] === hour ? 60000 - Date.now() % 60000 : 1e9) + 20); }
 		}
 		function roll(to) { coming = to; band = 0; }
+		const inSight = () => !document.hidden && scrollY <= covered && !$('viewer').open, rests = () => !BUSY.includes(view.kind) && performance.now() - stirred > END * 1000;
 		// The next frame: at once, or after a pause in which nothing is asked of the screen. None while nobody can see it.
 		function ask(ms, from) {
 			asked = max(view.kind === 'upload' ? 33 : 16.7, ms); // here too: each file's progress wakes it
-			if (document.hidden || scrollY > covered || $('viewer').open) { clearTimeout(nap); last = 0; } else hold(ms - (from ? performance.now() - from : 0));
+			if (!inSight()) { clearTimeout(nap); last = 0; } else hold(ms - (from ? performance.now() - from : 0));
 		}
 		function hold(ms) { clearTimeout(nap); if (ms > 20) nap = setTimeout(go, ms - 6); else go(); }
 		function go() { if (!frame) frame = requestAnimationFrame(step); }
 		function wake() { ask(0); }
-		function stir() { stirred = performance.now(); until = stirred + (LASTS[view.kind] || 15) * 1000; wake(); }
+		function stir() { stirred = performance.now(); until = stirred + (LASTS[view.kind] || 15) * 1000; wake(); scene.wake(); }
 		// Every light goes towards what was asked, read through the slip of its row and the ripples that pass, and becomes one pixel of the small picture.
 		function settle(still, up, red, green, blue) {
 			const px = image.data, right = cols - 1; let moving = false;
@@ -570,7 +607,7 @@
 					}
 					// The strongest go towards white, as far as their colour is pale; the unlit ones keep the faint violet of the matrix, less at the edges.
 					const R = lit[i], G = lit[i + 1], B = lit[i + 2], peak = R > G ? R > B ? R : B : G > B ? G : B, k = 255 * (0.86 + 0.14 * peak), hot = peak > 0.7 ? (peak - 0.7) * 200 * min(R, G, B) / peak : 0, off = dim * max(0, 1 - peak);
-					px[o] = 15 * off + R * k + hot; px[o + 1] = 13 * off + G * k + hot; px[o + 2] = 32 * off + B * k + hot;
+					px[o] = unlit[0] * off + R * k + hot; px[o + 1] = unlit[1] * off + G * k + hot; px[o + 2] = unlit[2] * off + B * k + hot;
 				}
 			}
 			return moving;
@@ -604,8 +641,13 @@
 			glide = ((next.percent || 0) - percent) / (next.kind === 'upload' ? 0.3 : 1);
 			if (changed) since = 0;
 			if (other) { found = turn = frames = late = even = spent = script = 0; doubt = 0; turned = wall; band = -1; if (!goes) written.length = 0; }
-			view = { ...next, lamps, figure: String(round(next.percent || 0)) };
+			view = { ...next, lamps, figure: String(round(next.percent || 0)) }; share();
 			if (changed) stir(); else if (!same) wake();
+		}
+		// The colours of the theme that is worn. Under the glow those of a state come out as on the sheet only when they are darker here.
+		function dress() {
+			for (const [name, colour] of GLASS) COLOURS[name].splice(0, 3, ...(theme === 'glass' ? colour : rgb({ white: '--text', cyan: '--crest', dim: '--edge' }[name] || '--' + name).map((v) => v / 255 * (['ok', 'warn', 'bad'].includes(name) ? 0.83 : 1))));
+			unlit = rgb('--unlit'); fades = theme === 'glass' ? [10, 14, 6.5] : [6.5, 12, 12]; type = css('--type'); square = theme === 'tactical'; masks.clear(); for (const w of written) if (w) { w.m = w.was = null; } resize(true);
 		}
 		function ripple(x, y, hue, soft) { if (!calm.matches && cols && ripples.length < 4) ripples.push({ x: x * cols, y: y * rows, c: COLOURS[hue], age: 0, soft: soft || 1 }); stir(); }
 		// The spiral is the icon itself, read once: what is darker than its night stays unlit.
@@ -625,7 +667,300 @@
 		addEventListener('pageshow', back);
 		addEventListener('scroll', wake, { passive: true });
 		calm.addEventListener('change', stir);
-		return { show, ripple, canvas, resize, wake, BAD };
+		return { show, ripple, canvas, resize, wake, dress, inSight, rests, BAD };
+	})();
+
+	// ---- The scene: a picture drawn with letters, in the themes that have one -----------
+	// As the app on the PC draws it (src/orbislink/ascii): a scene is a function of the second, resize(columns, rows, aspect)
+	// then draw(second), which fills `glyphs`, the letters' colours `ink` and the light behind them `glow`. Distances are in
+	// heights of the scene: y from 0 (top) to 1, x is 0 in the middle. Nothing here is made before a theme asks for it.
+	const scene = (() => {
+		const node = $('scene'), canvas = node.firstElementChild, g = canvas.getContext('2d');
+		const { min, max, abs, sin, cos, exp, sqrt, floor, round, pow, hypot, PI } = Math;
+		const unit = (v) => v < 0 ? 0 : v > 1 ? 1 : v, mix = (a, b, t) => a + (b - a) * t, bump = (v) => exp(-v * v);
+		const smooth = (from, to, v) => { const t = unit((v - from) / (to - from)); return t * t * (3 - 2 * t); };
+		// The light goes out before the scene's own edges: no seam where it meets what is beside it.
+		const inside = (across, down) => smooth(0, 0.5, min(across, 1 - across)) * smooth(0, 0.3, min(down, 1 - down));
+		// 0 to 1, always the same for the same two numbers.
+		function chance(a, b) {
+			let h = Math.imul(a, 0x9E3779B1) ^ Math.imul(b + 0x7F4A7C15, 0x85EBCA6B);
+			h = Math.imul(h ^ h >>> 15, 0xC2B2AE35); h = Math.imul(h ^ h >>> 13, 0x27D4EB2F);
+			return ((h ^ h >>> 16) >>> 8) / 16777216;
+		}
+		// Smooth noise, 0 to 1, in a tile that repeats every 1 both ways.
+		const TILE = 128; let tile = null;
+		function makeNoise() {
+			tile = new Float32Array(TILE * TILE); let low = 1, high = 0;
+			for (let y = 0; y < TILE; ++y) for (let x = 0; x < TILE; ++x) {
+				let sum = 0;
+				for (let octave = 0; octave < 4; ++octave) {
+					const cells = 4 << octave, one = TILE / cells, cx = floor(x / one), cy = floor(y / one), fx = smooth(0, 1, x % one / one), fy = smooth(0, 1, y % one / one);
+					const corner = (i, j) => chance(i % cells + j % cells * cells, octave);
+					sum += 0.5 ** (octave + 1) * mix(mix(corner(cx, cy), corner(cx + 1, cy), fx), mix(corner(cx, cy + 1), corner(cx + 1, cy + 1), fx), fy);
+				}
+				tile[y * TILE + x] = sum; low = min(low, sum); high = max(high, sum);
+			}
+			for (let i = 0; i < tile.length; ++i) tile[i] = (tile[i] - low) / (high - low);
+		}
+		function noise(u, v) {
+			const x = (u - floor(u)) * TILE, y = (v - floor(v)) * TILE, x0 = x & TILE - 1, y0 = (y & TILE - 1) * TILE, x1 = x0 + 1 & TILE - 1, y1 = y0 + TILE & TILE * TILE - 1, fx = x - floor(x);
+			return mix(mix(tile[y0 + x0], tile[y0 + x1], fx), mix(tile[y1 + x0], tile[y1 + x1], fx), y - floor(y));
+		}
+		// Colours at their places from 0 to 1: [place, red, green, blue].
+		function ramp(...stops) {
+			return Array.from({ length: 256 }, (_, i) => { const v = i / 255; let n = 1; while (n + 1 < stops.length && stops[n][0] < v) ++n; const a = stops[n - 1], b = stops[n], t = unit((v - a[0]) / (b[0] - a[0])); return [1, 2, 3].map((q) => mix(a[q], b[q], t)); });
+		}
+		const tint = (colours, v) => colours[floor(unit(v) * 255 + 0.5)];
+		// From the lightest letter to the heaviest.
+		const LETTERS = [..." .',_:;~^><+=?|)(/LJlTvcYzx7tiuf1InCF4osyjZV2eh3XkS9AP5aUEbdKOwGHpqm0D#8R&%QMBN$W@"].map((one) => one.charCodeAt(0));
+		const letter = (light) => LETTERS[floor(unit(light) * (LETTERS.length - 1) + 0.5)], NONE = 32;
+
+		let columns = 0, rows = 0, aspect = 0.55, glyphs = null, ink = null, glow = null;
+		const colour = (i, r, v, b) => { const d = ink.data; d[i * 4] = r; d[i * 4 + 1] = v; d[i * 4 + 2] = b; };
+		function shine(i, r, v, b, k) { const d = glow.data, most = max(r, v, b); d[i * 4] = r / most * 255; d[i * 4 + 1] = v / most * 255; d[i * 4 + 2] = b / most * 255; d[i * 4 + 3] = most * k; }
+		const xOf = (column) => (column + 0.5 - columns / 2) * aspect / rows, yOf = (row) => (row + 0.5) / rows, columnOf = (x) => floor(x * rows / aspect + columns / 2);
+
+		// A sword in a heap of embers, the fire that climbs it, sparks, and the light of it all.
+		function bonfire() {
+			const GROUND = 0.925, BURIED = 0.8, BLADE = 1, HILT = 2, COAL = 3, STONE = 4;
+			const FIRE = ramp([0, 20, 6, 3], [0.16, 62, 20, 9], [0.34, 138, 52, 16], [0.52, 216, 108, 34], [0.68, 255, 155, 56], [0.84, 255, 208, 122], [1, 255, 244, 214]);
+			const axis = (y) => 0.012 + (BURIED - y) * 0.055; // it leans a little
+			const heap = (x) => GROUND - 0.205 * bump(x / 0.235) - 0.045 * bump(x / 0.42) + (noise(x * 1.3 + 0.21, 0.37) - 0.5) * 0.075 * bump(x / 0.4);
+			let spots = [];
+			// What stands still: the sword, the coals, the stones around.
+			function place(x, y) {
+				const spot = { x, lit: exp(-((x / 0.42) ** 2) - ((y - 0.72) / 0.4) ** 2), shade: 0, crack: 0, phase: 0, grain: 0.11 * (chance(floor(x * 4096 + 65536), floor(y * 4096)) - 0.5), stuff: 0, edge: 0, bed: 0 };
+				const cell = aspect / rows, aside = x - axis(y), top = heap(x), away = abs(aside), is = (stuff, shade) => { spot.stuff = stuff; spot.shade = shade; };
+				spot.bed = bump(max(0, top - y) / 0.085) * bump(x / 0.23) * (0.66 + 0.34 * smooth(0.12, -0.06, y - top));
+				if (y >= top && y < GROUND + 0.02 * (noise(x * 2.2, 0.8) - 0.3) && abs(x) < 0.47) {
+					// Coals: each a cell of a broken pattern, glowing in the gaps.
+					const cx = x * 12.5, cy = y * 17, middle = bump(x / 0.26); let nearest = 9, second = 9, id = 0;
+					for (let j = -1; j <= 1; ++j) for (let i = -1; i <= 1; ++i) {
+						const X = floor(cx) + i, Y = floor(cy) + j, at = (X + 512) * 1031 + Y, d = (X + 0.15 + 0.7 * chance(at, 1) - cx) ** 2 + (Y + 0.15 + 0.7 * chance(at, 2) - cy) ** 2;
+						if (d < nearest) { second = nearest; nearest = d; id = at; } else second = min(second, d);
+					}
+					is(COAL, 0.25 + 0.5 * chance(id, 4)); spot.phase = chance(id, 3);
+					spot.crack = unit((1 - smooth(0.04, 0.5, sqrt(second) - sqrt(nearest))) * (0.16 + middle) + (chance(id, 5) > 0.7 ? 0.55 * middle : 0));
+					return spot;
+				}
+				if (y > GROUND - 0.045 && y < GROUND + 0.03 && abs(x) < 0.78) {
+					const grains = noise(x * 5.3, y * 9) - 0.52 - abs(x) * 0.22; if (grains > 0) is(STONE, unit(0.25 + grains * 3.2));
+					return spot;
+				}
+				// The sword, from the pommel down: two bright edges and a dark groove, a guard that thickens at its ends, the grip's winding.
+				// On so few letters it is no thinner than what they can show: a blade of three, a guard of one line.
+				const hilt = 0.235, pommel = 0.085, half = max(1.5 * cell, mix(0.0165, 0.0125, (y - hilt) / (BURIED - hilt))), ring = hypot(aside, y - pommel);
+				if (y >= hilt && y < top && away < half) is(BLADE, (0.42 + 0.5 * smooth(0.35, 0.95, away / half)) * (0.66 + 0.5 * noise(0.1, y * 3.1)));
+				if (away < 0.098 && abs(y - hilt - 1.2 * aside * aside) < max(0.5 / rows, 0.0085 + 0.006 * smooth(0.06, 0.098, away))) is(HILT, 0.72 + 0.25 * noise(x * 9, 0.3));
+				if (y > pommel + 0.018 && y < hilt && away < max(0.6 * cell, 0.0095)) is(HILT, y * 62 % 1 < 0.45 ? 0.42 : 0.68);
+				if (ring < max(0.6 / rows, 0.0215)) is(HILT, ring > 0.01 ? 0.85 : 0.2);
+				return spot;
+			}
+			// The letter that follows an outline, where steel meets the dark.
+			function outline(row, column) {
+				const spot = spots[row * columns + column]; if (spot.stuff !== BLADE && spot.stuff !== HILT) return;
+				const steel = (down, across) => { const r = row + down, c = column + across, one = r >= 0 && c >= 0 && r < rows && c < columns && spots[r * columns + c].stuff; return one === BLADE || one === HILT ? 1 : 0; };
+				const dx = steel(-1, 1) + 2 * steel(0, 1) + steel(1, 1) - steel(-1, -1) - 2 * steel(0, -1) - steel(1, -1), dy = steel(1, -1) + 2 * steel(1, 0) + steel(1, 1) - steel(-1, -1) - 2 * steel(-1, 0) - steel(-1, 1);
+				if (abs(dx) + abs(dy) < 1.5) return;
+				spot.edge = (abs(dx) > 2.2 * abs(dy) ? '|' : abs(dy) > 2.2 * abs(dx) ? '=' : dx * dy > 0 ? '/' : '\\').charCodeAt(0);
+			}
+			function sparks(t, light) {
+				for (let i = 0; i < 90; ++i) {
+					const turns = t / (1.7 + 2.1 * chance(i, 11)) + chance(i, 12), life = turns - floor(turns), turn = floor(turns) * 97 + i;
+					const y = 0.8 - (0.24 + 0.58 * chance(turn, 14)) * pow(life, 0.82), x = (chance(turn, 13) - 0.5) * (0.34 - 0.14 * life) + 0.16 * (chance(turn, 15) - 0.5) * life + 0.018 * sin(life * 8 + 30 * chance(turn, 16)) + axis(y) * life;
+					const strength = sin(PI * pow(life, 0.6)) * (0.45 + 0.55 * chance(turn, 17)) * light * 1.35, column = columnOf(x), row = floor(y * rows), at = row * columns + column;
+					if (strength < 0.1 || column < 0 || row < 0 || column >= columns || row >= rows) continue;
+					const [r, v, b] = tint(FIRE, 0.42 + 0.5 * strength), d = ink.data, k = 0.35 + 0.65 * strength;
+					if (glyphs[at] !== NONE && d[at * 4] + d[at * 4 + 1] + d[at * 4 + 2] > r + v + b) continue;
+					glyphs[at] = (strength > 0.72 ? 'o' : strength > 0.5 ? '*' : strength > 0.3 ? '+' : '.').charCodeAt(0); colour(at, r * k, v * k, b * k);
+				}
+			}
+			return {
+				still: 4,
+				resize() {
+					spots = Array.from({ length: columns * rows }, (_, i) => place(xOf(i % columns), yOf(floor(i / columns))));
+					for (let i = 0; i < spots.length; ++i) outline(floor(i / columns), i % columns);
+				},
+				draw(seconds) {
+					const t = seconds % 4096, reach = 0.66;
+					// It never beats twice alike: three waves out of step and a slow drift.
+					const light = 0.8 + 0.07 * sin(t * 7.3) + 0.05 * sin(t * 12.7 + 1.3) + 0.04 * sin(t * 3.1 + 0.4) + 0.16 * (noise(t * 0.19, 0.61) - 0.5);
+					for (let row = 0, i = 0; row < rows; ++row) {
+						const y = yOf(row), up = unit((BURIED - y) / reach), burns = y > BURIED - reach * 1.02 && y <= GROUND, middle = axis(y) + 0.03 * up * sin(t * 1.3 + y * 6) + 0.05 * up * (noise(0.3 + t * 0.07, y * 0.5 + t * 0.13) - 0.5);
+						const width = mix(0.15, 0.046, pow(up, 0.55)), near = light * bump((BURIED - y) / 0.62), warm = unit(near * 1.1);
+						for (let column = 0; column < columns; ++column, ++i) {
+							const spot = spots[i], aside = (spot.x - middle) / width; let heat = 0, own = 0, r = 0, v = 0, b = 0;
+							// The flames: fuel near the blade and low over the heap, torn by noise that rises.
+							const fuel = burns ? max(abs(aside) < 2 ? bump(aside) * (1 - up * up) : 0, spot.bed) : 0;
+							if (fuel > 0.07) {
+								const curl = noise(spot.x * 1.3 + 0.17, y * 1.1 + t * 0.16) - 0.5, body = noise(spot.x * 1.55 + curl * 0.26, y * 0.95 + t * 0.42), tongues = noise(spot.x * 3.7 + curl * 0.45 + 0.37, y * 1.9 + t * 0.83);
+								heat = unit(fuel * (0.14 + 1.34 * smooth(0.24, 0.8, 0.58 * body + 0.42 * tongues)) - 0.11 - 0.13 * up) * (0.34 + 0.9 * light);
+							}
+							// What stands in it, lit by it.
+							if (spot.stuff === BLADE || spot.stuff === HILT) { own = spot.shade * (0.55 + 0.45 * near); r = mix(118, 255, warm) * own * 1.25; v = mix(122, 194, warm) * own * 1.25; b = 132 * own * 1.25; }
+							else if (spot.stuff === COAL) { own = unit(0.05 + spot.shade * 0.14 + spot.crack * (0.4 + 0.78 * light * (0.6 + 0.4 * sin(t * (0.5 + spot.phase) + spot.phase * 40)))) * 1.05; [r, v, b] = tint(FIRE, 0.08 + 0.88 * own); }
+							else if (spot.stuff === STONE) { own = spot.shade * (0.16 + 0.42 * light * spot.lit); r = 168 * own; v = 112 * own; b = 80 * own; }
+							// The stronger of the two is seen: fire over steel, coals through thin fire.
+							if (heat > own * 1.05 && heat > 0.035) { [r, v, b] = tint(FIRE, heat); glyphs[i] = letter(0.1 + heat * 0.9 + spot.grain); }
+							else glyphs[i] = own <= 0.02 ? NONE : spot.edge && own < 0.8 ? spot.edge : letter(own + (spot.stuff === COAL ? spot.grain : 0));
+							colour(i, r, v, b); shine(i, 58, 21, 7, light * 0.55 * (spot.lit + heat) * inside((column + 0.5) / columns, y));
+						}
+					}
+					sparks(t, light);
+				},
+			};
+		}
+
+		// Letters fly in and gather into a bud on its stem, it opens, turns slowly over its reflection, and its letters drift away again.
+		// It is one long petalled ribbon wound about an axis, the outer turns lying flat and the inner ones standing: to open it is only to
+		// lean every turn further out. It is drawn as points, and the nearest in each cell wins.
+		function rose() {
+			const CYCLE = 48, FLOOR = 0.9, HEART = 0.385, PETAL = 1, GREEN = 2;
+			const PINK = ramp([0, 44, 6, 22], [0.25, 112, 18, 52], [0.5, 196, 48, 96], [0.72, 244, 104, 146], [0.88, 255, 170, 194], [1, 255, 232, 238]), LEAF = ramp([0, 8, 26, 16], [0.5, 46, 104, 58], [1, 158, 210, 140]);
+			let turns = [], across = 0, near = null, light = null, stuff = null, before = null, now = null;
+			function put(x, y, z, level, what) {
+				const column = columnOf(x), row = floor(y * rows), i = row * columns + column;
+				if (column < 0 || column >= columns || row < 0 || row >= rows || z <= near[i]) return;
+				near[i] = z; light[i] = unit(level); stuff[i] = what;
+			}
+			function petals(t, there, open) {
+				const yaw = t * 0.21, cy = cos(yaw), sy = sin(yaw), pitch = mix(0.3, 0.98, open), cp = cos(pitch), sp = sin(pitch); // a bud is seen from the side, the open flower from above
+				const size = min(0.315, 0.44 * columns * aspect / rows) * mix(0.62, 1, open), lean = PI / 2 * mix(0.3, 1, open);
+				for (let n = 0; n < turns.length; ++n) {
+					const turn = turns[n], angle = lean * min(1.08, turn.out), up = cos(angle), side = sin(angle);
+					for (let i = 0; i < across; ++i) {
+						const r = (i + 1) / across, curl = 1.27689 * r - 1, dip = 1.995653 * r * r * curl * curl * side, away = turn.width * (r * side + dip * up), h = turn.width * (r * up - dip * side) - 0.32;
+						const px = away * turn.sine, py = away * turn.cosine, depth = px * sy + py * cy;
+						now[i * 3] = px * cy - py * sy; now[i * 3 + 1] = depth * sp - h * cp; now[i * 3 + 2] = depth * cp + h * sp;
+					}
+					if (n) for (let i = 1, o = 3; i < across; ++i, o += 3) {
+						if (there < 1 && chance(n, i) > there) continue;
+						const x = now[o], y = now[o + 1], z = now[o + 2], ax = x - now[o - 3], ay = y - now[o - 2], az = z - now[o - 1], bx = x - before[o], by = y - before[o + 1], bz = z - before[o + 2];
+						const nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, facing = (nz < 0 ? -1 : 1) / (sqrt(nx * nx + ny * ny + nz * nz) + 1e-9), r = (i + 1) / across;
+						// Light from the upper left, dark down between the petals, a bright rim.
+						const lit = unit((-0.46 * nx - 0.62 * ny + 0.64 * nz) * facing), deep = mix(0.1, 1, smooth(0.25, 0.98, r)) * mix(0.7, 1, unit(turn.out * 1.4));
+						put(x * size, HEART + y * size, z * size, (0.16 + 0.66 * lit * lit + 0.14 * lit) * deep + 0.34 * smooth(0.93, 1, r) * (0.3 + 0.7 * lit), PETAL);
+					}
+					[before, now] = [now, before];
+				}
+			}
+			function stem(there) {
+				const steps = max(20, floor(rows * 1.6)), gone = (a, b) => there < 1 && chance(a, b) > there;
+				for (let i = 0; i <= steps; ++i) { const s = i / steps; for (let j = -6; j <= 6; ++j) { const a = j / 6; if (!gone(i + 9000, j + 6)) put(0.02 * sin(s * 3.1) + a * 0.011, mix(HEART + 0.04, FLOOR, s), -0.5 + 0.01 * (1 - a * a), 0.62 - 0.42 * (a + 0.5) ** 2 + 0.1 * s, GREEN); } }
+				for (const way of [-1, 1]) for (let i = 0; i <= steps; ++i) {
+					const s = i / steps, y = (way < 0 ? 0.8 : 0.74) - 0.115 * sin(s * 2.1), half = 0.03 * sin(PI * pow(s, 0.8));
+					for (let j = -8; j <= 8; ++j) { const a = j / 8; if (!gone(i + 12000, j + 8)) put(way * (0.012 + 0.155 * s), y + a * half, -0.45, (abs(a) < 0.1 ? 0.95 : 0.62 - 0.3 * a) * (0.55 + 0.45 * s), GREEN); }
+				}
+			}
+			// A cell that a petal seen from its side left without a point, with one on either side: the petal goes on through it.
+			function mend() {
+				for (let row = 1; row + 1 < rows; ++row) for (let column = 1; column + 1 < columns; ++column) {
+					const i = row * columns + column;
+					for (const by of [1, columns]) {
+						const least = min(near[i - by], near[i + by]); if (least < near[i] + 0.02 || stuff[i - by] !== PETAL || stuff[i + by] !== PETAL) continue;
+						near[i] = least; light[i] = (light[i - by] + light[i + by]) / 2; stuff[i] = PETAL; break;
+					}
+				}
+			}
+			// How much of a cell lies in the shade of what stands right beside it, in front: what tells one petal from the next.
+			const BESIDE = [[-1, 0, 1], [1, 0, 1], [0, -2, 1], [0, 2, 1], [0, -4, 0.6], [0, 4, 0.6], [2, 0, 0.6], [-2, 0, 0.6]];
+			function under(row, column) {
+				const here = near[row * columns + column]; let most = 0;
+				for (const [down, over, part] of BESIDE) { const r = row + down, c = column + over; if (r >= 0 && r < rows && c >= 0 && c < columns) most = max(most, part * unit((near[r * columns + c] - here - 0.012) * 13)); }
+				return most;
+			}
+			// Letters on their way: in while it gathers, out when it goes, and a few that float by in between.
+			function drifting(t, there, round) {
+				for (let i = 0; i < 130; ++i) {
+					const seed = i * 7 + round * 1009, far = 0.55 + 0.75 * chance(seed, 2), late = 2.5 * chance(seed, 5); let way, seen; // 0 far away, 1 there
+					if (t < 8) { way = smooth(late, late + 4, t); seen = min(smooth(late, late + 0.8, t), 1 - smooth(0.9, 1, way)); }
+					else if (t > CYCLE - 8) { way = 1 - smooth(CYCLE - 7 + late, CYCLE - 0.5, t); seen = min(1 - smooth(0.94, 1, way), smooth(0, 0.25, way)); }
+					else { if (chance(seed, 6) > 0.28) continue; const life = ((t - 8) / (CYCLE - 16) * 3 + chance(seed, 7)) % 1; way = 0.72 - 0.5 * life; seen = 0.7 * sin(PI * life); }
+					const turned = 2 * PI * chance(seed, 1) + (1 - way) * 1.3, y = mix(HEART + sin(turned) * far * 0.8, HEART + 0.3 * (chance(seed, 4) - 0.5), way), column = columnOf(mix(cos(turned) * far, 0.24 * (chance(seed, 3) - 0.5), way)), row = floor(y * rows), at = row * columns + column;
+					if (column < 0 || column >= columns || row < 0 || row >= rows || y > FLOOR || seen <= 0.05 || glyphs[at] !== NONE && there > 0.5) continue;
+					glyphs[at] = 33 + floor(chance(seed, 20 + floor(t * 3 + 10 * chance(seed, 9))) * 93); // another letter now and then, as if it were being typed
+					colour(at, ...tint(PINK, seen * (0.45 + 0.5 * chance(seed, 8))));
+				}
+			}
+			return {
+				still: 20,
+				resize() {
+					near = new Float32Array(columns * rows); light = new Float32Array(columns * rows); stuff = new Uint8Array(columns * rows);
+					across = min(64, max(14, floor(rows * 0.34 + 0.5))); before = new Float32Array(across * 3); now = new Float32Array(across * 3); turns = [];
+					const step = min(0.06, max(0.011, 2.1 / rows));
+					for (let along = -2, reach = 1; along < 20 * PI; along += step / max(0.16, reach)) {
+						const wave = (3.6 * along + 4 * PI) % (2 * PI) / PI, notch = 1.25 * (1 - wave) ** 2 - 0.25, out = exp(-along / 8 / PI), width = 1 - 0.5 * notch * notch;
+						turns.push({ cosine: cos(along), sine: sin(along), out, width }); reach = sin(PI / 2 * min(1, out)) * width;
+					}
+				},
+				draw(seconds) {
+					const t = seconds % CYCLE, round = floor(seconds / CYCLE) & 0xffff, floorRow = floor(FLOOR * rows);
+					const there = smooth(0.5, 6, t) * (1 - smooth(CYCLE - 6, CYCLE - 0.5, t)), open = smooth(5, 14, t) * (1 - 0.5 * smooth(CYCLE - 7, CYCLE, t));
+					near.fill(-1e9); stuff.fill(0);
+					if (there > 0) { stem(there); petals(t, there, open); mend(); }
+					for (let row = 0, i = 0; row < rows; ++row) {
+						const y = yOf(row), from = row <= floorRow ? row : max(0, 2 * floorRow - row), mirror = row <= floorRow ? 1 : 0.3 * unit(1 - (y - FLOOR) / (1 - FLOOR) * 0.8);
+						for (let column = 0; column < columns; ++column, ++i) {
+							const at = from * columns + column, x = xOf(column); glyphs[i] = NONE;
+							if (stuff[at]) { const level = light[at] * (1 - 0.86 * under(from, column)) * mirror; colour(i, ...tint(stuff[at] === PETAL ? PINK : LEAF, level)); glyphs[i] = letter(0.1 + 0.9 * level + 0.13 * (chance(column, row) - 0.5)); }
+							shine(i, 190, 40, 86, there * inside((column + 0.5) / columns, y) * (0.2 * bump(hypot(x, y - HEART) / 0.36) + 0.16 * bump(x / 0.34) * bump((y - FLOOR - 0.01) / 0.045)));
+						}
+					}
+					drifting(t, there, round);
+				},
+			};
+		}
+
+		// ---- On the page
+		const MAKE = { bonfire, rose }, EVERY = 50; // ms: 20 pictures a second
+		let one = null, name = '', atlas = null, inkOf = null, glowOf = null, cw = 0, ch = 0, began = 0, last = 0, nap = 0, frame = 0, tired = false, pictures = 0, over = 0;
+		const layer = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+		function fit() {
+			if (!one) return;
+			const wide = node.clientWidth, high = node.clientHeight - 12, dpr = min(3, devicePixelRatio || 1); if (wide < 60 || high < 60) { columns = 0; return; }
+			// As small as they can still be told apart, as large as it takes for 40 lines or 48 columns to fill the place.
+			const tall = max(7.4, high / 40, min(wide, high * 0.86) / 48 / aspect); ch = round(tall * dpr); cw = round(tall * aspect * dpr);
+			columns = min(48, floor(wide * dpr / cw)); rows = min(40, floor(high * dpr / ch)); canvas.cells = [columns, rows];
+			canvas.width = columns * cw; canvas.height = rows * ch; canvas.style.width = canvas.width / dpr + 'px'; canvas.style.height = canvas.height / dpr + 'px';
+			glyphs = new Uint8Array(columns * rows); inkOf = layer(columns, rows); glowOf = layer(columns, rows); ink = new ImageData(columns, rows); glow = new ImageData(columns, rows);
+			for (let i = 3; i < ink.data.length; i += 4) ink.data[i] = 255;
+			// The letters in white, side by side: each is copied to its place, then all of them take their colours at once.
+			atlas = layer(94 * cw, ch); const a = atlas.getContext('2d'), type = (px) => { a.font = `700 ${px}px ui-monospace, "Roboto Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace`; };
+			type(100); type(min(ch * 0.98, cw / a.measureText('M').width * 100)); a.fillStyle = '#fff'; a.textAlign = 'center';
+			for (let i = 0; i < 94; ++i) { a.save(); a.beginPath(); a.rect(i * cw, 0, cw, ch); a.clip(); a.fillText(String.fromCharCode(33 + i), (i + 0.5) * cw, ch * 0.78); a.restore(); }
+			one.resize(); draw(goes() ? (performance.now() - began) / 1000 : one.still);
+		}
+		function draw(seconds) {
+			one.draw(seconds); inkOf.getContext('2d').putImageData(ink, 0, 0); glowOf.getContext('2d').putImageData(glow, 0, 0);
+			g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, canvas.width, canvas.height);
+			for (let row = 0, i = 0; row < rows; ++row) for (let column = 0; column < columns; ++column, ++i) if (glyphs[i] > NONE) g.drawImage(atlas, (glyphs[i] - 33) * cw, 0, cw, ch, column * cw, row * ch, cw, ch);
+			g.globalCompositeOperation = 'source-in'; g.imageSmoothingEnabled = false; g.drawImage(inkOf, 0, 0, canvas.width, canvas.height);
+			g.globalCompositeOperation = 'destination-over'; g.imageSmoothingEnabled = true; g.drawImage(glowOf, 0, 0, canvas.width, canvas.height);
+		}
+		const moves = () => one && !tired && !calm.matches, goes = () => moves() && columns && node.offsetWidth && field.inSight() && !field.rests() && !document.querySelector('dialog[open]');
+		function step(time) {
+			frame = 0; if (!goes()) { last = 0; return; }
+			if (last && time - last < EVERY - 4) { frame = requestAnimationFrame(step); return; }
+			const start = performance.now(); draw((start - began) / 1000);
+			// Each has a third of its time. Where most of 40 take longer, or come late, this phone gets the still picture.
+			if (last) { ++pictures; if (performance.now() - start > EVERY / 3 || time - last > EVERY * 1.7) ++over; }
+			if (pictures === 40) { tired = over > 20; pictures = over = 0; if (tired) { last = 0; draw(one.still); return; } }
+			last = time; nap = setTimeout(go, EVERY - 14);
+		}
+		function go() { clearTimeout(nap); if (!frame) frame = requestAnimationFrame(step); }
+		function wake() { if (goes() && !last) go(); }
+		// What the theme has, if the person wants to see it.
+		function dress() {
+			const next = sceneOn && SCENES[theme] || ''; node.hidden = !next; if (next === name) return;
+			name = next; one = null; tired = false; last = pictures = over = 0; if (!next) { columns = 0; canvas.width = canvas.height = 0; return; }
+			if (!tile) makeNoise(); one = MAKE[next](); began = performance.now() - 1500; fit(); wake();
+		}
+		// Alone in the glass while there is nothing to tell there, beside the picture of the job otherwise, and never beside a failure.
+		function place(alone, gone) { node.classList.toggle('gone', gone); if (node.classList.contains('alone') === alone) return; node.classList.toggle('alone', alone); if (one) move(canvas, { fade: 0, scale: 0.96 }, 560); }
+		new ResizeObserver(() => { fit(); wake(); }).observe(node);
+		addEventListener('scroll', wake, { passive: true }); addEventListener('pageshow', wake); document.addEventListener('visibilitychange', wake); document.addEventListener('close', wake, true); // of any sheet
+		calm.addEventListener('change', () => { if (one && columns) draw(one.still); wake(); });
+		return { dress, place, shown: () => node.offsetWidth > 0, wake };
 	})();
 
 	// ---- Motion: one spring, only on transform and opacity ------------------
@@ -636,6 +971,10 @@
 		return node.animate(SPRING.map((p, i) => ({ transform: `translate(${x * p}px, ${y * p}px) scale(${1 + (scale - 1) * p})`, opacity: Math.min(1, fade + (1 - fade) * i / 8), transformOrigin: origin || '50% 50%' })), { duration: ms || 560 });
 	}
 	const put = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+	// What a person named, in a text of ours: a theme that writes in capitals leaves it as it is.
+	const putNamed = (node, text, name) => { if (node.textContent === text) return; const at = name ? text.indexOf(name) : -1, all = el('span'); if (at < 0) { node.textContent = text; return; } all.append(text.slice(0, at), el('span', 'own', name), text.slice(at + name.length)); node.replaceChildren(all); };
+	// A size is compared with others, and the themes have a type for it. In the default one the text stays in one piece: a cut moves its letters by a hair.
+	const sized = (node, text, again) => { if (again || node.textContent !== text) { node.classList.add('sized'); node.replaceChildren(...(theme === 'glass' ? [text] : text.split(/(\d[\d.,]* [KMGT]?B\b(?:\/s)?)/).map((part, i) => i % 2 ? el('span', 'data', part) : part))); } return node; };
 	function el(tag, cls, text) {
 		const node = document.createElement(tag);
 		if (cls) node.className = cls;
@@ -856,6 +1195,7 @@
 		cancel: [[255, 96, 114], (g) => { g.lineWidth = 0.21; g.moveTo(0.16, 0.16); g.lineTo(0.84, 0.84); g.moveTo(0.84, 0.16); g.lineTo(0.16, 0.84); }],
 		retry: [[90, 215, 255], (g) => { g.lineWidth = 0.13; g.arc(0.47, 0.55, 0.36, 0.35, 5.0); g.stroke(); g.beginPath(); g.lineWidth = 0.05; g.moveTo(0.53, -0.02); g.lineTo(0.94, 0.27); g.lineTo(0.5, 0.45); g.closePath(); g.fill(); }],
 	};
+	const HUES = Object.entries(DEEDS).map(([deed, [hue]]) => [hue, [...hue], { pause: '--warn', resume: '--ok', cancel: '--end', retry: '--cyan' }[deed]]);
 	const PITCH = 2.75, shapes = new Map(), chance = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 	// How much of each dot the sign covers, 0 to 1.
 	function shapeOf(deed, cells, size) {
@@ -869,14 +1209,15 @@
 	function makeSign(size) {
 		const canvas = el('canvas'), g = canvas.getContext('2d'), dpr = Math.min(3, devicePixelRatio || 1), cells = Math.floor(size / PITCH) | 1, off = (size - cells * PITCH) / 2, glow = document.createElement('canvas'), h = glow.getContext('2d');
 		canvas.setAttribute('aria-hidden', 'true'); canvas.width = canvas.height = Math.round(size * dpr); canvas.style.width = canvas.style.height = size + 'px'; glow.width = glow.height = cells;
+		const dot = (x, y, r) => { if (theme === 'tactical') g.rect(x - r, y - r, 2 * r, 2 * r); else g.arc(x, y, r, 0, 7); };
 		let was = new Float32Array(cells * cells), old = [138, 134, 192], frame = 0;
 		canvas.show = (deed, again, still = calm.matches) => {
 			if (canvas.deed === deed && !again) return; const to = shapeOf(deed, cells, size), hue = DEEDS[deed][0], from = again ? to.map((v) => v * 0.12) : was, begun = performance.now(), tint = again ? hue : old; canvas.deed = deed;
 			cancelAnimationFrame(frame);
 			const draw = () => {
 				const t = still ? 2 : (performance.now() - begun) / 460, light = h.createImageData(cells, cells), now = new Float32Array(cells * cells);
-				g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size); g.fillStyle = 'rgba(150, 146, 214, .15)'; g.beginPath();
-				for (let y = 0; y < cells; ++y) for (let x = 0; x < cells; ++x) if (Math.hypot(x + 0.5 - cells / 2, y + 0.5 - cells / 2) < cells / 2 - 1.6) { const X = off + (x + 0.5) * PITCH, Y = off + (y + 0.5) * PITCH; g.moveTo(X + 0.62, Y); g.arc(X, Y, 0.62, 0, 7); }
+				g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size); g.fillStyle = css('--unlit-sign'); g.beginPath();
+				for (let y = 0; y < cells; ++y) for (let x = 0; x < cells; ++x) if ((theme === 'tactical' ? Math.max(Math.abs(x + 0.5 - cells / 2), Math.abs(y + 0.5 - cells / 2)) : Math.hypot(x + 0.5 - cells / 2, y + 0.5 - cells / 2)) < cells / 2 - 1.6) { const X = off + (x + 0.5) * PITCH, Y = off + (y + 0.5) * PITCH; g.moveTo(X + 0.62, Y); dot(X, Y, 0.62); }
 				g.fill();
 				const dots = [];
 				for (let y = 0, i = 0; y < cells; ++y) for (let x = 0; x < cells; ++x, ++i) {
@@ -887,7 +1228,7 @@
 				h.putImageData(light, 0, 0); g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
 				for (const [spread, alpha] of [[0, 0.34], [1.2, 0.16], [2.6, 0.1]]) { g.globalAlpha = alpha; for (const [dx, dy] of spread ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0, 0]]) g.drawImage(glow, off + dx * spread, off + dy * spread, cells * PITCH, cells * PITCH); }
 				g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-				for (const [x, y, v, rgb, hot] of dots) { g.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.22 + 0.78 * v + hot)})`; g.beginPath(); g.arc(off + (x + 0.5) * PITCH, off + (y + 0.5) * PITCH, PITCH * (0.24 + 0.15 * v), 0, 7); g.fill(); }
+				for (const [x, y, v, rgb, hot] of dots) { g.fillStyle = `rgba(${rgb}, ${Math.min(1, 0.22 + 0.78 * v + hot)})`; g.beginPath(); dot(off + (x + 0.5) * PITCH, off + (y + 0.5) * PITCH, PITCH * (0.24 + 0.15 * v)); g.fill(); }
 				was = now; if (t < 1.05) frame = requestAnimationFrame(draw); else old = hue;
 			};
 			draw();
@@ -931,7 +1272,7 @@
 		if (tab < 0) return;
 		const finding = tab === 0 && searching, sends = tab === 2 || tab === 1 && byTv() && misses < 2;
 		const name = [shelf.place === 'pc' ? 'onThisPc' : 'onConsole', !apart() ? 'queue' : scope === 'all' ? 'allConsoles' : 'onlyOne', 'received', unit().type === 'ps5' ? 'photos' : { all: 'allCaptures', photo: 'photos', video: 'videos' }[album.kind]][tab];
-		for (const node of [$('list-plain'), $('list-name').firstElementChild]) put(node, say(name, { n: unitName() }));
+		for (const node of [$('list-plain'), $('list-name').firstElementChild]) putNamed(node, say(name, { n: unitName() }), name === 'onlyOne' && unitName());
 		$('list-name').hidden = parts().length < 2; $('list-plain').hidden = !$('list-name').hidden;
 		$('list-title').hidden = finding; $('search').hidden = $('search-close').hidden = !finding;
 		$('choose').hidden = tab !== 0 || finding || !shelf.games.some((game) => game.lacks.length); put($('choose'), say(choosing ? 'cancel' : 'pick'));
@@ -1029,6 +1370,27 @@
 
 	$('pause').addEventListener('click', () => order({ action: $('pause').deed, console: $('pause').of }));
 
+	// The sheet of the look: a theme is worn as it is touched, with the page seen over the sheet.
+	function relight() {
+		for (const [hue, glass, name] of HUES) hue.splice(0, 3, ...(theme === 'glass' ? glass : rgb(name)));
+		const sign = $('pause').sign, deed = sign && sign.deed; if (deed) { sign.deed = ''; sign.show(deed, false, true); }
+		for (const node of document.querySelectorAll('.sized')) sized(node, node.textContent, true);
+		// Tactical on a phone without a condensed type: what has little room is written as much smaller as the type is wider.
+		const g = document.createElement('canvas').getContext('2d'); g.font = '700 100px ' + css('--type'); document.documentElement.style.setProperty('--fit', Math.min(1, 480 / g.measureText('RECEBIDOS').width));
+		scene.dress(); field.dress(); $('look-scene').hidden = !SCENES[theme];
+	}
+	$('look-open').setAttribute('aria-label', say('look')); $('look-open').querySelector('path').setAttribute('d', dotted('...###... .####.##. .####..#. #####...# #####...# #####...# .####..#. .####.##. ...###...'));
+	$('look-list').append(...THEMES.map((name) => {
+		const row = el('label', 'choice'), small = el('span', 'swatch'), words = el('span'), box = el('input', 'tick');
+		small.dataset.theme = name; small.setAttribute('aria-hidden', 'true'); small.append(el('i'), el('i'), el('i')); words.append(el('b', 'title', say('theme_' + name)), el('small', '', say('theme_' + name + 'More')));
+		box.type = 'radio'; box.name = 'theme'; box.value = name; box.checked = name === theme; row.append(small, words, box);
+		box.addEventListener('change', () => { wear(name); keep('theme', name); relight(); }); return row;
+	}));
+	const sceneBox = $('look-scene').querySelector('input'); sceneBox.checked = sceneOn;
+	sceneBox.addEventListener('change', () => { sceneOn = sceneBox.checked; keep('scene', sceneOn ? 'on' : 'off'); relight(); });
+	$('look-open').addEventListener('click', () => pop($('look')));
+	relight();
+
 	// ---- The queue: a game is one entry here too -------------------------------------
 	const ENDED = ['completed', 'error', 'cancelled'], ended = (task) => ENDED.includes(task.state);
 	const CHEVRON = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>';
@@ -1039,7 +1401,7 @@
 	};
 	const nextPause = (task) => ['fetching', 'converting'].includes(task.state) ? 'pauseConvert' : 'pauseNext';
 	const whereIs = (id) => units().find((u) => u.id === id);
-	const nameOf = (task) => task.game || task.title || task.id;
+	const nameOf = (task) => task.game || task.title || task.id, isFile = (task) => !task.titleId && /\.\w*[a-z]\w*$/i.test(nameOf(task));
 	// Which of the game's packages it is. The PC says it; a name alone does not tell a game from its update.
 	const partOf = (task) => task.kind === 'game' ? say('game') : task.kind === 'update' ? say('update') + (task.version ? ' ' + plainly(task.version) : '') : task.kind === 'addon' ? 'DLC ' + (task.title.startsWith(task.game) ? task.title.slice(task.game.length).replace(/^[\s:–—-]+/, '') : task.title) : /^ps[12]$/.test(task.kind) ? say(task.kind) : task.titleId ? say('game') : say('aFile');
 	const gist = (parts) => { const dlc = parts.filter((t) => t.kind === 'addon'), all = [...parts.filter((t) => t.kind !== 'addon').map(partOf), ...(dlc.length > 1 ? [dlc.length + ' DLC'] : dlc.map(partOf))]; return all.length > 1 ? all.slice(0, -1).join(', ') + ' ' + say('and') + ' ' + all[all.length - 1] : all[0] || ''; };
@@ -1077,7 +1439,7 @@
 	function updateEntry(li, one) {
 		li.entry = one; const { parts } = one, p = li.parts, { now, paused, moving, stopped, key } = standing(parts), where = whereIs(one.console), glass = now && onGlass(now), whole = parts.some((t) => t.kind !== 'update' && t.kind !== 'addon'), still = parts.filter((t) => !['error', 'cancelled'].includes(t.state));
 		li.className = `task state-${key === 'inPause' ? now.state : key}${moving ? ' moving' : ''}${paused ? ' is-paused' : ''}`;
-		put(p.title, nameOf(parts[0])); dress(p.cover, parts.find((t) => t.cover) || parts[0]);
+		put(p.title, nameOf(parts[0])); p.title.classList.toggle('data', isFile(parts[0])); dress(p.cover, parts.find((t) => t.cover) || parts[0]);
 		sayFacts(p.facts, [where && apart() && scope === 'all' ? unitName(where) : '', moving && !glass && !stopped ? say(key) + ' ' + Math.round(now.percent) + '%' : say(key), !whole ? gist(parts) : now && now.active && still.length > 1 ? say('nth', { n: still.indexOf(now) + 1, of: still.length }) : !where || !apart() ? gist(parts) : '']); // without the game it always says what it is
 		p.facts.firstElementChild && p.facts.classList.toggle('bad', key === 'error');
 	}
@@ -1099,7 +1461,7 @@
 		const { parts } = one, { now, paused, stopped, key } = standing(parts), where = whereIs(one.console), many = [...new Set(setOf(one).map((t) => t.console))], held = halted(one.console), waiting = parts.filter((t) => !ended(t));
 		if (!waiting.length || sure && sure.id && !waiting.some((t) => t.id === sure.id)) sure = false; // it ended while it was asked
 		const sent = waiting.some((t) => t.percent > 0 && !['fetching', 'converting'].includes(t.state));
-		put($('job-name'), nameOf(parts[0])); dress($('job-cover'), parts.find((t) => t.cover) || parts[0]);
+		put($('job-name'), nameOf(parts[0])); $('job-name').classList.toggle('data', isFile(parts[0])); dress($('job-cover'), parts.find((t) => t.cover) || parts[0]);
 		sayFacts($('job-facts'), [where ? unitName(where) : '', say(key)]);
 		const message = stopped ? say('stopped') : own((parts.find((t) => t.message) || {}).message) || (held && now && now.active && !paused ? say(nextPause(now)) : ''); put($('job-say'), message); $('job-say').hidden = !message || sure;
 		sayFacts($('job-pace'), now && now.active && !stopped ? [number(figure(now.speedText)), left(now)] : []); if (sure) $('job-pace').hidden = true;
@@ -1116,7 +1478,7 @@
 		}));
 		$('job-parts').hidden = !!sure; const box = $('job-deeds'), ids = waiting.map((t) => t.id);
 		if (sure) { // asked before what was sent is thrown away
-			const part = sure.id && sure, choice = (cls, word, body) => { const button = el('button', 'button ' + cls, word); button.type = 'button'; button.addEventListener('click', () => { if (part) { sure = false; drawJob(); } else $('job').close(); order(body); }); return button; }, back = el('button', 'button', say('goBack'));
+			const part = sure.id && sure, choice = (cls, word, body) => { const button = el('button', 'button ' + cls); putNamed(button, word, unitName(where)); button.type = 'button'; button.addEventListener('click', () => { if (part) { sure = false; drawJob(); } else $('job').close(); order(body); }); return button; }, back = el('button', 'button', say('goBack'));
 			back.type = 'button'; back.addEventListener('click', () => { sure = false; drawJob(); });
 			box.className = 'sure'; box.replaceChildren(el('h3', '', say(part ? 'takeOutAsk' : 'cancelAsk')), ...(part ? [el('p', 'soft', partOf(part))] : sent ? [el('p', 'soft', say('cancelMore'))] : []), ...(part ? [choice('end', say('takeOutIt'), { action: 'cancel', ids: [part.id] })] : many.length > 1 ? [choice('end', say('cancelOne', { n: unitName(where) }), { action: 'cancel', ids }), choice('end', say('cancelBoth', { n: many.length }), { action: 'cancel', set: parts.find((t) => t.set).set })] : [choice('end', say('cancelIt'), { action: 'cancel', ids })]), back);
 			$('job-close').hidden = true; return;
@@ -1148,7 +1510,7 @@
 	function updateUpload(li, item) {
 		li.box.checked = chosen.has(item.id);
 		const facts = [...(item.folder ? [item.files === 1 ? say('oneFile') : say('files', { n: item.files })] : []), bytes(item.bytes), item.hasPkg && held(item) ? say(held(item)) : ''].filter(Boolean);
-		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...facts.map((fact) => el('span', '', fact)));
+		if (li.meta.textContent !== facts.join('')) li.meta.replaceChildren(...spans(facts));
 	}
 
 	function render(state) {
@@ -1258,12 +1620,12 @@
 	const coverOf = (item) => '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover;
 	function makeGame(game) {
 		const li = el('li');
-		if (game.head) { const box = el('div', 'note-row'); box.append(el('h3', '', game.head), el('p', 'soft', game.more)); li.append(box); return li; }
+		if (game.head) { const box = el('div', 'note-row'); box.append(el('h3', 'group', game.head), el('p', 'soft', game.more)); li.append(box); return li; }
 		const { lead } = game, row = li.row = el('button', 'game' + (game.any ? '' : ' elsewhere')), words = el('span', 'words'), meta = el('span', 'task-meta'), cover = el('span', 'cover' + (isDisc(lead) && !game.art ? ' disc' : ''));
 		// Two facts at most: how it stands there, and what is still missing, on its way or there. A game alone has only its size.
 		const { there, lacks, wants } = game, state = game.elsewhere ? 'doingElsewhere' : there ? 'installed' : held(lead), rest = (list) => brief(list.filter((one) => one !== game.games[0])), coming = rest(wants.filter((one) => one.queued));
 		const more = !there && !held(lead) ? game.games[0] ? rest(wants) : brief(wants) : lacks.length ? say('stillTo', { n: brief(lacks) }) : there && coming ? say('onItsWay', { n: coming }) : rest(wants.filter(held));
-		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => el('span', cls || '', text)));
+		meta.append(...[[(game.away || isDisc(lead)) && kindOf(lead)], [lead.why && say(lead.why)], [state && say(state), state === 'installed' ? 'yes' : ''], [more || bytes(lead.bytes)]].filter(([text]) => text).slice(0, 2).map(([text, cls]) => sized(el('span', cls || ''), text)));
 		words.append(el('span', 'title', game.title), meta); row.type = 'button'; row.dataset.key = game.id; row.append(cover, words);
 		if (game.lacks.length) { li.tick = el('span', 'tick'); li.tick.hidden = true; row.append(li.tick); }
 		// The same picture as before the list was made again is put back, not loaded nor faded in once more.
@@ -1332,7 +1694,7 @@
 			$('game-facts').replaceChildren(...spans([(game.away || isDisc(lead)) && kindOf(lead), !open || plainly ? bytes(game.all.reduce((sum, item) => sum + item.bytes, 0) || lead.bytes) : basket.length ? say('toGo', { n: size }) : say('nothingPicked')]));
 			if ($('game').all) put($('game').all, say(choice.every((item) => boxes.get(item).checked) ? 'none' : 'every'));
 			$('game-go').disabled = !basket.length || !!stop; $('game-several').disabled = !game.others().length; $('game-several').hidden = !afar || !game.afar;
-			put($('game-go'), say(disc ? 'convertInstall' : 'installOn', { n: unitName() }));
+			putNamed($('game-go'), say(disc ? 'convertInstall' : 'installOn', { n: unitName() }), unitName());
 			$('game-first').hidden = !disc && !stop; if (stop) put($('game-first'), stop); else if (disc) put($('game-first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
 		}
 		tally(); if ($('game').open) return;
@@ -1421,9 +1783,9 @@
 		if (open) {
 			basket = picked.flatMap((game) => game.lacks);
 			const discs = basket.some((item) => item.way === 'convert'), total = basket.reduce((sum, item) => sum + item.bytes, 0), size = bytes(total), stop = blocked(total);
-			put($('picked'), picked.length === 1 ? picked[0].title + ', ' + size : say('chosen', { n: picked.length, size }));
+			sized($('picked'), picked.length === 1 ? picked[0].title + ', ' + size : say('chosen', { n: picked.length, size }));
 			$('several').hidden = units().length < 2 || shelf.place !== 'pc';
-			put($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName() }));
+			putNamed($('install'), say(discs ? 'convertInstall' : 'installOn', { n: unitName() }), unitName());
 			$('install').disabled = !!stop; $('first').hidden = !discs && !stop; if (stop) put($('first'), stop); else if (discs) put($('first'), say(((lastState || {}).library || {}).emulator === false ? 'orderFirst' : 'orderDisc', { n: unitName() }));
 		}
 		drawDock($('install-box'), open);
@@ -1468,7 +1830,7 @@
 		const cover = document.querySelector('#ask .cover'); cover.replaceChildren();
 		cover.classList.toggle('disc', !item.cover);
 		if (item.cover) { const img = el('img'); img.alt = ''; img.src = '/api/library/cover?id=' + encodeURIComponent(item.id) + '&v=' + item.cover; cover.append(img); }
-		put($('ask-game'), item.title); $('ask-facts').replaceChildren(el('span', '', say(item.type)), el('span', '', bytes(item.bytes)));
+		put($('ask-game'), item.title); $('ask-facts').replaceChildren(...spans([say(item.type), bytes(item.bytes)]));
 		$('ask-no').textContent = say(asked.choices.length ? 'cancel' : 'anyway'); $('ask-no').onclick = null;
 		put($('ask-title'), say(asked.title)); put($('ask-more'), say(asked.more, { n: unitName() }));
 		const name = (choice) => put($('ask-go'), say(choice[3]));
@@ -1489,7 +1851,7 @@
 	// ---- Several consoles ----------------------------------------------------------
 	const units = () => ((lastState || {}).app || {}).consoles || [];
 	const unitType = (one) => ({ ps4: 'PS4', ps5: 'PS5' })[one.type] || '';
-	const spans = (list, cls) => list.filter(Boolean).map((text) => el('span', cls || '', text));
+	const spans = (list, cls) => list.filter(Boolean).map((text) => sized(el('span', cls || ''), text));
 
 	let scope = 'all';
 	// Work on a console other than the one in sight, of this device or of another: then each is said with its console.
@@ -1504,7 +1866,7 @@
 	}
 	function drawTheirs(job) {
 		const one = whereIs(job.console), now = ['running', 'silent'].includes(job.state);
-		put($('job-name'), job.title); dress($('job-cover'), { ...job, titleId: job.titleId || 'x' }); sayFacts($('job-facts'), [one ? unitName(one) : '', theirWord(job) + (job.state === 'running' ? ' ' + Math.round(job.percent) + '%' : '')]);
+		put($('job-name'), job.title); $('job-name').classList.remove('data'); dress($('job-cover'), { ...job, titleId: job.titleId || 'x' }); sayFacts($('job-facts'), [one ? unitName(one) : '', theirWord(job) + (job.state === 'running' ? ' ' + Math.round(job.percent) + '%' : '')]);
 		const message = [say('from' + job.from) + '.', job.state === 'silent' ? say('stoppedAt', { n: job.percent }) + '.' : '', own(job.message || ''), now ? say('elsewhereMore') : ''].filter(Boolean).join(' ');
 		put($('job-say'), message); $('job-say').hidden = false; $('job-pace').hidden = $('job-parts').hidden = $('job-deeds').hidden = true; $('job-close').hidden = false; $('job').key = '';
 	}
@@ -1557,7 +1919,7 @@
 		if (first.cover) { const img = el('img'); img.alt = ''; img.src = coverOf(first); art.append(img); }
 		put($('where-game'), first.title); $('where-facts').replaceChildren(...spans([picked.length > 1 ? say('packages', { n: picked.length }) : say(first.type), bytes(picked.reduce((sum, item) => sum + item.bytes, 0))]));
 		const ticked = () => [...$('where').querySelectorAll('input:checked')].map((box) => data.consoles.find((c) => c.id === box.value));
-		const go = () => { const to = ticked(); $('where-go').disabled = !to.length; put($('where-go'), !to.length ? say('pickOne') : to.length === 1 ? say('installOn', { n: unitName(to[0]) }) : say('installOnN', { n: to.length })); };
+		const go = () => { const to = ticked(); $('where-go').disabled = !to.length; putNamed($('where-go'), !to.length ? say('pickOne') : to.length === 1 ? say('installOn', { n: unitName(to[0]) }) : say('installOnN', { n: to.length }), to.length === 1 && unitName(to[0])); };
 		const rows = (list) => list.map((one) => {
 			const why = whyNot(one), row = consoleRow(one, 'checkbox', one.id === unit().id && !why ? spans([say('linkedHere')], 'yes') : one.part ? spans([say('onlyMissing')]) : [], why, false);
 			if (row.box) row.box.addEventListener('change', go); return row;
@@ -1614,7 +1976,7 @@
 		const days = new Map(); for (const one of album.shown) { const day = dayOf(one.time), at = day + '/' + (one.game || ''); if (!days.has(at)) days.set(at, { day, game: one.game, list: [] }); days.get(at).list.push(one); }
 		const nodes = []; seen.clear(); eye.disconnect();
 		for (const { day, game, list } of days.values()) {
-			const head = el('div', 'day'), grid = el('div', 'shots'); head.append(el('h3', '', game || (ps5 ? day : say('noGame')))); if (!ps5) head.append(el('span', 'soft', day));
+			const head = el('div', 'day'), grid = el('div', 'shots'); head.append(el('h3', game || !ps5 ? '' : 'group', game || (ps5 ? day : say('noGame')))); if (!ps5) head.append(el('span', 'soft', day));
 			grid.append(...list.map((one) => {
 				const node = el('button', 'shot'); node.type = 'button'; node.setAttribute('aria-label', [say(one.kind), one.game, day, clock(one.time)].filter(Boolean).join(', '));
 				if (one.kind === 'video') { node.insertAdjacentHTML('beforeend', PLAY); } else { node.want = '/api/captures/small?id=' + encodeURIComponent(one.id); eye.observe(node); }
@@ -1685,8 +2047,8 @@
 		drawDock($('send-box'), open); drawHead();
 		if (!open) return;
 		const size = bytes(picked.reduce((sum, u) => sum + u.bytes, 0)), can = picked.every((u) => u.hasPkg), there = picked.map((u) => u.hasPkg && (held(u) ? say(held(u)) + '.' : ['update', 'addon'].includes(u.type) && !u.gameIs ? say('gameFirst') : '')).find(Boolean) || '', stop = there || blocked(picked.reduce((sum, u) => sum + u.bytes, 0));
-		put($('chosen'), picked.length === 1 ? picked[0].name : say('chosen', { n: picked.length, size }));
-		put($('send-install'), say('installOn', { n: unitName() })); $('send-install').disabled = !can || !!stop;
+		sized($('chosen'), picked.length === 1 ? picked[0].name : say('chosen', { n: picked.length, size })); $('chosen').classList.toggle('data', picked.length === 1);
+		putNamed($('send-install'), say('installOn', { n: unitName() }), unitName()); $('send-install').disabled = !can || !!stop;
 		$('by-ftp').disabled = !app.canUseFtp;
 		const why = [can ? stop : say('onlyPkg'), app.canUseFtp ? '' : say('noFtp')].filter(Boolean).join(' ');
 		put($('why-not'), why); $('why-not').hidden = !why;
@@ -1763,7 +2125,7 @@
 			xhr.upload.onprogress = (event) => {
 				if (!event.lengthComputable) return;
 				const percent = 100 * event.loaded / event.total;
-				put(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
+				sized(row.meta, percent < 100 ? say('sending') + ', ' + bytes(file.size) : say('saySaving'));
 				if (upload) { upload.percent = percent; upload.moved = performance.now(); now(); }
 			};
 			xhr.onload = () => {
@@ -1773,7 +2135,7 @@
 				if (xhr.status === 401) { sessionOver(); fail(say('notPaired')); return; }
 				if (xhr.status !== 201) { fail(busy(xhr.status, data) || say('failed', { n: own(data.error) || xhr.status })); return; }
 				row.li.className = 'task quick state-completed';
-				row.meta.textContent = (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes);
+				sized(row.meta, (data.renamed ? say('arrivedAs', { n: data.name }) : say('arrived')) + ', ' + bytes(data.bytes));
 				if (!many) field.ripple(0.5, 0, 'ok');
 				// It is in the list below by now: the row has said what it had to.
 				setTimeout(() => { if (many) { row.li.remove(); return; } const gone = () => { row.li.remove(); if (lastState) render(lastState); }; const out = !calm.matches && row.li.offsetParent && row.li.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }); if (out) out.onfinish = gone; else gone(); }, data.renamed ? 8000 : 2600);
@@ -1785,7 +2147,7 @@
 	function fell(row, text) { row.meta.textContent = text; row.li.className = 'task quick failed'; row.lamp.className = 'lamp no'; }
 
 	function transferRow(name, size) {
-		const li = el('li', 'task quick'), words = el('div'), lamp = el('span', 'lamp'), meta = el('div', 'task-meta', say('waiting') + ', ' + bytes(size));
+		const li = el('li', 'task quick'), words = el('div'), lamp = el('span', 'lamp'), meta = sized(el('div', 'task-meta'), say('waiting') + ', ' + bytes(size));
 		words.append(el('div', 'title', name), meta);
 		li.append(lamp, words);
 		$('transfers').prepend(li);
@@ -1809,7 +2171,7 @@
 				if (!csrf) { fell(row, say('notPaired')); ok = false; continue; }
 				const limit = (lastState && lastState.maxUploadBytes) || Infinity;
 				if (file.size > limit) { fell(row, say('tooLarge', { n: bytes(limit) })); ok = false; hold('refused'); continue; }
-				row.meta.textContent = say('sending') + ', ' + bytes(file.size);
+				sized(row.meta, say('sending') + ', ' + bytes(file.size));
 				row.li.className = 'task quick state-sending moving';
 				row.lamp.className = 'lamp on';
 				upload = { name: relative, percent: 0, moved: performance.now() - (misses > 1 ? STILL : 0) };
