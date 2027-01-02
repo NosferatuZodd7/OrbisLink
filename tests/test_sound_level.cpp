@@ -25,7 +25,7 @@ ORBISLINK_TEST(the_low_notes_and_the_rest_are_told_apart)
 {
 	const auto low = heard(50, 0.5), high = heard(3000, 0.5);
 	CHECK(low.low > 0.8);
-	CHECK(low.low > low.rest + 0.1);
+	CHECK(low.low > low.rest + 0.4);
 	CHECK(high.rest > 0.8);
 	CHECK(high.low < 0.1);
 }

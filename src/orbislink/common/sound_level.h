@@ -34,7 +34,8 @@ public:
 			once_ += (mono - once_) * step;
 			twice_ += (once_ - twice_) * step;
 			low_ += twice_ * twice_;
-			rest_ += (mono - twice_) * (mono - twice_);
+			const double high = mono - 2 * once_ + twice_; // not mono - twice_: the filter's delay would leave low notes in it
+			rest_ += high * high;
 		}
 		frames_ += frames;
 	}
