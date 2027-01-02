@@ -13,7 +13,8 @@
 # ember-still.jpg, bloom-still.jpg (Ember, Bloom): near-black charcoal, the
 # light of the fire or of the rose from the bottom right.
 # hexfield.png (Tactical): a field of hexagons on black, amber towards one
-# corner. caution.png: one tile of Tactical's caution band.
+# corner. hexlines.png: its lines alone, for the light that follows a game's
+# sound. caution.png: one tile of Tactical's caution band.
 # paper-light.jpg (Light): lavender paper, a violet glow top right and an
 # azure one bottom left.
 import sys, random
@@ -87,8 +88,8 @@ def still(top, bottom, glows):
         a = a + (np.array(colour, np.float32) - a) * k
     return grain(a, 1.0)
 
-def hexfield():
-    """Pointy hexagons of a 44 px side: thin amber lines, a few of them lit."""
+def hexfield(lit=False):
+    """Pointy hexagons of a 44 px side: thin amber lines, a few of them lit. `lit`: the lines alone, at full strength."""
     side, scale = 44, 2
     w, h = W * scale, H * scale
     lines = Image.new("L", (w, h), 0)
@@ -99,10 +100,15 @@ def hexfield():
     for row in range(-1, int(h / step_y) + 2):
         for column in range(-1, int(w / step_x) + 2):
             cx, cy = (column + (row % 2) / 2) * step_x, row * step_y
-            if random.random() < 0.05:
+            if random.random() < 0.05 and not lit:
                 d.polygon([(cx + x * r * 0.9, cy + y * r * 0.9) for x, y in corners], fill=36)
-            d.line([(cx + x * r, cy + y * r) for x, y in corners], fill=150, width=3)
-    lines = np.asarray(lines.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
+            d.line([(cx + x * r, cy + y * r) for x, y in corners], fill=255 if lit else 150, width=4 if lit else 3)
+    lines = lines.resize((W, H), Image.LANCZOS)
+    if lit:
+        field = Image.new("RGBA", (W, H), (240, 135, 36, 0))
+        field.putalpha(lines)
+        return field
+    lines = np.asarray(lines).astype(np.float32) / 255
     y, x = np.mgrid[0:H, 0:W].astype(np.float32)
     # Strong at the top right, gone towards the bottom left.
     reach = np.clip(1.15 - np.hypot((x - W) / W, y / H), 0.10, 1)
@@ -122,6 +128,7 @@ MAKERS = {
     "ember-still": lambda: still((16, 14, 12), (11, 10, 9), [(1.0, 1.05, 0.85, 0.95, (150, 82, 28), 0.22)]),
     "bloom-still": lambda: still((16, 13, 16), (11, 9, 11), [(1.0, 1.05, 0.85, 0.95, (150, 44, 84), 0.20)]),
     "hexfield": hexfield,
+    "hexlines": lambda: hexfield(lit=True),
     "caution": caution,
     "room-orbis": orbis_room,
     "graphite-still": lambda: still((26, 29, 35), (10, 11, 14), [(0.0, 0.0, 0.75, 0.9, (79, 195, 255), 0.075)]),
@@ -130,7 +137,7 @@ MAKERS = {
                                   (0.156, 0.925, 0.312, 0.400, (79, 195, 255), 0.22)]),
 }
 for name in sys.argv[2:] or MAKERS:
-    if name in ("hexfield", "caution"):
+    if name in ("hexfield", "hexlines", "caution"):
         MAKERS[name]().save(f"{out}/{name}.png", optimize=True)
     else:
         MAKERS[name]().save(f"{out}/{name}.jpg", quality=90, optimize=True)

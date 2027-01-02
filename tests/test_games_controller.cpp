@@ -1140,6 +1140,9 @@ ORBISLINK_TEST(unpacking_that_fails_claims_no_speed)
 		log += line + "\n";
 	CHECK(log.find("exit code 2") != std::string::npos);
 	CHECK_EQ(log.find("unpacking cut"), std::string::npos);
+}
+#endif
+
 #ifdef __linux__
 ORBISLINK_TEST(a_ps5_game_is_made_by_the_converter_downloaded_here)
 {

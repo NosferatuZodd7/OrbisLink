@@ -260,6 +260,7 @@ std::string Settings::toJson() const
 		tones.set(pair.first, Json::fromString(pair.second));
 	root.set("background_tones", tones);
 	root.set("background_motion", Json::fromBool(backgroundMotion));
+	root.set("sound_light", Json::fromBool(soundLight));
 	root.set("background_animation", Json::fromString(backgroundAnimation));
 	Json drawn = Json::makeObject();
 	drawn.set("shown", Json::fromBool(scene.shown));
@@ -566,6 +567,7 @@ Settings Settings::fromJson(const std::string &text, bool *ok)
 	settings.backgroundPalette = root["background_palette"].toBool(settings.backgroundPalette);
 	settings.backgroundTones = readColors(root["background_tones"]);
 	settings.backgroundMotion = root["background_motion"].toBool(settings.backgroundMotion);
+	settings.soundLight = root["sound_light"].toBool(settings.soundLight);
 	settings.backgroundAnimation = root["background_animation"].toString(settings.backgroundAnimation);
 	const Json &drawn = root["theme_scene"];
 	settings.scene.shown = drawn["shown"].toBool(settings.scene.shown);

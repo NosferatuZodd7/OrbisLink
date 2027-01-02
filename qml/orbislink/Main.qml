@@ -435,6 +435,15 @@ ApplicationWindow {
         }
     }
 
+    // Over the background at rest, a light that follows the game's sound.
+    Loader {
+        objectName: "soundLight"
+        anchors.fill: parent
+        active: app.soundLight && window.anyStreaming && !window.streamFullscreen && !window.away
+                && Theme.motion === "full" && !Theme.software && GraphicsInfo.api !== GraphicsInfo.Software
+        sourceComponent: SoundLight { sessions: [stream, stream2].filter(one => one) }
+    }
+
     // The panes, straight on the backdrop with Theme.paneGap around and
     // between them: the sidebar; the toolbar band; the page, with its status
     // line; the transfers. In full screen only the picture.

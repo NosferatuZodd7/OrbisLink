@@ -158,6 +158,7 @@ class AppController : public QObject
 	Q_PROPERTY(bool backgroundPalette READ backgroundPalette NOTIFY backgroundChanged)
 	Q_PROPERTY(QVariantMap backgroundTones READ backgroundTones NOTIFY backgroundChanged)
 	Q_PROPERTY(bool backgroundMotion READ backgroundMotion NOTIFY backgroundChanged)
+	Q_PROPERTY(bool soundLight READ soundLight NOTIFY backgroundChanged)
 	// The card about OrbisLink TV under the consoles (Settings › General).
 	Q_PROPERTY(bool showSiblingTip READ showSiblingTip WRITE setShowSiblingTip NOTIFY showSiblingTipChanged)
 	Q_PROPERTY(bool showTechnicalDetails READ showTechnicalDetails WRITE setShowTechnicalDetails NOTIFY showTechnicalDetailsChanged)
@@ -328,6 +329,7 @@ public:
 	bool backgroundPalette() const { return settings_.backgroundPalette; }
 	QVariantMap backgroundTones() const;
 	bool backgroundMotion() const { return settings_.backgroundMotion; }
+	bool soundLight() const { return settings_.soundLight; }
 	QString backgroundAnimation() const { return QString::fromStdString(settings_.backgroundAnimation); }
 	QVariantMap scene() const;
 	// The picture chosen (a file URL or path) goes behind the glass. False,
@@ -338,6 +340,7 @@ public:
 	Q_INVOKABLE void setBackgroundBlur(int strength);
 	Q_INVOKABLE void setBackgroundPalette(bool fromPicture);
 	Q_INVOKABLE void setBackgroundMotion(bool moving);
+	Q_INVOKABLE void setSoundLight(bool follows);
 	bool showSiblingTip() const { return settings_.showSiblingTip; }
 	Q_INVOKABLE void setShowSiblingTip(bool show);
 	bool showTechnicalDetails() const { return settings_.showTechnicalDetails; }

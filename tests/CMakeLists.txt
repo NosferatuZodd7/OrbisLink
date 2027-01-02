@@ -34,6 +34,7 @@ set(ORBISLINK_TESTS
 	test_update
 	test_pcm_convert
 	test_qr_code
+	test_sound_level
 	test_save_vault
 	test_stored_zip
 	test_garlic_helper
@@ -180,6 +181,18 @@ if(TARGET test_stream_video AND ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6
 	target_link_libraries(test_stream_stage PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick)
 	target_include_directories(test_stream_stage PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME test_stream_stage COMMAND test_stream_stage)
+endif()
+
+# The light that follows the game's sound, from the sound output to the window.
+if(ORBISLINK_BUILD_GUI AND Qt6_FOUND AND TARGET Qt6::Multimedia)
+	add_executable(test_sound_light test_sound_light.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/audio_output.cpp
+		${CMAKE_SOURCE_DIR}/src/orbislink/qt/audio_output.h
+		${CMAKE_SOURCE_DIR}/qml/orbislink/orbislink.qrc)
+	set_target_properties(test_sound_light PROPERTIES AUTOMOC ON AUTORCC ON)
+	target_link_libraries(test_sound_light PRIVATE orbislink_core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Multimedia)
+	target_include_directories(test_sound_light PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+	add_test(NAME test_sound_light COMMAND test_sound_light)
 endif()
 
 # Screenshots of the Remote Play picture: YUV frames to RGB and PNG.

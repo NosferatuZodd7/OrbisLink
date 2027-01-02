@@ -1623,7 +1623,7 @@ GlassDialog {
 
                     // ── Behind the panes: what each theme can show there.
                     // Orbit's background is its scene, chosen with the theme.
-                    GroupTitle { visible: !Theme.orbit; text: qsTr("Background") }
+                    GroupTitle { text: qsTr("Background") }
                     SettingsGroup {
                         visible: !Theme.orbit
                         SettingRow {
@@ -1738,6 +1738,15 @@ GlassDialog {
                                               + "the window is in the background.")
                             checked: app.backgroundMotion
                             onCheckedChanged: app.setBackgroundMotion(checked)
+                        }
+                    }
+                    SettingsGroup {
+                        SwitchRow {
+                            label: qsTr("Light that follows the game")
+                            description: qsTr("With Remote Play, a slow light around the panes follows the game's "
+                                              + "sound, without flashes. Only under Motion Full, and never over the picture.")
+                            checked: app.soundLight
+                            onCheckedChanged: app.setSoundLight(checked)
                         }
                     }
 

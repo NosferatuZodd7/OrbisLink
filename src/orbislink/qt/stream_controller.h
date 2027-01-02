@@ -214,6 +214,8 @@ public:
 	bool hardwareDecoder() const { return hardwareDecoder_; }
 	bool fullscreenOnConnect() const { return fullscreenOnConnect_; }
 	void setMuted(bool muted);
+	// How strong the game's sound was since the last time this was asked, 0 to 1: its low notes (x) and the rest (y).
+	Q_INVOKABLE QPointF soundLevel();
 	// Turns capture on and off. Muting keeps the connection open and only
 	// stops sending, which is what the console expects from a "mute".
 	Q_INVOKABLE void setMicrophoneEnabled(bool enabled);

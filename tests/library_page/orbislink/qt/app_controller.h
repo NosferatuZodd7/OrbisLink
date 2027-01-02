@@ -5,6 +5,7 @@
 #pragma once
 
 #include "orbislink/ftp/ftp_client.h"
+#include "orbislink/library/activity_keeper.h"
 #include "orbislink/settings/settings_store.h"
 
 #include <QObject>
@@ -42,7 +43,8 @@ public:
 	QVariantList consoles() const { return {}; }
 	QString defaultDownloadDirectory() const { return {}; }
 	bool queueBusy() const { return false; }
-	bool sendsPending() const { return false; }
+	std::shared_ptr<library::ActivityKeeper> activityAt(const std::string &) const { return nullptr; }
+	void installOn(const std::string &, const QStringList &) {}
 	static bool windowOpen() { return false; }
 	void addPaths(const QStringList &, int) {}
 	void selectConsole(const QString &) {}

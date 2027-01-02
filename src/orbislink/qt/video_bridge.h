@@ -52,6 +52,8 @@ public:
 
 signals:
 	void firstFrame(int width, int height);
+	// A picture was given to the window.
+	void delivered();
 
 private slots:
 	void deliver(const QVideoFrame &frame);

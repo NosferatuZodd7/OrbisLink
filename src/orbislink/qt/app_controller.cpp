@@ -2320,6 +2320,15 @@ void AppController::setBackgroundMotion(bool moving)
 	emit backgroundChanged();
 }
 
+void AppController::setSoundLight(bool follows)
+{
+	if(follows == settings_.soundLight)
+		return;
+	settings_.soundLight = follows;
+	store_.save(settings_);
+	emit backgroundChanged();
+}
+
 void AppController::setShowSiblingTip(bool show)
 {
 	if(show == settings_.showSiblingTip)
