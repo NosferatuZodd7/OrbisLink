@@ -184,6 +184,8 @@ provider::Jailbreak tellJailbreak(const JailbreakSigns &signs)
 		return named("nexHEN", JailbreakBy::Api);
 	if(etaHen)
 		return named("etaHEN", JailbreakBy::Api);
+	if(signs.onionHen)
+		return named("OnionHEN", JailbreakBy::Api);
 	if(!server.name.empty() && server.name != "ftpsrv") // several jailbreaks run ftpsrv
 		return named(server.name, JailbreakBy::Greeting);
 	// In rest mode the port may stay open with nothing behind it. OnionHEN's

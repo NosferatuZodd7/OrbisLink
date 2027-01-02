@@ -198,6 +198,7 @@ void findJailbreak(const ProviderTarget &target, const std::vector<std::unique_p
 	signs.ps5 = target.ps5;
 	signs.nexHen = facts.installers["nexhen"].ok;
 	signs.etaHen = facts.installers["etahen"].ok;
+	signs.onionHen = facts.installers["etahen"].detail == kOnionHenPage;
 	signs.rpi = facts.installers["goldhen"].ok;
 	signs.greeting = facts.ftpGreeting;
 	signs.ftpPort = facts.ftpOk ? facts.ftpPort : 0;

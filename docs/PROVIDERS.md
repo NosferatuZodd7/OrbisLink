@@ -111,7 +111,7 @@ byte for byte). In order:
 | # | What is asked | What it proves |
 |---|---|---|
 | 1 | `GET /state` on the installer port (PS4 12800, PS5 9090; here the port is the user's setting), answered with nexHEN's queue | nexHEN runs; its package server is the installer |
-| 2 | PS5 only: etaHEN's DPI v2 page on 12800 | etaHEN runs; DPI v2 is the installer |
+| 2 | PS5 only: the page on 12800. etaHEN's DPI v2, or the one titled "OnionHEN Package Installer" (the plugin [onionHEN-dpiv2-plugin](https://github.com/OnionBuddies/onionHEN-dpiv2-plugin)) | etaHEN runs, and DPI v2 is the installer; or OnionHEN runs, and no installer answers: its plugin takes files sent in pieces, not addresses |
 | 3 | PS4 only: `POST /api/is_exists` `{"title_id":"CUSA00000"}` on the installer port, answered in the Remote Package Installer's form (a reading, in spite of the POST) | the Remote Package Installer is the installer. The jailbreak is GoldHEN only with GoldHEN's greeting, or with its folder and no other jailbreak's; otherwise it is not known which: other jailbreaks run that app too, nexHEN among them |
 | 4 | An FTP greeting that names GoldHEN or etaHEN (`ftpsrv` names none: several run it); on a PS5, an FTP server that greets on 1337, unless `/data` has OnionHEN's folder | the jailbreak's name (1337: etaHEN); no installer answers |
 | 5 | None of these: the folders in `/data` (`GoldHEN`, `etaHEN`, `nexHEN`, `OnionHEN`) | nothing about what runs now. One folder gives its name, said to be by its folder only; several, or none: not known which |
@@ -121,7 +121,8 @@ byte for byte). In order:
 - An answer in another form, cut, too big or too late counts as no answer. The
   probes only read, with short timeouts, off the interface's thread.
 - OnionHEN's FTP plugin (`FTPS00001.elf`) listens on 1337, as etaHEN's FTP does,
-  and its greeting names nobody. So for a PS5 on 1337 `/data` is listed too:
+  and its greeting names nobody. So, when its package installer's page does not
+  answer, a PS5 on 1337 has its `/data` listed too:
   OnionHEN's folder alone gives **OnionHEN**, by its folder; with another
   jailbreak's folder beside it, it is not known which; without it, or with
   `/data` not listed, it stays etaHEN. On a PS4 its
@@ -153,6 +154,21 @@ the FTP port is open but sends no greeting, only their installers can say it,
 and the old name is dropped 90 s after the last answer.
 `/data` is listed at most once a minute, and only when nothing names the
 jailbreak, or only port 1337 does.
+
+What follows the jailbreak, in every page and with no setting to change:
+
+| | GoldHEN | nexHEN | etaHEN | OnionHEN | Not known which |
+|---|---|---|---|---|---|
+| Installs | the Remote Package Installer, 12800 | its package server, 12800 on a PS4 and 9090 on a PS5 | DPI v2, 12800 | nothing the app can use: its plugin's page, in a browser | whichever installer answers |
+| Cheats go to | `/data/GoldHEN/cheats/<format>` | PS5 `/data/nexHEN/cheats`, PS4 GoldHEN's | `/data/etaHEN/cheats/<format>` and its list; 3.0's `/data/etaHEN/cheats` | `/data/OnionHEN/cheats` | GoldHEN's on a PS4; on a PS5 etaHEN's, or OnionHEN's when only its folder is there |
+| Its settings, read for the safety notes | no | `/data/nexHEN/config.ini` | `/data/etaHEN/config.ini` | no | no |
+| How to turn on an installer or FTP | its way | its way | its way | its way | every way the kind of console has |
+
+The FTP port and the payload folders do not go by its name: the app asks each port
+FTP servers use and takes the one that greets, and shows each folder there is.
+
+From the network alone it cannot be proved that no jailbreak runs, nor whether
+kstuff is loaded: then nothing is said of either.
 
 Tested with fixtures and the fake console (`tests/test_providers.cpp`,
 `tests/integration/run_jailbreak.py`), not on a real console.

@@ -46,9 +46,11 @@ public:
 	{
 		HttpClient client(target_.probeTimeoutMs);
 		const HttpResponse page = client.get(endpoint() + "/");
-		if(detail)
-			*detail = page.transportOk ? "HTTP " + std::to_string(page.status) : page.error;
 		// OnionHEN's plugin has a page there too, but takes files only, not addresses.
+		const bool onionHen = page.transportOk && page.status == 200
+			&& page.body.find("<title>OnionHEN Package Installer</title>") != std::string::npos;
+		if(detail)
+			*detail = onionHen ? kOnionHenPage : page.transportOk ? "HTTP " + std::to_string(page.status) : page.error;
 		return page.transportOk && page.status == 200 && page.body.find("DPIv2") != std::string::npos
 			&& page.body.find("OnionHEN") == std::string::npos;
 	}

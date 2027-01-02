@@ -1185,6 +1185,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		signs.ps5 = cell[1] == "ps5";
 		signs.nexHen = cell[2] == "yes";
 		signs.etaHen = cell[3] == "yes";
+		signs.onionHen = cell[3] == "onion";
 		signs.rpi = cell[4] == "yes";
 		signs.greeting = cell[5] == "ftpsrv" ? "220-Welcome to ftpsrv.elf running on pid 77" : "220 " + cell[5] + " v2.4b18 FTP";
 		signs.ftpPort = static_cast<uint16_t>(std::stoi(cell[6]));
@@ -1229,7 +1230,7 @@ ORBISLINK_TEST(the_table_of_jailbreak_cases)
 		CHECK(generic.offers(Capability::Files));
 		CHECK(generic.offers(Capability::Klog));
 	}
-	CHECK_EQ(cases, 36);
+	CHECK_EQ(cases, 41);
 }
 
 // etaHEN's port and DPI v2 count only on a PS5, and the port only when an FTP
@@ -1379,8 +1380,35 @@ ORBISLINK_TEST(an_answer_in_no_known_form_is_no_answer)
 	CHECK_EQ(installer(dpi, true), std::string("etahen"));
 	CHECK_EQ(installer(dpi, false), std::string());
 	CHECK_EQ(installer(dpi, true, 404), std::string());
-	CHECK_EQ(installer("<html><head><title>OnionHEN Package Installer</title></head><body>DPIv2</body></html>", true), std::string());
+	CHECK_EQ(installer("<html><head><title>OnionHEN</title></head><body>DPIv2</body></html>", true), std::string());
 	CHECK_EQ(installer("<html></html>", true), std::string());
+}
+
+// The title is the plugin's own (OnionBuddies/onionHEN-dpiv2-plugin, webui/dist/index.html).
+ORBISLINK_TEST(onionhens_installer_names_it_and_installs_nothing)
+{
+	std::atomic<int> status { 200 };
+	FakeHttpServer server;
+	server.setHandler([&](const std::string &, const std::string &, const std::string &) {
+		return FakeHttpServer::Answer { status, "<!doctype html><html lang=\"en\"><head><title>OnionHEN Package Installer</title></head></html>" };
+	});
+	CHECK(server.start());
+	const auto found = [&](bool ps5) {
+		ProviderTarget target = targetAt(server.port(), ps5);
+		ProviderFacts facts;
+		facts.ftpOk = true; // etaHEN's port, and no folder to go by
+		facts.ftpPort = 1337;
+		facts.ftpGreeting = "220 Service is ready";
+		findJailbreak(target, makeConsoleProviders(target), facts);
+		return facts.jailbreak;
+	};
+	const Jailbreak runs = found(true);
+	CHECK_EQ(runs.name, std::string("OnionHEN"));
+	CHECK(runs.answered());
+	CHECK_EQ(runs.installer, std::string());
+	CHECK(found(false).name != "OnionHEN"); // a PS4 runs none
+	status = 404;
+	CHECK(found(true).name != "OnionHEN");
 }
 
 ORBISLINK_TEST(only_nexhen_is_asked_on_a_ps5s_9090)
