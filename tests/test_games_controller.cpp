@@ -32,6 +32,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QBuffer>
+#include <QDateTime>
 #include <QImage>
 #include <QImageReader>
 #include <QThread>
@@ -439,6 +440,21 @@ ORBISLINK_TEST(only_a_package_as_it_would_be_made_now_is_offered)
 	CHECK_EQ(rig.offered("Plain"), std::string());
 }
 
+// One of orbislink_test::disc()'s, with a file more.
+static std::vector<uint8_t> with(std::vector<uint8_t> iso, const std::string &name, const std::string &content)
+{
+	uint8_t *record = iso.data() + 18 * 2048 + iso[18 * 2048];
+	const uint32_t at = 20, size = static_cast<uint32_t>(content.size());
+	record[0] = static_cast<uint8_t>(34 + name.size() / 2 * 2);
+	std::memcpy(record + 2, &at, 4);
+	std::memcpy(record + 10, &size, 4);
+	record[32] = static_cast<uint8_t>(name.size());
+	std::memcpy(record + 33, name.data(), name.size());
+	iso.resize(21 * 2048);
+	std::copy(content.begin(), content.end(), iso.begin() + 20 * 2048);
+	return iso;
+}
+
 // The patches PCSX2's collection has for a disc: looked for once, offered and
 // put into the package when chosen. Without them, the package is not taken for
 // what was asked for.
@@ -447,18 +463,6 @@ ORBISLINK_TEST(the_patches_of_a_disc_are_fetched_offered_and_used)
 	Rig rig;
 	// SYSTEM.CNF and the program, whose words give 0x12345678 (the cache of
 	// Windows is the user's: this name is no game's).
-	const auto with = [](std::vector<uint8_t> iso, const std::string &name, const std::string &content) {
-		uint8_t *record = iso.data() + 18 * 2048 + iso[18 * 2048];
-		const uint32_t at = 20, size = static_cast<uint32_t>(content.size());
-		record[0] = static_cast<uint8_t>(34 + name.size() / 2 * 2);
-		std::memcpy(record + 2, &at, 4);
-		std::memcpy(record + 10, &size, 4);
-		record[32] = static_cast<uint8_t>(name.size());
-		std::memcpy(record + 33, name.data(), name.size());
-		iso.resize(21 * 2048);
-		std::copy(content.begin(), content.end(), iso.begin() + 20 * 2048);
-		return iso;
-	};
 	std::vector<uint8_t> disc = with(orbislink_test::disc(ps2Cnf("SLUS_300.02"), 2048, 0), "SLUS_300.02;1",
 		"\177ELF\x07\x13\x78\x54");
 	rig.write("games/Plain.iso", disc);
@@ -1046,7 +1050,7 @@ ORBISLINK_TEST(a_package_the_queue_still_sends_is_not_deleted)
 		CHECK_EQ(rig.output().size(), size_t(1));
 	}
 	// The newest went well, and an older one, to another console, did not.
-	rig.app.moved[rig.app.sent.at(0)] = QVariantMap { { "stage", "installed" }, { "unfinished", true }, { "taskId", "y" }, { "send", "y" } };
+	rig.app.moved[rig.app.sent.at(0)] = QVariantMap { { "stage", "installed" }, { "unfinished", 0 }, { "taskId", "y" }, { "send", "y" } };
 	emit rig.app.transfersChanged();
 	CHECK_EQ(rig.output().size(), size_t(1));
 	// A PS5 that goes on by itself reads it from this PC.
@@ -1299,6 +1303,101 @@ ORBISLINK_TEST(a_package_a_stopped_card_will_send_is_left_to_it)
 	CHECK(rig.output() == Names({ "Plain_SLUS30002 (2).pkg", "Plain_SLUS30002.pkg" }));
 	rig.games->removeConversion(rig.games->conversions().at(0).toMap()["id"].toString());
 	CHECK(rig.output() == Names({ "Plain_SLUS30002 (2).pkg" }));
+}
+
+// A send that ended badly before the package was made was of another file of that name: it keeps nothing. One after, does.
+ORBISLINK_TEST(an_old_failure_does_not_keep_the_package_made_now)
+{
+	for(const bool old : { true, false })
+	{
+		Rig rig;
+		rig.ps2("Plain.iso", "SLUS_300.02");
+		rig.app.saved.keepConvertedPackages = false;
+		rig.open();
+		const qint64 start = QDateTime::currentSecsSinceEpoch();
+		rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+		rig.idle();
+		rig.app.moved["1"] = rig.app.moved[rig.app.sent.at(0)] = QVariantMap { { "stage", "installed" },
+			{ "unfinished", old ? start - 60 : QDateTime::currentSecsSinceEpoch() }, { "taskId", "1" }, { "send", "1" } };
+		emit rig.app.transfersChanged();
+		CHECK_EQ(rig.output().size(), old ? size_t(0) : size_t(1));
+	}
+}
+
+// What cannot be deleted at that moment (on Windows, still open somewhere) is tried again, and its card does not say it went.
+ORBISLINK_TEST(a_package_that_could_not_be_deleted_is_tried_again)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, false);
+	rig.idle();
+	const fs::path file = fs::u8path(rig.app.sent.at(0).toStdString());
+	fs::remove(file);
+	fs::create_directories(file / "in the way"); // a folder of that name: no file to delete
+	rig.app.says("1", "installed");
+	CHECK(!rig.games->conversions().at(0).toMap()["note"].toString().contains("was deleted"));
+	rig.games->clearFinishedConversions();
+	fs::remove_all(file);
+	rig.write("out/" + file.filename().u8string(), { 1 });
+	emit rig.app.transfersChanged();
+	CHECK(rig.output().empty());
+}
+
+// One console has it, this card's own send failed, and the app closed before its queue was kept.
+ORBISLINK_TEST(a_package_only_another_card_delivered_is_still_this_ones)
+{
+	Rig rig;
+	rig.ps2("Plain.iso", "SLUS_300.02");
+	rig.app.saved.keepConvertedPackages = false;
+	rig.open();
+	for(const bool reuse : { false, true })
+	{
+		rig.games->convert({ rig.game("Plain")["path"].toString() }, true, { "Plain" }, reuse);
+		rig.idle();
+	}
+	rig.app.says("1", "error");
+	rig.app.says("2", "installed");
+	rig.games.reset();
+	rig.app.moved.clear();
+	fs::remove(rig.dir / "games/Plain.iso");
+	rig.open();
+	CHECK_EQ(rig.games->conversions().size(), 1); // with its package, as the disc is not there
+	CHECK_EQ(rig.output().size(), size_t(1));
+}
+
+// The package there is sent from elsewhere in the app while the same game is made again: it is not written over at the end.
+ORBISLINK_TEST(a_package_sent_while_it_is_made_again_is_not_written_over)
+{
+	std::atomic<bool> asked { false }, go { false };
+	test::FakeHttpServer server;
+	server.setHandler([&](const std::string &, const std::string &, const std::string &) {
+		for(asked = true; !go; )
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
+		test::FakeHttpServer::Answer answer;
+		answer.status = 503;
+		return answer;
+	});
+	CHECK(server.start());
+	Rig rig;
+	rig.write("games/Plain.iso", with(orbislink_test::disc(ps2Cnf("SLUS_300.02"), 2048, 0), "SLUS_300.02;1", "\177ELF\x72\x13\x78\x54"));
+	rig.open();
+	const auto convert = [&]() { rig.games->convert({ rig.game("Plain")["path"].toString() }, false, { "Plain" }, false); };
+	convert();
+	rig.idle();
+	const QString file = rig.games->conversions().at(0).toMap()["pkgPath"].toString();
+	qputenv("ORBISLINK_PS2_PATCHES_URL", QByteArray("http://127.0.0.1:") + QByteArray::number(server.port()) + "/%1");
+	rig.choose("Plain", "widescreen", true);
+	convert();
+	Rig::until([&]() { return asked.load(); }); // its name is chosen by now
+	rig.app.moved[file] = QVariantMap { { "stage", "installing" }, { "taskId", "x" }, { "send", "x" } };
+	emit rig.app.transfersChanged();
+	go = true;
+	rig.idle();
+	qputenv("ORBISLINK_PS2_PATCHES_URL", "http://127.0.0.1:1/%1");
+	CHECK(rig.output() == Names({ "Plain_SLUS30002 (2).pkg", "Plain_SLUS30002.pkg" }));
+	CHECK(rig.games->conversions().last().toMap()["pkgPath"].toString().endsWith("(2).pkg"));
 }
 
 // The same game made with other settings before the first is on the console: each one installs what its settings say.

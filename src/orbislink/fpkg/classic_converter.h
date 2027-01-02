@@ -12,6 +12,7 @@
 #include "orbislink/fpkg/disc_scanner.h"
 #include "orbislink/fpkg/pkg_builder.h"
 
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -65,6 +66,7 @@ struct ClassicOptions
 	std::string script;      // PS1: the path of a Lua script of the user's
 	std::vector<std::string> configLines; // the user's own lines, over everything else
 	std::string fileName;    // the package's; empty: packageFileName()
+	std::function<std::string()> lastFileName; // asked again once it is whole (PkgRequest::lastPath)
 };
 
 struct ClassicResult

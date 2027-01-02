@@ -2011,7 +2011,9 @@ void GamesController::loadUnfinished()
 			}
 			if(!app_->transferOfTask(task).isEmpty())
 				tasks[it.key()] = task;
-			else if(QFileInfo::exists(it.key()) && !(delivered && it.key() == first)) // the queue may keep nothing of one the console has
+			// The queue may keep nothing of one the console has. A card of one package is only kept for a send of its own that
+			// did not end well: what is there came from another.
+			else if(QFileInfo::exists(it.key()) && !(delivered && it.key() == first && packages.size() > 1))
 				lost << it.key();
 		}
 		const bool gone = !sourceHere(*job);
@@ -2215,10 +2217,14 @@ bool GamesController::dropDeliveredPackages(QStringList delivered)
 		const QString stage = t.value(QStringLiteral("stage")).toString();
 		// A PS5 that goes on by itself reads it from here, but for a copy of its own.
 		const bool now = onItsWay(stage) || (t.value(QStringLiteral("goesOn")).toBool() && !t.value(QStringLiteral("fromConsole")).toBool());
-		if(now || stage == QLatin1String("error") || stage == QLatin1String("cancelled") || t.value(QStringLiteral("unfinished")).toBool())
+		const qint64 ended = t.value(QStringLiteral("unfinished")).toLongLong();
+		const bool again = stage == QLatin1String("error") || stage == QLatin1String("cancelled")
+			|| t.contains(QStringLiteral("unfinished"));
+		if(now || (again && (ended <= 0 || ended >= madeAt_.value(it.key()))))
 			queued_[it.key()] = now;
 	}
-	delivered += std::exchange(toDrop_, {});
+	const QStringList waited = std::exchange(toDrop_, {});
+	delivered += waited;
 	for(const auto &job : jobs_)
 	{
 		if(job->state != QLatin1String("done") || job->pkgPath.isEmpty() || !(job->install || job->sendBack))
@@ -2263,17 +2269,23 @@ bool GamesController::dropDeliveredPackages(QStringList delivered)
 		const bool stays = kept || queued_.contains(key);
 		if(stays && !kept)
 			toDrop_ << path;
+		const bool removed = !stays && QFile::remove(path);
+		const bool refused = !stays && !removed && QFileInfo::exists(path); // open somewhere: tried again when the queue changes
 		for(const auto &job : jobs_)
 			if(job->isOf(key))
-				(stays ? job->pkgDelivered : job->pkgRemoved) = true;
-		if(stays)
+				(stays || refused ? job->pkgDelivered : job->pkgRemoved) = true;
+		if(refused)
+			toDrop_ << path;
+		if(stays || refused)
+		{
+			if(refused && !waited.contains(path))
+				logWarning("Games: could not delete " + QDir::toNativeSeparators(path).toStdString());
 			continue;
+		}
 		changed = true;
-		if(QFile::remove(path))
+		if(removed)
 			logInfo("Games: " + QDir::toNativeSeparators(path).toStdString()
 				+ " deleted from the output folder: the console has it");
-		else if(QFileInfo::exists(path))
-			logWarning("Games: could not delete " + QDir::toNativeSeparators(path).toStdString());
 	}
 	return changed;
 }
@@ -2603,7 +2615,8 @@ void GamesController::runJob(const std::shared_ptr<Job> &job)
 	options.outputDir = job->outputFolder.toStdString();
 	options.now = QDateTime::currentSecsSinceEpoch();
 	options.maker = installationId();
-	options.fileName = freeName(job, packageName(job->title, job->disc)).toStdString();
+	options.lastFileName = [this, &job]() { return freeName(job, packageName(job->title, job->disc)).toStdString(); };
+	options.fileName = options.lastFileName();
 
 	// Before its files are read: one saved again meanwhile is not what the package has.
 	const QJsonObject made = madeOf(job->disc, job->chosen());
@@ -2788,6 +2801,8 @@ void GamesController::finishJob(const std::shared_ptr<Job> &job, bool ok, const 
 			const QString key = AppController::transferKey(job->pkgPath);
 			toDrop_.removeIf([&key](const QString &file) { return AppController::transferKey(file) == key; });
 			const bool usedAgain = !job->reusePath.isEmpty() && AppController::transferKey(job->reusePath) == key;
+			if(!usedAgain)
+				madeAt_[key] = QDateTime::currentSecsSinceEpoch();
 			for(const auto &other : jobs_)
 			{
 				if(other == job || !other->isOf(key) || other->pkgRemoved)
@@ -2930,9 +2945,12 @@ bool GamesController::runPack(const std::shared_ptr<Job> &job, const std::functi
 			+ " MB, has " + std::to_string(space.bytesAvailable() >> 20) + " MB)";
 		return false;
 	}
-	*pkgPath = QDir::toNativeSeparators(output.filePath(
-		freeName(job, QString::fromStdString(fpkg::packageFileName(plan.title, plan.titleId))))).toStdString();
-	return fpkg::buildFakePkg(request, *pkgPath,
+	// Again once it is whole: the one of that name may be on its way by then.
+	request.lastPath = [&]() {
+		return *pkgPath = QDir::toNativeSeparators(output.filePath(
+			freeName(job, QString::fromStdString(fpkg::packageFileName(plan.title, plan.titleId))))).toStdString();
+	};
+	return fpkg::buildFakePkg(request, request.lastPath(),
 		[&](const std::string &stage, uint64_t done, uint64_t total) {
 			{
 				std::lock_guard<std::mutex> lock(mutex_);

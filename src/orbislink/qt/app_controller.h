@@ -118,7 +118,7 @@ class AppController : public QObject
 	// with transferKey): { stage: "sending" | "installing" | "sent" |
 	// "installed" | "error" | "cancelled", percent, message, and once over
 	// "fromConsole": installed there from its own copy, which stays; "unfinished": a send of it, maybe an older one, failed or
-	// was cancelled and can be tried again }.
+	// was cancelled and can be tried again: when the last of those ended (seconds since 1970; 0 when it is not known) }.
 	Q_PROPERTY(QVariantMap transfers READ transfers NOTIFY transfersChanged)
 	Q_PROPERTY(bool downloadActive READ downloadActive NOTIFY downloadChanged)
 	Q_PROPERTY(QString downloadName READ downloadName NOTIFY downloadChanged)

@@ -2708,12 +2708,13 @@ void AppController::refreshQueueModel()
 		if(installing || !ofTasks.contains(sendOf(task)))
 			ofTasks[sendOf(task)] = item;
 	}
-	QSet<QString> unfinished;
+	QMap<QString, qlonglong> unfinished;
 	for(const QueueTask &task : history)
 	{
 		const QString key = transferKey(QString::fromStdString(task.localPath));
 		if(task.state != TaskState::Completed)
-			unfinished.insert(key);
+			unfinished[key] = unfinished.contains(key) && (unfinished[key] == 0 || task.finishedAtUnix <= 0)
+				? 0 : qMax<qlonglong>(unfinished.value(key), task.finishedAtUnix);
 		QVariantMap item;
 		const bool installing = task.mode != TransferMode::FtpUpload || task.installedFromConsole;
 		item[QStringLiteral("stage")] = task.state == TaskState::Completed
@@ -2729,11 +2730,11 @@ void AppController::refreshQueueModel()
 		if(!ofTasks.contains(sendOf(task)))
 			ofTasks[sendOf(task)] = item;
 	}
-	for(const QString &key : std::as_const(unfinished))
+	for(auto it = unfinished.cbegin(); it != unfinished.cend(); ++it)
 	{
-		QVariantMap item = transfers.value(key).toMap();
-		item[QStringLiteral("unfinished")] = true;
-		transfers[key] = item;
+		QVariantMap item = transfers.value(it.key()).toMap();
+		item[QStringLiteral("unfinished")] = it.value();
+		transfers[it.key()] = item;
 	}
 	if(transfers != transfers_ || ofTasks != ofTasks_)
 	{

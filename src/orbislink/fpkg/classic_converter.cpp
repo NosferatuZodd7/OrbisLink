@@ -518,6 +518,10 @@ bool convertClassic(const DiscInfo &disc, const EmulatorInfo &emulators,
 		}
 		return false;
 	}
+	if(options.lastFileName)
+		request.lastPath = [&]() {
+			return res.pkgPath = (fs::u8path(options.outputDir) / fs::u8path(options.lastFileName())).u8string();
+		};
 	if(!buildFakePkg(request, res.pkgPath, progress, error))
 		return false;
 	if(result)

@@ -352,6 +352,9 @@ private:
 	// Under mutex_ too. By transferKey: the files the queue has a use for, whoever sent them, and whether that is right now (else a
 	// send that can be tried again).
 	QMap<QString, bool> queued_;
+	// When each was made, in seconds since 1970: a send that ended badly before that was of another file of its name.
+	// shortcut: until the app closes; after that such a send keeps the file in the folder.
+	QMap<QString, qint64> madeAt_;
 	// The packages a console has that only wait for the queue to be done with them; their card may have gone.
 	// shortcut: until the app closes; one whose card went stays in the folder then.
 	QStringList toDrop_;
