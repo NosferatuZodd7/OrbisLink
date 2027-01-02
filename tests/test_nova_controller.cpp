@@ -764,8 +764,8 @@ ORBISLINK_TEST(sent_and_no_answer_names_the_system_version)
 	const auto features = [](const test::FakeFtpServer &ftp) {
 		return nlohmann::json::parse(ftp.file("/data/nova/config.json")).value("features", nlohmann::json::object());
 	};
-	CHECK(features(ftp5) == nlohmann::json::parse(R"({"enablers":true,"screen_approval":true,"remote_play":true})"));
-	CHECK(features(ftp4) == nlohmann::json::parse(R"({"enablers":true})") && !ps4.registerWaits("", "127.0.0.2"));
+	CHECK(features(ftp5) == nlohmann::json::parse(R"({"enablers":true,"temperatures":true,"screen_approval":true,"power":true,"installs":true,"remote_play":true})"));
+	CHECK(features(ftp4) == nlohmann::json::parse(R"({"enablers":true,"temperatures":true,"screen_approval":true,"power":true,"installs":true})") && !ps4.registerWaits("", "127.0.0.2"));
 	CHECK(ps5.registerWaits("", "127.0.0.3"));
 	ps5.forget("", "127.0.0.3");
 	CHECK(!ps5.registerWaits("", "127.0.0.3") && !ps5.functionsWait("", "127.0.0.3"));

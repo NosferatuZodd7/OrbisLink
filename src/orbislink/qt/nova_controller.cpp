@@ -852,7 +852,10 @@ void NovaController::connectNova(const QString &consoleId, const QString &addres
 	const bool registers = said && remotePlay; // that window says so too
 	if(registers)
 		target.functions.screenApproval = target.functions.remotePlay = true;
-	target.functions.enablers = true; // read-only, and the app goes by it: with the write of the LAN access, never one of its own
+	// With the write of the LAN access, never one of its own, as OrbisLink TV does: what is only read, and what NOVA does for
+	// nobody without a permission approved with a code on the console's own screen. NOVA reads them only when it starts.
+	target.functions.enablers = target.functions.temperatures = true;
+	target.functions.screenApproval = target.functions.power = target.functions.installs = true;
 	runSetup(consoleId, address, [this, life = lifeline_, who = whoIs(consoleId, address), registers, target, picked, ftpPort, agreed,
 									 choice = settingsChoice(settings)](NovaSetupDeps &deps) {
 		// Waited for only once it is on the console: a try that ends before leaves nothing to be written later.

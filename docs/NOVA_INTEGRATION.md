@@ -262,9 +262,10 @@ already has a jailbreak and pairs this PC with it in one go
   yet**: the builds tried on the PS4 below still wrote `config.json` in place.
 - The backup is one, shared by every app. NOVA writes its defaults over a file
   it cannot read, so before a change the values are compared with it, but for
-  the six the apps set (`bridge.lan_enabled`, `features.disk_space`,
+  those the apps set (`bridge.lan_enabled`, `features.disk_space`,
   `features.notify`, `features.screen_approval`, `features.remote_play`,
-  `features.enablers`): when another one differs or is missing, nothing is
+  `features.enablers`, `features.temperatures`, `features.power`,
+  `features.installs`): when another one differs or is missing, nothing is
   written and the app asks whether to keep the settings there now or bring the
   saved ones back. A missing file is made from the `-old` another run left
   beside it, else from the backup, never from defaults.
@@ -287,13 +288,17 @@ already has a jailbreak and pairs this PC with it in one go
   starts: with one running they work after the console restarts and NOVA is
   sent again. This app never turns them off there, as another app may use
   them, and never writes `features.files`.
-- `features.screen_approval` and `features.remote_play` are turned on the same way,
+- `features.remote_play`, with `features.screen_approval`, is turned on the same way,
   only from **Prepare the console** (`NovaController::allowRegister()` after its
   question, or in Send NOVA-HEN's own write when its window was opened there for a PS5).
-- `features.enablers` (which jailbreak runs, read-only) is turned on by every
-  **Send NOVA-HEN**, in the write of the LAN access, as the app itself goes by it. On
-  a console set up before this, it comes with the next **Send NOVA-HEN**; no other
-  press writes it, and an older NOVA takes no notice of it.
+- `features.enablers` (which jailbreak runs), `features.temperatures` (the console's
+  readings), `features.screen_approval`, `features.power` (turn off, restart) and
+  `features.installs` (the toolbox's queue) are turned on by every **Send NOVA-HEN**,
+  in the write of the LAN access; OrbisLink TV turns on the same five. The first two are
+  only read, and NOVA does the last two for nobody without a permission approved with a
+  code on the console's own screen. On
+  a console set up before this, they come with the next **Send NOVA-HEN**; no other
+  press writes them, and an older NOVA takes no notice of them.
 - NOVA's ELF takes the payloads' turn (`PayloadsController::hold()`): none is
   sent while another is on its way.
 - **Reconnect** (paired, the yes said for that console, no Bridge answering,

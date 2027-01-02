@@ -1832,11 +1832,14 @@ ORBISLINK_TEST(remote_play_is_two_lines_of_the_config_and_nothing_else)
 	CHECK(setNovaFunctions(space, deps).ok());
 	CHECK(configOf(setup.console)["features"]["screen_approval"] == true && configOf(setup.console)["features"]["remote_play"] == true);
 	CHECK_EQ(configOf(setup.console)["bridge"]["port"].get<int>(), 7711);
-	// So with the one that goes with every Connect; and gone from there, it is no difference to ask about.
-	setup.console.files[kNovaConfigPath] = R"({"schema_version":2,"features":{"enablers":true}})";
+	// So with those that go with every Connect; and gone from there, they are no difference to ask about.
+	const auto every = nlohmann::json::parse(R"({"enablers":true,"temperatures":true,"screen_approval":true,"power":true,"installs":true})");
+	setup.console.files[kNovaConfigPath] = nlohmann::json({ { "schema_version", 2 }, { "features", every } }).dump();
 	setup.console.files[kNovaConfigBackupPath] = saved;
 	CHECK(setNovaFunctions(space, deps).ok());
-	CHECK(configOf(setup.console)["features"]["enablers"] == true && configOf(setup.console)["bridge"]["port"] == 7711);
+	nlohmann::json kept = every;
+	kept["disk_space"] = true;
+	CHECK(configOf(setup.console)["features"] == kept && configOf(setup.console)["bridge"]["port"] == 7711);
 	setup.console.files[kNovaConfigBackupPath] = setup.console.files[kNovaConfigPath];
 	setup.console.files[kNovaConfigPath] = saved;
 	CHECK(setNovaFunctions(space, setup.deps()).ok());
@@ -2355,11 +2358,11 @@ ORBISLINK_TEST(what_the_nova_panel_shows_and_offers)
 	CHECK(is(facts, State::Failed, Action::Pair));
 }
 
-// It goes with every Connect, and nobody chose it: where it does not fit it stays out, and refuses nothing.
-ORBISLINK_TEST(which_enabler_runs_does_not_stop_a_connect)
+// They go with every Connect, and nobody chose them: where they do not fit they stay out, and refuse nothing.
+ORBISLINK_TEST(what_goes_with_every_connect_does_not_stop_one)
 {
 	NovaFunctions functions;
-	functions.enablers = true;
+	functions.enablers = functions.temperatures = functions.screenApproval = functions.power = functions.installs = true;
 	std::string merged, why;
 	for(const char *features : { "null", "[]", "\"on\"" })
 	{

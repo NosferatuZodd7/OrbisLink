@@ -126,7 +126,8 @@ bool settingsLost(const std::string &current, const std::string &saved)
 		return false;
 	const nlohmann::json there = now.flatten(), kept = copy.flatten();
 	const std::set<std::string> ours = { "/bridge/lan_enabled", "/features/disk_space", "/features/notify",
-		"/features/screen_approval", "/features/remote_play", "/features/enablers" };
+		"/features/screen_approval", "/features/remote_play", "/features/enablers", "/features/temperatures", "/features/power",
+		"/features/installs" };
 	for(const auto &one : kept.items())
 		if(ours.count(one.key()) == 0
 			&& (!there.contains(one.key()) || there[one.key()] != one.value()))
@@ -217,6 +218,9 @@ NovaSetupResult writeConfig(const NovaSetupDeps &deps, std::optional<bool> lanEn
 			on.screenApproval = isOn(now, "/features/screen_approval");
 			on.remotePlay = isOn(now, "/features/remote_play");
 			on.enablers = isOn(now, "/features/enablers");
+			on.temperatures = isOn(now, "/features/temperatures");
+			on.power = isOn(now, "/features/power");
+			on.installs = isOn(now, "/features/installs");
 			const std::optional<bool> lan = isOn(now, "/bridge/lan_enabled") ? std::optional<bool>(true) : std::nullopt;
 			if(!mergeNovaConfig(backup, lan, on, &before, &reason))
 				return fail(NovaSetupError::ConfigRefused, reason);
@@ -489,13 +493,17 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 	{
 		const char *section, *name;
 		std::optional<bool> value;
+		bool chosen = true; // false: it may go with every Connect, and where it does not fit that is no reason to refuse one
 	} keys[] = {
 		{ "bridge", "lan_enabled", lanEnabled },
 		{ "features", "disk_space", functions.diskSpace ? std::optional<bool>(true) : std::nullopt },
 		{ "features", "notify", functions.notices ? std::optional<bool>(true) : std::nullopt },
-		{ "features", "screen_approval", functions.screenApproval ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "screen_approval", functions.screenApproval ? std::optional<bool>(true) : std::nullopt, false },
 		{ "features", "remote_play", functions.remotePlay ? std::optional<bool>(true) : std::nullopt },
-		{ "features", "enablers", functions.enablers ? std::optional<bool>(true) : std::nullopt },
+		{ "features", "enablers", functions.enablers ? std::optional<bool>(true) : std::nullopt, false },
+		{ "features", "temperatures", functions.temperatures ? std::optional<bool>(true) : std::nullopt, false },
+		{ "features", "power", functions.power ? std::optional<bool>(true) : std::nullopt, false },
+		{ "features", "installs", functions.installs ? std::optional<bool>(true) : std::nullopt, false },
 	};
 	auto refuse = [why](const std::string &reason) {
 		if(why)
@@ -515,9 +523,9 @@ bool mergeNovaConfig(const std::string &current, std::optional<bool> lanEnabled,
 		for(auto &key : keys)
 			if(key.value && config.contains(key.section) && !config[key.section].is_object())
 			{
-				if(key.name != std::string("enablers"))
+				if(key.chosen)
 					return refuse(std::string("config.json on the console has a \"") + key.section + "\" that is not an object");
-				key.value.reset(); // it goes with every Connect, and nobody chose it: no reason to refuse one
+				key.value.reset();
 			}
 	}
 	json was = config;
