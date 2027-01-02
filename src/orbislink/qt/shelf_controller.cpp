@@ -2793,7 +2793,7 @@ QVariantList ShelfController::consoleChoices()
 		if(!choice.read)
 			says << tr("Reading what it has…");
 		else if(!choice.has.answers)
-			says << tr("Off: turn it on to choose it");
+			says << tr("It does not answer: turn it on, with its FTP or its installer running");
 		else
 		{
 			const library::InstallPlan plan = planFor(console, choice.has, packages);

@@ -218,6 +218,8 @@ ORBISLINK_TEST(what_another_device_ended_holds_the_same_game_only_when_it_was_an
 	game.totalBytes = 5000;
 	QueueTask update = game;
 	update.category = PkgCategory::Patch;
+	QueueTask copy = game; // to the console's disk, and nothing more
+	copy.mode = TransferMode::FtpUpload;
 	const auto asks = askOthers(std::shared_ptr<ActivityKeeper>(pc.keeper.get(), [](ActivityKeeper *) {}));
 	struct Case
 	{
@@ -231,19 +233,22 @@ ORBISLINK_TEST(what_another_device_ended_holds_the_same_game_only_when_it_was_an
 	{
 		ActivityJob its = job("012345678900000" + std::to_string(number), "sending", "CUSA00000");
 		game.id = "aaaaaaaaaaaaaaa" + std::to_string(number);
-		update.id = "bbbbbbbbbbbbbbb" + std::to_string(number++);
+		update.id = "bbbbbbbbbbbbbbb" + std::to_string(number);
+		copy.id = "ccccccccccccccc" + std::to_string(number++);
 		its.op = one.op;
 		its.bytes = one.bytes;
 		ActivityJob whose;
 		CHECK(tv.keeper->begin(its, &whose));
 		const HeldByOther held = asks(game);
 		CHECK(held.againMs >= 3000 && held.againMs < 15000 && !held.putThere && held.why.find("Another PC") == 0);
-		CHECK(asks(update).againMs > 0);
+		CHECK(asks(update).againMs > 0 && asks(copy).againMs > 0);
 		tv.keeper->end(its.id, "done");
 		CHECK(until([&]() { return asks(update).againMs == 0; }));
 		const HeldByOther since = asks(game);
 		CHECK_EQ(since.againMs, one.holds ? 60 * 1000 : 0);
 		CHECK_EQ(since.putThere, one.putThere);
+		CHECK_EQ(since.untilSaid, one.holds);
+		CHECK_EQ(asks(copy).againMs, 0);
 		CHECK_EQ(since.why.find("If the game itself is not there") != std::string::npos, one.holds && !one.putThere);
 	}
 	// Still so once the other no longer says it.
@@ -257,6 +262,55 @@ ORBISLINK_TEST(what_another_device_ended_holds_the_same_game_only_when_it_was_an
 	}
 	CHECK(until([&]() { return !pc.keeper->installed("0123456789000004"); }));
 	CHECK(asks(game).againMs == 60 * 1000 && asks(game).why == before.why);
+}
+
+// A console that is not the one in use, and one whose FTP is known to be off, are left alone until there is something to do there.
+ORBISLINK_TEST(a_console_nobody_uses_is_not_asked)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data");
+	App tv("22222222", console.port(), { job("0123456789abcdef", "sending", "CUSA00000") }), pc("11111111", console.port());
+	CHECK(until([&]() { return pc.keeper->others().size() == 1; }));
+	tv.keeper->stop();
+	pc.keeper->watch(false);
+	CHECK(until([&]() { return pc.keeper->others().empty(); })); // what was there is not known any more
+	const auto asked = [&console]() {
+		const int before = console.count("LIST") + console.count("MLSD");
+		std::this_thread::sleep_for(std::chrono::milliseconds(500));
+		return console.count("LIST") + console.count("MLSD") - before;
+	};
+	CHECK_EQ(asked(), 0);
+	// Work there is told, and the others looked at, until it ends; the last thing said is that it did.
+	pc.now({ job("fedcba9876543210", "sending", "CUSA00001") });
+	CHECK(until([&]() { return console.hasFile(pc.path()) && pc.keeper->others().size() == 1; }));
+	pc.now({});
+	CHECK(until([&]() { return console.file(pc.path()).find("fedcba9876543210") == std::string::npos; }));
+	CHECK_EQ(asked(), 0);
+	pc.keeper->watch(true);
+	CHECK(until([&]() { return pc.keeper->others().size() == 1; }));
+
+	App other("33333333", console.port());
+	other.keeper->setReachable(false);
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	pc.keeper->stop();
+	CHECK_EQ(asked() > 0, !other.keeper->others().empty()); // once it knows of somebody there, it goes on looking
+}
+
+// Of what ended before there is no file, unless one is there.
+ORBISLINK_TEST(only_a_job_makes_a_file)
+{
+	test::FakeFtpServer console;
+	CHECK(console.start());
+	console.makeFolder("/data");
+	App pc("11111111", console.port());
+	pc.keeper->setMine([]() {
+		Activity ended;
+		ended.history = { job("0123456789abcdef", "done", "CUSA00000") };
+		return ended;
+	});
+	std::this_thread::sleep_for(std::chrono::milliseconds(500));
+	CHECK(!console.hasFolder(kFolder));
 }
 
 ORBISLINK_TEST(a_file_left_by_a_run_that_was_cut_is_put_right)

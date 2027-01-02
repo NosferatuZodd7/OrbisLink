@@ -526,7 +526,7 @@ void AppController::movePost(const ConsoleEntry &console)
 	if(its == posts_.end())
 		return;
 	const bool inUse = its->second.queue == queue_;
-	endActivity(its->second.activity);
+	endActivity(std::exchange(its->second.activity, nullptr)); // its queue may be asking it
 	its->second.queue->stop();
 	const std::string jobs = its->second.queue->toJson(true);
 	makePost({ console, false, jobs });
@@ -538,15 +538,21 @@ void AppController::movePost(const ConsoleEntry &console)
 
 void AppController::makePost(const SavedQueue &saved)
 {
-	moving_.erase(saved.console.id); // the one being stopped is over
+	const bool moving = moving_.erase(saved.console.id) != 0; // the one being stopped is over
+	const Settings its = settingsFor(settings_, saved.console.address);
 	// The one before may still be running, with all its work done: it uses what goes with it.
+	std::shared_ptr<library::ActivityKeeper> activityThere;
 	if(const auto before = posts_.find(saved.console.id); before != posts_.end())
 	{
-		endActivity(before->second.activity);
+		const FtpClient::Config was = before->second.ftp->config();
+		if(before->second.activity && !moving && !before->second.gone && was.host == its.consoleAddress && was.port == its.ftpPort
+			&& was.advancedMode == its.ftpAdvancedMode)
+			activityThere = before->second.activity; // what the Store or the Library does there goes on being said
+		else if(before->second.activity)
+			endActivity(before->second.activity);
 		before->second.queue->stop();
 		endChecks(before->second.console);
 	}
-	const Settings its = settingsFor(settings_, saved.console.address);
 	knowConsoles(); // before its queue starts
 	ConsolePost post;
 	post.number = ++lastPost_;
@@ -595,11 +601,20 @@ void AppController::makePost(const SavedQueue &saved)
 		return queue ? activityOfQueue(queue->tasks(), queue->history(100), queue->paused()) : library::Activity();
 	};
 	activity.changed = [this, life = lifeline_]() { life->post([this]() { readOthers(); }); };
-	post.activity = std::make_shared<library::ActivityKeeper>(std::move(activity));
+	if(!activityThere)
+	{
+		post.activity = std::make_shared<library::ActivityKeeper>(activity);
+		post.activity->watch(false);        // until it is the one in use (useConsole)
+		post.activity->setReachable(false); // until it is checked (takeStatus)
+	}
+	else
+		post.activity = activityThere;
 	deps.mayBegin = askOthers(post.activity);
 	deps.turns = sendTurns_;
 	post.queue = std::make_shared<InstallQueue>(deps, its);
 	*itsQueue = post.queue;
+	if(activityThere)
+		activityThere->setMine(activity.mine);
 	if(!saved.jobs.empty())
 		post.queue->fromJson(saved.jobs);
 	if(pausedByPerson_)
@@ -692,7 +707,7 @@ void AppController::makePost(const SavedQueue &saved)
 					refreshFtpListing(false);
 			});
 	});
-	if(!post.gone)
+	if(!post.gone && !its.consoleAddress.empty())
 		post.activity->start();
 	posts_[saved.console.id] = std::move(post);
 	readOthers(); // the new one knows nothing yet, and says so only once it has read something
@@ -766,6 +781,8 @@ void AppController::takeStatus(uint64_t number, const ConsoleStatus &status)
 	post->installer->adopt(status.providers);
 	if(status.canUseFtp() && status.ftpPort != 0)
 		adoptFtpPort(*post, status.ftpPort);
+	if(status.ftp.state != ServiceState::Checking)
+		post->activity->setReachable(status.canUseFtp());
 	if(status.nexHenPort != 0) // later: it may put another post in this one's place
 		QMetaObject::invokeMethod(this, [this, number, port = status.nexHenPort]() { adoptInstallerPort(number, port); },
 			Qt::QueuedConnection);
@@ -830,6 +847,8 @@ void AppController::useConsole()
 	}
 
 	uint64_t number = 0;
+	for(const auto &[id, post] : posts_)
+		post.activity->watch(id == consoleInUse());
 	for(const auto &[id, post] : posts_)
 		if(!post.gone && id == consoleInUse())
 		{

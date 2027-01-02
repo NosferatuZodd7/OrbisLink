@@ -782,6 +782,28 @@ ORBISLINK_TEST(what_is_done_while_another_device_is_asked_about_counts)
 		CHECK(queue.retry(ids.at(0)));
 		CHECK(waitFor([&]() { return looked.load(); }) && asked > before && !said);
 	}
+	// What another device is done with stays until the person says so, also once the app is opened again.
+	for(const bool there : { true, false })
+	{
+		answer = HeldByOther { 60000, "the TV", there, true };
+		InstallQueue queue(deps, settings, fastTuning());
+		const std::vector<std::string> ids = queue.enqueue({ game.path, update.path }, TransferMode::DirectInstall);
+		if(there)
+			CHECK(queue.cancel(ids.at(1)));
+		queue.start();
+		CHECK(waitFor([&]() { return queue.task(ids.at(0), &task) && task.heldByOther; }));
+		queue.stop();
+		answer = HeldByOther();
+		InstallQueue later(deps, settings, fastTuning());
+		CHECK(later.fromJson(queue.toJson()));
+		later.start();
+		CHECK(!waitFor([&]() { return later.task(ids.at(0), &task) && task.state != TaskState::Pending; }, 1500));
+		CHECK(task.heldByOther && task.putThereByOther == there && task.message == "the TV");
+		if(!there)
+			CHECK(later.task(ids.at(1), &task) && task.state == TaskState::Pending && task.heldByOther); // nor its update without it
+		CHECK(later.goOverOther(ids.at(0)));
+		CHECK(waitFor([&]() { return later.tasks().empty(); }));
+	}
 	{ // Read back from disk: the game pressed takes its update along, as before.
 		answer = HeldByOther { 60000, "the TV", false };
 		std::string saved;
@@ -960,6 +982,74 @@ ORBISLINK_TEST(two_consoles_are_sent_to_at_a_time_and_the_third_says_why_it_wait
 	server.stop();
 }
 
+// A folder's files each take a turn: the next goes the moment there is room, not at the next look.
+ORBISLINK_TEST(a_turn_given_back_is_taken_at_once)
+{
+	const auto turns = std::make_shared<SendTurns>(2);
+	const std::string file = writeTempFile("small.bin", { 1, 2, 3 });
+	test::FakeFtpServer consoles[3];
+	std::vector<std::unique_ptr<FtpClient>> clients;
+	std::vector<std::unique_ptr<InstallQueue>> queues;
+	for(test::FakeFtpServer &console : consoles)
+	{
+		CHECK(console.start());
+		FtpClient::Config config;
+		config.host = "127.0.0.1";
+		config.port = console.port();
+		clients.push_back(std::make_unique<FtpClient>(config));
+		InstallQueue::Dependencies deps;
+		deps.ftp = clients.back().get();
+		deps.turns = turns;
+		queues.push_back(std::make_unique<InstallQueue>(deps, Settings(), fastTuning()));
+		for(int i = 0; i < 30; ++i)
+			queues.back()->enqueueOne(file, TransferMode::FtpUpload);
+	}
+	const int64_t from = monotonicMillis();
+	for(const auto &queue : queues)
+		queue->start();
+	CHECK(waitFor([&]() { return std::all_of(queues.begin(), queues.end(), [](const auto &queue) { return queue->tasks().empty(); }); }, 20000));
+	CHECK(monotonicMillis() - from < 7000); // it was half a second for each file
+	queues.clear();
+	removeTempFile(file);
+}
+
+// A console that has all of a package installs it by itself: another is sent to meanwhile.
+ORBISLINK_TEST(a_console_that_has_it_all_gives_its_turn)
+{
+	PkgFile game("turns-all.pkg", gameOptions("CUSA00010", "Turns"));
+	LocalHttpServer server;
+	LocalHttpServer::Config config;
+	config.bindAddress = "127.0.0.1";
+	config.port = 0;
+	config.autoSelectPort = false;
+	CHECK(server.start(config, nullptr));
+	Settings settings;
+	settings.checkAlreadyInstalled = false;
+	const auto turns = std::make_shared<SendTurns>(1);
+	FakeInstaller installers[2];
+	std::vector<std::unique_ptr<InstallQueue>> queues;
+	for(FakeInstaller &installer : installers)
+	{
+		installer.totalBytes.store(fileSize(game.path));
+		installer.stepBytes.store(1);
+		InstallQueue::Dependencies deps;
+		deps.httpServer = &server;
+		deps.installer = &installer;
+		deps.turns = turns;
+		queues.push_back(std::make_unique<InstallQueue>(deps, settings, fastTuning()));
+		queues.back()->enqueueOne(game.path, TransferMode::DirectInstall);
+		queues.back()->start();
+		if(&installer == installers)
+			CHECK(waitFor([&]() { return installer.installCalls > 0; }));
+	}
+	CHECK(!waitFor([&]() { return installers[1].installCalls > 0; }, 1200));
+	CHECK_EQ(HttpClient(4000).get(installers[0].lastUrls.at(0)).status, 200);
+	CHECK(waitFor([&]() { return installers[1].installCalls > 0; }));
+	CHECK_EQ(queues[0]->tasks().size(), size_t(1)); // still at it
+	queues.clear();
+	server.stop();
+}
+
 ORBISLINK_TEST(turns_are_given_in_the_order_they_were_asked_for)
 {
 	PkgFile game("turns-order.pkg", gameOptions("CUSA00010", "Turns"));
@@ -1124,6 +1214,32 @@ ORBISLINK_TEST(a_queue_is_told_to_the_others_as_what_a_person_sees)
 	history.back().state = TaskState::Error;
 	CHECK_EQ(activityOfQueue({}, history, false).history.size(), size_t(1));
 	CHECK_EQ(activityOfQueue({}, history, false).history[0].state, std::string("failed"));
+
+	// "done" is what another device takes for installed: only what was seen to be.
+	QueueTask over = pkg;
+	over.state = TaskState::Completed;
+	over.message = "Sent: the console finishes installing it (see its notifications).";
+	CHECK_EQ(activityJobOf(over, false).state, std::string("unconfirmed"));
+	over.message = "Installation complete.";
+	CHECK_EQ(activityJobOf(over, false).state, std::string("done"));
+	over.mode = TransferMode::FtpUpload;
+	over.message = "Sent to the console: /data/pkg/a.pkg";
+	over.remotePath = "/data/pkg/a.pkg";
+	CHECK_EQ(activityJobOf(over, false).state, std::string("done"));
+	over.installAfter = true; // that is a job of its own
+	CHECK_EQ(activityJobOf(over, false).state, std::string("unconfirmed"));
+	CHECK_EQ(activityJobOf(over, false).paths.size(), size_t(1));
+	// Where a loose file goes is not told, nor a place with somebody's number in it.
+	over.titleId.clear();
+	CHECK(activityJobOf(over, false).paths.empty() && !activityJobOf(over, false).title.empty());
+	QueueTask folder = history.back();
+	folder.stagedFolder = "/data/orbislink/staging/" + installationId() + "/0123456789abcdef/PPSA00000-app";
+	CHECK_EQ(activityJobOf(folder, false).paths.size(), size_t(2));
+	for(const char *place : { "/data/SAVEDATA/0123456789abcdef/CUSA00000", "/data/SAVEDATA/0123456789abcdef", "/user/home/1000ab0c/x" })
+	{
+		folder.finalFolder = place;
+		CHECK(activityJobOf(folder, false).paths.empty() && activityJobOf(folder, false).title.empty());
+	}
 }
 
 // Dependencies::mayChange: while another console answers at the address, its jobs wait, and one under way goes back to waiting.

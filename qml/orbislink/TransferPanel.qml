@@ -897,7 +897,8 @@ Item {
                                 meta: (modelData.who === "tv" ? qsTr("The TV") : modelData.who === "pc" ? qsTr("Another PC") : qsTr("The phone"))
                                       + " · " + (modelData.silent ? qsTr("No news of it")
                                                  : modelData.state === "sending" ? qsTr("Sending")
-                                                 : modelData.state === "installing" || modelData.state === "handed" ? qsTr("Installing")
+                                                 : modelData.state === "installing" ? qsTr("Installing")
+                                                 : modelData.state === "handed" ? qsTr("Handed to the console")
                                                  : modelData.state === "removing" ? qsTr("Removing")
                                                  : modelData.state === "paused" ? qsTr("Paused") : qsTr("Waiting"))
                                 tone: modelData.silent ? "warn" : ""
@@ -905,7 +906,7 @@ Item {
                                 icon: modelData.who === "tv" ? "monitor" : modelData.who === "pc" ? "laptop" : "globe"
                                 waiting: modelData.state === "waiting" || modelData.state === "paused"
                                 percent: Math.max(0, modelData.percent)
-                                progress: modelData.percent >= 0 && !waiting && !modelData.silent ? modelData.percent / 100 : -1
+                                progress: modelData.percent >= 0 && !waiting && !modelData.silent && modelData.state !== "handed" ? modelData.percent / 100 : -1
                                 valueText: root.percentText(modelData.percent)
                             }
                         }

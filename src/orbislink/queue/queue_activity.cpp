@@ -10,6 +10,21 @@ namespace orbislink {
 
 namespace {
 
+// A folder of that name may be an account's (SAVEDATA/<account>/…) or a user's of the console.
+bool namesSomebody(const std::string &whole)
+{
+	// Ours, for what is on its way, has the names of this installation and of the job.
+	const std::string path = whole.substr(0, whole.find("/orbislink/staging/"));
+	for(size_t from = 0; from <= path.size();)
+	{
+		const size_t to = std::min(path.find('/', from), path.size());
+		if((to - from == 16 || to - from == 8) && path.find_first_not_of("0123456789abcdefABCDEF", from) >= to)
+			return true;
+		from = to + 1;
+	}
+	return false;
+}
+
 // What is there by the time it ended, for a folder: done only when all of it is.
 std::string worse(const std::string &one, const std::string &other)
 {
@@ -34,7 +49,8 @@ library::ActivityJob activityJobOf(const QueueTask &task, bool paused)
 		case TaskState::Validating:
 		case TaskState::Sending: job.state = "sending"; break;
 		case TaskState::Installing: job.state = "installing"; break;
-		case TaskState::Completed: job.state = "done"; break;
+		// "done" says it is there. What was only sent is not installed yet: that is another job's, or the console's own.
+		case TaskState::Completed: job.state = job.op == "copy_to_console" || task.installed() ? "done" : "unconfirmed"; break;
 		case TaskState::Error: job.state = "failed"; break;
 		case TaskState::Cancelled: job.state = "cancelled"; break;
 	}
@@ -47,8 +63,13 @@ library::ActivityJob activityJobOf(const QueueTask &task, bool paused)
 		job.title = task.finalFolder.substr(task.finalFolder.find_last_of('/') + 1);
 		job.paths = { task.stagedFolder, task.finalFolder };
 	}
-	else if(!task.remotePath.empty())
+	else if(!task.remotePath.empty() && !task.titleId.empty()) // a loose file is nobody else's: where it goes is not their business
 		job.paths = { task.remotePath };
+	if(namesSomebody(job.title) || std::any_of(job.paths.begin(), job.paths.end(), namesSomebody))
+	{
+		job.title.clear();
+		job.paths.clear();
+	}
 	return job;
 }
 
@@ -107,14 +128,14 @@ std::function<HeldByOther(const QueueTask &)> askOthers(std::shared_ptr<library:
 	return [keeper, waits = std::make_shared<std::map<std::string, Waits>>()](const QueueTask &task) {
 		const auto putThere = [&]() {
 			const auto its = waits->find(task.id);
-			if(its == waits->end() || task.category != PkgCategory::Game)
-				return HeldByOther();
+			if(its == waits->end() || task.category != PkgCategory::Game || (task.mode == TransferMode::FtpUpload && !task.installAfter))
+				return HeldByOther(); // a copy is not put there by an install
 			if(const auto there = keeper->installed(its->second.whose); there && its->second.since.againMs == 0)
 				// The file does not say which package it was: of the same size, this one; else perhaps only an update.
 				its->second.since = there->bytes > 0 && there->bytes == task.totalBytes
-					? HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed this game on this console meanwhile."), true }
+					? HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed this game on this console meanwhile."), true, true }
 					: HeldByOther { 60 * 1000, QT_TRANSLATE_NOOP("Messages", "Another device installed something of this game on this console "
-						"meanwhile. If the game itself is not there, install it anyway."), false };
+						"meanwhile. If the game itself is not there, install it anyway."), false, true };
 			return its->second.since;
 		};
 		if(HeldByOther there = putThere(); there.againMs > 0)

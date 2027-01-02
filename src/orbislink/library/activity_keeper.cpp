@@ -41,8 +41,33 @@ ActivityKeeper::ActivityKeeper(Setup setup)
 		config.idleTimeoutSeconds = std::min(config.idleTimeoutSeconds, 10);
 		return config;
 	}())
+	, mine_(setup_.mine)
 	, news_(setup_.silentMs)
 {
+}
+
+void ActivityKeeper::setMine(std::function<Activity()> mine)
+{
+	std::lock_guard<std::mutex> lock(mutex_);
+	mine_ = std::move(mine);
+}
+
+void ActivityKeeper::setReachable(bool on)
+{
+	if(!reachable_.exchange(on) && on)
+		lookNow_ = true;
+}
+
+Activity ActivityKeeper::mine() const
+{
+	std::unique_lock<std::mutex> lock(mutex_);
+	const std::function<Activity()> queue = mine_;
+	lock.unlock();
+	Activity all = queue(); // it may wait for the queue's own lock
+	lock.lock();
+	all.jobs.insert(all.jobs.begin(), besides_.begin(), besides_.end());
+	all.history.insert(all.history.begin(), ended_.begin(), ended_.end());
+	return all;
 }
 
 void ActivityKeeper::setPort(uint16_t port)
@@ -86,12 +111,21 @@ void ActivityKeeper::loop()
 		{
 			std::lock_guard<std::mutex> lock(work_);
 			const int64_t now = monotonicMillis();
+			const bool looks = watched_ || !mine().jobs.empty();
 			bool somebody;
 			{
 				std::lock_guard<std::mutex> state(mutex_);
+				if(!looks && looked_) // a console that nobody uses here is left alone, and what was there is not known any more
+				{
+					files_.clear();
+					looked_ = false;
+					readAgain_ = true;
+				}
 				somebody = !files_.empty();
 			}
-			if(lookNow_.exchange(false) || !looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs))
+			// One known to be there is asked about also with its FTP silent: it may be busy with that very device.
+			if(looks && (reachable_ || somebody)
+				&& (lookNow_.exchange(false) || !looked_ || now - readMs_ >= (somebody ? setup_.readOthersMs : setup_.readMs)))
 				read(false);
 			write(false);
 			if(std::exchange(readAgain_, false)) // here, or for a job about to begin
@@ -110,29 +144,26 @@ void ActivityKeeper::loop()
 bool ActivityKeeper::write(bool evenIfSame)
 {
 	const int64_t now = monotonicMillis();
-	Activity mine = setup_.mine();
-	{
-		std::lock_guard<std::mutex> lock(mutex_);
-		mine.jobs.insert(mine.jobs.begin(), besides_.begin(), besides_.end());
-		mine.history.insert(mine.history.begin(), ended_.begin(), ended_.end());
-	}
+	Activity mine = this->mine();
 	mine.by = setup_.me;
 	mine.run = run_;
 	for(ActivityJob &job : mine.jobs)
 		if(job.id == beginning_ && !job.running() && now < beginningUntilMs_)
 			job.state = "sending";
 	const std::string says = gist(mine);
-	// Viewing writes nothing: with no job and no history there is a file only when one of an earlier run has to be put right.
-	if(mine.jobs.empty() && mine.history.empty() && !mineThere_)
+	// Viewing writes nothing: the file is there from the first job on, or from an earlier run, and has to be put right.
+	if(mine.jobs.empty() && !mineThere_)
 		return true;
 	const bool due = says != said_ ? now - wroteMs_ >= (failed_ ? setup_.writeMs : 1000) : anyRunning(mine) && now - wroteMs_ >= setup_.writeMs;
 	if(!evenIfSame && !due)
 		return true;
-	if(!answers_)
+	if(!answers_ || (!evenIfSame && !reachable_))
 		return false; // asked again at the next reading
-	mine.count = ++count_;
 	wroteMs_ = now;
 	failed_ = true;
+	if(!evenIfSame && setup_.ftp.mayChange && !setup_.ftp.mayChange(nullptr))
+		return false; // another console is at that address; for a job about to begin it was asked already
+	mine.count = ++count_;
 	if(!writeFileReplacing(setup_.draft, writeActivity(mine)))
 		return false;
 	const std::string folder = kActivityFolder, path = folder + "/" + setup_.me + ".json";

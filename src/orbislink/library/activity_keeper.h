@@ -29,7 +29,7 @@ public:
 		FtpClient::Config ftp;
 		std::string me;  // installationId()
 		std::string draft; // a file on this computer, this console's own: written there before it goes
-		std::function<Activity()> mine; // the jobs and the history; asked on any thread, from start() on
+		std::function<Activity()> mine; // the jobs and the history; asked on any thread, from start() on (setMine)
 		std::function<void()> changed;  // what the others say is another thing by now; told on the keeper's thread
 		int tickMs = 500;
 		int writeMs = 10 * 1000;       // news of a job under way
@@ -45,6 +45,11 @@ public:
 
 	void start();
 	void setPort(uint16_t port); // where its FTP answers now
+	void setMine(std::function<Activity()> mine);
+	// Whether what the others say there is read all the time; if not, only while this app has something to do there.
+	void watch(bool on) { watched_ = on; }
+	// Whether its FTP answers, as whoever checks the console knows: while it does not, it is not asked.
+	void setReachable(bool on);
 	// Ends the thread, without waiting for a console that does not answer. From any thread, more than once.
 	void stop();
 
@@ -83,13 +88,14 @@ private:
 		uint64_t readAt = 0; // the turn
 	};
 	void loop();
+	Activity mine() const; // and the work besides the queue
 	// With work_ held.
 	bool write(bool evenIfSame);
 	void read(bool all); // or only those that may say something new
 	bool inTheWay(const std::string &titleId, const std::vector<std::string> &paths, ActivityJob *whose) const;
 	std::string picture() const; // what the others say, to see whether it changed; with mutex_ held
 
-	std::atomic<bool> lookNow_ { true };
+	std::atomic<bool> lookNow_ { true }, watched_ { true }, reachable_ { true };
 	const Setup setup_;
 	const std::string run_; // new each time: the count begins again
 	FtpClient ftp_;
@@ -109,6 +115,7 @@ private:
 	int64_t beginningUntilMs_ = 0;
 
 	mutable std::mutex mutex_; // what is below, for whoever asks
+	std::function<Activity()> mine_;
 	std::map<std::string, File> files_;
 	ActivityNews news_;
 	bool tooMany_ = false;
