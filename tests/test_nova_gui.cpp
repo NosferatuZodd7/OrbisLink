@@ -15,11 +15,14 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QProcess>
 #include <QTemporaryDir>
 
+#include <chrono>
 #include <mutex>
+#include <thread>
 
 using namespace orbislink;
 
@@ -114,16 +117,18 @@ struct Console
 		}
 		return said + app.readAll();
 	}
-	// The window is asked this, twice a second, until it answers that; its last answer.
+	// The window is asked this, again and again, until it answers that; its last answer.
 	QByteArray asks(const QByteArray &expression, const QByteArray &answer, int timeoutMs)
 	{
 		QProcess app;
 		start(app, { "--selftest-ask" });
 		QByteArray said, last;
-		for(int waited = 0; waited < timeoutMs && last != answer && app.state() != QProcess::NotRunning; waited += 500)
+		QElapsedTimer waited;
+		for(waited.start(); waited.elapsed() < timeoutMs && last != answer && app.state() != QProcess::NotRunning;)
 		{
 			app.write(expression + "\n");
 			app.waitForReadyRead(500);
+			std::this_thread::sleep_for(std::chrono::milliseconds(200));
 			for(said += app.readAll(); said.contains('\n'); said.remove(0, said.indexOf('\n') + 1))
 				if(said.startsWith('['))
 					last = said.left(said.indexOf('\n')).trimmed();
