@@ -760,9 +760,13 @@ once it is done: the package made, sent, or installed; once the console has
 the package (installed, or sent when it was not to be installed) it is
 deleted from the output folder, and the card says so, also when OrbisLink was
 closed half way and opened again — unless Settings →
-Games keeps them (*Keep the packages the converter makes*). Only the
-converter's own packages, in its output folder, are ever deleted;
-closing it takes its finished queue tasks along. A package sent and then
+Games keeps them (*Keep the packages the converter makes*), or another card
+still has a use for the same file (one that failed on another console, say).
+Only the converter's own packages, in its output folder, are ever deleted;
+closing it takes its finished queue tasks along. A game converted again, with
+other settings, before the first package is on the console makes a second one,
+`… (2).pkg`: each card installs its own. One that failed or was cancelled shows
+at which step; one for a console that is not the one in use says which. A package sent and then
 installed is one card too (the install's). The tab's number counts cards.
 
 Installs and removals from the **Homebrew store** have their cards here too:

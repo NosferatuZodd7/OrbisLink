@@ -963,6 +963,7 @@ bool buildFakePkg(const PkgRequest &request, const std::string &outputPath,
 			Builder builder(request, progress);
 			builder.run(part);
 		}
+		const auto target = std::filesystem::u8path(request.lastPath ? request.lastPath() : outputPath);
 		// Windows refuses while anything has either file open (the old package still
 		// being sent, a scanner): a moment, before minutes of work are thrown away.
 #ifdef _WIN32
@@ -975,7 +976,7 @@ bool buildFakePkg(const PkgRequest &request, const std::string &outputPath,
 			if(i > 0)
 				std::this_thread::sleep_for(std::chrono::milliseconds(250));
 			std::error_code ec;
-			std::filesystem::rename(std::filesystem::u8path(part), std::filesystem::u8path(outputPath), ec);
+			std::filesystem::rename(std::filesystem::u8path(part), target, ec);
 			if(!ec)
 				return true;
 		}

@@ -274,6 +274,9 @@ private:
 	void runJob(const std::shared_ptr<Job> &job);
 	// The end of a job: its state, then the package on its way.
 	static bool sourceHere(const Job &job);
+	// That name, or with " (2)" and so on after it: one in the output folder that writes over no other game's package made in this
+	// session, nor over one that is still to be sent (it may have been made with other settings).
+	QString freeName(const std::shared_ptr<Job> &job, const QString &name) const;
 	void finishJob(const std::shared_ptr<Job> &job, bool ok, const std::string &pkgPath, const std::string &error);
 	bool runPack(const std::shared_ptr<Job> &job, const std::function<void()> &tick, std::string *pkgPath,
 		std::string *error);
@@ -305,15 +308,17 @@ private:
 	// The conversions with their package's journey (sending, installing),
 	// as the queue has it.
 	QVariantList withTransfers(QVariantList conversions) const;
-	// Where the queue has that file: { stage, percent, message, taskId }, AppController::transfers' but for an install that a PS5
+	// Where the queue has that file: { stage, percent, message, taskId, send, console }, AppController::transfers' but for an install that a PS5
 	// goes on with by itself: "sent", with "goesOn" true, as nobody says when it ends.
 	QVariantMap transferOf(const QString &file) const;
 	static QVariantMap told(QVariantMap transfer); // what the queue has, as transferOf says it
 	bool hasCard(const QString &pkg) const;           // a conversion in the list made that file
 	// The packages made here that are on the console now (installed, given to
 	// it to install from there, or sent when not installed): deleted from the output folder, unless the
-	// settings keep them. Whether any was.
-	bool dropDeliveredPackages();
+	// settings keep them or another card still has a use for the file. Whether any was.
+	// `delivered`: those of cards that have just gone. What the queue still has a use for waits in toDrop_.
+	bool dropDeliveredPackages(QStringList delivered = {});
+	void dropCards(const std::function<bool(const Job &)> &which); // those not waiting nor at work, with their queue tasks
 	void updateProgress();
 	void loadUnfinished();
 
@@ -344,6 +349,15 @@ private:
 	QMap<QString, QString> packageOf_;
 	mutable std::mutex mutex_;
 	std::deque<std::shared_ptr<Job>> jobs_;
+	// Under mutex_ too. By transferKey: the files the queue has a use for, whoever sent them, and whether that is right now (else a
+	// send that can be tried again).
+	QMap<QString, bool> queued_;
+	// When each was made, in seconds since 1970: a send that ended badly before that was of another file of its name.
+	// shortcut: until the app closes; after that such a send keeps the file in the folder.
+	QMap<QString, qint64> madeAt_;
+	// The packages a console has that only wait for the queue to be done with them; their card may have gone.
+	// shortcut: until the app closes; one whose card went stays in the folder then.
+	QStringList toDrop_;
 	std::condition_variable wakeup_;
 	std::atomic<bool> stopping_ { false };
 	std::atomic<bool> publishPending_ { false };

@@ -7,6 +7,7 @@
 #include "orbislink/ftp/ftp_client.h"
 #include "orbislink/settings/settings_store.h"
 
+#include <QCoreApplication>
 #include <QObject>
 #include <QStringList>
 #include <QVariantMap>
@@ -23,8 +24,8 @@ public:
 	Settings saved;
 	QStringList sent;
 	FtpClient::Config ftp;
-	QVariantMap moved; // what the console did with each file
-	QStringList forgotten; // whose finished tasks were dropped
+	QVariantMap moved; // what the console did with each file, and with each send of one
+	QStringList forgotten; // whose finished tasks were dropped: a file, or a send
 
 	const Settings &settings() const { return saved; }
 	void updateSettings(const std::function<void(Settings &)> &change)
@@ -44,12 +45,35 @@ public:
 		if(!refuses.isEmpty())
 			return {};
 		sent << path;
-		return QString::number(sent.size());
+		const QString send = QString::number(sent.size());
+		moved[send] = QVariantMap { { "stage", "sending" }, { "waiting", true }, { "taskId", send }, { "send", send } };
+		return send;
+	}
+	// How that send goes now: also what is said of its file, as the newest.
+	void says(const QString &send, const char *stage)
+	{
+		const QVariantMap said { { "stage", stage }, { "taskId", send }, { "send", send } };
+		moved[send] = moved[sent.at(send.toInt() - 1)] = said;
+		emit transfersChanged();
+		QCoreApplication::processEvents();
 	}
 	QVariantMap transfers() const { return moved; }
 	QVariantMap transferOfTask(const QString &id) const { return moved.value(id).toMap(); }
 	static QString transferKey(const QString &path) { return path; }
 	void removeFinishedTasksOf(const QString &path) { forgotten << path; }
+	void removeFinishedSend(const QString &send)
+	{
+		forgotten << send;
+		const QString file = sent.value(send.toInt() - 1);
+		moved.remove(send);
+		if(moved.value(file).toMap().value("send") != send)
+			return;
+		moved.remove(file); // the newest of its others, if any, is what is said of it now
+		for(int i = 0; i < sent.size(); ++i)
+			if(const QString other = QString::number(i + 1); sent.at(i) == file && moved.contains(other))
+				moved[file] = moved.value(other);
+		emit transfersChanged();
+	}
 	void setStatusMessage(const QString &) {}
 
 signals:
