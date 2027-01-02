@@ -44,7 +44,8 @@ ORBISLINK_TEST(what_is_muted_is_silence)
 	CHECK(output.takeLevel().rest > 0.2);
 	output.setMuted(true);
 	output.write(loud.data(), 480);
-	CHECK(output.takeLevel().rest == 0);
+	const SoundLevel::Levels muted = output.takeLevel();
+	CHECK(muted.low == 0 && muted.rest == 0);
 }
 
 ORBISLINK_TEST(it_moves_with_the_pictures_and_never_at_once)
@@ -109,11 +110,22 @@ ORBISLINK_TEST(it_moves_with_the_pictures_and_never_at_once)
 	const qint64 down = play("low", 0, 2000);
 	CHECK(down >= 1150);
 	CHECK(std::abs(light->property("rest").toDouble() - 0.6) < 1e-9);
+
+	// After a picture that stood still, a step and no jump: to know the sound, then to follow it.
+	stream->setProperty("level", QPointF(1, 0));
+	for(int i = 0; i < 2; ++i)
+	{
+		QThread::msleep(600);
+		QMetaObject::invokeMethod(stream2.data(), "picture");
+		QCoreApplication::processEvents();
+	}
+	CHECK(light->property("low").toDouble() > 0 && light->property("low").toDouble() <= 0.5 + 1e-9);
 }
 
 int main(int argc, char **argv)
 {
 	qputenv("QT_QPA_PLATFORM", "offscreen");
 	QGuiApplication app(argc, argv);
+	const QQuickItem linked; // Ubuntu's linker leaves out a library nothing here names, and SoundLight.qml needs Qt Quick
 	return orbislink_test::runAll();
 }

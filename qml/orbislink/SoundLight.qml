@@ -5,7 +5,8 @@
 // both); in Tactical, the lines of its field. Nothing is drawn again for it: only opacity and scale change, which is the
 // graphics card's work, and only with a picture of the game, so that the window makes no frame for the light alone.
 //
-// It never flashes: from nothing to full takes 0.4 s, and back 1.25 s, whatever the sound does.
+// From nothing to full takes 0.4 s, and back 1.25 s, whatever the sound does. That is not slow enough by itself: what keeps it
+// within the limit for flashes is how little shows between the panes (measured: 9 767 px of 21 824). Measure again if that grows.
 import QtQuick
 import QtQml.Models
 import QtQuick.Shapes
